@@ -677,12 +677,6 @@ impl Session {
             let mut seen = HashSet::new();
             ids.iter().copied().filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base() && seen.insert(f)).collect()
         };
-        if !ids.is_empty() {
-            if let Some(why) = self.eval.refuses_retracting(Some(&facts)) {
-                self.eval.store.dirty = true;
-                return Ok(Err(why));
-            }
-        }
         if facts.is_empty() {
             return Ok(Ok(Default::default()));
         }
@@ -1489,9 +1483,6 @@ impl Session {
 
     fn retract_unjournaled(&mut self, query: &str) -> Result<(), String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
-            return Err(why);
-        }
         let doomed = self.doomed(id);
         let rel = self.eval.store.rec(id).rel;
         let asks = rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some());
@@ -1518,9 +1509,6 @@ impl Session {
 
     fn retract_delta_unjournaled(&mut self, query: &str) -> Result<Retraction, String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
-            return Err(why);
-        }
         let rel = self.eval.store.rec(id).rel;
         let ft = self.fact_term(id);
         let request = [self.eval.h.mkf_named("retract", &[ft])];
@@ -1855,17 +1843,17 @@ impl Session {
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
     /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
     fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
-        let h = match self.eval.held.clone().filter(|h| h.witnessed()) {
+        let h = match self.eval.held.clone().filter(|h| h.explains(query)) {
             Some(h) => h,
             None => {
-                // a world that keeps no derivations is evaluated again keeping them, once, to say a why
+                // a world that keeps no derivations, or whose changes made a history the why goes through, is evaluated again keeping them, once, to say a why
                 let mut f = self.fork();
                 f.eval.mesh_kept = Err("evaluated again to keep its derivations");
                 crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
                 let r = f.eval.run();
                 crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
                 r.ok()?;
-                let h = f.eval.held.clone().filter(|w| w.witnessed())?;
+                let h = f.eval.held.clone().filter(|w| w.explains(query))?;
                 self.eval.held = Some(h.clone());
                 h
             }
@@ -2124,6 +2112,9 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
+        if self.eval.held.as_ref().is_some_and(|h| h.witnessed() && !h.explains(query)) {
+            self.eval.held = None;
+        }
         self.held().and_then(|h| h.whynot(self, query, b)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 

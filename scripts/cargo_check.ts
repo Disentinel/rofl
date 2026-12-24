@@ -13,13 +13,7 @@ import * as path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LIMIT_S = 240;
-const KNOWN: Record<string, string[]> = {
-  w_cargo_tests_ci_does_not_run: [
-    'retract_set random_js_steps_1', 'retract_set random_js_steps_2', 'retract_set random_js_steps_3', 'retract_set random_js_steps_4', 'retract_set random_js_steps_5',
-    'kept js_sources_edited_go_by_delta',
-    'stages a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it',
-  ],
-};
+const KNOWN: Record<string, string[]> = {};
 
 // a sweep over every world, run in parts by a variable its test reads
 const PARTS: Record<string, [string, number]> = { 'asks_cone every_derived_relation_asked_answers_as_the_whole_world_or_refuses': ['ASKS_SHARD', 3] };

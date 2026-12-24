@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg3");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg4");
 
 enum Words {
     Own(Vec<u64>),
@@ -31,9 +31,12 @@ struct Rel {
     name: String,
     arity: usize,
     plain: bool,
+    outside: bool,
     n: usize,
     at: Range<usize>,
     sum: Option<u64>,
+    /// The hash of all its rows follow from (mesh/layers.rs).
+    sig: u64,
     whole: OnceLock<bool>,
 }
 
@@ -42,6 +45,10 @@ struct Rel {
 pub struct Image {
     pub note: String,
     pub coned: bool,
+    /// A change taken by delta made a history of a lattice (delta.rs, `ages`): nothing is explained through it.
+    pub aged: bool,
+    /// A wall stopped the world: only the relations told by a hash are whole, and it answers nothing.
+    pub cut: bool,
     words: Arc<Words>,
     rels: Vec<Rel>,
     /// The workers' state, where the world was kept to be taken on by delta (mesh/resume.rs): its words and sum.
@@ -54,7 +61,7 @@ pub struct Image {
 impl Image {
     /// The rows mesh derived, taken.
     pub fn of(prog: &super::plan::Program, mut results: Vec<(usize, u64, Vec<u64>)>) -> Image {
-        let plain: Vec<bool> = super::ask::rows(prog, &results).iter().map(|r| r.plain).collect();
+        let plain: Vec<(bool, bool, u64)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.outside, r.sig)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
         let mut words = Vec::with_capacity(prog.rels.iter().enumerate().map(|(i, r)| results[r.fin.unwrap_or(i)].2.len()).sum());
@@ -63,10 +70,38 @@ impl Image {
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             let at = words.len()..words.len() + rows.len();
             words.extend_from_slice(&rows);
-            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i], n, at, sum: None, whole: OnceLock::new() }
+            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, outside: plain[i].1, n, at, sum: None, sig: plain[i].2, whole: OnceLock::new() }
         }).collect();
-        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, n: 0, at: 0..0, sum: None, whole: OnceLock::new() }));
-        Image { note: String::new(), coned: prog.coned.is_some(), words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
+        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, outside: prog.coned.is_some(), n: 0, at: 0..0, sum: None, sig: 0, whole: OnceLock::new() }));
+        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
+    }
+
+    /// Its relations by name and arity, in the order the world held them.
+    pub fn names(&self) -> impl Iterator<Item = (&str, usize)> {
+        // (a call no rule makes is kept by its bare name, no relation of the program: `ask::unheld_calls`)
+        self.rels.iter().filter(|r| r.name.contains(['[', '$', '@'])).map(|r| (r.name.as_str(), r.arity))
+    }
+
+    /// Whether it holds the relation `name` whole, in every book of it that it knows.
+    pub fn holds(&self, name: &str) -> bool {
+        let mut of = self.rels.iter().filter(|r| r.name.split('[').next() == Some(name)).peekable();
+        of.peek().is_some() && of.all(|r| !r.outside)
+    }
+
+    /// The hash its `r`-th relation was kept with, where that is `name` of `arity`.
+    pub fn sig(&self, r: usize, name: &str, arity: usize) -> u64 {
+        self.rels.get(r).filter(|x| x.name == name && x.arity == arity).map_or(0, |x| x.sig)
+    }
+
+    /// How many rows its `r`-th relation holds.
+    pub fn rows_at(&self, r: usize) -> usize {
+        self.rels.get(r).map_or(0, |x| x.n)
+    }
+
+    /// The relations `keep` does not take are no more told by their hashes: a wall or an unknown left them less
+    /// than their rules say.
+    pub fn told(&mut self, keep: impl Fn(usize) -> bool) {
+        self.rels.iter_mut().enumerate().filter(|(r, _)| !keep(*r)).for_each(|(_, x)| x.sig = 0);
     }
 
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
@@ -100,7 +135,7 @@ impl Image {
                 // (a part the sum does not hold was damaged after it was written: what it says is not trusted)
                 assert!(*r.whole.get_or_init(|| sum(rows) == s), "{}: the rows of {} are damaged: their bytes are not the ones written", self.note.lines().next().unwrap_or(""), r.name);
             }
-            Rows { name: &r.name, arity: r.arity, plain: r.plain, n: r.n, rows }
+            Rows { name: &r.name, arity: r.arity, plain: r.plain, outside: r.outside, n: r.n, rows, sig: r.sig }
         }).collect()
     }
 
@@ -185,56 +220,65 @@ fn text(out: &mut Vec<u64>, s: &str) {
 
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
-pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
-    parts(note, coned, rels, state).concat()
+pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
+    parts(note, coned, aged, rels, state).concat()
 }
 
 /// The words of `encode` in pieces, the rows and the state lent where they lie: a world larger than the heap is
 /// written as it is held, never copied whole.
-pub fn parts<'a>(note: &str, coned: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
     text(&mut head, note);
-    head.push(coned as u64);
-    // every value the rows name, and every value those name, once
-    let d = val::dict();
+    head.push(coned as u64 | (aged as u64) << 1);
+    // every value the rows name, and every value those name, once: the rows shared among the threads
+    let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
-    let mut todo: Vec<u64> = rels.iter().flat_map(|r| r.rows.iter().copied()).filter(|v| val::as_int(*v).is_none()).collect();
-    let mut ids = Vec::new();
-    while let Some(v) = todo.pop() {
-        if !seen.insert(v) {
-            continue;
+    let mut todo = threads(blocks.len(), |i| {
+        let mut some: crate::mesh::HashSet<u64> = Default::default();
+        some.extend(blocks[i].iter().filter(|&&v| val::as_int(v).is_none()));
+        some.into_iter().collect::<Vec<_>>()
+    }).concat();
+    let (mut vals, mut index) = (Vec::new(), Vec::new());
+    while !todo.is_empty() {
+        let new: Vec<u64> = todo.into_iter().filter(|&v| seen.insert(v)).collect();
+        let told: Vec<Vec<u64>> = threads(new.len().div_ceil(1 << 14), |i| {
+            let mut out = Vec::new();
+            new[i << 14..new.len().min((i + 1) << 14)].iter().for_each(|&v| val::dict().encode(v, &mut out));
+            out
+        });
+        todo = Vec::new();
+        for t in told {
+            let (base, mut at) = (vals.len() as u64, 0);
+            while at < t.len() {
+                index.push([t[at], base + at as u64]);
+                let (n, func) = val::span(t[at + 1]);
+                if func {
+                    todo.extend(t[at + 2..at + 1 + n].iter().filter(|&&v| val::as_int(v).is_none() && !seen.contains(&v)));
+                }
+                at += 1 + n;
+            }
+            vals.extend(t);
         }
-        if let Some(val::Entry::Func(n, args)) = d.get(v) {
-            todo.push(n);
-            todo.extend(args);
-        }
-        ids.push(v);
     }
-    ids.sort_unstable();
-    let (mut vals, mut index) = (Vec::new(), Vec::with_capacity(ids.len() * 2));
-    for v in ids {
-        let at = vals.len() as u64;
-        d.encode(v, &mut vals);
-        if vals.len() as u64 > at {
-            index.extend([v, at]);
-        }
-    }
-    head.extend([index.len() as u64 / 2, vals.len() as u64]);
+    index.sort_unstable();
+    head.extend([index.len() as u64, vals.len() as u64]);
     let s = head.len();
-    head.extend(index);
+    head.extend(index.concat());
     head.extend(vals);
     let s = sum(&head[s..]);
     head.push(s);
     head.push(rels.len() as u64);
     let mut out = Vec::with_capacity(2 * rels.len() + 3);
-    for r in rels {
+    let all: Vec<&[u64]> = rels.iter().map(|r| r.rows).chain([state]).collect();
+    let sums = threads(all.len(), |i| sum(all[i]));
+    for (r, s) in rels.iter().zip(&sums) {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64, sum(r.rows)]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.sig]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
-    head.extend([state.len() as u64, sum(state)]);
+    head.extend([state.len() as u64, sums[rels.len()]]);
     out.push(Cow::Owned(head));
     out.push(Cow::Borrowed(state));
     out
@@ -254,6 +298,20 @@ pub(crate) fn sum(words: &[u64]) -> u64 {
         s[k] = (s[k] ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
     }
     s.iter().fold(words.len() as u64, |a, &b| (a ^ b).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29))
+}
+
+/// `f` of every number below `n`, in order, computed on as many threads as there are cores.
+fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut got: Vec<(usize, T)> = std::thread::scope(|sc| {
+        let ts: Vec<_> = (0..std::thread::available_parallelism().map_or(1, |n| n.get()).min(n)).map(|_| sc.spawn(|| {
+            let take = || Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|&i| i < n);
+            std::iter::from_fn(take).map(|i| (i, f(i))).collect::<Vec<_>>()
+        })).collect();
+        ts.into_iter().flat_map(|t| t.join().expect("a part of the kept world")).collect()
+    });
+    got.sort_unstable_by_key(|g| g.0);
+    got.into_iter().map(|g| g.1).collect()
 }
 
 /// The words written at `path`, synced. The bytes written.
@@ -318,7 +376,7 @@ pub fn read(path: &str) -> Result<Image, String> {
         return Err("not a world mesh kept".into());
     }
     let note = text(&mut take)?;
-    let coned = word(take(1)?) != 0;
+    let how = word(take(1)?);
     let (nv, lv) = (word(take(1)?) as usize, word(take(1)?) as usize);
     let index = take(nv * 2)?;
     let vals = take(lv)?;
@@ -329,8 +387,8 @@ pub fn read(path: &str) -> Result<Image, String> {
     let mut rels = Vec::with_capacity(nr.min(1 << 20));
     for _ in 0..nr {
         let name = text(&mut take)?;
-        let (arity, plain, n, len, s) = (word(take(1)?) as usize, word(take(1)?) != 0, word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
-        rels.push(Rel { name, arity, plain, n, at: take(len)?, sum: Some(s), whole: OnceLock::new() });
+        let (arity, how, n, len, s, sig) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?), word(take(1)?));
+        rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, sum: Some(s), sig, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;
@@ -353,5 +411,5 @@ pub fn read(path: &str) -> Result<Image, String> {
         let len = if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) };
         all.get(s..s + len).map(<[u64]>::to_vec)
     }));
-    Ok(Image { note, coned, words, rels, state: (state, Some(ss)), owned_state: None, vals: Some(vals) })
+    Ok(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, cut: false, words, rels, state: (state, Some(ss)), owned_state: None, vals: Some(vals) })
 }

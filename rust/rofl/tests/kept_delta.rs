@@ -99,6 +99,27 @@ fn rules_come_and_gone_are_taken_by_delta_into_the_kept_world() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// An aggregate's own rows are its rule's, whatever rules come or go beside it: a rule gone once left the folds of
+/// the next aggregate standing under its name, and the kept world said `heavy(f, 5)` with no fact below it.
+#[test]
+fn an_aggregate_gone_leaves_the_folds_of_the_others_theirs() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-folds-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let cache = dir.join("cache");
+    let heavy = "edb(n).\nedb(w).\nedb(e).\nheavy(X, M) :- n(X), M is max(C : w(X, C)).\n";
+    let deg = "deg(X, N) :- n(X), N is count(Y : e(X, Y)).\n";
+    for (i, src) in [format!("{deg}{heavy}n(f).\nw(f, 5).\n"), heavy.to_string(), format!("{heavy}{deg}n(f).\ne(f, g).\n"), format!("{deg}n(f).\n")].iter().enumerate() {
+        std::fs::write(dir.join("w.rofl"), src).unwrap();
+        for q in ["heavy(X, M)", "deg(X, N)"].iter().filter(|q| src.contains(q.split('(').next().unwrap())) {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "w.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "w.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A lattice's cells and a threshold's counts kept with the workers' state: an edit that takes a cell's best
 /// value out, lowers a group under its threshold and raises another is taken on by delta and answers as the world
 /// evaluated whole.
@@ -146,5 +167,27 @@ fn a_delta_every_worker_declines_answers_once() {
     rofl(&dir, &cache, &["why", "edb(cw_v)", "a.rofl"]);
     let (out, said) = rofl(&dir, &cache, &["why", "edb(cw_v)", "b.rofl"]);
     assert_eq!(out.matches("[axiom]").count(), 1, "{out}\n{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A world that seals its derivations away and asks a cone of itself: its facts edited, it stays live and takes the
+/// edits after by delta (it once died on the second, and refused every question for the cone).
+#[test]
+fn a_sealed_world_of_a_cone_takes_the_edits_of_its_facts_live() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-sealed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), format!("sealed(provenance).\nasks(live).\n{RULES}")).unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in STEPS.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        let args = ["ask", "live(X)", "rules.rofl", "facts.rofl"];
+        let (got, said) = rofl(&dir, &cache, &args);
+        let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &args);
+        assert_eq!(got, want, "step {i}: {said}");
+        assert!(!said.contains("computed anew"), "step {i}: {said}");
+        assert!(i == 0 || by_delta(i, &said), "step {i}: {said}");
+    }
+    let _ = rofl(&dir, &cache, &["down"]);
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -5,6 +5,7 @@ use crate::mesh::plan::Ver;
 use crate::mesh::val::Val;
 use hashbrown::HashTable;
 use std::hash::{BuildHasherDefault, Hasher};
+use std::sync::Arc;
 
 /// A hash taken as it is: the keys are hashes already.
 #[derive(Default)]
@@ -28,6 +29,10 @@ pub struct Set {
     pub rows: Words,
     pub n: usize,
     table: HashTable<u32>,
+    /// The places of the rows read in place from a kept world's image, made when one is first looked for: a change
+    /// looks in few of the relations a world holds.
+    late: Option<std::sync::OnceLock<HashTable<u32>>>,
+    late_n: usize,
     /// THE TABLE SPILLED (mesh/spill.rs): past the memory wall the places the table held go to runs on disk, each
     /// [hash, place] sorted, merged as they grow; the table keeps only the rows come since. A row is looked for in
     /// the table, then by halving each run.
@@ -82,7 +87,7 @@ impl Words {
     /// Its own words, copied from the image the first time.
     pub fn vec(&mut self) -> &mut Vec<u64> {
         if let Words::Kept(s) = *self {
-            *self = Words::Own(s.to_vec());
+            *self = Words::Own(crate::mesh::spill::copy(s.len() * 8, || s.to_vec()));
         }
         match self {
             Words::Own(v) => v,
@@ -143,11 +148,14 @@ impl Set {
         self.rows.vec().extend_from_slice(row);
     }
 
-    /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`).
+    /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`); one read in a kept
+    /// world's image is there already.
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
-        f(self.rows.vec());
-        f(self.heads.vec());
-        f(self.wits.vec());
+        for w in [&mut self.rows, &mut self.heads, &mut self.wits] {
+            if let Words::Own(v) = w {
+                f(v);
+            }
+        }
         self.freeze();
     }
 
@@ -171,6 +179,20 @@ impl Set {
         if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
             return Some(i as usize);
         }
+        if let Some(late) = &self.late {
+            let of = |i: &u32| &rows[*i as usize * w..(*i as usize + 1) * w];
+            // (the rows of the image alone: those come since are in the table)
+            let t = late.get_or_init(|| {
+                let mut t = HashTable::with_capacity(self.late_n);
+                for i in (0..self.late_n as u32).filter(|&i| !bit(&self.dead, i as usize)) {
+                    t.insert_unique(crate::mesh::val::hash_row(0, of(&i)), i, |j| crate::mesh::val::hash_row(0, of(j)));
+                }
+                t
+            });
+            if let Some(&i) = t.find(h, |i| !bit(&self.dead, *i as usize) && same(of(i), row)) {
+                return Some(i as usize);
+            }
+        }
         for run in self.frozen.iter().rev() {
             let mut k = bound(run.len(), |k| run[k][0] < h);
             while k < run.len() && run[k][0] == h {
@@ -187,6 +209,14 @@ impl Set {
     /// The table's places put in a run on disk and the table let go (`spill::sets`); the runs merged while the
     /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
     pub fn freeze(&mut self) {
+        if self.late.as_ref().and_then(|t| t.get()).is_some_and(|t| t.capacity() * 5 >= crate::engine::spill_min()) && self.lat.is_none() {
+            let of = self.late.take().and_then(std::sync::OnceLock::into_inner).unwrap();
+            let w = self.w;
+            let rows = &self.rows;
+            for i in of.into_iter().filter(|&i| !bit(&self.dead, i as usize)) {
+                self.table.insert_unique(crate::mesh::val::hash_row(0, &rows[i as usize * w..(i as usize + 1) * w]), i, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+            }
+        }
         if self.table.capacity() * 5 < crate::engine::spill_min() || self.lat.is_some() {
             return;
         }
@@ -253,7 +283,8 @@ impl Set {
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
-        (h(&self.rows, self.rows.capacity()) + h(&self.heads, self.heads.capacity()) + h(&self.wits, self.wits.capacity()), self.table.capacity() * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
+        let late = self.late.as_ref().and_then(|t| t.get()).map_or(0, HashTable::capacity);
+        (h(&self.rows, self.rows.capacity()) + h(&self.heads, self.heads.capacity()) + h(&self.wits, self.wits.capacity()), (self.table.capacity() + late) * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
     }
 
     /// How many words `put_words` puts, or a few more.
@@ -293,7 +324,10 @@ impl Set {
             let a = at as usize - 1;
             let n = (self.wits[a + 1] >> 32) as usize;
             let r = to(&self.wits[a + 1..a + 2 + n]);
-            self.wits[a + 1] = self.wits[a + 1] & !0xffff_ffff | r;
+            let now = self.wits[a + 1] & !0xffff_ffff | r;
+            if now != self.wits[a + 1] {
+                self.wits[a + 1] = now;
+            }
             at = self.wits[a];
         }
     }
@@ -391,6 +425,14 @@ impl Set {
         }
         set_bit(self.dead.vec(), i);
         self.dead_n += 1;
+    }
+
+    /// Its rows and those taken out, where both lie in a kept world's image as it was read.
+    pub fn in_image(&self) -> Option<(&'static [u64], &'static [u64])> {
+        match (&self.rows, &self.dead) {
+            (Words::Kept(r), Words::Kept(d)) => Some((r, d)),
+            _ => None,
+        }
     }
 
     /// The rows held, in the order they came.
@@ -517,16 +559,27 @@ impl Set {
 
     /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
     pub fn read_words(&mut self, ws: &[u64]) -> Option<usize> {
-        self.read(ws, |v| Words::Own(v.to_vec()), true)
+        let n = self.read(ws, |v| Words::Own(v.to_vec()));
+        self.late_n = self.n;
+        self.late = Some(Default::default());
+        n
+    }
+
+    /// The same, its words left where they lie in a kept world's image until a change moves them.
+    pub fn read_mapped(&mut self, ws: &'static [u64]) -> Option<usize> {
+        let n = self.read(ws, Words::Kept);
+        self.late_n = self.n;
+        self.late = Some(Default::default());
+        n
     }
 
     /// The same, its words read where they lie in a kept world's image: a set only walked, as a why walks it, finds
     /// no row by its value.
     pub fn read_kept(&mut self, ws: &'static [u64]) -> Option<usize> {
-        self.read(ws, Words::Kept, false)
+        self.read(ws, Words::Kept)
     }
 
-    fn read<'w>(&mut self, ws: &'w [u64], words: impl Fn(&'w [u64]) -> Words, index: bool) -> Option<usize> {
+    fn read<'w>(&mut self, ws: &'w [u64], words: impl Fn(&'w [u64]) -> Words) -> Option<usize> {
         let mut at = 0;
         let take = |at: &mut usize| -> Option<Words> {
             let n = *ws.get(*at)? as usize;
@@ -545,11 +598,6 @@ impl Set {
         }
         at += 3;
         let w = self.w;
-        for i in (0..self.n).filter(|&i| !bit(&self.dead, i)).take(if index { usize::MAX } else { 0 }) {
-            let rows = &self.rows;
-            let row = &rows[i * w..(i + 1) * w];
-            self.table.insert_unique(crate::mesh::val::hash_row(0, row), i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-        }
         let cells = take(&mut at)?;
         self.prev = take(&mut at)?.iter().map(|&j| j as u32).collect();
         if self.lat.is_some() {
@@ -793,12 +841,37 @@ impl Batch {
     }
 }
 
+/// The rows of one relation as a kept world's image holds them, for the arrangement of each worker to be made of when
+/// it is first read: a change joins few of the relations a world holds.
+pub struct Late {
+    pub tag: u64,
+    /// Per worker's set, its rows and those of them taken out, in the image for the rest of the process.
+    pub rows: Vec<(&'static [u64], &'static [u64])>,
+    /// Their rows, in the arrangement's order of columns, by the worker each is of.
+    pub cut: Box<dyn Fn(&Late) -> Vec<Vec<Val>> + Send + Sync>,
+    pub parts: std::sync::OnceLock<Vec<std::sync::Mutex<Vec<Val>>>>,
+}
+
+impl Late {
+    /// The rows held.
+    pub fn held(&self, w: usize) -> impl Iterator<Item = &'static [Val]> + '_ {
+        self.rows.iter().flat_map(move |&(rows, dead)| rows.chunks_exact(w).enumerate().filter(move |(i, _)| !bit(dead, *i)).map(|(_, r)| r))
+    }
+
+    fn part(&self, me: usize) -> Vec<Val> {
+        let parts = self.parts.get_or_init(|| (self.cut)(self).into_iter().map(std::sync::Mutex::new).collect());
+        std::mem::take(&mut *parts[me].lock().unwrap())
+    }
+}
+
 /// The rows of a relation in one order of its columns, sorted, read by each prefix of that order it is asked by.
 pub struct Arrangement {
     pub w: usize,
     /// The key lengths it is read by, shortest first; the shortest cuts it among workers.
     pub ks: Vec<usize>,
-    pub batches: Vec<Batch>,
+    /// Its batches, the first of a kept world's rows made when they are first read (`late`).
+    batches: std::sync::OnceLock<Vec<Batch>>,
+    late: Option<(Arc<Late>, usize)>,
     pub pending: Vec<Val>,
     /// The rows a change takes out, as they are sealed.
     pub kills: Vec<Val>,
@@ -810,25 +883,49 @@ pub struct Arrangement {
 
 impl Arrangement {
     pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
-        Arrangement { w, ks, batches: Vec::new(), pending: Vec::new(), kills: Vec::new(), far: Default::default(), keys: Vec::new() }
+        Arrangement { w, ks, batches: Vec::from([]).into(), late: None, pending: Vec::new(), kills: Vec::new(), far: Default::default(), keys: Vec::new() }
+    }
+
+    /// Its rows to be made of `late` when first read, as worker `me` holds them: it holds none yet.
+    pub fn later(&mut self, late: Arc<Late>, me: usize) {
+        self.batches = std::sync::OnceLock::new();
+        self.late = Some((late, me));
+    }
+
+    #[inline]
+    pub fn batches(&self) -> &Vec<Batch> {
+        self.batches.get_or_init(|| {
+            let Some((late, me)) = &self.late else { return Vec::new() };
+            let rows = late.part(*me);
+            if rows.is_empty() { Vec::new() } else { vec![Batch::new(late.tag, sort_rows(rows, self.w), self.w, &self.ks)] }
+        })
+    }
+
+    fn batches_mut(&mut self) -> &mut Vec<Batch> {
+        self.batches();
+        self.batches.get_mut().unwrap()
+    }
+
+    fn made(&self) -> &[Batch] {
+        self.batches.get().map_or(&[], |b| b)
     }
 
     /// Bytes held: (rows, indexes).
     pub fn bytes(&self) -> (usize, usize) {
-        let rows = self.batches.iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
-        (rows, self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+        let rows = self.made().iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
+        (rows, self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Bytes in the heap (not on disk): (batch rows, pending and indexes).
     pub fn heap(&self) -> (usize, usize) {
-        let rows = self.batches.iter().filter(|b| !crate::engine::on_disk(b.rows.as_ptr() as *const u8)).map(|b| b.rows.capacity() * 8).sum::<usize>();
-        (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.batches.iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+        let rows = self.made().iter().filter(|b| !crate::engine::on_disk(b.rows.as_ptr() as *const u8)).map(|b| b.rows.capacity() * 8).sum::<usize>();
+        (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie
     /// there: such a batch lets its index go, read by halving its sorted rows.
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<Val>) -> bool) {
-        for b in &mut self.batches {
+        for b in self.batches.get_mut().into_iter().flatten() {
             if f(&mut b.rows) && b.indexed && self.w > 0 {
                 b.index = Vec::new();
                 b.indexed = false;
@@ -839,14 +936,14 @@ impl Arrangement {
     /// Its rows held, as before change `before` where it is Some.
     pub fn held_rows(&self, before: Option<u64>) -> impl Iterator<Item = &[Val]> {
         let w = self.w.max(1);
-        self.batches.iter().filter(move |b| before.is_none_or(|e| b.tag >> 56 != e)).flat_map(move |b| b.rows.chunks(w).enumerate().filter(move |(i, _)| !b.gone(*i, before)).map(|(_, r)| r))
+        self.batches().iter().filter(move |b| before.is_none_or(|e| b.tag >> 56 != e)).flat_map(move |b| b.rows.chunks(w).enumerate().filter(move |(i, _)| !b.gone(*i, before)).map(|(_, r)| r))
     }
 
     /// The rows change `e` took out and brought.
     pub fn changed(&self, e: u64) -> (Vec<&[Val]>, Vec<&[Val]>) {
         let w = self.w.max(1);
         let (mut out, mut add) = (Vec::new(), Vec::new());
-        for b in &self.batches {
+        for b in self.batches() {
             if b.tag >> 56 == e {
                 add.extend(b.rows.chunks(w).enumerate().filter(|(i, _)| !b.gone(*i, None)).map(|(_, r)| r));
             } else if b.dying_e == e {
@@ -868,7 +965,7 @@ impl Arrangement {
     pub fn seal(&mut self, tag: u64) {
         let w = self.w;
         for k in std::mem::take(&mut self.kills).chunks(w.max(1)) {
-            for b in &mut self.batches {
+            for b in self.batches_mut() {
                 let n = b.rows.len().checked_div(w).unwrap_or(b.rows.len());
                 if w == 0 {
                     (0..n).for_each(|i| b.kill(i, tag >> 56));
@@ -899,23 +996,25 @@ impl Arrangement {
         let batch = Batch::made(tag, rows, w, &self.ks, Some(&mut hs));
         self.note_keys(hs);
         // merge what is older than the batch being added; a world a wall stopped reads its batches as they are
-        while self.batches.len() >= 2 && !crate::mesh::eval::stopped() {
-            let n = self.batches.len();
+        while self.batches().len() >= 2 && !crate::mesh::eval::stopped() {
+            let n = self.batches().len();
+            let of = self.batches();
             // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
             // (nor is a batch merged whose rows the change took out: read as before it, they are still there)
             let now = |b: &Batch| b.tag >> 56 == tag >> 56;
             let dying = |b: &Batch| b.dying_e == tag >> 56 && !b.dying.is_empty();
-            if self.batches[n - 2].rows.len() > merge_factor() * self.batches[n - 1].rows.len() || now(&self.batches[n - 2]) != now(&self.batches[n - 1]) || dying(&self.batches[n - 2]) || dying(&self.batches[n - 1]) {
+            if of[n - 2].rows.len() > merge_factor() * of[n - 1].rows.len() || now(&of[n - 2]) != now(&of[n - 1]) || dying(&of[n - 2]) || dying(&of[n - 1]) {
                 break;
             }
-            let b = self.batches.pop().unwrap();
-            let a = self.batches.pop().unwrap();
+            let b = self.batches_mut().pop().unwrap();
+            let a = self.batches_mut().pop().unwrap();
             let tag = a.tag.max(b.tag);
             let (ar, br) = (a.held(w), b.held(w));
             let rows = if w == 0 { crate::mesh::spill::column(|| [ar, br].concat()) } else { merge(&ar, &br, w) };
-            self.batches.push(Batch::new(tag, rows, w, &self.ks));
+            let merged = Batch::new(tag, rows, w, &self.ks);
+            self.batches_mut().push(merged);
         }
-        self.batches.push(batch);
+        self.batches_mut().push(batch);
     }
 
     /// The hashes of a new batch's keys, by key length, put in the filters, grown first where they would pass their
@@ -931,13 +1030,13 @@ impl Arrangement {
                 continue;
             }
             // (a relation of one batch is read by its index alone: the filter comes with the second)
-            if self.batches.is_empty() && self.keys[ki].lines.is_empty() {
+            if self.batches().is_empty() && self.keys[ki].lines.is_empty() {
                 continue;
             }
             let need = self.keys[ki].n + hs.len();
             if need > self.keys[ki].room() {
                 let mut f = Keys::of(need * 3 / 2);
-                for b in &self.batches {
+                for b in self.batches() {
                     for h in key_hashes(&b.rows, w, k) {
                         f.add(h);
                         f.n += 1;
@@ -958,7 +1057,7 @@ impl Arrangement {
         let w = self.w;
         let before = matches!(ver, Ver::Before).then_some(cur >> 56);
         if w == 0 {
-            for b in &self.batches {
+            for b in self.batches() {
                 if ok(b.tag, ver, cur) && (0..b.rows.len()).any(|i| !b.gone(i, before)) {
                     f(&[]);
                 }
@@ -967,7 +1066,7 @@ impl Arrangement {
         }
         let k = key.len();
         if k == 0 {
-            for b in &self.batches {
+            for b in self.batches() {
                 if ok(b.tag, ver, cur) {
                     for (i, row) in b.rows.chunks_exact(w).enumerate() {
                         if !b.gone(i, before) {
@@ -982,7 +1081,7 @@ impl Arrangement {
         if self.keys.get(ki).is_some_and(|f| !f.may(h)) {
             return;
         }
-        for b in &self.batches {
+        for b in self.batches() {
             if !ok(b.tag, ver, cur) {
                 continue;
             }
@@ -1009,7 +1108,7 @@ impl Arrangement {
             return;
         }
         let vint = |r: &[Val]| crate::mesh::val::as_int(r[pv]).unwrap_or(i64::MAX);
-        for b in &self.batches {
+        for b in self.batches() {
             if !ok(b.tag, ver, cur) {
                 continue;
             }

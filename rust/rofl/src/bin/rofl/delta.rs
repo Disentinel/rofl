@@ -104,11 +104,6 @@ fn apply_planned(s: &mut Session, r: &Record, files: &[String]) -> Result<Done, 
     use rofl::engine::meter;
     let mut touched = 0;
     let out = going(std::mem::take(&mut p.goes), &p.stays);
-    if p.moved {
-        if let Some(why) = s.eval.refuses_retracting(Some(&out)) {
-            return Err(why);
-        }
-    }
     let mut n_out = out.len();
     meter::in_step("takes_out");
     meter::step("takes_out", out.len());

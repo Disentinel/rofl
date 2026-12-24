@@ -1,0 +1,59 @@
+-- shown.rofl — WHAT `{}` CALLS: a value shown by `println!("{} {x:?}", y)` or by `y.to_string()` runs `fmt` of the trait the
+-- hole asks for, of what the value is of, and of what it holds.
+--
+--   shows[rust](M, A, Tr)       the macro M shows the value at A by the trait Tr ("Display", "Debug", "LowerHex", ..)
+--   captures[rust](S, Name)     the format string S names a variable (`{x}`)
+--
+-- The call stands at the format string (`shown_at[rust](S)`), and at the name of `to_string`: a node of its own, so that what
+-- `fmt` gives is not taken for what the macro gives.
+
+-- ===================================================================== THE FORMAT STRING
+-- rs_shows(W, I): the macro W has its format string at I, what it shows after it
+edb(rs_shows).
+rs_shows("format!", 0). rs_shows("println!", 0). rs_shows("print!", 0). rs_shows("eprintln!", 0). rs_shows("eprint!", 0). rs_shows("format_args!", 0).
+rs_shows("panic!", 0). rs_shows("unreachable!", 0). rs_shows("todo!", 0). rs_shows("unimplemented!", 0).
+rs_shows("write!", 1). rs_shows("writeln!", 1). rs_shows("assert!", 1). rs_shows("debug_assert!", 1).
+rs_shows("assert_eq!", 2). rs_shows("assert_ne!", 2). rs_shows("debug_assert_eq!", 2). rs_shows("debug_assert_ne!", 2).
+form_at[rust](M, V, I, S) :- macro_word[rust](M, W), rs_shows(W, I), nth[tree](M, I, S), literal[value](S, V), string is type_of(V).
+form[rust](V) :- form_at[rust](_, V, _, _), K is str_segs(V, ".*"), K = 1.
+
+-- cut at `{{`, which is a brace said, and each part at `{`; a hole is known by the place it opens at
+cut[rust](V, I)    :- form[rust](V), N is str_segs(V, "{{"), I is N - 1.
+cut[rust](V, I)    :- cut[rust](V, J), J > 0, I is J - 1.
+cut_text[rust](V, I, T) :- cut[rust](V, I), T is str_seg(V, "{{", I).
+opens[rust](V, I, J) :- cut_text[rust](V, I, T), N is str_segs(T, "{"), J is N - 1, J > 0.
+opens[rust](V, I, J) :- opens[rust](V, I, K), K > 1, J is K - 1.
+form_hole[rust](V, At, Said) :- opens[rust](V, I, J), cut_text[rust](V, I, T), U is str_seg(T, "{", J), Said is str_seg(U, "}", 0), At is 1000 * I + J.
+hole_arg_said[rust](V, At, A) :- form_hole[rust](V, At, Said), A is str_seg(Said, ":", 0).
+hole_by[rust](V, At, "Display") :- form_hole[rust](V, At, Said), N is str_segs(Said, ":"), N = 1.
+hole_how[rust](V, At, Ch) :- form_hole[rust](V, At, Said), N is str_segs(Said, ":"), N > 1, L is str_len(Said), K is L - 1, Ch is str_char(Said, K).
+hole_by[rust](V, At, Tr) :- hole_how[rust](V, At, Ch), rs_shown_by(Ch, Tr).
+hole_by[rust](V, At, "Display") :- hole_how[rust](V, At, Ch), not rs_shown_by(Ch, _).
+edb(rs_shown_by).
+rs_shown_by("?", "Debug"). rs_shown_by("x", "LowerHex"). rs_shown_by("X", "UpperHex"). rs_shown_by("b", "Binary"). rs_shown_by("o", "Octal").
+rs_shown_by("e", "LowerExp"). rs_shown_by("E", "UpperExp"). rs_shown_by("p", "Pointer").
+
+-- ===================================================================== WHAT A HOLE SHOWS
+-- the next argument, the one it numbers, the one named in the macro, the variable it names
+opened_before[rust](V, At, B) :- hole_arg_said[rust](V, At, ""), hole_arg_said[rust](V, B, ""), B < At.
+hole_no[rust](V, At, N) :- hole_arg_said[rust](V, At, ""), N is count(B : opened_before[rust](V, At, B)).
+hole_no[rust](V, At, N) :- hole_arg_said[rust](V, At, A), rs_digit(A, N).
+form_named[rust](M, Name, R) :- form_at[rust](M, _, _, _), nth[tree](M, _, X), assign[value](X, L, R), ref[value](L, Name).
+is_form_named[rust](M, Name) :- form_named[rust](M, Name, _).
+shows[rust](M, A, Tr) :- form_at[rust](M, V, I, _), hole_no[rust](V, At, N), hole_by[rust](V, At, Tr), J is N + I + 1, nth[tree](M, J, A).
+shows[rust](M, A, Tr) :- form_at[rust](M, V, _, _), hole_arg_said[rust](V, At, Name), form_named[rust](M, Name, A), hole_by[rust](V, At, Tr).
+captured[rust](M, S, Name, Tr) :- form_at[rust](M, V, _, S), hole_arg_said[rust](V, At, Name), Name != "", not rs_digit(Name, _), not is_form_named[rust](M, Name), hole_by[rust](V, At, Tr).
+captures[rust](S, Name) :- captured[rust](_, S, Name, _).
+shows[rust](M, D, Tr) :- captured[rust](M, S, Name, Tr), in_scope[rust](Sc, S), found[rust](Sc, Name, B), bind_decl[rust](B, D).
+
+need[rust](Sc, Name) :- captures[rust](S, Name), in_scope[rust](Sc, S).
+edb(rs_digit).
+rs_digit("0", 0). rs_digit("1", 1). rs_digit("2", 2). rs_digit("3", 3). rs_digit("4", 4). rs_digit("5", 5). rs_digit("6", 6). rs_digit("7", 7). rs_digit("8", 8). rs_digit("9", 9).
+
+-- ===================================================================== WHAT IS ASKED OF IT
+shown_ty[rust](S, T, Tr) :- shows[rust](M, A, Tr), form_at[rust](M, _, _, S), ty[rust](A, T).
+shown_ty[rust](F, T, "Display") :- method_at[rust](C, N, "to_string"), callee[value](C, F), at_ty[rust](N, T).
+-- a list, a map, an `Option` show what they hold
+shown_ty[rust](S, X, "Debug") :- shown_ty[rust](S, T, "Debug"), std_kind[rust](T, _), targ[rust](T, _, X).
+asks_tr[rust](S, T, w(Tr), "fmt") :- shown_ty[rust](S, T, Tr).
+shown_at[rust](S) :- shown_ty[rust](S, _, _).

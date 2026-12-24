@@ -9,17 +9,22 @@ pub struct Rows<'a> {
     pub name: &'a str,
     pub arity: usize,
     pub plain: bool,
+    /// Whether a cone left it out: its rows are not the world's.
+    pub outside: bool,
     pub n: usize,
     pub rows: &'a [u64],
+    /// The hash of all they follow from (mesh/layers.rs), 0 where none is said.
+    pub sig: u64,
 }
 
 /// The relations of a world mesh evaluated, as a question reads them.
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
-        let plain = r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && !prog.called.contains(r.name.split('[').next().unwrap_or(&r.name)) && prog.coned.as_ref().is_none_or(|c| c[i]);
-        Rows { name: &r.name, arity: r.arity, plain, n, rows }
-    }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, n: 0, rows: &[] })).collect()
+        let outside = prog.coned.as_ref().is_some_and(|c| !c[i]);
+        let plain = !outside && r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && !prog.called.contains(r.name.split('[').next().unwrap_or(&r.name));
+        Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, sig: prog.sigs.get(i).copied().unwrap_or(0) }
+    }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, outside: prog.coned.is_some(), n: 0, rows: &[], sig: 0 })).collect()
 }
 
 /// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said.

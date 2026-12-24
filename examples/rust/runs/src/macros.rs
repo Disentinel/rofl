@@ -146,3 +146,65 @@ pub fn an_impl_of_a_generic_trait() -> i64 {
     let _on = on("an_impl_of_a_generic_trait");
     read(&Far(2))
 }
+
+// two macros of one name, each seen in its own block
+pub fn a_macro_of_a_block() -> i64 {
+    let _on = on("a_macro_of_a_block");
+    let two = {
+        macro_rules! near { ($e:expr) => { twice($e) }; }
+        near!(1)
+    };
+    macro_rules! near { ($e:expr $(,)?) => { thrice($e) }; }
+    two + near!(1,)
+}
+
+// `b'x'` is one token, and `$s:stmt` a statement with no `;` of its own
+macro_rules! of_a_byte {
+    (b'x', $s:stmt, $($n:ident),+ $(,)?) => {{ $s 0 $(+ $n(1))* }};
+    ($b:literal, $($rest:tt)*) => { thrice(1) };
+}
+pub fn a_byte_and_a_statement() -> i64 {
+    let _on = on("a_byte_and_a_statement");
+    of_a_byte!(b'x', let _n = seen(1), twice,)
+}
+
+// `r#type` and `type` are one name
+fn r#plain() -> i64 {
+    let _on = on("plain");
+    1
+}
+pub fn a_raw_name() -> i64 {
+    let _on = on("a_raw_name");
+    plain()
+}
+
+// an impl for a reference takes a reference, the one for the value a value
+pub struct Made(i64);
+macro_rules! made_from {
+    ($t:ty, $said:literal, |$n:ident| $e:expr) => {
+        impl From<$t> for Made {
+            fn from($n: $t) -> Made {
+                let _on = on($said);
+                Made($e)
+            }
+        }
+    };
+}
+made_from!(i64, "from a value", |n| n);
+made_from!(&i64, "from a reference", |n| *n);
+pub fn an_impl_for_a_value() -> i64 {
+    let _on = on("an_impl_for_a_value");
+    Made::from(1).0
+}
+pub fn an_impl_for_a_reference() -> i64 {
+    let _on = on("an_impl_for_a_reference");
+    let n = 2;
+    Made::from(&n).0
+}
+
+// a macro of another package writes a macro of this one
+defmac::defmac!(thrice_of near, n => thrice(near.step() * n));
+pub fn a_macro_of_another_package() -> i64 {
+    let _on = on("a_macro_of_another_package");
+    thrice_of!(Near(1), 2)
+}
