@@ -118,3 +118,13 @@ fn a_name_the_world_lacks_is_refused_before_it_is_evaluated() {
     let out = c.wait_with_output().unwrap();
     assert!(out.status.success() && String::from_utf8_lossy(&out.stdout).contains("X = 7"), "{out:?}");
 }
+
+/// What a scan brings is not in the files: a relation of its own is no mistyped name, empty or not.
+#[test]
+fn an_empty_answer_over_a_scan_is_not_a_name_the_world_lacks() {
+    let d = Dir::new("scan", &[("scan.sh", "echo 'word(a).'\n"), ("world.rofl", "scanner(toy, \"sh scan.sh\").\nscan_root(toy, \".\").\n")]);
+    for (q, says) in [("word(X)", "X = a"), ("word(b)", "(empty)")] {
+        let (code, out, err) = d.said(&["ask", q, "world.rofl"]);
+        assert!(code == Some(0) && out.contains(says), "{code:?} {out} {err}");
+    }
+}
