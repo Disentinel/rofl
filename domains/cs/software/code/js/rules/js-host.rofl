@@ -250,7 +250,10 @@ host_family_mismatch[audit](F) :- runtime(F), not host(F).
 env_member[flow](M) :- host_global_ref[code](P, node, "process"), object_of[code](M, P),
                        member_node_v[flow](M), selects[flow](M, "env").
 env_object[flow](M) :- env_member[flow](M).
-env_object[flow](E) :- node_of[flow](E, M), env_member[flow](M).
+-- handed to a function, `read(process.env)`, and given back by one, `const env = () => process.env`
+env_object[flow](U) :- env_object[flow](A), arg_at[flow](C, I, A), applies[flow](C, F), param_of[flow](F, I, Name),
+                       param_use[flow](F, Name, U).
+env_object[flow](C) :- env_object[flow](X), returns[flow](F, X), applies[flow](C, F).
 env_object[flow](R) :- declarator_id[code](D, R), pat_in[code](R, _, _), decl_value[flow](D, Init), env_member[flow](Init).
 env_object[flow](E) :- sees_binder[code](E, D), binder[code](D, _, Init, _), env_object[flow](Init).
 

@@ -5142,3 +5142,6 @@ work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).
 work(w_a_phrase_speaks_for_every_book,
   "A phrase names a relation and no book, so `lib_call[typed](C, R, P, Key)` is rendered and hovered in the words of `lib_call[code](C, P, Key, Rel)`: a wrong sentence (2026-12-24). It is the one of six such names in the JS rules, same arity in two books and one phrase, whose columns differ. Rename the relation, or let `sig` name its book.").
 work_state(w_a_phrase_speaks_for_every_book, open).
+work(w_a_join_that_never_met,
+  "A RULE WHOSE TWO SIDES NEVER SHARED A VALUE IS FOUND BY SCRIPTS OUTSIDE THE TREE (2026-12-24, f_two_sides_that_never_met_are_a_stale_rule): the state is printed and read back in Python, 1.6 minutes over eight worlds, and most of what it names is code too rare for the sample. Next: the engine counts it as it joins (`rofl explain` already knows what each premise was asked and matched), and a rule is named that is new or changed and whose join met nothing in any world of `npm test`.").
+work_state(w_a_join_that_never_met, open).
