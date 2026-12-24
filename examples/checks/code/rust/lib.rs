@@ -170,3 +170,8 @@ pub fn rewrite(p: &Path, line: &str) -> io::Result<()> {
     all.push_str(line);
     fs::write(p, all)
 }
+
+// one opening for both: nothing was read before it
+pub fn both(p: &Path) -> Option<fs::File> {
+    fs::OpenOptions::new().read(true).write(true).open(p).ok()
+}

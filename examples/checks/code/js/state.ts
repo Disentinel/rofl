@@ -177,3 +177,134 @@ export async function tryAddLine(file: string, line: string) {
   }
   return true;
 }
+
+export async function moveLine(from: string, to: string, line: string) {
+  addLine(to, line);
+  await addLine(from, line);
+  await addLine(from, line);
+  await addLine(from, line);
+  void addLine(from, line);
+  addLine(from, line).catch(() => {});
+}
+
+export function lineInTheBackground(file: string, line: string) {
+  addLine(file, line);
+}
+
+export class Picker {
+  slice(from: number) { console.log(from); }
+}
+
+export function pick(picker: any, name: string) {
+  picker.slice(1);
+  name.toUpperCase(); // !new_value_dropped
+}
+
+export async function again(file: string, left: number): Promise<string> {
+  try {
+    return again(file, left - 1);
+  } catch {
+    return readFile(file, "utf8");
+  }
+}
+
+// a read that fails does not come to the write
+export async function bump(file: string) {
+  try {
+    const old = await readFile(file, "utf8");
+    await writeFile(file, old + "1");
+  } catch {}
+}
+
+export async function shelf(name: string) {
+  const there = known(name);
+  if (there) return 1; // !promise_as_value
+  const later = known(name);
+  return (await later) ? 2 : 3;
+}
+
+async function sorry(why: string) {
+  return new Error(await readFile(why, "utf8"));
+}
+
+export async function refuse(why: string) {
+  throw sorry(why); // !promise_as_value
+}
+
+function putAll(files: string[]) {
+  files.forEach(async (f) => { await writeFile(f, f); }); // !waits_for_nothing
+}
+
+export async function export_(files: string[]) {
+  putAll(files);
+  return "done";
+}
+
+function askSoon(q: string): Promise<string> {
+  return new Promise((yes, no) => setTimeout(() => (q ? yes(q) : no(new Error("nothing asked"))), 1));
+}
+
+export async function answers(q: string) {
+  try {
+    if (q === "soon") return askSoon(q); // !past_the_handler
+    if (q === "new") return new Promise((_, no) => setTimeout(no, 1)); // !past_the_handler
+    return (await fetch(q)).json(); // !past_the_handler
+  } catch {
+    return "no answer";
+  }
+}
+
+async function sweep(file: string) {
+  try {
+    await writeFile(file, "");
+  } catch {}
+}
+
+export async function sweepAll(file: string) {
+  await sweep(file);
+  sweep(file);
+}
+
+class Base {
+  constructor(private db: any) {}
+  async change(level: string) {
+    return this.db.change(await level);
+  }
+}
+
+export async function changes(level: string) {
+  const db: any = { change: () => ({ run: (f: () => void) => f() }) };
+  for (const b of [new Base(db), new Base(new Base(db))]) if (b) (b as any).db.change().run(() => {});
+  return new Base(db).change(level).run; // !promise_as_value
+}
+
+async function note(line: string) {
+  await writeFile("notes", line);
+}
+
+export async function noteAll(line: string) {
+  await note(line);
+  note(line);
+  try {
+    note(line); // !past_the_handler
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+declare function promisify(f: unknown): (...a: unknown[]) => Promise<void>;
+const send = promisify(readFileSync);
+
+export async function handOut(file: string) {
+  try {
+    if (file) return send(file); // !past_the_handler
+  } catch {
+    return;
+  }
+  try {
+    return known(file); // !past_the_handler
+  } finally {
+    await writeFile(file, "");
+  }
+}

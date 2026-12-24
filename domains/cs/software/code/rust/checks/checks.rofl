@@ -138,7 +138,7 @@ handed_on[check](N) :- is_try[error](T), passes[value](T, N).
 looked_at[check](N) :- lost[check](N, _, _, _), in_arm[check](A, N), rs_arm(M, _, A), rs_arm(M, _, A2), arm_of[check](A2, P), ctor[check](P, "Err"), not blind[check](P), A2 != A.
 nearest in_arm[check](A, N) of parent[tree](A, N) where is_arm[check](A).
 is_arm[check](A) :- rs_k[ast_rs](A, match_arm).
-rewrites[check](N, W) :- lost[check](N, _, O, disk_read), not second_path[check](O), path_of[check](O, A), place[check](A, K, L), written[check](K, L, W), not compared[check](N), not yes_no[check](N), not handed_on[check](N), not looked_at[check](N).
+rewrites[check](N, W) :- lost[check](N, _, O, disk_read), not second_path[check](O), path_of[check](O, A), place[check](A, K, L), written[check](K, L, W), W != O, not compared[check](N), not yes_no[check](N), not handed_on[check](N), not looked_at[check](N).
 over_empty[check](N, W) :- rewrites[check](N, W), near[check](N, W), not where_read[check](N, W).
 read_as_empty[check](N, W) :- over_empty[check](N, W), not whole_anew[check](N, W).
 -- what is written is made of what was read, so an empty one drops the rest, or is made anew at random (a key, an id). A file

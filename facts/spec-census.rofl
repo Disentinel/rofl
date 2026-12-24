@@ -1227,6 +1227,7 @@ check[checks]("facts/goldens.rofl", "php_oracle", world).
 check[checks]("facts/goldens.rofl", "php_summaries", world).
 check[checks]("facts/goldens.rofl", "php_taint", world).
 check[checks]("facts/goldens.rofl", "premise_arity", world).
+check[checks]("facts/goldens.rofl", "process_reports", world).
 check[checks]("facts/goldens.rofl", "product_rofl", world).
 check[checks]("facts/goldens.rofl", "profile_model", world).
 check[checks]("facts/goldens.rofl", "prov_lazy", world).

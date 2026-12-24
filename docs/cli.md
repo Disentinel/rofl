@@ -2172,26 +2172,33 @@ rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
 rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
 ```
 
-| What | in | what is wrong | real / true and harmless / wrong |
-|---|---|---|---|
-| `past_the_handler` | JS | `return load(u)` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs | 37 / 17 / 0 |
-| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 2 / 3 / 1, JS 5 / 6 / 5 |
-| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 |
-| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer: `if (!allowed(u))` is never so | 2 / 2 / 0 |
-| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 |
-| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 |
-| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 |
-| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met |
-| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 |
-| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 |
-| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 (the run before) |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 |
-| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | Rust 0 / 3 / 0, JS 0 / 28 / 0 |
-| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 |
+| What | in | what is wrong | known projects | unseen projects | mends it names |
+|---|---|---|---|---|---|
+| `past_the_handler` | JS | `return load(u)` or `load(u);` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs (or its `finally` ran too early) | 37 / 17 / 0 | 2 / 21 / 0 | 5 of 14, now 9 |
+| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 | 0 / 6 / 0 | 18 of 25, now 20 |
+| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer, at the call or by the name it was given: `if (!allowed(u))` is never so; or throws it | 2 / 2 / 0 | 3 / 0 / 25 | 3 of 15, now 4 |
+| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 | 2 / 0 / 0 | 4 of 4 |
+| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 | 1 / 0 / 0 | 1 of 2 |
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | 7 / 9 / 6 | 0 / 4 / 5 | |
+| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 | 0 / 0 / 3 | |
+| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 1 / 0 / 0 | |
+| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 | none met | 2 of 4 |
+| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 | 0 / 4 / 0 | 0 of 2 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | 0 / 31 / 0 | 0 / 12 / 0 | |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 | 1 / 36 / 1 | |
 
-The numbers are findings read in the code of 103 open projects (51 Rust, 52 JS and TypeScript; one reader, 2026-12-24;
-the rules were mended on the same projects), in the order to look at them; the last two rows are for tidying, not for bugs. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
+Three numbers are findings that are real, true and harmless, and wrong, read by one reader (2026-12-24): first in 103 open projects, on
+which the rules were mended; then in 65 others, by rules nobody touched after they saw them: **12 real of 129, 34 wrong**, 25 of the
+wrong ones from one cause, closed since. The last column is what the checks miss: 110 mends people made of errors of these kinds, each
+asked of the code before it: they named 33, and after the misses were read 43 (five did not answer in 150 s). **A silent check is no proof**: the commonest mend, an `await` forgotten on a
+call whose answer nobody takes (31 of the 110), is named only inside a `try` with a handler, since most such calls are meant so. The last two rows are
+for tidying, not for bugs. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
 takes seconds where the whole takes minutes, and what one folder calls in another is not seen.
+
+What was found in projects of others and seen to fail there is kept in models/process/reports/cases, with how to see it again; how far
+each is from being told to its authors is a question: `rofl ask 'next_step(B, Do)' models/process/reports/reports.rofl models/process/reports/cases.rofl`.
 
 They are libraries of their own, so a world that does not name them pays nothing; asked, the Rust ones take a tenth of the steps of the
 model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
