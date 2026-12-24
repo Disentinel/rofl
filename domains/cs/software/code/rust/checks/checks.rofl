@@ -13,7 +13,7 @@
 --                    who reads the file next, and their failure is told to nobody
 --
 -- Taken from korsai's rules (silent-error, blocking-in-async, stringly-matched-error) and kept where more findings were
--- right than wrong on 42 crates of others (f_checks_kept_by_what_they_find): any lost write, any lost request and any
+-- right than wrong on the projects of others (f_checks_kept_by_what_they_find, f_checks_read_against_a_hundred_projects): any lost write, any lost request and any
 -- file read in async were mostly noise, and are not said.
 
 imports(check, error). imports(check, rust). imports(check, value). imports(check, tree). imports(check, effect). imports(check, ast_rs).

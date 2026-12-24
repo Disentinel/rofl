@@ -1,4 +1,4 @@
-must(prop_ignored, "card.tsx", 17).
+must(prop_ignored, "card.tsx", 3).
 must(read_as_empty, "state.ts", 10).
 must(read_as_empty, "state.ts", 21).
 must(told_by_text, "state.ts", 54).
@@ -12,3 +12,4 @@ must(sorted_by_yes_no, "state.ts", 135).
 must(new_value_dropped, "state.ts", 140).
 must(waits_for_nothing, "state.ts", 145).
 must(pattern_remembers, "state.ts", 154).
+must(new_value_dropped, "state.ts", 163).

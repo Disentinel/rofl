@@ -4,6 +4,7 @@ shape_ok(of_main, closure_wide_end, "small_set: the nodes of one attribute").
 shape_ok(shares, closure_wide_end, "small_set: the async blocks written in a spawned one").
 shape_ok(speaks, closure_wide_end, "small_set: one arm of a match").
 shape_ok(told, closure_wide_end, "small_set: one closure given to map_err").
+shape_ok(hears, closure_wide_end, "small_set: the closure of one call that hears an error").
 shape_ok(drop_at, cross_product, "join_is_keyed: every premise is of the one `let` or `if let`, entered by its node").
 shape_ok(says_so, cross_product, "product_is_the_output: the few texts an error is told by, against every text of the program: what is asked is which holds which").
 shape_ok(err_from, instance_lost, "one_fact_of_the_class: B is bound by the match on the very call that ran G").

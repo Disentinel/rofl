@@ -5,8 +5,8 @@
 --                   goes on as if it were empty, and With writes over the same file. One read that fails loses it
 --   told_by_text    At tells an error by its text (`e.message.includes("..")`), and With is the throw of this program that says
 --                   it: a reworded message changes what the program does
---   prop_ignored    the attribute At gives a component a prop its type names, and the component With never takes it: what
---                   was given is shown and used nowhere
+--   prop_ignored    the type of the component With names the prop At, tags give it (`why` names one), and the component never
+--                   takes it: what was given is shown and used nowhere. Said once, however many tags give it
 --   promise_as_value    At calls the async function With without waiting and asks the promise itself: `if (!allowed(u))` is never so
 --   waits_for_nothing   At waits for a list the callback With puts no promise in (`Promise.all(xs.map(x => { save(x) }))`), or for
 --                       a list of promises as if it were one, or an async function goes on past `forEach(async ..)`
@@ -18,8 +18,8 @@
 --   sorted_by_yes_no    the order With given to the sort At says yes or no and never "less"
 --   new_value_dropped   At makes a new text or list and drops it: `s.trim();` changes nothing
 --
--- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on eight projects of others
--- (f_checks_kept_by_what_they_find): a field nobody reads and an optional parameter nobody gives were mostly noise, and
+-- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on projects of others
+-- (f_checks_kept_by_what_they_find, f_checks_read_against_a_hundred_projects): a field nobody reads and an optional parameter nobody gives were mostly noise, and
 -- are not said.
 
 imports(check, value). imports(check, code). imports(check, flow). imports(check, tree). imports(check, effect). imports(check, error).
@@ -75,8 +75,10 @@ goes_on[check](F, G) :- goes_on[check](F, X), runs_in[check](X, G).
 goes_on[check](F, G) :- reader[check](F), runs_in[check](P, F), runs_in[check](P, G).
 goes_on[check](F, P) :- reader[check](F), runs_in[check](P, F).
 runs_in[check](F, G) :- runs_now[code](C, G), nearest_v[flow](F, C).
-over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, C), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
-over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, H), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, C), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G), not cut_with[check](H, C, G).
+over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, H), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G), not cut_with[check](H, C, G).
+-- the failure leaves the function that reads, and the write after it there is not come to
+cut_with[check](H, C, G) :- taken_empty[check](H, C), nearest_v[flow](G, C), nearest_v[flow](F, H), F != G.
 -- what is written is made of what was read, so an empty one drops the rest; or it is made anew at random (a key, an id), and
 -- the old one is gone. A file written whole from elsewhere (`if (old !== text) write(text)`) loses nothing
 written_of[check](W, A) :- over_empty[check](_, _, W), arg_at[flow](W, 1, A).
@@ -125,7 +127,7 @@ type_part[check](T0, T) :- oxc_k[ast_oxc](T0, tsintersection_type), oxc_c[ast_ox
 apart[check](F, P) :- tag[check](_, F), param[value](F, 0, P), oxc_k[ast_oxc](P, object_pattern).
 takes_rest[check](F) :- apart[check](F, P), oxc_c[ast_oxc](P, rest, _, _).
 takes_prop[check](F, K) :- apart[check](F, P), oxc_c[ast_oxc](P, properties, _, B), key[value](B, K).
-prop_dropped[check](F, K, A) :- gives_prop[check](F, K, A), apart[check](F, _), props_type[check](F, T), has[type](T, M), key[type](M, K),
+prop_dropped[check](F, M)    :- gives_prop[check](F, K, _), apart[check](F, _), props_type[check](F, T), has[type](T, M), key[type](M, K),
                                 not takes_rest[check](F), not takes_prop[check](F, K).
 
 -- 4. A PROMISE TAKEN FOR ITS VALUE: At calls the async function With, does not wait, and asks the promise itself: `if (isAllowed(u))`,
@@ -201,12 +203,14 @@ sort_fn[check](F) :- callee_of[code](C, N), selects[flow](N, K), sorts[check](K)
 
 -- 10. A NEW VALUE DROPPED: `s.trim();` changes nothing
 dropped[check](C, N) :- discards[value](_, C), callee_of[code](C, N), selects[flow](N, K), makes_new[check](K), not may_run[code](C, _), not external_call[code](C, _).
-edb(makes_new). makes_new[check]("trim"). makes_new[check]("toLowerCase"). makes_new[check]("toUpperCase"). makes_new[check]("concat"). makes_new[check]("replaceAll").
+-- a text's replaceAll takes two; one of an editor takes what to put
+dropped[check](C, N) :- discards[value](_, C), callee_of[code](C, N), selects[flow](N, "replaceAll"), arg_at[flow](C, 1, _), not may_run[code](C, _), not external_call[code](C, _).
+edb(makes_new). makes_new[check]("trim"). makes_new[check]("toLowerCase"). makes_new[check]("toUpperCase"). makes_new[check]("concat").
 makes_new[check]("padStart"). makes_new[check]("padEnd"). makes_new[check]("trimEnd"). makes_new[check]("trimStart"). makes_new[check]("toSorted"). makes_new[check]("filter"). makes_new[check]("slice").
 
 check[check](read_as_empty, H, W) :- read_as_empty[check](H, W).
 check[check](told_by_text, C, S)  :- by_own_text[check](C, S).
-check[check](prop_ignored, A, F)  :- prop_dropped[check](F, _, A).
+check[check](prop_ignored, M, F)  :- prop_dropped[check](F, M).
 check[check](promise_as_value, C, F) :- promise_asked[check](C, F).
 check[check](waits_for_nothing, A, F) :- waits_nothing[check](A, F).
 check[check](past_the_handler, E, H) :- past_handler[check](E, H).

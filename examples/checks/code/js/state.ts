@@ -157,3 +157,23 @@ export function mentions(text: string) {
 export async function ages(names: string[]) {
   return Promise.all(names.map(async (n) => (await known(n)) ? 1 : 0) || []);
 }
+
+export function put(editor: any, name: string) {
+  editor.panel?.replaceAll(name);
+  name.replaceAll("a", "b"); // !new_value_dropped
+  return name;
+}
+
+async function addLine(file: string, line: string) {
+  const old = await readFile(file, "utf8");
+  await writeFile(file, old + line);
+}
+
+export async function tryAddLine(file: string, line: string) {
+  try {
+    await addLine(file, line);
+  } catch {
+    return false;
+  }
+  return true;
+}
