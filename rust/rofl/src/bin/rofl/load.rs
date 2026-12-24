@@ -417,6 +417,7 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
     // it, said in one line. Never `rofl load`, `rofl serve` or a harness: a gate computes.
     if o.implicit && o.kept.is_none() && o.save.is_none() && !o.files.is_empty() {
         // (a world an earlier run left to be written behind its answer is waited for)
+        *rofl::engine::judged::KEPT_IN.lock().unwrap() = crate::kept::seen().map(|d| d.join("judged"));
         crate::kept::slot(world, files_of(o, world)).inspect(|p| crate::kept::wait(p))
     } else {
         None

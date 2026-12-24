@@ -175,3 +175,40 @@ fn a_why_walks_a_scanned_world_in_place() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What the kernel answers of a world's rules is kept by what it judged: the next load of the same rules reads it and
+/// answers the same, a refusal too; a file cut short is no answer, and other rules have another.
+#[test]
+fn the_kernels_answer_is_kept_by_the_rules_it_judged() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-judged-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |files: &[&str], q: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", q]).args(files).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+        // (the world evaluated again, the kernel's answer read)
+        let _ = std::fs::remove_dir_all(dir.join("cache/rofl/worlds"));
+        (o.status.code(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+    };
+    let judged = || std::fs::read_dir(dir.join("cache/rofl/seen/judged")).map_or_else(|_| Vec::new(), |d| d.flatten().map(|e| e.path()).collect::<Vec<_>>());
+    std::fs::write(dir.join("w.rofl"), format!("{WORLD}size(N) :- N is count(X : reach(a, X)).\nbig(X, Y) :- X != Y.\nfar(X) :- reach(a, X), big(X, b).\n")).unwrap();
+    std::fs::write(dir.join("bad.rofl"), "n(1).\nbad(X) :- n(Y), not m(X).\nm(2).\ns(T) :- T is count(X ; X : n(X)).\n").unwrap();
+    for (w, q) in [("w.rofl", "size(N)"), ("w.rofl", "far(X)"), ("bad.rofl", "s(T)")] {
+        let _ = std::fs::remove_dir_all(dir.join("cache"));
+        let first = run(&[w], q);
+        let kept = judged();
+        assert!(!kept.is_empty() && (w == "bad.rofl") == (first.0 != Some(0)), "{q}: {first:?}");
+        let said = |r: &(Option<i32>, String, String)| (r.0, r.1.clone(), r.2.lines().filter(|l| l.contains("refused") || l.contains("rejected")).map(str::to_string).collect::<Vec<_>>());
+        assert_eq!(said(&run(&[w], q)), said(&first), "{q}");
+        assert_eq!(judged().len(), kept.len(), "{q}: judged again");
+        for p in &kept {
+            std::fs::write(p, "{\"unsafe_rules\":[").unwrap();
+        }
+        assert_eq!(said(&run(&[w], q)), said(&first), "{q}: a file cut short");
+        assert!(kept.iter().any(|p| std::fs::read_to_string(p).unwrap().ends_with('}')), "{q}: not kept again");
+    }
+    let n = judged().len();
+    std::fs::write(dir.join("more.rofl"), "near(X) :- n(X).\n").unwrap();
+    run(&["bad.rofl", "more.rofl"], "near(X)");
+    assert!(judged().len() > n);
+    let _ = std::fs::remove_dir_all(&dir);
+}

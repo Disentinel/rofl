@@ -29,6 +29,7 @@ mod labeled;
 mod joinplan;
 mod vclosure;
 mod alias;
+pub mod judged;
 mod view;
 mod prov;
 mod resume;
@@ -2399,6 +2400,12 @@ impl Eval {
             self.h = h;
             return answer.clone();
         }
+        let kept = judged::file(&h, &judged);
+        if let Some(a) = kept.as_deref().and_then(|p| judged::read(&mut h, p)) {
+            self.safety_memo = Some(Rc::new((judged, a.clone(), None)));
+            self.h = h;
+            return a;
+        }
         let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
         let h = std::mem::take(&mut sub.h);
         self.kernel_unrun = Some(Rc::new(sub.clone()));
@@ -2420,6 +2427,9 @@ impl Eval {
             self.diags.push(e.clone());
         }
         let answer = self.read_answer(&mut h, pol, rules, &lattices);
+        if let (Some(p), None) = (&kept, &err) {
+            judged::write(&h, p, &answer);
+        }
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());

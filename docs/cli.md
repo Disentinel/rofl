@@ -286,7 +286,9 @@ file keeps with the workers' state, and an index of every fact by its id: where 
 reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
 the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
 excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
-vscode 2.7 s and 1.5 GB). A world that asks for its scans is walked so too, its scans not asked again. A part read
+vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
+answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
+under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
 (`raised from the kept world ...: nothing evaluated`); a world kept without its state, `sealed(provenance)`, is
 evaluated again.

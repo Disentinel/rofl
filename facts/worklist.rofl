@@ -5097,4 +5097,5 @@ work_state(w_checks_flag_that_stops_the_call, open).
 
 work(w_a_kept_why_reads_the_model_again,
   "a why or a whynot over a kept world of 619 files answers in 2.7 s, of which the walk is 0.14: the rest reads the JS model again (the kernel's policy 1.0 s, the rules 0.8 s, the program 0.7 s), all of it the same as when the world was kept. Keep the program loaded beside the state, or the session as an image, so that the question is answered in about a second (the goal, CLAUDE.md)").
-work_state(w_a_kept_why_reads_the_model_again, open).
+work_state(w_a_kept_why_reads_the_model_again, done).
+-- DONE 2026-12-24 (f_the_kernel_judges_the_same_rules_once): 2.2 -> 1.0 s.

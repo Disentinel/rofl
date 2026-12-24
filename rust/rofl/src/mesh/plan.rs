@@ -1112,11 +1112,23 @@ impl Program {
         let mut todo: Vec<usize> = ask.to_vec();
         // what the world asks of the outside is answered in a round of its own, whose answers the asked rules may read
         todo.extend(self.rels.iter().enumerate().filter(|(_, r)| ["want_key", "want_of", "want_arg"].contains(&r.name.split('[').next().unwrap_or(""))).map(|(i, _)| i));
+        let mut by_head: Vec<Vec<usize>> = vec![Vec::new(); self.rels.len()];
+        let mut unknown: Vec<(usize, String)> = Vec::new();
+        for (i, rule) in self.rules.iter().enumerate() {
+            by_head[rule.head.rel].push(i);
+            if let (true, Some(T::Func(f, _))) = (self.rels[rule.head.rel].name.starts_with("unknown["), rule.head.args.first()) {
+                unknown.extend(crate::mesh::val::dict().text(*f).map(|n| (i, n)));
+            }
+        }
+        let mut place: crate::mesh::HashMap<&str, usize> = Default::default();
+        for (i, r) in self.rels.iter().enumerate() {
+            place.entry(r.name.as_str()).or_insert(i);
+        }
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
                 continue;
             }
-            for rule in self.rules.iter().filter(|x| x.head.rel == r) {
+            for rule in by_head[r].iter().map(|&i| &self.rules[i]) {
                 for b in &rule.body {
                     match b {
                         B::Pos(a) | B::Neg(a) => todo.push(a.rel),
@@ -1129,11 +1141,10 @@ impl Program {
                 todo.push(a.of);
             }
             // what a rule says is unknown of the relation is part of it
-            let base = self.rels[r].name.split('[').next().unwrap_or("").to_string();
-            for (i, rule) in self.rules.iter().enumerate() {
-                let is_unknown = self.rels[rule.head.rel].name.starts_with("unknown[");
-                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::mesh::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
-                    for b in &rule.body {
+            let base = self.rels[r].name.split('[').next().unwrap_or("");
+            for &(i, _) in unknown.iter().filter(|(_, n)| n == base) {
+                if extra.insert(i) {
+                    for b in &self.rules[i].body {
                         if let B::Pos(a) | B::Neg(a) = b {
                             todo.push(a.rel);
                         }
@@ -1145,11 +1156,11 @@ impl Program {
             }
             // what the tick before staged is part of the relation
             if let Some((n, b)) = self.rels[r].name.split_once('[') {
-                todo.extend(self.rels.iter().position(|x| x.name == format!("{n}@next[{b}")));
+                todo.extend(place.get(format!("{n}@next[{b}").as_str()));
             }
             // a negation the alternating fixpoint decides (`p$wfs`) is decided over `p`'s own rules
             if let Some(of) = self.rels[r].name.split_once("$wfs[").map(|(a, b)| format!("{a}[{b}")) {
-                todo.extend(self.rels.iter().position(|x| x.name == of));
+                todo.extend(place.get(of.as_str()));
             }
             todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
             for t in &self.thrs {
@@ -1337,7 +1348,8 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+            let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| names.contains(p.rels[i].name.as_str()) || p.rels[i].name.split('[').next().is_some_and(|n| names.contains(n))).collect();
             // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
             if !ask.is_empty() {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
@@ -1356,8 +1368,10 @@ impl Program {
             // and the holes by what they hole: a cell a member's fault named is not named again
             p.arr(h, vec![0]);
             let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
+            let mut made = vec![0; p.rels.len()];
+            p.rules.iter().for_each(|r| made[r.head.rel] += 1);
             for rel in heads {
-                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && p.rules.iter().filter(|r| r.head.rel == rel).count() > 1 {
+                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && made[rel] > 1 {
                     p.arr(rel, (0..p.rels[rel].arity).collect());
                 }
             }
