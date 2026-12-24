@@ -205,11 +205,18 @@ fn a_hull_and_a_bitset_are_the_fold_over_what_reaches() {
 /// fixpoint's sweep and was merged again on every read, and ordering two
 /// facts rendered both argument lists whole although the first differing
 /// byte decides (facts/findings.rofl, join scale). The counters are the
-/// guard: the ids merged across every absorb, and the rule firings. A clock
-/// here measured the runner and what else ran on it.
+/// deterministic guard -- the ids merged across every absorb, and the rule
+/// firings -- and the clock a coarse one, in an optimised build only: what a
+/// chain twice as long costs on the same machine, whatever that machine is.
 #[test]
 fn a_long_chain_as_one_set_stays_within_its_history() {
-    let n = 400usize;
+    let (half, whole) = (chain_as_one_set(200), chain_as_one_set(400));
+    if !cfg!(debug_assertions) {
+        assert!(whole < 14.0 * half, "a chain twice as long took {:.1} times as long ({half:.2} s, then {whole:.2} s): n^3 is 8, n^4.5 is 23", whole / half);
+    }
+}
+
+fn chain_as_one_set(n: usize) -> f64 {
     let mut src = String::from("edb(e).\nedb(node).\n");
     for i in 0..n {
         src.push_str(&format!("node(n{i}).\n"));
@@ -232,6 +239,7 @@ fn a_long_chain_as_one_set_stays_within_its_history() {
     // 159 862 and 98 926 when written; the run held 15 057 357 before
     assert!(canon <= 2 * (n * n) as u64, "absorb merged {canon} standing ids: superseded values are kept in the runs again");
     assert!(steps <= (n * n) as i64, "{steps} rule firings for a {n}-node chain");
+    secs
 }
 
 /// A SET IS ASKED BY ITS VALUE at every door a caller has: a question, a

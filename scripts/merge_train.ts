@@ -38,8 +38,8 @@ const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks', 'reader
 // generated files, a directory by its closing slash: on a conflict the stack's side is kept and the file made again, in
 // this order, the goldens last (the demos' too: the stack's side has lost what the request blessed of them)
 const MADE: [string, string[]][] = [
-  ['domains/cs/software/code/js/docs/', ['npm', 'run', 'render:js']],
   ['examples/checks/agg-breaks-census.rofl', ['node', '--experimental-strip-types', 'scripts/agg_breaks.ts', '--census', '--write']],
+  ['domains/cs/software/code/js/docs/', ['npm', 'run', 'render:js']],
   ['facts/spec-census.rofl', ['npm', 'run', 'speccheck', '--', '--write']],
   ['facts/goldens.rofl', ['npm', 'run', 'bless', '--', '--hosts']],
 ];
