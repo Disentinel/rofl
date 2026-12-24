@@ -15,6 +15,7 @@ pub mod library;
 pub mod macros;
 pub mod parsers;
 pub mod picks;
+pub mod places;
 pub mod said;
 pub mod shapes;
 pub mod ways;
