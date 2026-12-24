@@ -115,7 +115,7 @@ What this file calls a node, and what each word stands for:
 1. if [`effect`](#effect)(E, K) and [`err_io_class`](#err_io_class)(K);
 2. if [`err_io_effect`](#err_io_effect)(E).
 
-<a id="io_call"></a>`io_call`(C) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, E) and [`io_effect`](#io_effect)(E).
+<a id="io_call"></a>`io_call`(C) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`io_effect`](#io_effect)(E).
 
 Declared as facts:
 
@@ -129,7 +129,7 @@ Declared as facts:
 
 <a id="sync_io"></a>`sync_io`(C) if all of:
   - [`io_call`](#io_call)(C);
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, something, K);
+  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) some api and K;
   - L is the length of K;
   - L > 4;
   - S is L - 4;
@@ -138,8 +138,8 @@ Declared as facts:
 
 <a id="lib_throws"></a>`lib_throws`(C) either:
 
-1. if [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K) and [`err_throws`](#err_throws)(R, K);
-2. if [`api_at`](js-api-effects.rofl.md#api_at)(C, R, something) and [`err_throws`](#err_throws)(R, "*").
+1. if an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K, and [`err_throws`](#err_throws)(R, K);
+2. if an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and some key, and [`err_throws`](#err_throws)(R, "*").
 
 > WHERE A FAILURE STARTS
 
@@ -159,7 +159,7 @@ Declared as facts:
 > A FUNCTION FAILS where a failure starts in its own body and no try of its own catches it; a sync callee's failure
 > is a throw at the call, an async callee's a rejection that becomes a throw where it is awaited
 
-<a id="caught_at"></a>`caught_at`(N, T) if [`fail_at`](#fail_at)(N, something) and [`try_walk`](js-controlflow.rofl.md#try_walk)(T, N).
+<a id="caught_at"></a>`caught_at`(N, T) if [`fail_at`](#fail_at)(N, something) and a node T [holds within its try](js-controlflow.rofl.md#try_walk) N.
 
 <a id="uncaught"></a>`uncaught`(N) if [`fail_at`](#fail_at)(N, something), unless a node N [is caught here](js-controlflow.rofl.md#caught_here).
 
@@ -202,7 +202,7 @@ Declared as facts:
 3. if all of:
    - [`rejecting`](#rejecting)(X);
    - [`promise_call`](#promise_call)(C, X, "then");
-   - [`arg_count`](js-surface.rofl.md#arg_count)(C, 1);
+   - an invocation C [has the number of arguments](js-surface.rofl.md#arg_count) 1;
 4. if [`rejecting`](#rejecting)(X) and [`promise_call`](#promise_call)(C, X, "finally");
 5. if all of:
    - [`promise_call`](#promise_call)(C, something, something);
@@ -211,12 +211,12 @@ Declared as facts:
 
 <a id="takes_fn"></a>`takes_fn`(C) if all of:
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F).
+  - X [holds the node](js-dataflow.rofl.md#node_of) F;
+  - F [is a function value](js-surface.rofl.md#fn_value).
 
 <a id="promise_call"></a>`promise_call`(M, X, Key) if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of a call M is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, X);
+  - N [reads a key of](js-structure.rofl.md#object_of) a node X;
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`err_promise_key`](#err_promise_key)(Key).
 
@@ -227,11 +227,11 @@ Declared as facts:
 <a id="err_entry"></a>`err_entry`(F) either:
 
 1. if F [is an entry point](js-controlflow.rofl.md#entry_point);
-2. if some file [exports by commonjs](js-dataflow.rofl.md#cjs_exports) F and [`fn_value`](js-surface.rofl.md#fn_value)(F);
+2. if some file [exports by commonjs](js-dataflow.rofl.md#cjs_exports) F and F [is a function value](js-surface.rofl.md#fn_value);
 3. if all of:
    - some file [exports by commonjs](js-dataflow.rofl.md#cjs_exports) a node O;
    - [the member](js-dataflow.rofl.md#member_value) some key of O holds F;
-   - [`fn_value`](js-surface.rofl.md#fn_value)(F).
+   - F [is a function value](js-surface.rofl.md#fn_value).
 
 <a id="escapes"></a>`escapes`(F, N) either:
 
@@ -326,7 +326,7 @@ Declared as facts:
    - N is `wrapped`;
    - unless [`rejects_param`](#rejects_param)(S).
 
-<a id="ends_process"></a>`ends_process`(C) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, `proc_exit`).
+<a id="ends_process"></a>`ends_process`(C) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) `proc_exit`.
 
 > WHERE ONE THROW ENDS: the thrown value travels up the calls as `thrown_by` (js-controlflow.rofl) carries it, and is
 > caught at the first try around a call it passes; a function with no name is `(anonymous)`
@@ -369,8 +369,8 @@ Declared as facts:
 1. if all of:
    - [`throw_fn`](#throw_fn)(S, V, Fn);
    - [`rejected_by`](js-controlflow.rofl.md#rejected_by)(X, V);
-   - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
-   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, Y);
+   - a node Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
+   - a node T [holds within its try](js-controlflow.rofl.md#try_walk) Y;
 2. if all of:
    - [`throw_fn`](#throw_fn)(S, V, Fn);
    - [`rejected_by`](js-controlflow.rofl.md#rejected_by)(X, V);
@@ -383,7 +383,7 @@ Declared as facts:
 
 1. if some invocation [ends up running](js-answers.rofl.md#runs_here) G;
 2. if some invocation [may run](js-answers.rofl.md#may_run) G;
-3. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`node_of`](js-dataflow.rofl.md#node_of)(X, G).
+3. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node X at some index and X [holds the node](js-dataflow.rofl.md#node_of) G.
 
 <a id="throw_out"></a>`throw_out`(Fn, S, G) either:
 

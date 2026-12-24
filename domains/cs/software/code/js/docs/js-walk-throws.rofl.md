@@ -18,7 +18,7 @@ Reads:
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [rd_t](js-walk.rofl.md#rd_t), [src](js-walk.rofl.md#src), [tok_b](js-walk.rofl.md#tok_b)
 
-`does`(X, wait(Y)) if [`x_await`](js-text.rofl.md#x_await)(Y, X).
+A node is asked wait(Y) if [`x_await`](js-text.rofl.md#x_await)(Y, it).
 
 > WHERE AN ERROR GOES NEXT, one step: `up(N, F)`: what leaves F comes to N, the function around the place that ran it, or
 > the try around that place. The whole path is walked when asked (`ends`) and never stored.
@@ -28,10 +28,10 @@ Reads:
 <a id="sync"></a>`sync`(F) either:
 
 1. if all of:
-   - [`is_fn`](js-text.rofl.md#is_fn)(F);
+   - F [is a function](js-text.rofl.md#is_fn);
    - unless [`x_async`](js-text.rofl.md#x_async)(F);
    - unless [`x_gen`](js-text.rofl.md#x_gen)(F);
-2. if [`cls`](js-prototypes.rofl.md#cls)(F).
+2. if F [stands as a class](js-prototypes.rofl.md#cls).
 
 <a id="comes"></a>`comes`(X, F) either:
 
@@ -65,20 +65,20 @@ Reads:
 
 <a id="waited"></a>`waited`(C, X) either:
 
-1. if [`does`](js-named-calls.rofl.md#does)(C, wait(A)) and [`callee`](js-named-calls.rofl.md#callee)(C, something);
-2. if [`inner`](js-walk.rofl.md#inner)(C, something, wait(A));
-3. if [`does`](js-named-calls.rofl.md#does)(C, wait(A)) and [`x_exec`](js-text.rofl.md#x_exec)(C, something);
-4. if [`does`](js-named-calls.rofl.md#does)(C, wait(A)) and [`x_then`](js-text.rofl.md#x_then)(C, something, something);
-5. if [`does`](js-named-calls.rofl.md#does)(C, wait(A)) and [`x_comb`](js-text.rofl.md#x_comb)(C, something).
+1. if a node C [is asked](js-named-calls.rofl.md#does) wait(A) and C [calls what is at](js-named-calls.rofl.md#callee) some node;
+2. if a node C [is asked within](js-walk.rofl.md#inner) some frame and wait(A);
+3. if a node C [is asked](js-named-calls.rofl.md#does) wait(A) and [`x_exec`](js-text.rofl.md#x_exec)(C, something);
+4. if a node C [is asked](js-named-calls.rofl.md#does) wait(A) and [`x_then`](js-text.rofl.md#x_then)(C, something, something);
+5. if a node C [is asked](js-named-calls.rofl.md#does) wait(A) and [`x_comb`](js-text.rofl.md#x_comb)(C, something).
 
-<a id="born_of"></a>`born_of`(F, X) if [`out`](js-walk.rofl.md#out)(F, wait(X)) and [`x_async`](js-text.rofl.md#x_async)(F).
+<a id="born_of"></a>`born_of`(F, X) if F [hands out](js-walk.rofl.md#out) wait(X) and [`x_async`](js-text.rofl.md#x_async)(F).
 
 > `return this.read(..)`: which function it is the call says, whatever the object
 
-`does`(E, wait(A)) if all of:
-  - [`out`](js-walk.rofl.md#out)(F, wait(A));
-  - [`src`](js-walk.rofl.md#src)(ret(F), E);
-  - [`callee`](js-named-calls.rofl.md#callee)(E, N);
+A node is asked wait(A) if all of:
+  - F [hands out](js-walk.rofl.md#out) wait(A);
+  - ret(F) [is filled from](js-walk.rofl.md#src) it;
+  - it [calls what is at](js-named-calls.rofl.md#callee) a node N;
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 
 `born_of`(F, X) either:
@@ -96,7 +96,7 @@ Reads:
    - [`hruns`](js-walk.rofl.md#hruns)(C, something, F);
    - [`x_async`](js-text.rofl.md#x_async)(F).
 
-`does`(X, N) either:
+A node X is asked a job N either:
 
 1. if all of:
    - [`waited`](#waited)(M, Y);
@@ -120,32 +120,32 @@ Reads:
 
 > all of a list
 
-`jobs`(all(X), wait(X)) if [`waited`](#waited)(C, X) and [`x_comb`](js-text.rofl.md#x_comb)(C, something).
+All(X) hands on wait(X) if [`waited`](#waited)(C, X) and [`x_comb`](js-text.rofl.md#x_comb)(C, something).
 
-`does`(X, N) either:
+A node X is asked a job N either:
 
 1. if all of:
    - [`waited`](#waited)(C, Y);
    - [`x_comb`](js-text.rofl.md#x_comb)(C, K);
    - K differs from "resolve";
-   - [`arg`](js-named-calls.rofl.md#arg)(C, 0, X);
+   - an invocation C [gets](js-named-calls.rofl.md#arg) at 0 X;
    - N is at(`each`, all(Y));
 2. if all of:
    - [`waited`](#waited)(C, Y);
    - [`x_comb`](js-text.rofl.md#x_comb)(C, K);
    - K is "resolve";
-   - [`arg`](js-named-calls.rofl.md#arg)(C, 0, X);
+   - an invocation C [gets](js-named-calls.rofl.md#arg) at 0 X;
    - N is wait(Y).
 
 <a id="each_waited"></a>`each_waited`(C, X) either:
 
-1. if [`does`](js-named-calls.rofl.md#does)(C, at(`each`, all(A))) and [`callee`](js-named-calls.rofl.md#callee)(C, something);
-2. if [`inner`](js-walk.rofl.md#inner)(C, something, at(`each`, all(A))).
+1. if a node C [is asked](js-named-calls.rofl.md#does) at(`each`, all(A)) and C [calls what is at](js-named-calls.rofl.md#callee) some node;
+2. if a node C [is asked within](js-walk.rofl.md#inner) some frame and at(`each`, all(A)).
 
-`does`(X, wait(Y)) if all of:
+A node is asked wait(Y) if all of:
   - [`each_waited`](#each_waited)(C, Y);
   - [`hruns`](js-walk.rofl.md#hruns)(C, something, H);
-  - [`x_ret`](js-text.rofl.md#x_ret)(H, X).
+  - [`x_ret`](js-text.rofl.md#x_ret)(H, it).
 
 > `new Promise((resolve, reject) => ..)`: a use N of its parameter K, wherever it is run
 
@@ -154,18 +154,18 @@ Reads:
   - [`hruns`](js-walk.rofl.md#hruns)(C, 0, E);
   - [`param`](js-named-calls.rofl.md#param)(N, E, K).
 
-<a id="settles"></a>`settles`(R, C, K) if [`settler`](#settler)(N, C, K) and [`does`](js-named-calls.rofl.md#does)(N, run(R)).
+<a id="settles"></a>`settles`(R, C, K) if [`settler`](#settler)(N, C, K) and a node N [is asked](js-named-calls.rofl.md#does) run(R).
 
-`does`(X, wait(Y)) if all of:
+A node is asked wait(Y) if all of:
   - [`waited`](#waited)(C, Y);
   - [`settles`](#settles)(R, C, 0);
-  - [`arg`](js-named-calls.rofl.md#arg)(R, 0, X).
+  - an invocation R [gets](js-named-calls.rofl.md#arg) at 0 it.
 
 > what it is rejected with is what a handler or a catch was given
 
-<a id="says"></a>`says`(R, C, X) if [`settles`](#settles)(R, C, 1) and [`arg`](js-named-calls.rofl.md#arg)(R, 0, X).
+<a id="says"></a>`says`(R, C, X) if [`settles`](#settles)(R, C, 1) and an invocation R [gets](js-named-calls.rofl.md#arg) at 0 a node X.
 
-`says`(R, C, Y) if [`says`](#says)(R, C, X) and [`takes`](js-named-calls.rofl.md#takes)(X, Y).
+`says`(R, C, Y) if [`says`](#says)(R, C, X) and a node X [is the value of](js-named-calls.rofl.md#takes) a node Y.
 
 <a id="passed"></a>`passed`(T, Y) if all of:
   - [`waited`](#waited)(C, Y);
@@ -178,7 +178,7 @@ Reads:
 1. if [`x_then`](js-text.rofl.md#x_then)(M, X, K), K is "catch", and N is 0;
 2. if [`x_then`](js-text.rofl.md#x_then)(M, X, K), K is "then", and N is 1.
 
-`does`(X, Y) either:
+A node X is asked a job Y either:
 
 1. if all of:
    - [`waited`](#waited)(C, Z);
@@ -190,7 +190,7 @@ Reads:
 2. if all of:
    - [`waited`](#waited)(C, Z);
    - [`settler`](#settler)(N, C, 1);
-   - [`does`](js-named-calls.rofl.md#does)(N, hrun(M, I));
+   - a node N [is asked](js-named-calls.rofl.md#does) hrun(M, I);
    - [`on_reject`](#on_reject)(M, X, I);
    - Y is wait(Z).
 
@@ -198,33 +198,33 @@ Reads:
 
 <a id="waits"></a>`waits`(T) if [`w_in`](#w_in)(T, something).
 
-<a id="w_in"></a>`w_in`(T, wait(A)) if [`tok_b`](js-walk.rofl.md#tok_b)(T) and [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(A)).
+<a id="w_in"></a>`w_in`(T, wait(A)) if a job T [is a door](js-walk.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) wait(A).
 
 `w_in`(T, U) if all of:
-  - [`tok_b`](js-walk.rofl.md#tok_b)(T);
-  - [`jobs`](js-named-calls.rofl.md#jobs)(T, U);
+  - a job T [is a door](js-walk.rofl.md#tok_b);
+  - T [hands on](js-named-calls.rofl.md#jobs) a job U;
   - [`waits`](#waits)(U).
 
 `w_in`(rd(T, K), wait(A)) if all of:
   - [`wait_at`](#wait_at)(T, K);
-  - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
-  - [`jobs`](js-named-calls.rofl.md#jobs)(X, wait(A)).
+  - a job T [asks the key](js-walk.rofl.md#j_at) K and X;
+  - X [hands on](js-named-calls.rofl.md#jobs) wait(A).
 
 `w_in`(rd(T, K), U) if all of:
   - [`wait_at`](#wait_at)(T, K);
-  - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
-  - [`jobs`](js-named-calls.rofl.md#jobs)(X, U);
+  - a job T [asks the key](js-walk.rofl.md#j_at) K and X;
+  - X [hands on](js-named-calls.rofl.md#jobs) a job U;
   - [`waits`](#waits)(U).
 
 `w_in`(rd(T, K), rd(U, K)) if [`wait_step`](#wait_step)(T, K, U).
 
 <a id="wait_at"></a>`wait_at`(T, K) either:
 
-1. if [`rd_t`](js-walk.rofl.md#rd_t)(rd(T, K)) and [`wait_k`](#wait_k)(T, K);
+1. if rd(T, K) [waits on a key](js-walk.rofl.md#rd_t) and [`wait_k`](#wait_k)(T, K);
 2. if [`wait_step`](#wait_step)(something, K, T).
 
 <a id="wait_step"></a>`wait_step`(T, K, U) if all of:
-  - [`j_full`](js-walk.rofl.md#j_full)(T, U);
+  - a job T [holds the job](js-walk.rofl.md#j_full) U;
   - [`wait_k`](#wait_k)(U, K);
   - [`wait_at`](#wait_at)(T, K).
 
@@ -232,39 +232,42 @@ Reads:
 
 <a id="wait_k"></a>`wait_k`(T, K) either:
 
-1. if [`j_at`](js-walk.rofl.md#j_at)(T, K, X) and [`jobs`](js-named-calls.rofl.md#jobs)(X, wait(something));
+1. if a job T [asks the key](js-walk.rofl.md#j_at) K and X, and X [hands on](js-named-calls.rofl.md#jobs) wait(something);
 2. if all of:
-   - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(X, U);
+   - a job T [asks the key](js-walk.rofl.md#j_at) K and X;
+   - X [hands on](js-named-calls.rofl.md#jobs) a job U;
    - [`waits`](#waits)(U);
-3. if [`j_full`](js-walk.rofl.md#j_full)(T, U) and [`wait_k`](#wait_k)(U, K).
+3. if a job T [holds the job](js-walk.rofl.md#j_full) U and [`wait_k`](#wait_k)(U, K).
 
 `waited`(C, N) either:
 
 1. if all of:
-   - [`does`](js-named-calls.rofl.md#does)(C, T);
+   - a node C [is asked](js-named-calls.rofl.md#does) a job T;
    - [`waits`](#waits)(T);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, something);
+   - C [calls what is at](js-named-calls.rofl.md#callee) some node;
    - N is w(T);
-2. if [`inner`](js-walk.rofl.md#inner)(C, something, T), [`waits`](#waits)(T), and N is w(T);
+2. if all of:
+   - a node C [is asked within](js-walk.rofl.md#inner) some frame and T;
+   - [`waits`](#waits)(T);
+   - N is w(T);
 3. if all of:
-   - [`does`](js-named-calls.rofl.md#does)(C, T);
+   - a node C [is asked](js-named-calls.rofl.md#does) a job T;
    - [`waits`](#waits)(T);
    - [`x_exec`](js-text.rofl.md#x_exec)(C, something);
    - N is w(T).
 
 `born_of`(F, w(T)) if all of:
-  - [`out`](js-walk.rofl.md#out)(F, T);
+  - F [hands out](js-walk.rofl.md#out) a job T;
   - [`waits`](#waits)(T);
   - [`x_async`](js-text.rofl.md#x_async)(F).
 
 > `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
 
-`does`(E, wait(w(T))) if all of:
-  - [`out`](js-walk.rofl.md#out)(F, T);
+A node is asked wait(w(a job T)) if all of:
+  - F [hands out](js-walk.rofl.md#out) T;
   - [`waits`](#waits)(T);
-  - [`src`](js-walk.rofl.md#src)(ret(F), E);
-  - [`callee`](js-named-calls.rofl.md#callee)(E, N);
+  - ret(F) [is filled from](js-walk.rofl.md#src) it;
+  - it [calls what is at](js-named-calls.rofl.md#callee) a node N;
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 
 `up`(N, E), in the walk either:

@@ -134,34 +134,34 @@ Declared as facts:
 
 In the effect:
 
-`call_effect`(C, E) if all of:
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+An invocation has the effect of its api E if all of:
+  - it [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`api_argc`](#api_argc)(`javascript`, R, K, N, E);
-  - [`arg_count`](js-surface.rofl.md#arg_count)(C, N).
+  - it [has the number of arguments](js-surface.rofl.md#arg_count) N.
 
-`api_said`(C) if [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K) and [`api_argc`](#api_argc)(`javascript`, R, K, something, something).
+`api_said`(C) if an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K, and [`api_argc`](#api_argc)(`javascript`, R, K, something, something).
 
 > where a literal argument says what a call does (`process.on('SIGINT', f)`), the table's api_arg_lit; another literal there
 > does nothing outside, an argument the model cannot read keeps the call unknown
 
-`call_effect`(C, E) if all of:
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+An invocation has the effect of its api E if all of:
+  - it [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`api_arg_lit`](#api_arg_lit)(`javascript`, R, K, I, V, E);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - it [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
   - X [is found to be](js-walk-values.rofl.md#lit_at) V.
 
 `api_said`(C) if all of:
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`api_arg_at`](#api_arg_at)(R, K, I);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
   - X [is found to be](js-walk-values.rofl.md#lit_at) some value.
 
 In the flow:
 
 `value_asked`(X) if all of:
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`api_arg_at`](#api_arg_at)(R, K, I);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
 In the main:
 

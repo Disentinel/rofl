@@ -23,7 +23,7 @@ Reads:
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
 
-`known`(K) either:
+A key K is asked for either:
 
 1. if [`e_eff`](js-text.rofl.md#e_eff)(something, K, something);
 2. if [`cat`](js-text.rofl.md#cat)(something, K, something).
@@ -34,29 +34,29 @@ Reads:
 
 <a id="o_site"></a>`o_site`(C, T, K) if all of:
   - [`is_host`](#is_host)(X, T);
-  - [`does`](js-named-calls.rofl.md#does)(X, at(K, to(N)));
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N).
+  - a node X [is asked](js-named-calls.rofl.md#does) at(K, to(a node N));
+  - an invocation C [calls what is at](js-named-calls.rofl.md#callee) N.
 
-`o_site`(C, T, "") if [`is_host`](#is_host)(X, T) and [`does`](js-named-calls.rofl.md#does)(X, run(C)).
+`o_site`(C, T, "") if [`is_host`](#is_host)(X, T) and a node X [is asked](js-named-calls.rofl.md#does) run(C).
 
 `o_site`(C, T, K) if all of:
   - [`is_host`](#is_host)(X, T);
-  - [`mem`](js-named-calls.rofl.md#mem)(N, X, K);
-  - [`does`](js-named-calls.rofl.md#does)(N, run(C)).
+  - a node N [reads the key](js-named-calls.rofl.md#mem) of a node X a key K;
+  - N [is asked](js-named-calls.rofl.md#does) run(C).
 
 `o_site`(C, R, K) if all of:
   - [`is_host`](#is_host)(X, T);
-  - [`does`](js-named-calls.rofl.md#does)(X, run(C));
+  - a node X [is asked](js-named-calls.rofl.md#does) run(C);
   - [`cat`](js-text.rofl.md#cat)(R, K, T).
 
 > `promisify(read)` is read
 
-`does`(X, J) if [`promised`](#promised)(P, X) and [`does`](js-named-calls.rofl.md#does)(P, J).
+A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked](js-named-calls.rofl.md#does) J.
 
 <a id="promised"></a>`promised`(P, X) if all of:
-  - [`callee`](js-named-calls.rofl.md#callee)(P, N);
+  - an invocation P [calls what is at](js-named-calls.rofl.md#callee) a node N;
   - [`e_root`](js-text.rofl.md#e_root)(N, "util.promisify");
-  - [`arg`](js-named-calls.rofl.md#arg)(P, 0, X).
+  - P [gets](js-named-calls.rofl.md#arg) at 0 a node X.
 
 > who does it: the function the call stands in, or the file, for code at its top
 
@@ -65,7 +65,7 @@ Reads:
 1. if [`x_fn`](js-text.rofl.md#x_fn)(C, F);
 2. if C [runs at the top of](js-callgraph.rofl.md#top_call) F.
 
-<a id="de"></a>`de`(F, E) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, E) and [`does_it`](#does_it)(C, F).
+<a id="de"></a>`de`(F, E) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`does_it`](#does_it)(C, F).
 
 <a id="fe"></a>`fe`(F, E) either:
 
@@ -86,8 +86,8 @@ Reads:
 
 <a id="handed_as"></a>`handed_as`(X, G) either:
 
-1. if [`arg`](js-named-calls.rofl.md#arg)(X, something, G);
-2. if [`handed_as`](#handed_as)(X, E) and [`takes`](js-named-calls.rofl.md#takes)(E, G);
+1. if an invocation X [gets](js-named-calls.rofl.md#arg) at some index a node G;
+2. if [`handed_as`](#handed_as)(X, E) and a node E [is the value of](js-named-calls.rofl.md#takes) a node G;
 3. if [`handed_as`](#handed_as)(X, E) and [`imp`](js-text.rofl.md#imp)(E, G).
 
 <a id="hands_run"></a>`hands_run`(X, G) either:
@@ -131,11 +131,11 @@ Reads:
 
 `born`(X) if [`is_host`](#is_host)(X, something).
 
-<a id="host_at"></a>`host_at`(T, K, J) if [`j_at`](js-walk.rofl.md#j_at)(T, K, J) and [`host_k`](#host_k)(K).
+<a id="host_at"></a>`host_at`(T, K, J) if a job T [asks the key](js-walk.rofl.md#j_at) K and J, and [`host_k`](#host_k)(K).
 
-`does`(X, at(K, J)) if all of:
-  - [`open`](js-walk.rofl.md#open)(X, T);
-  - [`is_host`](#is_host)(X, something);
+A node is asked at(K, J) if all of:
+  - it [opens](js-walk.rofl.md#open) a job T;
+  - [`is_host`](#is_host)(it, something);
   - [`host_at`](#host_at)(T, K, J).
 
 <a id="host_k"></a>`host_k`(K) either:
@@ -147,11 +147,11 @@ Reads:
 > back to where it is born, and there the text knows the package. `pkg(E, S)`: E is a thing of the package S; so are its
 > members, what they give back, and what they hand a function given to them
 
-`known`(K) if [`mem`](js-named-calls.rofl.md#mem)(something, something, K).
+A key K is asked for if some node [reads the key](js-named-calls.rofl.md#mem) of some node K.
 
 <a id="pkg_here"></a>`pkg_here`(X, S) if a node X [comes out of](js-dataflow.rofl.md#external_value) a module S and [`at`](#at)(X, something, something).
 
-`pkg_here`(E, S) if a node X [comes out of](js-dataflow.rofl.md#external_value) a module S and [`may_be`](js-api-effects.rofl.md#may_be)(E, `node`, X).
+`pkg_here`(E, S) if a node X [comes out of](js-dataflow.rofl.md#external_value) a module S and a node E [may be](js-api-effects.rofl.md#may_be) as `node` X.
 
 <a id="of_pkg"></a>`of_pkg`(E) either:
 
@@ -160,25 +160,28 @@ Reads:
 
 <a id="asked_of"></a>`asked_of`(E, J) either:
 
-1. if [`of_pkg`](#of_pkg)(E) and [`does`](js-named-calls.rofl.md#does)(E, J);
-2. if [`of_pkg`](#of_pkg)(E) and [`result`](js-named-calls.rofl.md#result)(E, J);
-3. if [`of_pkg`](#of_pkg)(E) and [`inner`](js-walk.rofl.md#inner)(E, something, J).
+1. if [`of_pkg`](#of_pkg)(E) and a node E [is asked](js-named-calls.rofl.md#does) a job J;
+2. if [`of_pkg`](#of_pkg)(E) and an invocation E [is asked of its result](js-named-calls.rofl.md#result) J;
+3. if [`of_pkg`](#of_pkg)(E), and a node E [is asked within](js-walk.rofl.md#inner) some frame and J.
 
 <a id="pkg"></a>`pkg`(E, S) if [`pkg_here`](#pkg_here)(E, S) and [`asked_of`](#asked_of)(E, something).
 
 > its jobs are said of the package and not of each thing of it: the things of one package share nearly all of them
 
-<a id="pkg_job"></a>`pkg_job`(S, T) if [`pkg`](#pkg)(E, S), [`asked_of`](#asked_of)(E, T), and [`full`](js-named-calls.rofl.md#full)(T).
+<a id="pkg_job"></a>`pkg_job`(S, T) if all of:
+  - [`pkg`](#pkg)(E, S);
+  - [`asked_of`](#asked_of)(E, T);
+  - a job T [holds work](js-named-calls.rofl.md#full).
 
-`pkg_job`(S, U) if [`pkg_job`](#pkg_job)(S, T) and [`j_full`](js-walk.rofl.md#j_full)(T, U).
+`pkg_job`(S, U) if [`pkg_job`](#pkg_job)(S, T) and a job T [holds the job](js-walk.rofl.md#j_full) U.
 
 `pkg_job`(S, gu(U)) if [`pkg_job`](#pkg_job)(S, gd(U)) and [`plain_door`/`host_door`](js-walk.rofl.md#plain_door)(U).
 
 <a id="pkg_of"></a>`pkg_of`(N, S) if [`pkg`](#pkg)(E, S) and [`asked_of`](#asked_of)(E, at(something, to(N))).
 
-`pkg_of`(N, S) if [`pkg_job`](#pkg_job)(S, U) and [`j_at`](js-walk.rofl.md#j_at)(U, something, to(N)).
+`pkg_of`(N, S) if [`pkg_job`](#pkg_job)(S, U), and a job U [asks the key](js-walk.rofl.md#j_at) some key and to(N).
 
-`pkg_of`(C, S) if [`pkg_of`](#pkg_of)(N, S) and [`callee`](js-named-calls.rofl.md#callee)(C, N).
+`pkg_of`(C, S) if [`pkg_of`](#pkg_of)(N, S) and an invocation C [calls what is at](js-named-calls.rofl.md#callee) a node N.
 
 `pkg_of`(C, S) if [`pkg`](#pkg)(E, S) and [`asked_of`](#asked_of)(E, run(C)).
 
