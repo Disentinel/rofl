@@ -1969,7 +1969,7 @@ impl Eval {
             let peel = peel_rounds(kept, v, &self.books, &lats, &dom_edges, &HashSet::new());
             if peel.stalled {
                 let heads: HashSet<Sym> = kept.iter().map(|r| r.clause.head.rel).collect();
-                out.extend(peel.stuck.iter().copied().filter(|s| heads.contains(s)));
+                out.extend(peel.stuck.iter().map(|s| self.books.rel(*s)).filter(|s| heads.contains(s)));
             }
         }
         out
@@ -3645,7 +3645,7 @@ impl Eval {
             let alg = self.lat.algebra(*p).tag.unwrap().1;
             for f in self.store.rel_all(&self.h, *p) {
                 let r = self.store.rec(f);
-                if brk!("tag_asserted" => false; r.base() || r.frozen()) {
+                if brk!("tag_asserted" => false; (r.base() && !(self.store.tick > 0 && r.tick_scope())) || r.frozen()) {
                     return reject(format!(
                         "{} is asserted, but {} is tagged ({}): a tag holds what its rules conclude; assert the input into \
                          another relation and conclude it, its weight the head's tag",
@@ -3726,7 +3726,7 @@ impl Eval {
         for p in &names {
             for f in self.store.rel_all(&self.h, *p) {
                 let r = self.store.rec(f);
-                if brk!("lattice_asserted" => false; r.base() || r.frozen()) {
+                if brk!("lattice_asserted" => false; (r.base() && !(self.store.tick > 0 && r.tick_scope())) || r.frozen()) {
                     return reject(if self.lat.algebra(*p).sub.is_some() {
                         format!(
                             "{} is asserted, but {} is subsumptive: its cells hold the values its rules conclude that none dominates; \

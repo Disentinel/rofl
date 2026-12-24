@@ -56,8 +56,10 @@ passed through.
 **A why over a corpus answers, or says where it stopped.** It walks the proof with a stack of its own, as deep as the
 derivations go, and reads what the proof goes through, from the kept world in place. Each fact is told by its lowest
 derivation where at most a million facts are read to rank them; past that by the first one found, which read only what
-was derived before it, so the proof is whole and not the shortest, and its last line says so: `[not the shortest: a
-limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached (exit 0). One
+was derived before it, so the proof is whole and perhaps not the shortest, and its last line says so: `[perhaps not the
+shortest: a limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached
+(exit 0). It is close: of 30 facts of the value walk over 399 files of vscode told both ways, 22 proofs are as deep and
+the others at most 29 % deeper (2026-12-24). One
 answer tells 64 MB of text; a longer proof ends in `[partial: the proof is longer than the 64 MB one answer tells; it
 goes on with: why F]` with the question that goes on from there, exit 5. Over 2405 files of vscode with `@js`
 (2026-12-23, 19 GB kept) a `why` through the value walk takes 26 s, a `whynot` 15 s; before, the first overflowed the
@@ -102,6 +104,12 @@ and in any book by `ask`: write the book, `calls[code](A, B)`.
 sentences off: `V = x, W = y` a row, sorted, `(empty)` for none, `? row  line`
 a shrug, and when the rows may be short of an answer a first line
 `[partial answer: ...]` and a last `[partial: why]` (*A partial answer reads as one*, below).
+A variable may stand inside a term, `u(f(X))`, and in a question it is asked like any other. What the kernel writes of
+an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
+`lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
+an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
+says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
 concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
@@ -201,12 +209,13 @@ leaves out, a call of a function that may end without a value, a get that may
 find no entry (domains/cs/software/code/js/rules/js-dataflow.rofl, section 1). A value of
 `side_effect_value` that is `undefined` is that: the argument may be undefined at the site.
 `npm run whycheck` holds every one of them to the TypeScript engine byte for
-byte over every world `npm test` loads, refusals included.
+byte over every world `npm test` loads, refusals included; what still differs is owed by name in facts/checks.rofl
+(`whycheck_owes`).
 
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,
 `{"ok":true,"text","partial"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
-`{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
+`{"ok":true,"removed","added","partial"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
 

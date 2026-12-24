@@ -163,6 +163,30 @@ jobs:
         with: { workspaces: rust, key: cargo-tests }
       - run: npm run test:cargo -- --shard ${{ matrix.part }}/2
 
+  # WHAT RUST SAYS OF A PROOF IS WHAT THE REFERENCE SAYS. scripts/whycheck.ts: `why`, `why all`, `whynot`, `excise` and `ask` over every
+  # world, from `rofl serve` and `rofl load`, against src/api.ts, byte for byte; what still differs is owed by name and number
+  # (facts/checks.rofl, whycheck_owes), so a new difference is a red. Three parts on three runners, the dearest worlds dealt round.
+  whycheck:
+    needs: model
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: whycheck }
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: npm run whycheck -- --shard ${{ matrix.part }}/3
+        env: { ROFL_PROFILE: fast, ROFL_JOBS: 4 }
+
   # THE CHECKS OF AN NPM SCRIPT EACH, on the `fast` build: a script that checks and that no workflow runs is red in `model`
   # unless models/process/ci/checks.rofl says why. Each is a step of its own, and a red one does not stop the next.
   checks:
