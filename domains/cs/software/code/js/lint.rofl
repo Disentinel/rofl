@@ -628,3 +628,4 @@ shape_ok(read_by, twin_bodies, "alias_of_a_derived: a question a getter or sette
 shape_ok(read_open, twin_bodies, "alias_of_a_derived: every question asked, for whatever reason; read_by is the ones a getter or setter waits for").
 lint_no_instance(given_el, "a call of a method of a list and the parameter of the function written at that very call").
 lint_no_instance(kind_test, "a test written in the text and the thing it tests, not what it runs").
+shape_ok(each_asked, word_first, "small_set: the rows are only of objects filled from a table under its own names; 61 rows over joi, its tests included").

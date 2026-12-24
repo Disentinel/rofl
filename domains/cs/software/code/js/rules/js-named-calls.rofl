@@ -294,6 +294,8 @@ lands[walk](V, pk(O, M, K)) :- rows_of[walk](O, M, K, V), each_asked[walk](O, K,
 jobs[walk](pk(O, M, K), at(M, J)) :- each_asked[walk](O, K, J), rows_of[walk](O, M, K, _).
 each_asked[walk](O, K, J)  :- rows_of[walk](O, _, K, _), asked[walk](O, K, J).
 each_asked[walk](O, K, J)  :- rows_of[walk](O, _, K, _), does[walk](O, at(K, J)).
+each_asked[walk](O, K, rd(T, K)) :- rows_of[walk](O, _, K, _), at_obj[walk](O, T), leads[walk](T, K).
+rd_t[walk](rd(T, K))       :- each_asked[walk](_, K, rd(T, K)).
 each_put[walk](O, M, S)    :- does[walk](O, put(each_at(M), S)), born[walk](O).
 -- ...and `this` in such a member is whoever it is called on
 does[walk](R, at(K2, J))   :- picked[walk](F, M), this_of[walk](X, F), does[walk](X, at(K2, J)), runs[walk](C, F), member_called[walk](C, R, K), K != M.
