@@ -594,3 +594,4 @@ shape_ok(this_open, twin_bodies, "alias_of_a_role: open_h shares the arm of `thi
 shape_ok(own_in, word_first, "small_set: the maps within a map of one class, a few each").
 lint_no_instance(map_gives, "a call of map and what the function written at that very call gives back").
 lint_no_instance(mapped, "a call of map and the function it names, each element's call is each(C)").
+shape_ok(obj_key, cross_product, "small_set: one fact, that the program fills a table under names at all, before the names it reads").
