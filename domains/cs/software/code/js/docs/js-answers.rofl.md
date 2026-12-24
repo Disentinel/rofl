@@ -23,7 +23,7 @@ Reads:
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-effects: [de](js-walk-effects.rofl.md#de), [pkg_of](js-walk-effects.rofl.md#pkg_of), [te](js-walk-effects.rofl.md#te)
+- from js-walk-effects: [answer](js-walk-effects.rofl.md#answer), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
 - from js-walk-throws: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -105,6 +105,28 @@ In the walk:
 In the effect:
 
 <a id="handed_run"></a>`handed_run`(C, G) if [`handed_run`](#handed_run)(C, G) in the walk.
+
+> WHAT IS DONE BY CODE THE FUNCTION DOES NOT NAME is not in effect_of. `open_call[effect](C, G)`: C runs what the function was
+> handed or keeps, or waits for it, and G is one of the several it may be; which one, the caller knows. `heard[effect](C, G, E)`: C, on the very
+> object it is called on, runs the listener G, and G does E.
+
+<a id="open_call"></a>`open_call`(C, G) either:
+
+1. if [`open_call`](#open_call)(C) in the walk and [`answer`](js-walk-effects.rofl.md#answer)(C, G);
+2. if [`open_call`](#open_call)(C) in the walk and [`runs_kept`](js-walk-effects.rofl.md#runs_kept)(C, G);
+3. if [`open_wait`](js-walk-effects.rofl.md#open_wait)(C) and [`awaited`](js-walk-effects.rofl.md#awaited)(C, G).
+
+<a id="heard"></a>`heard`(C, G, E) if [`heard`](#heard)(C, G) in the walk and [the effect](#effect_of) of G is an effect E.
+
+> one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
+
+<a id="by_other"></a>`by_other`(F, C, E) either:
+
+1. if all of:
+   - [`open_call`](#open_call)(C, G);
+   - [the effect](#effect_of) of G is an effect E;
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+2. if [`heard`](#heard)(C, something, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F).
 
 > a call that runs code of a package the corpus does not hold
 

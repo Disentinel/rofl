@@ -5,8 +5,8 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1063 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 48 | 26 | 8 | 18 | 0 | 92 | 13 | 0 | 2 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 151 | 48 | 0 | 42 | 0 | 209 | 21 | 3 | 15 | 0 |
+| [js-answers](js-answers.rofl.md) | 54 | 29 | 8 | 21 | 0 | 105 | 15 | 0 | 2 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 155 | 49 | 0 | 43 | 0 | 219 | 22 | 3 | 15 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 621 | 212 | 93 | 108 | 31 | 939 | 96 | 9 | 61 | 0 |
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 0 | 53 | 2 | 316 | 24 | 7 | 10 | 0 |
@@ -36,12 +36,12 @@
 | [js-text](js-text.rofl.md) | 244 | 112 | 2 | 103 | 2 | 364 | 31 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 162 | 73 | 1 | 71 | 5 | 400 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 139 | 56 | 1 | 55 | 0 | 310 | 26 | 0 | 2 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 162 | 67 | 1 | 66 | 0 | 362 | 32 | 0 | 2 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 0 | 35 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 80 | 38 | 2 | 35 | 0 | 139 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 982 | 337 | 5 | 329 | 0 | 2120 | 193 | 0 | 17 | 0 |
 
-1746 heads without a phrase across these files.
+1758 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1927,8 +1927,11 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `open_call` in the effect and in the walk
+- `part` in the typed and in the walk
 - `handed_fn` in the flow and in the walk
 - `handed_run` in the effect and in the walk
+- `heard` in the effect and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
