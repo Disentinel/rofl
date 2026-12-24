@@ -229,6 +229,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is
 check[checks]("rust/rofl/tests/live_clock.rs", "a_live_world_past_its_last_epoch_refuses_a_change_and_still_answers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "questions_asked_at_once_start_one_live_world", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_unknowns_is_not_raised_at_every_edit", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_one_project_is_not_turned_into_anothers", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
@@ -237,6 +238,7 @@ check[checks]("rust/rofl/tests/mcp.rs", "a_server_that_is_not_there_is_said", te
 check[checks]("rust/rofl/tests/mentions.rs", "every_line_that_writes_the_name_is_a_row_a_definition_or_said", test).
 check[checks]("rust/rofl/tests/mentions.rs", "an_unused_export_says_where_its_name_is_still_written", test).
 check[checks]("rust/rofl/tests/mentions.rs", "outside_a_repository_nothing_is_said_of_the_text", test).
+check[checks]("rust/rofl/tests/mentions.rs", "a_file_is_named_by_the_path_that_opens_it", test).
 check[checks]("rust/rofl/tests/mesh_cluster.rs", "several_processes_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_lan.rs", "processes_found_on_broadcast_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_and_answers_whole", test).

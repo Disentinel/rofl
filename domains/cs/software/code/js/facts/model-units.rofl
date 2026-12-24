@@ -1561,8 +1561,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", import_attr_
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", export_at).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", import_of).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ns_read).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", of_type_only).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ns_key_read).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", whole_import).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", read_whole).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", dyn_key).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", dyn_taken).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", reexport_name).
@@ -1573,6 +1575,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", offers_all).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", used_by_corpus).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", used_by_outside).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", unused_export).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", used_by_name).
 unit_concludes("domains/cs/software/code/js/rules/js-concat.rofl", str_value).
 unit_concludes("domains/cs/software/code/js/rules/js-concat.rofl", tagged_quasi).
 unit_concludes("domains/cs/software/code/js/rules/js-concat.rofl", composed).
