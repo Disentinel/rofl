@@ -1,0 +1,4 @@
+must(prop_ignored, "card.tsx", 17).
+must(read_as_empty, "state.ts", 9).
+must(read_as_empty, "state.ts", 20).
+must(told_by_text, "state.ts", 53).
