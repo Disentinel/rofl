@@ -149,11 +149,12 @@ impl Eval {
         if !r.clause.body.iter().any(|b| b.lit().is_some_and(|l| self.unfolds(l, views))) {
             return vec![r.clone()];
         }
-        let mut done: Vec<Clause> = Vec::new();
-        let mut work: Vec<Clause> = vec![r.clause.clone()];
-        while let Some(c) = work.pop() {
+        // each copy with the ids of the views' rules it holds
+        let mut done: Vec<(Clause, Vec<Sym>)> = Vec::new();
+        let mut work: Vec<(Clause, Vec<Sym>)> = vec![(r.clause.clone(), Vec::new())];
+        while let Some((c, by)) = work.pop() {
             let Some(i) = c.body.iter().position(|b| b.lit().is_some_and(|l| self.unfolds(l, views))) else {
-                done.push(c);
+                done.push((c, by));
                 continue;
             };
             let (neg, l) = match &c.body[i] {
@@ -162,6 +163,7 @@ impl Eval {
                 _ => unreachable!(),
             };
             for d in views[&l.rel].iter().rev() {
+                let of = d.id;
                 let d = self.view_rename(&d.clause);
                 let mut s: Subst = Vec::new();
                 let unifies = unify_into(&self.h, l.persp, d.head.persp, &mut s) && l.args.len() == d.head.args.len() && l.args.iter().zip(&d.head.args).all(|(a, b)| unify_into(&self.h, *a, *b, &mut s));
@@ -179,14 +181,16 @@ impl Eval {
                 body.extend(c.body[i + 1..].iter().cloned());
                 let mut nc = Clause { head: c.head.clone(), body };
                 self.view_resolve(&mut nc, &s);
-                work.push(nc);
+                work.push((nc, by.iter().copied().chain([of]).collect()));
             }
         }
         done.reverse();
-        done.into_iter().enumerate().map(|(k, mut clause)| {
+        done.into_iter().enumerate().map(|(k, (mut clause, by))| {
             annotate_aggs(&self.h, &mut clause);
             let id = if k == 0 { r.id } else { self.h.intern(&format!("{}_v{k}", self.h.name(r.id))) };
-            DRule { id, clause, canon: format!("{}~view{k}", r.canon) }
+            // (a kept world knows a rule by its text: a view's rule that changed changes its readers)
+            let by: Vec<&str> = by.iter().map(|i| self.h.name(*i)).collect();
+            DRule { id, clause, canon: format!("{}~view{k} {}", r.canon, by.join(" ")) }
         }).collect()
     }
 

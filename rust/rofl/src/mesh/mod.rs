@@ -2131,7 +2131,7 @@ pub fn main(args: Vec<String>) {
     let ckpt_of = checkpoint.as_ref().map(|_| checkpoint::hash_of(&prog, &facts));
     // the homes are dealt to the processes by what the world gives of each, the same in every process
     let deal = node.as_ref().map(|n| {
-        let mut weight = vec![0u64; 1 << 16];
+        let mut weight = vec![0u64; val::HOMES];
         for v in facts.iter().flat_map(|(_, _, rows)| rows.iter()) {
             if let Some(m) = val::home(*v) {
                 weight[m as usize] += 1;
@@ -2726,7 +2726,7 @@ pub fn main(args: Vec<String>) {
                                         let mut res = results.lock().unwrap();
                                         if std::env::var("MESH_SHARE_HOMES").is_ok() {
                                             let mut hs = SHARE_HOMES.lock().unwrap();
-                                            hs.resize(1 << 16, 0);
+                                            hs.resize(val::HOMES, 0);
                                             for set in wk.cx.sets.iter().filter(|s| s.w > 0) {
                                                 for row in set.rows[..set.n * set.w].chunks(set.w) {
                                                     if let Some(m) = val::home(row[0]) {

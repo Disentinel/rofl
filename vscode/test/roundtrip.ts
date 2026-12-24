@@ -127,7 +127,7 @@ function agent(serial: Serial, edit: typeof editCell): string[] {
   if (!('refused' in edit(base, 4, undefined, 'x'))) bad.push('replace_string_in_file: a cell past the end was written');
   // edit_notebook_file: the cell it writes is a datalog cell, in whatever kind and with whatever metadata the tool gave it
   const first = serial.deserialize('# a\n\nA car X is fine if X is on the line.\n\n```rofl\n? x\n```\n').cells;
-  const cases: [string, serial.Cell[]][] = [
+  const cases: [string, ReturnType<typeof serial.deserialize>['cells']][] = [
     ['a code cell, language datalog, no metadata', [...first, { kind: serial.CODE, value: 'p(1).', languageId: 'datalog' }]],
     ['a markup cell, language datalog', [...first, { kind: serial.MARKUP, value: 'p(1).', languageId: 'datalog' }]],
     ['a bare cell whose language became datalog', [first[0], { ...first[1], languageId: 'datalog' }, first[2]]],

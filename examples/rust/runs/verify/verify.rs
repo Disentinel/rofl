@@ -65,9 +65,9 @@ fn main() {
         macros::an_index_of_the_crate(), macros::an_impl_of_a_generic_trait(), macros::a_macro_of_a_block(), macros::a_byte_and_a_statement(),
         macros::a_raw_name(), macros::an_impl_for_a_value(), macros::an_impl_for_a_reference(), macros::a_macro_of_another_package(),
         said::a_path_of_two_supers(), said::a_file_included(), said::a_type_in_angles(), said::a_type_renamed(), said::an_iterator_peeked(),
-        said::a_closure_typed_by_what_is_declared(), said::one_impl_of_many_by_the_argument(), said::one_impl_by_a_parameter(), said::a_sum_that_may_overflow(1), said::a_trait_of_the_library_by_its_path(), said::a_name_in_the_text(), said::to_a_string(),
+        said::a_closure_typed_by_what_is_declared(), said::one_impl_of_many_by_the_argument(), said::one_impl_by_a_parameter(), said::a_sum_that_may_overflow(1), said::a_trait_of_the_library_by_its_path(), said::a_name_in_the_text(), said::to_a_string(), said::a_file_two_modules_name(),
         generics::by_an_argument(), generics::through_a_second_generic(), generics::the_traits_and_not_its_own(), generics::in_a_field(),
-        generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(),
+        generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(), generics::by_an_impl_for_any(),
     );
     all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked::one_behind_another(), asked::the_other_behind_another(), asked::a_generic_handed_by_its_name(), asked_far::a_trait_out_of_sight());
     for (up, f) in rec::pairs() {

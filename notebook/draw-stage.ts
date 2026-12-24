@@ -1,6 +1,6 @@
 // A stage (domains/cs/hci/visual/stage/stage.rofl.md): the same pieces in the view a step shows, lines of text or blocks on a floor, read from the view facts,
 // and written as text: the view, then its lines with each piece in brackets, or its blocks and arrows.
-import { unquote, type Backend, type View } from './draw.ts';
+import { unquote, type Backend, type View, type Word } from './draw.ts';
 
 export type Piece = { m: string; text: string; thing?: string; at: Map<string, [number, number]> };
 export type Cell = { view: string; line: number; place: number; text: string };
@@ -11,7 +11,7 @@ export type Stage = {
 };
 
 export function stage(v: View): Stage {
-  const rows = (rel: string) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
+  const rows = (rel: Word) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
   const thing = new Map(rows('stands_for').map(([m, e]) => [m, e]));
   const pieces = rows('piece_text').map(([m, t]) => ({ m, text: unquote(t), thing: thing.get(m), at: new Map<string, [number, number]>() }));
   const by = new Map(pieces.map((p) => [p.m, p]));

@@ -323,6 +323,7 @@ check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_an
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "a_views_rule_edited_changes_what_its_readers_kept", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).
@@ -1201,8 +1202,6 @@ check[checks]("facts/goldens.rofl", "php_flow", world).
 check[checks]("facts/goldens.rofl", "php_oracle", world).
 check[checks]("facts/goldens.rofl", "php_summaries", world).
 check[checks]("facts/goldens.rofl", "php_taint", world).
-check[checks]("facts/goldens.rofl", "plan_dp", world).
-check[checks]("facts/goldens.rofl", "plan_given", world).
 check[checks]("facts/goldens.rofl", "premise_arity", world).
 check[checks]("facts/goldens.rofl", "product_rofl", world).
 check[checks]("facts/goldens.rofl", "profile_model", world).
@@ -1258,6 +1257,7 @@ check[checks]("facts/goldens.rofl", "strata_unranked_negation", world).
 check[checks]("facts/goldens.rofl", "sub_history_beside_lattice", world).
 check[checks]("facts/goldens.rofl", "swift_oracle", world).
 check[checks]("facts/goldens.rofl", "techtree", world).
+check[checks]("facts/goldens.rofl", "two_arities", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
@@ -1271,7 +1271,6 @@ check[checks]("facts/goldens.rofl", "why_forest", world).
 check[checks]("facts/goldens.rofl", "why_height", world).
 check[checks]("facts/goldens.rofl", "whynot_near", world).
 check[checks]("facts/goldens.rofl", "whynot_unloaded", world).
-check[checks]("scripts/measurement_check.ts", "npm run measurecheck", gate).
 check[checks]("scripts/goldens.ts", "npm run test", gate).
 check[checks]("scripts/goldens.ts", "npm run test:bun", gate).
 check[checks]("scripts/text_check.ts", "npm run textcheck", gate).

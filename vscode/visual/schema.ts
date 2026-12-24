@@ -304,10 +304,12 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
   let grid: Record<string, Hit[]> = {};
   const buildGrid = (boxes: Hit[]) => { grid = {}; for (const [id, q, s] of boxes) for (let gx = Math.floor((q.x - 8) / 200); gx <= Math.floor((q.x + s.w + 8) / 200); gx++) for (let gy = Math.floor((q.y - 8) / 100); gy <= Math.floor((q.y + s.h + 8) / 100); gy++) (grid[gx + ',' + gy] ??= []).push([id, q, s]); };
   const hit = (x: number, y: number, skip: Set<string>) => { for (const h of grid[Math.floor(x / 200) + ',' + Math.floor(y / 100)] ?? []) { const [id, q, s] = h; if (skip.has(id)) continue; if (x > q.x - 6 && x < q.x + s.w + 6 && y > q.y - 6 && y < q.y + s.h + 6) return h; } return null; };
-  type End = At & { h?: boolean; up?: boolean };
+  type End = At & { h?: boolean; up?: boolean; side?: boolean };
   // each end leaves or enters along its own side, so the last stretch is square to the box and the arrow shows
   const bez = (a: End, b: End): At[] => {
     const dx = Math.max(30, Math.abs(b.x - a.x) / 2) * Math.sign(b.x - a.x || 1), dy = Math.max(30, Math.abs(b.y - a.y) / 2);
+    if (a.side) { const x = Math.max(a.x, b.x) + 40; return [a, { x, y: a.y }, { x, y: b.y }, b]; }
+    if (a.up) return [a, { x: a.x, y: a.y - 40 }, { x: b.x, y: b.y + 40 }, b];
     return [a, a.h ? { x: a.x + dx, y: a.y } : { x: a.x, y: a.y + dy }, b.h ? { x: b.x - dx, y: b.y } : { x: b.x, y: b.y - dy }, b]; };
   const at = ([p0, p1, p2, p3]: At[], t: number) => { const u = 1 - t; return { x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x, y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y }; };
   const head = (d: string) => {
@@ -351,16 +353,21 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
     const ls = shownLinks().filter((l) => A[l.s] && A[l.t]), out: Record<string, Shown[]> = {}, inn: Record<string, Shown[]> = {}, port = new Map<Shown, { sx: number; tx: number }>();
     for (const l of ls) { (out[l.s] ??= []).push(l); (inn[l.t] ??= []).push(l); }
     const cx = (id: string) => A[id].x + sz(id).w / 2;
+    // a box in the way of a line straight up from one box to another
+    const between = (lo: string, hi: string) => { const c = bez({ x: cx(lo), y: A[lo].y, up: true }, { x: cx(hi), y: A[hi].y + sz(hi).h }); for (let t = 0.04; t < 0.97; t += 0.04) { const q = at(c, t); if (hit(q.x, q.y, new Set([lo, hi]))) return true; } return false; };
     for (const [id, l] of Object.entries(out)) { l.sort((a, b) => cx(a.t) - cx(b.t)); l.forEach((e, k) => port.set(e, { sx: A[id].x + sz(id).w * (k + 1) / (l.length + 1), tx: 0 })); }
     for (const [id, l] of Object.entries(inn)) { l.sort((a, b) => cx(a.s) - cx(b.s)); l.forEach((e, k) => (port.get(e)!.tx = A[id].x + sz(id).w * (k + 1) / (l.length + 1))); }
     for (const l of ls) {
       const pr = port.get(l)!, S = sz(l.s), T = sz(l.t), below = A[l.t].y >= A[l.s].y + S.h + 16, above = A[l.t].y + T.h + 16 <= A[l.s].y, one = l.list.length === 1 ? l.list[0] : undefined;
       let a: End = { x: pr.sx, y: A[l.s].y + S.h }, b: End = { x: pr.tx, y: A[l.t].y - 2 };
-      if (above && l.kind === 'callout') { a = { x: A[l.s].x + S.w / 2, y: A[l.s].y, up: true }; b = { x: A[l.t].x + T.w / 2, y: A[l.t].y + T.h + 4 }; }
+      // one right over the other: straight up, or beside what stands between, or the line would run under both boxes and its arrow with it
+      const over = above && l.kind !== 'callout' && Math.abs(cx(l.t) - cx(l.s)) < (S.w + T.w) / 2, clear = over && !between(l.s, l.t);
+      if (over && !clear) { a = { x: A[l.s].x + S.w, y: A[l.s].y + S.h / 2, side: true }; b = { x: A[l.t].x + T.w + 2, y: A[l.t].y + T.h / 2 }; }
+      else if (above && (l.kind === 'callout' || clear)) { a = { x: A[l.s].x + S.w / 2, y: A[l.s].y, up: true }; b = { x: A[l.t].x + T.w / 2, y: A[l.t].y + T.h + 4 }; }
       else if (!below) { const right = A[l.t].x + T.w / 2 > A[l.s].x + S.w / 2;
         a = { x: right ? A[l.s].x + S.w : A[l.s].x, y: A[l.s].y + S.h / 2, h: true }; b = { x: right ? A[l.t].x - 2 : A[l.t].x + T.w + 2, y: A[l.t].y + T.h / 2, h: true }; }
       if (l.kind === 'callout' && !a.h && !a.up) b.y -= 4;
-      const pts = l.kind === 'callout' ? [a, b] : route(a, b, new Set([l.s, l.t]), 0), d = a.up ? `M${a.x},${a.y} C${a.x},${a.y - 40} ${b.x},${b.y + 40} ${b.x},${b.y}` : pathOf(pts);
+      const pts = l.kind === 'callout' || a.up || a.side ? [a, b] : route(a, b, new Set([l.s, l.t]), 0), d = pathOf(pts);
       const curve = pts.length > 2 ? (f: number) => along(pts, f) : (f: number) => at(bez(a, b), f);
       const g = doc.createElementNS(NS, 'g'); g.dataset.s = l.s; g.dataset.t = l.t; g.dataset.key = l.key;
       g.setAttribute('class', ['line', ...one?.tags ?? []].join(' '));
@@ -457,16 +464,17 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
     vp.style.transition = 'transform .4s ease'; view = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k }; applyView();
     setTimeout(() => (vp.style.transition = ''), 420);
   }
+  let fitted = 1;   // the scale the last fit gave: a wheel zooms from there, however large or small it is
   function fit() {
     const r = svg.getBoundingClientRect(); let { x0, y0, x1, y1 } = bounds(shown());
     try { const b = gD.getBBox(); if (b.width) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); } } catch { /* not drawn yet */ }
     if (!isFinite(x0) || !r.width) return;
     const k = Math.min(r.width / (x1 - x0 + 40), r.height / (y1 - y0 + 40), host.closest('.full, #ostage') ? 3 : host.closest('[data-grow]') ? 2 : 1.1);
-    view = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k }; applyView();
+    fitted = k; view = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k }; applyView();
   }
 
   // the left button picks and moves boxes, a double click opens and shuts them; the right or middle button moves the view; the wheel zooms
-  svg.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey && !host.matches(':focus-within') && !host.closest('.pans')) return; e.preventDefault(); const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.min(3, Math.max(0.1, view.k * Math.exp(-wheelPx(e, r.height) * (e.ctrlKey ? 0.0075 : 0.0015))));
+  svg.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey && !host.matches(':focus-within') && !host.closest('.pans')) return; e.preventDefault(); const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.min(3 * Math.max(1, fitted), Math.max(Math.min(0.1, fitted), view.k * Math.exp(-wheelPx(e, r.height) * (e.ctrlKey ? 0.0075 : 0.0015))));
     if (r.width) { view.x = mx - (mx - view.x) * (k / view.k); view.y = my - (my - view.y) * (k / view.k); view.k = k; applyView(); } }, { passive: false });
   let drag: { x: number; y: number; vx: number; vy: number; moved: boolean; pick: boolean; on?: string; pid: number } | null = null, tap = { id: '', t: 0 };
   svg.tabIndex = 0;

@@ -257,36 +257,92 @@ In the walk:
   - [`value_of`](#value_of)(C, `lit`, S);
   - `string` is type_of(S);
   - N is the length of S;
-  - [`small_to`](#small_to)(S, K, N);
-  - N is the length of K.
+  - [`small_to`](#small_to)(S, K, N).
 
 <a id="small_of"></a>`small_of`(C, X) if [`member_call`](js-callgraph.rofl.md#member_call)(C, X, "toLowerCase").
 
-> the name in small letters is one the members have, met letter by letter
+> a name with no capital in it is its own small form
+
+`value_of`(X, `lit`, S) if all of:
+  - [`given_back`](#given_back)(C, what(X));
+  - [`small_of`](#small_of)(C, something);
+  - [`value_of`](#value_of)(C, `lit`, S);
+  - `string` is type_of(S);
+  - [`no_capital`](#no_capital)(S);
+  - [`known`](#known)(S).
+
+<a id="no_capital"></a>`no_capital`(S) if all of:
+  - [`to_small`](#to_small)(S);
+  - 1 is the number of segments of S split by "A";
+  - 1 is the number of segments of S split by "B";
+  - 1 is the number of segments of S split by "C";
+  - 1 is the number of segments of S split by "D";
+  - 1 is the number of segments of S split by "E";
+  - 1 is the number of segments of S split by "F";
+  - 1 is the number of segments of S split by "G";
+  - 1 is the number of segments of S split by "H";
+  - 1 is the number of segments of S split by "I";
+  - 1 is the number of segments of S split by "J";
+  - 1 is the number of segments of S split by "K";
+  - 1 is the number of segments of S split by "L";
+  - 1 is the number of segments of S split by "M";
+  - 1 is the number of segments of S split by "N";
+  - 1 is the number of segments of S split by "O";
+  - 1 is the number of segments of S split by "P";
+  - 1 is the number of segments of S split by "Q";
+  - 1 is the number of segments of S split by "R";
+  - 1 is the number of segments of S split by "S";
+  - 1 is the number of segments of S split by "T";
+  - 1 is the number of segments of S split by "U";
+  - 1 is the number of segments of S split by "V";
+  - 1 is the number of segments of S split by "W";
+  - 1 is the number of segments of S split by "X";
+  - 1 is the number of segments of S split by "Y";
+  - 1 is the number of segments of S split by "Z".
+
+<a id="to_small"></a>`to_small`(S) if all of:
+  - [`small_of`](#small_of)(C, something);
+  - [`value_of`](#value_of)(C, `lit`, S);
+  - `string` is type_of(S);
+  - S differs from "".
+
+> of one with a capital it is a name the members have, as long, with the same first and last letter, and then met letter by letter
 
 <a id="small_to"></a>`small_to`(S, K, E) either:
 
-1. if all of:
-   - [`small_of`](#small_of)(C, something);
-   - [`value_of`](#value_of)(C, `lit`, S);
-   - `string` is type_of(S);
-   - S differs from "";
-   - H is the character 0 of S;
-   - [`small`](#small)(H, L);
-   - [`known_from`](#known_from)(L, K);
-   - E is 1;
+1. if [`small_key`](#small_key)(S, N, L, Z), [`known_as`](#known_as)(N, L, Z, K), and E is 1;
 2. if all of:
    - [`small_to`](#small_to)(S, K, I);
    - N is the length of S;
    - I < N;
-   - M is the length of K;
-   - I < M;
    - H is the character I of S;
    - L is the character I of K;
    - [`small`](#small)(H, L);
    - E is I + 1.
 
-<a id="known_from"></a>`known_from`(L, K) if [`known`](#known)(K), `string` is type_of(K), K differs from "", and L is the character 0 of K.
+<a id="small_key"></a>`small_key`(S, N, L, Z) if all of:
+  - [`capital_in`](#capital_in)(S);
+  - N is the length of S;
+  - H is the character 0 of S;
+  - [`small`](#small)(H, L);
+  - E is N - 1;
+  - G is the character E of S;
+  - [`small`](#small)(G, Z).
+
+<a id="capital_in"></a>`capital_in`(S) if all of:
+  - [`to_small`](#to_small)(S);
+  - [`small_letter`](#small_letter)(H, something);
+  - N is the number of segments of S split by H;
+  - N > 1.
+
+<a id="known_as"></a>`known_as`(N, L, Z, K) if all of:
+  - [`known`](#known)(K);
+  - `string` is type_of(K);
+  - K differs from "";
+  - N is the length of K;
+  - L is the character 0 of K;
+  - E is N - 1;
+  - Z is the character E of K.
 
 <a id="small"></a>`small`(H, L) either:
 

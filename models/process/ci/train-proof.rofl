@@ -1,6 +1,8 @@
 -- models/process/ci/train-proof.rofl — each verdict of train.rofl once, so the world ci_train shows it: two requests,
 -- #a branched off main as it is, #b before main moved. Columns: main, #a's base and blessing, #b's, the stack's.
 edb(golden).
+edb(rows).
+edb(uncounted).
 
 -- still: nobody moved it, the stack answers as main: held
 golden("main", "", "still", "s0"). golden("base", "#a", "still", "s0"). golden("pr", "#a", "still", "s0").
@@ -14,9 +16,22 @@ golden("base", "#b", "own", "o0"). golden("pr", "#b", "own", "o0"). golden("new"
 -- crossed: #a alone moved it, the stack answers otherwise: met
 golden("main", "", "crossed", "c0"). golden("base", "#a", "crossed", "c0"). golden("pr", "#a", "crossed", "c1").
 golden("base", "#b", "crossed", "c0"). golden("pr", "#b", "crossed", "c0"). golden("new", "", "crossed", "c2").
--- ledger: #a, #b and main since #b branched all moved it: blessed by the train
+-- ledger: #a, #b and main since #b branched all moved it, and each one's findings are there: blessed by the train
 golden("main", "", "ledger", "l1"). golden("base", "#a", "ledger", "l1"). golden("pr", "#a", "ledger", "l2").
 golden("base", "#b", "ledger", "l0"). golden("pr", "#b", "ledger", "l3"). golden("new", "", "ledger", "l4").
+rows("main", "", "ledger", "finding[main]", 12). rows("base", "#a", "ledger", "finding[main]", 12). rows("pr", "#a", "ledger", "finding[main]", 15).
+rows("base", "#b", "ledger", "finding[main]", 10). rows("pr", "#b", "ledger", "finding[main]", 11). rows("new", "", "ledger", "finding[main]", 16).
+-- lost: #a and #b both moved it, and what #b added is not there: strange
+golden("main", "", "lost", "t0"). golden("base", "#a", "lost", "t0"). golden("pr", "#a", "lost", "t1").
+golden("base", "#b", "lost", "t0"). golden("pr", "#b", "lost", "t2"). golden("new", "", "lost", "t3").
+rows("main", "", "lost", "effect[main]", 5). rows("base", "#a", "lost", "effect[main]", 5). rows("pr", "#a", "lost", "effect[main]", 7).
+rows("base", "#b", "lost", "effect[main]", 5). rows("pr", "#b", "lost", "effect[main]", 6). rows("new", "", "lost", "effect[main]", 7).
+-- same: #a and #b moved it to one answer, and the stack gives it: held
+golden("main", "", "same", "e0"). golden("base", "#a", "same", "e0"). golden("pr", "#a", "same", "e1").
+golden("base", "#b", "same", "e0"). golden("pr", "#b", "same", "e1"). golden("new", "", "same", "e1").
+-- demo tour: #a and #b moved what it prints, and it prints a third thing: strange, with no rows to add up
+golden("main", "", "demo tour", "p0"). golden("base", "#a", "demo tour", "p0"). golden("pr", "#a", "demo tour", "p1").
+golden("base", "#b", "demo tour", "p0"). golden("pr", "#b", "demo tour", "p2"). golden("new", "", "demo tour", "p3"). uncounted("demo tour").
 -- behind: main moved it since #b branched, #b did not: as main, held
 golden("main", "", "behind", "m1"). golden("base", "#a", "behind", "m1"). golden("pr", "#a", "behind", "m1").
 golden("base", "#b", "behind", "m0"). golden("pr", "#b", "behind", "m0"). golden("new", "", "behind", "m1").
