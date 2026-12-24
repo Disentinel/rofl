@@ -8202,140 +8202,63 @@ check_file("js_strings", "examples/checks/js-strings-check.rofl").
 check_opt("js_strings", one_engine, rust).
 
 -- WHAT WHYCHECK STILL FINDS, `whycheck_owes(World, Count, Why)`: how many answers of the world the Rust engine words, or gives,
--- otherwise than src/api.ts, and the item of facts/worklist.rofl that is to mend them. Read by scripts/goldens.ts whycheckOwes and
+-- otherwise than src/api.ts, and why: which of the two is right, or what differs that no reader is wronged by. Read by scripts/goldens.ts whycheckOwes and
 -- held by scripts/whycheck.ts: another number is red, more or fewer, so that the list only shrinks. The run prints the number to write.
-whycheck_owes("agg_cell_holes", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_holes_scale", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_holes_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_cell_shrug", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_given_agg", 3, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_strata", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_cell_shrug_wfs", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_why", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_strata", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_wfs", 5, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_count_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_count_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_below", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_below_sum", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_budget", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_chain", 6, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_cycle", 6, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_elems", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_elems_gated", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_eval", 6, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_groups", 1, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_holes", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_keys", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_mark", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_neg", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_retract", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_tick", 1, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_tree", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_two", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_why", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_wide", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_wide_int", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_holes", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_strata", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_incr_thr_after", 3, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_int_range", 6, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_delta_first_hole", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_reflect", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_safety", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_strata", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_ticks", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_why", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_cap", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_cap_oracle", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_holes", 8, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_oracle", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_eval", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_lattice_strata_stock", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_ticks", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_witness", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_minmax_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_minmax_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_narrow_eval", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_narrow_why", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_precise_holes", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_rank_tuple_holes", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_holes", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_order_why", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_ticks", 5, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_eval", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_holes", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_shrug", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_why", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sum_shrug", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sum_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tag_holes", 3, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tag_ticks", 6, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tagc_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tagc_phrase", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_tagc_ticks", 6, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_shrug", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_ticks", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_wfs", 3, "the reference calls unknown what is decided here; an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_unknown_beside_hole", 4, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_unknown_beside_hole_strata", 4, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_why_dag_past", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_widen_budget", 2, "the reference calls unknown what is decided here; the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_cut", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_holes", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_phrase", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_safety", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_shrug", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_ticks", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("asks_kernel_reads", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_asked_hole", 9, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_cycle", 12, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_cycle_fixpoint", 22, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_done", 19, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_fixpoint_nonlinear", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_fixpoint_rows", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_join_bound", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_neg_flush", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_neg_hole", 18, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_pos_hole", 12, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_query", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_scc", 6, "the reference calls unknown what is decided here; what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_scc_rows", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_scc_unknown", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_shrug_read", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_function_tick", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("ds_tree_retract_edge_sealed", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_retract_other", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_retract_other_sealed", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_tick", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("ds_tree_unknown_edge", 30, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation_scale", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("jodit_fixture", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("mgmt_workers", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("product_rofl", 6, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("prov_lazy", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("prov_lazy_retain", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("readiness_atlas", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("readiness_rofl", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("rules_agg", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("sealed_provenance", 5, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); a sealed world asked for its derivations is partial in both, each saying why in its own words").
-whycheck_owes("sensors_t3", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why_nocarry", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why_plain", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("sus", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("unify_occurs", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("visual_blocks-release", 2, "an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("visual_genui", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("agg_cell_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_cell_holes_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_cell_shrug_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_count_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_below", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_below_sum", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_budget", 1, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_datastrat_chain", 1, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_datastrat_mark", 5, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("agg_empty_holes", 3, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_empty_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_holistic_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_holistic_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_join_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_join_reflect", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_safety", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_why", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_label_cap", 2, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("agg_label_holes", 2, "src/api.ts says `the same under every value of` a member's unknown place; the engine keeps the value and not what it was decided over (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("agg_lattice_eval", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
+whycheck_owes("agg_minmax_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_precise_holes", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
+whycheck_owes("agg_rank_tuple_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sub_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sub_order_why", 1, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_sugar_eval", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sugar_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sugar_shrug", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sum_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_tagc_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_threshold_shrug", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("agg_threshold_wfs", 2, "only one firing could be, so the threshold is known not to be reached, where src/api.ts leaves it unknown").
+whycheck_owes("agg_unknown_beside_hole", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_unknown_beside_hole_strata", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_widen_budget", 2, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_widen_cut", 2, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_widen_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_widen_holes", 8, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("asks_kernel_reads", 1, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("demand_asked_hole", 2, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("demand_cycle", 8, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_done", 9, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled; asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("demand_fixpoint_rows", 6, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_neg_flush", 2, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("demand_pos_hole", 11, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`); asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("demand_scc", 8, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_scc_rows", 6, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("ds_function_tick", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("ds_tree_retract_other", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("ds_tree_tick", 1, "of a fact a past tick held one rule is named, where src/api.ts names each that concluded it (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("ds_tree_unknown_edge", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("holes_negation_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("mgmt_workers", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("prov_lazy_retain", 1, "the derivations of a tick past `retain` are told, where src/api.ts has dropped them").
+whycheck_owes("sensors_t3", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("staged_neg_why_plain", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("visual_blocks-release", 2, "a variable nobody names is written by its own name, not `?0`").

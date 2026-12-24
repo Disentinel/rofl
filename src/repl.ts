@@ -93,7 +93,7 @@ function exec(line: string, budget?: number): void {
       console.log((s ? (r.text ? `${s}  [${r.text}]` : s) : r.text) + places.under(r.bindings));
     }
     for (const sh of q.shrugs ?? []) console.log(`? ${sh.text}  ${sh.line}${places.under(sh.bindings)}`);
-    if (q.partial) console.log(`[partial: ${rofl.cutWhy(budget)}]`);
+    if (q.partial) console.log(`[partial: ${rofl.cutWhy(budget, asked(line.slice(1).trim()))}]`);
     return;
   }
   const said = (t: string) => (sentences ? vocab.sayAll(t) : t);
