@@ -2764,6 +2764,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", caught_wa
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_fn).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", by_key).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", has_k).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", puts).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", own_table).

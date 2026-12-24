@@ -17,7 +17,7 @@ Reads:
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
-- from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
+- from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [literal_obj](js-jsx.rofl.md#literal_obj)
 - from js-libraries: [does](js-libraries.rofl.md#does)
@@ -121,7 +121,10 @@ Reads:
 `lands`(V, J), in the walk if all of:
   - [`asked`](js-walk.rofl.md#asked)(O, `each`, J);
   - [`literal_obj`](js-jsx.rofl.md#literal_obj)(O);
-  - [`written`](js-text.rofl.md#written)(O, `by_name`, V).
+  - [`written`](js-text.rofl.md#written)(O, `by_name`, V);
+  - unless [`by_key`](#by_key)(J).
+
+<a id="by_key"></a>`by_key`(to(U)) if [`computed_key`](js-dataflow.rofl.md#computed_key)(U, Q) and [`literal`](#literal)(Q, something).
 
 <a id="has_k"></a>`has_k`(O, `each`) if [`does`](js-libraries.rofl.md#does)(O, put(`by_name`, something)) and [`literal_obj`](js-jsx.rofl.md#literal_obj)(O).
 

@@ -28,7 +28,8 @@ table_at[walk](O, O)        :- table_fn[walk](O, _).
 table_at[walk](X, O)        :- takes[walk](X, Y), table_at[walk](Y, O).
 table_at[walk](X, O)        :- own_mem[walk](CD, X, K), field[walk](CD, K, O), table_fn[walk](O, _).
 table_fn[walk](O, V)        :- has[walk](O, _, V), literal_obj[walk](O), node_of[flow](V, F), fn_value[flow](F).
-lands[walk](V, J)           :- asked[walk](O, each, J), literal_obj[walk](O), written[walk](O, by_name, V).
+lands[walk](V, J)           :- asked[walk](O, each, J), literal_obj[walk](O), written[walk](O, by_name, V), not by_key[walk](J).
+by_key[walk](to(U))         :- computed_key[code](U, Q), literal[value](Q, _).
 has_k[walk](O, each)        :- does[walk](O, put(by_name, _)), literal_obj[walk](O).
 -- (`reg(k, f) { cbs[k] = f }`: under a key each call says, and one of all for who asks for any, where what the
 -- table holds is called in sight, `cbs[name]()`; not `set(o, k, v) { o[k] = v }`, which would put every value of the program into every object)
