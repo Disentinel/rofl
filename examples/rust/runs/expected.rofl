@@ -80,6 +80,7 @@ saw_fine("a_sum_that_may_overflow").
 saw_fine("a_trait_of_the_library_by_its_path").
 saw_fine("a_name_in_the_text").
 saw_fine("to_a_string").
+saw_fine("a_file_two_modules_name").
 saw_fine("by_an_argument").
 saw_fine("through_a_second_generic").
 saw_fine("the_traits_and_not_its_own").
@@ -88,6 +89,7 @@ saw_fine("in_a_dyn").
 saw_fine("by_an_associated_type").
 saw_fine("by_the_other_associated_type").
 saw_fine("by_what_is_put").
+saw_fine("by_an_impl_for_any").
 saw_fine("by_the_reference").
 saw_fine("a_self_with_its_type").
 saw_fine("a_trait_in_sight").
@@ -97,6 +99,7 @@ saw_fine("a_generic_handed_by_its_name").
 saw_fine("a_trait_out_of_sight").
 saw_call("Border::draw", "Circle::area").
 saw_call("Frame::size", "Square::area").
+saw_call("Held::weigh", "Square::area").
 saw_call("Holds::fmt", "Shown::fmt").
 saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
@@ -111,6 +114,7 @@ saw_call("a_byte_and_a_statement", "seen").
 saw_call("a_byte_and_a_statement", "twice").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
 saw_call("a_file_included", "here").
+saw_call("a_file_two_modules_name", "in_a_file_two_name").
 saw_call("a_function_of_a_parameter", "Earth::place").
 saw_call("a_function_of_a_parameter", "begin").
 saw_call("a_generic_handed_by_its_name", "Place::told").
@@ -155,6 +159,7 @@ saw_call("below", "asserted").
 saw_call("by_a_macro", "step").
 saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
+saw_call("by_an_impl_for_any", "Held::weigh").
 saw_call("by_name_to_the_crate", "apply").
 saw_call("by_name_to_the_library", "Cat::old").
 saw_call("by_name_to_the_library", "twice").

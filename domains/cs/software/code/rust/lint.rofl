@@ -125,7 +125,6 @@ shape_ok(strict, twin_bodies, "two_words: the shared body is one of the ways to 
 shape_ok(ty_named, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(type_name, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(val, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(env, cross_product, "inside_a_term: the premises meet in the struct inside gs(D, ..), which the shape does not open").
 shape_ok(gives_by, cross_product, "small_sides: 12 kinds of type by the methods every type has, 604 rows").
 shape_ok(fn_given, instance_lost, "one_fact_of_the_class: a parameter may hold each function some call hands it, whichever call").
 shape_ok(composed, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
@@ -144,7 +143,7 @@ shape_ok(names_val, twin_bodies, "two_words: the shared body is one of the ways 
 shape_ok(moved_on, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(holds_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(stood_at, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(written, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(raw, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(tmay, word_first, "small_side: the methods the crate gives to numbers, a few names").
 shape_ok(comes_as, project_then_negate, "one_to_one: an argument lends one parameter").
 shape_ok(comes, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it, so what it does with its parameter it does for each of them").
@@ -166,6 +165,15 @@ shape_ok(sub, instances_meet, "names_the_instance: the call (or the object) is i
 lint_no_instance(tyarg, "a type applied and its argument, both written at one place").
 lint_no_instance(arg_of, "a type applied and its argument, both written at one place, or in the alias it names").
 shape_ok(in_file, cross_product, "small_side: the `include!` of a crate, a few, each asked which file holds it").
-shape_ok(elem_in, cross_product, "inside_a_term: the premises meet in the word inside s(W, ..), which the shape does not open").
 shape_ok(over_plain, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
 lint_no_instance(shows, "a macro call and the value it shows, both written at one place").
+lint_no_instance(arg_at, "a type applied and its argument, both written at one place, or in the alias it names").
+lint_no_instance(arg_in, "a type applied and a type one of its arguments is, both written at one place").
+shape_ok(sent_on, cross_product, "inside_a_term: the premises meet in the variable inside before(L), which the shape does not open").
+shape_ok(keyed_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(typed_key, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(env, word_first, "small_side: what one type calls a name, a row or a few").
+shape_ok(reached, word_first, "small_side: what one type calls a name, a row or a few").
+shape_ok(ty, word_first, "small_side: what one type calls a name, a row or a few").
+shape_ok(sort_asked, word_first, "small_side: the associated types the crate declares, by name").
+shape_ok(implicit, word_first, "small_side: the impls of an operator for any T beside one for a type, a few in a crate").
