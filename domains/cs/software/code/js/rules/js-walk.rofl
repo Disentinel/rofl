@@ -144,6 +144,9 @@ member_fn[walk](M) :- class_method[code](_, M).
 back_to[walk](C, A) :- runs[walk](C, F), gives_back[walk](F, I), arg[walk](C, I, A).
 back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), callee[walk](C, N), mem[walk](N, R, _).
 gives_back[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), not no_object[walk](E).
+-- `append(parent, ...children)` that gives back `children[0]`: each call its own argument
+gives_back[walk](F, I) :- src[walk](ret(F), E), rest_at[walk](E, F, I).
+rest_at[walk](E, F, I) :- elof_at[walk](E, K), object_of[code](E, U), rest[walk](U, F, P), I is P + K.
 gives_self[walk](F) :- src[walk](ret(F), T), this_of[walk](T, F).
 -- what such a source is: a field of `this`, a run of a field of `this`, a parameter, another call, or a thing by itself
 from_field[walk](P, K) :- src[walk](P, E), own_key[walk](_, E, K).
@@ -171,7 +174,7 @@ thru[walk](E) :- mem[walk](E, X, _), own_key[walk](_, X, _).
 thru[walk](E) :- callee[walk](E, N), thru[walk](N).
 from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E).
-from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
+from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](P, E) :- src[walk](P, E), no_object[walk](E).
