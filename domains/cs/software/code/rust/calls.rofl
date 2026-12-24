@@ -152,6 +152,13 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 -- function of the crate runs it where it calls the parameter
 given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
+-- a function kept in a field, `Tera { escape: html }`, then `(self.escape)(x)`: of all that are put in that field
+given_run[rust](C, G)  :- callee[value](C, F), ty[rust](F, fnt(N)), kept_fn[rust](N, G).
+kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), names_fn[rust](V, G).
+kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), ref[value](V, _), denotes[rust](V, Q), fn_given[rust](Q, G).
+put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, V), field_type[rust](S, Key, N),
+                      written[rust](N, T).
+put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, 0), targ[rust](T0, 0, T1).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
 -- `?` turns the error into the one its function gives, by the `From` of the crate; where the type of the first is not known,
