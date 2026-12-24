@@ -4997,3 +4997,10 @@ work(w_rust_generics_by_instance,
   "A CALL ON A TYPE PARAMETER NAMED EVERY IMPL OF ITS BOUND (2026-12-23, owner: where no type came it is unknown, count nothing up). Over petgraph 53 % and over rstar 35 % of what @rust named at the lines the tests ran was a call the compiler wrote into no binary. Now the type is led from the call of the generic function.").
 work_state(w_rust_generics_by_instance, done).
 work_closed_by(w_rust_generics_by_instance, "domains/cs/software/code/rust/types.rofl").
+
+work(w_rust_types_that_come_to_the_crate_only,
+  "A PUBLIC GENERIC FUNCTION NOBODY IN SIGHT CALLS WITH A TYPE IS ANSWERED BY EVERY TYPE THAT COMES TO THE CRATE (2026-12-24, `npm run rs:record`). rstar keeps 82 false names (11.2 %): `ord` at every scalar (`as(Tr, Name)` and `stands_any` in types.rofl speak of the class), the selection functions of iterators.rs. Next: carry the type through `T::Envelope::Point::Scalar` by the instance of T that came, and where none came to this function say `unsure`.").
+work_state(w_rust_types_that_come_to_the_crate_only, open).
+work(w_rust_cfg_twins,
+  "TWO VERSIONS OF ONE FUNCTION UNDER `#[cfg(X)]` AND `#[cfg(not(X))]` ARE BOTH NAMED AT EVERY CALL (2026-12-24): `check_free_lists` of petgraph, seven calls. The two are one function in two builds; the answer should say which build each is of, not count two.").
+work_state(w_rust_cfg_twins, open).

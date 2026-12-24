@@ -56,8 +56,10 @@ const crates = fs.globSync('**/Cargo.toml', { cwd: at('run') }).flatMap((f) => {
   const lib = path.join(path.dirname(f), get('lib', 'path') ?? 'src/lib.rs');
   return name && fs.existsSync(at('run/' + lib)) ? [`extern_crate("${name}", "${lib}").\n`] : [];
 });
-fs.writeFileSync(at('src.rofl'), tree + crates.join(''));
-const { facts, show } = seen(at('log'), at('run'), tree);
+const { facts, show, left } = seen(at('log'), at('run'), tree);
+const unmade = new Set([...tree.matchAll(/^file\[ast_rs\]\("(\w+)_root", "([^"]+)"\)/gm)].filter((m) => left.includes(m[2])).map((m) => m[1]));
+fs.writeFileSync(at('src.rofl'), tree.split('\n').filter((l) => !unmade.has(/"(n\w+?)_/.exec(l)?.[1] ?? '')).join('\n') + crates.join(''));
+if (left.length) console.log(`left out, as no test compiled them: ${left.join(', ')}`);
 fs.writeFileSync(at('ran.rofl'), facts);
 // a model of another tree: its files, and the vocabulary of roles they stand on
 const listed = (d: string, f: string) => fs.readFileSync(path.join(d, f), 'utf8').trim().split('\n').filter((l) => l && !l.startsWith('--')).map((x) => path.join(d, x));
@@ -65,14 +67,20 @@ const files = model === '@rust' ? [model] : [...new Set([...listed(path.join(mod
 const world = spawnSync(rofl, ['mesh', '--world', '--print', 'n[seen]', ...files, at('src.rofl'), at('ran.rofl'), path.join(here, 'check.rofl')], { encoding: 'utf8', maxBuffer: 1 << 30 });
 if (world.status || / refused: /.test(world.stderr)) { process.stderr.write(world.stderr); process.exit(world.status || 2); }
 
-const count = new Map<string, number>(), pairs: string[] = [];
-for (const m of world.stdout.matchAll(/^n\[seen\]\((\w+), "([^"]*)", (\d+), "([^"]*)"\)\.$/gm)) { count.set(m[1], (count.get(m[1]) ?? 0) + 1); pairs.push(`${m[1]}\t${show(m[2], +m[3])}\t${show(m[4])}`); }
+const count = new Map<string, number>(), pairs: string[] = [], told = new Set<string>(), unrun: string[] = [];
+for (const m of world.stdout.matchAll(/^n\[seen\]\((\w+), "([^"]*)", (\d+), "([^"]*)"\)\.$/gm)) {
+  const k = m.slice(2, 5).join();
+  if (m[1] === 'unrun') { unrun.push(k); continue; }
+  if (['compiled', 'indirect', 'inlined'].includes(m[1])) told.add(k);
+  count.set(m[1], (count.get(m[1]) ?? 0) + 1);
+  pairs.push(`${m[1]}\t${show(m[2], +m[3])}\t${show(m[4])}`);
+}
 fs.writeFileSync(at('pairs.txt'), pairs.sort().join('\n') + '\n');
 const c = (k: string) => count.get(k) ?? 0, pc = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)} %` : '-');
 console.log(`calls of the run the model names: ${c('found')} of ${c('found') + c('missed')} (${pc(c('found'), c('found') + c('missed'))}); of the missed it says itself it does not know: ${c('admits')}`);
 console.log(`what the model names at the lines that ran: ${c('found') + c('unseen')}; seen by no test: ${c('unseen')} (${pc(c('unseen'), c('found') + c('unseen'))}); a namesake of what really ran: ${c('namesake')}`);
-const real = c('compiled') + c('indirect') + c('inlined'), false_ = c('unseen') - real;
-console.log(`of the unseen the compiler wrote ${c('compiled')}, ${c('indirect')} go through \`dyn\` or the library and ${c('inlined')} are always inlined; false: ${false_} (${pc(false_, c('found') + c('unseen'))})`);
+const false_ = c('unseen') - told.size;
+console.log(`of the unseen the compiler wrote ${c('compiled')}, ${c('indirect')} go through \`dyn\` or the library and ${c('inlined')} are always inlined; false: ${false_} (${pc(false_, c('found') + c('unseen'))}), of them ${unrun.filter((k) => !told.has(k)).length} a function no test ran anywhere, of which the run says nothing`);
 console.log(`of the missed the model gives as a candidate (callers_unsure): ${c('unsure')}`);
 if (c('dropped') + c('kept')) console.log(`drops at the end of a scope it names: ${c('dropped')} of ${c('dropped') + c('kept')}; and ${c('undropped')} the run did not make in a function it entered`);
 console.log(`functions of ${src.join(', ')} the run entered: ${c('entered')} of ${c('entered') + c('never')}`);

@@ -128,8 +128,8 @@ rs_pat_id(N, Name)    :- rs_id(N, Name, PK, F), rs_pat_field(PK, F).
 binds[value](N, Name) :- rs_pat_id(N, Name), not attr[ast_rs](N, upper, true).
 ref[value](N, Name)   :- rs_pat_id(N, Name), attr[ast_rs](N, upper, true).
 ref[value](N, Name)   :- rs_id(N, Name, PK, F), not rs_pat_field(PK, F), not rs_name_field(PK, F), not rs_use_root(N, _).
-ref[value](N, "self") :- rs_k[ast_rs](N, self), child[ast_rs](P, _, _, N), rs_k[ast_rs](P, PK), PK != self_parameter, PK != use_list.
-mark[value](N, this)  :- rs_k[ast_rs](N, self), child[ast_rs](P, _, _, N), rs_k[ast_rs](P, PK), PK != self_parameter,
+ref[value](N, "self") :- rs_k[ast_rs](N, self), child[ast_rs](P, _, _, N), rs_k[ast_rs](P, PK), PK != self_parameter, PK != parameter, PK != use_list.
+mark[value](N, this)  :- rs_k[ast_rs](N, self), child[ast_rs](P, _, _, N), rs_k[ast_rs](P, PK), PK != self_parameter, PK != parameter,
                          PK != use_list, PK != scoped_identifier, PK != scoped_type_identifier, PK != scoped_use_list.
 ref[value](N, Name)   :- rs_k[ast_rs](N, K), rs_path_word(K), rs_text[ast_rs](N, Name), child[ast_rs](P, _, _, N),
                          rs_k[ast_rs](P, PK), PK != visibility_modifier.
@@ -169,15 +169,19 @@ rs_fn(F) :- rs_k[ast_rs](F, function_item).
 rs_fn(F) :- rs_k[ast_rs](F, closure_expression).
 body[value](F, B) :- rs_fn(F), rs_c[ast_rs](F, body, 0, B).
 returns[value](F, E) :- rs_k[ast_rs](F, closure_expression), rs_c[ast_rs](F, body, 0, E), not rs_k[ast_rs](E, block).
-rs_mut_self[ast_rs](F) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter),
-                          attr[ast_rs](S, token, "&"), attr[ast_rs](S, token, "mut").
-rs_has_self(F) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter).
-binds[value](F, "self") :- rs_has_self(F).
+-- `&self`, and `self: &Self` written with its type
+rs_self[ast_rs](F, S) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter).
+rs_self[ast_rs](F, S) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, parameter), child[ast_rs](S, pattern, 0, P), rs_k[ast_rs](P, self).
+rs_self_lent[ast_rs](F, S) :- rs_self[ast_rs](F, S), rs_k[ast_rs](S, self_parameter), attr[ast_rs](S, token, "&").
+rs_self_lent[ast_rs](F, R) :- rs_self[ast_rs](F, S), child[ast_rs](S, type, 0, R), rs_k[ast_rs](R, reference_type).
+rs_mut_self[ast_rs](F) :- rs_self_lent[ast_rs](F, S), attr[ast_rs](S, token, "mut").
+rs_has_self[ast_rs](F) :- rs_self[ast_rs](F, _).
+binds[value](F, "self") :- rs_has_self[ast_rs](F).
 -- the place of a parameter among the parameters that are not `self`, its pattern, and the node that may hold its type
 rs_param(F, I, P, Pm) :- rs_k[ast_rs](F, function_item), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, J, Pm),
-                         rs_k[ast_rs](Pm, parameter), rs_has_self(F), I is J - 1, rs_c[ast_rs](Pm, pattern, 0, P).
+                         rs_k[ast_rs](Pm, parameter), rs_has_self[ast_rs](F), J > 0, I is J - 1, rs_c[ast_rs](Pm, pattern, 0, P).
 rs_param(F, I, P, Pm) :- rs_k[ast_rs](F, function_item), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, I, Pm),
-                         rs_k[ast_rs](Pm, parameter), not rs_has_self(F), rs_c[ast_rs](Pm, pattern, 0, P).
+                         rs_k[ast_rs](Pm, parameter), not rs_has_self[ast_rs](F), rs_c[ast_rs](Pm, pattern, 0, P).
 rs_param(F, I, P, Pm) :- rs_k[ast_rs](F, closure_expression), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, I, Pm),
                          rs_k[ast_rs](Pm, parameter), rs_c[ast_rs](Pm, pattern, 0, P).
 rs_param(F, I, P, P)  :- rs_k[ast_rs](F, closure_expression), child[ast_rs](F, parameters, 0, Ps), rs_c[ast_rs](Ps, c, I, P),

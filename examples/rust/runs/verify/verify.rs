@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // of here beside it, which names the package a macro of src/macros.rs is of.
-use runs::{calls, drops, fails, generics, macros, rec, said, traits};
+use runs::{asked, asked_far, calls, drops, fails, generics, macros, rec, said, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -69,6 +69,7 @@ fn main() {
         generics::by_an_argument(), generics::through_a_second_generic(), generics::the_traits_and_not_its_own(), generics::in_a_field(),
         generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(),
     );
+    all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked_far::a_trait_out_of_sight());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

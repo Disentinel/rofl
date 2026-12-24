@@ -40,5 +40,7 @@ n[seen](inlined, F, L, G) :- n[seen](unseen, F, L, G), always_in[seen](G), not c
 always_in[seen](G) :- decorated[value](At, G), child[ast_rs](At, arg, _, X), attr[ast_rs](X, text, "always").
 called_once[seen](G) :- built[ran](_, _, G).
 called_once[seen](G) :- run[ran](_, _, G, _).
+-- and a function no test ran anywhere: the run does not say whether the call goes there
+n[seen](unrun, F, L, G) :- n[seen](unseen, F, L, G), not entered[ran](G).
 -- a call the model says it may be, and not that it is
 n[seen](unsure, F, L, G) :- n[seen](missed, F, L, G), unsure[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
