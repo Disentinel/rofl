@@ -213,6 +213,8 @@ from_field[walk](P, K) :- src[walk](P, E), own_key[walk](_, E, K).
 from_run[walk](P, K) :- src[walk](P, E), callee[walk](E, N), own_key[walk](_, N, K).
 from_param[walk](key(A, K), M, I) :- src[walk](key(A, K), E), param[walk](E, M, I), member_fn[walk](M), not no_object[walk](E).
 from_param[walk](key(A, K), M, I) :- ctorp[walk](A, K, I), ctor[walk](A, M).
+-- `constructor(name: string) { this.name = name }`: of each object its own argument, and only which string it is
+text_param[walk](key(A, K), M, I) :- src[walk](key(A, K), E), param[walk](E, M, I), member_fn[walk](M), no_object[walk](E).
 from_call[walk](key(A, K), E) :- src[walk](key(A, K), E), callee[walk](E, N), not of_own[walk](N).
 from_call[walk](ret(F), E) :- src[walk](ret(F), E), callee[walk](E, N), not of_own[walk](N), not of_own[walk](E), not by_param[walk](E, _), not thru[walk](E).
 -- what a function gives back may hang on its parameter: `return p.x`, `return p()`, `return p.k()`, straight or through a call
@@ -237,7 +239,7 @@ from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), 
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
-from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E).
+from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), no_object[walk](E), not param[walk](E, F, _).
 of_param[walk](E) :- param[walk](E, _, _).
 of_own[walk](N) :- own_key[walk](_, N, _).
@@ -257,6 +259,7 @@ does[walk](E, ea(J)) :- yields_free[walk](F, E), out[walk](F, J), takes_el[walk]
 bound[walk](F) :- from_field[walk](ret(F), _).
 bound[walk](F) :- from_run[walk](ret(F), _).
 bound[walk](F) :- from_param[walk](_, F, _).
+bound[walk](F) :- text_param[walk](_, F, _).
 bound[walk](F) :- own_via[walk](F, _).
 bound[walk](F) :- own_thru[walk](F, _, _).
 
@@ -445,7 +448,7 @@ asks_f[walk](E, P) :- keyed[walk](P, _), from_else[walk](P, E).
 asks_f[walk](E, P) :- keyed[walk](P, _), from_new[walk](P, E).
 place_f[walk](P, T) :- keyed[walk](P, T), not prim_place[walk](P).
 jobs[walk](fd(P), what(A)) :- prim_place[walk](P), keyed[walk](P, T), asks_what[walk](T, A).
-asks_what[walk](what(A), A) :- does[walk](_, what(A)).
+jobs[walk](what(A), what(A)) :- does[walk](_, what(A)).
 asks_what[walk](T, A) :- jobs[walk](T, what(A)).
 asks_what[walk](T, A) :- what_in[walk](T, A).
 -- A FIELD IS ASKED ONCE too: `fd(P)` is all that is asked of the place P of a class
@@ -467,9 +470,11 @@ place_f[walk](fk(CD, K), T) :- need_any[walk](CD, K, T), not prim_place[walk](fk
 jobs[walk](fd(fk(CD, K)), what(A)) :- prim_place[walk](fk(CD, K)), need_any[walk](CD, K, T), asks_what[walk](T, A).
 -- a parameter kept in a field: only what the calls on this object hand in
 fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), not a_ctor[walk](M).
+fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, M, I), asks_what[walk](J, X), not a_ctor[walk](M).
 -- a field of the base class is filled by the constructor of every class that stands on it; an object of one of them is made by
 -- its own constructor, by the nearest above, or by one of a class below, and by no brother's
 fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), class_of[walk](O, CD), makes[walk](CD, M).
+fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, M, I), asks_what[walk](J, X), class_of[walk](O, CD), makes[walk](CD, M).
 makes[walk](CD, M) :- builds[walk](CD, M).
 makes[walk](CD, M) :- above[walk](B, CD), builds[walk](B, M).
 lands[walk](A, J) :- fed[walk](o(X, W, E), M, I, J), runs_on[walk](o(X, W, E), C, M), arg[walk](C, I, A).
