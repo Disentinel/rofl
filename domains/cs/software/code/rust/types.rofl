@@ -829,7 +829,7 @@ says[rust](X, N, sub(T0, P, Y)) :- said_by[rust](X, N, I, T0), speaks_of[rust](T
 says[rust](X, "Item", Y) :- wants_said[rust](X, "Item"), elem_in[rust](X, Y), sort_ty[rust](X, w(_)).
 said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), assoc_for[rust](S, N, I, T0).
 assoc_for[rust](S, N, I, T0) :- said_for[rust](I, S), impl_assoc[rust](I, N, T2), written[rust](T2, T0).
-said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), every_takes[rust](I, S), impl_assoc[rust](I, N, T2), impl_key[rust](I, K), not key_sort[rust](K, S), written[rust](T2, T0).
+said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), every_takes[rust](I, S), impl_assoc[rust](I, N, T2), impl_key[rust](I, K), not plain_key[rust](K, S), written[rust](T2, T0).
 impl_env[rust](I, X, P, X) :- said_by[rust](X, _, I, _), for_every[rust](I, P).
 impl_env[rust](I, X, P, Y) :- var_wanted[rust](X, I, P), env[rust](X, P, Y).
 var_wanted[rust](X, I, P) :- said_by[rust](X, _, I, T0), text_param[rust](T0, P), own_param[rust](I, P).
@@ -1435,6 +1435,9 @@ answer_fn[rust](K, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), im
 answer_fn[rust](K, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), in_trait_fn[rust](K, G), key[value](G, Name), not impl_has[rust](I, Name).
 impl_has[rust](I, Name) :- impl_fn[rust](I, Name, _).
 key_sort[rust](K, S)    :- impl_key[rust](I, K), said_for[rust](I, S).
+-- an impl for `Cow<str>` or `Box<T>` answers for the holder, and leaves the str itself to the impl for every type
+plain_key[rust](K, S)   :- impl_key[rust](I, K), said_for[rust](I, S), not held_impl[rust](I).
+held_impl[rust](I) :- implements[value](I, _), declared[value](I, N), ty_head[rust](N, W), rs_erased(W).
 -- an impl for every type, asked where the type has none of its own
 every_fn[rust](K, I, Name, G) :- for_every[rust](I, _), impl_key[rust](I, K), impl_fn[rust](I, Name, G).
 every_fn[rust](K, I, Name, G) :- for_every[rust](I, _), impl_key[rust](I, K), in_trait_fn[rust](K, G), key[value](G, Name), not impl_has[rust](I, Name).
@@ -1505,10 +1508,10 @@ asks_tr[rust](A, p(P), K, "write_fmt") :- written_to[rust](A), ty[rust](A, p(P))
 smay[rust](C, G) :- asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G), not hands_word[rust](Name).
 smay[rust](C, G) :- direct[rust](C, Name), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G).
 smay[rust](C, G) :- relayed[rust](C, Name, lent), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G), for_ref_fn[rust](G).
-sent[rust](C, G) :- asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not key_sort[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S).
+sent[rust](C, G) :- asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not plain_key[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S).
 -- the impl is not in the text (a macro wrote it), and the type answers all the same: what the trait itself has for it
 sent[rust](C, G) :- hidden_impl[rust](C, K, Name), in_trait_fn[rust](K, G), key[value](G, Name).
-hidden_impl[rust](C, K, Name) :- asked_of[rust](C, X, K, Name), is_trait[rust](K), sort_ty[rust](X, S), not key_sort[rust](K, S), not for_all[rust](K).
+hidden_impl[rust](C, K, Name) :- asked_of[rust](C, X, K, Name), is_trait[rust](K), sort_ty[rust](X, S), not plain_key[rust](K, S), not for_all[rust](K).
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), own_var[rust](F, V), stands[rust](F, V, X).
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), far_var[rust](F, V), stands_any[rust](V, X).
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, X, K, Name), sort_ty[rust](X, S), key_sort[rust](K, S).
@@ -1762,9 +1765,9 @@ said_param[rust](I, P) :- impl[rust](I), declared[value](I, Tn), written[rust](T
 has_own_param[rust](I) :- impl[rust](I), own_param[rust](I, _).
 -- `Self` of a trait's own function, and the parameter an impl for every type is of
 comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G), fn_around[rust](F, C).
-comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not key_sort[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S), fn_around[rust](F, C).
+comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not plain_key[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S), fn_around[rust](F, C).
 comes[rust](G, p(G), F, X) :- trait_fn[rust](G), tcall[rust](C, G), method_at[rust](C, N, _), at_ty[rust](N, X), sort_ty[rust](X, _), fn_around[rust](F, C).
-comes[rust](G, p(P), F, X) :- sent[rust](C, G), asked_of[rust](C, X, K, Name), every_fn[rust](K, I, Name, G), for_every[rust](I, P), sort_ty[rust](X, S), not key_sort[rust](K, S), every_takes[rust](I, S), fn_around[rust](F, C).
+comes[rust](G, p(P), F, X) :- sent[rust](C, G), asked_of[rust](C, X, K, Name), every_fn[rust](K, I, Name, G), for_every[rust](I, P), sort_ty[rust](X, S), not plain_key[rust](K, S), every_takes[rust](I, S), fn_around[rust](F, C).
 -- `impl<A: Automaton> Automaton for &A`: what is asked of an Automaton is asked through it too, of the type that came
 comes[rust](G, p(P), F, X) :- hands_on[rust](Tr, P, Name, G), asked_of[rust](C, X, Tr, Name), sort_ty[rust](X, _), fn_around[rust](F, C).
 hands_on[rust](Tr, P, Name, G) :- lends[rust](I, P, Tr), impl_fn[rust](I, Name, G).
