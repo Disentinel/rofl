@@ -2971,7 +2971,7 @@ pub fn main(args: Vec<String>) {
                                         if !eval::stopped() {
                                             eval::WHOLE.fetch_max(s, std::sync::atomic::Ordering::Relaxed);
                                         }
-                                        wk.start(s, if live { &keep_all } else { &shown });
+                                        wk.start(s, if live { &keep_all } else { &shown }, hand && !live && !resident && ticks == 0);
                                     }
                                     let more = wk.pass();
                                     let c2 = c.clone();

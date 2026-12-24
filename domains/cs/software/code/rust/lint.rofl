@@ -79,6 +79,7 @@ lint_inside(T, X) :- cs_part(T), T = gs(_, X, _).
 lint_inside(T, X) :- cs_part(T), T = gs(_, _, X).
 lint_inside(T, X) :- cs_part(T), T = path(X).
 lint_inside(T, X) :- cs_part(T), T = thr(X).
+lint_inside(T, X) :- cs_part(T), T = ix(X).
 lint_inside(T, X) :- cs_part(T), T = placed(X).
 
 -- where the call or the object is lost, and why it stays
@@ -206,3 +207,16 @@ shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, e
 shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
 shape_ok(parser_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
 shape_ok(part_step, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+lint_no_instance(alias_takes, "a use of an alias and a parameter of the alias it names").
+lint_no_instance(in_alias, "a use of an alias and a node of the text of the alias it names").
+lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
+shape_ok(num_beside, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
+shape_ok(bound_says, cross_product, "small_side: the few names the Error of serde has, by the parameters whose Error is asked").
+shape_ok(arg_by, word_first, "small_side: the arguments of a trait, a few, by their number").
+shape_ok(binds_ty, word_first, "small_side: the arguments of a trait, a few, by their number").
+shape_ok(late, word_first, "small_side: the arguments of a trait or a type, a few, by their number").
+shape_ok(type_shape, word_first, "small_side: a table of six rows, by the two ways to lend").
+shape_ok(derefs_into, word_first, "small_side: the types of the crate with a Deref, a few, by what it gives").
+shape_ok(sig_says, word_first, "small_side: what the signature of one function of another package says, a word or two").
+shape_ok(index_how, project_then_negate, "small_side: the sorts of value something is read by, a few in a crate").
+shape_ok(tcall, cross_product, "inside_a_term: the premises meet in the type T, whose word is tup(_), which the shape does not open").

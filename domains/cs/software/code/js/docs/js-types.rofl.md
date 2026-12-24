@@ -35,11 +35,11 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [kept](js-walk.rofl.md#kept), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -746,22 +746,73 @@ In the typed:
 > A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
 > StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
 > receiver declared as it or as a type below it (an interface no class of the corpus implements too). A bare
-> "delete" asks every function so named.
+> "delete" asks every function so named. A method is named by the class it is written in and what stands above it; a class
+> that inherits it is named only at a call whose object is of that class, or whose receiver is declared so.
 
 <a id="owner_label"></a>`owner_label`(M, Q) if all of:
-  - [`impl`](#impl)(K, Key, M);
+  - [`written_in`](#written_in)(K, Key, M);
   - [`below`](#below)(T, K);
   - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
   - Q is concat(Name, concat(".", Key)).
 
+<a id="written_in"></a>`written_in`(K, Key, M) either:
+
+1. if [`own_method`](#own_method)(K, Key, M);
+2. if [`impl`](#impl)(K, Key, M) and [`obj_lit`](js-dataflow.rofl.md#obj_lit)(K).
+
 <a id="owner_call"></a>`owner_call`(C, Q) either:
 
 1. if an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) M and [`owner_label`](#owner_label)(M, Q);
+2. if [`heir_at`](#heir_at)(C, CD, Key) and [`heir_label`](#heir_label)(CD, Key, Q);
+3. if [`heir_read`](#heir_read)(C, CD, Key) and [`heir_label`](#heir_label)(CD, Key, Q).
+
+<a id="heir_read"></a>`heir_read`(N, CD, Key) either:
+
+1. if [`heir_run`](#heir_run)(to(N), CD, Key) and [`getkey`](js-walk.rofl.md#getkey)(Key);
 2. if all of:
-   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
-   - [`below`](#below)(T, K);
-   - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
-   - Q is concat(Name, concat(".", Key)).
+   - [`mem`](js-named-calls.rofl.md#mem)(N, X, Key);
+   - [`getkey`](js-walk.rofl.md#getkey)(Key);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, made(something, CD));
+   - [`impl`](#impl)(CD, Key, something);
+   - unless [`own_method`](#own_method)(CD, Key, something).
+
+<a id="heir_label"></a>`heir_label`(CD, Key, Q) if all of:
+  - [`heir`](#heir)(CD, Key);
+  - [`below`](#below)(T, CD);
+  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - Q is concat(Name, concat(".", Key)).
+
+<a id="heir"></a>`heir`(CD, Key) either:
+
+1. if [`heir_at`](#heir_at)(something, CD, Key);
+2. if [`heir_read`](#heir_read)(something, CD, Key).
+
+<a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and [`jobs`](js-named-calls.rofl.md#jobs)(T, run(C)).
+
+<a id="heir_run"></a>`heir_run`(T, CD, Key) either:
+
+1. if all of:
+   - [`meets`](js-walk.rofl.md#meets)(O, M, T);
+   - [`class_of`](js-walk.rofl.md#class_of)(O, CD);
+   - [`impl`](#impl)(CD, Key, M);
+   - unless [`own_method`](#own_method)(CD, Key, M);
+2. if all of:
+   - [`meets`](js-walk.rofl.md#meets)(any(K), M, T);
+   - [`impl`](#impl)(CD, Key, M);
+   - [`above`](js-walk.rofl.md#above)(CD, K);
+   - [`new`](js-named-calls.rofl.md#new)(something, CD);
+   - unless [`own_method`](#own_method)(CD, Key, M).
+
+`heir_at`(E, CD, "constructor") if all of:
+  - [`new`](js-named-calls.rofl.md#new)(E, CD);
+  - [`impl`](#impl)(CD, "constructor", M);
+  - unless [`own_method`](#own_method)(CD, "constructor", M).
+
+`owner_call`(C, Q) if all of:
+  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
+  - [`below`](#below)(T, K);
+  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - Q is concat(Name, concat(".", Key)).
 
 In the code:
 

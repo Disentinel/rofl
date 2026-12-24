@@ -363,14 +363,21 @@ fn fragment(kind: &str, ts: &[T]) -> Option<usize> {
             (true, _) => 1,
             _ => 0,
         }),
+        // no value begins so: `> $x:expr` is another arm's
+        "expr" | "expr_2021" if [">", ">=", "=", "==", "=>", "->", "@", "?", "+", "/", "%", "^", ":", ".", "~", ","].iter().any(|s| is(first, s)) => None,
         "expr" | "expr_2021" | "stmt" => {
             let (mut i, mut depth) = (0, 0i32);
             while let Some(t) = ts.get(i) {
+                // `|a, b: T| a + b`: the commas of what a closure takes
+                if depth == 0 && is(t, "|") && (i == 0 || !ends(&ts[i - 1])) {
+                    i += 2 + ts[i + 1..].iter().position(|t| is(t, "|"))?;
+                    continue;
+                }
                 let of = |w: &[&str]| w.iter().any(|w| is(t, w));
                 if depth > 0 || of(&["<"]) && i > 0 && is(&ts[i - 1], "::") {
                     // `collect::<Result<_, _>>()`
                     depth += of(&["<"]) as i32 - of(&[">"]) as i32 - 2 * of(&[">>"]) as i32;
-                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) {
+                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) || i > 0 && follows(&ts[i - 1], t) {
                     break;
                 }
                 i += 1;
@@ -532,6 +539,13 @@ fn ends(t: &T) -> bool {
     }
 }
 
+/// `0 1 i8::MIN`: a value begins at `t` where another has ended
+fn follows(before: &T, t: &T) -> bool {
+    const KEY: &[&str] = &["as", "async", "await", "break", "const", "continue", "dyn", "else", "for", "if", "impl", "in", "let", "loop", "match", "move", "mut", "raw", "ref", "return", "static", "unsafe", "while", "yield"];
+    let value = |t: &T| matches!(t, T::Tok(x, _) if (x.starts_with(word) || x.ends_with('"')) && !KEY.contains(&&**x));
+    value(before) && value(t)
+}
+
 pub fn place(t: &T) -> At {
     match t {
         T::Tok(_, a) | T::Group(_, _, a, _) => *a,
@@ -597,6 +611,56 @@ pub fn statics(ts: &[T]) -> Option<Vec<T>> {
         out.push(tok(";"));
     }
     Some(out).filter(|o| !o.is_empty())
+}
+
+/// What `paste! { fn [<get_ $x:snake>]() }` writes: each `[< .. >]` as the one name its pieces make.
+pub fn paste(ts: &[T]) -> Option<Vec<T>> {
+    ts.iter()
+        .map(|t| match t {
+            T::Group('[', g, a, _) if g.len() > 2 && is(&g[0], "<") && is(&g[g.len() - 1], ">") => Some(T::Tok(pasted(&g[1..g.len() - 1])?.into(), g.get(1).map_or(*a, place))),
+            T::Group(o, g, a, z) => Some(T::Group(*o, paste(g)?.into(), *a, *z)),
+            t => Some(t.clone()),
+        })
+        .collect()
+}
+
+fn pasted(ts: &[T]) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < ts.len() {
+        match &ts[i] {
+            T::Tok(x, _) if &**x == ":" => {
+                let (last, how) = (parts.last_mut()?, name(ts.get(i + 1))?);
+                *last = match &*how {
+                    "lower" => last.to_lowercase(),
+                    "upper" => last.to_uppercase(),
+                    "snake" => snake(last),
+                    "camel" => last.split('_').map(|w| w.chars().take(1).flat_map(char::to_uppercase).chain(w.chars().skip(1)).collect::<String>()).collect(),
+                    _ => return None,
+                };
+                i += 1;
+            }
+            T::Tok(x, _) => parts.push(x.trim_matches('"').trim_start_matches("r#").replace('-', "_")),
+            T::Group(' ', g, ..) => parts.push(pasted(g)?),
+            T::Group(..) => return None,
+        }
+        i += 1;
+    }
+    let all = parts.concat();
+    (!all.is_empty() && all.trim_start_matches('\'').chars().all(word)).then_some(all)
+}
+
+fn snake(s: &str) -> String {
+    let mut out = String::new();
+    let mut before = '_';
+    for c in s.chars() {
+        if c.is_uppercase() && before != '_' && !before.is_uppercase() {
+            out.push('_');
+        }
+        out.extend(c.to_lowercase());
+        before = c;
+    }
+    out
 }
 
 /// The branches of a `select!` as code the grammar knows, an expression a branch: `P = F, if C => H` is
