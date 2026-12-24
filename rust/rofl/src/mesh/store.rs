@@ -549,6 +549,22 @@ impl Set {
         }
     }
 
+    /// The pieces `put_words` puts, the set's own words given and not copied: its tables go.
+    pub fn into_words(self) -> Vec<Words> {
+        let row = |v: Vec<u64>| Words::Own(v);
+        let mut out = Vec::with_capacity(13);
+        let cells = row(self.cells.iter().map(|&j| j as u64).collect());
+        drop(self.cells);
+        for v in [self.rows, self.heads, self.wits, self.dead] {
+            out.extend([row(vec![v.len() as u64]), v]);
+        }
+        out.push(row(vec![self.n as u64, self.wit_n as u64, self.dead_n as u64]));
+        for v in [cells, row(self.prev.iter().map(|&j| j as u64).collect())] {
+            out.extend([row(vec![v.len() as u64]), v]);
+        }
+        out
+    }
+
     /// The pieces `put_words` put at the head of `ws`, each as it was put.
     pub fn pieces(ws: &[u64]) -> Option<Vec<std::ops::Range<usize>>> {
         let mut out = Vec::with_capacity(15);

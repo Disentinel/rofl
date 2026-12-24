@@ -1,0 +1,16 @@
+-- The calls examples/rust/whole is written to make, by the names of its functions: its program and its tests call the
+-- library by the name its Cargo.toml says, through a path, a glob, another name and a macro with `$crate`; `util::far` is
+-- of a build this one is not. `cargo test` there passes only if they do.
+edb(should_call).
+should_call("weigh_twice", "weigh").
+should_call("main", "weigh_twice"). should_call("main", "fill").
+should_call("by_names_brought_in", "fill"). should_call("by_names_brought_in", "weigh"). should_call("by_names_brought_in", "near").
+should_call("by_a_macro_of_the_library", "fill"). should_call("by_a_macro_of_the_library", "weigh").
+should_call("by_the_macros_path", "fill"). should_call("by_the_macros_path", "weigh").
+should_call("through_a_glob", "fill"). should_call("through_a_glob", "weigh").
+should_call("by_another_name", "fill"). should_call("by_another_name", "weigh").
+
+names_call(A, B) :- fn_calls[rust](F, G), fn_name[rust](F, A), fn_name[rust](G, B).
+whole_found(A, B)  :- should_call(A, B), names_call(A, B).
+whole_missed(A, B) :- should_call(A, B), not names_call(A, B).
+whole_extra(A, B)  :- names_call(A, B), not should_call(A, B).

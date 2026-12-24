@@ -57,7 +57,7 @@ sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), node_of[flow](A, O), obj_l
                                nearest_v[flow](F, C), member_value[flow](O, Key, V).
 sends_at[field](Name, C, Key, V) :- sends_top[field](C, Key, V), call_name[field](C, Name).
 sends_at[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[field](V, K2, V2), call_name[field](C, Name),
-                                      string is type_of(K2), P0 is concat(Key, "."), Path is concat(P0, K2).
+                                      string is type_of(Key), string is type_of(K2), P0 is concat(Key, "."), Path is concat(P0, K2).
 -- a field's value is said as the expression, each literal it may be, and each object the flow says it holds that is
 -- built elsewhere (`body: payload.buffer`, where the payload is made): what the agent read the helper for
 sends[field](Name, C, Path, V) :- sends_at[field](Name, C, Path, V).

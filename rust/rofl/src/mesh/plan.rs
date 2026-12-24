@@ -1348,8 +1348,12 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
+            // (`name[book]/N`: of that many arguments alone)
             let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| names.contains(p.rels[i].name.as_str()) || p.rels[i].name.split('[').next().is_some_and(|n| names.contains(n))).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
+                let r = &p.rels[i];
+                names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
+            }).collect();
             // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
             if !ask.is_empty() {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it

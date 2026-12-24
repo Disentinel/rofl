@@ -2312,14 +2312,16 @@ fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, Stri
 /// exec adapter (src/adapter.rs), its batch on its standard input. Either is answered from the storeroom while every
 /// stamp of what it said it read holds, and kept there when it said what it read.
 /// A scanner named by a bare name the PATH does not hold is taken from beside the engine, where a package lays every
-/// library's scanner (ts_tree, rs_tree); never the engine itself, which `rofl scan` names through the PATH.
+/// library's scanner (ts_tree, rs_tree), else from where cargo built it in the engine's own tree; never the engine
+/// itself, which `rofl scan` names through the PATH.
 fn beside_engine(prog: &str) -> std::path::PathBuf {
     let exe = format!("{prog}{}", std::env::consts::EXE_SUFFIX);
     let on_path = || std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()));
     if prog.contains(['/', '\\']) || on_path() { return prog.into(); }
     let me = std::env::current_exe().ok().and_then(|m| m.canonicalize().ok());
-    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe))
-        .filter(|c| c.is_file() && c.canonicalize().ok() != me)
+    let built = || Some(crate::md::installed_tree()?.join("domains/cs/software/code").read_dir().ok()?.flatten().map(|l| l.path().join("scanner").join(prog).join("target/release").join(&exe)));
+    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe)).into_iter().chain(built().into_iter().flatten())
+        .find(|c| c.is_file() && c.canonicalize().ok() != me)
         .unwrap_or_else(|| prog.into())
 }
 
