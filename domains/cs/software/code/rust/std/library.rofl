@@ -2,9 +2,9 @@
 -- (rs_tree, the roles, names, calls); this library adds what std, core and alloc do outside the program, read from
 -- the toolchain's own source (facts/std-surface.rofl, scanner/std_src.ts over scanner/std.rofl), and the oracle it is
 -- checked against (examples/rust/oracle).
-library(rust_std, "1.0.0").
+library(rust_std, "1.1.0").
 needs_engine(rust_std, "1.8.1").
-needs(rust_std, rust, "^1.0").
+needs(rust_std, rust, "^1.1").
 files(rust_std, "rust_std.files").
 -- what turns a directory of Rust into the facts the model reads: @rust's scanner
 scanner(rust_std, "rs_tree", text).

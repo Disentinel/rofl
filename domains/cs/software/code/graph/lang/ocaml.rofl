@@ -127,10 +127,10 @@ ts_import(ocaml, open_module).
 ts_scope(ocaml, local_open_expression).
 oc_lo[value](X, MP) :- ts_k[ast_ts](X, ocaml, local_open_expression), child[ast_ts](X, c, 0, MP), ts_k[ast_ts](MP, ocaml, module_path).
 oc_lopen[graph](X, U) :- oc_lo[value](X, MP), denotes[graph](MP, mod(U)).
-oc_lfound[graph](N, G) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen[graph](S, U), mod_member[graph](U, Name, G).
+oc_lfound[graph](N, G) :- oc_lopen[graph](S, U), look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), mod_member[graph](U, Name, G).
 oc_lopen_d[graph](X, D) :- oc_lo[value](X, MP), denotes[graph](MP, D), holder[graph](D).
 asks_member[graph](D, Name) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen_d[graph](S, D).
-oc_lfound[graph](N, G) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), oc_lopen_d[graph](S, D), method_of[graph](D, Name, G).
+oc_lfound[graph](N, G) :- oc_lopen_d[graph](S, D), look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), method_of[graph](D, Name, G).
 found[graph](N, G, import) :- oc_lfound[graph](N, G).
 -- what a module opened there brings hides what the scopes around it declare
 shadowed[graph](C, G) :- site[graph](C), callee[value](C, F), oc_lfound[graph](F, _), found[graph](F, G, scope).

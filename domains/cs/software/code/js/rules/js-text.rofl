@@ -41,6 +41,9 @@ imp[walk](E, V) :- imports_name[code](L, _, _, File), ident_in[code](E, L, File)
 imp[walk](E, P) :- imports_ns[code](L, _, File), ident_in[code](E, L, File), may_be[flow](E, node, P), module_object[flow](P, _).
 imp[walk](C, V) :- require_site[code](C), module_target[code](C, _), may_be[flow](C, node, V).
 takes[walk](C, R) :- require_site[code](C), module_target[code](C, T), cjs_module_exports[code](L, T), assign[value](A, L, R), plain_assign[flow](A).
+takes[walk](E, R) :- cjs_default[code](E, T), cjs_module_exports[code](L, T), assign[value](A, L, R), plain_assign[flow](A).
+takes[walk](E, X) :- cjs_named[flow](E, X).
+imp[walk](E, V)   :- cjs_default[code](E, _), may_be[flow](E, node, V).
 -- what a call of the host gives back is known where it stands: `m.get(this)`, `Object.freeze(o)`
 imp[walk](C, V) :- call[value](C), not settled[walk](C, _), may_be[flow](C, node, V), V != C.
 -- `const secret = new WeakMap()` is a private field of the objects it is asked with: what `get` gives is what `set` put
@@ -58,7 +61,7 @@ same[walk](C, R) :- host_src[flow](C, same, R).
 param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not entry_misses[flow](F, N, U).
 param[walk](R, F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
 rest[walk](U, F, J)  :- param_rest[code](F, J, _, Name), param_use[flow](F, Name, U).
-arg[walk](C, I, A)   :- arg_at[flow](C, I, A).
+arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A).
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
@@ -114,6 +117,8 @@ stands_on[walk](CD, SD)    :- super_of[flow](CD, SD).
 -- a base made elsewhere (`cls => class extends cls`, `extends mix(A)`) is asked of the walk
 base_asked[walk](CD, S)  :- extends[value](CD, S), class_like[flow](CD), not super_of[flow](CD, _).
 new[walk](E, CD)       :- new_of[flow](E, CD).
+new_at[walk](E)        :- new_said[walk](E).
+new_said[walk](E)      :- new_of[flow](E, _).
 this_of[walk](T, M)       :- this_host[flow](M, T).
 tcls[walk](T, CD)      :- class_field_this[flow](CD, P), this_host[flow](P, T).
 tcls[walk](T, CD)      :- static_block_of[flow](CD, SB), this_host[flow](SB, T).
@@ -215,6 +220,7 @@ di_made[walk](S, C) :- di_bind[walk](_, S, C).
 di_made[walk](S, C) :- di_create[walk](S, C).
 di_create[walk](S, C) :- arg_at[flow](S, 0, A), cref[walk](A, C), keyed[walk](C), call[value](S).
 new[walk](S, C) :- di_made[walk](S, C).
+new_at[walk](S) :- di_made[walk](S, _).
 arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.
 takes[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).

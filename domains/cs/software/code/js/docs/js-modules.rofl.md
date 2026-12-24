@@ -31,8 +31,9 @@ Reads:
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has)
+- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="attr"></a>`attr`
@@ -163,7 +164,7 @@ Declared as facts:
 
 <a id="require_site"></a>A node is a require site if all of:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) "require" in some file;
-  - [`callee`](js-text.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
   - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
 
@@ -477,7 +478,7 @@ Declared as facts:
 2. if [`module_ref`](#module_ref)(X, S) in the type and [`at`](#at)(X, F, something);
 3. if all of:
    - [`ref`](#ref)(N, "require");
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`nth`](#nth)(C, 0, Y);
    - [`literal`](#literal)(Y, S);
    - `string` is type_of(S);

@@ -171,7 +171,7 @@ edb(prelude_ctor).
 -- `Root::key(..)` and `module::key(..)`: Root the type its path ends in, or the module path itself
 path_call(C, Q, K) :- callee[value](C, F), member[value](F, P, K), any_path(P, Q), not own_call(C).
 -- `key(..)` after `use std::fs::read_to_string`
-path_call(C, Q, K) :- callee[value](C, F), ref[value](F, K), in_scope[rust](S, F), found[rust](S, K, B), import_leaf[rust](B),
+path_call(C, Q, K) :- callee[value](C, F), ref[value](F, K), name_found[rust](F, B), import_leaf[rust](B),
                       any_path(B, T), not own_call(C), N is str_segs(T, "::"), N > 1, I is N - 1, K2 is str_seg(T, "::", I), K2 = K,
                       L is str_len(T), KL is str_len(K), H is L - KL - 2, Q is str_sub(T, 0, H).
 -- `extern crate alloc;` at the root makes `crate::alloc` the crate alloc: a path through it is std's
@@ -204,7 +204,11 @@ rt(N, T) :- passes[value](N, X), rt(X, T).
 rt(N, T) :- unary[value](N, _, X), rt(X, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rt(V, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), ty_name(Ty, T).
-rt(N, T) :- member[value](N, O, Key), holds[rust](O, D), field_type[rust](D, Key, Ty), ty_name(Ty, T).
+rt(N, T) :- field_at[rust](N, D, Key), field_type[rust](D, Key, Ty), ty_name(Ty, T).
+-- and the type types.rofl finds: of a field of a field, of what a function of the crate gives, of a closure's parameter
+rt(N, T) :- acted_on(N), ty[rust](N, Ty), word_of[rust](Ty, T), std_owner(T).
+acted_on(R) :- mcall(_, R, _).
+acted_on(W) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W).
 ty_name(Ty, T) :- type_word[rust](Ty, T), std_owner(T).
 ty_name(Ty, "[]") :- mark[type](Ty, array).
 ty_name(Ty, T) :- unary[type](Ty, _, X), ty_name(X, T).
@@ -218,6 +222,20 @@ call_effect[effect](C, E) :- mcall(C, Recv, N), rt(Recv, T), rs_io(T, Tr, E), st
 call_effect[effect](C, E) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), rt(W, T), rs_io(T, "Write", E).
 writes_macro("write!"). writes_macro("writeln!").
 edb(writes_macro).
+-- `open` on an OpenOptions does what that one object was told to open for: along the chain that made it, or by a
+-- statement on the local that holds it (`o.append(true); o.open(p)`). One told nothing in sight leaves the call open.
+rs_open_for("read", disk_read). rs_open_for("write", disk_write). rs_open_for("append", disk_write).
+edb(rs_open_for).
+call_effect[effect](C, E) :- opts_call(C, Recv, "open"), told(Recv, E).
+opts_call(C, Recv, N) :- mcall(C, Recv, N), rt(Recv, "OpenOptions").
+tells(C, Recv, E) :- opts_call(C, Recv, N), rs_open_for(N, E), nth[tree](C, 0, A), not literal[value](A, false).
+told(C, E) :- tells(C, _, E).
+told(C, E) :- opts_call(C, Recv, _), told(Recv, E).
+told(R, E) :- ref[value](R, _), denotes[rust](R, B), opts_in(B, E).
+opts_in(B, E) :- assign[value](_, B, V), told(V, E).
+opts_in(B, E) :- tells(C, Recv, E), opts_root(Recv, B).
+opts_root(R, B) :- opts_call(_, R, _), ref[value](R, _), denotes[rust](R, B).
+opts_root(C, B) :- opts_call(C, R, _), opts_root(R, B).
 -- said: a row, quiet by derivation, a constructor, a holder's method
 said(C) :- call_effect[effect](C, _).
 said(C) :- call_at(C, R, K), api_none(rust, R, K).
@@ -257,8 +275,9 @@ generic_word(Ty) :- denotes[rust](Ty, P), decl[type](P, param).
 -- a call nothing says: the library's, and open
 -- a path in an attribute (`#![cfg_attr(not(feature = "std"), no_std)]`, `#[repr(align(8))]`) or in `cfg!(not(unix))`
 -- reads as a call, and is none
-rs_attr_node(A) :- rs_k[ast_rs](A, attribute_item).
-rs_attr_node(A) :- rs_k[ast_rs](A, inner_attribute_item).
+rs_attr_node(A) :- rs_k[ast_rs](A, K), rs_attr_kind(K).
+edb(rs_attr_kind).
+rs_attr_kind(attribute_item). rs_attr_kind(inner_attribute_item).
 rs_attr_node(A) :- rs_k[ast_rs](A, macro_invocation), child[ast_rs](A, macro, 0, N), rs_text[ast_rs](N, "cfg").
 nearest in_rs_attr(A, N) of parent[tree](A, N) where rs_attr_node(A).
 open_site(C) :- mark[value](C, call), not own_call(C), not said(C), not in_rs_attr(_, C).

@@ -5,12 +5,17 @@
 --                         inside it (`Option<Store>`, `&[Rule]`, `HashMap<String, Vec<Rule>>`)
 --   holds[rust](E, D)     the expression E may be a value of D, or a standard container with one inside
 --   calls[rust](C, G, How) the call C runs the function G: `path` (the callee names it), `typed` (a method of a type
---                         its receiver holds), `local` (a closure kept in a local); `by_name`, weaker, where the
---                         receiver holds nothing known and one method of the crate has the name
+--                         its receiver is of), `local` (a closure kept in a local)
 --   fn_around[rust](F, N)     F is the function item N is written in (a closure belongs to the function around it)
 --   fn_name[rust](F, Name)    the function or method F is named Name
 --   callers[rust](Name, C, F) every call C of a function or method named Name, in the function F
 --   callees[rust](Name, C, G) every call C written in a function named Name, and the function G it runs
+--   given_run[rust](C, G)  C runs G though it is not the function C names: G is handed to it by its name (`map(Term::int)`),
+--                         is called in the body of a macro of the crate, or is the `From` by which a `?` turns an error
+--   unknown_call[rust](C, Why) the model does not know what C runs; Why is where the type was lost: `param`, `argument`, `impl`, `receiver`
+--   callers_unsure[rust](Name, C, F) those of them that may run a function named Name: a list to look through, not an answer
+--
+-- A receiver's type is types.rofl's, exact; what follows, `holds`, says only what a call of an unknown receiver may run.
 --
 -- THE ABSTRACTION: a type of the standard library is a container without a face. What is inside `Option`, `Vec`,
 -- `Rc<RefCell<..>>`, a tuple or a reference is held by the whole, and a method the held type does not have
@@ -32,7 +37,7 @@ ty_named[rust](T) :- member[type](T, _, _).
 own_type[rust](D) :- decl[type](D, K), K != alias, K != param.
 carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, D), own_type[rust](D).
 carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, A), assign[type](A, _, T2), carried[rust](T2, D).
-carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, P), bound[type](P, U), carried[rust](U, D).
+carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, P), bounded[rust](P, U), carried[rust](U, D).
 carried[rust](G, D) :- callee[type](G, T), carried[rust](T, D).
 carried[rust](G, D) :- mark[type](G, call), nth[tree](G, _, A), carried[rust](A, D).
 carried[rust](R, D) :- unary[type](R, _, T), carried[rust](T, D).
@@ -40,13 +45,19 @@ carried[rust](A, D) :- mark[type](A, array), nth[tree](A, _, E), carried[rust](E
 
 field_type[rust](S, Key, T) :- has[type](S, Fd), key[type](Fd, Key), value[type](Fd, T).
 has_field[rust](S, Key)     :- field_type[rust](S, Key, _).
+-- a variant built: a call of it, a literal with fields
+makes_variant[rust](C, V, E) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, E).
+makes_variant[rust](O, V, E) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, V), variant_of[rust](V, E).
+makes_struct[rust](C, S)     :- callee[value](C, F), denotes[rust](F, S), decl[type](S, struct).
 variant_of[rust](V, E)      :- has[type](E, V), decl[type](E, enum).
 
 -- ===================================================================== METHODS
 method[rust](D, Name, G)  :- assoc[rust](D, Name, G).
 -- through a trait: the function of every impl that answers it; and a trait's own function for the types that answer
 method[rust](Tr, Name, G) :- impl_trait[rust](I, Tr), has[value](I, G), key[value](G, Name).
-method[rust](D, Name, G)  :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name).
+method[rust](D, Name, G)  :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
+-- and those of the traits it stands on
+method[rust](Tr, Name, G) :- extends[type](Tr, U), denotes[rust](U, Up), decl[type](Up, trait), method[rust](Up, Name, G).
 has_method[rust](D, Name) :- method[rust](D, Name, _).
 
 -- ===================================================================== WHAT A PLACE HOLDS
@@ -68,7 +79,6 @@ pat_holds[rust](X, D) :- binary[value](P, Op, _, X), rs_pat_op(Op), pat_holds[ru
 pat_holds[rust](P, D) :- param[value](Cl, _, P), nth[tree](C, _, Cl), callee[value](C, M), member[value](M, Recv, _), holds[rust](Recv, D).
 -- `self`: the type of the impl, or the trait
 pat_holds[rust](F, D) :- binds[value](F, "self"), has[value](I, F), impl_type[rust](I, D).
-pat_holds[rust](F, T) :- binds[value](F, "self"), has[value](T, F), decl[type](T, trait).
 -- a const or a static, at its declared type
 pat_holds[rust](C, D) :- assign[value](C, N, _), hoisted[value](C, _), declared[value](N, T), carried[rust](T, D).
 
@@ -76,19 +86,24 @@ pat_holds[rust](C, D) :- assign[value](C, N, _), hoisted[value](C, _), declared[
 holds[rust](N, D) :- ref[value](N, _), denotes[rust](N, B), pat_holds[rust](B, D).
 holds[rust](N, E) :- denotes[rust](N, V), variant_of[rust](V, E), not ty_named[rust](N).
 holds[rust](N, D) :- mark[value](N, object), declared[value](N, T), denotes[rust](T, D), own_type[rust](D).
-holds[rust](N, E) :- mark[value](N, object), declared[value](N, T), denotes[rust](T, V), variant_of[rust](V, E).
-holds[rust](C, E) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, E).
-holds[rust](C, S) :- callee[value](C, F), denotes[rust](F, S), decl[type](S, struct).
+holds[rust](N, E) :- makes_variant[rust](N, _, E).
+holds[rust](C, S) :- makes_struct[rust](C, S).
 holds[rust](N, S) :- ref[value](N, _), denotes[rust](N, S), decl[type](S, struct), not callee_node[rust](N), not ty_named[rust](N).
 holds[rust](C, D) :- sure_call[rust](C, G), fn_item[rust](G), declared[value](G, T), carried[rust](T, D).
 holds[rust](C, D) :- sure_call[rust](C, Cl), not fn_item[rust](Cl), holds[rust](Cl, D).
 callee_node[rust](N) :- callee[value](_, N).
+-- N reads or writes the field Key of S: by the type of what stands before the dot, and only where there is none by what it
+-- may hold
+field_at[rust](N, S, Key) :- at_ty[rust](N, T), asks_of[rust](N, _, Key), head_of[rust](T, S), has_field[rust](S, Key).
+field_at[rust](N, S, Key) :- member[value](N, O, Key), not owner_known[rust](N), holds[rust](O, S), has_field[rust](S, Key).
+owner_known[rust](N) :- at_ty[rust](N, _).
 holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, DO), field_type[rust](DO, Key, T), carried[rust](T, D).
 holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, D), not has_field[rust](D, Key), not callee_node[rust](N).
 -- a method the held type does not have is the container's
 holds[rust](C, D) :- callee[value](C, M), member[value](M, Recv, Name), holds[rust](Recv, D), not has_method[rust](D, Name).
 -- a call that leaves the crate gives what its arguments hold
 holds[rust](C, D) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), nth[tree](C, _, A), holds[rust](A, D).
+holds[rust](C, D) :- wrote[rust](C, A), holds[rust](A, D).
 edb(rs_through_op).
 rs_through_op("&"). rs_through_op("*").
 holds[rust](N, D) :- passes[value](N, X), holds[rust](X, D).
@@ -100,9 +115,24 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
-calls[rust](C, G, path)  :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G).
-calls[rust](C, G, typed) :- callee[value](C, M), member[value](M, Recv, Name), holds[rust](Recv, D), method[rust](D, Name, G).
+calls[rust](C, G, typed) :- tcall[rust](C, G).
+calls[rust](C, G, path)  :- pcall[rust](C, G).
+calls[rust](C, G, typed) :- sent[rust](C, G).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
+
+-- A CALL THE MODEL DOES NOT KNOW, and where the type was lost: `param` no call in sight gives the parameter it stands on a type,
+-- `argument` the type answers the trait several times and the argument's type is not known, `impl` the impl of the type that came
+-- is not in the text (a macro wrote it), `receiver` the receiver has no type.
+-- What it may run is said apart, a list to look through and not an answer
+unknown_call[rust](C, param)    :- unsure[rust](C, _), not by_argument[rust](C).
+unknown_call[rust](C, argument) :- by_argument[rust](C).
+unknown_call[rust](C, impl)     :- hidden_impl[rust](C, _, _), not goes_on[rust](C).
+unknown_call[rust](C, receiver) :- untyped[audit](C, Name), method_name[rust](Name, _), not std_method(Name, _).
+unsure[rust](C, G) :- over_may[rust](C, G), by_argument[rust](C).
+by_argument[rust](C) :- over_may[rust](C, _), not goes_on[rust](C).
+unsure[rust](C, G) :- callee[value](C, M), member[value](M, Recv, Name), not type_known[rust](C), not goes_on[rust](C), holds[rust](Recv, D), method[rust](D, Name, G).
+unsure[rust](C, G) :- by_name[rust](C, G), not goes_on[rust](C).
+callers_unsure[rust](Name, C, F) :- fn_name[rust](G, Name), unsure[rust](C, G), fn_around[rust](F, C).
 
 method_name[rust](Name, G) :- has[value](_, G), key[value](G, Name), fn_item[rust](G).
 named_twice[rust](Name)    :- method_name[rust](Name, A), method_name[rust](Name, B), A != B.
@@ -110,11 +140,30 @@ typed_call[rust](C)        :- calls[rust](C, _, typed).
 -- a method call `x.name()` can reach only a function that takes `self`, and a name the standard library's containers
 -- answer (`collect`, `get`: flow.rofl's std_method) is theirs where the receiver's type is not known
 by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_name[rust](Name, G), not named_twice[rust](Name),
-                       binds[value](G, "self"), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _).
+                       binds[value](G, "self"), not type_known[rust](C), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _), not path_call[rust](C, _, _).
 
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
-runs[rust](C, G)   :- by_name[rust](C, G).
+runs[rust](C, G)   :- given_run[rust](C, G).
+runs[rust](N, G)   :- implicit[rust](N, G, _).
+runs[rust](B, G)   :- drops[rust](B, G).                       -- drops.rofl: what the end of a scope runs
 fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
+
+-- a function handed on by its name (`xs.iter().map(Term::int)`): the call of another crate it is given to runs it, and a
+-- function of the crate runs it where it calls the parameter
+given_run[rust](C, G)  :- given_fn[rust](C, _, G), not crun_at[rust](C).
+given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
+given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
+fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
+-- `?` turns the error into the one its function gives, by the `From` of the crate; where the type of the first is not known,
+-- by each `From` the second has
+given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, T), err_type[rust](N, T).
+given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, _), not err_known[rust](N).
+turns_err[rust](N, D)    :- rs_k[ast_rs](N, try_expression), fn_around[rust](F, N), declared[value](F, R), written[rust](R, T), targ[rust](T, 1, E), head_of[rust](E, D).
+from_fn[rust](D, G, T)   :- op_impl[rust](D, "From", G), param[value](G, 0, P), declared[value](P, Tn), written[rust](Tn, T).
+err_type[rust](N, E)     :- rs_k[ast_rs](N, try_expression), passes[value](N, X), ty[rust](X, T), targ[rust](T, 1, E).
+err_known[rust](N)       :- err_type[rust](N, _).
+names_fn[rust](A, G)    :- is_value[rust](A), denotes[rust](A, G), fn_item[rust](G), not behind_own[rust](A, G), not mark[value](A, this).
+crun_at[rust](C)        :- crun[rust](C, _).
 
 -- ===================================================================== WHERE THE CALLS ARE DARK
 -- a method call some type of the crate could answer, on a receiver that holds nothing known
