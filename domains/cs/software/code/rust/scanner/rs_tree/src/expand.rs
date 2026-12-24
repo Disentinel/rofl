@@ -370,7 +370,7 @@ fn fragment(kind: &str, ts: &[T]) -> Option<usize> {
                 if depth > 0 || of(&["<"]) && i > 0 && is(&ts[i - 1], "::") {
                     // `collect::<Result<_, _>>()`
                     depth += of(&["<"]) as i32 - of(&[">"]) as i32 - 2 * of(&[">>"]) as i32;
-                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) {
+                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) || i > 0 && follows(&ts[i - 1], t) {
                     break;
                 }
                 i += 1;
@@ -530,6 +530,13 @@ fn ends(t: &T) -> bool {
         T::Group(..) => true,
         T::Tok(x, _) => (x.starts_with(word) || x.ends_with(['"', '\''])) && !matches!(&**x, "else" | "return" | "break" | "in" | "match" | "move" | "as" | "yield"),
     }
+}
+
+/// `0 1 i8::MIN`: a value begins at `t` where another has ended
+fn follows(before: &T, t: &T) -> bool {
+    const KEY: &[&str] = &["as", "async", "await", "break", "const", "continue", "dyn", "else", "for", "if", "impl", "in", "let", "loop", "match", "move", "mut", "raw", "ref", "return", "static", "unsafe", "while", "yield"];
+    let value = |t: &T| matches!(t, T::Tok(x, _) if (x.starts_with(word) || x.ends_with('"')) && !KEY.contains(&&**x));
+    value(before) && value(t)
 }
 
 pub fn place(t: &T) -> At {
