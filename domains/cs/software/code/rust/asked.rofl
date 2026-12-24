@@ -120,7 +120,7 @@ iter_used[rust](C, N, T) :- std_at[rust](C, T, own_iter, M), rs_iter_op(M), meth
 iter_used[rust](C, N, V) :- method_at[rust](C, N, M), rs_iter_op(M), at_ty[rust](N, V), var_iter[rust](V), not says_name[rust](V, M).
 var_iter[rust](V) :- var_answers[rust](V, W), rs_class(W, iter).
 rs_iter_op(M) :- gives_by(own_iter, M, How), M != "clone", M != "by_ref", M != "size_hint", M != "len", M != "is_empty", M != "to_owned", M != "to_string", M != "into_iter", M != "borrow", M != "as_ref".
-rs_iter_op("rev"). rs_iter_op("for_each"). rs_iter_op("last"). rs_iter_op("eq"). rs_iter_op("cmp"). rs_iter_op("unzip"). rs_iter_op("try_fold"). rs_iter_op("try_for_each").
+rs_iter_op("rev"). rs_iter_op("peek"). rs_iter_op("next"). rs_iter_op("next_if"). rs_iter_op("for_each"). rs_iter_op("last"). rs_iter_op("eq"). rs_iter_op("cmp"). rs_iter_op("unzip"). rs_iter_op("try_fold"). rs_iter_op("try_for_each").
 rs_iter_op("scan"). rs_iter_op("product"). rs_iter_op("rposition"). rs_iter_op("max_by"). rs_iter_op("nth"). rs_iter_op("rfind"). rs_iter_op("rfold"). rs_iter_op("ne").
 lib_asks[rust](A, T, "Iterator", "next") :- handed_far[rust](C, A), ty[rust](A, T), sort_ty[rust](T, S), key_sort[rust](w("Iterator"), S).
 handed_far[rust](C, A) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), not callee_field[rust](F), nth[tree](C, _, A).
@@ -129,6 +129,14 @@ callee_field[rust](F) :- asks_of[rust](F, _, _).
 edb(rs_takes_iter).
 rs_takes_iter("zip"). rs_takes_iter("chain"). rs_takes_iter("extend"). rs_takes_iter("eq"). rs_takes_iter("cmp"). rs_takes_iter("ne"). rs_takes_iter("append").
 lib_asks[rust](N, X, "Iterator", "next") :- fn_gives[rust](C, X), std_op[rust](C, _, fn_elem), method_at[rust](C, N, _), sort_ty[rust](X, S), key_sort[rust](w("Iterator"), S).
+-- `Peekable<Records>`, `Skip<..>`: what goes over an iterator of the crate runs it
+lib_asks[rust](N, X, "Iterator", "next") :- method_at[rust](_, N, M), rs_iter_op(M), at_ty[rust](N, T), runs_over[rust](T, X).
+lib_asks[rust](V, X, "Iterator", "next") :- iterates[value](_, _, V), ty[rust](V, T), runs_over[rust](T, X).
+runs_over[rust](T, X) :- goes_in[rust](T, X), next_own[rust](X).
+runs_over[rust](T, Y) :- goes_in[rust](T, X), runs_over[rust](X, Y).
+goes_in[rust](T, X) :- goes_over[rust](T), keyed[rust](T, K), key_has[rust](K, _, X).
+next_own[rust](X) :- sort_ty[rust](X, S), key_sort[rust](w("Iterator"), S).
+next_own[rust](X) :- var_iter[rust](X).
 -- `for x in it` of an `it: impl IntoIterator`
 lib_asks[rust](V, T, "Iterator", "next") :- iterates[value](_, _, V), ty[rust](V, T), var_answers[rust](T, "IntoIterator").
 -- from the back
@@ -137,6 +145,7 @@ edb(rs_from_back).
 rs_from_back("rev"). rs_from_back("rposition"). rs_from_back("rfind"). rs_from_back("rfold").
 -- how many are left is asked by what makes room for them, through each adapter between
 lib_asks[rust](N, T, "Iterator", "size_hint") :- iter_used[rust](C, N, T), method_at[rust](C, N, M), rs_makes_room(M).
+lib_asks[rust](N, V, "Iterator", "size_hint") :- method_at[rust](_, N, "size_hint"), at_ty[rust](N, V), var_iter[rust](V), not says_name[rust](V, "size_hint").
 lib_asks[rust](N, T, "Iterator", "size_hint") :- chain_of[rust](R, T), asks_of[rust](N, R, M), rs_makes_room(M).
 lib_asks[rust](N, T, "Iterator", "size_hint") :- method_at[rust](_, N, "len"), at_ty[rust](N, T), head_of[rust](T, D), not has_method[rust](D, "len"), op_impl[rust](D, "ExactSizeIterator", _).
 lib_asks[rust](N, T, "Iterator", "size_hint") :- method_at[rust](_, N, "len"), at_ty[rust](N, T), head_of[rust](T, D), not has_method[rust](D, "len"), answers_word[rust](D, "ExactSizeIterator").
@@ -172,6 +181,11 @@ read_at[rust](placed(E), T0, T) :- is_open[rust](E), call_arg[rust](C, G, I, E),
 wanted[rust](E, T) :- is_open[rust](E), rs_k[ast_rs](R, return_expression), nth[tree](R, _, E), fn_around[rust](F, R), declared[value](F, N), written[rust](N, T).
 wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), has[value](O, F), makes_open[rust](O, V), field_type[rust](V, Key, N), written[rust](N, T).
 makes_open[rust](O, V) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, V).
+-- `from: G::NodeId` of a graph that the call gives
+wanted[rust](E, Y) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
+wants_said[rust](X, N) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X).
+-- `mem::replace(&mut self.name, "".into())`
+wanted[rust](E, T) :- is_open[rust](E), nth[tree](C, 1, E), callee[value](C, F), member[value](F, P, "replace"), std_owner[rust](P, "mem"), nth[tree](C, 0, A), ty[rust](A, T).
 -- what stands beside it in a comparison
 wanted[rust](E, T) :- is_open[rust](E), operates[rust](_, L, E, _), ty[rust](L, T).
 -- `slots[key.into()]`, `map.insert(name.into(), x)`
@@ -199,6 +213,7 @@ edb(rs_same_value).
 rs_same_value("map_err"). rs_same_value("ok"). rs_same_value("ok_or"). rs_same_value("ok_or_else"). rs_same_value("or_else").
 -- an expression that leaves its type to the place, and what holds one
 is_open[rust](C) :- method_at[rust](C, _, M), rs_by_wish(M).
+is_open[rust](C) :- by_place[rust](C, _, _).
 is_open[rust](N) :- is_open[rust](X), gives[value](N, X).
 is_open[rust](N) :- is_open[rust](X), unary[value](N, "&", X).
 is_open[rust](C) :- is_open[rust](X), nth[tree](C, 0, X), callee[value](C, F), ref[value](F, W), rs_ctor_arg(W, _).

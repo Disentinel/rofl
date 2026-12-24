@@ -133,7 +133,7 @@ export function seen(log: string, dir: string, tree: string) {
       if (!behind.has(key)) {
         const found = new Set<string>(), met = new Set([key]), todo = [key];
         while (todo.length) {
-          const k = todo.pop()!; if (/^(core::fmt::write|alloc::fmt::format|std::io::stdio|std::panicking|std::thread|test::)/.test(k.split('\0')[1])) continue;
+          const k = todo.pop()!; if (/^<?(core::fmt::write|alloc::fmt::format|std::io::stdio|std::panicking|std::thread|test::|core::fmt::builders|hashbrown::raw::(RawTableInner|inner::RawTableInner))/.test(k.split('\0')[1])) continue;
           for (const b of goes.get(k) ?? []) {
             const g = own(b);
             if (g) { if (!/\{closure/.test(b.split('\0')[1])) found.add(g.id); }
