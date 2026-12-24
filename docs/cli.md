@@ -488,8 +488,13 @@ The next run takes each relation whose hash is the same as it is and evaluates t
 a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
 says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
-has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
-own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
+has_k[walk]), every other taken from it as it was`. Where the world keeps no derivations, what stands above the edit
+is not evaluated for that alone: as each layer starts, the rows it reads are set against the kept ones, and where they
+are the same the layer is taken from the kept world too. So a rule that comes to the same rows costs itself and what
+it is mutually recursive with, and no reader: a core rule of js-walk.rofl over 2405 files of vscode 32 s, of them 11 the
+158 relations of its recursion, against 94 s from the files (4 cores, fast build). An edit that moves rows of the largest
+recursion of the world is evaluated in it whole: over 107 files a number changed in one 6.7 s of 8.3, a call added all
+8.3. A world that holds a hole or an unknown gives no layer at all.
 There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
 kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
 of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
@@ -503,7 +508,8 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
 stay live`), and each next edit costs what it moves (below, *A world kept live*):
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
-derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
+derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
+stay live: that is said once and not tried again until it is kept with none. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
@@ -1038,6 +1044,8 @@ of its own and a manifest, `library.rofl`:
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
+| `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
+| `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
@@ -2144,6 +2152,28 @@ whys, a whynot and two asks: every answer the same text as the TypeScript
 engine's. The TypeScript engine took 12.4 s for the world and the five; the
 Rust release build 1.5 s for the world and the five in one `rofl load` run,
 and as much for each `rofl why` run alone, since each builds the world.
+
+### Checks of code: `@js_checks`, `@rust_checks`
+
+One question names the places where a program loses data or stands still and no compiler says so; `At` is where to look, `With` the
+other end of it:
+
+```
+rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
+rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
+```
+
+| What | in | what is wrong | right of those read |
+|---|---|---|---|
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 8 of 13, JS 5 of 5 |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 of 2 |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 19 of 25 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | all of 19, fragile rather than wrong |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 21 of 22 |
+
+They are libraries of their own, so a world that does not name them pays nothing; asked, they take 0.6 % (JS) to 7 % (Rust) of the steps of the
+model below them. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
+`npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
 ### The side-effect question: which value reaches a call that changes the world
 

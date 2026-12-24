@@ -106,13 +106,21 @@ mod large {
             rofl::engine::SPILL_DISK_FULL.store(true, Ordering::Relaxed);
             None
         };
-        let path = rofl::engine::spill_dir().join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
-        let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-        let fd = libc::open(c.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_CLOEXEC, 0o600);
+        let dir = rofl::engine::spill_dir();
+        // a file that never has a name: a kill between a file's making and its unlinking would leave it
+        #[cfg(target_os = "linux")]
+        let mut fd = libc::open(std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?.as_ptr(), libc::O_RDWR | libc::O_TMPFILE | libc::O_CLOEXEC, 0o600);
+        #[cfg(not(target_os = "linux"))]
+        let mut fd = -1;
         if fd < 0 {
-            return full();
+            let path = dir.join(format!("rofl-block-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+            let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+            fd = libc::open(c.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_CLOEXEC, 0o600);
+            if fd < 0 {
+                return full();
+            }
+            libc::unlink(c.as_ptr());
         }
-        libc::unlink(c.as_ptr());
         let mut st: libc::statvfs = std::mem::zeroed();
         let free = if libc::fstatvfs(fd, &mut st) == 0 { st.f_bavail as u64 * st.f_frsize as u64 } else { u64::MAX };
         if free < len as u64 + rofl::engine::spill_reserve() || brk_disk_full() {

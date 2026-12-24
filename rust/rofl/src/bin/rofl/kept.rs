@@ -488,6 +488,13 @@ fn sweep_orphans(dir: &Path) {
             }
             continue;
         }
+        // that a world could not stay live, the world gone
+        if let Some(world) = name.strip_suffix(".live.no") {
+            if !dir.join(world).exists() {
+                let _ = std::fs::remove_file(e.path());
+            }
+            continue;
+        }
         let Some((_, rest)) = name.split_once(".vol.").or_else(|| name.split_once(".mesh.")) else { continue };
         let Some(pid) = rest.split('.').next().and_then(|p| p.parse::<u32>().ok()) else { continue };
         if !(name.ends_with(".new") || name.ends_with(".part")) || pid == std::process::id() {
