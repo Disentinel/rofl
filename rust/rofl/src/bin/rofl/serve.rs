@@ -49,6 +49,7 @@
 //!                                                        stopped the last evaluation, or evaluated again
 //!   {"op":"ask","session":2,"query":"p(X)"}            -> {"vars","rows","shrugs","places","partial","unpopulatable",...}:
 //!                                                        unpopulatable as src/api.ts `query` says it
+//!   {"op":"unpopulatable","session":2,"query":"p(X)"}  -> {"unpopulatable":...}: that alone, no row read
 //!   {"op":"why","session":2,"query":"p(a)"}            -> {"text":...}
 //!   {"op":"why","session":2,"query":"c(a)","all":true} -> every member of every cell
 //!   {"op":"whynot","session":2,"query":"p(b)","depth":6,"nodes":64}
@@ -806,6 +807,10 @@ impl Server {
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
+            "unpopulatable" => {
+                let q = str_of(r, "query", "unpopulatable needs `query`")?.to_string();
+                Ok(json!({ "unpopulatable": self.world(r)?.front.unpopulatable(&q)? }))
+            }
             "why" => self.op_why(r),
             "whynot" => self.op_whynot(r),
             "excise" => self.op_excise(r),
