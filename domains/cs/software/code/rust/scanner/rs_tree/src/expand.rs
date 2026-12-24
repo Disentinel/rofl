@@ -366,6 +366,11 @@ fn fragment(kind: &str, ts: &[T]) -> Option<usize> {
         "expr" | "expr_2021" | "stmt" => {
             let (mut i, mut depth) = (0, 0i32);
             while let Some(t) = ts.get(i) {
+                // `|a, b: T| a + b`: the commas of what a closure takes
+                if depth == 0 && is(t, "|") && (i == 0 || !ends(&ts[i - 1])) {
+                    i += 2 + ts[i + 1..].iter().position(|t| is(t, "|"))?;
+                    continue;
+                }
                 let of = |w: &[&str]| w.iter().any(|w| is(t, w));
                 if depth > 0 || of(&["<"]) && i > 0 && is(&ts[i - 1], "::") {
                     // `collect::<Result<_, _>>()`

@@ -1,11 +1,19 @@
-//! What the public functions of the packages a tree is built with give, by their signatures: `far_fn(Owner, Name, In, What)`.
+//! What the public functions of the packages a tree is built with give, by their signatures: `far_fn(Owner, Name, In, What)`,
+//! what they hand to a function given to them as the I-th argument, `far_hands(Owner, Name, I, J, What)`, and the traits
+//! among the owners, `far_trait(Owner)`.
 //! Owner is the type or trait whose function it is, "" of a function of its own; What the type given, by its last word,
-//! "Self" for the owner, `I` for the function's own I-th type parameter, `@I` for the owner's I-th argument; In the one type it stands in, `Option`, or "".
+//! "Self" for the owner, `I` for the function's own I-th type parameter, `@I` for the owner's I-th argument, `=I` for what the function
+//! given as the I-th argument gives; In the one type it stands in, `Option`, or "".
 use crate::packages::Package;
 use std::collections::{BTreeSet, HashSet};
 use tree_sitter::Node;
 
-pub type Row = (String, String, String, String);
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub enum Row {
+    Gives(String, String, String, String),
+    Hands(String, String, usize, usize, String),
+    Trait(String),
+}
 
 /// The words of a text, by which only what the tree names is written.
 pub fn words(text: &str) -> impl Iterator<Item = &str> {
@@ -43,7 +51,7 @@ fn items(n: Node, src: &str, owner: &Owner, said: &HashSet<&str>, out: &mut Vec<
     for c in n.named_children(&mut w) {
         let Some(body) = c.child_by_field_name("body").filter(|_| !c.kind().starts_with("function")) else {
             if c.kind() == "function_signature_item" {
-                out.extend(row(c, src, owner, said));
+                rows(c, src, owner, said, out);
             }
             continue;
         };
@@ -60,17 +68,21 @@ fn items(n: Node, src: &str, owner: &Owner, said: &HashSet<&str>, out: &mut Vec<
             }
             "trait_item" => {
                 let name = c.child_by_field_name("name").map_or("", |t| &src[t.byte_range()]);
+                if said.contains(name) {
+                    out.push(Row::Trait(name.to_string()));
+                }
                 items(body, src, &Owner { name, args: Vec::new(), params: params(c, src), open: true }, said, out);
             }
             "mod_item" => items(body, src, &Owner::default(), said, out),
             _ => {}
         }
     }
-    let mut w = n.walk();
-    out.extend(n.named_children(&mut w).filter(|c| c.kind() == "function_item").filter_map(|c| row(c, src, owner, said)));
+    for c in each(n, |c| (c.kind() == "function_item").then_some(c)) {
+        rows(c, src, owner, said, out);
+    }
 }
 
-fn each<T>(n: Node, of: impl Fn(Node) -> Option<T>) -> Vec<T> {
+fn each<'t, T>(n: Node<'t>, of: impl Fn(Node<'t>) -> Option<T>) -> Vec<T> {
     let mut w = n.walk();
     n.named_children(&mut w).filter_map(of).collect()
 }
@@ -80,18 +92,26 @@ fn params<'s>(n: Node, src: &'s str) -> Vec<&'s str> {
     n.child_by_field_name("type_parameters").map(|ps| each(ps, named)).unwrap_or_default()
 }
 
-fn row(f: Node, src: &str, owner: &Owner, said: &HashSet<&str>) -> Option<Row> {
+fn rows(f: Node, src: &str, owner: &Owner, said: &HashSet<&str>, out: &mut Vec<Row>) {
     let text = |n: Node| &src[n.byte_range()];
-    let name = text(f.child_by_field_name("name")?);
-    let mut w = f.walk();
-    if !said.contains(name) || !(owner.open || f.children(&mut w).any(|c| c.kind() == "visibility_modifier")) {
-        return None;
+    let Some(name) = f.child_by_field_name("name").map(text) else { return };
+    if !said.contains(name) || !(owner.open || !each(f, |c| (c.kind() == "visibility_modifier").then_some(())).is_empty()) {
+        return;
     }
     let own = params(f, src);
+    // the functions it is given: at which argument, and by which signature
+    let mut given: Vec<(usize, Node)> = Vec::new();
+    let args = f.child_by_field_name("parameters").map(|ps| each(ps, |p| if p.kind() == "parameter" { p.child_by_field_name("type") } else { None })).unwrap_or_default();
+    for (i, t) in args.into_iter().enumerate() {
+        given.extend(function(t).or_else(|| bound(f, text(t), src)).map(|s| (i, s)));
+    }
     let what = |n: Node| {
         let h = head(n, src)?;
         if h == owner.name || h == "Self" {
             return Some("Self".to_string());
+        }
+        if let Some((i, _)) = given.iter().find(|(_, s)| own.contains(&h) && s.child_by_field_name("return_type").is_some_and(|r| text(r) == h)) {
+            return Some(format!("={i}"));
         }
         if let Some(i) = own.iter().position(|p| *p == h) {
             return Some(i.to_string());
@@ -99,17 +119,41 @@ fn row(f: Node, src: &str, owner: &Owner, said: &HashSet<&str>) -> Option<Row> {
         if owner.params.contains(&h) {
             return Some(format!("@{}", owner.args.iter().position(|a| *a == Some(h))?));
         }
-        // a type a type names, `V::Value`, and one that holds others are not said by a word
-        let part = n.kind() == "scoped_type_identifier" && n.child_by_field_name("path").is_some_and(|p| src[p.byte_range()].rsplit("::").next().is_some_and(|w| w.starts_with(char::is_uppercase)));
-        // nor is `fmt::Result`
+        // a type a type names, `V::Value`, and one that holds others are not said by a word; nor is `fmt::Result`
+        let part = n.kind() == "scoped_type_identifier" && n.child_by_field_name("path").is_some_and(|p| text(p).rsplit("::").next().is_some_and(|w| w.starts_with(char::is_uppercase)));
         (n.kind() != "generic_type" && !part && h != "Result").then(|| h.to_string())
     };
-    let gives = lent(f.child_by_field_name("return_type")?);
-    let (within, what) = match what(gives) {
-        Some(w) => (String::new(), w),
-        None => (head(gives, src)?.to_string(), what(lent(gives.child_by_field_name("type_arguments")?.named_child(0)?))?),
+    for (i, s) in &given {
+        for (j, t) in s.child_by_field_name("parameters").map(|ps| each(ps, Some)).unwrap_or_default().into_iter().enumerate() {
+            out.extend(what(lent(t)).map(|w| Row::Hands(owner.name.to_string(), name.to_string(), *i, j, w)));
+        }
+    }
+    let gives = || {
+        let gives = lent(f.child_by_field_name("return_type")?);
+        if let Some(w) = what(gives) {
+            return Some((String::new(), w));
+        }
+        Some((head(gives, src)?.to_string(), what(lent(gives.child_by_field_name("type_arguments")?.named_child(0)?))?))
     };
-    Some((owner.name.to_string(), name.to_string(), within, what))
+    out.extend(gives().map(|(within, w)| Row::Gives(owner.name.to_string(), name.to_string(), within, w)));
+}
+
+/// `FnOnce(A) -> R` of `impl FnOnce(A) -> R`
+fn function(t: Node) -> Option<Node> {
+    match t.kind() {
+        "function_type" => Some(t),
+        "abstract_type" => t.child_by_field_name("trait").and_then(function),
+        "trait_bounds" | "bounded_type" => each(t, function).into_iter().next(),
+        _ => None,
+    }
+}
+
+/// and of an `F: FnOnce(A) -> R`, by its name
+fn bound<'t>(f: Node<'t>, name: &str, src: &str) -> Option<Node<'t>> {
+    let asks = |n: Node<'t>, field: &str| n.child_by_field_name(field).filter(|l| &src[l.byte_range()] == name).and_then(|_| n.child_by_field_name("bounds")).and_then(function);
+    let at = |list: Node<'t>, field: &'static str| each(list, |p| asks(p, field)).into_iter().next();
+    let whole = each(f, |c| (c.kind() == "where_clause").then_some(c)).into_iter().next();
+    f.child_by_field_name("type_parameters").and_then(|ps| at(ps, "name")).or_else(|| at(whole?, "left"))
 }
 
 /// what a borrow lends

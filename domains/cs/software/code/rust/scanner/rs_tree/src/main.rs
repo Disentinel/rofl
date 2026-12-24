@@ -1114,12 +1114,16 @@ fn scan() {
     let mut crates = Columns::default();
     let words: HashSet<&str> = sources.files.iter().filter(|f| f.package == 0).flat_map(|f| far::words(&f.text)).collect();
     let direct = sources.packages[0].deps.iter().map(|d| &sources.packages[*d]).filter(|p| words.contains(&*p.name));
-    for (owner, name, within, what) in direct.flat_map(|p| far::read(p, &words)) {
-        let args = [q(&owner), q(&name), q(&within), q(&what)];
+    for row in direct.flat_map(|p| far::read(p, &words)) {
+        let (rel, args) = match row {
+            far::Row::Gives(o, n, within, what) => ("far_fn", vec![q(&o), q(&n), q(&within), q(&what)]),
+            far::Row::Hands(o, n, i, j, what) => ("far_hands", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&what)]),
+            far::Row::Trait(o) => ("far_trait", vec![q(&o)]),
+        };
         if columns {
-            crates.fact("far_fn", &[&args[0], &args[1], &args[2], &args[3]]);
+            crates.fact(rel, &args.iter().map(|a| &**a).collect::<Vec<_>>());
         } else {
-            writeln!(all, "far_fn[ast_rs]({}).", args.join(", ")).unwrap();
+            writeln!(all, "{rel}[ast_rs]({}).", args.join(", ")).unwrap();
         }
     }
     for (name, root) in manifests.iter().filter_map(|m| packages::library(m)) {
