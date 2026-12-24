@@ -214,6 +214,8 @@ pub struct Live {
     /// the relations a lower stage lets go: their census is of the facts given, as `rofl mesh` prints it
     pub let_go: std::collections::BTreeSet<String>,
     pub vols: Reading,
+    /// how often the files were read alone again
+    pub again: u8,
     /// a hash of the text each file holds in the world
     pub texts: Vec<u64>,
     /// each file's length and change time when its text was last found to be the one the world holds: a file whose
@@ -255,13 +257,22 @@ fn text_hash(t: &[u8]) -> u64 {
     h.finish()
 }
 
+/// The stamp and the text of each file as the world is about to read them: a file edited while it is evaluated is then
+/// one whose text is not the one it holds.
+pub fn as_read(files: &[String]) -> (Vec<Option<(u64, std::time::SystemTime)>>, Vec<u64>) {
+    files.iter().map(|f| (stamp(f), std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0))).unzip()
+}
+
+/// The files read alone, on a thread of their own.
+pub fn reading(files: Vec<String>) -> Reading {
+    Reading::Now(std::thread::spawn(move || Vols::read(&files)))
+}
+
 impl Live {
     /// Requests on stdin, or with `socket` on a Unix socket, one connection after another, until none comes for
     /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
     pub fn serve(mut self, socket: Option<&str>, idle: u64) {
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
-        self.seen = self.files.iter().map(|f| stamp(f)).collect();
-        self.texts = self.files.iter().map(|f| std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0)).collect();
         match socket {
             None => {
                 self.session(std::io::stdin().lock(), std::io::stdout(), &mut temps);
@@ -454,6 +465,11 @@ impl Live {
             (Reading::Done(v), Some((new, counts))) => {
                 v.recount(counts);
                 v.by_file[at] = new;
+            }
+            // (a file edited while they were read alone: they are read again, and where that is not why, twice more at most)
+            (vols, _) if self.retract.is_empty() && self.again < 3 => {
+                self.again += 1;
+                *vols = reading(self.paths.clone());
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
         }

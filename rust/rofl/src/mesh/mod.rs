@@ -1260,6 +1260,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     let t0 = Instant::now();
+    let as_read = if resident { live::as_read(&files) } else { Default::default() };
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lemmas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
@@ -2926,7 +2927,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new() };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add) {
@@ -2939,8 +2940,7 @@ pub fn main(args: Vec<String>) {
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own
         live.vols = if retract.is_empty() {
-            let files = files.clone();
-            live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
+            live::reading(files.clone())
         } else {
             live::Reading::No("a fact retracted is no file's".into())
         };

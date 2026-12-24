@@ -1064,7 +1064,7 @@ fn a_renamed_local_keeps_its_ids() {
     let d = Dir::new("rename");
     std::fs::create_dir_all(d.0.join("src")).unwrap();
     let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
-    d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"a.js\").\nimports(main, ast_oxc).\ndecl(I) :- node[ast_oxc](I, variable_declarator, _).\nnamed(N) :- node[ast_oxc](I, binding_identifier, _), attr[ast_oxc](I, name, N).\nnamed(N) :- node[ast_oxc](I, identifier_reference, _), attr[ast_oxc](I, name, N).\n", cli.display()));
+    d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"a.js\").\nimports(main, ast_oxc).\ndecl(I) :- node[ast_oxc](I, variable_declarator, _).\nnamed(N) :- node[ast_oxc](I, binding_identifier, _), attr[ast_oxc](I, name, N).\nnamed(N) :- node[ast_oxc](I, identifier_reference, _), attr[ast_oxc](I, name, N).\nstray(N) :- end[ast_oxc](N, _), not ends(N).\nends(N) :- node[ast_oxc](N, _, _).\nended(K) :- end[ast_oxc](N, _), node[ast_oxc](N, K, _).\n", cli.display()));
     let a = |local: &str| d.write("src/a.js", &format!("export function f(s) {{\n  const {local} = s * 2;\n  return {local} + 1;\n}}\n"));
     let files = ["boot.rofl", "scan.rofl"];
     let ask = |q: &str| rofl(&d, brk, &["ask", q, files[0], files[1]]);
@@ -1075,10 +1075,11 @@ fn a_renamed_local_keeps_its_ids() {
     let after = ask("decl(I)");
     let cold = d.0.join("cold");
     let check = || -> Result<(), String> {
-        ensure(before.code == 0 && after.err.contains("by delta: src/a.js"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
+        ensure(before.code == 0 && ["by delta: src/a.js", "to stay live"].iter().any(|w| after.err.contains(w)), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
         ensure(after.out == before.out, || format!("the declaration's id moved: {:?} -> {:?}", before.out, after.out))?;
         let fresh = load(&cold, "decl(I)");
         ensure(fresh != before.out, || format!("a scan from nothing kept the id too, so the case proves nothing: {fresh:?}"))?;
+        ensure(ask("stray(N)").out.contains("(empty)") && ask("ended(K)").out == load(&cold, "ended(K)") && !ask("ended(K)").out.contains("(empty)"), || format!("an end is of no node: {:?}", ask("stray(N)").out))?;
         ensure(ask("named(N)").out == load(&cold, "named(N)"), || "the names answered from the kept world are not the fresh ones".into())?;
         ensure(load(&d.0.join("cache"), "decl(I)") == fresh, || "a fresh load read the inherited scan of the storeroom".into())
     };

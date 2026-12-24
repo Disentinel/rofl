@@ -1152,8 +1152,11 @@ column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
 comment). `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
-16.7 MB against 65.9 MB of text, the same facts) unless it is asked to keep the
-ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
+16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
+ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
+wrote then goes through as it is, and only the others are matched node by node.
+On eslint's 387 files an edit is answered in 1.1 s from the live world, the first
+in 5 s, where evaluating anew takes 12 s (f_a_js_edit_rescanned_as_text).
 
 ## A code graph of any language
 

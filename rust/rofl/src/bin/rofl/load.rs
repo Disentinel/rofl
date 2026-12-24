@@ -1268,7 +1268,10 @@ fn scan_answers(img: &str) -> Option<(Vec<String>, crate::kept::Record)> {
         let rec = Session::rescan(&x.kind, &x.path, &x.text, x.cmd.clone());
         if rec.unit.starts_with("scan_failed(") { return None }
         let head = if rofl::rofl_parse::is_columns(&rec.unit) { format!("{}\n", rofl::rofl_parse::COLUMNS) } else { String::new() };
-        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + &rec.unit);
+        // (what the storeroom says of it above the facts is no fact: the same answer is the same file)
+        let mut unit = rec.unit.as_str();
+        while let Some((_, rest)) = unit.split_once('\n').filter(|(l, _)| l.starts_with("--")) { unit = rest; }
+        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + unit);
         if std::fs::read(&f).map_or(true, |was| was != text.as_bytes()) {
             let tmp = format!("{f}.{}", std::process::id());
             std::fs::write(&tmp, &text).and_then(|_| std::fs::rename(&tmp, &f)).ok()?;

@@ -17244,3 +17244,18 @@ finding_note(f_a_live_world_is_raised_with_its_cone, "THE FIRST EDIT AFTER A QUE
 addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/src/bin/rofl/load.rs").
 addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/src/mesh/resume.rs").
 addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/tests/world_file.rs").
+finding(f_a_js_edit_rescanned_as_text, defect).
+recorded(f_a_js_edit_rescanned_as_text, "2026-12-24").
+finding_note(f_a_js_edit_rescanned_as_text, "AN EDIT OF ONE JS FILE COST 5 s OF SCANNING WHERE A SCAN FROM NOTHING COSTS 0.5. A scan again for a kept world wrote text, 72 MB for eslint's 387 files against 17 in columns, and matched every node of every file with the scan before. It writes columns now, passes a file whose block is the same byte for byte, and matches the others. Beside it: the live world read the answer again on the next question, for the storeroom's header made the same answer another file; and where a file was edited while the live world read its files alone, it read the whole world at every edit from then on, now it tries again. An edit 7.6 s to 1.1 s, the first 8.2 s to 5.0 s, the answers a fresh run's.").
+addressed_by(f_a_js_edit_rescanned_as_text, "domains/cs/software/code/js/scanner/cli.ts").
+addressed_by(f_a_js_edit_rescanned_as_text, "rust/rofl/src/bin/rofl/load.rs").
+finding(f_a_renamed_function_lost_its_end, defect).
+recorded(f_a_renamed_function_lost_its_end, "2026-12-24").
+finding_note(f_a_renamed_function_lost_its_end, "A NODE THAT KEPT ITS ID THROUGH AN EDIT HAD ITS END UNDER THE NEW ID. oxc_inherit.ts gave the inherited ids to node, line, start, child, attr and file and not to `end`, which came later, so in a kept world a function of an edited file lost `span[tree]`, the text a definition is answered with, until the world was evaluated from nothing. The test of the renamed local now asks that every end is of a node.").
+addressed_by(f_a_renamed_function_lost_its_end, "domains/cs/software/code/js/scanner/oxc_inherit.ts").
+addressed_by(f_a_renamed_function_lost_its_end, "rust/rofl/tests/kept.rs").
+finding(f_an_edit_while_raised_was_never_seen, defect).
+recorded(f_an_edit_while_raised_was_never_seen, "2026-12-24").
+finding_note(f_an_edit_while_raised_was_never_seen, "A FILE EDITED WHILE A LIVE WORLD WAS RAISED WAS ANSWERED FROM ITS OLD FACTS FOR GOOD, WITHOUT A WORD. The live world noted the text of each file once it was up, not before it read them, so an edit in the seconds between (5 s on eslint) was taken for the text it held. It notes them before it reads now: an edit that falls later differs, and is taken at the next question. The test edits a file 20 to 450 ms after the start; two of six answers were wrong before.").
+addressed_by(f_an_edit_while_raised_was_never_seen, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_an_edit_while_raised_was_never_seen, "rust/rofl/tests/live_one.rs").
