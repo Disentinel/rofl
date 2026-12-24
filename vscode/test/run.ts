@@ -111,7 +111,7 @@ for (const f of ['rules/inquiry/terminology.rofl', 'rules/inquiry/epistemic.rofl
 const WHATIF: Visual[] = [...VISUAL.filter((x) => x.whatif), ...FORMS];
 const whatifs = WHATIF.map(({ f, whatif, frames, zoom }) => put(path.join(tmp, `nb/examples/visual/${f}-whatif.rofl.md`), `${src(`examples/visual/${f}.rofl.md`)}\n\`\`\`rofl\n${whatif![0]}\n\`\`\`\n${frames || zoom ? `\n\`\`\`datalog\n${frames ?? ''}\n${zoom?.[0] ?? ''}\n\`\`\`\n` : ''}`));
 // a pinned layout: Pin layout writes the facts, and a notebook that reads them draws its marks there
-const pinned = put(path.join(tmp, 'nb/examples/visual/paint-pinned.rofl.md'), src('examples/visual/paint-shop.rofl.md').replace('  - @graph', '  - @graph\n  - paint-pinned.layout.rofl'));
+const pinned = put(path.join(tmp, 'nb/examples/visual/paint-pinned.rofl.md'), src('examples/visual/paint-shop.rofl.md').replace('  - "@graph"', '  - "@graph"\n  - paint-pinned.layout.rofl'));
 // a dialect is held to everything in its what-if copy alone, whose first picture is the notebook's own: one window less a dialect keeps test:vscode under two minutes
 const based = VISUAL.filter((x) => !x.look), pictures = based.map(({ f }) => put(path.join(tmp, `nb/examples/visual/${f}.rofl.md`), src(`examples/visual/${f}.rofl.md`)));
 // why: the tutorial's three answers; more answers than the kernel sends; a string with every character Markdown reads; a failing never; an excise
@@ -199,7 +199,7 @@ const BREAKS: Record<string, [string, RegExp, string, typeof cases, RegExp]> = {
   // a dialect's look, planted in the built renderer: each must turn its own case red
   'd-arch': ['visual/out/pic-dialects.js', /architecture: \{ layout: 'layered-down'/, "architecture: { layout: 'layered-right'", named('shop-architecture-whatif'), /is not drawn down/],
   'd-state': ['visual/out/pic-dialects.js', /entry: 'initial'/, "entry: 'none'", named('order-states-whatif'), /is not drawn entry/],
-  'd-proc': ['visual/out/pic-dialects.js', /layout: 'lanes'/, "layout: 'layered-down'", named('claim-process-whatif'), /is not drawn bands/],
+  'd-proc': ['visual/out/pic-dialects.js', /layout: 'lanes'/, "layout: 'layered-right'", named('claim-process-whatif'), /is not drawn bands/],
   'd-loop': ['visual/out/pic-dialects.js', /layout: 'ring'/, "layout: 'layered-right'", named('burnout-loop-whatif'), /is not drawn ring/],
   'd-proof': ['visual/out/pic-dialects.js', /layout: 'layered-up'/, "layout: 'layered-down'", named('claim-proof-whatif'), /is not drawn up/],
   'd-fold': ['visual/out/draw.js', /f\.rel === \(v\.kind === 'proof' \? 'link' : 'inside'\)/, "f.rel === 'inside'", named('claim-proof-whatif'), /the shut group .* is not drawn as|zoomed into .* the renderer does not draw/],
@@ -220,10 +220,10 @@ const BREAKS: Record<string, [string, RegExp, string, typeof cases, RegExp]> = {
   pedigree: ['visual/out/pic-notation.js', /tags: families\.has\(id\) \? \[\.\.\.m\.tags, 'family'\] : m\.tags/, "tags: families.has(id) ? [...m.tags, 'family'] : []", named('family-tree'), /the notation does not draw lena failing/],
   'd-ped': ['visual/out/pic-notation.js', /layout: 'layered-down'/, "layout: 'layered-right'", named('family-tree'), /the pedigree is not drawn down/],
   // the verdicts all drawn in one colour; a picture's Open in editor gone, or its tab not opened; a graph not fitted again when its box narrows
-  verdict: ['render.ts', /\{ holds: \['pass', '\\u2713'\], fails: \['fail',/, "{ holds: ['pass', '\\u2713'], fails: ['pass',", first, /the verdicts are not coloured by meaning/],
-  show: ['visual/out/pictures.js', /\$\{h\.show \? '<button/, "${false ? '<button", named('paint-shop'), /Open in editor opened no picture in an editor tab/],
+  verdict: ['render.ts', /<span class="verdict \$\{sign\[0\]\}">/, '<span class="verdict pass">', first, /the verdicts are not coloured by meaning/],
+  show: ['visual/out/pictures.js', /\$\{h\.show \? `<button/, '${false ? `<button', named('paint-shop'), /Open in editor opened no picture in an editor tab/],
   panel: ['extension.ts', /w\.html = `/, 'w.html = `<!-- nothing -->` || `', named('paint-shop'), /Open in editor opened no picture in an editor tab/],
-  fit: ['visual/out/schema.js', /new ResizeObserver\(\(\) => fit\(\)\)\.observe\(host\);/, '', named('claim-proof-whatif'), /the proof reaches past its picture/],
+  fit: ['visual/out/schema.js', /new ResizeObserver\(async \(\) => \{[^\n]*?[\s\S]*?\}\)\.observe\(host\);/, '', named('claim-proof-whatif'), /the proof reaches past its picture/],
   // Cmd/Ctrl+Enter in a natural cell translates; a question's answers fold under it; what a modelling cell adds is said
   'key-translate': ['package.json', /"keybindings": \[\n[^\]]*\],\n/, '', first, /Cmd\/Ctrl\+Enter in a natural cell does not translate/],
   'fold-answers': ['render.ts', /l\.kind === 'answers' \? `<details>/, 'false ? `<details>', first, /a \? line's answers are not folded under it/],
@@ -236,18 +236,18 @@ const BREAKS: Record<string, [string, RegExp, string, typeof cases, RegExp]> = {
   'why-escape': ['render.ts', /data-why="\$\{WHY_ATTR\(literal\)\}"/, 'data-why="${literal}"', named('why'), /the why under "said\(.* is not the proof of its own row/],
   'why-kernel': ['worker.ts', /const kernel = kept\.get\(file\)\?\.kernel \?\? new Kernel/, 'const kernel = [...kept.values()].at(-1)?.kernel ?? new Kernel', named('why'), /after two other notebooks ran and a third was translated, a why did not show this notebook's proof/],
   'why-dropped': ['worker.ts', /dropped\.add\(kept\.get\(file\)!\.stamp\); kept\.delete\(file\);/, 'dropped.add(kept.get(file)!.stamp);', named('why'), /after three other notebooks ran, a why did not say its run was dropped/],
-  'why-translate': ['worker.ts', /translating \?\?= new Kernel\(\{ wall \}\);/, 'translating = [...kept.values()][0]?.kernel ?? new Kernel({ wall });', named('why'), /after two other notebooks ran and a third was translated, a why did not show this notebook's proof/],
+  'why-translate': ['worker.ts', /translating \?\?= new Kernel\(\{ wall, engine: engineOf\(engine\) \}\);/, 'translating = [...kept.values()][0]?.kernel ?? new Kernel({ wall, engine: engineOf(engine) });', named('why'), /after two other notebooks ran and a third was translated, a why did not show this notebook's proof/],
   'why-picture': ['extension.ts', /notebook: nb\.uri\.toString\(\), run: stamp \}/, 'notebook: nb.uri.toString() }', named('paint-shop'), /a picture does not name the run that drew it/],
   'why-more': ['render.ts', /more, not sent by the kernel`\]/, 'more, not sent by the kernel${why(rows[0].literal)}`]', named('why'), /a row with no answer of its own has a why/],
   // a bare cell fenced when saved; its errors left in the notebook's head
-  'bare-fence': ['serial.ts', /if \(c\.kind === MARKUP \|\| m\.bare\) \{/, 'if (c.kind === MARKUP) {', first, /after the edit the file is not the file with that edit/],
+  'bare-fence': ['serial.ts', / : m\.bare && c\.languageId === 'rofl'\)\) \{/, ' : false)) {', first, /after the edit the file is not the file with that edit/],
   'bare-head': ['worker.ts', /share\(r\.cells\[0\], bare\)/, 'share(r.cells[0], [])', first, /the fact not read is not said under its cell/],
   // a row an English line answered, left without its why
   'english-why': ['render.ts', /asks = l\.kind !== 'excise' && l\.verdict !== 'unasked';/, "asks = l.kind !== 'excise' && l.verdict !== 'unasked' && !l.readAs;", first, /the why under the English line's row/],
   // an icon drawn as what it is not: no image, no paint, or its SVG put in the page, where its href loads (its handler does not run even there:
   // the webview's policy refuses inline handlers, so in VS Code the handler probe has no positive control; the load probe has)
-  icon: ['visual/out/pic-graph.js', /\.\.\.\(icon\.has\(id\) && \{ icon: icon\.get\(id\) \}\)/, '', named('1-what-ships'), /car is not drawn as the icon car/],
-  colour: ['visual/out/pic-graph.js', /\.\.\.\(paint && \{ paint \}\) \}, position/, '}, position', named('2-paint-shop'), /c1 is not drawn blue/],
+  icon: ['visual/out/pic-graph.js', /src && \{ icon: src \}/, 'null', named('1-what-ships'), /car is not drawn as the icon car/],
+  colour: ['visual/out/pic-graph.js', /\.\.\.\(paint && \{ paint \}\), \.\.\.\(src/, '...(src', named('2-paint-shop'), /c1 is not drawn blue/],
   inline: ['visual/out/pic-space.js', /src \? `<image data-icon=[^`]*`/, 'src ? `<g data-icon="${esc(m)}" transform="translate(${x - 11} ${y - 11})">${v.icons[v.marks[m].icon]}</g>`', named('icons-planted'), /an icon's SVG loaded \/far from outside/],
   prose: ['extension.ts', /metadata: c\.metadata \}\)\), metadata: nb\.metadata/, 'metadata: c.metadata })).filter((c) => c.kind === CODE), metadata: nb.metadata', first, /the extension's result is not the command line's --json/],
 };
@@ -256,7 +256,9 @@ const LM: [string, RegExp, string] = ['package.json', /"configuration": \{/, '"l
 const failing = put(path.join(tmp, 'no-model.sh'), '#!/bin/sh\necho "the command-line model was asked" >&2\nexit 1\n');
 chmodSync(failing, 0o755);
 const bi = process.argv.indexOf('--break');
-const variants = bi >= 0 ? process.argv[bi + 1].split(',') : process.argv.includes('--only') ? ['as it is'] : process.argv.includes('--lm') ? ['vscode lm'] : process.argv.includes('--planted') ? ['prose', 'reading', 'vscode lm'] : process.argv.includes('--mutants') ? ['icon', 'colour', 'inline', 'verdict', 'show', 'panel', 'fit', 'pedigree', 'd-ped', 'codeline', 'marks', 'cells', 'lsp', 'picture', 'why', 'pin', 'placed', 'frames', 'zoom', 'space', 'notation', 'd-arch', 'd-state', 'd-proc', 'd-loop', 'd-proof', 'd-fold', 'timeline', 'timing', 'chart', 'heatmap', 'upset', 'euler', 'decision', 'why-button', 'why-literal', 'why-stale', 'why-more', 'why-escape', 'why-kernel', 'why-dropped', 'why-translate', 'why-picture'] : ['as it is', 'prose', 'vscode lm'];
+const picked = bi >= 0 ? process.argv[bi + 1].split(',') : process.argv.includes('--only') ? ['as it is'] : process.argv.includes('--lm') ? ['vscode lm'] : process.argv.includes('--planted') ? ['prose', 'reading', 'vscode lm'] : process.argv.includes('--mutants') ? ['icon', 'colour', 'inline', 'verdict', 'show', 'panel', 'fit', 'pedigree', 'd-ped', 'codeline', 'marks', 'cells', 'lsp', 'picture', 'why', 'pin', 'placed', 'frames', 'zoom', 'space', 'notation', 'd-arch', 'd-state', 'd-proc', 'd-loop', 'd-proof', 'd-fold', 'timeline', 'timing', 'chart', 'heatmap', 'upset', 'euler', 'decision', 'why-button', 'why-literal', 'why-stale', 'why-more', 'why-escape', 'why-kernel', 'why-dropped', 'why-translate', 'why-picture'] : ['as it is', 'prose', 'vscode lm'];
+// `--shard I/N`: every Nth of them
+const [part, parts] = (process.argv[process.argv.indexOf('--shard') + 1] ?? '').split('/').map(Number), variants = process.argv.includes('--shard') ? picked.filter((_, i) => i % parts === part - 1) : picked;
 if (bi >= 0 && !variants.every((v) => BREAKS[v])) throw new Error(`--break takes some of ${Object.keys(BREAKS).join(', ')}, by commas`);
 const ci = process.argv.indexOf('--case'), only = ci >= 0 ? process.argv[ci + 1] : undefined, xi = process.argv.indexOf('--extras');
 const casesOf = (v: string) => (BREAKS[v]?.[3] ?? (group ? GROUPS[group] : cases)).filter((c) => !only || c.file.endsWith(`/${only}.rofl.md`));
@@ -296,6 +298,8 @@ const one = async (v: string) => {
   const ti = process.argv.indexOf('--theme');
   if (ti >= 0) put(path.join(tmp, `user-${v.replace(/ /g, '-')}`, 'User/settings.json'), JSON.stringify({ 'workbench.colorTheme': process.argv[ti + 1] }));
   const report = path.join(tmp, `report-${v.replace(/ /g, '-')}`), log = createWriteStream(path.join(tmp, `${v.replace(/ /g, '-')}.log`));
+  // a window that does not end is closed, and says what it had found
+  const user = path.join(tmp, `user-${v.replace(/ /g, '-')}`), overtime = setTimeout(() => spawnSync('pkill', ['-9', '-f', `${user}( |$)`]), 120_000);
   try {
     await runTests({
       vscodeExecutablePath: CODE, extensionDevelopmentPath: dir, extensionTestsPath: path.join(dir, 'test/suite.ts'),
@@ -303,21 +307,20 @@ const one = async (v: string) => {
       launchArgs: [nb, mine(review), '--extensions-dir', path.join(tmp, 'ext'), '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--user-data-dir', path.join(tmp, `user-${v.replace(/ /g, '-')}`)],
       extensionTestsEnv: { ROFL_NB_CASES: mine(JSON.stringify(casesOf(v))), ...(BREAKS[v] && { ROFL_NB_PLANTED: '1' }), ...((v === 'as it is' && group && group !== 'core' || BREAKS[v] && BREAKS[v][3] !== first) && { ROFL_NB_CASES_ONLY: '1' }), ROFL_NB_REPORT: report, ROFL_NB_PROBE_PORT: String(port), ROFL_NB_TRANSLATE: mine(natural), ROFL_NB_STARTUP: mine(review), ROFL_NB_RUNAWAY: mine(runaway), ROFL_NB_BARE: mine(tutorial), ROFL_NB_MIXED: mine(mixed), ROFL_NB_READING: mine(readingNb), ...(xi >= 0 && { ROFL_NB_EXTRAS: process.argv[xi + 1] }), ROFL_NB_CLAUDE: v === 'vscode lm' ? failing : fake, ...(shooting && { ROFL_NB_SHOT: shot! }), ...(v === 'vscode lm' && { ROFL_NB_FAKE_LM: '1' }), ROFL_NB_PID: path.join(tmp, 'claude.pid'), ROFL_LSP_FILES: mine(JSON.stringify([broken, late])) },
     });
-  } catch (e) { said = (() => { try { return readFileSync(report, 'utf8'); } catch { return ''; } })(); red = said || (e as Error).message; }
-  finally { if (dir !== EXT) rmSync(dir, { recursive: true, force: true }); log.end(); clearInterval(shooting); }
+  } catch (e) { said = (() => { try { return readFileSync(report, 'utf8'); } catch { return ''; } })(); red = [said, (e as Error).message, ...(BREAKS[v] ? [] : ['the end of the window\'s log:', ...readFileSync(path.join(tmp, `${v.replace(/ /g, '-')}.log`), 'utf8').trimEnd().split('\n').filter((l, i, all) => i >= all.length - 25 || l.startsWith(tmp))])].filter(Boolean).join('\n'); }
+  finally { clearTimeout(overtime); if (dir !== EXT) rmSync(dir, { recursive: true, force: true }); log.end(); clearInterval(shooting); }
   if (v === 'as it is') for (const l of readFileSync(path.join(tmp, 'as-it-is.log'), 'utf8').split('\n')) if (/: (run after .*: )?\d+ ms$/.test(l)) console.log(`     ${l.replace(tmp, '')}`);
   return { v, red, said, s: ((performance.now() - t) / 1000).toFixed(1) };
 };
 // Two at a time: each window loads the JS model, and more of them at once only share the same cores.
 const results: Awaited<ReturnType<typeof one>>[] = [], queue = [...variants];
-await Promise.all([0, 1].map(async () => { for (let v; (v = queue.shift()); ) results.push(await one(v)); }));
-
-results.sort((x, y) => variants.indexOf(x.v) - variants.indexOf(y.v));
 let failed = 0;
-for (const { v, red, said, s } of results) {
+const tell = ({ v, red, said, s }: (typeof results)[number]) => {
   const ok = BREAKS[v] ? BREAKS[v][4].test(said) : !red;
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${!BREAKS[v] ? `${v}: green` : `planted "${v}": ${ok ? 'red for its own reason' : said ? `red, but not for ${BREAKS[v][4]}` : 'not red'}`} (${s} s)${red ? `\n     ${red.replace(/\n/g, '\n     ')}` : ''}`);
-}
+};
+await Promise.all([0, 1].map(async () => { for (let v; (v = queue.shift()); ) { const r = await one(v); results.push(r); tell(r); } }));
+
 console.log(`\n${results.length - failed}/${results.length} VS Code runs as expected, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(failed ? 1 : 0);

@@ -139,7 +139,8 @@ const controls = readBook([{ id: 'c', text: PROSE_CONTROLS.join('\n'), form: 'md
 say(!controls.length, `${PROSE_CONTROLS.length} negative controls stay unread as English`, controls.map((a) => a.text).join(' · '));
 
 const tree = (readdirSync(ROOT, { recursive: true }) as string[]).filter((f) => f.endsWith('.rofl.md') && !/(^|\/)(node_modules|\.[^/]+)\//.test(f)).sort().map((f): [string, string] => [f, readFileSync(path.join(ROOT, f), 'utf8')]);
-const found = english(tree);
+// the site's main page asks in its prose, whose answers scripts/site.ts reads
+const found = english(tree.filter(([f]) => f !== 'site/site.rofl.md'));
 say(!found.length && tree.length > 0, `the gate: 0 of the ${tree.length} .rofl.md files has a line newly read as English, asked in its prose by a prefixed word, or said to be a question not asked`, found.join('\n     '));
 const planted = english([['3-missing-part (planted)', text(3).replace('```rofl\nnever X is late', '```rofl\nWhich products leave the line?\nnever X is late')]]);
 say(planted.length === 1 && /Which products leave the line\?$/.test(planted[0]), 'planted, a plain English line in a cell: the gate names it', planted.join(' · ') || 'green');
@@ -191,7 +192,7 @@ const KERNEL: [string, string, string[]][] = [
   ['3-missing-part', 'Which products are late and short of `door`?', ['none · "X answers question 2" needs X is late and X is short of `door`; it stops at: nothing says `truck` is short of `door` · read as: ? X answers question 2, where A product X answers question 2 if X is late and X is short of `door`.']],
   ['3-missing-part', 'No product is late or short of `door`.', ['FAILS · 1 · read as: never X is late', 'FAILS · 1 · read as: never X is short of `door`']],
   ['solutions/3-missing-part', 'Every product that is on the plan leaves the line.', ['holds · read as: never X breaks promise 1, where ' + PROMISE]],
-  ['solutions/3-missing-part', 'Which products are late?', ['none · "X is late" needs X is ordered by some customer and not X leaves the line; it stops for 2: `car` leaves the line · `truck` leaves the line · read as: ? X is late']],
+  ['solutions/3-missing-part', 'Which products are late?', ['none · "X is late" needs X is ordered by some customer and not X leaves the line; it stops at: `car` leaves the line · read as: ? X is late']],
   ['solutions/3-missing-part', 'Is `car` late?', ['no · "X is late" needs X is ordered by some customer and not X leaves the line; it stops at: `car` leaves the line · read as: ? `car` is late']],
 ];
 /** What the kernel of the tree at `root` says to KERNEL's lines, as the failures it gives; and a prefixed line of the prose, answered under its bare cell. */

@@ -586,8 +586,7 @@ allocation ceiling on fork parallelism by anything like the amount §5 implies.
 `f_js_is_the_prototype_rust_is_the_scale` is unaffected and better supported: the
 remaining factor of forty is not reachable from inside this representation.
 
-The coupling census that priced the port is `scanners/key_coupling.ts`
-(`npm run keycoupling`). **153 sites in `src/`, of which 37 are semantic rather
+The coupling census that priced the port counted **153 sites in `src/`, of which 37 are semantic rather
 than mechanical** — the places where the key's spelling and its lexicographic
 collation are in the recorded answer. The sharpest is one line: `Store.witnessOf`
 picks the LEAST firing signature, and a signature is built out of premise fact

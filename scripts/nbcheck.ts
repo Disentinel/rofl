@@ -33,8 +33,11 @@ const one = async (f: string): Promise<void> => {
   const b = await run(BIN, ['nb', f]);
   if (b.code === 2 && /not native yet/.test(b.err)) { outside++; return; }
   const a = await run('node', ['--experimental-strip-types', 'notebook/cli.ts', f], { ROFL_NB_DAEMON: '0' });
+  // reads a file its own command makes first (models/engine/parts.rofl.md): both say so and exit 2
+  if (a.code === 2 && b.code === 2 && /No such file/.test(b.err)) { outside++; return; }
   if (a.ms > slow.ts.ms) slow.ts = { ms: a.ms, f };
   if (b.ms > slow.rs.ms) slow.rs = { ms: b.ms, f };
+  a.out = a.out.replace(/the Rust engine refused \w+: /g, '');   // the kernel names its engine, which is the binary here
   const why = [a.code !== b.code ? `exit: ts ${a.code}, rust ${b.code}` : null, a.out !== b.out ? `text differs at ${parted(a.out, b.out)}` : null].filter(Boolean);
   if (why.length) differ.push(`${f}\n    ${why.join('\n    ')}`); else alike++;
 };

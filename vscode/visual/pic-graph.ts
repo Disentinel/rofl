@@ -1,6 +1,6 @@
 // A graph (and its dialects) as a schema (schema.ts): a group is a frame that opens and shuts, a note an arrow of its own, a link's terms a
 // small table on it; a placed mark stays where the pinned layout put it.
-import { colourOf, linkTags, RESERVED, unquote, type View } from '../../notebook/draw.ts';
+import { colourOf, linkTags, RESERVED, unquote, type View, type Word } from '../../notebook/draw.ts';
 import { iconUri } from '../../notebook/icons.ts';
 import type { Box, Line, Note } from './schema.ts';
 import { schema } from './schema-layouts.ts';
@@ -12,8 +12,8 @@ export type Look = { layout?: string; groups?: string; kinds?: Record<string, st
 
 /** The view's facts as a schema: its groups frames, its marks boxes, its links lines, its notes notes. */
 export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
-  const is = (rel: string) => v.facts.filter((f) => f.rel === rel);
-  const parent = new Map(is('grouped_in').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
+  const is = (rel: Word) => v.facts.filter((f) => f.rel === rel);
+  const parent = new Map(is('inside').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
   const placed = new Map(is('placed').map((f) => [f.args[0], { x: Number(f.args[1]), y: Number(f.args[2]) }]));
   const laidAs = new Map(is('laid_out').map((f) => [f.args[0], unquote(f.args[1])]));
   const named = new Map(is('labelled').map((f) => [f.args[0], unquote(f.args[1])]));
@@ -31,7 +31,7 @@ export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   for (const f of is('level')) if (box.has(f.args[0])) box.get(f.args[0])!.level = Number(f.args[1]);
   // `above` and `left of` are ranks: along the flow of a layered layout they are its levels, across it the order of a level's boxes
   const top0 = laidAs.get('picture') ?? (placed.size ? 'placed' : look.layout ?? 'layered-right');
-  const [flow, cross, sign] = top0 === 'layered-right' ? ['left_of', 'above', 1] : top0 === 'layered-down' ? ['above', 'left_of', 1] : top0 === 'layered-up' ? ['above', 'left_of', -1] : ['', '', 1];
+  const [flow, cross, sign]: [Word | '', Word | '', number] = top0 === 'layered-right' ? ['left_of', 'above', 1] : top0 === 'layered-down' ? ['above', 'left_of', 1] : top0 === 'layered-up' ? ['above', 'left_of', -1] : ['', '', 1];
   for (const [rel, key, k] of [[flow, 'level', sign], [cross, 'cross', 1]] as const) if (rel) for (const [id, r] of ranks(is(rel).map((f) => [f.args[0], f.args[1]]))) {
     const n = box.get(id); if (n && n[key] === undefined) n[key] = k * r;
   }

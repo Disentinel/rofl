@@ -1,6 +1,6 @@
 // A lesson: a small system on an isometric floor as of one step, read from lesson_node, lesson_link and the meters (domains/cs/hci/visual/lesson/lesson.rofl.md),
 // and written as text: the meters, what changed, then the parts and their links.
-import { unquote, type Backend, type View } from './draw.ts';
+import { unquote, type Backend, type View, type Word } from './draw.ts';
 
 export type Part = { m: string; body: string; x: number; y: number; badge?: string; acts: string[] };
 export type Wire = { from: string; to: string; kind: string; says?: string };
@@ -8,7 +8,7 @@ export type Meter = { k: string; label: string; v: number; unit: string; was?: n
 export type Lesson = { parts: Part[]; wires: Wire[]; meters: Meter[]; appeared: string[] };
 
 export function lesson(v: View): Lesson {
-  const rows = (rel: string) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
+  const rows = (rel: Word) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
   const badge = new Map(rows('badge').map(([m, s]) => [m, unquote(s)]));
   const says = new Map(rows('link_says').map(([a, b, s]) => [`${a} ${b}`, unquote(s)]));
   const unit = new Map(rows('meter_unit').map(([k, u]) => [k, unquote(u)]));

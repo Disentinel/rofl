@@ -554,7 +554,7 @@ export class Host {
     const warned = new Set<string>();
     texts.forEach((x, i) => { if (x.trim()) try { for (const cl of parseProgram(x)) for (const b of cl.body) for (const l of litsOf(b)) {
       const name = `${l.rel}${l.perspExplicit ? `[${canonTerm(l.persp)}]` : ''}`, key = `${i} ${name}/${l.args.length}`;
-      if (warned.has(key) || !worlds.every((w) => w.unpopulatable(l))) continue;
+      if (warned.has(key) || name.endsWith('[$kernel]') || !worlds.every((w) => w.unpopulatable(l))) continue;
       warned.add(key);
       outs[i].notes.push(`the rule for ${plain(cl.head.rel).replace(/_/g, ' ')} reads ${plain(name)} with ${l.args.length} argument${l.args.length === 1 ? '' : 's'}, and nothing in the model can put a row there: ${elsewhere(`${name}(`, this.model + '\n' + all) ?? 'check the name, the book and the number of arguments'}`);
     } } catch { /* said by the load */ } });

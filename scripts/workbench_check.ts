@@ -312,7 +312,7 @@ const PLANTS: [string, (dir: string) => void, RegExp][] = [
   ['a kernel row let into a ? answer', (d) => spoil(d, 'lib/host.js', 'this.foreign.has(relOf(a.lit)) && !/^\\w+\\[/.test(a.lit)', 'false'), /a kernel row reaches a \? answer/],
   ['a kernel row let into a picture', (d) => spoil(d, 'lib/host.js', '.find((l) => this.foreign.has(l.rel) && !l.perspExplicit)', '.find(() => false)'), /a kernel row reaches a picture/],
   ['the icons and colours left out of a graph', (d) => spoil(d, 'lib/draw.js', ", ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]", ''), /the paint shop's scene does not carry its icons and colours/],
-  ['`draw K in F` drawing every frame', (d) => spoil(d, 'lib/host.js', 'let view = scoped(picture(kind, f, w), only);', 'let view = picture(kind, f, w);'), /`draw K in F` drew "draw graph in q1: a b c d/],
+  ['`draw K in F` drawing every frame', (d) => spoil(d, 'lib/host.js', 'let view = scoped(picture(kind, f, w, own), only);', 'let view = picture(kind, f, w, own);'), /`draw K in F` drew "draw graph in q1: a b c d/],
   ['a link across frames drawn in the frame of its near end', (d) => spoil(d, 'lib/draw.js', '(!PAIRS.includes(f.rel) || mine(f.args[1]))', 'true'), /`draw K in F` drew "draw graph in q1: a b; links a>b a>d b>c;/],
   ['a mark in its last frame only', (d) => spoil(d, 'lib/draw.js', '(of.get(f.args[0]) ?? of.set(f.args[0], new Set()).get(f.args[0])).add(', 'of.set(f.args[0], new Set()).get(f.args[0]).add('), /`draw K in F` drew "draw graph in q1: a;/],
   ['`draw K in the frame F` not read', (d) => spoil(d, 'lib/host.js', '(?:the frame\\s+)?', ''), /`draw K in F` did not draw "draw graph in the frame `q2`"/],

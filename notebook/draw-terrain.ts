@@ -1,5 +1,5 @@
 // A terrain: a grid of heights, rivers, places and routes, read from the terrain_* facts (domains/cs/hci/visual/terrain/terrain.rofl.md), and written as text.
-import { unquote, type Backend, type View } from './draw.ts';
+import { unquote, type Backend, type View, type Word } from './draw.ts';
 
 export type Site = { m: string; x: number; y: number; h: number };
 export type Terrain = { w: number; d: number; height: Float32Array; rivers: Map<string, [number, number][]>; lakes: [number, number][]; sites: Site[]; summits: Site[];
@@ -12,7 +12,7 @@ export function terrain(v: View): Terrain | undefined {
   for (const f of v.facts) if (f.rel === 'terrain_height') { const [x, y, h] = f.args.map(Number); if (x < w && y < d) height[y * w + x] = h; }
   const rivers = new Map<string, [number, number][]>();
   for (const f of v.facts) if (f.rel === 'terrain_river') (rivers.get(f.args[0]) ?? rivers.set(f.args[0], []).get(f.args[0])!).push([Number(f.args[1]), Number(f.args[2])]);
-  const site = (rel: string) => v.facts.filter((f) => f.rel === rel).map((f) => ({ m: f.args[0], x: Number(f.args[1]), y: Number(f.args[2]), h: Number(f.args[3]) }));
+  const site = (rel: Word) => v.facts.filter((f) => f.rel === rel).map((f) => ({ m: f.args[0], x: Number(f.args[1]), y: Number(f.args[2]), h: Number(f.args[3]) }));
   return { w, d, height, rivers, lakes: v.facts.filter((f) => f.rel === 'terrain_lake').map((f) => [Number(f.args[1]), Number(f.args[2])]),
     sites: site('terrain_site'), summits: site('terrain_summit'),
     legs: v.facts.filter((f) => f.rel === 'terrain_leg').map((f) => ({ r: f.args[0], n: Number(f.args[1]), a: f.args[2], b: f.args[3] })).sort((a, b) => a.r.localeCompare(b.r) || a.n - b.n) };

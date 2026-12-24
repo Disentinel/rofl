@@ -137,6 +137,26 @@ fn closer(text: &str, at: usize) -> Option<usize> {
 /// A link's text in place of the link; an anchor gone.
 pub fn clean(s: &str) -> String { rx::sub(r#"<a id="[^"]+"><\/a>"#, &rx::replace(r"\[([^\][\n]+)\]\([^)\n]*\)", s, true, |c| c[1].to_string()), true, "") }
 
+/// The text with the noun beside a name gone, ``A mark `gateway` links to a mark S`` read as `` `gateway` links to a mark S``: the name
+/// alone fills the hole, in a conclusion too (scripts/read_md.ts, `md`). Inside a sentence a capital A is a variable, ``if A calls `x` ``.
+fn bare_names(md: &str) -> String {
+    const NO_NOUN: &str = r"^(?:if|and|or|unless|is|are|that|which|of|by|for|to|from|with|at|in|on)\b";
+    const INSIDE: &str = r#"(?:[\w,`"')][ \t]*|(?:,|\b(?:if|and|or|unless))[ \t]*\n[ \t]*)\(?$"#;
+    rx::replace(r#"(?m)(^|[\s(])([Aa]n?) ([a-z][\w-]* )([a-z][\w-]* )?(["`])"#, md, true, |c| {
+        let noun = |i: usize| c.get(i).is_none_or(|w| !rx::test(NO_NOUN, w.as_str()));
+        let before = &md[..c.get(1).map_or(0, |m| m.end())];
+        let near = before.char_indices().rev().nth(40).map_or(before, |(i, _)| &before[i..]);
+        if noun(3) && noun(4) && !(&c[2] == "A" && rx::test(INSIDE, near)) { format!("{}{}", &c[1], &c[5]) } else { c[0].to_string() }
+    })
+}
+
+/// A head that ends `in the X` names the book X it writes, when its relation's name was made without those words (scripts/read_md.ts `bookTail`).
+fn without_book(head: &str) -> &str {
+    match rx::re(r" in the \$?\w+$").find(head) { Some(m) => &head[..m.start()], None => head }
+}
+/// The name of the relation a head no sentence reads declares.
+pub fn head_slug(head: &str) -> String { slug(without_book(head)) }
+
 /// A sentence's relation named from its words, `A call C is unawaited` -> `unawaited`.
 pub fn slug(head: &str) -> String {
     let s = rx::sub(concat!(r"\b(?:[Aa]n?|[Tt]he) ", words!(), r" [A-Z][A-Za-z0-9]*\b"), head, true, " ");
@@ -516,7 +536,7 @@ fn paragraph_blocks(md: &str) -> Vec<Block> {
             let at = b.at.unwrap_or(0);
             let mut ps: Vec<Vec<usize>> = Vec::new();
             for (i, l) in lines.iter().enumerate() {
-                if i == 0 || (lines[i - 1].ends_with('.') && rx::test("^[A-Z`]", l)) { ps.push(vec![]); }
+                if i == 0 || (lines[i - 1].ends_with('.') && rx::test(r#"^(?:[A-Z`"]|(?:an?|the|some) )"#, l)) { ps.push(vec![]); }
                 ps.last_mut().unwrap().push(i);
             }
             for p in ps {
@@ -1363,7 +1383,7 @@ impl R {
             let head = match early { Some(l) => Some(l), None => self.match_lit(&head_text, &mut intros, true) };
             let Some(mut head) = head else { if pass == 1 { self.unparsed.push(format!("HEAD {head_text}")); } continue };
             if let Some((_, t)) = &tm_ { head.tense = Some(if t == "initially" { "init" } else { "next" }.into()); }
-            let book = if self.block_set { self.cur_book.clone() } else { self.home_books.get(&head.rel).cloned().unwrap_or_else(|| self.cur_book.clone()) };
+            let book = if let Some(b) = &head.book { b.clone() } else if self.block_set { self.cur_book.clone() } else { self.home_books.get(&head.rel).cloned().unwrap_or_else(|| self.cur_book.clone()) };
             let mut rule = Rule { head, body: vec![], guards: vec![], book };
             let whole = self.conditions(conds, &mut intros, &mut rule);
             for it in &intros { if !self.known.contains_key(&it.v) { self.known.insert(it.v.clone(), it.noun.clone()); } }
@@ -1438,7 +1458,8 @@ impl R {
             self.unparsed.push(format!("HEAD \"{head0}\": a declared sentence cannot say \"but is not\", which a condition reads as a negation; declare it without the negation and write that in the rule that uses it, with unless"));
             return;
         }
-        let head = lower1(head0);
+        let mut head = lower1(head0);
+        if without_book(&head) != head && head_slug(&head) == rel.strip_prefix(super::OWN).unwrap_or(rel) { head = without_book(&head).to_string(); }
         let mut parts = Vec::new();
         let (mut buf, mut n, mut last) = (String::new(), 0usize, 0usize);
         let flush = |buf: &mut String, parts: &mut Vec<Part>| { let t = buf.trim(); if !t.is_empty() { parts.push(Part::Text(t.to_string())); } buf.clear(); };
@@ -1565,7 +1586,7 @@ impl R {
     }
 
     fn run(&mut self, raw: &str) {
-        let md = clean(raw);
+        let md = bare_names(&clean(raw));
         let blocks = paragraph_blocks(&md);
         if let Some(fm) = rx::exec(r"^---\n([\s\S]*?)\n---", raw) { if let Some(d) = rx::exec(r"(?m)^default: (\w+)$", g(&fm, 1)) { self.default_book = g(&d, 1).into(); } }
         self.cur_book = self.default_book.clone();
@@ -1944,7 +1965,7 @@ impl R {
         let mut out: Vec<String> = self.declared.iter().map(|d| format!("edb({d}).")).collect();
         out.extend(self.decls.iter().cloned());
         for l in &self.parsed_facts {
-            let b = if declared.contains(&l.rel) { String::new() } else { self.bk(&l.rel, None) };
+            let b = if l.book.is_some() { self.bk(&l.rel, l.book.as_deref()) } else if declared.contains(&l.rel) { String::new() } else { self.bk(&l.rel, None) };
             out.push(format!("{}{b}({}){}.", l.rel, l.args.iter().map(tstr).collect::<Vec<_>>().join(", "), l.tense.as_ref().map(|t| format!(" @{t}")).unwrap_or_default()));
         }
         for c in parsed.iter().chain(&self.dominances) { out.push(self.show(c)); }

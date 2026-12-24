@@ -547,37 +547,46 @@ export function reachable(peel: Peel): Map<string, Set<string>> {
 
 const edgeKey = (a: string, b: string): string => `${a}\u0001${b}`;
 
-/** A RELATION IS RANKED BY ITS NAME AND ITS BOOK (`books.rs`). One the program writes in two books or more is a node per
- *  book, `delegates[value]` beside `delegates[flow]`; a literal of a variable book reads every book; `whole` keeps a
+/** A RELATION IS RANKED BY ITS NAME, ITS BOOK AND ITS ARITY, as mesh ranks it. One the program writes in two books or more
+ *  is a node per book, `delegates[value]` beside `delegates[flow]`, and one of two arities a node per arity, `p/1` beside `p/2`; a literal of a variable book reads every book; `whole` keeps a
  *  relation one node, as the kernel's book is. */
 export class Books {
   private node = new Map<string, string>();
   private nodes = new Map<string, string[]>();
+  private read = new Map<string, string[]>();
   private nodeSet = new Set<string>();
   constructor(rules: PeelRule[] = [], whole: (rel: string) => boolean = () => false) {
-    const seen = new Map<string, Set<string>>();
+    const seen = new Map<string, Map<string, Set<number>>>();
     for (const r of rules) {
       if (r.clause.head.temporal === 'next') continue;
       for (const l of [r.clause.head, ...r.clause.body.flatMap(litsOf)]) {
-        if (l.persp.k !== 'a') continue;
         let s = seen.get(l.rel);
-        if (!s) { s = new Set(); seen.set(l.rel, s); }
-        s.add(l.persp.name);
+        if (!s) { s = new Map(); seen.set(l.rel, s); }
+        const b = l.persp.k === 'a' ? l.persp.name : '';
+        const ns = s.get(b);
+        if (ns) ns.add(l.args.length); else s.set(b, new Set([l.args.length]));
       }
     }
-    for (const [rel, bs] of seen) {
-      if (bs.size < 2 || KERNEL_BOOK.has(rel) || whole(rel)) continue;
-      const all = [...bs].sort().map((b) => { const n = `${rel}[${b}]`; this.node.set(edgeKey(rel, b), n); this.nodeSet.add(n); return n; });
-      this.nodes.set(rel, all);
+    for (const [rel, s] of seen) {
+      if (KERNEL_BOOK.has(rel) || whole(rel)) continue;
+      const bs = [...s.keys()].filter((b) => b !== '').sort(), ns = [...new Set([...s.values()].flatMap((x) => [...x]))].sort((a, b) => a - b);
+      if (bs.length < 2 && ns.length < 2) continue;
+      const books = bs.length < 2 ? [''] : bs;
+      for (const n of ns) {
+        const all = books.map((b) => (b === '' ? rel : `${rel}[${b}]`) + (ns.length < 2 ? '' : `/${n}`));
+        if (bs.length < 2) bs.forEach((b) => this.node.set(this.key(rel, b, n), all[0]));
+        else bs.forEach((b, i) => this.node.set(this.key(rel, b, n), all[i]));
+        for (const x of all) this.nodeSet.add(x);
+        this.read.set(this.key(rel, '', n), all);
+        this.nodes.set(rel, [...this.nodes.get(rel) ?? [], ...all]);
+      }
     }
   }
+  private key(rel: string, book: string, arity: number): string { return edgeKey(edgeKey(rel, book), String(arity)); }
   lit(l: Lit): string[] {
-    const all = this.nodes.get(l.rel);
-    if (!all) return [l.rel];
-    return l.persp.k === 'a' ? [this.fact(l.rel, l.persp.name)] : all;
+    return l.persp.k === 'a' ? [this.head(l)] : this.read.get(this.key(l.rel, '', l.args.length)) ?? [l.rel];
   }
-  fact(rel: string, persp: string): string { return this.node.get(edgeKey(rel, persp)) ?? rel; }
-  head(l: Lit): string { return l.persp.k === 'a' ? this.fact(l.rel, l.persp.name) : l.rel; }
+  head(l: Lit): string { return l.persp.k === 'a' ? this.node.get(this.key(l.rel, l.persp.name, l.args.length)) ?? l.rel : this.read.get(this.key(l.rel, '', l.args.length))?.[0] ?? l.rel; }
   isNode(s: string): boolean { return this.nodeSet.has(s); }
   rounds(round: Map<string, number>): Map<string, number> {
     const out = new Map(round);
