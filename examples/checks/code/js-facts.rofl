@@ -836,10 +836,30 @@ R end ast_oxc 2 10
 R file ast_oxc 2 1
 0
 2
-T 3
+T 10
 s .
 s card.tsx
 s state.ts
+s checks
+s 
+i 0
+s index
+s /*
+i 1
+s *
 R has_file fs 2 2
 0 0
 1 2
+R pkg_name fs 2 1
+0
+3
+R pkg_target fs 4 2
+0 0
+4 7
+5 8
+6 9
+R ts_config fs 1 1
+0
+R ts_scope fs 2 2
+1 2
+0 0

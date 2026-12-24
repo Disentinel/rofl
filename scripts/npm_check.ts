@@ -106,6 +106,28 @@ said(first.status === 0 && first.stdout === rows, `rofl ${jsq.map((a) => a.inclu
 said(second.status === 0 && second.stdout === first.stdout && kept !== '' && after === kept && second.ms < first.ms / 2 && third.ms > 2 * second.ms && third.stdout === first.stdout, 'the same question again, answered from the kept world under ~/.cache/rofl/worlds',
   `${(second.ms / 1000).toFixed(2)} s against ${(first.ms / 1000).toFixed(2)} s, and ${(third.ms / 1000).toFixed(2)} s once the kept world is deleted; the kept worlds ${kept ? (after === kept ? `the same ${kept.split(',').length} kept, none added` : `${kept} then ${after}`) : 'absent'}`);
 
+// a folder of a package is resolved by the package.json above it, and says under an answer what grep of the name would add
+const pkg = path.join(work, 'pkg');
+mkdirSync(path.join(pkg, 'src/lib'), { recursive: true });
+writeFileSync(path.join(pkg, 'package.json'), '{ "name": "pkg", "imports": { "#lib/*": "./src/lib/*.js" } }');
+writeFileSync(path.join(pkg, 'src/main.js'), "import { greet } from '#lib/greet';\ngreet('world');\n");
+writeFileSync(path.join(pkg, 'src/lib/greet.js'), "export function greet(who) { return 'hello ' + who; }\n");
+writeFileSync(path.join(pkg, 'README.md'), 'call greet\n');
+spawnSync('git', ['init', '-q'], { cwd: pkg });
+run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl'], pkg, env);
+const under = run('rofl', ['ask', 'callers[code]("greet", Site, Caller)'], pkg, env);
+said(under.status === 0 && under.stdout.includes("main.js:2  greet('world');") && under.stdout.includes('in comments and docs, in files the scan left out: README.md:1'),
+  'rofl scan src, under a package.json with "imports"', `exit ${under.status}, ${JSON.stringify(under.stdout)}${under.stderr.slice(0, 300)}`);
+
+// a crate: rs_tree beside the engine, the crate's name from its Cargo.toml
+const crate = path.join(work, 'crate');
+mkdirSync(path.join(crate, 'src'), { recursive: true });
+writeFileSync(path.join(crate, 'Cargo.toml'), '[package]\nname = "crate"\n');
+writeFileSync(path.join(crate, 'src/lib.rs'), 'pub fn f() -> u32 { 1 }\npub fn g() -> u32 { f() }\n');
+const crateScan = run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl', '@rust'], crate, env);
+const calls = run('rofl', ['ask', 'callers[rust]("f", Site, Caller)'], crate, env);
+said(calls.status === 0 && calls.stdout.includes('lib.rs:2  pub fn g()'), 'rofl scan src @rust, then callers[rust]', `exit ${crateScan.status} ${calls.status}, ${JSON.stringify(calls.stdout)}${calls.stderr.slice(0, 300)}`);
+
 // a world that scans for itself, `scanner(js, "rofl scan src")` as docs/cli.md says: with rofl on PATH it answers; called by its full path
 // with no rofl on PATH, the scanner cannot be started, and the answer is partial with the failure said, never whole and empty
 writeFileSync(path.join(work, 'w.rofl'), 'scanner(js, "rofl scan src").\nscan_request(js, "main.js").\nscan_request(js, F) :- depends[code](_, F).\n');

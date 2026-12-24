@@ -6756,6 +6756,20 @@ check_file("rust_oracle", "domains/cs/software/code/rust/std/oracle.rofl").
 check_file("rust_oracle", "examples/rust/oracle/expected.rofl").
 check_file("rust_oracle", "examples/rust/oracle/facts.rofl").
 check_opt("rust_oracle", one_engine, rust).
+-- a function asked for by a name, a long one too (rust/calls.rofl, runs_named and defined): held::fill, Held::fill, Sink::fill;
+-- named_missing and named_extra must be empty, seen_at says where each stands.
+check_world("rust_named").
+check_file("rust_named", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_named", "examples/rust/named/facts.rofl").
+check_file("rust_named", "examples/rust/named/check.rofl").
+check_opt("rust_named", one_engine, rust).
+
 -- who runs whom in Rust and what fails (rust/types.rofl, calls.rofl, std/errors.rofl) against examples/rust/runs, a crate
 -- that was run: expected.rofl is the record its verify/ wrote. runs_score(H, M, X). Rust only, as rust_oracle
 check_world("rust_runs").

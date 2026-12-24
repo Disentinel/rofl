@@ -37,12 +37,25 @@ impl Sources {
         Sources { reads, lines: HashMap::new() }
     }
 
+    /// The file on disk that a place names: as named, else the one a scan read whose path ends with it.
+    pub fn path(&self, file: &str) -> Option<String> {
+        let tail = format!("/{file}");
+        std::iter::once(file).chain(self.reads.iter().map(String::as_str).filter(|p| p.ends_with(&tail))).find(|p| std::path::Path::new(p).is_file()).map(String::from)
+    }
+
+    /// The files under `root` the world's scans read, by their paths from it.
+    pub fn scanned(&self, root: &std::path::Path) -> std::collections::HashSet<String> {
+        self.reads.iter().filter_map(|p| {
+            let p = std::path::Path::new(p);
+            let p = if p.starts_with(root) { p.to_path_buf() } else { std::fs::canonicalize(p).ok()? };
+            p.strip_prefix(root).ok().map(|p| p.to_string_lossy().into_owned())
+        }).collect()
+    }
+
     /// The text of line `line` of `file`: the file as named, else the one a scan read whose path ends with it.
     fn text(&mut self, file: &str, line: usize) -> Option<String> {
         if !self.lines.contains_key(file) {
-            let tail = format!("/{file}");
-            let path = std::iter::once(file).chain(self.reads.iter().map(String::as_str).filter(|p| p.ends_with(&tail))).find(|p| std::path::Path::new(p).is_file());
-            let lines = path.and_then(|p| std::fs::read_to_string(p).ok()).map(|t| t.lines().map(str::to_string).collect());
+            let lines = self.path(file).and_then(|p| std::fs::read_to_string(p).ok()).map(|t| t.lines().map(str::to_string).collect());
             self.lines.insert(file.to_string(), lines);
         }
         let l = self.lines[file].as_ref()?.get(line.checked_sub(1)?)?.trim();

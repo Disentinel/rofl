@@ -1,0 +1,18 @@
+-- check.rofl: which calls a name asks for, a long one too (world rust_named, over src/).
+edb(says).
+says(callers, "held::fill", "by_module").
+says(callers, "Held::fill", "by_type").
+says(callers, "flat::fill", "by_the_other_module").
+says(callers, "flat::fill", "handed_on").
+says(callers, "Sink::fill", "by_trait").
+says(callers, "fill", F) :- says(callers, Q, F), Q != "fill".
+says(uses, Q, F) :- says(callers, Q, F).
+asked(Q) :- says(callers, Q, _).
+seen(callers, Q, F) :- asked(Q), callers[rust](Q, _, G), fn_name[rust](G, F).
+seen(uses, Q, F) :- asked(Q), uses[rust](Q, _, G), fn_name[rust](G, F).
+-- both must be empty
+named_missing(R, Q, F) :- says(R, Q, F), not seen(R, Q, F).
+named_extra(R, Q, F) :- seen(R, Q, F), not says(R, Q, F).
+-- where each stands: the file and line its text opens at, its body and its end
+seen_at(Q, File, Line, End) :- defined[rust](Q, D), asked(Q), span[tree](D, File, Line, _, End).
+seen_at("Held", File, Line, End) :- defined[rust]("Held", D), span[tree](D, File, Line, _, End).

@@ -867,6 +867,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", ambiguous_
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_named).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_in).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callers).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", runs_named).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", value_use).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", enclosed_use).
@@ -1979,6 +1980,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", field_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", obj_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", owner_label).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", owner_call).
+unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", runs_named).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", callers).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", any_at).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", any_use).
@@ -2599,6 +2601,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", own_fiel
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", walked).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", read_runs).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callers).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", runs_named).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", may_run).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", runs_here).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", direct_effect).

@@ -5,21 +5,18 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 
 ## Code questions about this tree: ask rofl before grep
 
-The engine's own code is a world ROFL answers. Scan it once (3 s; build the scanner once with
-`cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree):
+`rofl ask` answers from a model of the engine's own code (name no file; ~0.2 s after the first, which takes about 20 s), each row at
+File:Line with its line. Same-named functions are told apart by the receiver's type and the path, where grep lists every `fill(`.
+`callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other line that writes it
+(docs, ledgers, strings, files not scanned). So do not grep the name too. Once, and after large changes:
 
-    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ > .rofl/engine.rofl
-    echo 'extern_crate("rofl", "rust/rofl/src/lib.rs").' >> .rofl/engine.rofl
+    npm run scan -- rust/rofl/src --out .rofl/engine.rofl @rust        3 s; the scanner is built once by `cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree
 
-then, before any grep for a function's callers or callees, ask by name (`rofl` is on PATH: the npm package, or
-rust/target/release/rofl; each row prints File:Line and the line's text):
+- who calls f: `rofl ask 'callers[rust]("cut_why", Site, Caller)'`; one of several: `"whynot::fill"` (its module), `"Held::fill"` (its type or trait); `uses` also `map(f)`; `callers_unsure` the calls whose receiver's type is not known
+- what f calls: `rofl ask 'callees[rust]("cut_why", Site, Callee)'`; where f or a type is, with its text: `rofl ask 'defined[rust]("cut_why", D)'`
 
-    rofl ask 'callers[rust]("cut_why", Site, Caller)' @rust .rofl/engine.rofl    every call of a fn or method so named, and the fn it is in
-    rofl ask 'callees[rust]("cut_why", Site, Callee)' @rust .rofl/engine.rofl    every call written in it, and where the callee is defined
-
-Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
-The first question of a kind takes about 30 s, the next ones 0.1 s. TypeScript (src/, scripts/): `rofl scan src
---out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
+`rofl` is on PATH from the npm package, or it is rust/target/release/rofl. TypeScript (src/, scripts/): `npm run scan -- src --out /tmp/ts/code.rofl`,
+then the same with `[code]` for `[rust]` and `@js /tmp/ts/code.rofl` after the question (guide/AGENTS.md).
 
 Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
 `rofl ask 'check[check](What, At, With)' @rust_checks .rofl/engine.rofl` (`@js_checks` for TypeScript).

@@ -9,6 +9,7 @@ read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), no
 read_runs[walk](N, S) :- sets[walk](N, S).
 callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
 callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
+runs_named[code](B, N, G) :- read_runs[walk](N, G), fn_label[flow](G, B).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
 runs_here[code](C, F) :- walked[code](C, F).

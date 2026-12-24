@@ -14,10 +14,10 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
-import { oxcScan } from './oxc_bin.ts';
+import { oxcScan, rsTree } from './oxc_bin.ts';
 import { inheritText } from './oxc_inherit.ts';
 import { COLUMNS, toColumns, countRows } from './columns.ts';
 import { isColumns, fromColumns } from '../../../../../../src/parser.ts';
@@ -63,6 +63,8 @@ const argv = process.argv.slice(2);
 const USAGE = `usage: rofl scan DIR [FILE] [--out OUT] [--skip GLOB]...
   the facts of the JS/TS files under DIR (node_modules, dot-directories, .d.ts and .min.js left out) for @js;
   then \`rofl ask 'calls[code](A, B)' @js OUT\`. FILE, a path under DIR: only it is parsed; --skip GLOB leaves the files it matches out (tests, generated code).
+usage: rofl scan DIR --out OUT @rust
+  the facts of the .rs files under DIR (target/ left out) for @rust; then \`rofl ask 'callers[rust]("f", Site, Caller)' @rust OUT\`.
 usage: rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...] [--skip GLOB]...
   tree-sitter's facts of every file under DIR in 22 languages, for the lighter code graph (\`rofl scan --langs @cs/software/code/graph\`);
   then \`rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph OUT\`.
@@ -77,9 +79,35 @@ for (let i = argv.indexOf('--skip'); i >= 0; i = argv.indexOf('--skip')) {
   skips.push(g);
 }
 if (argv.length < 1 || argv.length > 2 || (at >= 0 && !out)) { console.error(USAGE); process.exit(1); }
+// `rofl scan DIR --out F @rust`: rs_tree reads the directory, each file named by its path from here
+const rust = argv.indexOf('@rust');
+if (rust >= 0) {
+  argv.splice(rust, 1);
+  const tree = rsTree();
+  if (typeof tree !== 'string') { console.error(tree.error); process.exit(3); }
+  if (skips.length) { console.error('rofl scan ... @rust reads every .rs file under DIR but target/: it takes no --skip'); process.exit(1); }
+  const from = path.relative(process.cwd(), path.resolve(argv[0])).replaceAll(path.sep, '/');
+  if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
+  const ran = spawnSync(tree, [argv[0], argv[1] ?? (from ? `${from}/` : ''), ...(out ? ['--out', out] : [])], { stdio: 'inherit' });
+  if (out && ran.status === 0) {
+    const text = fs.readFileSync(out, 'utf8');
+    console.error(`${text.match(/^file\[ast_rs\]/gm)?.length ?? 0} files, ${text.split('\n').length - 1} facts -> ${out}`);
+    askFirst(out, projectWorld(out, 'rust'), argv[0], 'rust');
+  }
+  process.exit(ran.status ?? 1);
+}
 const [root, one] = argv;
 const files: string[] = [], manifests: string[] = [];
 walk(root, '', files, skips.map(glob), manifests);
+// a directory inside a package (`rofl scan src`) is resolved by that package: the nearest manifest of each kind above it
+for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
+  if (manifests.some((m) => names.includes(m))) continue;
+  for (let up = '..', at = path.dirname(path.resolve(root)); ; up += '/..', at = path.dirname(at)) {
+    const found = names.find((n) => fs.existsSync(path.join(at, n)));
+    if (found) { manifests.push(`${up}/${found}`); break; }
+    if (fs.existsSync(path.join(at, '.git')) || at === path.dirname(at)) break;
+  }
+}
 const bin = scanner();
 if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
 const sink = out ? fs.createWriteStream(out) : process.stdout;
@@ -111,37 +139,41 @@ for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
 }
 if (previous !== undefined) await put(inheritText(Buffer.concat(held).toString('utf8'), previous));
 const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
-const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files)];
+const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files, (up) => path.relative(path.resolve(root, up), path.resolve(root)).replaceAll(path.sep, '/'))];
 await put(columns ? toColumns(host) : host.join('\n') + '\n');
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
-const world = out && code === 0 ? projectWorld(out) : undefined;
-if (out && code === 0) askFirst(out, world);
+const world = out && code === 0 ? projectWorld(out, 'js') : undefined;
+if (out && code === 0) askFirst(out, world, root, 'js');
 process.exitCode = code;
 
 /** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and
  * `rofl ask L` with no file finds it from that folder's parent and every folder under it (docs/cli.md, *A world file*). */
-function projectWorld(file: string): string | undefined {
+function projectWorld(file: string, lib: string): string | undefined {
   const dir = path.dirname(path.resolve(file));
   if (path.basename(dir) !== '.rofl') return undefined;
   const world = path.join(dir, 'world.rofl'), line = `loads(${JSON.stringify(path.basename(file))}).`;
-  const text = fs.existsSync(world) ? fs.readFileSync(world, 'utf8') : 'uses(js).\n';
-  if (!text.includes(line)) fs.writeFileSync(world, `${text}${line}\n`);
+  const text = fs.existsSync(world) ? fs.readFileSync(world, 'utf8') : '';
+  const uses = text.includes(`uses(${lib}).`) ? '' : `uses(${lib}).\n`;
+  if (uses || !text.includes(line)) fs.writeFileSync(world, `${uses}${text}${text.includes(line) ? '' : `${line}\n`}`);
+  // facts are made again by a scan: git is told to leave the folder's files alone, but the world a person may write in
+  const ignore = path.join(dir, '.gitignore');
+  if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, '*\n!world.rofl\n!.gitignore\n');
   return world;
 }
 
 /** An agent reads the project's CLAUDE.md before its first search and nothing of rofl's: where neither it nor
  * AGENTS.md says `rofl ask`, the lines for it (the block at the top of AGENTS.md), over the file just written. */
-function askFirst(file: string, world: string | undefined) {
+function askFirst(file: string, world: string | undefined, root: string, lib: string) {
   const said = ['CLAUDE.md', 'AGENTS.md'].some((f) => { try { return fs.readFileSync(f, 'utf8').includes('rofl ask'); } catch { return false; } });
   const here = path.dirname(fileURLToPath(import.meta.url));
   const guide = [path.resolve(here, '../../../../../../AGENTS.md'), path.resolve(here, '../../../../../../guide/AGENTS.md')].find((f) => fs.existsSync(f));
   if (said || !guide) return;
-  const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf('## Paste this into');
+  const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf(lib === 'rust' ? '## Paste this into a Rust' : '## Paste this into');
   const block = text.slice(at, text.indexOf('\n## ', at + 1)).split('\n').filter((l) => l.startsWith('    ')).map((l) => l.slice(4));
   const rel = path.relative(process.cwd(), path.resolve(file)) || file;
   // a world found by itself needs no path; facts kept anywhere else are named on every question
-  const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @js ${rel}`)));
+  const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
   console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}`)}\n`);
 }

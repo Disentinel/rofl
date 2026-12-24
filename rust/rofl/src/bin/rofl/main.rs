@@ -27,6 +27,7 @@ mod delta;
 mod explain;
 mod kept;
 mod load;
+mod mentions;
 mod memory;
 mod progress;
 mod nb;

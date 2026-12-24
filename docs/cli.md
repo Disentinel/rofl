@@ -166,6 +166,22 @@ its calls (`transitive_effect[effect]`), at its declaration; a function that run
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
+**What grep would add is said under the answer.** An agent that has the rows greps the name all the same, to see that
+they are all (8 of 12 fresh agents, 2026-12-24; facts/findings.rofl, f_an_answer_says_what_grep_would_add). So
+`callers`, `uses` and `callers_unsure` of `@js`, `@rust` and `@cs/software/code/graph` close with it: every line of the git repository
+that writes the name as a word (`git grep`, tracked files and new ones), less those the rows and the definitions hold,
+counted by what stands there: a call with no row, another function's call of the same name, a definition, a value, an
+import, a string, a comment, a file of another language, each apart where the scan left the file out. Calls, values and
+strings are listed with their lines (12 of a kind, 40 in all), the rest by file:
+
+```
+text: "multi_line_with_matcher" is written on 15 lines in 2 files of this repository: 14 in the rows above, 1 of its definition. grep finds nothing more.
+```
+
+A row says `runs:` where several functions have the name. `unused_export[code]` says at each row where the name is still
+written: in its own file, in no other, or on which lines. `--json` carries it as `"text"`. Nothing is said outside a git
+repository. What is written with a name put together at run time (`'x' + name`) neither the model nor grep finds.
+
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
 (`whole[fixpointplan](defined, code, span, tree)`: the nodes of an answer of `defined[code]` are placed by
@@ -1649,7 +1665,10 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
-**Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
+**Which function a Rust call runs, by the type of what it is called on**: `rofl scan DIR --out .rofl/code.rofl @rust` writes
+the facts and the crates' names from Cargo.toml (`extern_crate`), and `callers[rust]("f", Site, Caller)`, `callees[rust]`, `uses[rust]`
+(those calls and `map(f)`), `defined[rust]("f", D)` (a function or a type, with its text) answer by a name, a long one too:
+`"whynot::fill"` is the fill of that module, `"Held::fill"` of that type or trait. They and
 `runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
 expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
 standard library by what they give. A call the compiler writes is said too (`*b`, `v[i]`, `a + b`, a `?` that turns its
@@ -2324,7 +2343,7 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
-**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/rust/scanner/rs_tree DIR
+**Rust code, and a JS client of a Rust server.** `rofl scan DIR --out F @rust` scans one tree; for several apart, `domains/cs/software/code/rust/scanner/rs_tree DIR
 PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
 one world may hold both: a JS client's `fetch` meets an axum route through @net and @web, and the edge
@@ -2356,7 +2375,8 @@ edit scans it whole again; a request a file is to come.
 **The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
 `rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
 above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
-writes that world file (`uses(js).` and `loads("F").`), or adds `loads("F").` to it, so the lines an agent is given
+writes that world file (`uses(js).`, or `uses(rust).` with `@rust`, and `loads("F").`), or adds `loads("F").` to it, and a
+`.gitignore` that leaves the folder's facts out of git but world.rofl, so the lines an agent is given
 name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
 not exist (held-out bench, 2026-12-19).
 

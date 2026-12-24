@@ -9,15 +9,19 @@ import { engine } from '../../../../../../npm/platform.ts';
 const ROOT = fileURLToPath(new URL('../../../../../..', import.meta.url));
 
 /** The binary, or why there is none. */
-export function oxcScan(): string | { error: string } {
-  const manifest = path.join(ROOT, 'domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml'), built = path.join(ROOT, 'domains/cs/software/code/js/scanner/oxc_scan/target/release/oxc_scan');
+export const oxcScan = () => scannerBin('domains/cs/software/code/js/scanner', 'oxc_scan');
+/** Rust's scanner, found the same way. */
+export const rsTree = () => scannerBin('domains/cs/software/code/rust/scanner', 'rs_tree');
+
+function scannerBin(home: string, name: string): string | { error: string } {
+  const manifest = path.join(ROOT, home, name, 'Cargo.toml'), built = path.join(ROOT, home, name, 'target/release', name);
   if (fs.existsSync(manifest)) {
     if (!fs.existsSync(built)) spawnSync('cargo', ['build', '--release', '-q', '--manifest-path', manifest], { stdio: ['ignore', 2, 2] });
     if (fs.existsSync(built)) return built;
   }
-  const exe = `oxc_scan${process.platform === 'win32' ? '.exe' : ''}`, e = engine();
+  const exe = `${name}${process.platform === 'win32' ? '.exe' : ''}`, e = engine();
   const beside = [path.join(ROOT, 'bin', exe), ...('bin' in e ? [path.join(path.dirname(e.bin), exe)] : [])].find((f) => fs.existsSync(f));
-  return beside ?? { error: 'no oxc_scan: build it with cargo build --release --manifest-path domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml, or install the engine of this platform (@grafema/rofl-<os>-<cpu>)' };
+  return beside ?? { error: `no ${name}: build it with cargo build --release --manifest-path ${home}/${name}/Cargo.toml, or install the engine of this platform (@grafema/rofl-<os>-<cpu>)` };
 }
 
 /** The prefix of every node id of a file: oxc_scan's (domains/cs/software/code/js/scanner/oxc_scan, `prefix`), which names the volume a file cools to. */

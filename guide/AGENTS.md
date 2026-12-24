@@ -9,7 +9,8 @@ output file filled in; paste them there.
     ## Code questions: ask rofl before grep
     Where an error is caught, where a value goes, who calls: grep can't follow a promise, an alias or a value through
     calls. `rofl ask` can, from a model of this code (name no file; ~1 s after the first), each row at File:Line with
-    its line. Ask first, then read only those lines. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
+    its line. `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
+    other line that writes it (imports, strings, docs, files not scanned). So do not grep the name too. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
     - a throw in f, where it is caught / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
@@ -17,8 +18,23 @@ output file filled in; paste them there.
     - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
       `callers_unsure` the calls no object came to, by the type alone
     - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
-    - dead code: rofl ask 'unused_export[code](Name, File, At, How)'
+    - dead code: rofl ask 'unused_export[code](Name, File, At, How)', each with the lines that still write the name
     - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
+
+## Paste this into a Rust project's CLAUDE.md or AGENTS.md
+
+`rofl scan DIR --out .rofl/code.rofl @rust` prints them too.
+
+    ## Code questions: ask rofl before grep
+    `rofl ask` answers from a model of this code (name no file; ~1 s after the first), each row at File:Line with its
+    line. Same-named functions are told apart by the receiver's type and the path: a row says which one it runs.
+    `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other
+    line that writes it (imports, strings, docs, tests not scanned). So do not grep the name too. (After large changes:
+    `rofl scan DIR --out .rofl/code.rofl @rust`.)
+    - who calls f: rofl ask 'callers[rust]("f", Site, Caller)'; one of several: "Type::f" or "module::f";
+      `uses` also `map(f)`; `callers_unsure` the calls whose receiver's type is not known
+    - what f calls: rofl ask 'callees[rust]("f", Site, Callee)'; where f or a type is, with its text: 'defined[rust]("f", D)'
+    - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`)
 
 ## The engine: which model, what it costs
 
