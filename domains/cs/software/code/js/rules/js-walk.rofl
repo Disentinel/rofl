@@ -154,7 +154,7 @@ run_by_object[walk](B) :- ran_on[walk](_, _, B).
 asked_param[walk](B, I) :- socket[walk](B, I, _), not kept_fn[walk](B).
 plain_t[walk](par(B, I)) :- enter[walk](_, _, par(B, I)).
 into[walk](O, M, I, T) :- enter[walk](O, A, T), is_param[walk](A, M, I).
-into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_inside[walk](M, I, A), is_param[walk](A, N, L).
+into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_inside[walk](_, M, I, A), is_param[walk](A, N, L).
 -- inside the body the job stays with the object, `own(O, T)`, till it comes to a parameter of one of the object's methods
 keeper_fn[walk](M) :- kept_in[walk](A, _), field[walk](A, _, M), is_fn[walk](M).
 keeper_fn[walk](M) :- kept_in[walk](A, _), above_said[walk](B, A), field[walk](B, _, M), is_fn[walk](M).
@@ -165,7 +165,7 @@ super_in[walk](N, CD) :- supm[walk](N, _), object_of[code](N, S), inside[tree](M
 into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), is_param[walk](A, N, L).
 given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), not a_param[walk](A).
 given_own[walk](O, A, T) :- enter[walk](O, A, T), not a_param[walk](A).
-given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_inside[walk](M, I, A), not a_param[walk](A).
+given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_inside[walk](_, M, I, A), not a_param[walk](A).
 given_own[walk](O, X, T) :- given_own[walk](O, A, T), to_own[walk](A), takes[walk](A, X).
 to_own[walk](A) :- takes[walk](A, X), of_own[walk](X).
 to_own[walk](A) :- takes[walk](A, X), to_own[walk](X).
@@ -196,10 +196,15 @@ src[walk](key(A, K), V) :- kept[walk](A, K, V).
 src[walk](P, X) :- src[walk](P, E), takes[walk](E, X).
 src[walk](P, A) :- src[walk](P, E), back_to[walk](E, A).
 -- a method called on `this`, or `super(..)`: its parameter is what that call hands
-src[walk](key(K, L), A) :- src[walk](key(K, L), E), param[walk](E, M, I), member_fn[walk](M), hands_inside[walk](M, I, A).
-hands_inside[walk](M, I, A) :- on_this[walk](S), runs[walk](S, M), arg[walk](S, I, A).
-on_this[walk](S) :- sup[walk](S).
-on_this[walk](S) :- callee[walk](S, N), own_key[walk](_, N, _).
+-- What a class below hands up, `super(new Keyed())`, is in the field of its own objects, and not of every object of the class
+src[walk](key(K, L), A) :- filled_in[walk](K, L, M, I), hands_inside[walk](B, M, I, A), above[walk](K, B).
+src[walk](key(B, L), A) :- heir_fills[walk](B, L, A).
+place[walk](B, L)       :- heir_fills[walk](B, L, _).
+heir_fills[walk](B, L, A) :- filled_in[walk](K, L, M, I), hands_inside[walk](B, M, I, A), above[walk](B, K).
+filled_in[walk](K, L, M, I) :- src[walk](key(K, L), E), param[walk](E, M, I), member_fn[walk](M).
+hands_inside[walk](B, M, I, A) :- on_this[walk](S, B), runs[walk](S, M), arg[walk](S, I, A).
+on_this[walk](S, B) :- sup[walk](S), nearest_fn[code](G, S), ctor[walk](B, G).
+on_this[walk](S, B) :- callee[walk](S, N), own_key[walk](B, N, _).
 kept[walk](A, K, V) :- in_class[walk](T, A), puts[walk](T, K, V).
 kept[walk](A, K, V) :- field[walk](A, K, V), not is_fn[walk](V).
 kept[walk](A, K, V) :- field[walk](A, K, V), is_fn[walk](V), not member_fn[walk](V).
