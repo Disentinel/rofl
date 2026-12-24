@@ -39,6 +39,7 @@
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
 mod expand;
+mod far;
 mod packages;
 #[path = "../../../../graph/scanner/skip.rs"]
 mod skip;
@@ -1111,6 +1112,16 @@ fn scan() {
         eprint!("{errs}");
     }
     let mut crates = Columns::default();
+    let words: HashSet<&str> = sources.files.iter().filter(|f| f.package == 0).flat_map(|f| far::words(&f.text)).collect();
+    let direct = sources.packages[0].deps.iter().map(|d| &sources.packages[*d]).filter(|p| words.contains(&*p.name));
+    for (owner, name, within, what) in direct.flat_map(|p| far::read(p, &words)) {
+        let args = [q(&owner), q(&name), q(&within), q(&what)];
+        if columns {
+            crates.fact("far_fn", &[&args[0], &args[1], &args[2], &args[3]]);
+        } else {
+            writeln!(all, "far_fn[ast_rs]({}).", args.join(", ")).unwrap();
+        }
+    }
     for (name, root) in manifests.iter().filter_map(|m| packages::library(m)) {
         let Some(f) = root.strip_prefix(&abs).ok().and_then(|f| f.to_str()).filter(|f| files.iter().any(|g| g == f)) else { continue };
         let file = format!("{prefix}{f}");

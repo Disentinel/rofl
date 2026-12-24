@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string; within?: string };
+type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string; within?: string; self?: string };
 
 // the binaries that ran, there still or read once already
 const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f) || fs.existsSync(path.join(log, '../asm', path.basename(f)))));
@@ -23,10 +23,10 @@ export function seen(log: string, dir: string, tree: string) {
     byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
   }
   // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
-  const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), kids = new Map<string, string[]>();
+  const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), usual = new Map<string, string>(), kids = new Map<string, string[]>();
   for (const m of tree.matchAll(/^(?:child\[ast_rs\]\("([^"]+)", (\w+), \d+, "([^"]+)"\)|node\[ast_rs\]\("([^"]+)", macro_definition, "([^"]+)"\))\.$/gm)) {
     if (m[4]) macros.push([m[5], line.get(m[4])!, last.get(m[4]) ?? line.get(m[4])!]);
-    else { up.set(m[3], m[1]); (kids.get(m[1]) ?? kids.set(m[1], []).get(m[1])!).push(m[3]); if (m[2] === 'type') typeOf.set(m[1], m[3]); if (m[2] === 'trait') traitOf.set(m[1], m[3]); if (m[2] === 'type_arguments') argsOf.set(m[1], m[3]); }
+    else { up.set(m[3], m[1]); (kids.get(m[1]) ?? kids.set(m[1], []).get(m[1])!).push(m[3]); if (m[2] === 'type') typeOf.set(m[1], m[3]); if (m[2] === 'trait') traitOf.set(m[1], m[3]); if (m[2] === 'type_arguments') argsOf.set(m[1], m[3]); if (m[2] === 'default_type') usual.set(m[1], m[3]); }
   }
   // the type an impl is for, in one word, as the tree writes it and as a symbol does: `Rc<T>` is Rc, `(A, B)` is (2, `&mut T` is &mut T
   const kind = new Map<string, string>(), under = new Map<string, number>();
@@ -39,6 +39,13 @@ export function seen(log: string, dir: string, tree: string) {
   const life = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", lifetime, /gm)].map((m) => m[1]));
   const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
   const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
+  // the type written whole, `Reg u8` of `<bits::Reg<u8>>::new`; `Reg` alone is of what its parameter is by default
+  const wholeWord = (sym: string) => {
+    const t = (/^<(.*?)>+(?: as .*)?::\w+(?:<.*)?$/.exec(sym)?.[1] ?? '').replace(/ as .*/, '').replace(/\[[0-9a-f]{16}\]/g, '').replace(/\w+::/g, '').replace(/Atomic<(\w)(\w*)>?/g, (_, a, b) => `Atomic${a.toUpperCase()}${b}`).match(/\w+/g) ?? [];
+    return (t.length === 1 ? [t[0], ...byDefault.get(t[0]) ?? []] : t).join(' ');
+  };
+  const byDefault = new Map<string, string[]>();
+  for (const [p, d] of usual) { const of = text.get(nameOf.get(up.get(up.get(p)!)!) ?? ''); if (of) byDefault.set(of, [...byDefault.get(of) ?? [], words(d)]); }
   const selfWord = (sym: string) => {
     if (sym[0] !== '<') return '';
     let d = 0, commas = 0, i = 1;
@@ -60,11 +67,13 @@ export function seen(log: string, dir: string, tree: string) {
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
     const impl = implOf(id);
-    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: givenTo(impl), tr: traitName(impl) });
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', self: (words(typeOf.get(impl)).match(/\w+/g) ?? []).join(' '), by: givenTo(impl), tr: traitName(impl) });
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
   const named = (every: Fn[], whole: string) => { const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+    const full = wholeWord(sym), twin = full && of.find((x) => x.of === w && x.self === full);
+    if (twin) return twin;
     // two types of one name are told apart by the module
     return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);

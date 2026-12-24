@@ -132,6 +132,8 @@ unknown_call[rust](C, impl)     :- hidden_impl[rust](C, _, _), not goes_on[rust]
 unknown_call[rust](C, receiver) :- untyped[audit](C, Name), method_name[rust](Name, _), not std_method(Name, _).
 unsure[rust](C, G) :- over_may[rust](C, G), by_argument[rust](C).
 by_argument[rust](C) :- over_may[rust](C, _), not goes_on[rust](C).
+unsure[rust](C, G) :- spec_may[rust](C, G), by_argument[rust](C).
+by_argument[rust](C) :- spec_may[rust](C, _), not goes_on[rust](C).
 unsure[rust](C, G) :- callee[value](C, M), member[value](M, Recv, Name), not type_known[rust](C), not goes_on[rust](C), holds[rust](Recv, D), method[rust](D, Name, G).
 unsure[rust](C, G) :- by_name[rust](C, G), not goes_on[rust](C).
 callers_unsure[rust](Name, C, F) :- fn_name[rust](G, Name), unsure[rust](C, G), fn_around[rust](F, C).
