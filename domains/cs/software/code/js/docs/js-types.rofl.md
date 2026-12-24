@@ -35,11 +35,11 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -789,11 +789,24 @@ In the typed:
 
 <a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and [`jobs`](js-named-calls.rofl.md#jobs)(T, run(C)).
 
-<a id="heir_run"></a>`heir_run`(T, CD, Key) if all of:
-  - [`meets`](js-walk.rofl.md#meets)(O, M, T);
-  - [`class_of`](js-walk.rofl.md#class_of)(O, CD);
-  - [`impl`](#impl)(CD, Key, M);
-  - unless [`own_method`](#own_method)(CD, Key, M).
+<a id="heir_run"></a>`heir_run`(T, CD, Key) either:
+
+1. if all of:
+   - [`meets`](js-walk.rofl.md#meets)(O, M, T);
+   - [`class_of`](js-walk.rofl.md#class_of)(O, CD);
+   - [`impl`](#impl)(CD, Key, M);
+   - unless [`own_method`](#own_method)(CD, Key, M);
+2. if all of:
+   - [`meets`](js-walk.rofl.md#meets)(any(K), M, T);
+   - [`impl`](#impl)(CD, Key, M);
+   - [`above`](js-walk.rofl.md#above)(CD, K);
+   - [`new`](js-named-calls.rofl.md#new)(something, CD);
+   - unless [`own_method`](#own_method)(CD, Key, M).
+
+`heir_at`(E, CD, "constructor") if all of:
+  - [`new`](js-named-calls.rofl.md#new)(E, CD);
+  - [`impl`](#impl)(CD, "constructor", M);
+  - unless [`own_method`](#own_method)(CD, "constructor", M).
 
 `owner_call`(C, Q) if all of:
   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);

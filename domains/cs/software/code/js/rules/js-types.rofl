@@ -226,6 +226,8 @@ heir[typed](CD, Key) :- heir_at[typed](_, CD, Key).
 heir[typed](CD, Key) :- heir_read[typed](_, CD, Key).
 heir_at[typed](C, CD, Key) :- heir_run[typed](T, CD, Key), jobs[walk](T, run(C)).
 heir_run[typed](T, CD, Key) :- meets[walk](O, M, T), class_of[walk](O, CD), impl[typed](CD, Key, M), not own_method[typed](CD, Key, M).
+heir_run[typed](T, CD, Key) :- meets[walk](any(K), M, T), impl[typed](CD, Key, M), above[walk](CD, K), new[walk](_, CD), not own_method[typed](CD, Key, M).
+heir_at[typed](E, CD, "constructor") :- new[walk](E, CD), impl[typed](CD, "constructor", M), not own_method[typed](CD, "constructor", M).
 owner_call[typed](C, Q) :- declared_call[flow](C, K, Key), below[typed](T, K), type_decl[code](T, Name, _),
                            Q is concat(Name, concat(".", Key)).
 callers[code](Q, C, X) :- owner_call[typed](C, Q), nearest_fn[code](X, C).

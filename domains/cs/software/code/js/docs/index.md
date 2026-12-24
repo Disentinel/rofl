@@ -32,7 +32,7 @@
 | [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
 | [js-text](js-text.rofl.md) | 222 | 104 | 2 | 95 | 2 | 335 | 28 | 2 | 21 | 0 |
-| [js-types](js-types.rofl.md) | 160 | 73 | 1 | 71 | 5 | 392 | 32 | 1 | 25 | 0 |
+| [js-types](js-types.rofl.md) | 162 | 73 | 1 | 71 | 5 | 400 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 56 | 22 | 0 | 22 | 0 | 111 | 9 | 0 | 1 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 0 | 23 | 0 | 154 | 16 | 0 | 0 | 0 |
