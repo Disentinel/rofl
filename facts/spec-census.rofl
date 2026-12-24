@@ -367,6 +367,7 @@ check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_hands_its_scanner_t
 check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_answers_the_same_when_asked_again", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out", test).
 check[checks]("rust/rofl/tests/world_file.rs", "under_a_limit_of_the_shell_the_engine_ends_in_words", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_world_that_scans_takes_its_edits_live", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
 check[checks]("facts/goldens.rofl", "blam", world).
@@ -667,12 +668,14 @@ check[checks]("facts/goldens.rofl", "lint_graph", world).
 check[checks]("facts/goldens.rofl", "lib_html", world).
 check[checks]("facts/goldens.rofl", "lint_java", world).
 check[checks]("facts/goldens.rofl", "lint_js", world).
+check[checks]("facts/goldens.rofl", "lint_js_checks", world).
 check[checks]("facts/goldens.rofl", "lint_kotlin", world).
 check[checks]("facts/goldens.rofl", "lint_php", world).
 check[checks]("facts/goldens.rofl", "lint_python", world).
 check[checks]("facts/goldens.rofl", "lint_react", world).
 check[checks]("facts/goldens.rofl", "lint_ruby", world).
 check[checks]("facts/goldens.rofl", "lint_rust", world).
+check[checks]("facts/goldens.rofl", "lint_rust_checks", world).
 check[checks]("facts/goldens.rofl", "lint_rust_std", world).
 check[checks]("facts/goldens.rofl", "lint_shell", world).
 check[checks]("facts/goldens.rofl", "lint_swift", world).
@@ -1015,6 +1018,8 @@ check[checks]("facts/goldens.rofl", "ast_within_readers", world).
 check[checks]("facts/goldens.rofl", "async_refused", world).
 check[checks]("facts/goldens.rofl", "budget_wall", world).
 check[checks]("facts/goldens.rofl", "c_oracle", world).
+check[checks]("facts/goldens.rofl", "checks_js", world).
+check[checks]("facts/goldens.rofl", "checks_rust", world).
 check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).

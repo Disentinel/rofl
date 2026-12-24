@@ -1,0 +1,6 @@
+-- CHECKS OF RUST CODE: what `@rust_checks` names (docs/cli.md, *Checks of code*). Errors the compiler lets through, as
+-- questions over @rust_std; a world that does not name the library pays nothing for it.
+library(rust_checks, "1.0.0").
+needs_engine(rust_checks, "1.8.1").
+needs(rust_checks, rust_std, "^1.1").
+files(rust_checks, "rust_checks.files").
