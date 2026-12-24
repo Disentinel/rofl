@@ -203,7 +203,8 @@ leaves out, a call of a function that may end without a value, a get that may
 find no entry (domains/cs/software/code/js/rules/js-dataflow.rofl, section 1). A value of
 `side_effect_value` that is `undefined` is that: the argument may be undefined at the site.
 `npm run whycheck` holds every one of them to the TypeScript engine byte for
-byte over every world `npm test` loads, refusals included.
+byte over every world `npm test` loads, refusals included; what still differs is owed by name in facts/checks.rofl
+(`whycheck_owes`).
 
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,

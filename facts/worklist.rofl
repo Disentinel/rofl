@@ -4778,10 +4778,12 @@ work(w_why_overflows_its_stack_at_scale,
 work_state(w_why_overflows_its_stack_at_scale, done).
 work(w_why_ranks_over_a_corpus,
   "THE LOWEST DERIVATION IS NOT FOUND OVER A CORPUS (2026-12-23). In the value walk of 2405 vscode files every fact stands on tens of millions of others, so to rank two derivations of one fact `rofl why` would read the world for minutes (over 200 s, not finished); past a million facts it tells each fact by the first derivation found and says so. The proof is whole and longer than it need be. Next: a fact's height as the engine derives it, the round it came in, kept beside its first derivation, so that a why ranks without a walk.").
-work_state(w_why_ranks_over_a_corpus, open).
+work_state(w_why_ranks_over_a_corpus, done).
+work_closed_by(w_why_ranks_over_a_corpus, "docs/cli.md").
 work(w_whycheck_is_red_on_main,
   "`npm run whycheck` IS RED AND RUNS IN NO WORKFLOW (2026-12-23). Over the 199 smallest worlds about 240 of 3387 answers differ from src/api.ts, on the engine of main as on this one: worlds a wall cuts (agg_*_budget), unknowns under ticks, `why` of a literal that is not ground (`needs a ground literal` against `does not hold`); and rules_layering ends its whole shard, the program refused over `rofl serve` with the facts whycheck gives it. And a few answers move from run to run on several workers: the order of the roots of an unknown (agg_sum_shrug, agg_holistic_holes), which steps of a widening are told (agg_widen_safety). Next: each class judged (the reference stale, or the engine wrong), then a CI step.").
-work_state(w_whycheck_is_red_on_main, open).
+work_state(w_whycheck_is_red_on_main, done).
+work_closed_by(w_whycheck_is_red_on_main, "scripts/whycheck.ts").
 work(w_js_keeper_call_cut_real_calls,
   "PR 590 CUT CALLS THE TESTS RUN (2026-12-23). Against the record of 14 025 vscode tests over 2405 files (value-flow-other/truth/data, `bash rec.sh`), the rules of PR 589 found 31 471 of 32 424 calls, 317 of 334 throws, 1563 of 1640 effects; after PR 590 31 399, 305, 1535. `keeper_call` (js-text.rofl) takes any class with a method for one that keeps a function (a method is a function in a field), so nearly every `this.x.m()` leaves its typed slot: a listener subscribed through an interface (`this._channel.onDidRelayMessage(cb)`, relayTransport.ts:84) is never run, a throw of an IFileSystemProvider never reaches fileService. Narrowed to a function put in a field (keeps_fn, not a class method or constructor; done in PR 591) the record is 31 486, 317, 1561, but open[walk] at 2405 is 4.71 M against 1.10 M, 248 s against 167: the slots it gives back (`this.logService.warn/info/trace`, toString, getValue: 3780 -> 9666 calls) open the same closure on every value handed to them. Next: open a slot closure once, not per value.").
 work_state(w_js_keeper_call_cut_real_calls, open).
@@ -4963,7 +4965,8 @@ work(w_js_model_is_refused_by_typescript,
 work_state(w_js_model_is_refused_by_typescript, open).
 work(w_check_whycheck_does_not_end,
   "`npm run whycheck` DOES NOT END IN 25 MINUTES AND IS IN NO WORKFLOW (2026-12-23, fast build, 3 processes beside other work). It is the one check that `why`, `whynot` and `excise` of the Rust engine say what the reference says. It died whole at the first world `rofl serve` refused (rules_layering: `nothing on the cycle harness_side -> side -> engine_side -/-> harness_side can be settled first`, where the reference answers): now that is a FAIL of the world and the run goes on. Next: the worlds that take the time by WHYCHECK_TRACE=1, the big ones asked on Rust alone, its reds read, then a sharded job.").
-work_state(w_check_whycheck_does_not_end, open).
+work_state(w_check_whycheck_does_not_end, done).
+work_closed_by(w_check_whycheck_does_not_end, ".github/workflows/ci.yml").
 work(w_check_refine_measures_nothing,
   "THE REFINE LOOP MEASURES NOTHING ON MESH (2026-12-23, `npm run refine -- --check`). It was refused before it began (`there is no relation width_at`: the check of a question did not know the profile's relations; mended). Now it runs, and every rule of examples/checks/plan-world.rofl reads `before 0, after 0, not fired`: mesh plans the joins itself and writes no width_at by news position. CLAUDE.md, docs/cli.md and the skill refine-plan send an agent here. Next: the meter over what mesh does write (width, read, yield), or the loop deleted where `rofl explain` does its work.").
 work_state(w_check_refine_measures_nothing, open).
@@ -4990,3 +4993,18 @@ work(w_rust_generics_by_instance,
   "A CALL ON A TYPE PARAMETER NAMED EVERY IMPL OF ITS BOUND (2026-12-23, owner: where no type came it is unknown, count nothing up). Over petgraph 53 % and over rstar 35 % of what @rust named at the lines the tests ran was a call the compiler wrote into no binary. Now the type is led from the call of the generic function.").
 work_state(w_rust_generics_by_instance, done).
 work_closed_by(w_rust_generics_by_instance, "domains/cs/software/code/rust/types.rofl").
+work(w_why_says_no_of_an_unknown,
+  "AN UNKNOWN IS TOLD AS WHAT DOES NOT HOLD (2026-12-24). A rule that reads `shrug` or `unknown` and is itself left without an answer: `why pw_wrong(pwr_loop)` (agg_widen_phrase), `why lknown_shrug(b,b)` (ds_tree_unknown_edge), `why unknown(wth_two_won)` (agg_threshold_wfs), `why sb_r(n2,zz)` (demand_scc) say `does not hold`, where src/api.ts says a shrug and what it rests on. The dozen answers are in facts/checks.rofl, whycheck_owes. Next: such a head is given its own shrug row by mesh/shrug.rs, which why::shrug_text then finds.").
+work_state(w_why_says_no_of_an_unknown, open).
+work(w_whycheck_answers_worded_otherwise,
+  "THE SAME ANSWER IN OTHER WORDS (2026-12-24). About 440 answers of `why` and `whynot` over 906 worlds agree on what holds and differ from src/api.ts in how it is told: the label of an unknown (`_[le(c, _).1]` against `_`), its roots, the stratum an aggregate was sealed at (`under@1`, `under@0`), a member's height or which of equal members comes first, `x1 by a tick before`, a quorum of 0 told as `$thr(s4,s4,0) <=thr 3`, an open answer told `open dw_d(2,?0) [builtin]` and not unfolded. By world and number in facts/checks.rofl, whycheck_owes. Next: the last two first, they say engine words to a person; for the others decide which text is better and make it the reference's.").
+work_state(w_whycheck_answers_worded_otherwise, open).
+work(w_excise_names_other_rows,
+  "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24), in ten worlds: rows of a shrug (agg_lattice_eval, agg_int_range, agg_precise_holes), of a tag's count (agg_tagc_phrase), of who dominates (agg_threshold_witness), a kernel row it calls no base fact (`edb(wd_p)`, agg_cell_wfs) and a fact carried by a tick (aub_held, agg_unknown_beside_hole). By world in facts/checks.rofl, whycheck_owes. Next: read each, one is likely the reference's defect.").
+work_state(w_excise_names_other_rows, open).
+work(w_sealed_derived_by_is_empty,
+  "A SEALED WORLD ASKED FOR ITS DERIVATIONS SAYS (empty) (2026-12-24). Under `sealed(provenance)` no witness is kept, and `rofl ask 'derived_by(F, R, T)'` answers `(empty)`, exit 0, or beside another question `[partial: the step budget of 9223372036854775807 steps was spent`. Both are false: the answer is not kept. Next: the question refused as one outside the cone is, naming sealed(provenance).").
+work_state(w_sealed_derived_by_is_empty, open).
+work(w_whycheck_worlds_refused,
+  "FOUR WORLDS THE RUST ENGINE REFUSES AND THE REFERENCE ANSWERS (2026-12-24): rules_layering (`nothing on the cycle harness_side -> side -> engine_side -/-> harness_side can be settled first`), agg_cell_shrug_ticks and agg_unknown_beside_hole(_strata) (`shrug is read of a rule that reads shrug`), and profile_model and plan_dp, whose whycheck run retracts a read[profile] row the rules of today do not have. None is red in npm test, which gives the engine the same files otherwise. Next: what whycheck passes that npm test does not.").
+work_state(w_whycheck_worlds_refused, open).

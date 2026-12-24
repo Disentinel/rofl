@@ -849,7 +849,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         let cf = crate::tmp::at(&format!("rofl-tick-{n}.carried"));
         // (the derivations a counting tag staged are no fact of the session's store)
         let counts: Vec<&[u8]> = st.staged.split_inclusive(|b| *b == b'\n').filter(|l| l.windows(STAGED_COUNT.len()).any(|w| w == STAGED_COUNT.as_bytes())).collect();
-        put(&f, &counts.concat());
+        put(&f, counts.concat());
         put(&cf, &st.carried);
         (f, cf, st.at)
     });
