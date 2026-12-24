@@ -12,6 +12,10 @@ is on PATH: the npm package, or rust/target/release/rofl; each row prints File:L
 
     rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl    every call of a fn or method so named, and the fn it is in
     rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl    every call written in it, and where the callee is defined
+    rofl ask 'needed_by[rust]("cut_why", F)' models/engine/code.world.rofl             every fn that leads to it, any number of calls deep
+    rofl ask 'needs[rust](at("rust/rofl/src/store.rs", 2340), G)' models/engine/code.world.rofl   every fn it leads to; `at(File, Line)` of its `fn` stands for a name in any of these
+    rofl why 'reaches[rust]("main", "cut_why")' models/engine/code.world.rofl           the calls that lead from the one to the other
+    rofl ask 'crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)' models/engine/code.world.rofl   the calls from one file or folder into another
 
 Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
 The first question takes about 25 s, the next ones 0.1 s, one after an edit about 3 s. TypeScript (src/, scripts/): `rofl scan src

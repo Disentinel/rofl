@@ -373,6 +373,7 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_writ
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_recursion_on_demand_is_told_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
@@ -472,6 +473,7 @@ check[checks]("facts/goldens.rofl", "notebook_decorated", world).
 check[checks]("facts/goldens.rofl", "notebook_destructure", world).
 check[checks]("facts/goldens.rofl", "notebook_exported", world).
 check[checks]("facts/goldens.rofl", "notebook_external", world).
+check[checks]("facts/goldens.rofl", "notebook_forms", world).
 check[checks]("facts/goldens.rofl", "notebook_guard", world).
 check[checks]("facts/goldens.rofl", "notebook_handed", world).
 check[checks]("facts/goldens.rofl", "notebook_imports", world).
@@ -654,6 +656,7 @@ check[checks]("facts/goldens.rofl", "rules_js-text", world).
 check[checks]("facts/goldens.rofl", "rules_js-types", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-effects", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-forms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk", world).

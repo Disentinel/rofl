@@ -618,3 +618,5 @@ shape_ok(tainted, instance_lost, "one_fact_of_the_class: the source reaches the 
 shape_ok(own_call, cross_product, "small_set: the one or two functions of a program's own JSX runtime, beside its elements; none in most programs").
 shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attribute is written with a value is said of the attribute").
 shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").
+-- the forms (js-walk-forms.rofl)
+shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written in the class, `on = { a: f }`, and every object of it is made with the same functions").

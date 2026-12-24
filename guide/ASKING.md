@@ -112,7 +112,10 @@ answers nothing.
 ```
 $ rofl why 'risky("checkout")' @js shop.rofl | head -23
 risky[main]("checkout")  <= re667b5bf @tick 0
-  fn_name[code](n017f49dbfbe9e0a8_en4a19n90pa5f,"checkout") [lemma checkout.js:4]
+  fn_name[code](n017f49dbfbe9e0a8_en4a19n90pa5f,"checkout")  <= rb448fa01 @tick 0
+    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [lemma checkout.js:4]
+    target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
+    binds[value](n017f49dbfbe9e0a8_5dtpbvqf99hq1,"checkout") [lemma checkout.js:4]
   exported_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= rd74f8890 @tick 0
     fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [lemma checkout.js:4]
     not nearest_v[flow](?0,n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
@@ -131,9 +134,6 @@ risky[main]("checkout")  <= re667b5bf @tick 0
     sync_body[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
     runs_here[code](n017f49dbfbe9e0a8_llehla2jem5te,na31b9c7ff583580b_dhkic1pficov8)  <= r2e3ce597 @tick 0
       runs[code](n017f49dbfbe9e0a8_llehla2jem5te,na31b9c7ff583580b_dhkic1pficov8) [lemma checkout.js:6]
-    nearest_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_llehla2jem5te) [lemma checkout.js:4]
-    not caught_here[code](n017f49dbfbe9e0a8_llehla2jem5te) [finite failure]
-      whynot caught_here[code](n017f49dbfbe9e0a8_llehla2jem5te):
 ```
 <!-- END run -->
 

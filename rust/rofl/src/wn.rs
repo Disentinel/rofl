@@ -158,6 +158,11 @@ pub struct Walk<'f, F: Facts> {
     table: Option<HashMap<String, Vec<Lit>>>,
     /// a call met again read its table
     again: bool,
+    /// the calls unfolded whole since the question was last unfolded, no unknown read below them: met again, each is
+    /// read from its table, so that a call many paths lead to is unfolded once
+    done: HashSet<String>,
+    /// DEMONSTRATING, when each answer of a call was first found (`Proofs`)
+    born: Option<HashMap<String, usize>>,
     /// negations being decided: a call met again under one cannot read a table not yet whole
     negs: usize,
     /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
@@ -323,6 +328,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
     let mut held = 0usize;
     loop {
         w.again = false;
+        w.done.clear();
         out = match w.find(lit, &Subst::default(), usize::MAX) {
             Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
             Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some("budget_exhausted") }),
@@ -347,19 +353,52 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
     Ok(Answers { subs: out, unknown: w.unknowns, wall: None })
 }
 
+/// What the proofs of one question have found so far: the answers of each call, and when each answer was first found. A
+/// proof goes from an answer to answers found before it, so that no proof goes round a cycle.
+#[derive(Default)]
+pub struct Proofs {
+    table: HashMap<String, Vec<Lit>>,
+    born: HashMap<String, usize>,
+}
+
 /// THE PROOF OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, its call unfolded: the first of its rules that
-/// answers it, and that rule's body in the order written, resolved under its first solution. None where it does
-/// not hold. Its variables are numbered on from `counter`, which it leaves where it stopped.
-pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Option<(Sym, Vec<BodyElem>)>, Beyond> {
+/// answers it from what was found before it, and that rule's body in the order written, resolved under its first such
+/// solution. None where it does not hold. Its variables are numbered on from `counter`, which it leaves where it stopped.
+pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64, found: &mut Proofs) -> Result<Option<(Sym, Vec<BodyElem>)>, Beyond> {
     let mut w = Walk::new(f, *counter).asking(lit);
     let Some(drs) = w.f.on_demand(lit.rel) else { return Ok(None) };
-    for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
-        if let Some(body) = w.firings(&r.clause, lit)?.into_iter().next() {
-            *counter = w.counter;
-            return Ok(Some((r.id, body)));
+    let (steps, _) = w.f.walls();
+    w.table = Some(std::mem::take(&mut found.table));
+    w.born = Some(std::mem::take(&mut found.born));
+    let me = w.anon_key(lit);
+    let mut held = usize::MAX;
+    let mut got = None;
+    'find: loop {
+        w.done.clear();
+        for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+            for body in w.firings(&r.clause, lit)? {
+                let on: Vec<Lit> = body.iter().filter_map(|b| match b { BodyElem::Pos(l) if w.f.on_demand(l.rel).is_some() => Some(l.clone()), _ => None }).collect();
+                let keys: Vec<String> = on.iter().map(|l| w.anon_key(l)).collect();
+                let born = w.born.as_mut().unwrap();
+                let mine = born.get(&me).copied().unwrap_or(usize::MAX);
+                if keys.iter().all(|k| born.get(k).is_none_or(|n| *n < mine)) {
+                    let n = born.len();
+                    born.entry(me).or_insert(n);
+                    got = Some((r.id, body));
+                    break 'find;
+                }
+            }
         }
+        let now: usize = w.table.as_ref().map_or(0, |t| t.values().map(Vec::len).sum());
+        if now == held || now > steps {
+            break;
+        }
+        held = now;
     }
-    Ok(None)
+    *counter = w.counter;
+    found.table = w.table.take().unwrap_or_default();
+    found.born = w.born.take().unwrap_or_default();
+    Ok(got)
 }
 
 /// THE FIRINGS THAT WOULD CONCLUDE AN ATOM THE ALTERNATING FIXPOINT LEFT UNDEFINED: each rule of its relation with its
@@ -385,7 +424,7 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
-        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, vols: None, parted: false }
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), born: None, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, vols: None, parted: false }
     }
 
     /// The rule's body, in the order written, under each solution that concludes `lit`.
@@ -548,7 +587,8 @@ impl<'f, F: Facts> Walk<'f, F> {
     fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
-        if self.calls.contains(&call) {
+        let within = self.calls.contains(&call);
+        if within || self.negs == 0 && self.done.contains(&call) {
             let known = if self.table.is_none() {
                 // (demonstrating, a call met again is answered whole, tabled apart from the walk)
                 let c = self.instantiate(l, s);
@@ -592,6 +632,7 @@ impl<'f, F: Facts> Walk<'f, F> {
             return Err(Beyond(DEPTH_WALL.into()));
         }
         self.calls.push(call.clone());
+        let noted = (self.read.len(), self.unknowns.len(), self.faulted);
         let mut out: Vec<(String, Subst)> = Vec::new();
         let mut seen: HashSet<String> = HashSet::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
@@ -627,6 +668,16 @@ impl<'f, F: Facts> Walk<'f, F> {
         out.sort_by(|a, b| cmp_js(&a.0, &b.0));
         if self.table.is_some() {
             let found: Vec<Lit> = out.iter().map(|(_, s2)| self.instantiate(l, s2)).collect();
+            if let Some(mut born) = self.born.take() {
+                for a in &found {
+                    let (k, n) = (self.anon_key(a), born.len());
+                    born.entry(k).or_insert(n);
+                }
+                self.born = Some(born);
+            }
+            if !self.any_unknown && noted == (self.read.len(), self.unknowns.len(), self.faulted) {
+                self.done.insert(call.clone());
+            }
             let t = self.table.as_mut().unwrap().entry(call).or_default();
             if t.len() < found.len() {
                 *t = found;

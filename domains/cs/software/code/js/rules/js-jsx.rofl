@@ -14,9 +14,12 @@ imports(walk, ast_oxc). imports(walk, value). imports(walk, code). imports(walk,
 jsx_el[walk](E, P, Nm)     :- oxc_k[ast_oxc](E, jsxelement), oxc_c[ast_oxc](E, opening_element, 0, P), oxc_c[ast_oxc](P, name, 0, Nm).
 jsx_of[walk](E, Nm)        :- jsx_el[walk](E, _, Nm), oxc_k[ast_oxc](Nm, identifier_reference).
 jsx_of[walk](E, Nm)        :- jsx_el[walk](E, _, Nm), oxc_k[ast_oxc](Nm, jsxmember_expression).
-mem[walk](M, O, K)         :- oxc_k[ast_oxc](M, jsxmember_expression), oxc_c[ast_oxc](M, object, 0, O), oxc_c[ast_oxc](M, property, 0, I),
+-- (the raw tree is read by relations of its own, below the walk: a rule of the walk that read it would put the whole model
+-- under the cut of the raw tree, and `why` would stop at every step)
+jsx_member[walk](M, O, K)  :- oxc_k[ast_oxc](M, jsxmember_expression), oxc_c[ast_oxc](M, object, 0, O), oxc_c[ast_oxc](M, property, 0, I),
                               oxc_a[ast_oxc](I, name, K).
-known[walk](K)             :- oxc_k[ast_oxc](M, jsxmember_expression), oxc_c[ast_oxc](M, property, 0, I), oxc_a[ast_oxc](I, name, K).
+mem[walk](M, O, K)         :- jsx_member[walk](M, O, K).
+known[walk](K)             :- jsx_member[walk](_, _, K).
 
 -- THE PROPS
 props_of[walk](E, P)          :- jsx_el[walk](E, P, _).
@@ -33,7 +36,8 @@ jsx_value[walk](X, X)      :- jsx_attr[walk](_, _, A), oxc_c[ast_oxc](A, value, 
 jsx_said[walk](A, A)       :- jsx_bare[walk](A).
 jsx_bare[walk](A)          :- jsx_attr[walk](_, _, A), not oxc_c[ast_oxc](A, value, 0, _).
 may_be[flow](A, lit, true) :- jsx_bare[walk](A).
-spread[walk](P, X)         :- props_of[walk](_, P), oxc_c[ast_oxc](P, attributes, _, A), oxc_c[ast_oxc](A, argument, 0, X).
+jsx_spread[walk](P, X)     :- props_of[walk](_, P), oxc_c[ast_oxc](P, attributes, _, A), oxc_c[ast_oxc](A, argument, 0, X).
+spread[walk](P, X)         :- jsx_spread[walk](P, X).
 -- what stands between the tags: one thing is itself, several are a list of them
 jsx_kid[walk](E, I, V)     :- props_of[walk](E, _), oxc_c[ast_oxc](E, children, I, X), jsx_value[walk](X, V).
 jsx_kids[walk](E, N)       :- jsx_kid[walk](E, _, _), N is count(I : jsx_kid[walk](E, I, _)).

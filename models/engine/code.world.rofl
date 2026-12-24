@@ -3,6 +3,7 @@
 -- `cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree.
 --
 --   rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl
+--   rofl ask 'needed_by[rust]("cut_why", F)' models/engine/code.world.rofl     and needs, crosses (rust/reach.rofl)
 uses(rust).
 scan_root(rust, "../..").
 skip(rust, "domains/**").

@@ -57,16 +57,18 @@ What this file calls a node, and what each word stands for:
 
 <a id="jsx_of"></a>`jsx_of`(E, Nm) if [`jsx_el`](#jsx_el)(E, something, Nm) and [`oxc_k`](#oxc_k)(Nm, `identifier_reference` or `jsxmember_expression`).
 
-<a id="mem"></a>`mem`(M, O, K) if all of:
+> (the raw tree is read by relations of its own, below the walk: a rule of the walk that read it would put the whole model
+> under the cut of the raw tree, and `why` would stop at every step)
+
+<a id="jsx_member"></a>`jsx_member`(M, O, K) if all of:
   - [`oxc_k`](#oxc_k)(M, `jsxmember_expression`);
   - [`oxc_c`](#oxc_c)(M, `object`, 0, O);
   - [`oxc_c`](#oxc_c)(M, `property`, 0, I);
   - [`oxc_a`](#oxc_a)(I, `name`, K).
 
-<a id="known"></a>`known`(K) if all of:
-  - [`oxc_k`](#oxc_k)(M, `jsxmember_expression`);
-  - [`oxc_c`](#oxc_c)(M, `property`, 0, I);
-  - [`oxc_a`](#oxc_a)(I, `name`, K).
+<a id="mem"></a>`mem`(M, O, K) if [`jsx_member`](#jsx_member)(M, O, K).
+
+<a id="known"></a>`known`(K) if [`jsx_member`](#jsx_member)(something, something, K).
 
 > THE PROPS
 
@@ -111,10 +113,12 @@ In the flow:
 
 In the walk:
 
-<a id="spread"></a>`spread`(P, X) if all of:
+<a id="jsx_spread"></a>`jsx_spread`(P, X) if all of:
   - [`props_of`](#props_of)(something, P);
   - [`oxc_c`](#oxc_c)(P, `attributes`, something, Y);
   - [`oxc_c`](#oxc_c)(Y, `argument`, 0, X).
+
+<a id="spread"></a>`spread`(P, X) if [`jsx_spread`](#jsx_spread)(P, X).
 
 > what stands between the tags: one thing is itself, several are a list of them
 

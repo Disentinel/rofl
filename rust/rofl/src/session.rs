@@ -1155,6 +1155,32 @@ impl Session {
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
+    /// A question of a relation answered on demand, unfolded by `answers` over the rows of a world held elsewhere; None
+    /// where the relation is no such one, the cone leaves it out, or the rows cannot say it.
+    pub(crate) fn ask_called(&mut self, query: &str, answers: impl FnOnce(&mut Eval, &reflect::Lit) -> Option<crate::wn::Answers>) -> Option<Answer> {
+        let t0 = std::time::Instant::now();
+        if joins(query) {
+            return None;
+        }
+        let el = self.one_lit(query).ok()?;
+        if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel).is_some() {
+            return None;
+        }
+        let cs = rofl_parse::parse(&mut self.eval.h, &format!("{}.", query.trim().trim_end_matches('.'))).ok()?;
+        let lit = &cs[0].head;
+        let (rel, persp, args) = self.lit_terms(lit).ok()?;
+        let persp_opt = (!matches!(lit.book, Book::Bare)).then_some(persp);
+        let b = Bindings::of(&self.eval.h, &args);
+        let question = Question { query, rel, persp, persp_opt, args, b };
+        let got = answers(&mut self.eval, &el)?;
+        // (what it does not know, the world raised whole names)
+        if !got.unknown.is_empty() || got.wall.is_some() {
+            return None;
+        }
+        let found = self.found_of(&question, &got.subs);
+        Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
     /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
     /// kept rows answers of the facts the rows do not hold.
     pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
@@ -1873,7 +1899,7 @@ impl Session {
         let called = self.eval.demand.answers_open(lit.rel);
         if called {
             // a relation answered on demand holds what its call unfolds to, which no row keeps
-            if let Some(t) = h.why_called(self, lit, all, 0) {
+            if let Some(t) = h.why_called(self, lit, all) {
                 return Some(Ok(t));
             }
             // and a call that read what a hole left unknown is a shrug, each unknown it read with its path

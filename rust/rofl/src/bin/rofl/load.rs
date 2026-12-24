@@ -725,6 +725,9 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         if RAISED.load(std::sync::atomic::Ordering::Relaxed) {
             crate::kept::touch(&image_path(p));
             s.eval.scans = kept_scans(&image_path(p));
+            // (its cone widened by the question's rules, it is kept again: the next such question walks it in place)
+            let note = WIDENED.load(std::sync::atomic::Ordering::Relaxed).then(|| rofl::mesh::image::note(&image_path(p)).ok()).flatten();
+            *IMAGE_DUE.lock().unwrap() = note.map(|n| (image_path(p), n, false));
             return;
         }
         if cut && !partly { return; }
@@ -823,6 +826,8 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
 
 /// A kept world raised from its state as it was kept, nothing taken on: it is not written again.
 static RAISED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The world raised took in rules the kept one was kept without: it is kept again.
+static WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A kept world opened that the questions of this run evaluate again: it stays as it was kept.
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1186,6 +1191,11 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         // (nothing changed since it was kept: a why or a whynot walks it in place)
         let flag = if took.is_empty() { "--raise" } else if beside { "--resume-beside" } else { "--resume" };
         asked.extend([flag.into(), p.clone()]);
+        // (what its scans answered is given as files, as to a live world: without them its rules are other ones)
+        #[cfg(unix)]
+        if took.is_empty() {
+            asked.extend(scan_answers(p).into_iter().flat_map(|a| a.0));
+        }
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
     if (o.qs.is_empty() && !raise(o)) || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
@@ -1234,7 +1244,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             if how == rofl::mesh::IN_PLACE {
                 eprintln!("raised from the kept world {p} in place: nothing evaluated, only what the answer goes through read");
             } else {
-                eprintln!("raised from the kept world {p}: nothing evaluated");
+                eprintln!("raised from the kept world {p}: {}", if how.is_empty() { "nothing evaluated".to_string() } else { format!("evaluated only what the question's own rules conclude{how}") });
+                WIDENED.store(!how.is_empty(), std::sync::atomic::Ordering::Relaxed);
             }
             RAISED.store(true, std::sync::atomic::Ordering::Relaxed);
         }
@@ -1789,7 +1800,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             refused = true;
             (e.clone(), serde_json::json!({ "ok": false, "error": e }))
         }
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).filter(|t| t.is_ok() || !s.on_demand(l)).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             // (a proof that stopped short says where and what goes on from there)
             Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)

@@ -17345,6 +17345,11 @@ recorded(f_jsx_said_nothing_to_the_walk, "2026-12-24").
 addressed_by(f_jsx_said_nothing_to_the_walk, "domains/cs/software/code/js/rules/js-jsx.rofl").
 addressed_by(f_jsx_said_nothing_to_the_walk, "examples/checks/js-handed-check.rofl").
 finding_note(f_jsx_said_nothing_to_the_walk, "`<App onSave={f}/>` MEANT NOTHING TO @js: App was run by nobody and f came nowhere, so in a React program every call, throw and effect behind a prop was lost, and a question about callers of a component came back empty. @react said it for functions alone, and only where it was asked for. No measure showed it: of the 24 repositories with a record two have JSX, and a recorder that wraps calls sees no element. The audit of the roles (oxc-audit.rofl, kind_without_role) names every kind of node no role reads, and no corpus it was run over had an element: npm run test:roles over the code of each form of the syntax, not only over ours.").
+finding(f_v8_over_every_form_finds_what_no_repository_showed, measure).
+recorded(f_v8_over_every_form_finds_what_no_repository_showed, "2026-12-24").
+addressed_by(f_v8_over_every_form_finds_what_no_repository_showed, "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+addressed_by(f_v8_over_every_form_finds_what_no_repository_showed, "examples/notebook/forms.rofl.md").
+finding_note(f_v8_over_every_form_finds_what_no_repository_showed, "ONE FUNCTION HANDED ON BY EACH FORM OF THE LANGUAGE, RUN BY V8, named in an hour 19 forms @js did not follow, among them `throw f`, `reject({ f })`, `for (k in o) o[k]()` and `xs.flat()`, after a week over 24 repositories had named none of them. Over the repositories the rules for them give 147 more real calls of 56480: a form is rare in any one program and there is always one that has it. EACH RULE WAS CHEAP ALONE AND TWO TOGETHER DID NOT END (got, vue): what a rule costs is measured with the others in, by firings, and by dropping one at a time. A rule that puts a value `under any key` is safe where the table is in sight and runs away where the table is a parameter.").
 finding(f_two_words_of_two_branches_meet_silently, pitfall).
 recorded(f_two_words_of_two_branches_meet_silently, "2026-12-24").
 addressed_by(f_two_words_of_two_branches_meet_silently, "domains/cs/software/code/js/rules/js-walk-throws.rofl").
@@ -17384,6 +17389,25 @@ addressed_by(f_rust_what_serde_runs_is_said_by_the_type, "domains/cs/software/co
 addressed_by(f_rust_what_serde_runs_is_said_by_the_type, "examples/rust/runs/src/format.rs").
 finding_note(f_rust_what_serde_runs_is_said_by_the_type, "WHAT serde RUNS BETWEEN A FORMAT AND A TYPE IS KNOWN FROM THE TYPE ALONE. A derive writes one shape for a struct, a tuple, each kind of variant, and serde's impls for `Vec`, `Option`, a map, a number are a table; the rest is the crate's own functions, asked by the trait each answers (serde.rofl, sd_asks). ron with its tests: 129 calls missed to 32 of 2448, functions entered through serde and named by no call 747 to 199; csv 94 of its and tera 47 likewise; 28 crates 32 268 to 32 279 of 32 343, none lost a call; the engine's own code costs 2 % more steps. LEFT of ron: what `bitflags!` writes, `invalid_type` and `custom` of an error, a `Box<RawValue>` told from the `RawValue` in it, an internally tagged enum's inner struct.").
 
+finding(f_agents_wrote_the_closure_the_model_lacked, measure).
+recorded(f_agents_wrote_the_closure_the_model_lacked, "2026-12-24").
+addressed_by(f_agents_wrote_the_closure_the_model_lacked, "domains/cs/software/code/rust/reach.rofl").
+addressed_by(f_agents_wrote_the_closure_the_model_lacked, "examples/rust/runs/reach-check.rofl").
+finding_note(f_agents_wrote_the_closure_the_model_lacked, "TWO FRESH AGENTS WITH THE ENGINE'S OWN MODEL AND TWO WITH grep SOLVED SIX TASKS ABOUT ITS CODE, ALL 24 ANSWERS RIGHT AGAINST THE COMPILER'S LIST OF CALLS, AND ROFL SAVED NEITHER TIME NOR CALLS. The model was wrong nowhere; it lacked the question. Four of the six ask for what goes through any number of calls or from one folder into another, `callers` and `callees` answer one step, and both agents printed all 22 697 pairs of fn_calls and closed them in Python. Now `needs`, `needed_by`, `crosses`, a function named by its place where its name is not one. Over 24 functions at random 2 of 4 583 pairs missed; the extras are examples/ and tests the compiler's list was not of. ROUND TWO, three larger tasks (what reaches a function named `write` through any number of calls, the meeting of two such sets, a chain of twelve calls), four fresh agents, every answer right again: with the words 143 and 166 thousand tokens and 3 minutes, with grep 271 and 286 thousand and 5 and 20 minutes, most of it telling functions of one name apart. What they missed then: the way from one function to another (`reaches`, its `why` is the way), and a place given for a name in callers and callees, which had answered an empty set in silence.").
+
+finding(f_a_world_with_a_tree_was_never_walked_in_place, defect).
+recorded(f_a_world_with_a_tree_was_never_walked_in_place, "2026-12-24").
+addressed_by(f_a_world_with_a_tree_was_never_walked_in_place, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_a_world_with_a_tree_was_never_walked_in_place, "rust/rofl/src/bin/rofl/load.rs").
+addressed_by(f_a_world_with_a_tree_was_never_walked_in_place, "rust/rofl/tests/why_holds.rs").
+finding_note(f_a_world_with_a_tree_was_never_walked_in_place, "A why OR A whynot OF A KEPT WORLD THAT DECLARES A TREE, OR SCANS, RAISED IT WHOLE EACH TIME. The world is walked in place where its rules are the ones kept, and the comparison took the order of a tree's closure for a missing lattice, so it never held; a world that scans was raised without its scans' answers and so with fewer rules; and one raised for a question outside its cone was not kept with the rules it took in, so the next such question raised it again, saying `nothing evaluated`. On the engine's own code (2 GB kept) 8 to 13 s to 1.0 to 1.5 s, and the refusal says which rule or relation differs (MESH_TRACE).").
+
+finding(f_why_denied_what_ask_had_answered, defect).
+recorded(f_why_denied_what_ask_had_answered, "2026-12-24").
+addressed_by(f_why_denied_what_ask_had_answered, "rust/rofl/src/mesh/held.rs").
+addressed_by(f_why_denied_what_ask_had_answered, "rust/rofl/src/wn.rs").
+addressed_by(f_why_denied_what_ask_had_answered, "rust/rofl/tests/why_holds.rs").
+finding_note(f_why_denied_what_ask_had_answered, "`why` SAID `does not hold` OF A FACT `ask` HAD JUST GIVEN: a fact of a relation answered on demand, over a kept world whose facts are columns, which the session never holds. Its why is now unfolded over the kept rows. Beside it, the search for such a proof unfolded a call again for each path that led to it and gathered no table, so over the engine's call graph it did not end in 8 minutes; each call is now unfolded once a round, and a proof goes only from an answer to answers found before it, so it goes round no cycle. main to a function six calls down: 1.7 s. The first question of such a relation copied the whole world into the session: 75 s to 22 s.").
 finding(f_rust_a_value_after_a_chain, measure).
 recorded(f_rust_a_value_after_a_chain, "2026-12-24").
 addressed_by(f_rust_a_value_after_a_chain, "domains/cs/software/code/rust/types.rofl").

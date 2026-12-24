@@ -138,6 +138,7 @@ const GAPS: Record<string, Record<string, string[]>> = {
   handedV8: { w_js_v8_what_a_host_hands: ['forEach.i:0', 'forEach.i:1', 'reduce.k:0', 'reduce.k:1', 'caught.code:bad'] },
   restV8: {},
   putsV8: { w_js_v8_this_of_a_host_call: ['bindThis:bb'], w_js_v8_what_a_host_hands: ['promiseAll:a1', 'promiseAllIndex:a1'] },
+  formsV8: { w_js_forms_left: ['ran_app2:run', 'ran_ea:run', 'ran_iter_pat:run', 'ran_obj_pat:run', 'ran_proxy:run'] },
   orderV8: { w_js_v8_order_of_a_field: ['tally.loop:7', 'loose.before:undefined', 'undef.ret:undefined', 'lack.param:undefined', 'deep.drop:undefined', 'lib.either:26'] },
 };
 /** Whether what `run` found missing is what GAPS names for it, no more and no less. */
@@ -360,6 +361,19 @@ const RUNS: Record<string, () => Promise<Out>> = {
     const wrong = [...hit].filter((n) => !model.has(n)).concat([...model].filter((n) => !hit.has(n)), [...later].filter((n) => !hitLater.has(n)));
     return { code: 0, out: `V8 ran ${hit.size}, ${hitLater.size} of them after the script; the model differs at: ${JSON.stringify(wrong)}`, stdout: '' };
   },
+  formsV8: async (): Promise<Out> => {
+    const ran = await cli([path.join(NB, 'forms.rofl.md'), '--json', '--all']);
+    const model = new Set([...(ran.stdout ?? '').matchAll(/seen_run\(\\"(\w+)\\"\)/g)].map((m) => m[1]));
+    const all = new Set<string>(), hit = new Set<string>();
+    for (const f of ['forms', 'tables']) {
+      const text = readFileSync(path.join(NB, `forms/${f}.js`), 'utf8')
+        .replace(/function ((?:ran|idle)_\w+)\([^)]*\) \{/g, (m, n) => { all.add(n); return `${m}__hit("${n}");`; });
+      vm.runInNewContext(text, { __hit: (n: string) => hit.add(n), setTimeout, queueMicrotask });
+    }
+    await new Promise((r) => setTimeout(r, 50));
+    const missing = [...hit].filter((n) => !model.has(n)).map((n) => `${n}:run`);
+    return { code: 0, out: `V8 ran ${hit.size} of ${all.size}; missing from the model: ${JSON.stringify(missing)}; said and not run: ${JSON.stringify([...model].filter((n) => !hit.has(n)))}`, stdout: '' };
+  },
   exported: () => cli([path.join(NB, 'exported.rofl.md')]),
   exportedNode: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'exported.rofl.md'), '--json', '--all']);
@@ -502,7 +516,7 @@ await import(${JSON.stringify('file://' + path.join(out, 'use.mjs'))}); console.
     return { code: differ.length + unspent.size, out, stdout: '' };
   },
 };
-let engines!: Out, review!: Out, small!: Out, orderNb!: Out, self!: Out, reviewJson!: Out, fails!: Out, notRead!: Out, rewrite!: Out, extended!: Out, collided!: Out, recurse!: Out, red!: Out, blind!: Out, unpop!: Out, early!: Out, nat!: Out, trOk!: Out, trBad!: Out, trGone!: Out, unparsedOut!: Out, fr!: Out, badRead!: Out, chained!: Out, lone!: Out, trSlow!: Out, spat!: Out, ex!: Out, wo!: Out, hol!: Out, xdir!: Out, xdirFails!: Out, cjs!: Out, cjsBlind!: Out, external!: Out, decorated!: Out, scoped!: Out, scopedV8!: Out, assign!: Out, guard!: Out, passes!: Out, destructure!: Out, destructureV8!: Out, rest!: Out, restV8!: Out, assigned!: Out, assignedV8!: Out, runs!: Out, runsV8!: Out, handed!: Out, handedV8!: Out, returns!: Out, returnsV8!: Out, puts!: Out, putsV8!: Out, opened!: Out, openedV8!: Out, reached!: Out, reachedV8!: Out, exported!: Out, exportedNode!: Out, settles!: Out, settlesV8!: Out, typed!: Out, typedV8!: Out, orderV8!: Out, missing!: Out, missingV8!: Out, imports!: Out, importsNode!: Out, declared!: Out, declaredTsc!: Out, climb!: Out, heavy!: Out, nmWorld!: Out, out!: Out, three!: Out, part!: Out, nothing!: Out, sides!: Out, sidesAll!: Out, sidesJson!: Out;
+let engines!: Out, formsV8!: Out, review!: Out, small!: Out, orderNb!: Out, self!: Out, reviewJson!: Out, fails!: Out, notRead!: Out, rewrite!: Out, extended!: Out, collided!: Out, recurse!: Out, red!: Out, blind!: Out, unpop!: Out, early!: Out, nat!: Out, trOk!: Out, trBad!: Out, trGone!: Out, unparsedOut!: Out, fr!: Out, badRead!: Out, chained!: Out, lone!: Out, trSlow!: Out, spat!: Out, ex!: Out, wo!: Out, hol!: Out, xdir!: Out, xdirFails!: Out, cjs!: Out, cjsBlind!: Out, external!: Out, decorated!: Out, scoped!: Out, scopedV8!: Out, assign!: Out, guard!: Out, passes!: Out, destructure!: Out, destructureV8!: Out, rest!: Out, restV8!: Out, assigned!: Out, assignedV8!: Out, runs!: Out, runsV8!: Out, handed!: Out, handedV8!: Out, returns!: Out, returnsV8!: Out, puts!: Out, putsV8!: Out, opened!: Out, openedV8!: Out, reached!: Out, reachedV8!: Out, exported!: Out, exportedNode!: Out, settles!: Out, settlesV8!: Out, typed!: Out, typedV8!: Out, orderV8!: Out, missing!: Out, missingV8!: Out, imports!: Out, importsNode!: Out, declared!: Out, declaredTsc!: Out, climb!: Out, heavy!: Out, nmWorld!: Out, out!: Out, three!: Out, part!: Out, nothing!: Out, sides!: Out, sidesAll!: Out, sidesJson!: Out;
 type Test = { name: string; needs: string[]; ok: () => boolean; o?: () => Out };
 const TESTS: Test[] = [];
 /** A check, by the runs it reads; it is judged once they are done. */
@@ -572,6 +586,7 @@ test('settles: new Promise(res => res(v)) settles to v, allSettled gives outcome
 test('settles: every value V8 observes at a read is in the model\'s may-set', ['settlesV8'], () => has(settlesV8, 'observed 18 values; missing from the model: []'), () => settlesV8);
 test('typed: a TypeScript enum is an object of its members, a parameter property a member each new sets, a namespace an object of its exports', ['typed'], () => is(typed, 0) && has(typed, 'never silent(Tag)  ->  holds') && has(typed, '? seen(Tag, V)  ->  14 answers'), () => typed);
 test('typed: every value V8 observes at a read is in the model\'s may-set', ['typedV8'], () => has(typedV8, 'observed 14 values; missing from the model: []'), () => typedV8);
+test('forms: a function handed on by any form of the language, kept in a table or in a promise, is seen run where V8 runs it, and one beside it is not', ['formsV8'], () => onlyGaps('formsV8', formsV8) && has(formsV8, 'V8 ran 137 of 145') && has(formsV8, 'said and not run: []'), () => formsV8);
 test('runs: what V8 runs, throws and writes is what the model says', ['runsV8'], () => has(runsV8, 'observed 30; missing from the model: []; said and not run: []'), () => runsV8);
 test('missing: a call of a member a receiver seen whole has not got is said missing, and never over a package or a parameter', ['missing'], () => is(missing, 0) && has(missing, '? missing(T)  ->  9 answers') && has(missing, 'never missing("path.nosuch")  ->  holds'), () => missing);
 test('imports: an imported class, a namespace and a module object are seen whole, and what re-exports a package is not', ['imports'], () => is(imports, 0) && has(imports, '? missing(T)  ->  8 answers') && has(imports, 'never missing("O.join")  ->  holds'), () => imports);
@@ -699,7 +714,7 @@ if (only) chosen = chosen.filter((t) => new RegExp(only).test(t.name));
 const queue = [...new Set(chosen.flatMap((t) => t.needs))], got: Record<string, Out> = {};
 const lanes = Math.max(1, Math.min(Number(process.env.ROFL_JOBS) || os.availableParallelism(), Math.floor(os.freemem() / 3e9)));
 await Promise.all(Array.from({ length: lanes }, async () => { for (let r = queue.shift(); r; r = queue.shift()) got[r] = await RUNS[r](); }));
-({ engines, review, small, self, reviewJson, fails, notRead, rewrite, extended, collided, recurse, red, blind, unpop, early, nat, trOk, trBad, trGone, unparsedOut, fr, badRead, chained, lone, trSlow, spat, ex, wo, hol, xdir, xdirFails, cjs, cjsBlind, external, decorated, scoped, scopedV8, assign, guard, passes, destructure, destructureV8, rest, restV8, assigned, assignedV8, runs, runsV8, handed, handedV8, returns, returnsV8, puts, putsV8, opened, openedV8, reached, reachedV8, exported, exportedNode, settles, settlesV8, typed, typedV8, orderV8, orderNb, missing, missingV8, imports, importsNode, declared, declaredTsc, climb, heavy, nmWorld, out, three, part, nothing, sides, sidesAll, sidesJson } = got);
+({ engines, formsV8, review, small, self, reviewJson, fails, notRead, rewrite, extended, collided, recurse, red, blind, unpop, early, nat, trOk, trBad, trGone, unparsedOut, fr, badRead, chained, lone, trSlow, spat, ex, wo, hol, xdir, xdirFails, cjs, cjsBlind, external, decorated, scoped, scopedV8, assign, guard, passes, destructure, destructureV8, rest, restV8, assigned, assignedV8, runs, runsV8, handed, handedV8, returns, returnsV8, puts, putsV8, opened, openedV8, reached, reachedV8, exported, exportedNode, settles, settlesV8, typed, typedV8, orderV8, orderNb, missing, missingV8, imports, importsNode, declared, declaredTsc, climb, heavy, nmWorld, out, three, part, nothing, sides, sidesAll, sidesJson } = got);
 for (const t of chosen) {
   let ok = false, o: Out | undefined;
   try { ok = t.ok(); o = t.o?.(); } catch (e) { o = { code: -1, out: `the check threw, a run it reads not named among its needs? ${(e as Error).stack}` }; }
