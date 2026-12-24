@@ -42,6 +42,20 @@ pub struct Rows<'a> {
     at: Option<std::sync::Arc<crate::mesh::why::At>>,
 }
 
+/// The answers of a relation answered on demand, unfolded over the rows; None where the world does not hold all its
+/// rules read.
+pub fn unfold(e: &mut Eval, prog: &Program, sets: &[Shard], l: &Lit) -> Option<crate::wn::Answers> {
+    if unfolds(prog, e.h.name(l.rel)) {
+        return crate::wn::answers(&mut Rows::new(e, prog, sets, &[]), l).ok();
+    }
+    None
+}
+
+/// Whether a relation is answered on demand and the world holds all its rules read.
+pub fn unfolds(prog: &Program, name: &str) -> bool {
+    prog.called.contains(name) && prog.unfolds.iter().any(|n| n.split('[').next() == Some(name))
+}
+
 impl<'a> Rows<'a> {
     /// The ground literal's subsumption cell is in conflict: the cell's mark, the relation and the key.
     fn conflict(&self, l: &Lit) -> Option<(Val, usize, Vec<Val>)> {

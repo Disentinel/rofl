@@ -1162,6 +1162,32 @@ impl Session {
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
+    /// A question of a relation answered on demand, unfolded by `answers` over the rows of a world held elsewhere; None
+    /// where the relation is no such one, the cone leaves it out, or the rows cannot say it.
+    pub(crate) fn ask_called(&mut self, query: &str, answers: impl FnOnce(&mut Eval, &reflect::Lit) -> Option<crate::wn::Answers>) -> Option<Answer> {
+        let t0 = std::time::Instant::now();
+        if joins(query) {
+            return None;
+        }
+        let el = self.one_lit(query).ok()?;
+        if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel).is_some() {
+            return None;
+        }
+        let cs = rofl_parse::parse(&mut self.eval.h, &format!("{}.", query.trim().trim_end_matches('.'))).ok()?;
+        let lit = &cs[0].head;
+        let (rel, persp, args) = self.lit_terms(lit).ok()?;
+        let persp_opt = (!matches!(lit.book, Book::Bare)).then_some(persp);
+        let b = Bindings::of(&self.eval.h, &args);
+        let question = Question { query, rel, persp, persp_opt, args, b };
+        let got = answers(&mut self.eval, &el)?;
+        // (what it does not know, the world raised whole names)
+        if !got.unknown.is_empty() || got.wall.is_some() {
+            return None;
+        }
+        let found = self.found_of(&question, &got.subs);
+        Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
     /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
     /// kept rows answers of the facts the rows do not hold.
     pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
@@ -1891,7 +1917,7 @@ impl Session {
                 return Some(Ok(h.why_called(self, lit, all).unwrap_or(t)));
             }
             if reads_open(&t) {
-                return Some(Ok(self.closed(h, &t, all)));
+                return Some(Ok(self.closed(&t, |s, l| h.why_called(s, l, all))));
             }
             return Some(Ok(t));
         }
@@ -1922,14 +1948,14 @@ impl Session {
     }
 
     /// `proof` with each answer it read open told by the call that finds it, where one does.
-    fn closed(&mut self, h: &crate::mesh::held::Held, proof: &str, all: bool) -> String {
+    pub(crate) fn closed(&mut self, proof: &str, called: impl Fn(&mut Session, &reflect::Lit) -> Option<String>) -> String {
         let mut out = Vec::new();
         for line in proof.lines() {
-            let called = line.trim_start().strip_prefix("open ").and_then(|l| l.strip_suffix(" [builtin]")).and_then(|k| {
+            let told = line.trim_start().strip_prefix("open ").and_then(|l| l.strip_suffix(" [builtin]")).and_then(|k| {
                 let lit = self.why_lit(k).ok()?;
-                h.why_called(self, &lit, all)
+                called(self, &lit)
             });
-            match called {
+            match told {
                 Some(t) => {
                     let pad = &line[..line.len() - line.trim_start().len()];
                     out.extend(t.lines().map(|l| format!("{pad}{l}")));

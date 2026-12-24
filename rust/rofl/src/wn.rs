@@ -158,6 +158,9 @@ pub struct Walk<'f, F: Facts> {
     table: Option<HashMap<String, Vec<Lit>>>,
     /// a call met again read its table
     again: bool,
+    /// the calls unfolded whole since the question was last unfolded, no unknown read below them: met again, each is
+    /// read from its table, so that a call many paths lead to is unfolded once
+    done: HashSet<String>,
     /// negations being decided: a call met again under one cannot read a table not yet whole
     negs: usize,
     /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
@@ -325,6 +328,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
     let mut held = 0usize;
     loop {
         w.again = false;
+        w.done.clear();
         out = match w.find(lit, &Subst::default(), usize::MAX) {
             Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
             Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some("budget_exhausted") }),
@@ -367,6 +371,7 @@ pub fn proofs<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Proof
     let mut held = 0;
     loop {
         w.again = false;
+        w.done.clear();
         w.find(lit, &Subst::default(), usize::MAX)?;
         let now = w.proofs.as_ref().map_or(0, HashMap::len);
         if !w.again || now == held {
@@ -401,7 +406,7 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
-        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
     }
 
     /// The rule's body, in the order written, under each solution that concludes `lit`.
@@ -569,7 +574,8 @@ impl<'f, F: Facts> Walk<'f, F> {
     fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
-        if self.calls.contains(&call) {
+        let within = self.calls.contains(&call);
+        if within || self.negs == 0 && self.done.contains(&call) {
             let known = if self.table.is_none() {
                 // (demonstrating, a call met again is answered whole, tabled apart from the walk)
                 let c = self.instantiate(l, s);
@@ -613,6 +619,7 @@ impl<'f, F: Facts> Walk<'f, F> {
             return Err(Beyond(DEPTH_WALL.into()));
         }
         self.calls.push(call.clone());
+        let noted = (self.read.len(), self.unknowns.len(), self.faulted);
         let mut out: Vec<(String, Subst)> = Vec::new();
         let mut seen: HashSet<String> = HashSet::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
@@ -656,6 +663,9 @@ impl<'f, F: Facts> Walk<'f, F> {
         out.sort_by(|a, b| cmp_js(&a.0, &b.0));
         if self.table.is_some() {
             let found: Vec<Lit> = out.iter().map(|(_, s2)| self.instantiate(l, s2)).collect();
+            if !self.any_unknown && noted == (self.read.len(), self.unknowns.len(), self.faulted) {
+                self.done.insert(call.clone());
+            }
             let t = self.table.as_mut().unwrap().entry(call).or_default();
             if t.len() < found.len() {
                 *t = found;

@@ -726,6 +726,9 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         if RAISED.load(std::sync::atomic::Ordering::Relaxed) {
             crate::kept::touch(&image_path(p));
             s.eval.scans = kept_scans(&image_path(p));
+            // (its cone widened by the question's rules, it is kept again: the next such question walks it in place)
+            let note = WIDENED.load(std::sync::atomic::Ordering::Relaxed).then(|| rofl::mesh::image::note(&image_path(p)).ok()).flatten();
+            *IMAGE_DUE.lock().unwrap() = note.map(|n| (image_path(p), n, false));
             return;
         }
         if cut && !partly { return; }
@@ -824,6 +827,8 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
 
 /// A kept world raised from its state as it was kept, nothing taken on: it is not written again.
 static RAISED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The world raised took in rules the kept one was kept without: it is kept again.
+static WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A kept world opened that the questions of this run evaluate again: it stays as it was kept.
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1234,7 +1239,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             if how == rofl::mesh::IN_PLACE {
                 eprintln!("raised from the kept world {p} in place: nothing evaluated, only what the answer goes through read");
             } else {
-                eprintln!("raised from the kept world {p}: nothing evaluated");
+                eprintln!("raised from the kept world {p}: {}", if how.is_empty() { "nothing evaluated".to_string() } else { format!("evaluated only what the question's own rules conclude{how}") });
+                WIDENED.store(!how.is_empty(), std::sync::atomic::Ordering::Relaxed);
             }
             RAISED.store(true, std::sync::atomic::Ordering::Relaxed);
         }
@@ -1473,9 +1479,9 @@ fn why_of(s: &mut Session, l: &str, all: bool) -> Result<String, String> {
     let ask = |s: &mut Session| if all { s.why_all(l) } else { s.why(l) };
     // (a question the parser refuses is refused by every verb)
     s.one_lit(l)?;
-    match told(l, all, s.eval.plain) {
+    let as_asked = s.eval.plain || s.on_demand(l);
+    match told(l, all, s.eval.plain, as_asked) {
         Some(Ok(t)) if rofl::session::reads_open(&t) => ask(s).or(Ok(t)),
-        Some(Err(_)) if s.on_demand(l) => ask(s),
         Some(t) => t,
         None => ask(s),
     }
@@ -1859,7 +1865,7 @@ fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.
-fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
+fn told(l: &str, all: bool, plain: bool, as_asked: bool) -> Option<Result<String, String>> {
     let w = rofl::mesh::HANDED_WHY.lock().unwrap();
     let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
     let text = text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text);
@@ -1869,9 +1875,9 @@ fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     if text.trim_end() == rofl::mesh::UNGROUND {
         return Some(Err(text.trim_end().to_string()));
     }
-    // a fact that does not hold is refused; a world without aggregates names the question as it was typed
+    // a fact that does not hold is refused; a world without aggregates, and a relation answered on demand, name the question as it was typed
     let Some((k, _)) = text.split_once(" does not hold; try: whynot ") else { return Some(if plain { Err(text.to_string()) } else { Ok(text.to_string()) }) };
-    Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
+    Some(Err(if as_asked { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 
 /// The text of a file that was read, or the run ends.

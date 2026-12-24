@@ -6834,6 +6834,8 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/facts/std-surface.rof
 check_file("rust_runs", "domains/cs/software/code/rust/std/std-effects.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/reach.rofl").
+check_file("rust_runs", "examples/rust/runs/reach-check.rofl").
 check_file("rust_runs", "examples/rust/runs/expected.rofl").
 check_file("rust_runs", "examples/rust/runs/facts.rofl").
 check_opt("rust_runs", one_engine, rust).

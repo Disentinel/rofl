@@ -14,7 +14,7 @@
 
 use super::eval::any;
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Shard};
 use super::{delta, val, world};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -226,6 +226,8 @@ pub struct Live {
     /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
     /// was moved to
     pub socket: Vec<String>,
+    /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
+    pub session: Option<crate::session::Session>,
 }
 
 /// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
@@ -686,10 +688,11 @@ impl Live {
     }
 
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
-    fn ask(&self, q: &str) -> serde_json::Value {
+    fn ask(&mut self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
+        let called = self.called(q);
         // (a view's rows are never stored: a run whose question asks it holds them, this world does not)
-        if !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
+        if called.is_none() && !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
             return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
         }
         let sets = self.sets.lock().unwrap();
@@ -714,10 +717,21 @@ impl Live {
         }).collect::<Vec<_>>()).collect();
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
+        match called.or_else(|| super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q))) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": a.shrugs, "at": super::ask::places(&rels, &a, q) }),
             None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
+    }
+
+    /// A question of a relation answered on demand, unfolded over the rows held; none of a world that holds an unknown.
+    fn called(&mut self, q: &str) -> Option<crate::session::Answer> {
+        let s = self.session.as_mut()?;
+        let sets = self.sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        if self.prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+            return None;
+        }
+        s.ask_called(q, |e, l| super::wn::unfold(e, &self.prog, &shards, l))
     }
 
     fn rows(&self, name: &str) -> Vec<String> {

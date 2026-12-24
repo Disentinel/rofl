@@ -19,6 +19,8 @@ lint_plant(S, V) :- obj_type[rust](Ob, S), fv[rust](Ob, _, V).
 
 -- what the terms of the model hold
 lint_inside(T, X) :- cs_part(T), T = darg(X, _).
+lint_inside(T, X) :- cs_part(T), T = at(X, _).
+lint_inside(T, X) :- cs_part(T), T = at(_, X).
 lint_inside(T, X) :- cs_part(T), T = darg(_, X).
 lint_inside(T, X) :- cs_part(T), T = dres(X).
 lint_inside(T, X) :- cs_part(T), T = eff(X, _).
@@ -207,6 +209,7 @@ shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, e
 shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
 shape_ok(parser_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
 shape_ok(part_step, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(fn_writes, instance_lost, "one_fact_of_the_class: which function a function runs, asked of the pair; the call is not asked. Read from the text of the rule, rows not measured").
 lint_no_instance(alias_takes, "a use of an alias and a parameter of the alias it names").
 lint_no_instance(in_alias, "a use of an alias and a node of the text of the alias it names").
 lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
