@@ -189,6 +189,9 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
     const asked = k.includes('"') ? k : k.replace(/([(,])[^,()]+\)$/, '$1Last)');
     if (asked !== k) qs.push({ op: 'ask', query: asked });
   }
+  // and a variable inside a term, `u(f(X))`, which was answered `(empty)` whatever the world held
+  const inner = facts.filter((k) => !k.includes('"')).map((k) => k.replace(/([(,][\w$]+\()[a-z0-9_]\w*(?=[,)])/, '$1Inner')).filter((k) => k.includes('Inner'));
+  for (const k of new Set(spread([...new Set(inner)], 2))) qs.push({ op: 'ask', query: k });
   for (const k of digested) qs.push({ op: 'whyall', query: k });
   for (const k of shrugs) qs.push({ op: 'why', query: k }, { op: 'whynot', query: k });
   if (failing) {

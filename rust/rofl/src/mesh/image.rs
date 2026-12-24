@@ -58,13 +58,14 @@ impl Image {
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
         let mut words = Vec::with_capacity(prog.rels.iter().enumerate().map(|(i, r)| results[r.fin.unwrap_or(i)].2.len()).sum());
-        let rels = prog.rels.iter().enumerate().map(|(i, r)| {
+        let mut rels: Vec<Rel> = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             let at = words.len()..words.len() + rows.len();
             words.extend_from_slice(&rows);
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i], n, at, sum: None, whole: OnceLock::new() }
         }).collect();
+        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, n: 0, at: 0..0, sum: None, whole: OnceLock::new() }));
         Image { note: String::new(), coned: prog.coned.is_some(), words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
     }
 

@@ -19,11 +19,17 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
         let plain = r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && !prog.called.contains(r.name.split('[').next().unwrap_or(&r.name)) && prog.coned.as_ref().is_none_or(|c| c[i]);
         Rows { name: &r.name, arity: r.arity, plain, n, rows }
-    }).collect()
+    }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, n: 0, rows: &[] })).collect()
+}
+
+/// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said.
+pub fn unheld_calls(prog: &Program) -> impl Iterator<Item = &str> {
+    prog.called.iter().map(String::as_str).filter(|c| !prog.rels.iter().any(|r| r.name.split('[').next() == Some(c)))
 }
 use crate::rofl_parse::{self, Book};
 use crate::session::Answer;
-use crate::term::{Heap, TermK};
+use super::wn::{fits, pat, Pat};
+use crate::term::{Heap, Sym, Term};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
 /// lattice, an open answer, one of the kernel's), a set in the question, a question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
@@ -48,31 +54,13 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
         Book::Var(_) => return None,
     };
     let arity = lit.args.len();
-    // the bound columns by their text, the variables in order of first appearance, a repeated one an equality
-    let (mut vars, mut syms, mut col, mut same, mut bound) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    for (i, a) in lit.args.iter().enumerate() {
-        match a.kind() {
-            TermK::Var(s) => {
-                let n = h.name(s).to_string();
-                match vars.iter().position(|v| *v == n) {
-                    Some(j) => same.push((col[j], i)),
-                    None => {
-                        vars.push(n);
-                        syms.push(s);
-                        col.push(i);
-                    }
-                }
-            }
-            _ if !h.is_ground(*a) => return None,
-            // (a value's number is made from its text, so the rows are told by number, read as text only where kept)
-            _ => bound.push((i, super::wn::val_of(&h, *a))),
-        }
-    }
+    let (syms, pats) = asked_of(&h, &lit.args);
+    let vars: Vec<String> = syms.iter().map(|s| h.name(*s).to_string()).collect();
     let asked: Vec<&Rows> = rels.iter()
         .filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k))))
         .collect();
     // (a relation the world does not know holds nothing, but under a cone it may be one the cone left out)
-    if (asked.is_empty() && coned) || asked.iter().any(|r| !r.plain) {
+    if (asked.is_empty() && coned) || asked.iter().any(|r| !r.plain) || rels.iter().any(|r| !r.plain && r.name == name) {
         return None;
     }
     let d = val::dict();
@@ -94,10 +82,11 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
         }
         for row in vals.chunks(arity) {
             scanned += 1;
-            if same.iter().any(|&(a, b)| row[a] != row[b]) || bound.iter().any(|(c, v)| row[*c] != *v) {
+            let mut bound = Vec::with_capacity(syms.len());
+            if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
                 continue;
             }
-            rows.push(col.iter().map(|&c| text(row[c])).collect());
+            rows.push(syms.iter().filter_map(|s| bound.iter().find(|b| b.0 == *s)).map(|b| text(b.1)).collect());
             keys.push(format!("{}({})", r.name, row.iter().map(|&v| text(v)).collect::<Vec<_>>().join(",")));
         }
     }
@@ -106,15 +95,23 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
     // (what the wall left out is said by the partial answer)
-    let named: Vec<(String, crate::term::Sym)> = vars.iter().cloned().zip(syms).collect();
+    let named: Vec<(String, crate::term::Sym)> = vars.iter().cloned().zip(syms.iter().copied()).collect();
     let shrugs = rels.iter().filter(|r| !cut && r.name == "shrug[$kernel]" && r.arity == 3).flat_map(|r| super::why::shrugs_asked(r.rows, &h, (&name, book.as_deref(), &lit.args), &named)).collect();
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
+}
+
+/// The variables of a question in order of first appearance, and each of its arguments as a row's value is fitted to it.
+fn asked_of(h: &Heap, args: &[Term]) -> (Vec<Sym>, Vec<Pat>) {
+    let mut syms = Vec::new();
+    args.iter().for_each(|a| h.vars_of(*a, &mut syms));
+    // (a value's number is made from its text, so the rows are told by number, read as text only where kept)
+    (syms, args.iter().map(|a| pat(h, *a)).collect())
 }
 
 /// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.
 pub fn unheld(prog: &Program, q: &str) -> Option<Answer> {
     let name = q.split(['(', '[']).next()?.trim();
-    if prog.rel_ix.keys().any(|(n, _)| n.split('[').next() == Some(name)) {
+    if prog.called.contains(name) || prog.rel_ix.keys().any(|(n, _)| n.split('[').next() == Some(name)) {
         return None;
     }
     empty(q)
@@ -124,15 +121,7 @@ pub fn unheld(prog: &Program, q: &str) -> Option<Answer> {
 pub fn empty(q: &str) -> Option<Answer> {
     let mut h = Heap::default();
     let cs = rofl_parse::parse(&mut h, &format!("{}.", q.trim().trim_end_matches('.'))).ok()?;
-    let mut vars: Vec<String> = Vec::new();
-    for a in &cs.first()?.head.args {
-        if let TermK::Var(s) = a.kind() {
-            let n = h.name(s).to_string();
-            if !vars.contains(&n) {
-                vars.push(n);
-            }
-        }
-    }
+    let vars = asked_of(&h, &cs.first()?.head.args).0.iter().map(|s| h.name(*s).to_string()).collect();
     Some(Answer { vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: 0, shrugs: Vec::new(), partial: false })
 }
 
@@ -207,28 +196,20 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
             Book::Var(_) => return Err(format!("{q}: a book that is a variable")),
         };
         let arity = lit.args.len();
-        let (mut vars, mut same, mut bound): (Vec<(String, usize)>, Vec<(usize, usize)>, Vec<(usize, String)>) = (Vec::new(), Vec::new(), Vec::new());
-        for (i, a) in lit.args.iter().enumerate() {
-            match a.kind() {
-                TermK::Var(s) => {
-                    let n = h.name(s).to_string();
-                    match vars.iter().find(|v| v.0 == n && n != "_") {
-                        Some(&(_, j)) => same.push((j, i)),
-                        None => vars.push((n, i)),
-                    }
-                }
-                _ => bound.push((i, h.canon(*a))),
-            }
-        }
+        let (syms, pats) = asked_of(&h, &lit.args);
+        let whole = syms.len() == arity && pats.iter().all(|p| matches!(p, Pat::Var(_)));
         for r in rels.iter().filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k)))) {
             if !r.plain {
                 return Err(format!("{q}: {} holds no rows as they stand (a lattice, a closure, an open answer or the kernel's)", r.name));
             }
-            if !seen.insert((r.name.to_string(), arity)) && bound.is_empty() && same.is_empty() {
+            if !seen.insert((r.name.to_string(), arity)) && whole {
                 continue;
             }
             let rows: Vec<&[u64]> = if arity == 0 { (0..r.n.min(1)).map(|_| &[][..]).collect() } else {
-                r.rows.chunks(arity).filter(|row| same.iter().all(|&(a, b)| row[a] == row[b]) && bound.iter().all(|(c, t)| text(row[*c]) == *t)).collect()
+                r.rows.chunks(arity).filter(|row| {
+                    let mut bound = Vec::with_capacity(syms.len());
+                    pats.iter().zip(*row).all(|(p, v)| fits(p, *v, &mut bound))
+                }).collect()
             };
             blocks.push((r.name, arity, rows));
         }

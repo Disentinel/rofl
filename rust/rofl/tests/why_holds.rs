@@ -169,3 +169,36 @@ fn an_answer_for_any_value_is_one_however_the_world_is_asked() {
     let a = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": "d(c, zz)"})]);
     assert_eq!(a[3]["rows"], json!([[]]), "{a:?}");
 }
+
+#[test]
+fn a_variable_inside_a_term_is_asked_like_any_other() {
+    let text = "u(f(a), a). u(f(b), 1). u(c, 1). u(g(f(a), b), a).\nlattice m(K, max D).\nm(f(X), 1) :- u(f(X), _).\nn(c). v(c, 1).\nd(f(C), Y) :- n(C), v(C, D).\n";
+    let want = [
+        ("u(f(X), Y)", "X = a, Y = a\nX = b, Y = 1"),
+        ("u(f(X), X)", "X = a"),
+        ("u(g(f(X), Y), X)", "X = a, Y = b"),
+        ("u(g(X, Y), Z)", "X = f(a), Y = b, Z = a"),
+        ("m(f(X), Y)", "X = a, Y = 1\nX = b, Y = 1"),
+        // no rule calls it, and it is answered for any value all the same
+        ("d(f(X), zz)", "X = c"),
+    ];
+    let f = write("inside.rofl", text);
+    let k = write("inside.mesh", "");
+    std::fs::remove_file(&k).unwrap();
+    let args: Vec<&str> = ["load", "--kept", &k].into_iter().chain(want.iter().flat_map(|q| ["--ask", q.0])).chain([f.as_str()]).collect();
+    for _ in 0..2 {
+        let (_, t) = rofl(&args);
+        assert_eq!(t.split("\n\n").map(str::trim).filter(|x| !x.is_empty()).collect::<Vec<_>>(), want.map(|q| q.1), "{t}");
+    }
+    for (q, a) in want {
+        // anew, and from the world that stays live
+        for _ in 0..2 {
+            assert_eq!(rofl(&["ask", q, &f]).1.trim(), a, "{q}");
+        }
+        let s = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": q})]);
+        assert_eq!(s[3]["rows"].as_array().map(Vec::len), Some(a.lines().count()), "{q}: {s:?}");
+    }
+    let v = write("inside.vol", "");
+    rofl(&["load", "--out", &v, "--ask", "u(f(X), Y)", &f]);
+    assert_eq!(std::fs::read_to_string(&v).unwrap().lines().filter(|l| l.contains("u[main]")).count(), 2);
+}

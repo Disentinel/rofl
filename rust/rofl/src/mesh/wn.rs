@@ -453,13 +453,13 @@ impl<'a, R> First<'a, R> {
 }
 
 /// A literal's argument as the rows' values spell it: a value, a variable, or a term to take apart.
-enum Pat {
+pub(crate) enum Pat {
     Is(Val),
     Var(Sym),
     Func(Val, Vec<Pat>),
 }
 
-fn pat(h: &Heap, t: Term) -> Pat {
+pub(crate) fn pat(h: &Heap, t: Term) -> Pat {
     match t.kind() {
         TermK::Var(x) => Pat::Var(x),
         TermK::Func(i) if !h.is_ground(t) => Pat::Func(val::dict().atom(h.name(h.fname(i))), h.fargs(i).iter().map(|a| pat(h, *a)).collect()),
@@ -468,7 +468,7 @@ fn pat(h: &Heap, t: Term) -> Pat {
 }
 
 /// Whether value `v` is an instance of `p`, its variables bound in `bound` as they are met.
-fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
+pub(crate) fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
     match p {
         Pat::Is(x) => *x == v,
         Pat::Var(x) => match bound.iter().find(|b| b.0 == *x) {

@@ -183,11 +183,21 @@ struct Bindings {
     vals: Vec<Term>,
     col: Vec<usize>,
     same: Vec<(usize, usize)>,
+    /// A variable stands inside a term, `u(f(X))`: the rows are matched whole, and `col` and `same` say nothing.
+    inside: bool,
 }
 
 impl Bindings {
     fn of(h: &Heap, args: &[Term]) -> Bindings {
-        let mut b = Bindings { vars: Vec::new(), pos: Vec::new(), vals: Vec::new(), col: Vec::new(), same: Vec::new() };
+        let mut b = Bindings { vars: Vec::new(), pos: Vec::new(), vals: Vec::new(), col: Vec::new(), same: Vec::new(), inside: false };
+        b.inside = args.iter().any(|a| matches!(a.kind(), TermK::Func(_)) && !h.is_ground(*a));
+        if b.inside {
+            let mut syms = Vec::new();
+            args.iter().for_each(|a| h.vars_of(*a, &mut syms));
+            b.vars = syms.iter().map(|s| h.name(*s).to_string()).collect();
+            (b.pos, b.vals) = args.iter().enumerate().filter(|(_, a)| h.is_ground(**a)).map(|(i, a)| (i, *a)).unzip();
+            return b;
+        }
         for (i, a) in args.iter().enumerate() {
             match a.kind() {
                 TermK::Var(s) => {
@@ -1250,6 +1260,18 @@ impl Session {
         // `arg_matches` promises a SUPERSET in no order (src/store.ts:477), so
         // every candidate is re-checked here. Skipping this is how a query
         // engine reports rows its index merely suggested.
+        if question.b.inside {
+            let mut held: Vec<(Sym, Vec<Term>)> = ids.into_iter().filter(|&id| self.eval.store.alive(id)).map(|id| (self.eval.store.rec(id).persp, self.eval.store.args(id).to_vec())).collect();
+            held.extend(virt.unwrap_or_default());
+            let mut found = Found { rows: Vec::new(), keys: Vec::new(), scanned, probed };
+            for (book, fa) in held {
+                let Some(s) = crate::term::unify_all(&self.eval.h, &question.args, &fa, &Subst::default()) else { continue };
+                let mut of = self.found_of(question, &[s]);
+                found.rows.append(&mut of.rows);
+                found.keys.push(fact_key(&self.eval.h, rel, book, &fa));
+            }
+            return found;
+        }
         let mut found = Found { rows: Vec::new(), keys: Vec::new(), scanned, probed };
         for id in ids {
             if !self.eval.store.alive(id) {
