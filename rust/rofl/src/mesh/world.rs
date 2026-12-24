@@ -33,6 +33,8 @@ pub struct World {
     /// The relations answered on demand, by name and arity, and what their rules read: where no rule calls them, the
     /// world holds none of their rules, and a question of one is solved over what they read.
     pub on_demand: BTreeMap<(String, usize), Vec<String>>,
+    /// The facts to take out that no file gave: each the retraction, its relation and its row. A world below may.
+    pub not_given: Vec<(String, String, Vec<Val>)>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -504,6 +506,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
     let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
+    let mut not_given = Vec::new();
     // (a retraction writes every `asserted_by` row a load left noted, to find the fact's: a world with a fact out
     // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them)
     let ab = s.eval.v.asserted_by;
@@ -523,14 +526,24 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
         if !take_out(&mut s.eval, q, &mut by) {
-            s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+            match s.retract(q) {
+                Err(e) if e.starts_with("no such fact") => {
+                    let l = s.eval.parse_lit(q).map_err(|e| format!("retract {q}: {e}"))?;
+                    let h = &s.eval.h;
+                    let book = l.persp.as_atom().map_or("main", |b| h.name(b));
+                    not_given.push((format!("{q}: {e}"), rel_name(h.name(l.rel), book), l.args.iter().map(|a| super::wn::val_of(h, *a)).collect()));
+                }
+                r => {
+                    r.map_err(|e| format!("retract {q}: {e}"))?;
+                }
+            }
         }
     }
     if let Some(noted) = noted {
         let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
         s.eval.store.remove_many(&written);
     }
-    of_session(s, by, again, tick)
+    Ok(World { not_given, ..of_session(s, by, again, tick)? })
 }
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
@@ -946,7 +959,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens, on_demand })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens, on_demand, not_given: Vec::new() })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

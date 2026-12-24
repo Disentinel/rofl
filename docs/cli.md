@@ -108,7 +108,9 @@ A variable may stand inside a term, `u(f(X))`, and in a question it is asked lik
 an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
-says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
+the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
 fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule

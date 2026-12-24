@@ -28,7 +28,7 @@ tem_cell(T, V)@next   :- tem_cell(T, V).
 tem_wrong(carried) :- not tk_cnt(c2, 0).
 tem_wrong(present) :- not tk_cnt_now(c2, 1).
 tem_wrong(stale) :- tk_cnt(c2, 1).
-tem_text("count(?B : tk_ballot[main](?B,c2)) = 0 [aggregate: empty group, sealed tk_ballot@").
+tem_text("count(?B : tk_ballot[main](?B,c2)) = 0 [aggregate: empty group, sealed tk_ballot").
 tem_text("tk_cand[main](c2) [past tick]").
 tem_cell(0, 0).
 -- What a hole at tick 0 left unstaged is unknown at tick 1

@@ -45,7 +45,7 @@ pub trait Facts {
     /// The literal under `s` matches a tuple a hole left unknown that the evaluation noted as its own: a premise
     /// a whynot says is not known. Read positively, only a tuple whose every value is known: one with a value not
     /// known is a call's answer, unfolded.
-    fn noted(&mut self, l: &Lit, s: &Subst, _positive: bool) -> bool {
+    fn noted(&mut self, l: &Lit, s: &Subst) -> bool {
         self.unknown(l, s)
     }
     /// The literal's lattice cell is a hole: why, how it was widened, and each step back to the fault.
@@ -162,10 +162,12 @@ pub struct Walk<'f, F: Facts> {
     negs: usize,
     /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
     top: Option<Lit>,
-    /// the question's answers left unknown, each as far as it is known
-    unknowns: Vec<Lit>,
+    /// the question's answers left unknown, each as far as it is known, with the unknown it read
+    unknowns: Vec<(Lit, Lit)>,
     /// the tuples a hole left unknown that the unfolding read, each under the solution then at hand
     read: Vec<Lit>,
+    /// the firings of each answer, kept where a proof is asked
+    proofs: Option<Proofs>,
     /// a dominance asked: any tuple a hole left unknown is read as one
     any_unknown: bool,
     /// WHYNOT BY FILE, the files and what each file's candidates met
@@ -186,11 +188,11 @@ struct Vols {
     only: Option<String>,
 }
 
-/// The answers of a question (`answers`): those known, those left unknown as far as each is known, and the wall
-/// met, where one was.
+/// The answers of a question (`answers`): those known, those left unknown as far as each is known, each with the
+/// unknown it read, and the wall met, where one was.
 pub struct Answers {
     pub subs: Vec<Subst>,
-    pub unknown: Vec<Lit>,
+    pub unknown: Vec<(Lit, Lit)>,
     pub wall: Option<&'static str>,
 }
 
@@ -347,19 +349,33 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
     Ok(Answers { subs: out, unknown: w.unknowns, wall: None })
 }
 
-/// THE PROOF OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, its call unfolded: the first of its rules that
-/// answers it, and that rule's body in the order written, resolved under its first solution. None where it does
-/// not hold. Its variables are numbered on from `counter`, which it leaves where it stopped.
-pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Option<(Sym, Vec<BodyElem>)>, Beyond> {
+/// The firings found for each answer of a call, by the answer's text: a rule and its body resolved, first found first.
+pub type Proofs = HashMap<String, Vec<Firing>>;
+
+pub struct Firing {
+    pub rule: Sym,
+    pub body: Vec<BodyElem>,
+    /// the premises' keys, by which two firings are one
+    said: String,
+}
+
+/// THE PROOFS OF WHAT A CALL HOLDS, unfolded until its answers stand still. The first firing of an answer read only
+/// answers found before it, so a proof told by first firings ends.
+pub fn proofs<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Proofs, Beyond> {
     let mut w = Walk::new(f, *counter).asking(lit);
-    let Some(drs) = w.f.on_demand(lit.rel) else { return Ok(None) };
-    for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
-        if let Some(body) = w.firings(&r.clause, lit)?.into_iter().next() {
-            *counter = w.counter;
-            return Ok(Some((r.id, body)));
+    w.proofs = Some(HashMap::new());
+    let mut held = 0;
+    loop {
+        w.again = false;
+        w.find(lit, &Subst::default(), usize::MAX)?;
+        let now = w.proofs.as_ref().map_or(0, HashMap::len);
+        if !w.again || now == held {
+            break;
         }
+        held = now;
     }
-    Ok(None)
+    *counter = w.counter;
+    Ok(w.proofs.take().unwrap_or_default())
 }
 
 /// THE FIRINGS THAT WOULD CONCLUDE AN ATOM THE ALTERNATING FIXPOINT LEFT UNDEFINED: each rule of its relation with its
@@ -385,7 +401,7 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
-        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, vols: None, parted: false }
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
     }
 
     /// The rule's body, in the order written, under each solution that concludes `lit`.
@@ -409,16 +425,21 @@ impl<'f, F: Facts> Walk<'f, F> {
         let mut sols = Vec::new();
         self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
         sols.into_iter().map(|(s2, _)| {
-            rn.body.iter().map(|b| Ok(match b {
-                BodyElem::Pos(l) => BodyElem::Pos(self.instantiate(l, &s2)),
-                BodyElem::Neg(l) => BodyElem::Neg(self.instantiate(l, &s2)),
-                BodyElem::Bi { op, l, r } => {
-                    let h = self.f.h();
-                    BodyElem::Bi { op: *op, l: resolve(h, *l, &s2), r: resolve(h, *r, &s2) }
-                }
-                BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
-            })).collect()
+            rn.body.iter().map(|b| self.resolved(b, &s2)).collect()
         }).collect()
+    }
+
+    /// A premise under the solution that met it.
+    fn resolved(&mut self, b: &BodyElem, s: &Subst) -> Result<BodyElem, Beyond> {
+        Ok(match b {
+            BodyElem::Pos(l) => BodyElem::Pos(self.instantiate(l, s)),
+            BodyElem::Neg(l) => BodyElem::Neg(self.instantiate(l, s)),
+            BodyElem::Bi { op, l, r } => {
+                let h = self.f.h();
+                BodyElem::Bi { op: *op, l: resolve(h, *l, s), r: resolve(h, *r, s) }
+            }
+            BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+        })
     }
 
     /// The walk answering `lit`: calls tabled, unknowns noted under it.
@@ -557,7 +578,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                     return Err(Beyond(DEPTH_WALL.into()));
                 }
                 // (its answers left unknown are read here as unknowns)
-                self.read.extend(got.unknown);
+                self.read.extend(got.unknown.into_iter().map(|x| x.0));
                 got.subs.iter().map(|s2| self.instantiate(&c, s2)).collect()
             } else if self.negs > 0 {
                 return Err(Beyond("a call met again inside its own unfolding".into()));
@@ -618,6 +639,14 @@ impl<'f, F: Facts> Walk<'f, F> {
             }
             for (s2, _) in sols {
                 let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
+                if self.proofs.is_some() {
+                    let body = rn.body.iter().map(|b| self.resolved(b, &s2)).collect::<Result<Vec<_>, _>>()?;
+                    let said = body.iter().filter_map(BodyElem::lit).map(|p| self.anon_key(p)).collect::<Vec<_>>().join(",");
+                    let ps = self.proofs.as_mut().unwrap().entry(key.clone()).or_default();
+                    if !ps.iter().any(|p| p.rule == r.id && p.said == said) {
+                        ps.push(Firing { rule: r.id, body, said });
+                    }
+                }
                 if seen.insert(key.clone()) {
                     out.push((key, s2));
                 }
@@ -636,15 +665,9 @@ impl<'f, F: Facts> Walk<'f, F> {
         Ok((n, out.into_iter().take(limit).map(|(k, s)| (s, k)).collect()))
     }
 
-    /// A literal's key with its variables written `_`, as a stored answer that leaves them open is keyed.
+    /// The key `proofs` keeps an answer by: a literal's, with its variables written `_`, as a stored answer that leaves them open is keyed.
     fn anon_key(&mut self, l: &Lit) -> String {
-        let h = self.f.h();
-        let mut ts = vec![l.persp];
-        ts.extend_from_slice(&l.args);
-        let cv = canon_vars(h, &ts);
-        let mut key = String::new();
-        resolved_lit_key(h, l.rel, cv[0], &cv[1..], &Subst::default(), &mut key);
-        key
+        answer_key(self.f.h(), l)
     }
 
     /// WHYNOT OF A SUBSUMPTIVE VALUE: a value given and dominated names the member of the front that dominates it
@@ -829,7 +852,7 @@ impl<'f, F: Facts> Walk<'f, F> {
         }
         match &body[k] {
             BodyElem::Pos(l) => {
-                if self.read_unknown(l, &s, true) && self.negs > 0 {
+                if self.read_unknown(l, &s) && self.negs > 0 {
                     return Err(Beyond("an unknown read under a negation".into()));
                 }
                 let mut met = self.find(l, &s, usize::MAX)?.1;
@@ -842,7 +865,7 @@ impl<'f, F: Facts> Walk<'f, F> {
             }
             BodyElem::Neg(l) => {
                 // (a negation of what a hole left unknown is unknown: the question's answer under `s` with it)
-                if self.read_unknown(l, &s, false) {
+                if self.read_unknown(l, &s) {
                     return Ok(());
                 }
                 self.negs += 1;
@@ -874,7 +897,7 @@ impl<'f, F: Facts> Walk<'f, F> {
     fn not_known(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
         // (a stored tuple not found is a failure, known or not: only a negation reads what a hole left unknown)
         if self.f.on_demand(l.rel).is_none() {
-            return !positive && self.f.noted(l, s, positive);
+            return !positive && self.f.noted(l, s);
         }
         let (before, counter, faulted) = (self.read.len(), self.counter, std::mem::replace(&mut self.faulted, 0));
         // (below a negated call any tuple a hole left unknown is read as one)
@@ -892,16 +915,16 @@ impl<'f, F: Facts> Walk<'f, F> {
     }
 
     /// `l` under `s` is a tuple a hole left unknown; answering, the question is noted unknown under `s`.
-    fn read_unknown(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
-        let unknown = if self.top.is_some() || self.any_unknown { self.f.unknown(l, s) } else { self.f.noted(l, s, positive) };
+    fn read_unknown(&mut self, l: &Lit, s: &Subst) -> bool {
+        let unknown = if self.top.is_some() || self.any_unknown { self.f.unknown(l, s) } else { self.f.noted(l, s) };
         if self.f.on_demand(l.rel).is_some() || !unknown {
             return false;
         }
+        let r = self.instantiate(l, s);
         if let Some(top) = self.top.clone() {
             let u = self.instantiate(&top, s);
-            self.unknowns.push(u);
+            self.unknowns.push((u, r.clone()));
         }
-        let r = self.instantiate(l, s);
         self.read.push(r);
         true
     }
@@ -1512,6 +1535,16 @@ impl<'f, F: Facts> Walk<'f, F> {
         });
         out
     }
+}
+
+/// The key an answer of a call is kept by in `proofs`: the literal's, its variables renamed by place.
+pub fn answer_key(h: &mut Heap, l: &Lit) -> String {
+    let mut ts = vec![l.persp];
+    ts.extend_from_slice(&l.args);
+    let cv = canon_vars(h, &ts);
+    let mut key = String::new();
+    resolved_lit_key(h, l.rel, cv[0], &cv[1..], &Subst::default(), &mut key);
+    key
 }
 
 fn renumber(h: &mut Heap, t: Term, seen: &mut HashMap<Sym, String>) -> Term {

@@ -256,6 +256,8 @@ pub struct Dom {
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
     pub derived_by: Option<usize>,
+    /// The same of what the rules stage for the next tick, which reads it beside its own.
+    pub derived_next: Option<usize>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
     /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
@@ -350,13 +352,17 @@ pub struct Program {
     pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
     /// A cell whose regions were more than the cap: how many.
     pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
+    /// The holes this tick made, which one a tick before may have made too.
+    pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
     /// The unknowns only faults reached (by `fid`), each with the round that said so: what reads one positively after
     /// that round withdraws no support. (A round reads what the rounds before it said, whichever worker is first.)
     pub plain: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
-    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
+    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), crate::mesh::HashSet<((bool, usize, Vec<Val>), Val)>>>,
+    /// Those a fault of their own left unknown, whatever else they were reached from.
+    pub unk_own: std::sync::Mutex<crate::mesh::HashSet<(bool, usize, Vec<Val>)>>,
     /// The unknowns concluded with their support withdrawn, likewise: what reads one is withdrawn too.
     pub wd_rows: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
@@ -1559,6 +1565,9 @@ impl Program {
     }
 
     fn stratify(&mut self) -> Result<(), String> {
+        // (what derives a fact of the next tick is a row there)
+        let ledger = self.rel_ix.contains_key(&(rel_name("derived_by", "$kernel"), 3)) && self.rels.iter().any(|r| r.name.contains("@next["));
+        let next = ledger.then(|| self.rel(&rel_name("derived_by@next", "$kernel"), 3));
         let n = self.rels.len();
         let mut s = vec![0u32; n];
         let mut edges: Vec<(usize, usize, u32)> = Vec::new();
@@ -1610,6 +1619,10 @@ impl Program {
                 let heads: Vec<usize> = self.rules.iter().map(|r| r.head.rel).filter(|&h| !seen[h][1] && !self.rels[h].name.starts_with('$') && !self.rels[h].name.contains("[$") && !self.rels[h].name.contains('@')).collect();
                 edges.extend(heads.into_iter().map(|h| (db, h, 0)));
                 self.derived_by = Some(db);
+                if let Some(dn) = next {
+                    edges.extend(self.rules.iter().map(|r| r.head.rel).filter(|&h| self.rels[h].name.contains("@next[")).map(|h| (dn, h, 0)));
+                    self.derived_next = Some(dn);
+                }
             }
         }
         // what a front dominated is read once the front is settled
@@ -1624,7 +1637,8 @@ impl Program {
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
         self.meta_unk = self.rels.iter().map(|r| {
             let book = r.name.split_once('[').map(|x| x.1.trim_end_matches(']'))?;
-            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') {
+            // (what a rule left unknown of the next tick is noted there)
+            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') || r.name.contains("@next[") {
                 return None;
             }
             self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()

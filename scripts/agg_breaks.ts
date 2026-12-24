@@ -3836,7 +3836,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "src/aggeval.ts",
-    "[aggregate: ${what}, sealed ${r.seals.map((x) => `${x.rel}@${x.round}`).join(', ')}]${id}`));",
+    "[aggregate: ${what}, sealed ${r.seals.map((x) => x.rel).join(', ')}]${id}`));",
     "[aggregate: ${what}]${r.seals.map((x) => `${x.rel}@${x.round}`).join(', ')}${id}`));"
    ]
   ],
