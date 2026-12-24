@@ -337,6 +337,7 @@ In the walk:
 
 <a id="known_as"></a>`known_as`(N, L, Z, K) if all of:
   - [`known`](#known)(K);
+  - `string` is type_of(K);
   - K differs from "";
   - N is the length of K;
   - L is the character 0 of K;
