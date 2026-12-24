@@ -2343,7 +2343,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", part_at)
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", rows_of).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", each_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", each_put).
-unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", called_on).
+unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", member_called).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", copying_package).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", copied_on).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", known).
@@ -2416,7 +2416,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", set_in_t
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", in_turn).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", second_name).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", walked_name).
-unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", listens).
+unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", listening_verb).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", hears).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", tells).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", bound_emit).

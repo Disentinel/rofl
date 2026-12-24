@@ -5123,3 +5123,12 @@ work_state(w_js_prototype_copied_by_a_clone, open).
 work(w_js_method_by_a_name_put_together,
   "A METHOD CALLED BY A NAME PUT TOGETHER (2026-12-24). nunjucks: `this['compile' + node.typename](node)` runs one of forty methods; today none is named. The first part of the name is written there, so what can run are the methods of `this` whose names begin so. Next: a call by such a key as a call of each member whose name begins with what is written, beside unknown.").
 work_state(w_js_method_by_a_name_put_together, open).
+work(w_js_hyper_does_not_end,
+  "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
+work_state(w_js_hyper_does_not_end, open).
+work(w_js_skips_code_in_node_modules,
+  "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
+work_state(w_js_skips_code_in_node_modules, open).
+work(w_checks_flag_that_stops_the_call,
+  "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
+work_state(w_checks_flag_that_stops_the_call, open).
