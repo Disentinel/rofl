@@ -4707,7 +4707,7 @@ impl Worker {
     }
 
     /// Layer `s` starts: its rules run over every fact there is.
-    pub fn start(&mut self, s: u64, keep: &[bool]) {
+    pub fn start(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
         let prog = Arc::clone(&self.prog);
@@ -4721,7 +4721,7 @@ impl Worker {
             let prog = Arc::clone(&self.prog);
             self.cx.sub_check(&prog, s, t);
         }
-        self.let_go(s, keep);
+        self.let_go(s, keep, indexes);
         if trace() && self.cx.me == 0 {
             self.census(s);
         }
@@ -4948,11 +4948,21 @@ impl Worker {
         }
     }
 
-    fn let_go(&mut self, s: u64, keep: &[bool]) {
+    /// What no later layer reads: a relation whole, or, where its rows are kept, its `indexes`.
+    fn let_go(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
         for (r, rel) in prog.rels.iter().enumerate() {
-            if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+            if (rel.last_read as u64) >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+                continue;
+            }
+            if keep[r] {
+                if indexes && rel.last_read as u64 + 1 == s {
+                    let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+                    for &st in &rel.stores {
+                        mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+                    }
+                }
                 continue;
             }
             promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);

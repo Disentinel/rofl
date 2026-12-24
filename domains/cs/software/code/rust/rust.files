@@ -1,8 +1,13 @@
 ../../../../../boot.rofl
 rs-roles.rofl
+cfg.rofl
 names.rofl
 types.rofl
 shown.rofl
+asked.rofl
+boxed.rofl
+parsers.rofl
+serde.rofl
 calls.rofl
 flow.rofl
 qname.rofl
@@ -12,3 +17,4 @@ strings.rofl
 guards.rofl
 summaries.rofl
 drops.rofl
+reach.rofl

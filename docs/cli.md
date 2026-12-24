@@ -523,8 +523,9 @@ live world is raised from the kept state and takes that edit as its first change
 stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
-A live world holds what the questions so far needed; one that needs more is evaluated by the run that asks, and the next
-live world holds that too:
+A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
+kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
+`_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
 stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
@@ -1675,6 +1676,17 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
+leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
+starts with From that itself runs a G of a file whose path starts with To
+(`rofl ask 'crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)' models/engine/code.world.rofl`). Name is a
+function's name, or the place of its `fn` for one of many so named: `at("rust/rofl/src/store.rs", 2340)`, which
+`callers[rust]` and `callees[rust]` take too. `reaches[rust](A, B)` says whether
+A leads to B, both given, and `rofl why 'reaches[rust]("main", at("rust/rofl/src/store/volume.rs", 215))' WORLD` is the calls
+from the one to the other. needs and needed_by follow the `drop` at the end of a scope, which is written nowhere; crosses
+leaves it out. They are answered at the question and never all kept (`domains/cs/software/code/rust/reach.rofl`); over 24
+functions of the engine picked at random they name 4 581 of the 4 583 pairs the compiler's own list of calls comes to.
+
 **Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
 `runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
 expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
@@ -1684,7 +1696,23 @@ and nothing is guessed by the method's name. A call on a type parameter `T: Shap
 runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
-and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. What the library
+runs of the crate is said too (`domains/cs/software/code/rust/asked.rofl`): the `next` under `it.collect()`, the `hash` and
+`eq` of a map's key, the `from` behind `x.into()`, the `clone` of each field of a `#[derive(Clone)]`, by the type that is
+there; `lib_asks[rust](N, T, W, Name)` says it before an impl is chosen. A `Box`, an `Rc` or an `Arc` the crate gives an
+impl of its own runs that one (`boxed.rofl`), and what a parser of winnow or nom hands its closure is typed from the
+parser (`parsers.rofl`). Of two versions of a function under `#[cfg]` the one of this build is named: the features are the
+default ones of the Cargo.toml, and where its text does not decide (`windows`, `unix`, `test`) both stay
+(`cfg.rofl`). What is sent into a
+channel is what its `recv` gives, a `thread_local!` is the value its `with` lends, a closure given to `thread::scope` or
+`catch_unwind` is run there, and a `let` a macro writes is seen by the lines after it (example:
+`examples/rust/runs/src/ways.rs`). Between a format and a type stand serde's own
+impls and what `#[derive(Serialize, Deserialize)]` writes (`domains/cs/software/code/rust/serde.rofl`): from
+`value.serialize(&mut ser)` the model names the `serialize_struct`, `serialize_field` and `end` the type comes to, from
+`T::deserialize(d)` the `deserialize_struct`, the `next_key_seed` of its reader and so on down, and of
+`serde_json::from_str::<Config>(text)` each `deserialize` the crate wrote for a part of it (example:
+`examples/rust/runs/src/format.rs`). A package may be scanned whole, `rs_tree DIR ""` with its tests/, examples/ and src/bin/: each is a crate of its own that calls
+the library by its name (example: `examples/rust/whole`). A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
 and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
 `domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
@@ -1693,9 +1721,13 @@ and each node stands at the line of the call, with its lines in the macro's body
 macro of another package (`parses_to!`, `bitflags!`) is written out the same way where its arguments are no plain
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
-its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
-of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
+its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. `paste!` is written out too. What a function
+of another package gives, and what it hands a closure, is read from its signature in the same sources: of the packages
+Cargo.toml names, the names the tree says (`far_fn[ast_rs](Owner, Name, In, What)`, `far_hands[ast_rs](Owner, Name, I, J, What)`,
+`scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
+machine has no sources of gives no type, and the calls after it are said as unknown. Against the calls rustc lists for this engine, 10 305
+of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 329
+of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 123 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 336 of 3 523 (f_rust_a_value_after_a_chain, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
@@ -2192,16 +2224,29 @@ rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
 rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
 ```
 
-| What | in | what is wrong | right of those read |
+| What | in | what is wrong | real / true and harmless / wrong |
 |---|---|---|---|
-| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 8 of 13, JS 5 of 5 |
-| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 of 2 |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 19 of 25 |
-| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | all of 19, fragile rather than wrong |
-| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 21 of 22 |
+| `past_the_handler` | JS | `return load(u)` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs | 37 / 17 / 0 |
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 2 / 3 / 1, JS 5 / 6 / 5 |
+| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 |
+| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer: `if (!allowed(u))` is never so | 2 / 2 / 0 |
+| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 |
+| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 |
+| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 |
+| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met |
+| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 |
+| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 (the run before) |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | Rust 0 / 3 / 0, JS 0 / 28 / 0 |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 |
 
-They are libraries of their own, so a world that does not name them pays nothing; asked, they take 0.6 % (JS) to 7 % (Rust) of the steps of the
-model below them. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
+The numbers are findings read in the code of 103 open projects (51 Rust, 52 JS and TypeScript; one reader, 2026-12-24;
+the rules were mended on the same projects), in the order to look at them; the last two rows are for tidying, not for bugs. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
+takes seconds where the whole takes minutes, and what one folder calls in another is not seen.
+
+They are libraries of their own, so a world that does not name them pays nothing; asked, the Rust ones take a tenth of the steps of the
+model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
 ### The side-effect question: which value reaches a call that changes the world
@@ -2285,7 +2330,9 @@ model gives as candidates (`callers_unsure`); the same for `Drop::drop` at the e
 scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs-record/NAME`), the tests' own output in
 `OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
 `--model TREE/domains/cs/software/code/rust` asks the model of another checkout. A crate of a workspace is given whole:
-the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`.
+the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`. With `--src src --src tests` the calls written in
+tests/ are judged too. A function a macro of another package wrote is no function of the lines of its call. `OUT/pairs.txt` also says what the library ran of the crate: `led` where the model
+names the function at that caller, `behind` where it does not, `unled` a function entered that no call of the model runs.
 
 ### The second parser: oxc, in Rust
 
@@ -2354,8 +2401,10 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `narrows[type](O)`; ask them with `@js` alone.
 
 **Rust code, and a JS client of a Rust server.** A `world.rofl` of `uses(rust).` and `scan_root(rust, "src").` scans
-the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl` or on
-the PATH. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl`, on
+the PATH, or where cargo built it in this tree. A folder of several crates is one world: the scanner reads each
+`Cargo.toml` for the name the others call its library by (`extern_crate(Name, File)`), so a call from one to another is
+named. This tree's own is models/engine/code.world.rofl. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
 in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
 `--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
@@ -2395,7 +2444,7 @@ not exist (held-out bench, 2026-12-19).
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
 name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
-the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc) and `ts_tree` (@graph) take `--skip GLOB`
+the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc), `ts_tree` (@graph) and `rs_tree` (@rust) take `--skip GLOB`
 on their own command line too. A glob is one word; a `skip` whose library the world scans nothing of is refused. What it
 saves is the facts of the files left out and the work over them, which grows faster than they do: hono's `src` is 268
 files and 1.68 M facts, its tests 111 files and 74 % of the facts; `calls[code]` over @js on 2 cores in a cgroup of 2 GB

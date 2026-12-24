@@ -1,0 +1,12 @@
+-- The engine's own code as a world that stays current (CLAUDE.md, *Code questions about this tree*): the first question
+-- evaluates it, the next are answered from it, an edited file taken by delta. Scanned by rs_tree, built once with
+-- `cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree.
+--
+--   rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl
+--   rofl ask 'needed_by[rust]("cut_why", F)' models/engine/code.world.rofl     and needs, crosses (rust/reach.rofl)
+uses(rust).
+scan_root(rust, "../..").
+skip(rust, "domains/**").
+skip(rust, "examples/**").
+skip(rust, "rust/rofl/tests/**").
+skip(rust, "rust/tools/**").

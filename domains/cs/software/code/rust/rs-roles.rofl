@@ -408,6 +408,8 @@ bound[type](A, U)     :- rs_k[ast_rs](A, associated_type), child[ast_rs](A, boun
 bound[type](P, U)     :- rs_k[ast_rs](P, type_parameter), child[ast_rs](P, bounds, 0, TB), child[ast_rs](TB, c, _, U).
 -- `where T: U`: the bound is of the type written there, which names the parameter
 bound[type](T, U)     :- rs_k[ast_rs](W, where_predicate), child[ast_rs](W, left, 0, T), child[ast_rs](W, bounds, 0, TB), child[ast_rs](TB, c, _, U).
+bound[type](T, U)     :- rs_k[ast_rs](W, where_predicate), child[ast_rs](W, left, 0, H), rs_k[ast_rs](H, higher_ranked_trait_bound), child[ast_rs](H, type, 0, T),
+                         child[ast_rs](W, bounds, 0, TB), child[ast_rs](TB, c, _, U).      -- `for<'a> T: Read<'a>`
 
 decl[value](M, macro) :- rs_k[ast_rs](M, macro_definition).
 target[value](M, N)   :- rs_k[ast_rs](M, macro_definition), child[ast_rs](M, name, 0, N).

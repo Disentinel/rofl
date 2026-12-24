@@ -25,9 +25,11 @@ takes[walk](U, T) :- param_local[code](F, L, T), param_use[flow](F, L, U).
 takes[walk](E, X) :- gives[value](E, X), not dead_right[code](E, X).
 takes[walk](E, X) :- logic_op[code](E, _, X, _).
 takes[walk](E, X) :- awaits[value](E, X).
-takes[walk](U, E) :- bare_binder[code](D, N, File), decl_value[flow](D, E), binder_read[code](D, N, File, U).
+takes[walk](U, E) :- bare_binder[code](D, N, File), decl_value[flow](D, E), binder_read[code](D, N, File, U), not yielded_to[walk](D, E).
+-- what a loop gets from a generator belongs to the object the generator was run on (js-walk.rofl, A GENERATOR GIVES BACK A LIST)
+yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), yielded[walk](_, E).
 takes[walk](E, X) :- assign[value](E, _, X), plain_assign[flow](E).
-takes[walk](R, I) :- declarator_id[code](D, R), pat_in[code](R, _, _), decl_value[flow](D, I).
+takes[walk](R, I) :- declarator_id[code](D, R), pat_in[code](R, _, _), decl_value[flow](D, I), not yielded_to[walk](D, I).
 takes[walk](R, S) :- assign_pat[code](_, R, S).
 takes[walk](N, V) :- private_binds[code](N, M), value[value](M, V).
 takes[walk](N, R) :- private_binds[code](N, M), private_written[code](M, R).
@@ -79,6 +81,9 @@ mem[walk](copy(C, K), S, K)  :- key_copy[walk](F, T, Q, I), key_called[walk](C, 
 key_copy[walk](F, T, Q, I)   :- key_store[walk](F, T, Q, V), computed_key[code](V, KN), object_of[code](V, S), param[walk](S, F, I),
                                 param[walk](KN, F, Q).
 ret[walk](F, E)      :- call_returns[flow](F, E).
+-- `yield* xs` hands on the whole of xs, `yield x` one element
+ret[walk](F, X)      :- yields[flow](F, X), delegates[value](_, X).
+yielded[walk](F, X)  :- yields[flow](F, X), not delegates[value](_, X).
 getter[walk](F)      :- getter[value](F, _).
 setter[walk](F)      :- setter[value](F, _).
 written[walk](N)     :- written_member[code](N).
@@ -135,8 +140,9 @@ typeof_test[code](G, Name, File, T, no)  :- typeof_cmp[code](G, Op, Name, File, 
 typeof_cmp[code](G, Op, Name, File, T)   :- unary[value](Q, "typeof", O), binary[value](G, Op, Q, S), lit_of[flow](S, T), ident_in[code](O, Name, File).
 edb(says_same). edb(says_other).
 says_same("==="). says_same("=="). says_other("!=="). says_other("!=").
--- `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there
-of_primitive[walk](C) :- member_call[flow](C, R, _), declared_lib[flow](R, P), primitive(P).
+-- `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there, where no code
+-- of the program makes a string with methods of its own (`odd_strings`)
+of_primitive[walk](C) :- member_call[flow](C, R, _), declared_lib[flow](R, P), primitive(P), not odd_strings[walk](yes).
 edb(primitive).
 primitive(string). primitive(number). primitive(boolean). primitive(bigint). primitive(symbol).
 settled[walk](C, F) :- resolves[code](C, F).
@@ -179,7 +185,8 @@ in_field_fn[walk](S, P)    :- field_site[walk](_, P, S), nearest_v[flow](F, S), 
 x_fn[walk](S, CD)          :- field_site[walk](CD, P, S), not in_field_fn[walk](S, P).
 
 -- OF THE OUTSIDE: the names that are a value of the host, the calls that touch it in plain sight, the table of effects
-e_root[walk](X, T)   :- api_root[effect](X, T, "").
+-- `undefined` is a name of the host and no object: nothing is asked of it
+e_root[walk](X, T)   :- api_root[effect](X, T, ""), T != "undefined".
 e_root[walk](X, T)   :- api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
 e_root[walk](X, T)   :- api_via[effect](X, T).
 e_made[walk](C, T)   :- made_as[effect](C, T).

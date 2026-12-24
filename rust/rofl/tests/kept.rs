@@ -391,6 +391,22 @@ fn a_nearest_row_gone_and_back_goes_by_delta(brk: Option<&str>) -> Result<(), St
     ensure(got.out == fresh.out && got.err.contains("by delta"), || format!("a nearest row gone and back: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))
 }
 
+/// Files edited or named otherwise that change no fact: the world is kept again under what it is now, and the question
+/// after that is answered from it, nothing evaluated.
+fn an_edit_of_no_fact_is_kept_again(brk: Option<&str>) -> Result<(), String> {
+    let d = Dir::new("no-fact");
+    d.write("more.rofl", RULES);
+    let ask = |files: &[&str]| rofl(&d, brk, &[&["ask", "reaches(a, X)", "boot.rofl"], files].concat());
+    answered(&ask(&["rules.rofl"]), "X = zebra", "kept")?;
+    d.append("boot.rofl", "-- said, and nothing in it\n");
+    for files in [["rules.rofl"], ["more.rofl"]] {
+        answered(&ask(&files), "X = zebra", "no fact changed")?;
+        let again = ask(&files);
+        ensure(said_kept(&again.err), || format!("{files:?}, asked again: {:?} {:?}", again.out, again.err))?;
+    }
+    Ok(())
+}
+
 /// Touched without a change, or beside a file that changed and was never read, the world is not stale.
 fn touched_is_not_stale(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("touch");
@@ -884,7 +900,7 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
 
 type Case = fn(Option<&str>) -> Result<(), String>;
 
-const CASES: [(&str, Case); 33] = [
+const CASES: [(&str, Case); 34] = [
     ("a_time_budget_cuts_a_question", a_time_budget_cuts_a_question),
     ("answers_as_fresh", answers_as_fresh),
     ("a_rule_file_edited", a_rule_file_edited),
@@ -917,6 +933,7 @@ const CASES: [(&str, Case); 33] = [
     ("a_nearest_moved_goes_by_delta", a_nearest_moved_goes_by_delta),
     ("a_cut_world_takes_a_file_read_above_the_cut", a_cut_world_takes_a_file_read_above_the_cut),
     ("a_nearest_row_gone_and_back_goes_by_delta", a_nearest_row_gone_and_back_goes_by_delta),
+    ("an_edit_of_no_fact_is_kept_again", an_edit_of_no_fact_is_kept_again),
     ("a_cone_grown_below_the_cut_takes_its_lemmas_again", a_cone_grown_below_the_cut_takes_its_lemmas_again),
 ];
 

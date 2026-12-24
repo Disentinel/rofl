@@ -158,7 +158,7 @@ quiet_macro(N) :- std_macro(M, Name), quiet_mod(M), N is concat(Name, "!").
 -- the type a std function or method gives
 ret_fn(P, N, T) :- pub_fn(P, N, M), std_ret(M, "", N, T).
 ret_m(O, N, T) :- std_ret(_, O, N, T), O != "".
-holder("Result"). holder("Option"). holder("Box"). holder("Rc"). holder("Arc").
+holder("Result"). holder("io::Result"). holder("fmt::Result"). holder("Option"). holder("Box"). holder("Rc"). holder("Arc").
 edb(holder).
 
 -- WHERE A CALL GOES ------------------------------------------------------------------------------------------------------

@@ -223,6 +223,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "a_dependency_comes_first_and_once
 check[checks]("rust/rofl/tests/libraries.rs", "a_name_two_domains_answer_is_refused_and_a_domain_is_not", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_highest_version_that_meets_every_requirement_is_taken", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_same_version_is_the_trees_own", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_file_two_trees_share_is_read_once", test).
 check[checks]("rust/rofl/tests/libraries.rs", "requirements_no_version_meets_are_refused_naming_who_made_them", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_refused_saying_both", test).
@@ -374,6 +375,7 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_writ
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_recursion_on_demand_is_told_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
@@ -1194,6 +1196,7 @@ check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_objects", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_search", world).
+check[checks]("facts/goldens.rofl", "js_strings", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).
 check[checks]("facts/goldens.rofl", "js_throws", world).
 check[checks]("facts/goldens.rofl", "js_type_places", world).
@@ -1261,6 +1264,7 @@ check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "ruby_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_oracle", world).
+check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).

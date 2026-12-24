@@ -880,7 +880,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     for r in &unsafe_rules {
         rb_rels(&r.body, on_demand.entry((r.head.rel.clone(), r.head.args.len())).or_default());
     }
-    skipped += demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
+    demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
     let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
     if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
         refused.push(e);
@@ -952,10 +952,10 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
 /// A reader's literal with the positions its premises before it bind is a call, `$call<mask>|<rel>(those)`, concluded
 /// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
-/// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
-fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
+/// unbound cannot be answered so, and the rule is left out for it.
+fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) {
     if unsafe_rules.is_empty() {
-        return 0;
+        return;
     }
     let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
     // a call names the positions it binds and those it asks equal (`p(X, X)`): `$call<mask>[=i.j]*|<rel>`
@@ -1141,7 +1141,6 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
         }
     }
     rules.extend(made);
-    unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
 }
 
 fn rb_reads(b: &RB, prefix: &str) -> bool {
