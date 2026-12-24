@@ -127,7 +127,9 @@ on that head and keeps it labelled, so a fix pushed to the branch is taken witho
 back take the label off: a train that already took it then does not land it, nor a head other than the one it stacked.
 .github/workflows/merge-train.yml (scripts/merge_train.ts) takes every request so labelled,
 stacks them on main, merges the ledgers by line, makes the generated files and the goldens again once, and lets
-models/process/ci/train.rofl say whether a world answers otherwise than the one change that moved it; then the
+models/process/ci/train.rofl say whether a world answers otherwise than the one change that moved it, or, where more
+moved it, than their rows put together: that comes back with the world's name. A conflict in generated files alone (the
+goldens, `MADE` of the script) is the train's own to settle: do not merge main for it. Then the
 planted faults run once for the whole train and each request lands by its own squash. A request the train cannot
 stack, or that is red alone, comes back unlabelled with a comment saying why. A pull request runs the fast gates
 only; `breaks` runs in the train and on main. A run cancelled while its commit is still its branch's head is run
