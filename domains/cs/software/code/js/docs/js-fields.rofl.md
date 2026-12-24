@@ -39,8 +39,9 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param)
+- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the flow:
@@ -74,7 +75,7 @@ Reads:
 
 <a id="form_new"></a>`form_new`(X) if all of:
   - a node X [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](js-text.rofl.md#callee)(X, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(X, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`form_global`](#form_global)(Name).
 
@@ -203,7 +204,7 @@ In the field:
 > reaches a function the model sees; its place from 0 where not): each literal the argument may be, however it got
 > there, and where the model knows none, the argument itself, and the object it holds if built elsewhere
 
-<a id="param_name"></a>`param_name`(G, I, Name) if [`param`](js-text.rofl.md#param)(G, I, P) in the value and [`binds`](js-walk.rofl.md#binds)(P, Name) in the value.
+<a id="param_name"></a>`param_name`(G, I, Name) if [`param`](js-named-calls.rofl.md#param)(G, I, P) in the value and [`binds`](js-walk.rofl.md#binds)(P, Name) in the value.
 
 <a id="named_arg"></a>`named_arg`(C, I) if an invocation C [may run](js-answers.rofl.md#may_run) G and [`param_name`](#param_name)(G, I, something).
 

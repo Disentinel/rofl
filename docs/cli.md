@@ -501,7 +501,8 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 
 **An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*): DOCNUMS. A world that seals its
+stay live`), and each next edit costs what it moves (below, *A world kept live*):
+2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
@@ -1638,6 +1639,27 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
+`runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
+expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
+standard library by what they give. A call the compiler writes is said too (`*b`, `v[i]`, `a + b`, a `?` that turns its
+error by `From`), and a function handed on by its name. A receiver of no known type is a row of `untyped[audit](C, Name)`,
+and nothing is guessed by the method's name. A call on a type parameter `T: Shape`, or on what a trait calls `Self::Item`,
+runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
+arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
+`param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
+owned the value. Against the calls rustc lists for this engine, 10 259 of 10 436; against a run under callgrind 5 261 of
+5 284; against the tests of thirteen crates of other people, 97 to 100 %, and of what it names there 0 to 11 % is a call
+the compiler never wrote (*The Rust model against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
+a `pub` function another crate calls is said as well.
+**What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
+not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
+`swallowed[error](N, How)` where an error is dropped and `lost_outside[error](N)` where it was one from outside,
+(a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
+`panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
+an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 105, 0, 1).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
@@ -2167,6 +2189,26 @@ repository with one file for each way of writing the model misses (facts/worklis
 ```
 npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
 ```
+
+### The Rust model against a run: `npm run rs:record`
+
+What @rust says of a crate, set against what its own tests do. It needs `valgrind`, `objdump` and `cargo`:
+
+```
+npm run rs:record -- ~/crates/petgraph --run 'cargo test --lib'
+```
+
+A copy of the directory is made and each `--run` (`cargo test` when none is said) runs there, every test binary under
+callgrind, unoptimised, which writes each call of a function by a function with its line; nothing is instrumented.
+Those between two functions of `--src` (`src`) are the facts `[ran]`, and `check.rofl` compares. It prints the calls the
+model names of those that ran; what it names at a line that ran and no test saw, and how much of that is false: the test
+binaries are disassembled (`objdump`), and a call the compiler wrote into one, for a type it knows, is no mistake though
+no test took it, nor is one through `dyn` or by the library, which has no name to read there; how many of the missed the
+model gives as candidates (`callers_unsure`); the same for `Drop::drop` at the end of a
+scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs-record/NAME`), the tests' own output in
+`OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
+`--model TREE/domains/cs/software/code/rust` asks the model of another checkout. A crate of a workspace is given whole:
+the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`.
 
 ### The second parser: oxc, in Rust
 

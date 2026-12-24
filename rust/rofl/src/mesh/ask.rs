@@ -9,6 +9,8 @@ pub struct Rows<'a> {
     pub name: &'a str,
     pub arity: usize,
     pub plain: bool,
+    /// Whether a cone left it out: its rows are not the world's.
+    pub outside: bool,
     pub n: usize,
     pub rows: &'a [u64],
     /// The hash of all they follow from (mesh/layers.rs), 0 where none is said.
@@ -19,8 +21,9 @@ pub struct Rows<'a> {
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
-        let plain = !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
-        Rows { name: &r.name, arity: r.arity, plain, n, rows, sig: prog.sigs.get(i).copied().unwrap_or(0) }
+        let outside = prog.coned.as_ref().is_some_and(|c| !c[i]);
+        let plain = !outside && !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@');
+        Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, sig: prog.sigs.get(i).copied().unwrap_or(0) }
     }).collect()
 }
 use crate::rofl_parse::{self, Book};

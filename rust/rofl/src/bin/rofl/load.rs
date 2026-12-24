@@ -1075,8 +1075,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     if !ask_image(o, &img, crate::kept::parse(&note).as_ref()) {
         // (a relation it holds and its rows do not answer is solved over the world raised from its state; one its cone
         // left out is a live world's)
-        let held = |q: &str| img.names().any(|(n, _)| n.split('[').next() == q.split(['(', '[']).next().map(str::trim));
-        if asked[1..].iter().all(|q| held(q)) {
+        if asked[1..].iter().all(|q| img.holds(q.split(['(', '[']).next().unwrap_or(q).trim())) {
             *RESUME_FROM.lock().unwrap() = Some((p, Vec::new()));
         }
         return false;

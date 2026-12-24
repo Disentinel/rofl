@@ -31,6 +31,7 @@ struct Rel {
     name: String,
     arity: usize,
     plain: bool,
+    outside: bool,
     n: usize,
     at: Range<usize>,
     sum: Option<u64>,
@@ -60,7 +61,7 @@ pub struct Image {
 impl Image {
     /// The rows mesh derived, taken.
     pub fn of(prog: &super::plan::Program, mut results: Vec<(usize, u64, Vec<u64>)>) -> Image {
-        let plain: Vec<(bool, u64)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.sig)).collect();
+        let plain: Vec<(bool, bool, u64)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.outside, r.sig)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
         let mut words = Vec::with_capacity(prog.rels.iter().enumerate().map(|(i, r)| results[r.fin.unwrap_or(i)].2.len()).sum());
@@ -69,7 +70,7 @@ impl Image {
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             let at = words.len()..words.len() + rows.len();
             words.extend_from_slice(&rows);
-            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, n, at, sum: None, sig: plain[i].1, whole: OnceLock::new() }
+            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, outside: plain[i].1, n, at, sum: None, sig: plain[i].2, whole: OnceLock::new() }
         }).collect();
         Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
     }
@@ -77,6 +78,12 @@ impl Image {
     /// Its relations by name and arity, in the order the world held them.
     pub fn names(&self) -> impl Iterator<Item = (&str, usize)> {
         self.rels.iter().map(|r| (r.name.as_str(), r.arity))
+    }
+
+    /// Whether it holds the relation `name` whole, in every book of it that it knows.
+    pub fn holds(&self, name: &str) -> bool {
+        let mut of = self.rels.iter().filter(|r| r.name.split('[').next() == Some(name)).peekable();
+        of.peek().is_some() && of.all(|r| !r.outside)
     }
 
     /// The hash its `r`-th relation was kept with, where that is `name` of `arity`.
@@ -126,7 +133,7 @@ impl Image {
                 // (a part the sum does not hold was damaged after it was written: what it says is not trusted)
                 assert!(*r.whole.get_or_init(|| sum(rows) == s), "{}: the rows of {} are damaged: their bytes are not the ones written", self.note.lines().next().unwrap_or(""), r.name);
             }
-            Rows { name: &r.name, arity: r.arity, plain: r.plain, n: r.n, rows, sig: r.sig }
+            Rows { name: &r.name, arity: r.arity, plain: r.plain, outside: r.outside, n: r.n, rows, sig: r.sig }
         }).collect()
     }
 
@@ -265,7 +272,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     let sums = threads(all.len(), |i| sum(all[i]));
     for (r, s) in rels.iter().zip(&sums) {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64, *s, r.sig]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.sig]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
@@ -378,8 +385,8 @@ pub fn read(path: &str) -> Result<Image, String> {
     let mut rels = Vec::with_capacity(nr.min(1 << 20));
     for _ in 0..nr {
         let name = text(&mut take)?;
-        let (arity, plain, n, len, s, sig) = (word(take(1)?) as usize, word(take(1)?) != 0, word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?), word(take(1)?));
-        rels.push(Rel { name, arity, plain, n, at: take(len)?, sum: Some(s), sig, whole: OnceLock::new() });
+        let (arity, how, n, len, s, sig) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?), word(take(1)?));
+        rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, sum: Some(s), sig, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;

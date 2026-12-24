@@ -20,8 +20,7 @@ nearest in_body[rust](F, N) of parent[tree](F, N) where body_owner[rust](F).
 
 -- ===================================================================== CONSTANTS
 const[rust](X, v(V)) :- denotes[rust](X, V), variant_of[rust](V, _), not ty_named[rust](X), not callee_node[rust](X).
-const[rust](C, v(V)) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, _).
-const[rust](O, v(V)) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, V), variant_of[rust](V, _).
+const[rust](C, v(V)) :- makes_variant[rust](C, V, _).
 const[rust](X, b(B)) :- literal[value](X, B), atom is type_of(B), B != unit.
 const[rust](X, s(S)) :- literal[value](X, S), string is type_of(S).
 -- a name in capitals that denotes nothing in the crate, read or called: `None`, `Some(x)`, `Ok(x)`
@@ -43,8 +42,8 @@ copy[rust](V, C) :- assign[value](C, _, V), hoisted[value](C, _).
 copy[rust](V, P) :- assign[value](_, P, V), local[rust](P).
 copy[rust](V, B) :- assign[value](_, T, V), ref[value](T, _), denotes[rust](T, B), local[rust](B).
 -- fields: of a struct by the type its holder holds, of a variant by the constructor written
-copy[rust](V, fld(S, Key)) :- assign[value](_, T, V), member[value](T, O, Key), holds[rust](O, S), has_field[rust](S, Key).
-copy[rust](fld(S, Key), N) :- member[value](N, O, Key), holds[rust](O, S), has_field[rust](S, Key).
+copy[rust](V, fld(S, Key)) :- assign[value](_, T, V), field_at[rust](T, S, Key).
+copy[rust](fld(S, Key), N) :- field_at[rust](N, S, Key).
 obj_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S).
 copy[rust](V, fld(S, Key)) :- obj_of[rust](O, S), has[value](O, M), key[value](M, Key), value[value](M, V).
 copy[rust](A, fld(V, I))   :- callee[value](C, F), denotes[rust](F, V), has_field[rust](V, I), nth[tree](C, I, A).
@@ -108,7 +107,7 @@ std_method("entry", out).
 
 std_call[rust](C, R, Name) :- callee[value](C, M), member[value](M, R, Name), not resolved[rust](C), not denoted[rust](M).
 place_of[rust](R, B) :- ref[value](R, _), denotes[rust](R, B), local[rust](B).
-place_of[rust](R, fld(S, Key)) :- member[value](R, O, Key), holds[rust](O, S), has_field[rust](S, Key).
+place_of[rust](R, fld(S, Key)) :- field_at[rust](R, S, Key).
 place_of[rust](R, Pl) :- unary[value](R, Op, X), rs_through_op(Op), place_of[rust](X, Pl).
 wrap[rust](R, C)  :- std_call[rust](C, R, Name), std_method(Name, out).
 wrap[rust](A, Pl) :- std_call[rust](C, R, Name), std_method(Name, in), nth[tree](C, _, A), place_of[rust](R, Pl).

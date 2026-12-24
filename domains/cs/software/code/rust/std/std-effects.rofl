@@ -171,7 +171,7 @@ edb(prelude_ctor).
 -- `Root::key(..)` and `module::key(..)`: Root the type its path ends in, or the module path itself
 path_call(C, Q, K) :- callee[value](C, F), member[value](F, P, K), any_path(P, Q), not own_call(C).
 -- `key(..)` after `use std::fs::read_to_string`
-path_call(C, Q, K) :- callee[value](C, F), ref[value](F, K), in_scope[rust](S, F), found[rust](S, K, B), import_leaf[rust](B),
+path_call(C, Q, K) :- callee[value](C, F), ref[value](F, K), name_found[rust](F, B), import_leaf[rust](B),
                       any_path(B, T), not own_call(C), N is str_segs(T, "::"), N > 1, I is N - 1, K2 is str_seg(T, "::", I), K2 = K,
                       L is str_len(T), KL is str_len(K), H is L - KL - 2, Q is str_sub(T, 0, H).
 -- `extern crate alloc;` at the root makes `crate::alloc` the crate alloc: a path through it is std's
@@ -204,7 +204,11 @@ rt(N, T) :- passes[value](N, X), rt(X, T).
 rt(N, T) :- unary[value](N, _, X), rt(X, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rt(V, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), ty_name(Ty, T).
-rt(N, T) :- member[value](N, O, Key), holds[rust](O, D), field_type[rust](D, Key, Ty), ty_name(Ty, T).
+rt(N, T) :- field_at[rust](N, D, Key), field_type[rust](D, Key, Ty), ty_name(Ty, T).
+-- and the type types.rofl finds: of a field of a field, of what a function of the crate gives, of a closure's parameter
+rt(N, T) :- acted_on(N), ty[rust](N, Ty), word_of[rust](Ty, T), std_owner(T).
+acted_on(R) :- mcall(_, R, _).
+acted_on(W) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W).
 ty_name(Ty, T) :- type_word[rust](Ty, T), std_owner(T).
 ty_name(Ty, "[]") :- mark[type](Ty, array).
 ty_name(Ty, T) :- unary[type](Ty, _, X), ty_name(X, T).
