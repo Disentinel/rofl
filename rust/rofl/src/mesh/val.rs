@@ -235,6 +235,12 @@ impl Dict {
             Some(Some(old)) => panic!("two values share the hash {v:#x}: {old} and {e:?}"),
             Some(None) => {}
             None => {
+                // (nor does it share it with one of a world read in place)
+                if let Some(old) = LAZY.read().unwrap().iter().find_map(|f| f(v)) {
+                    let mut new = Vec::new();
+                    encode_entry(v, &e, &mut new);
+                    assert!(old == new, "two values share the hash {v:#x}: one of the kept world and {e:?}");
+                }
                 m.hot.insert(v, e);
                 // noted before the shard is let go: a value another thread finds here is in the log already, so the
                 // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
@@ -383,6 +389,11 @@ impl Dict {
     /// `find` asked for a value this process does not hold: the words `encode` wrote of it, where it has them.
     pub fn lazily(&self, find: Box<dyn Fn(Val) -> Option<Vec<u64>> + Send + Sync>) {
         LAZY.write().unwrap().push(find);
+    }
+
+    /// Whether a world read in place names labels, which `maybe_label` tells without reading a value.
+    pub fn lazy_labels(&self) -> bool {
+        label_names().iter().any(|&n| LAZY.read().unwrap().iter().any(|f| f(n).is_some()))
     }
 
     /// The values of every shard moved to disk where a shard holds `min` or more (`spill`): how many moved.

@@ -9,8 +9,20 @@ use super::store::{Set, Words};
 use super::val;
 
 const MAGIC: u64 = u64::from_le_bytes(*b"meshstt8");
+/// The state of a world that keeps no derivations: its rows are the image's, and here is only what they do not say.
+const ROWS: u64 = u64::from_le_bytes(*b"meshrow2");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
+
+/// The facts a change may bring whatever the world holds: a world of 300 000 took so many by delta in 1.5 s, as it is
+/// evaluated anew (facts/gates.rofl).
+const MANY_NEWS: usize = 100_000;
+
+/// Whether `news` facts come dearer by delta than the world of `held` facts with them is evaluated anew: they do past a
+/// quarter of it.
+pub fn too_many(news: usize, held: usize) -> bool {
+    news > MANY_NEWS && news * 4 > held
+}
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
 /// on (eval::Cx::founded); of each group it folded, the value it gave (eval::Cx::folded).
 #[derive(Default, Clone)]
@@ -57,17 +69,18 @@ pub fn shape(prog: &Program, out: &mut Vec<u64>) {
 }
 
 /// A rule as it is kept: its text and the relation it concludes in this instance of it, since a rule over any book
-/// (`p[?B]`) runs once a book under one text.
+/// (`p[?B]`) runs once a book under one text. One of a counting tag concludes the tag's derivations (`p@count`) and
+/// multiplies the tags it reads, by the words that say neither where a tag is gone.
 pub fn instance(prog: &Program, r: &super::plan::Rule) -> String {
     let of = &prog.rels[r.head.rel];
-    format!("{} @{}/{}", r.text, of.name, of.arity)
+    let tagged = |k: usize| prog.rel_ix.contains_key(&(prog.rels[k].name.replacen('[', "@count[", 1), prog.rels[k].arity + 1));
+    let read: Vec<String> = if of.name.contains("@count[") { r.body.iter().enumerate().filter(|(_, b)| matches!(b, super::plan::B::Pos(a) if tagged(a.rel))).map(|(i, _)| i.to_string()).collect() } else { Vec::new() };
+    let counts = if read.is_empty() { String::new() } else { format!(" @count {}", read.join(",")) };
+    format!("{}{counts} @{}/{}", r.text, of.name, of.arity)
 }
 
 /// Why a world cannot be kept to be taken on by delta, where it cannot.
 pub fn refused(prog: &Program) -> Option<&'static str> {
-    if !prog.wit {
-        return Some("it keeps no derivations, as `sealed(provenance)` says");
-    }
     if !prog.widen.is_empty() {
         return Some("it widens a lattice");
     }
@@ -113,6 +126,154 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
     out.extend(places.iter().flat_map(|r| [r.start as u64, r.len() as u64]));
     out.push(table);
     Some(out)
+}
+
+/// Whether the facts given of `r` are kept beside its rows, which do not say them: a rule concludes it too.
+fn beside(ruled: &crate::mesh::HashSet<usize>, prog: &Program, f: &(String, usize, Vec<u64>)) -> bool {
+    f.0.ends_with("[$kernel]") || prog.rel_ix.get(&(f.0.clone(), f.1)).is_none_or(|r| ruled.contains(r))
+}
+
+/// The words of the state of a world that keeps no derivations: the program, and the facts given that its rows do not
+/// tell from those concluded. The rest is read from the rows kept (`of_rows`).
+///
+/// Each relation's rows are said by the worker that held them, `order` one after another, with what each fact of a
+/// recursion stands on: a run of as many workers reads them where they lie. Nothing is said of one whose `rows` in the
+/// image are not its sets' rows.
+pub fn rows_state(prog: &Program, base: &Facts, sets: &[Vec<Set>], order: &[usize], rows: &dyn Fn(usize) -> usize) -> Vec<u64> {
+    let ruled = prog.rules.iter().map(|r| r.head.rel).collect();
+    let mut out = vec![ROWS, sets.len() as u64];
+    shape(prog, &mut out);
+    for (r, x) in prog.rels.iter().enumerate() {
+        let of: Vec<(usize, &Set)> = order.iter().filter_map(|&w| Some((w, sets.get(w)?.get(r)?))).collect();
+        if x.lat.is_some() || x.arity == 0 || of.iter().map(|(_, s)| s.n - s.dead_n).sum::<usize>() != rows(r) {
+            out.push(0);
+            continue;
+        }
+        out.push(of.len() as u64);
+        out.extend(of.iter().flat_map(|(w, s)| [*w as u64, (s.n - s.dead_n) as u64]));
+        let told = of.iter().all(|(_, s)| s.first.is_some());
+        out.push(told as u64);
+        if told {
+            let first: Vec<u16> = of.iter().flat_map(|(_, s)| (0..s.n).filter(|&i| !s.dead(i)).map(|i| s.first.as_ref().unwrap().get(i).copied().unwrap_or(0))).collect();
+            out.extend(first.chunks(4).map(|c| c.iter().rev().fold(0u64, |a, &x| a << 16 | x as u64)));
+        }
+    }
+    let (own, rest): (Vec<_>, Vec<_>) = base.iter().partition(|f| beside(&ruled, prog, f));
+    out.push(rest.len() as u64);
+    for (n, a, _) in rest {
+        text(&mut out, n);
+        out.push(*a as u64);
+    }
+    out.push(own.len() as u64);
+    for (n, a, rows) in own {
+        text(&mut out, n);
+        out.extend([*a as u64, rows.len() as u64]);
+        out.extend(rows);
+    }
+    out
+}
+
+/// The state of a world kept without its derivations: each worker's sets made of the rows the image holds, and what
+/// was folded and counted read off them.
+pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Result<State, String> {
+    use super::eval::group_owner;
+    let mut c = Cursor(img.state_in_place(), 0);
+    c.word()?;
+    let by = c.word()? as usize;
+    let mut rels = Vec::new();
+    for _ in 0..c.word()? {
+        let r = (c.text()?, c.word()? as usize);
+        let held = c.text()?;
+        if prog.rel_ix.get(&r).is_some_and(|&k| kind(prog, &prog.rels[k]) != held) {
+            return Err(format!("{} is held otherwise now: a lattice or a walked closure, of another order or tree, or none", r.0));
+        }
+        rels.push(r);
+    }
+    let rules: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<_, _>>()?;
+    // where the rows of each relation lie, worker by worker, and what they stand on
+    let mut parts: Vec<Option<(Vec<(usize, usize)>, std::ops::Range<usize>)>> = Vec::with_capacity(rels.len());
+    for r in 0..rels.len() {
+        let k = c.word()? as usize;
+        if k == 0 {
+            parts.push(None);
+            continue;
+        }
+        let of: Vec<(usize, usize)> = (0..k).map(|_| Ok::<_, String>((c.word()? as usize, c.word()? as usize))).collect::<Result<_, _>>()?;
+        let n = of.iter().map(|x| x.1).sum::<usize>();
+        let first = if c.word()? == 1 { c.take(n.div_ceil(4))? } else { 0..0 };
+        parts.push((by == workers && n == img.rows_at(r) && of.iter().all(|x| x.0 < workers)).then_some((of, first)));
+    }
+    // (a relation gone has its place held for it, mod.rs)
+    if rels.iter().enumerate().any(|(i, r)| prog.rels.get(i).is_none_or(|x| x.name != format!("$was{i}") && (x.name != r.0 || x.arity != r.1))) {
+        return Err("its relations are placed otherwise".into());
+    }
+    let moved = moved(prog, &rels, &rules)?;
+    // (what stands of a lattice's cell is told by the derivations it held on the way)
+    if let Some(&r) = moved.lost.iter().find(|&&r| prog.rels[r].lat.is_some() || prog.rels[r].thr.is_some()) {
+        return Err(format!("a rule gone concluded {}, a lattice or a threshold", prog.rels[r].name));
+    }
+    let at = |n: &str, a: usize| rels.iter().position(|r| r.0 == n && r.1 == a);
+    let mut base = Vec::new();
+    for _ in 0..c.word()? {
+        let (n, a) = (c.text()?, c.word()? as usize);
+        if let Some(r) = at(&n, a) {
+            base.push((n, a, img.at(r).to_vec()));
+        }
+    }
+    for _ in 0..c.word()? {
+        let (n, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
+        let rows = c.take(len)?;
+        base.push((n, a, c.0[rows].to_vec()));
+    }
+    // (what a rule of a lattice's own recursion read of the values it held on the way is not told by its rows)
+    if prog.rules.iter().any(|x| x.body.iter().any(|b| matches!(b, super::plan::B::Pos(a) if a.rel != x.head.rel && prog.rels[a.rel].lat.is_some() && prog.rels[a.rel].stratum == x.stratum))) {
+        return Err("a rule reads a lattice of its own recursion".into());
+    }
+    let kept: Vec<bool> = (0..prog.rels.len()).map(|r| r < rels.len()).collect();
+    let deal: Vec<bool> = (0..prog.rels.len()).map(|r| r < rels.len() && parts[r].is_none()).collect();
+    let (mut sets, mut held) = super::layers::from_rows(prog, img, workers, &deal, 0, true);
+    for (r, (of, first)) in parts.iter().enumerate().filter_map(|(r, p)| Some((r, p.as_ref()?))) {
+        let (w, rows) = (prog.rels[r].arity, img.at_in_place(r));
+        let mut from = 0;
+        for &(o, n) in of {
+            let told = (!first.is_empty() && prog.stands.get(r) == Some(&true)).then(|| (from..from + n).map(|i| (c.0[first.start + i / 4] >> (16 * (i % 4))) as u16).collect());
+            sets[o][r] = Set::in_place(w, &rows[from * w..(from + n) * w], told.or_else(|| sets[o][r].first.take()));
+            from += n;
+        }
+    }
+    for ag in &prog.aggs {
+        for row in sets.iter().filter(|_| kept[ag.into]).flat_map(|sh| sh[ag.into].held()) {
+            let key = row[..row.len() - 1].to_vec();
+            let o = group_owner(prog, ag.into, &key, workers).ok_or("an aggregate it folded is asked no more")?;
+            held[o].folded.insert((ag.into, key), row.to_vec());
+        }
+    }
+    for t in prog.thrs.iter().filter(|t| kept[t.of]) {
+        for (sh, h) in sets.iter().zip(held.iter_mut()) {
+            for row in sh[t.of].held() {
+                *h.counts.entry((t.of, row[..prog.rels[t.of].own.unwrap_or(0)].to_vec())).or_default() += 1;
+            }
+        }
+    }
+    // a rule gone: every fact of what it concluded may go, and is looked for by the rules left
+    for (sh, h) in sets.iter().zip(held.iter_mut()) {
+        h.fresh = moved.fresh.clone();
+        for &r in &moved.lost {
+            h.removed.extend((0..sh[r].n).map(|i| (r as u32, i as u32)));
+        }
+    }
+    // (one no rule is left of is held by the facts given of it, which `eval::given` tells of a relation rules conclude)
+    for (n, a, rows) in &base {
+        if let Some(&r) = prog.rel_ix.get(&(n.clone(), *a)).filter(|r| moved.lost.contains(r)) {
+            super::eval::give(prog, r, rows);
+        }
+    }
+    Ok(State { base, sets, held, rules: (moved.come.len(), moved.to.iter().filter(|r| r.is_none()).count()) })
+}
+
+/// Whether `ws` is the state of a world kept without its derivations.
+pub fn is_rows(ws: &[u64]) -> bool {
+    ws.first() == Some(&ROWS)
 }
 
 /// Every fact of the sets by its id, as a why looks a premise up (why::At): pairs `[id << 1 | superseded, place]`
@@ -397,28 +558,25 @@ fn worn(sets: &[Vec<Set>]) -> bool {
     dead * 2 > n - dead
 }
 
-/// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
-/// sets, placed as this program and `workers` place them: each row in the worker and the relation that holds it
-/// now, each derivation naming the rule and the facts by their ids now.
-fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
-    use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
-    // (a relation this run does not name has its place held for it)
-    let held_for = |r: usize| prog.rels.get(r).is_some_and(|x| x.name == format!("$was{r}")).then_some(r);
-    let rel_to: Vec<Option<usize>> = rels.iter().enumerate().map(|(r, (n, a))| prog.rel_ix.get(&(n.clone(), *a)).copied().or_else(|| held_for(r))).collect();
+/// What the rules of this run are to those a world was kept by.
+struct Moved {
+    /// Of each rule kept, the one it is now.
+    to: Vec<Option<usize>>,
+    come: Vec<usize>,
+    /// A plan of each rule come.
+    fresh: Vec<usize>,
+    /// The relations a rule gone concluded.
+    lost: Vec<usize>,
+}
+
+fn moved(prog: &Program, rels: &[(String, usize)], rules: &[String]) -> Result<Moved, String> {
     // (an answer on demand holds the instances its readers took of it as given: one no longer answered so keeps them)
     let called = |n: &str| n.strip_prefix("$call").and_then(|c| c.split_once('|')).map(|c| c.1.to_string());
     let now: std::collections::HashSet<String> = prog.rels.iter().filter_map(|r| called(&r.name)).collect();
     if rels.iter().filter_map(|(n, _)| called(n)).any(|n| !now.contains(&n)) {
         return Err("a relation it answered on demand is not answered so now".into());
     }
-    let (rule_to, come) = rules_to(prog, rules);
-    // (rows a change took out are kept as places: past half as many as stand, the rows are placed anew without them)
-    let in_place = !worn(&sets) && sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
-    // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
-    // anew would have to make them again)
-    if !(in_place && come.is_empty() && rule_to.iter().all(Option::is_some)) && prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
-        return Err("rules come or gone in a world that holds a lattice or a threshold".into());
-    }
+    let (to, come) = rules_to(prog, rules);
     // a rule come reads each row of one positive premise once; the rest of it is read as the plan reads it (a walked
     // closure holds no rows to read)
     let mut fresh = Vec::new();
@@ -430,13 +588,35 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         let p = (0..prog.plans.len()).find(|&p| prog.plans[p].rule == r && prog.plans[p].src.as_ref().is_some_and(|x| prog.rels[x.0].tree.is_none() && prog.rels[x.0].deltas.contains(&p))).ok_or_else(|| format!("a rule come since reads no rows of a relation: {}", rule.text))?;
         fresh.push(p);
     }
-    let heads: Vec<usize> = come.iter().map(|&r| prog.rules[r].head.rel).chain(rules.iter().zip(&rule_to).filter(|x| x.1.is_none()).flat_map(|(t, _)| {
+    let mut lost: Vec<usize> = rules.iter().zip(&to).filter(|x| x.1.is_none()).flat_map(|(t, _)| {
         // a rule gone (`ID Head :- Body`): the relation it made, in each book this run still has it
         let name = t.split_once(' ').and_then(|(_, h)| h.split(['(', '[', ' ']).next()).unwrap_or("");
-        prog.rels.iter().enumerate().filter(move |(_, x)| x.name.split('[').next() == Some(name)).map(|(i, _)| i)
-    })).collect();
+        prog.rels.iter().enumerate().filter(move |(_, x)| x.name.split('[').next().is_some_and(|n| n.strip_suffix("@count").unwrap_or(n) == name.strip_suffix("@count").unwrap_or(name))).map(|(i, _)| i)
+    }).collect();
+    lost.sort_unstable();
+    lost.dedup();
+    let heads: Vec<usize> = come.iter().map(|&r| prog.rules[r].head.rel).chain(lost.iter().copied()).collect();
     if !super::delta::can_add(prog, &heads, &heads, false) {
         return Err("a rule come or gone reaches what a delta cannot change".into());
+    }
+    Ok(Moved { to, come, fresh, lost })
+}
+
+/// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
+/// sets, placed as this program and `workers` place them: each row in the worker and the relation that holds it
+/// now, each derivation naming the rule and the facts by their ids now.
+fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
+    use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
+    // (a relation this run does not name has its place held for it)
+    let held_for = |r: usize| prog.rels.get(r).is_some_and(|x| x.name == format!("$was{r}")).then_some(r);
+    let rel_to: Vec<Option<usize>> = rels.iter().enumerate().map(|(r, (n, a))| prog.rel_ix.get(&(n.clone(), *a)).copied().or_else(|| held_for(r))).collect();
+    let Moved { to: rule_to, come, fresh, .. } = moved(prog, rels, rules)?;
+    // (rows a change took out are kept as places: past half as many as stand, the rows are placed anew without them)
+    let in_place = !worn(&sets) && sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
+    // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
+    // anew would have to make them again)
+    if !(in_place && come.is_empty() && rule_to.iter().all(Option::is_some)) && prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
+        return Err("rules come or gone in a world that holds a lattice or a threshold".into());
     }
     let rule_now = |w0: u64| {
         let rule = w0 & 0xffff_ffff;
@@ -620,11 +800,25 @@ impl View {
     }
 }
 
+/// Whether a rule the state `ws` was kept by is gone from this program.
+pub fn rule_gone(prog: &Program, ws: &'static [u64]) -> bool {
+    let read = || -> Result<Vec<String>, String> {
+        let mut c = Cursor(ws, 2);
+        for _ in 0..c.word()? {
+            c.text()?;
+            c.word()?;
+            c.text()?;
+        }
+        (0..c.word()?).map(|_| c.text()).collect()
+    };
+    rules_to(prog, &read().unwrap_or_default()).0.iter().any(Option::is_none)
+}
+
 /// The relations the rules of the state `ws` conclude, each with its book and how many arguments it takes: a world kept under the
 /// cone of one question is the cone of these.
 pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
     let mut c = Cursor(ws, 0);
-    if c.word()? != MAGIC {
+    if !matches!(c.word()?, MAGIC | ROWS) {
         return Err("the world was kept without its state".into());
     }
     c.word()?;
