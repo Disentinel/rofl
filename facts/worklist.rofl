@@ -5025,3 +5025,18 @@ work_state(w_rust_types_that_come_to_the_crate_only, open).
 work(w_rust_cfg_twins,
   "TWO VERSIONS OF ONE FUNCTION UNDER `#[cfg(X)]` AND `#[cfg(not(X))]` ARE BOTH NAMED AT EVERY CALL (2026-12-24): `check_free_lists` of petgraph, seven calls. The two are one function in two builds; the answer should say which build each is of, not count two.").
 work_state(w_rust_cfg_twins, open).
+work(w_rust_nalgebra_does_not_fit,
+  "nalgebra ALONE DOES NOT END UNDER @rust WITHIN 9 GB (2026-12-24), nor does simba in 25 s at 2 workers (2.6 M facts, not looked into); fearless_simd (4.2 M facts) is only large. A generic function of a matrix gets each combination of types its callers make: `stands[rust](G, V, X)` over 400 impls and the ten sizes of each. Tried and taken back, for they lost calls of petgraph and nalgebra still did not end: one term for a type of every impl with its arguments left out, a caller of its own for the library, gathering a parameter's types only where the parameter itself is asked. Next: a type parameter that no body asks a method of (a dimension, a storage) is not carried from caller to callee at all.").
+work_state(w_rust_nalgebra_does_not_fit, open).
+work(w_rust_memory_a_fact,
+  "MEMORY IS WHAT ENDS @rust AT SCALE, NOT THE RULES (2026-12-24). About 1 KB is held for each fact of the scan while the world is evaluated: 10.3 M facts of 1974 files take 10 GB and spill, so a tree of 11 100 files is past one heap. Next: measure which relations hold it at the peak (`MESH_*` traces, `--bytes`), let go of those no later layer reads, and evaluate each package's own layers alone.").
+work_state(w_rust_memory_a_fact, open).
+work(w_unknown_stops_deltas_unsaid,
+  "A WORLD THAT HOLDS ONE UNKNOWN TAKES NO EDIT BY DELTA, AND NOTHING SAYS SO TO THE ASKER (2026-12-24, f_rust_model_at_two_thousand_files). The live world writes `not by delta: the world holds unknowns` in its own stderr file, which goes when it ends; `rofl ask` starts a live world at each edit, waits for it whole and evaluates anew, at twice the cost of no live world. Next: the reason said by `rofl ask`, with the relation and the rule that made the unknown, and no live world started for a world whose kept image holds one.").
+work_state(w_unknown_stops_deltas_unsaid, open).
+work(w_many_facts_come_by_delta_dearer_than_anew,
+  "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes.").
+work_state(w_many_facts_come_by_delta_dearer_than_anew, open).
+work(w_explain_goes_on_past_a_refused_file,
+  "`rofl explain @LIB F` GOES ON WHERE A FILE OF THE LIBRARY WAS REFUSED (2026-12-24): stderr says `refused: line N`, the profile is of a world without that file's rules, and the exit code is 0. An agent reads a fast world where there is a broken one. Next: exit 2, as `rofl ask` does.").
+work_state(w_explain_goes_on_past_a_refused_file, open).

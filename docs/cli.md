@@ -1662,7 +1662,12 @@ names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
 of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
 of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
-against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
+against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
+3.6 million facts, is evaluated in 22 s; thirteen crates, 1974 files and 10.3 million facts, answer their first question
+in 105 s at 10 GB and the next in 0.1 s. After an edit a question is answered in 0.2 to 0.6 s from the live world where the
+edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
+Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
+(f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
 not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
