@@ -90,8 +90,8 @@ busy[walk](N)           :- mem[walk](N, _, K), cfg_put[walk](K), not is_called[w
 is_called[walk](N)      :- callee[walk](_, N).
 cfg_kept[walk](O, K)     :- cfg_src[walk](V), has[walk](O, K, V).
 read_open[walk](R)         :- cfg_kept[walk](O, K), holds[walk](O, at(K, R)).
-cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, rd(T, K))), behind[walk](T, K, U), j_at[walk](U, K, to(N)), not is_called[walk](N).
-cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
+cfg_field[taint](N, L)  :- cfg_has[taint](V, L), has[walk](O, K, V), holds[walk](O, at(K, rd(T, K))), behind[walk](T, K, U), j_at[walk](U, K, to(N)), not is_called[walk](N).
+cfg_field[taint](N, L)  :- cfg_has[taint](V, L), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
 
 -- A is the field Key of `this` in the method M, read there or kept in a name
 own_field[walk](A, M, K) :- this_read[code](A, M, K).

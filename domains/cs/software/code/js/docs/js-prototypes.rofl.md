@@ -20,7 +20,8 @@ Reads:
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [param](js-named-calls.rofl.md#param)
+- from js-libraries: [does](js-libraries.rofl.md#does)
+- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [has](js-text.rofl.md#has), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of)
@@ -300,13 +301,13 @@ Reads:
 
 `lands`(V, J), in the walk if [`outside_put`](#outside_put)(C, K, V) and [`outside_at`](#outside_at)(C, K, J).
 
-<a id="outside_put"></a>`outside_put`(C, K, V) if [`made_outside`](#made_outside)(C) and [`does`](js-named-calls.rofl.md#does)(C, put(K, V)).
+<a id="outside_put"></a>`outside_put`(C, K, V) if [`made_outside`](#made_outside)(C) and [`does`](js-libraries.rofl.md#does)(C, put(K, V)).
 
-<a id="outside_at"></a>`outside_at`(C, K, J) if [`made_outside`](#made_outside)(C) and [`does`](js-named-calls.rofl.md#does)(C, at(K, J)).
+<a id="outside_at"></a>`outside_at`(C, K, J) if [`made_outside`](#made_outside)(C) and [`does`](js-libraries.rofl.md#does)(C, at(K, J)).
 
 <a id="made_outside"></a>`made_outside`(C) if [`call`](#call)(C), unless [`of_corpus`](#of_corpus)(C).
 
-`does`(P, at(K, J)) if [`created_from`](#created_from)(C, P) and [`does`](js-named-calls.rofl.md#does)(C, at(K, J)).
+`does`(P, at(K, J)) if [`created_from`](#created_from)(C, P) and [`does`](js-libraries.rofl.md#does)(C, at(K, J)).
 
 `born`(C) if [`created_from`](#created_from)(C, something).
 

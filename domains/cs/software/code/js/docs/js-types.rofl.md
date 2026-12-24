@@ -33,6 +33,7 @@ Reads:
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
+- from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
 - from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
@@ -750,12 +751,12 @@ In the typed:
 > that inherits it is named only at a call whose object is of that class, or whose receiver is declared so.
 
 <a id="owner_label"></a>`owner_label`(M, Q) if all of:
-  - [`written_in`](#written_in)(K, Key, M);
+  - [`written_in`](js-errors.rofl.md#written_in)(K, Key, M) in the typed;
   - [`below`](#below)(T, K);
   - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
   - Q is concat(Name, concat(".", Key)).
 
-<a id="written_in"></a>`written_in`(K, Key, M) either:
+`written_in`(K, Key, M), in the typed either:
 
 1. if [`own_method`](#own_method)(K, Key, M);
 2. if [`impl`](#impl)(K, Key, M) and [`obj_lit`](js-dataflow.rofl.md#obj_lit)(K).

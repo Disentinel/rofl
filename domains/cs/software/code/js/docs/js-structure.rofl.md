@@ -24,7 +24,8 @@ Reads:
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -266,7 +267,7 @@ A node M spells N either:
 
 <a id="assign_op"></a>`assign_op`(X, L, R) either:
 
-1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
 2. if [`assign`](#assign)(X, L, something) and [`logical`](#logical)(X, something, L, R);
 3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R).
 

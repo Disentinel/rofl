@@ -29,7 +29,7 @@ Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
-- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
+- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
@@ -167,6 +167,21 @@ Declared as facts:
   - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
   - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
+
+> ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
+
+A node is a require site if all of:
+  - [`makes_require`](#makes_require)(G);
+  - D [binds](js-dataflow.rofl.md#binder) Name to a node G in File;
+  - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, N);
+  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`call`](#call)(it);
+  - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
+
+<a id="makes_require"></a>`makes_require`(G) either:
+
+1. if [`callee`](js-named-calls.rofl.md#callee)(G, N) in the value and [`ref`](#ref)(N, "createRequire");
+2. if [`callee`](js-named-calls.rofl.md#callee)(G, N) in the value and [`member`](#member)(N, something, "createRequire").
 
 <a id="module_site"></a>A node N is a module site of a form K either:
 

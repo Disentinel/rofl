@@ -41,7 +41,8 @@ Reads:
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="node"></a>`node`
@@ -240,7 +241,7 @@ Declared as facts:
 18. if [`awaits`](#awaits)(N, something) and E is `e_await`;
 19. if all of:
    - [`assign`](#assign)(N, something, something);
-   - [`gives`](js-walk.rofl.md#gives)(N, something) in the value;
+   - [`gives`](js-walk-effects.rofl.md#gives)(N, something) in the value;
    - E is `e_assignment`;
    - unless [`unary`](#unary)(N, something, something);
 20. if all of:
@@ -248,13 +249,13 @@ Declared as facts:
    - E is `e_logical`;
    - unless [`assign`](#assign)(N, something, something);
 21. if all of:
-   - [`gives`](js-walk.rofl.md#gives)(N, X) in the value;
-   - [`gives`](js-walk.rofl.md#gives)(N, Y) in the value;
+   - [`gives`](js-walk-effects.rofl.md#gives)(N, X) in the value;
+   - [`gives`](js-walk-effects.rofl.md#gives)(N, Y) in the value;
    - X differs from Y;
    - E is `e_conditional`;
    - unless [`logical`](#logical)(N, something, something, something);
 22. if all of:
-   - [`gives`](js-walk.rofl.md#gives)(N, something) in the value;
+   - [`gives`](js-walk-effects.rofl.md#gives)(N, something) in the value;
    - E is `e_sequence`;
    - unless [`assign`](#assign)(N, something, something);
    - unless [`logical`](#logical)(N, something, something, something);
@@ -262,8 +263,8 @@ Declared as facts:
    - unless N [gives two operands](#gives_two).
 
 <a id="gives_two"></a>A node gives two operands if all of:
-  - [`gives`](js-walk.rofl.md#gives)(it, X) in the value;
-  - [`gives`](js-walk.rofl.md#gives)(it, Y) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(it, X) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(it, Y) in the value;
   - X differs from Y.
 
 <a id="member_kind_expr"></a>A node N is a member read either:

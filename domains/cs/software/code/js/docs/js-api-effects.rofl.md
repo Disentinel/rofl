@@ -35,8 +35,7 @@ Reads:
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
-- from js-walk, in the walk: [gives](js-walk.rofl.md#gives)
-- from js-walk-effects, in the walk: [o_site](js-walk-effects.rofl.md#o_site)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives), [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
@@ -143,7 +142,7 @@ Declared as facts:
 <a id="gives_global"></a>`gives_global`(V, Name) either:
 
 1. if [`may_be`](#may_be)(V, `global`, Name);
-2. if [`gives`](js-walk.rofl.md#gives)(V, X) in the value and [`gives_global`](#gives_global)(X, Name).
+2. if [`gives`](js-walk-effects.rofl.md#gives)(V, X) in the value and [`gives_global`](#gives_global)(X, Name).
 
 > a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 

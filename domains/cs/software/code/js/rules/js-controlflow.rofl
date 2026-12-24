@@ -337,7 +337,7 @@ throws_outright[code](F) :- exits[value](T, throw),
                             nearest_v[flow](F, T), not caught_here[code](T).
 
 -- `may_throw` is a handful of rows and binds G, so `resolves` is probed by
--- callee. The value travels with the throw: `thrown_by`, `caught_value`.
+-- callee. Where a throw ends is the walk's (js-walk-throws.rofl); what a catch takes is `caught_value`.
 may_throw[code](F) :- throws_outright[code](F).
 may_throw[code](F) :- may_throw[code](G), sync_body[code](G), runs_here[code](C, G),
                       nearest_fn[code](F, C), not caught_here[code](C).
@@ -349,49 +349,23 @@ may_throw[code](F) :- may_throw[code](G), async_body[code](G), may_run[code](C, 
 -- where a throw starts, and a reject, read by every walk of them
 throw_origin[flow](F, V) :- throws[value](T, V), nearest_v[flow](F, T), not caught_here[code](T).
 reject_origin[flow](X, V) :- reject_call[flow](X, S), rejects_with[flow](S, V).
-thrown_by[flow](F, V) :- throw_origin[flow](F, V).
-thrown_by[flow](F, V) :- thrown_by[flow](G, V), throws_to[flow](F, G).
 -- what G throws comes out of F, said once for the two functions, however many calls there are between them
 throws_to[flow](F, G) :- sync_body[code](G), runs[code](C, G), nearest_fn[code](F, C), not caught_here[code](C).
 throws_to[flow](F, G) :- async_body[code](G), resolves[code](C, G), await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
 -- an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
 throws_to[flow](F, G) :- async_body[code](G), resolves[code](C, G), returns[flow](F, C), async_body[code](F).
--- A PROMISE THAT REJECTS, and with what: `rejected_by(X, V)`, the promise X rejects with V. `new Promise(E)` rejects
--- with what E throws and with what E (or a closure of it) hands its second parameter, `reject(V)` (`reject()` with
--- the call itself); a call of an async function with what it throws; `.then(f)` and `.finally` pass a rejection on,
--- and any of `.then`/`.catch`/`.finally` rejects with what its callback throws. A rejection becomes a throw where the
--- promise is awaited, and an async function that returns a rejecting promise rejects with it.
+-- A PROMISE THAT REJECTS: `new Promise(E)` with what E throws and with what E (or a closure of it) hands its second
+-- parameter, `reject(V)` (`reject()` with the call itself); `.then(f)` and `.finally` pass a rejection on.
 executor[flow](C, E) :- callback_site[code](C, "Promise", itself), calls_back[code](C, E, at_once_caught).
 reject_call[flow](C, S) :- executor[flow](C, E), input_param[flow](P, E, 1), may_be[flow](N, input, P), callee_of[code](S, N).
 rejects_with[flow](S, V) :- reject_call[flow](_, S), arg_at[flow](S, 0, V).
 rejects_with[flow](S, S) :- reject_call[flow](_, S), arg_count[code](S, 0).
-rejected_by[flow](C, V) :- reject_origin[flow](C, V).
-rejected_by[flow](C, V) :- executor[flow](C, E), thrown_by[flow](E, V).
-rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), may_run[code](C, G).
-rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
-rejected_by[flow](M, V) :- rejected_by[flow](X, V), passes_rejection[flow](M, X).
-rejected_by[flow](M, V) :- then_call[flow](M, _, _), calls_back[code](M, F, later), thrown_by[flow](F, V).
--- a promise read through a name rejects as the one put there: `const p = load(); p.catch(h)`, `p = load()` later, and
--- the argument a parameter is read from, `run(load())` whose `run` awaits it (every write of the name, in no order)
-rejected_by[flow](U, V) :- rejected_by[flow](X, V), binder[code](D, _, X, _), sees_binder[code](U, D).
-rejected_by[flow](U, V) :- rejected_by[flow](X, V), value_write[code](_, L, X), sees_binder[code](L, D), sees_binder[code](U, D).
-rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), may_run[code](C, F),
-                           param_of[flow](F, I, Name), param_use[flow](F, Name, U), settles_here[flow](U).
--- only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
-settles_here[flow](U) :- await_arg[code](_, U).
-settles_here[flow](U) :- takes_rejection[flow](_, U).
 then_call[flow](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), then_key(Key).
 edb(then_key). then_key("then"). then_key("catch"). then_key("finally").
 passes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 1).
 passes_rejection[flow](M, X) :- then_call[flow](M, X, "finally").
--- the handler that takes a rejection: `.catch(h)`, `.then(f, h)`
-takes_rejection[flow](M, X) :- then_call[flow](M, X, "catch").
-takes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 2).
-thrown_by[flow](F, V) :- rejected_by[flow](X, V), await_arg[code](A, X), nearest_v[flow](F, A), not caught_here[code](A).
-thrown_by[flow](F, V) :- rejected_by[flow](X, V), returns[flow](F, X), async_body[code](F).
 -- What a catch takes is read off the throws below its try alone (`thrown_need`, `rejected_need`): the throws of the
--- functions its calls reach, down, not every function's up to the top. `thrown_by` holds what each function lets out,
--- and a throw in `URI`'s validation reaches 11.7 K of 2405 vscode files' functions: read by the catches, that walk
+-- functions its calls reach, down, not every function's up to the top: a throw in `URI`'s validation reaches 11.7 K of 2405 vscode files' functions: read by the catches, that walk
 -- ran inside the value flow's recursion, again in each of its rounds (f_a_catch_read_every_throw_up_to_the_top).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
                             try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).

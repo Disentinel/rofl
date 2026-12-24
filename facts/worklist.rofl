@@ -4681,7 +4681,8 @@ work(w_js_function_as_value_is_use,
 work_state(w_js_function_as_value_is_use, done).
 work(w_effect_why_through_framework_calls,
   "EFFECT_WHY SAYS NOTHING THROUGH REDUX AND RPC CALLS (held-out bench, Actual client Q18, 2026-12-19). For useAutomaticBankSync it gave no \"does\" row: dispatch(sync()) (a thunk), send('accounts-get') (the app's RPC to its backend) and react-query's mutate are each \"unknown\" or \"nothing outside\"; the agent read the code. Also a WebSocket's send (ws.send, this.activeConnection.ws.send in trpc's client, P18) is no effect word. Next: a thunk handed to dispatch runs; a call to a backend by message is outside; WebSocket send is net_send.").
-work_state(w_effect_why_through_framework_calls, open).
+work_state(w_effect_why_through_framework_calls, done).
+-- 2026-12-24: what a library does with a function it is handed is a table (js-libraries.rofl: redux thunks, react-query's mutate, lodash, react), and a message to a worker, a process or a window is the effect msg_send (js_libraries). The socket of a ponyfill handed through a promise is not looked at.
 -- 2026-12-19: a value declared as a runtime type of the table (`ws: WebSocket`) now has its methods' effects (wsClient.ts:637, wsConnection.ts:46 net_request). Left: a socket made by `new this.WebSocketPonyfill(url)` and handed through a promise (wsConnection.ts:250), `this.send` in a listener whose `this` is the socket (:218), a getter typed by a generic (`this.activeConnection.ws`, wsClient.ts:967); redux dispatch(thunk), send(), mutate.
 work(w_heldout_bench_does_not_separate,
   "A HELD-OUT BENCH OF THIS SIZE DOES NOT SEPARATE TOOLS (2026-12-19). On trpc (182 files) and Actual's client (975 files) the agent with no tool answered 40 of 40 at the lowest cost (162 s against codegraph's 196 and ROFL's 998); codegraph 39. Tasks of one or two hops are grep's. Next held-out round: tasks where grep drowns (transitive effects, a value through 3+ calls, a callback chain), on a repo of several thousand files, frozen before the run as this one was.").
@@ -4704,7 +4705,8 @@ work(w_throw_caught_misses_catch_of_async,
 work_state(w_throw_caught_misses_catch_of_async, done).
 work(w_rejection_through_a_property,
   "A REJECTED PROMISE PUT INTO AN OBJECT IS NOT CAUGHT WHERE IT IS READ BACK (2026-12-22, left of w_throw_caught_misses_catch_of_async). `f({ css: fetchDirectCss(url) })` with `.catch` on the destructured `css` in the callee (Actual ThemeInstaller.tsx) and `o.p.catch(h)`: `throw_caught` is `(empty)`. Names and arguments are followed. Next: rejected_by through a property write and the read or destructuring of the same object instance.").
-work_state(w_rejection_through_a_property, open).
+work_state(w_rejection_through_a_property, done).
+-- 2026-12-24: a rejection goes where its promise goes, by the walk: a property, a destructured parameter, an array, a promise kept in a variable (js_throws).
 work(w_unknown_does_not_climb_to_the_caller,
   "`effect_why` SAYS \"nothing outside\" OF A CALL WHOSE CALLEE HOLDS AN UNKNOWN ONE (held-out rerun, 2026-12-22, trpc). `fetchHTTPResponse` :240 `getFetch(opts.fetch)(url, ...)` is \"unknown\"; `httpRequest` :253, which calls it, is \"nothing outside\". The same agents saw `useAutomaticBankSync` miss the send and the storage write of a callback handed to setInterval. Next: an unknown below a call is an unknown at it, or the answer says how far it looked.").
 work_state(w_unknown_does_not_climb_to_the_caller, done).
@@ -4743,7 +4745,8 @@ work(w_callers_event_once_listener,
 work_state(w_callers_event_once_listener, open).
 work(w_config_use_whole_object,
   "config_use OF A SETTING KEPT IN A WHOLE OPTIONS OBJECT REACHES EVERY FIELD (hard bench rerun, 2026-12-20). Where a value read from config is put into an options object handed on whole, the object is marked and every later read of any of its fields is a use (secretKey beside storagePath; VSCODE_RECONNECT_GRACE_TIME 60 rows, some noise). Next: follow the key into the object (member_value) and count only reads of that key.").
-work_state(w_config_use_whole_object, open).
+work_state(w_config_use_whole_object, done).
+-- 2026-12-24: a setting put into an object is labelled with its key, `of(Key, L)`, and read only through that key (js-taint.rofl, js_typed_owner).
 work(w_dead_code_agent_rechecks_by_grep,
   "THE DEAD-CODE BATCH STAYS DEARER: THE AGENT RE-CHECKS EVERY unused_export BY GREP (hard bench rerun, 2026-12-20). vscode batch 2: ROFL's V7/V8 lists are complete (codegraph's agent missed RequestService, lookupKerberosAuthorization, configureFlushOnWrite, writeFileSync), but 85.7K tokens vs 73.9K (+16 %): the agent grepped each name to confirm. Next: unused_export rows say why the name is unused (no importer; the same name used elsewhere is another symbol) so the agent need not confirm.").
 work_state(w_dead_code_agent_rechecks_by_grep, open).
@@ -4792,7 +4795,8 @@ work(w_js_walk_open_a_ring_once,
 work_state(w_js_walk_open_a_ring_once, done).
 work(w_js_walk_event_options,
   "WHO LISTENS TO AN EVENT DOES WHAT ANY EMITTER'S OPTIONS DO (2026-12-22). Emitter.event (vscode, base/common/event.ts:1264) calls this._options?.onWillAddFirstListener, and @js says every subscriber has the 18 effects of all such options: 368 K names of effects against 336 K before the walk. The option belongs to one emitter: run it on the object, as a function kept in a field is.").
-work_state(w_js_walk_event_options, open).
+work_state(w_js_walk_event_options, done).
+-- 2026-12-24: a function an object was handed (a listener, an option) is run for that object alone: held_run, on_obj in js-walk-effects.rofl (js_emitters). 2405 vscode files: 273.8 K names of effects -> 249.8 K, 1498 of the 1640 recorded.
 work(w_js_readers_of_carried_values,
   "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Constants and strings across a function, taint, config_use, the fields of a request read what js-values.rofl carried from function to function. They ask the walk now (value_asked, key_asked, this_asked in rules/js-walk-values.rofl), js-values.rofl and what only it fed are deleted, and @js is the walk.").
 work_state(w_js_readers_of_carried_values, done).
@@ -4808,6 +4812,7 @@ work_state(w_js_keyed_store_by_a_calls_key, open).
 work(w_js_external_call_through_a_container,
   "CALLS OF AN OUTSIDE LIBRARY THE WALK LOSES (2026-12-22). Over 1018 files of vscode external_call[code] names 2818 calls against 2505 before; of the 1832 the old rules named exactly 171 are lost: a module from createRequire (sqlite), a function taken out of an array by destructuring, the executor of a Promise. And 865 calls are named with 16 packages at once, where packages meet in one parameter.").
 work_state(w_js_external_call_through_a_container, open).
+-- 2026-12-24: createRequire, also through a function that gives the require, and `??=` are followed (js-modules.rofl). Left: a parameter where 16 packages meet.
 work(w_js_taint_and_config_only_the_old_model_said,
   "WHAT ONLY THE VALUES CARRIED FORWARD ANSWERED (2026-12-22). Over 1018 files of vscode 5 of 25 taints and 135 of 576 config_use rows came only from the deleted rules; the walk adds 108 taints. A sample of the config_use rows was mostly a setting said to go where another setting goes, but they were not all read. Next: read the 5 taints and the rest of the 135, and turn each true one into a world.").
 work_state(w_js_taint_and_config_only_the_old_model_said, open).
@@ -4872,7 +4877,8 @@ work(w_explain_json_says_ok_over_a_refused_file,
 work_state(w_explain_json_says_ok_over_a_refused_file, open).
 work(w_js_throws_are_a_pair_for_each_function_and_throw,
   "THE LARGEST TABLES OF @js OUTSIDE THE WALK ARE FUNCTION TIMES THROW (2026-12-23). Over 2405 vscode files thrown_by and rejected_by hold 8.2 M rows each and throw_out 5.9 M, and their layer takes 14 s of 160: functions that call one another in a ring all let out the same throws, and each keeps its own copy. Beside them the engine's inside[tree] is 19 M rows, every node with each of its ancestors. Next: a ring stored once (the engine), then these read through it; and the readers of inside that only want the nearest function moved off it.").
-work_state(w_js_throws_are_a_pair_for_each_function_and_throw, open).
+work_state(w_js_throws_are_a_pair_for_each_function_and_throw, done).
+-- 2026-12-24: thrown_by, throw_out and throw_caught are views over one way of errors in the walk (js-walk-throws.rofl), and a throw that many functions let out is kept once at a hub (js-answers.rofl): the same answers over 2405 vscode files.
 work(w_nb_name_of_a_books_relation,
   "A NOTEBOOK'S OWN WORD IS REFUSED WHEN THE MODEL HAS IT IN ANY BOOK (2026-12-23). A cell that concludes `called(Name)`, `known(Tag)` or `at(L, K, C)` in main is left out with `the conclusion lands in the model's own sentence`, since the model has a relation of that name in a book of its own (called[walk], known[walk], at[tree]). So a notebook that worked stops when the model gains an inner relation: six of examples/notebook did when @js became the walk. Compare the name with its book, or only with the relations of the vocabulary.").
 work_state(w_nb_name_of_a_books_relation, open).

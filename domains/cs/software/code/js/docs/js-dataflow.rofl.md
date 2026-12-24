@@ -49,7 +49,8 @@ Reads:
 - from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text, in the walk: [has](js-text.rofl.md#has), [setter](js-text.rofl.md#setter)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-values: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the code:
   - <a id="keyed_upstream"></a>`keyed_upstream`
@@ -821,7 +822,7 @@ In the flow:
 1. if all of:
    - [`own_write`](#own_write)(D, Y);
    - Y differs from D;
-   - [`gives`](js-walk.rofl.md#gives)(Y, something) in the value;
+   - [`gives`](js-walk-effects.rofl.md#gives)(Y, something) in the value;
 2. if all of:
    - [`own_write`](#own_write)(D, Y);
    - Y differs from D;
@@ -849,7 +850,7 @@ In the flow:
 
 <a id="body_writes"></a>`body_writes`(D, G) if all of:
   - [`write_of`](#write_of)(D, X);
-  - [`gives`](js-walk.rofl.md#gives)(X, something) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(X, something) in the value;
   - [`home_of`](#home_of)(X, G);
   - [`body`](#body)(G, B);
   - [`nth`](#nth)(B, I, X);
@@ -1098,7 +1099,7 @@ In the code:
 
 <a id="quiet_write"></a>`quiet_write`(X) if all of:
   - [`assign`](#assign)(X, L, R);
-  - [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
   - [`literal`](#literal)(R, something);
   - a node L [sees](#sees_binder) a node D;
   - [`decl`](#decl)(D, K);
@@ -1378,7 +1379,7 @@ In the flow:
 
 <a id="mx_write"></a>`mx_write`(X, D, Key, V) if all of:
   - [`assign`](#assign)(X, L, V);
-  - [`gives`](js-walk.rofl.md#gives)(X, V) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(X, V) in the value;
   - [`object_of`](js-structure.rofl.md#object_of)(L, O);
   - [`binder_read`](#binder_read)(D, something, something, O);
   - [`mx_held`](#mx_held)(D, something);
@@ -5510,7 +5511,7 @@ In the code:
 
 <a id="member_assign"></a>`member_assign`(X, T, Key) if all of:
   - [`assign`](#assign)(X, L, R);
-  - [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
   - [`prop_name`](js-structure.rofl.md#prop_name)(L, T, Key).
 
 In the flow:
@@ -6144,7 +6145,7 @@ In the code:
 
 <a id="private_written"></a>`private_written`(M, R) if all of:
   - [`assign`](#assign)(X, L, R);
-  - [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
   - L [binds privately to](#private_binds) a node M.
 
 In the flow:
@@ -6924,7 +6925,7 @@ The member Key of a node N holds a node X either:
 > corpus here declares. A plain assignment is its right-hand side; `+=` is a sum.
 
 `from_value`(E, X) if all of:
-  - [`gives`](js-walk.rofl.md#gives)(E, X) in the value;
+  - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
   - unless [`assign`](#assign)(E, something, something);
   - unless [`logic_op`](#logic_op)(E, something, X, something);
   - unless [`dead_right`](#dead_right)(E, X).
@@ -7168,7 +7169,7 @@ D takes its value from a node E if all of:
    - N is `open`;
    - K is `open`.
 
-<a id="plain_assign"></a>E is plain if [`assign`](#assign)(E, something, R) and [`gives`](js-walk.rofl.md#gives)(E, R) in the value.
+<a id="plain_assign"></a>E is plain if [`assign`](#assign)(E, something, R) and [`gives`](js-walk-effects.rofl.md#gives)(E, R) in the value.
 
 > an operator written between operands, not an assignment with an operator
 

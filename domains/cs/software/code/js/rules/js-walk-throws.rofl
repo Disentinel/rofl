@@ -1,21 +1,60 @@
 -- WHERE A THROW ENDS. A promise is a value: the place that waits for it (`await p`) walks back to where the promise is
 -- born, over the same steps as any use, through fields, arguments and results. `wait(A)`: A waits for it; `hrun(M, I)`: the
 -- host runs it as argument I of the call M.
+-- A handler of the promise itself, `p.catch(h)` or `p.then(f, h)`, waits for it as `await` does and is where the rejection
+-- ends: `ends_at(A, N)` says where what A waits for goes, A itself being such a handler or a promise nobody took.
 does[walk](X, wait(A)) :- x_await[walk](A, X).
+does[walk](X, wait(M)) :- k_catch[walk](M), x_then[walk](M, X, _).
 -- WHERE AN ERROR GOES NEXT, one step: `up(N, F)`: what leaves F comes to N, the function around the place that ran it, or
--- the try around that place. The whole path is walked when asked (`ends`) and never stored.
+-- the try around that place. The whole way is `ends` (js-answers.rofl).
 tried[walk](X) :- x_try[walk](X, _).
 sync[walk](F) :- is_fn[walk](F), not x_async[walk](F), not x_gen[walk](F).
 sync[walk](F) :- cls[walk](F).
+-- `this[key] = v`, the key not known: any setter of the class may be the one run
+sets[walk](N, S) :- keyed_set[walk](N, T), in_class[walk](T, CD), above_said[walk](CD, A), field[walk](A, _, S), setter[walk](S).
+arg[walk](N, 0, V) :- keyed_set[walk](N, _), stored_at[walk](N, V).
+-- a generator does nothing where it is called: its body runs where its elements are asked for
+does[walk](X, iter(L)) :- x_iter[walk](L, X).
+free[walk](iter(L)) :- x_iter[walk](L, _).
+iters[walk](T) :- tok[walk](T), jobs[walk](T, iter(_)).
+iters[walk](T) :- tok[walk](T), jobs[walk](T, U), iters[walk](U).
+drawn[walk](F, T) :- out[walk](F, T), x_gen[walk](F), iters[walk](T).
+drawn[walk](F, U) :- drawn[walk](F, T), jobs[walk](T, U), iters[walk](U).
+born_of[walk](F, L) :- drawn[walk](F, T), jobs[walk](T, iter(L)).
+born_of[walk](F, L) :- out[walk](F, iter(L)), x_gen[walk](F).
+ends_in[walk](L, T) :- x_iter[walk](L, _), x_try[walk](L, T).
+ends_in[walk](L, F) :- x_iter[walk](L, _), not tried[walk](L), x_fn[walk](L, F).
 comes[walk](X, F) :- enters[walk](X, F), sync[walk](F).
 comes[walk](X, F) :- hruns[walk](X, I, F), sync[walk](F), x_cb[walk](X, I, at_once).
-comes[walk](A, F) :- born_of[walk](F, A).
-comes[walk](A, T) :- passed[walk](T, A).
+rejects[walk](A, F) :- born_of[walk](F, A), not lost_in[walk](_, F).
+rejects[walk](A, T) :- passed[walk](T, A).
+rejects[walk](A, C) :- waited[walk](C, A), refuses[walk](C).
+up[walk](N, F) :- rejects[walk](A, F), ends_in[walk](A, N).
+ends_in[walk](M, M) :- k_catch[walk](M).
+ends_in[walk](A, T) :- x_await[walk](A, _), x_try[walk](A, T).
+ends_in[walk](A, F) :- x_await[walk](A, _), not tried[walk](A), x_fn[walk](A, F).
 up[walk](T, F) :- comes[walk](X, F), x_try[walk](X, T).
 up[walk](G, F) :- comes[walk](X, F), not tried[walk](X), x_fn[walk](X, G).
 starts[walk](S, T) :- x_throw[walk](S, _), x_try[walk](S, T).
 starts[walk](S, F) :- x_throw[walk](S, _), not tried[walk](S), x_fn[walk](S, F).
+-- `reject(e)` in the executor of the promise born at C, and `Promise.reject(e)`, start at the promise
+starts[walk](R, C) :- settles[walk](R, C, 1).
+starts[walk](C, C) :- x_refuse[walk](C).
+refuses[walk](C) :- settles[walk](_, C, 1).
+refuses[walk](C) :- x_refuse[walk](C).
+-- a promise nobody takes: the call stands alone as a statement
+rejects[walk](drop(X), F) :- dropped[walk](X), runs[walk](X, F), x_async[walk](F).
+does[walk](X, wait(drop(X))) :- dropped[walk](X), runs[walk](X, F), sync[walk](F), ret[walk](F, _).
+does[walk](X, wait(drop(X))) :- dropped[walk](X), x_then[walk](X, _, _).
+does[walk](X, wait(drop(X))) :- dropped[walk](X), x_exec[walk](X, _).
+does[walk](X, wait(drop(X))) :- dropped[walk](X), x_refuse[walk](X).
+ends_in[walk](drop(X), drop(X)) :- dropped[walk](X).
+-- an async executor: `new Promise` takes no heed of the promise it returns
+lost_in[walk](C, F) :- hruns[walk](C, _, F), x_exec[walk](C, _), x_async[walk](F).
+rejects[walk](drop(C), F) :- lost_in[walk](C, F).
+ends_in[walk](drop(C), drop(C)) :- lost_in[walk](C, _).
 is_try[walk](T) :- x_try[walk](_, T).
+is_try[walk](M) :- k_catch[walk](M).
 -- the promise born at a call: of an async function, of `new Promise`, of `then` and of the host's `Promise.all`
 waited[walk](C, A) :- does[walk](C, wait(A)), callee[walk](C, _).
 waited[walk](C, A) :- inner[walk](C, _, wait(A)).
@@ -32,6 +71,23 @@ does[walk](X, wait(A)) :- waited[walk](M, A), x_then[walk](M, X, _), not k_catch
 does[walk](X, wait(A)) :- waited[walk](M, A), hruns[walk](M, _, H), x_then[walk](M, _, _), x_ret[walk](H, X).
 k_catch[walk](M) :- x_then[walk](M, _, K), K = "catch".
 k_catch[walk](M) :- x_nargs[walk](M, 2), x_then[walk](M, _, K), K = "then".
+-- `p.catch(h)` gives what p gives, and no rejection of p: whoever waits for it waits for h, not for p. `val(T)`: T without its waits
+kept_value[walk](M, R) :- k_catch[walk](M), same[walk](M, R).
+does[walk](R, run(C)) :- kept_value[walk](M, R), does[walk](M, run(C)).
+does[walk](R, at(K, J)) :- kept_value[walk](M, R), does[walk](M, at(K, J)).
+does[walk](R, back(J)) :- kept_value[walk](M, R), does[walk](M, back(J)).
+does[walk](R, put(K, V)) :- kept_value[walk](M, R), does[walk](M, put(K, V)).
+does[walk](R, what(A)) :- kept_value[walk](M, R), does[walk](M, what(A)).
+does[walk](R, val(T)) :- kept_value[walk](M, R), does[walk](M, T), tok[walk](T).
+val[walk](T) :- kept_value[walk](M, _), does[walk](M, T), tok[walk](T).
+val[walk](U) :- val[walk](T), j_tok[walk](T, U).
+tok[walk](val(T)) :- val[walk](T).
+jobs[walk](val(T), val(U)) :- val[walk](T), j_tok[walk](T, U).
+jobs[walk](val(T), run(C)) :- val[walk](T), jobs[walk](T, run(C)).
+jobs[walk](val(T), at(K, J)) :- val[walk](T), jobs[walk](T, at(K, J)).
+jobs[walk](val(T), back(J)) :- val[walk](T), jobs[walk](T, back(J)).
+jobs[walk](val(T), put(K, V)) :- val[walk](T), jobs[walk](T, put(K, V)).
+jobs[walk](val(T), what(A)) :- val[walk](T), jobs[walk](T, what(A)).
 -- all of a list
 jobs[walk](all(A), wait(A)) :- waited[walk](C, A), x_comb[walk](C, _).
 does[walk](X, at(each, all(A))) :- waited[walk](C, A), x_comb[walk](C, K), K != "resolve", arg[walk](C, 0, X).
@@ -71,10 +127,8 @@ waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), x_exec[walk](C, _).
 born_of[walk](F, w(T)) :- out[walk](F, T), waits[walk](T), x_async[walk](F).
 -- `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
 does[walk](E, wait(w(T))) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).
-up[walk](N, w(T)) :- w_in[walk](T, wait(A)), x_try[walk](A, N).
-up[walk](G, w(T)) :- w_in[walk](T, wait(A)), not tried[walk](A), x_fn[walk](A, G).
+up[walk](N, w(T)) :- w_in[walk](T, wait(A)), ends_in[walk](A, N).
 up[walk](w(U), w(T)) :- w_in[walk](T, U), waits[walk](U).
 up[walk](w(U), w(T)) :- w_in[walk](T, wait(w(U))).
-up[walk](w(T), F) :- born_of[walk](F, w(T)).
-up[walk](w(T), P) :- passed[walk](P, w(T)).
+up[walk](w(T), F) :- rejects[walk](w(T), F).
 born[walk](N) :- settler[walk](N, _, _).

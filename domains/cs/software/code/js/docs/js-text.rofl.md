@@ -37,7 +37,8 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
-- from js-walk: [gives](js-walk.rofl.md#gives), [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk: [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -53,11 +54,14 @@ Reads:
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
   - <a id="decorated"></a>`decorated`
+  - <a id="discards"></a>`discards`
   - <a id="extends"></a>`extends`
   - <a id="generator"></a>`generator`
   - <a id="hoisted"></a>`hoisted`
   - <a id="iterates"></a>`iterates`
+  - <a id="logical"></a>`logical`
   - <a id="member_expr"></a>`member_expr`
+  - <a id="spread_elems"></a>`spread_elems`
   - <a id="super"></a>`super`
   - <a id="throws"></a>`throws`
   - <a id="unary"></a>`unary`
@@ -114,7 +118,7 @@ What this file calls a node, and what each word stands for:
    - F [uses](js-dataflow.rofl.md#param_use) N at E;
    - unless [`entry_misses`](js-dataflow.rofl.md#entry_misses)(F, N, E);
 9. if [`param_local`](js-dataflow.rofl.md#param_local)(F, L, I) and F [uses](js-dataflow.rofl.md#param_use) L at E;
-10. if [`gives`](js-walk.rofl.md#gives)(E, I) in the value, unless [`dead_right`](js-dataflow.rofl.md#dead_right)(E, I);
+10. if [`gives`](js-walk-effects.rofl.md#gives)(E, I) in the value, unless [`dead_right`](js-dataflow.rofl.md#dead_right)(E, I);
 11. if [`logic_op`](js-dataflow.rofl.md#logic_op)(E, something, I, something);
 12. if [`awaits`](#awaits)(E, I);
 13. if all of:
@@ -130,9 +134,13 @@ What this file calls a node, and what each word stands for:
   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node E;
   - [`yielded`](#yielded)(something, E).
 
+`takes`(E, X) if [`assign`](#assign)(E, something, X) and E [is plain](js-dataflow.rofl.md#plain_assign).
+
+> `return cached ??= make()`
+
 `takes`(E, X) either:
 
-1. if [`assign`](#assign)(E, something, X) and E [is plain](js-dataflow.rofl.md#plain_assign);
+1. if [`logical`](#logical)(E, something, something, X) and [`assign`](#assign)(E, something, something);
 2. if all of:
    - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, E);
    - [`pat_in`](js-dataflow.rofl.md#pat_in)(E, something, something);
@@ -233,7 +241,7 @@ What this file calls a node, and what each word stands for:
   - [`fold_of`](#fold_of)(C, X);
   - X differs from U.
 
-<a id="same"></a>`same`(C, R) if [`host_src`](js-dataflow.rofl.md#host_src)(C, `same`, R).
+`same`(C, R) if [`host_src`](js-dataflow.rofl.md#host_src)(C, `same`, R).
 
 `param`(U, F, I) either:
 
@@ -505,7 +513,18 @@ Declared as facts:
 2. if S [is a call site](js-callgraph.rofl.md#call_site) in some file;
 3. if [`mem`](js-named-calls.rofl.md#mem)(S, something, something);
 4. if [`awaits`](#awaits)(S, something);
-5. if [`construct`](#construct)(S).
+5. if [`construct`](#construct)(S);
+6. if [`x_iter`](#x_iter)(S, something);
+7. if [`keyed_set`](#keyed_set)(S, something).
+
+<a id="keyed_set"></a>`keyed_set`(N, T) if all of:
+  - a member N [is written](js-controlflow.rofl.md#written_member);
+  - [`computed_key`](js-dataflow.rofl.md#computed_key)(N, K);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, T);
+  - [`in_class`](js-prototypes.rofl.md#in_class)(T, something);
+  - unless [`lit_of`](js-dataflow.rofl.md#lit_of)(K, something).
+
+<a id="stored_at"></a>`stored_at`(N, V) if [`keyed_set`](#keyed_set)(N, something) and [`assign`](#assign)(something, N, V).
 
 <a id="in_try"></a>`in_try`(S, T) if [`site`](js-callgraph.rofl.md#site)(S) in the walk and [`try_walk`](js-controlflow.rofl.md#try_walk)(T, S).
 
@@ -521,6 +540,15 @@ Declared as facts:
 <a id="x_throw"></a>`x_throw`(S, V) if [`throws`](#throws)(S, V).
 
 <a id="x_await"></a>`x_await`(Y, X) if Y [awaits](js-callgraph.rofl.md#await_arg) a node X.
+
+> where a generator is run: the loop over it, `yield*`, `[...g()]`, `it.next()`
+
+<a id="x_iter"></a>`x_iter`(L, X) either:
+
+1. if [`iterates`](#iterates)(L, something, X) and [`for_of`](js-structure.rofl.md#for_of)(L);
+2. if [`delegates`](js-dataflow.rofl.md#delegates)(L, X) in the value;
+3. if [`spread_elems`](#spread_elems)(L, something, X);
+4. if [`member_call`](js-callgraph.rofl.md#member_call)(L, X, K) and K is "next".
 
 <a id="x_async"></a>`x_async`(F) if F [is async](js-controlflow.rofl.md#async_body).
 
@@ -541,7 +569,7 @@ Declared as facts:
 
 <a id="x_nargs"></a>`x_nargs`(M, N) if [`then_call`](js-controlflow.rofl.md#then_call)(M, something, something) and [`arg_count`](js-surface.rofl.md#arg_count)(M, N).
 
-<a id="x_cb"></a>`x_cb`(C, I, W) either:
+`x_cb`(C, I, W) either:
 
 1. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of an origin O at a key K, and O [calls back its argument](js-es-effects.rofl.md#host_calls_back) K and I and W;
 2. if all of:
@@ -562,6 +590,10 @@ Declared as facts:
 <a id="x_exec"></a>`x_exec`(C, E) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at `itself` and [`arg_node`](js-structure.rofl.md#arg_node)(C, 0, E).
 
 <a id="x_comb"></a>`x_comb`(C, K) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at a key K and [`x_comb_key`](#x_comb_key)(K).
+
+<a id="dropped"></a>`dropped`(X) if [`discards`](#discards)(something, X).
+
+<a id="x_refuse"></a>`x_refuse`(C) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at "reject".
 
 `x_comb_key` includes "all", "race", "any", "resolve".
 

@@ -77,7 +77,7 @@ What this file calls a node, and what each word stands for:
 4. if [`handed_out`](#handed_out)(X) and [`keyed_put`](js-dataflow.rofl.md#keyed_put)(X, something, M).
 
 > ... and what an escaping function lets out by a throw: a throw escapes where the way it goes up (the edges
-> `thrown_by` and `rejected_by` follow, without the value) reaches an escaping function. Read as `thrown_by`, each
+> `thrown_by` follows, without the value) reaches an escaping function. Read as `thrown_by`, each
 > of a value's functions up to the top was walked (f_a_catch_read_every_throw_up_to_the_top)
 
 `handed_out`(V) either:
