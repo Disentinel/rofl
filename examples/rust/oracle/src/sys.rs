@@ -71,3 +71,18 @@ pub fn read_line() -> String {
 pub fn sleep_a_bit() {
     thread::sleep(Duration::from_millis(10))
 }
+
+pub fn append_log(path: &Path, line: &str) -> io::Result<()> {
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    f.write_all(line.as_bytes())
+}
+
+pub fn touch(path: &Path) -> bool {
+    let mut how = std::fs::OpenOptions::new();
+    how.write(true).create(true);
+    how.open(path).is_ok()
+}
+
+pub fn readable(path: &Path) -> bool {
+    fs::File::options().read(true).write(false).open(path).is_ok()
+}

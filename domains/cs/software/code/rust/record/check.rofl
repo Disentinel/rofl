@@ -1,0 +1,43 @@
+-- check.rofl — THE MODEL AGAINST A RUN: @rust over the sources, beside what the tests of the same sources did ([ran],
+-- seen.ts). A call here is one function of the sources entered straight from another, at the line the call is written.
+-- `n(What, F, Line, G)`: F called G there and the model names it or not, or the model names it and the run never saw it.
+asks(n).
+sealed(provenance).
+
+names[seen](F, G)     :- runs[rust](C, G), fn_around[rust](F, C).
+names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L), fn_item[rust](G).
+n[seen](found, F, L, G)  :- run[ran](F, L, G, _), names[seen](F, G).
+n[seen](missed, F, L, G) :- run[ran](F, L, G, _), not names[seen](F, G).
+n[seen](admits, F, L, G) :- n[seen](missed, F, L, G), fn_name[seen](G, Name), untyped[audit](C, Name), line[ast_rs](C, L), fn_around[rust](F, C).
+
+-- a line a macro wrote is, to the compiler, the line of the macro's body
+names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[rust](F, C), written[ast_rs](C, _, L, _), fn_item[rust](G).
+
+ran_line[seen](F, L)     :- run[ran](F, L, _, _).
+ran_pair[seen](F, G)     :- run[ran](F, _, G, _).
+n[seen](unseen, F, L, G) :- names_at[seen](F, L, G), ran_line[seen](F, L), not ran_pair[seen](F, G).
+n[seen](namesake, F, L, G) :- n[seen](unseen, F, L, G), fn_name[seen](G, Name), run[ran](F, L, H, _), fn_name[seen](H, Name).
+fn_name[seen](G, Name)   :- fn_item[rust](G), target[value](G, N), binds[value](N, Name).
+fn_name[seen](G, Name)   :- fn_item[rust](G), key[value](G, Name).
+n[seen](entered, F, 0, F) :- entered[ran](F).
+n[seen](never, F, 0, F)   :- fn_item[rust](F), not entered[ran](F).
+-- the `drop` a scope's end runs, by the function alone: the line is the brace that ends it
+drops[seen](F, G)          :- drops[rust](B, G), fn_around[rust](F, B).
+n[seen](dropped, F, 0, G)  :- dropped[ran](F, G), drops[seen](F, G).
+n[seen](kept, F, 0, G)     :- dropped[ran](F, G), not drops[seen](F, G).
+n[seen](undropped, F, 0, G) :- drops[seen](F, G), entered[ran](F), not dropped[ran](F, G).
+-- of what no test saw: the call the compiler wrote for the types it knows, and the site it compiled for others than the one named
+built_pair[seen](F, G)     :- built[ran](F, _, G).
+n[seen](compiled, F, L, G) :- n[seen](unseen, F, L, G), built_pair[seen](F, G).
+-- a call the compiler cannot write by name: through `dyn`, and by the library of a function handed to it
+n[seen](indirect, F, L, G) :- n[seen](unseen, F, L, G), not built_pair[seen](F, G), by_table[seen](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
+by_table[seen](C, G) :- given_run[rust](C, G), not crun_at[rust](C).
+by_table[seen](C, G) :- asks_tr[rust](C, t(Tr, none), _, _), is_trait[rust](Tr), sent[rust](C, G).
+by_table[seen](C, G) :- asks_tr[rust](C, s(W, _), w(W), _), sent[rust](C, G).
+-- a function the compiler writes into its caller, always: neither the run nor the binary has a call of it to see
+n[seen](inlined, F, L, G) :- n[seen](unseen, F, L, G), always_in[seen](G), not called_once[seen](G).
+always_in[seen](G) :- decorated[value](At, G), child[ast_rs](At, arg, _, X), attr[ast_rs](X, text, "always").
+called_once[seen](G) :- built[ran](_, _, G).
+called_once[seen](G) :- run[ran](_, _, G, _).
+-- a call the model says it may be, and not that it is
+n[seen](unsure, F, L, G) :- n[seen](missed, F, L, G), unsure[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L).

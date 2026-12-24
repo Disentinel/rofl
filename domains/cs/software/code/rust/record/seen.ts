@@ -1,0 +1,153 @@
+// seen.ts — callgrind's record read against the tree of the same sources: which function called which, at which line.
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; home?: string };
+
+const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f)));
+
+export function seen(log: string, dir: string, tree: string) {
+  // the functions of the sources, by file and line
+  const file = new Map<string, string>(), line = new Map<string, number>(), last = new Map<string, number>(), nameOf = new Map<string, string>(), text = new Map<string, string>();
+  for (const m of tree.matchAll(/^(?:node\[ast_rs\]\("([^"]+)", function_item, "([^"]+)"\)|(line|last)\[ast_rs\]\("([^"]+)", (\d+)\)|child\[ast_rs\]\("([^"]+)", name, 0, "([^"]+)"\)|attr\[ast_rs\]\("([^"]+)", text, "([^"]*)"\))\.$/gm)) {
+    if (m[1]) file.set(m[1], m[2]);
+    else if (m[3]) (m[3] === 'line' ? line : last).set(m[4], +m[5]);
+    else if (m[6]) nameOf.set(m[6], m[7]);
+    else text.set(m[8], m[9]);
+  }
+  const fns = new Map<string, Fn[]>(), byId = new Map<string, Fn>();
+  for (const [id, f] of file) {
+    const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!) ?? '?' };
+    byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
+  }
+  // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
+  const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), kids = new Map<string, string[]>();
+  for (const m of tree.matchAll(/^(?:child\[ast_rs\]\("([^"]+)", (\w+), \d+, "([^"]+)"\)|node\[ast_rs\]\("([^"]+)", macro_definition, "([^"]+)"\))\.$/gm)) {
+    if (m[4]) macros.push([m[5], line.get(m[4])!, last.get(m[4]) ?? line.get(m[4])!]);
+    else { up.set(m[3], m[1]); (kids.get(m[1]) ?? kids.set(m[1], []).get(m[1])!).push(m[3]); if (m[2] === 'type') typeOf.set(m[1], m[3]); if (m[2] === 'trait') traitOf.set(m[1], m[3]); if (m[2] === 'type_arguments') argsOf.set(m[1], m[3]); }
+  }
+  // the type an impl is for, in one word, as the tree writes it and as a symbol does: `Rc<T>` is Rc, `(A, B)` is (2, `&mut T` is &mut T
+  const kind = new Map<string, string>(), under = new Map<string, number>();
+  for (const [, id, k] of tree.matchAll(/^node\[ast_rs\]\("([^"]+)", (tuple_type|reference_type|pointer_type|array_type|mutable_specifier), /gm)) kind.set(id, k);
+  const mut = new Set([...kind].filter(([, k]) => k === 'mutable_specifier').map(([id]) => up.get(id)));
+  for (const c of up.values()) if (kind.has(c)) under.set(c, (under.get(c) ?? 0) + 1);
+  const word = (id: string | undefined): string | undefined => id && (kind.get(id) === 'reference_type' ? `&${mut.has(id) ? 'mut ' : ''}${word(typeOf.get(id)) ?? ''}` : kind.get(id) === 'pointer_type' ? '*' : kind.get(id) === 'array_type' ? '[' : kind.has(id) ? `(${under.get(id) ?? 0}` : text.get(id) ?? word(typeOf.get(id)));
+  const impls = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", (?:impl|trait)_item, /gm)].map((m) => m[1]));
+  // and what it is given to the trait: `Index<StateID>`
+  const words = (id: string | undefined): string => (id ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
+  const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
+  const selfWord = (sym: string) => {
+    if (sym[0] !== '<') return '';
+    let d = 0, commas = 0, i = 1;
+    for (; i < sym.length && !(d === 0 && (sym[i] === '>' || sym.startsWith(' as ', i))); i++) {
+      if ('<([{'.includes(sym[i])) d++; else if (')]}'.includes(sym[i]) || (sym[i] === '>' && sym[i - 1] !== '-')) d--; else if (sym[i] === ',' && d === 1) commas++;
+    }
+    const ref = /^(&(mut )?)*/.exec(sym.slice(1, i))![0], t = sym.slice(1 + ref.length, i);
+    return ref + ('*['.includes(t[0]) ? t[0] : t[0] === '(' ? `(${commas + (/,\)$/.test(t) || t === '()' ? 0 : 1)}` : t.replace(/<.*/, '').split('::').pop()!);
+  };
+  for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
+    const fn = byId.get(id); if (!fn) continue;
+    let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!;
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim() });
+  }
+  const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
+  const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
+  const named = (all: Fn[], sym: string) => { const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+    // two types of one name are told apart by the module
+    return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
+  const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
+
+  const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : f.startsWith('/') ? undefined : f);
+  const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>();
+  for (const p of fs.readdirSync(log)) {
+    const ids = { f: new Map<string, string>(), n: new Map<string, string>() }, lines = new Map<string, Set<number>>(), calls: [string, number, string, number, string][] = [], goes = new Map<string, Set<string>>();
+    const read = (k: 'f' | 'n', s: string) => { const m = /^(\(\d+\))(?: (.*))?$/.exec(s); if (!m) return s; if (m[2]) ids[k].set(m[1], m[2]); return ids[k].get(m[1]) ?? '?'; };
+    let fl = '', fn = '', at = '', cfl = '', cfn = '', n = 0, l = 0;
+    for (const s of fs.readFileSync(path.join(log, p), 'latin1').split('\n')) {
+      if (/^[\d+*-]/.test(s)) {
+        const w = s.split(' ', 1)[0];
+        l = w === '*' ? l : w[0] === '+' ? l + +w.slice(1) : w[0] === '-' ? l - +w.slice(1) : +w;
+        const key = fl + '\0' + fn;
+        if (n) { (goes.get(key) ?? goes.set(key, new Set()).get(key)!).add(cfl + '\0' + cfn); if (at === fl || inMacro(local(at), l)) calls.push([key, l, cfl + '\0' + cfn, n, at]); n = 0; }
+        else if ((at === fl || inMacro(local(at), l)) && l > 0) (lines.get(key) ?? lines.set(key, new Set()).get(key)!).add(l);
+        continue;
+      }
+      const e = s.indexOf('='), k = s.slice(0, e), v = s.slice(e + 1);
+      if (k === 'fl') fl = at = read('f', v);
+      else if (k === 'fi' || k === 'fe') at = read('f', v);
+      else if (k === 'fn') { fn = read('n', v); cfl = ''; }
+      else if (k === 'cfi' || k === 'cfl') cfl = read('f', v);
+      else if (k === 'cfn') cfn = read('n', v);
+      else if (k === 'calls') { n = +v.split(' ')[0]; cfl ||= fl; }
+      if (k !== 'calls' && k !== 'cfn' && k !== 'cfi' && k !== 'cfl' && k !== 'cob') cfl = '';
+    }
+    const which = new Map<string, Fn | undefined>();
+    const own = (key: string) => {
+      if (!which.has(key)) {
+        // a line of it may be another's, written into it by the compiler: the function is the one of its name
+        const [at, path] = key.split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
+        const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
+        const some = all.filter((x) => x.name === name);
+        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? all[0]);
+      }
+      return which.get(key);
+    };
+    for (const key of lines.keys()) { const f = own(key); if (f) entered.add(f.id); }
+    // what the end of a scope runs: from the glue the compiler writes, through the library's own drops, to a `drop` of the sources
+    const ends = new Map<string, Set<string>>();
+    const glue = (key: string) => {
+      if (!ends.has(key)) {
+        const found = new Set<string>(), met = new Set([key]), todo = [key];
+        while (todo.length) for (const b of goes.get(todo.pop()!) ?? []) {
+          const g = own(b);
+          if (g) { if (g.name === 'drop') found.add(g.id); }
+          else if (!met.has(b)) { met.add(b); todo.push(b); }
+        }
+        ends.set(key, found);
+      }
+      return ends.get(key)!;
+    };
+    for (const [a, to] of goes) for (const b of to) {
+      const f = /^core::(ptr::drop_in_place|ptr::drop_glue|mem::drop)/.test(b.split('\0')[1]) && own(a);
+      if (f) for (const g of glue(b)) dropped.add(`"${f.id}", "${g}"`);
+    }
+    for (const [a, l, b, n, at] of calls) {
+      const file = local(at), f = (file && inner(file, l, a)) ?? own(a), g = own(b);
+      // a closure entered is the function that holds it running on, which no call is written for
+      if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
+      if (f === g && l === f.from) continue;                    // the shim `#[test]` starts its function by
+      const k = `"${f.id}", ${l}, "${g.id}"`;
+      pairs.set(k, (pairs.get(k) ?? 0) + n);
+    }
+  }
+  // what the compiler wrote into the binaries that ran, run or not: which function calls which, for the types it made it for
+  const built = new Set<string>();
+  for (const bin of bins(log)) {
+    const calls: [Fn, string, number, string][] = [], start = new Map<string, Fn | undefined>();
+    const text = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n');
+    // demangled apart: in place the names of a crate full of generics are more than one string holds
+    const syms = [...new Set(text.flatMap((s) => /^[0-9a-f]+ <(.+)>:$/.exec(s)?.[1] ?? []))];
+    const plain = new Map(execFileSync('c++filt', { input: syms.join('\n'), encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n').map((n, i) => [syms[i], n]));
+    let sym = '', at0 = '', f: Fn | undefined, file = '', l = 0, fresh = false;
+    for (const s of text) {
+      if (s[0] === '/') {
+        const c = s.lastIndexOf(':'); file = s.slice(0, c); l = parseInt(s.slice(c + 1));
+        if (fresh) { const at = local(file); f = at ? inner(at, l, sym) : undefined; start.set(at0, f); fresh = false; }
+      } else if (s[0] === ' ') {
+        const m = f && /\tcall\s+([0-9a-f]+) <(.*)>$/.exec(s), at = m && local(file);
+        if (m && at) calls.push([inner(at, l, sym) ?? f!, plain.get(m[2]) ?? m[2], l, m[1]]);
+      } else { const m = /^0*([0-9a-f]+) <(.+)>:$/.exec(s); if (m) { at0 = m[1]; sym = plain.get(m[2]) ?? m[2]; fresh = true; f = undefined; } }
+    }
+    for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
+  }
+  const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
+  const code = new Map<string, string[]>();
+  const show = (id: string, l?: number) => {
+    const f = byId.get(id); if (!f) return id;
+    if (!l) return `${f.file}:${f.from} ${f.name}`;
+    if (!code.has(f.file)) code.set(f.file, fs.readFileSync(path.join(dir, f.file), 'utf8').split('\n'));
+    return l === undefined ? `${f.file}:${f.from} ${f.name}` : `${f.file}:${l} ${f.name}: ${code.get(f.file)![l - 1]?.trim().slice(0, 140)}`;
+  };
+  return { facts, show };
+}

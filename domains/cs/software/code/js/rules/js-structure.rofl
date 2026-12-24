@@ -78,6 +78,7 @@ key_index[code](S, V)      :- key_digits[code](S, L, V), L is str_len(S), L > 1,
 key_index[code](S, V)      :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M),
                               key_index[code](T, U), U > 0, V is 0 - U.
 key_name[code](M, N) :- key_expr[value](M, E), symbol_ref[code](E, N).
+key_name[code](M, S) :- key_expr[value](M, E), symbol_key[code](E, S).
 alias ast_value(N, V) is ast_attr(N, value, V).
 
 -- A write by an operator expression: `x = v`, `x ||= v` and `x += v` put the right operand R into the place L. The
