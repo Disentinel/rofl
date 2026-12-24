@@ -199,7 +199,7 @@ const BREAKS: Record<string, [string, RegExp, string, typeof cases, RegExp]> = {
   // a dialect's look, planted in the built renderer: each must turn its own case red
   'd-arch': ['visual/out/pic-dialects.js', /architecture: \{ layout: 'layered-down'/, "architecture: { layout: 'layered-right'", named('shop-architecture-whatif'), /is not drawn down/],
   'd-state': ['visual/out/pic-dialects.js', /entry: 'initial'/, "entry: 'none'", named('order-states-whatif'), /is not drawn entry/],
-  'd-proc': ['visual/out/pic-dialects.js', /layout: 'lanes'/, "layout: 'layered-down'", named('claim-process-whatif'), /is not drawn bands/],
+  'd-proc': ['visual/out/pic-dialects.js', /layout: 'lanes'/, "layout: 'layered-right'", named('claim-process-whatif'), /is not drawn bands/],
   'd-loop': ['visual/out/pic-dialects.js', /layout: 'ring'/, "layout: 'layered-right'", named('burnout-loop-whatif'), /is not drawn ring/],
   'd-proof': ['visual/out/pic-dialects.js', /layout: 'layered-up'/, "layout: 'layered-down'", named('claim-proof-whatif'), /is not drawn up/],
   'd-fold': ['visual/out/draw.js', /f\.rel === \(v\.kind === 'proof' \? 'link' : 'inside'\)/, "f.rel === 'inside'", named('claim-proof-whatif'), /the shut group .* is not drawn as|zoomed into .* the renderer does not draw/],
@@ -246,7 +246,7 @@ const BREAKS: Record<string, [string, RegExp, string, typeof cases, RegExp]> = {
   'english-why': ['render.ts', /asks = l\.kind !== 'excise' && l\.verdict !== 'unasked';/, "asks = l.kind !== 'excise' && l.verdict !== 'unasked' && !l.readAs;", first, /the why under the English line's row/],
   // an icon drawn as what it is not: no image, no paint, or its SVG put in the page, where its href loads (its handler does not run even there:
   // the webview's policy refuses inline handlers, so in VS Code the handler probe has no positive control; the load probe has)
-  icon: ['visual/out/pic-graph.js', /\.\.\.\(src && \{ icon: src \}\)/, '', named('1-what-ships'), /car is not drawn as the icon car/],
+  icon: ['visual/out/pic-graph.js', /src && \{ icon: src \}/, 'null', named('1-what-ships'), /car is not drawn as the icon car/],
   colour: ['visual/out/pic-graph.js', /\.\.\.\(paint && \{ paint \}\), \.\.\.\(src/, '...(src', named('2-paint-shop'), /c1 is not drawn blue/],
   inline: ['visual/out/pic-space.js', /src \? `<image data-icon=[^`]*`/, 'src ? `<g data-icon="${esc(m)}" transform="translate(${x - 11} ${y - 11})">${v.icons[v.marks[m].icon]}</g>`', named('icons-planted'), /an icon's SVG loaded \/far from outside/],
   prose: ['extension.ts', /metadata: c\.metadata \}\)\), metadata: nb\.metadata/, 'metadata: c.metadata })).filter((c) => c.kind === CODE), metadata: nb.metadata', first, /the extension's result is not the command line's --json/],

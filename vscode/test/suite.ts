@@ -30,6 +30,8 @@ export async function run() {
   }
   // under a plant every check runs, so the one the plant is for gives its reason whatever broke before it
   const extras = !process.env.ROFL_NB_CASES_ONLY, planted = !!process.env.ROFL_NB_PLANTED;
+  // a plant may leave a window that never ends: what was found so far is there when run.ts closes it
+  if (planted) setInterval(() => writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n')), 1000).unref?.();
   // `ROFL_NB_EXTRAS`: only the checks named, by commas, of those that are not a case
   const guard = (what: string, f: () => Promise<void>) => f().catch((e: Error) => { bad.push(`${what}: ${e.message}`); });
   const named = process.env.ROFL_NB_EXTRAS?.split(','), extra = (what: string, f: () => Promise<void>) => named && !named.includes(what) ? Promise.resolve() : guard(what, f);
