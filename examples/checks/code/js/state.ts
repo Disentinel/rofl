@@ -51,7 +51,7 @@ function find(id: number) {
 
 export function ask(id: number) {
   try { return find(id); } catch (e: any) {
-    if (e.message.includes("no job")) return null; // !told_by_text
+    if (e.message.includes("no job")) return null; // !aside(told_by_text, tidying)
     throw e;
   }
 }
@@ -306,5 +306,102 @@ export async function handOut(file: string) {
     return known(file); // !past_the_handler
   } finally {
     await writeFile(file, "");
+  }
+}
+
+// takes every failure of its own: a handler further out waits for none
+async function quietly(file: string): Promise<string> {
+  try {
+    return await readFile(file, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+export async function quiet(file: string) {
+  try {
+    return quietly(file);
+  } catch {
+    return null;
+  }
+}
+
+export async function andOn(name: string) {
+  try {
+    return readFile(name, "utf8"); // !aside(past_the_handler, passed_on)
+  } catch (e) {
+    console.error(e);
+    throw e;
+  }
+}
+
+export async function andSaid(name: string) {
+  try {
+    return readFile(name, "utf8"); // !past_the_handler
+  } catch (e: any) {
+    e.message = `of ${name}: ${e.message}`;
+    throw e;
+  }
+}
+
+export function idOf(file: string) {
+  let id = "";
+  try { id = readFileSync(file, "utf8"); } catch {} // !aside(read_as_empty, made_anew)
+  if (!id) {
+    id = "";
+    writeFileSync(file, String(Math.random()));
+  }
+  return id;
+}
+
+export async function twiceOver(line: string) {
+  try {
+    note(line); // !past_the_handler
+    note(line); // !aside(past_the_handler, as_above)
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+async function reply(code: number, text: string) {
+  await writeFile("reply", `${code} ${text}`);
+}
+
+export async function replied(name: string) {
+  try {
+    if (!name) return reply(400, "no name"); // !aside(past_the_handler, same_way)
+    return await reply(200, name);
+  } catch {
+    return reply(500, "failed");
+  }
+}
+
+class Lexer {
+  constructor(private notes?: { drain(): Promise<void> }) {}
+  run() {
+    this.trim();
+  }
+  [k: string]: any;
+}
+
+async function drain(): Promise<void> {
+  await writeFile("notes", "");
+}
+
+export function closing(x: { drain?: () => Promise<void> } = { drain }) {
+  const done = x.drain?.();
+  if (done) return "waiting";
+  const made = drain();
+  if (made instanceof Promise) return made;
+  return new Lexer().run();
+}
+
+export async function andTold(name: string) {
+  try {
+    return readFile(name, "utf8"); // !past_the_handler
+  } catch (e) {
+    console.warn(`cannot read ${name}: is it there?`);
+    throw e;
   }
 }

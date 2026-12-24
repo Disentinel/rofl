@@ -19,3 +19,5 @@ shape_ok(leaves, closure_wide_end, "small_set: the statement run where nothing w
 shape_ok(none_of, twin_bodies, "two_words: `!x` asks for nothing here, and is a test of a parameter in the call graph").
 shape_ok(param_test, twin_bodies, "two_words: `!x` asks for nothing in the checks, and is a test of a parameter here").
 shape_ok(promise_asked, instance_lost, "one_place: the name X is bound to the one call C and never given anew, so F is what that call runs").
+shape_ok(says_by, instance_lost, "one_fact_of_the_class: whether this handler runs G at all, by whichever call of its own").
+shape_ok(words, closure_wide_end, "small_set: the nodes of one handler").

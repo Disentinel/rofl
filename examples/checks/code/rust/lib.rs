@@ -56,7 +56,7 @@ pub fn token(p: &Path, t: &str) -> io::Result<()> {
 }
 
 fn pause() {
-    std::thread::sleep(Duration::from_millis(50)); // !waits_in_async
+    std::thread::sleep(Duration::from_millis(50)); // !aside(waits_in_async, a_pause)
 }
 
 pub async fn serve() {
@@ -75,7 +75,7 @@ fn find(id: u32) -> Result<u32, String> {
 pub fn ask(id: u32) -> Option<u32> {
     match find(id) {
         Ok(n) => Some(n),
-        Err(e) if e.contains("no job") => None, // !told_by_text
+        Err(e) if e.contains("no job") => None, // !aside(told_by_text, tidying)
         Err(e) => panic!("{e}"),
     }
 }
@@ -153,7 +153,7 @@ pub async fn download_well(p: &Path, part: &[u8]) -> io::Result<()> {
 }
 
 fn settle() {
-    std::thread::sleep(Duration::from_millis(50)); // !waits_in_async
+    std::thread::sleep(Duration::from_millis(50)); // !aside(waits_in_async, a_pause)
 }
 
 // what a branch of `select!` waits for is code of the function
@@ -174,4 +174,23 @@ pub fn rewrite(p: &Path, line: &str) -> io::Result<()> {
 // one opening for both: nothing was read before it
 pub fn both(p: &Path) -> Option<fs::File> {
     fs::OpenOptions::new().read(true).write(true).open(p).ok()
+}
+
+fn fetched() -> bool {
+    std::process::Command::new("git").arg("fetch").output().is_ok() // !waits_in_async
+}
+
+fn version() -> bool {
+    std::process::Command::new("/usr/bin/uname").arg("-r").output().is_ok() // !aside(waits_in_async, answers_at_once)
+}
+
+pub async fn brought() -> bool {
+    fetched() && version()
+}
+
+pub async fn heard(socket: hbb_common::tokio::net::UdpSocket, buf: &mut [u8]) -> usize {
+    tokio::select! {
+        n = socket.recv(buf) => n.unwrap_or(0),
+        _ = tokio::time::sleep(Duration::from_millis(50)) => 0,
+    }
 }
