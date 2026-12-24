@@ -5501,6 +5501,10 @@ In the code:
 
 <a id="pat_default"></a>`pat_default`(W) if some pattern [places](#pat_place) a target W and [`assign`](#assign)(W, something, something).
 
+> ...declared, its target is the name itself and the default an assign onto it: `const { k = 5 } = o`
+
+`pat_default`(T) if some pattern [places](#pat_place) a target T and [`assign`](#assign)(something, T, something).
+
 In the flow:
 
 <a id="member_unset_written"></a>`member_unset_written`(N) if [`member_unset`](#member_unset)(N, O, Key) and [the member](#member_value) Key of a node O holds some node.

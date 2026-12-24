@@ -2085,6 +2085,8 @@ object_of_class[flow](CD, CD) :- class_unset_field[flow](CD, _).
 may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
 -- a target with a default takes the default where the member is missing
 pat_default[code](W) :- pat_place[code](_, W), assign[value](W, _, _).
+-- ...declared, its target is the name itself and the default an assign onto it: `const { k = 5 } = o`
+pat_default[code](T) :- pat_place[code](_, T), assign[value](_, T, _).
 member_unset_written[flow](N) :- member_unset[flow](N, O, Key), member_value[flow](O, Key, _).
 
 -- WHEN A WRITE ONTO AN OBJECT HAS RUN (a view, like a Map's order): a key the
