@@ -183,11 +183,21 @@ struct Bindings {
     vals: Vec<Term>,
     col: Vec<usize>,
     same: Vec<(usize, usize)>,
+    /// A variable stands inside a term, `u(f(X))`: the rows are matched whole, and `col` and `same` say nothing.
+    inside: bool,
 }
 
 impl Bindings {
     fn of(h: &Heap, args: &[Term]) -> Bindings {
-        let mut b = Bindings { vars: Vec::new(), pos: Vec::new(), vals: Vec::new(), col: Vec::new(), same: Vec::new() };
+        let mut b = Bindings { vars: Vec::new(), pos: Vec::new(), vals: Vec::new(), col: Vec::new(), same: Vec::new(), inside: false };
+        b.inside = args.iter().any(|a| matches!(a.kind(), TermK::Func(_)) && !h.is_ground(*a));
+        if b.inside {
+            let mut syms = Vec::new();
+            args.iter().for_each(|a| h.vars_of(*a, &mut syms));
+            b.vars = syms.iter().map(|s| h.name(*s).to_string()).collect();
+            (b.pos, b.vals) = args.iter().enumerate().filter(|(_, a)| h.is_ground(**a)).map(|(i, a)| (i, *a)).unzip();
+            return b;
+        }
         for (i, a) in args.iter().enumerate() {
             match a.kind() {
                 TermK::Var(s) => {
@@ -1107,6 +1117,15 @@ impl Session {
         if rel == self.eval.v.derived_by || rel == self.eval.v.asserted_by {
             self.eval.settle_provenance();
         }
+        // what is written of an evaluation only where something reads it: evaluated again with the question for a reader
+        let name = self.eval.h.name(rel).to_string();
+        if rel != self.eval.v.asserted_by && crate::mesh::LEDGERS.iter().any(|l| l.0 == name) && !self.eval.asked_views.contains(&name) {
+            let mut f = self.fork();
+            f.eval.asked_views.push(name);
+            f.eval.mesh_kept = Err("evaluated again to be asked what is written only for a reader");
+            f.eval.run().map_err(|e| describe(&e))?;
+            return f.ask(query);
+        }
         let persp_opt = match lit.book {
             Book::Bare => None,
             _ => Some(persp),
@@ -1167,6 +1186,13 @@ impl Session {
             self.eval.held = f.eval.held.clone();
         }
         self.eval.held.clone()
+    }
+
+    /// The declaration that keeps no rows of the relation a question names (`sealed(provenance)`), where one does.
+    pub fn sealed_by(&mut self, query: &str) -> Option<String> {
+        let rel = self.eval.h.intern(query.trim().split(['(', '[']).next().unwrap_or("").trim());
+        let bodies = crate::reflect::sealed_bodies(&mut self.eval.h, &self.eval.v, &mut self.eval.store);
+        bodies.into_iter().find(|b| self.eval.v.sealed_body_rels(*b).contains(&rel)).map(|b| format!("sealed({})", self.eval.h.name(b)))
     }
 
     /// A question over a sealed body: a hole named for it, and a partial answer with no rows.
@@ -1244,6 +1270,18 @@ impl Session {
         // `arg_matches` promises a SUPERSET in no order (src/store.ts:477), so
         // every candidate is re-checked here. Skipping this is how a query
         // engine reports rows its index merely suggested.
+        if question.b.inside {
+            let mut held: Vec<(Sym, Vec<Term>)> = ids.into_iter().filter(|&id| self.eval.store.alive(id)).map(|id| (self.eval.store.rec(id).persp, self.eval.store.args(id).to_vec())).collect();
+            held.extend(virt.unwrap_or_default());
+            let mut found = Found { rows: Vec::new(), keys: Vec::new(), scanned, probed };
+            for (book, fa) in held {
+                let Some(s) = crate::term::unify_all(&self.eval.h, &question.args, &fa, &Subst::default()) else { continue };
+                let mut of = self.found_of(question, &[s]);
+                found.rows.append(&mut of.rows);
+                found.keys.push(fact_key(&self.eval.h, rel, book, &fa));
+            }
+            return found;
+        }
         let mut found = Found { rows: Vec::new(), keys: Vec::new(), scanned, probed };
         for id in ids {
             if !self.eval.store.alive(id) {
@@ -1806,18 +1844,21 @@ impl Session {
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
     /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
     fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
-        let mut h = self.eval.held.clone()?;
-        if !h.explains(query) {
-            // a world that keeps no derivations, or whose changes made a history the why goes through, is evaluated again keeping them, once, to say a why
-            let mut f = self.fork();
-            f.eval.mesh_kept = Err("evaluated again to keep its derivations");
-            crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
-            let r = f.eval.run();
-            crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
-            r.ok()?;
-            h = f.eval.held.clone().filter(|w| w.explains(query))?;
-            self.eval.held = Some(h.clone());
-        }
+        let h = match self.eval.held.clone().filter(|h| h.explains(query)) {
+            Some(h) => h,
+            None => {
+                // a world that keeps no derivations, or whose changes made a history the why goes through, is evaluated again keeping them, once, to say a why
+                let mut f = self.fork();
+                f.eval.mesh_kept = Err("evaluated again to keep its derivations");
+                crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
+                let r = f.eval.run();
+                crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
+                r.ok()?;
+                let h = f.eval.held.clone().filter(|w| w.explains(query))?;
+                self.eval.held = Some(h.clone());
+                h
+            }
+        };
         self.why_by(&h, lit, query, all)
     }
 
@@ -1844,7 +1885,8 @@ impl Session {
             }
         }
         if !t.contains(" does not hold; try: whynot ") {
-            return Some(Ok(t));
+            // a shrug is the answer, and to a world without aggregates the reason there is none
+            return Some(if self.eval.plain { Err(t) } else { Ok(t) });
         }
         // the plain explainer's refusal names the question as it was asked
         if self.eval.plain || called {
@@ -2141,6 +2183,17 @@ impl Session {
     /// A question about a relation the cone of `asks` left out is refused, never answered from what the cone holds.
     fn cone_holds(&self, lit: &reflect::Lit) -> Result<(), String> {
         self.eval.outside_cone(lit.rel).map_or(Ok(()), Err)
+    }
+
+    /// Why a question is refused: its relation is outside the cone of `asks`.
+    pub fn outside(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        self.eval.outside_cone(lit.rel)
+    }
+
+    /// Whether a question's relation is answered on demand: it holds what a call unfolds to, which no row keeps.
+    pub fn on_demand(&mut self, query: &str) -> bool {
+        self.one_lit(query).is_ok_and(|l| self.eval.demand.answers_open(l.rel))
     }
 
     fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {

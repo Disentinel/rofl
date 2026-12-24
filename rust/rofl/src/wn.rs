@@ -29,11 +29,14 @@ pub trait Facts {
     /// How many facts match `l` under `s`, and the first `limit` of them in the order of their keys, each with
     /// its key.
     fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond>;
-    /// Where the literal's own whynot is not the plain walk: a lattice value, a count, an unknown, a shrug.
-    fn special(&mut self, l: &Lit) -> Option<Beyond>;
     /// The literal (its key) is a shrug: its row and the roots it rests on.
-    fn shrug(&mut self, _key: &str) -> Option<String> {
+    fn shrug(&mut self, _l: &Lit) -> Option<String> {
         None
+    }
+    /// What matches `l` under `s` among the atoms the alternating fixpoint left undefined, each with its key; none but
+    /// where the circle that left them so is told.
+    fn undefined(&mut self, _l: &Lit, _s: &Subst) -> Vec<(Subst, String)> {
+        Vec::new()
     }
     /// The literal under `s` matches a tuple a hole left unknown: not known to hold or not.
     fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
@@ -70,7 +73,7 @@ pub trait Facts {
     /// `, and no unit of the model concludes it` and the like, after `no rule concludes`.
     fn unloaded(&mut self, rel: Sym) -> String;
     /// The cell a relation's facts are in this book, where it is a lattice or a tag: its algebra, its arity, the
-    /// tag's name. Beyond for a cell the walk does not tell (a subsumption, a count, a hole).
+    /// tag's name. Beyond for a subsumption cell, which `sub` tells; a hole is told before it.
     fn cell(&mut self, rel: Sym, persp: Sym) -> Result<Option<Cell>, Beyond>;
     /// The cells of the aggregate at place `k` (from 0) of rule `rid`'s body: each group's values of its
     /// correlations then its group variables (`agg_by`), and its value; and the value of a group with no member
@@ -81,10 +84,6 @@ pub trait Facts {
     /// The most answers a question may find before it is past the world's walls: its steps, its rows.
     fn walls(&self) -> (usize, usize) {
         (usize::MAX, usize::MAX)
-    }
-    /// `special`, a tuple a hole left unknown aside: a question asked over one answers what is known.
-    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
-        self.special(l)
     }
     /// The answers of a relation answered on demand that the world's own calls stored.
     fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
@@ -355,41 +354,24 @@ pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Option
     let mut w = Walk::new(f, *counter).asking(lit);
     let Some(drs) = w.f.on_demand(lit.rel) else { return Ok(None) };
     for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
-        let k = w.counter;
-        w.counter += 1;
-        let h = w.f.h();
-        let mut rn = r.clause.clone();
-        rename_lit(h, &mut rn.head, k);
-        rename_body(h, &mut rn.body, k);
-        if rn.head.args.len() != lit.args.len() {
-            continue;
+        if let Some(body) = w.firings(&r.clause, lit)?.into_iter().next() {
+            *counter = w.counter;
+            return Ok(Some((r.id, body)));
         }
-        let mut s0 = unify(h, rn.head.persp, lit.persp, &Subst::default());
-        for (a, b) in rn.head.args.iter().zip(&lit.args) {
-            let Some(cur) = s0.take() else { break };
-            s0 = unify(h, *a, *b, &cur);
-        }
-        let Some(s0) = s0 else { continue };
-        let plan = plan_body(h, &rn).0;
-        let mut sols = Vec::new();
-        w.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
-        let Some((s2, _)) = sols.into_iter().next() else { continue };
-        *counter = w.counter;
-        let mut body = Vec::new();
-        for b in &rn.body {
-            body.push(match b {
-                BodyElem::Pos(l) => BodyElem::Pos(w.instantiate(l, &s2)),
-                BodyElem::Neg(l) => BodyElem::Neg(w.instantiate(l, &s2)),
-                BodyElem::Bi { op, l, r } => {
-                    let h = w.f.h();
-                    BodyElem::Bi { op: *op, l: resolve(h, *l, &s2), r: resolve(h, *r, &s2) }
-                }
-                BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
-            });
-        }
-        return Ok(Some((r.id, body)));
     }
     Ok(None)
+}
+
+/// THE FIRINGS THAT WOULD CONCLUDE AN ATOM THE ALTERNATING FIXPOINT LEFT UNDEFINED: each rule of its relation with its
+/// body resolved, a premise undefined too (`Facts::undefined`) met as one that holds and a negation of one as met.
+pub fn undefined_firings<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Vec<(Sym, Vec<BodyElem>)>, Beyond> {
+    let mut w = Walk::new(f, *counter);
+    let mut out = Vec::new();
+    for r in w.f.rules_of(lit.rel).iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+        out.extend(w.firings(&r.clause, lit)?.into_iter().map(|b| (r.id, b)));
+    }
+    *counter = w.counter;
+    Ok(out)
 }
 
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
@@ -404,6 +386,39 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
         Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, vols: None, parted: false }
+    }
+
+    /// The rule's body, in the order written, under each solution that concludes `lit`.
+    fn firings(&mut self, c: &Clause, lit: &Lit) -> Result<Vec<Vec<BodyElem>>, Beyond> {
+        let k = self.counter;
+        self.counter += 1;
+        let h = self.f.h();
+        let mut rn = c.clone();
+        rename_lit(h, &mut rn.head, k);
+        rename_body(h, &mut rn.body, k);
+        if rn.head.args.len() != lit.args.len() {
+            return Ok(Vec::new());
+        }
+        let mut s0 = unify(h, rn.head.persp, lit.persp, &Subst::default());
+        for (a, b) in rn.head.args.iter().zip(&lit.args) {
+            let Some(cur) = s0.take() else { break };
+            s0 = unify(h, *a, *b, &cur);
+        }
+        let Some(s0) = s0 else { return Ok(Vec::new()) };
+        let plan = plan_body(h, &rn).0;
+        let mut sols = Vec::new();
+        self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
+        sols.into_iter().map(|(s2, _)| {
+            rn.body.iter().map(|b| Ok(match b {
+                BodyElem::Pos(l) => BodyElem::Pos(self.instantiate(l, &s2)),
+                BodyElem::Neg(l) => BodyElem::Neg(self.instantiate(l, &s2)),
+                BodyElem::Bi { op, l, r } => {
+                    let h = self.f.h();
+                    BodyElem::Bi { op: *op, l: resolve(h, *l, &s2), r: resolve(h, *r, &s2) }
+                }
+                BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+            })).collect()
+        }).collect()
     }
 
     /// The walk answering `lit`: calls tabled, unknowns noted under it.
@@ -430,9 +445,6 @@ impl<'f, F: Facts> Walk<'f, F> {
             };
             return Ok((true, format!("{k} holds; nothing to demonstrate")));
         }
-        if let Some(b) = self.f.special(lit) {
-            return Err(b);
-        }
         let mut lines = vec![format!("whynot {k}:")];
         if let Some(more) = crate::brk!("lattice_whynot_plain" => None::<Vec<String>>; self.lattice(lit)?) {
             lines.extend(more);
@@ -440,7 +452,7 @@ impl<'f, F: Facts> Walk<'f, F> {
         }
         let path = crate::brk!("lattice_whynot_tuple_plain" => None::<Vec<String>>; self.f.not_known(lit));
         // a shrug is not a failure: no answer, and why, before the premises it rests on
-        if let Some(t) = self.f.shrug(&k) {
+        if let Some(t) = self.f.shrug(lit) {
             lines[0] = format!("whynot {k}: no answer, a shrug");
             lines.extend(t.trim_end().lines().map(str::to_string));
         } else if !self.read.is_empty() {
@@ -468,16 +480,14 @@ impl<'f, F: Facts> Walk<'f, F> {
     /// the walk says why nothing contributes.
     fn lattice(&mut self, lit: &Lit) -> Result<Option<Vec<String>>, Beyond> {
         let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
-        if self.f.sub(lit.rel, persp).is_err() {
-            // (a subsumption cell with a hole: the hole says why)
-            if let Some(lines) = self.f.lattice_hole(lit) {
-                return Ok(Some(lines));
-            }
+        // (a cell with a hole: the hole says why)
+        if let Some(lines) = self.f.lattice_hole(lit) {
+            return Ok(Some(lines));
         }
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
         }
-        if let Some(lines) = self.f.lattice_hole(lit).or_else(|| crate::brk!("count_whynot_plain" => None; self.f.counting(lit))) {
+        if let Some(lines) = crate::brk!("count_whynot_plain" => None; self.f.counting(lit)) {
             return Ok(Some(lines));
         }
         let Some(c) = self.f.cell(lit.rel, persp)? else { return Ok(None) };
@@ -537,10 +547,6 @@ impl<'f, F: Facts> Walk<'f, F> {
     /// the call's arguments, the answers in the order of their keys.
     fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
-        // a call that reads what a hole left unknown is not known: told otherwise; a question answers what is known
-        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| self.f.special_known(x)) {
-            return Err(b);
-        }
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
         if self.calls.contains(&call) {
             let known = if self.table.is_none() {
@@ -741,9 +747,6 @@ impl<'f, F: Facts> Walk<'f, F> {
                 s = unify(self.f.h(), *t, *x, &cur);
             }
             let Some(s) = s else { continue };
-            if let Some(b) = plan.iter().flat_map(|b| b.lits_deep()).find_map(|l| self.f.special_known(l)) {
-                return Err(b);
-            }
             self.faulted = 0;
             let mut sols = Vec::new();
             let (before, was) = (self.read.len(), std::mem::replace(&mut self.any_unknown, true));
@@ -829,7 +832,9 @@ impl<'f, F: Facts> Walk<'f, F> {
                 if self.read_unknown(l, &s, true) && self.negs > 0 {
                     return Err(Beyond("an unknown read under a negation".into()));
                 }
-                for (s2, key) in self.find(l, &s, usize::MAX)?.1 {
+                let mut met = self.find(l, &s, usize::MAX)?.1;
+                met.extend(self.f.undefined(l, &s));
+                for (s2, key) in met {
                     prems.push(key);
                     self.solve(body, k + 1, s2, prems, out)?;
                     prems.pop();

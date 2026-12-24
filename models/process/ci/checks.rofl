@@ -12,4 +12,3 @@ check_is_no_gate("checks:fixture", "writes the facts of examples/checks/code tha
 check_is_no_gate("test:dist", "scripts/npm_check.ts holds the packages, and test:vscode the extension").
 check_is_no_gate("test:dist:vscode", "a person's, before a release: it needs VS Code").
 
-check_waits("whycheck", w_check_whycheck_does_not_end, "does not end in 25 minutes").

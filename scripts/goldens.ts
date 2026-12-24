@@ -181,10 +181,11 @@ function linted(dirs: string[]): World[] {
   const files = (l: Lib): string[] => fs.readFileSync(path.join(l.dir, l.list), 'utf8').split('\n').map((f) => f.trim())
     .filter((f) => f && !f.startsWith('--') && !f.endsWith('boot.rofl')).map((f) => path.join(l.dir, f));
   const lint = lib.find((l) => l.domain === 'cs/software/lint')!, roles = lib.find((l) => l.domain === 'cs/software/code/roles')!;
+  // (`cap`: a library cut short is one half linted, so a cut is a red and no expected end)
   return lib.filter((l) => l !== roles && l !== lint).map((l) => {
     const all = below(l), judged = all.includes(roles);
     return {
-      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
+      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 8_000_000, cap: 200_000_000,
       files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
     };
   });
@@ -715,11 +716,12 @@ export const filesText = (files: string[]): string => files.filter((f) => fs.exi
   f.endsWith('.rofl.md') ? fs.readFileSync(readWorldMd(f).rofl, 'utf8') : f.endsWith('.rofl') ? fs.readFileSync(f, 'utf8') : '').join('\n');
 export const treeDeclared = (files: string[]): boolean => /^(?:(?:tree|graph) \w+\(.*\) closure \w+|nearest \w+.* of .* where .*)\./m.test(filesText(files));
 export const treeSealed = (files: string[]): boolean => treeDeclared(files) && /^sealed\(provenance\)\./m.test(filesText(files));
-/** What the state with the closure stored says against the state answered from the tree: null where they agree or the stored one is cut by a wall. */
-export const storedIsCut = (tree: string, stored: string): boolean => WALL_HOLE.test(stored) && !WALL_HOLE.test(tree);
+/** What the state with the closure stored says against the state answered from the tree: null where they agree or a wall cuts
+ *  the stored one (whatever the tree's has by then: a cut world is no measure of another). */
+export const storedIsCut = (stored: string): boolean => WALL_HOLE.test(stored);
 export function closureVerdict(tree0: string, stored0: string): string | null {
   const [tree, stored] = [tree0, stored0].map((s) => s.split('\n').filter(kept).join('\n'));
-  if (storedIsCut(tree, stored) || tree === stored) return null;
+  if (storedIsCut(stored) || tree === stored) return null;
   const a = tree.split('\n'), b = stored.split('\n');
   const i = a.findIndex((l, k) => l !== b[k]);
   return `answered from its tree the state differs from the world with the closure stored, line ${i + 1}: ${JSON.stringify(a[i])} against ${JSON.stringify(b[i])}`;
@@ -1149,6 +1151,13 @@ export function meshOwes(): Map<string, string> {
   if (owed) return owed;
   const r = pack('facts/checks.rofl');
   return owed = new Map(r ? col(r, 'mesh_owes(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
+}
+
+/** WHAT WHYCHECK STILL FINDS (facts/checks.rofl `whycheck_owes(World, Count, Why)`): how many answers of the world differ from
+ *  src/api.ts, and why. Another number is red, so the list only shrinks. */
+export function whycheckOwes(): Map<string, { count: number; why: string }> {
+  const r = pack('facts/checks.rofl');
+  return new Map(r ? col(r, 'whycheck_owes(N, C, W)', 'N', 'C', 'W').map(([n, c, why]) => [n, { count: Number(c), why }] as const) : []);
 }
 
 let blind: Map<string, string> | undefined;
