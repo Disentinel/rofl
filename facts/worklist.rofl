@@ -5131,4 +5131,9 @@ work_state(w_rust_code_a_derive_of_serde_writes, done).
 work_closed_by(w_rust_code_a_derive_of_serde_writes, "domains/cs/software/code/rust/serde.rofl").
 work(w_rust_impl_by_what_a_borrow_reaches,
   "AN IMPL FOR `str` AND ONE FOR `&S`, ASKED WITH A `&` OF A `&str`, AND THE LIKE (2026-12-24, `npm run rs:record`): fancy-regex 26 calls, `&mut T` in bytes, a type alias local to a function in petgraph's tests (`type G = UnMatrix<..>`), `Cow::from`, `iproduct!` of three and more. The impl is chosen after auto-ref and a coercion the rules do not take together. Next: the steps the compiler tries, by value, by `&`, by `&mut`, then through `Deref`, said once as a relation every choice of an impl reads.").
-work_state(w_rust_impl_by_what_a_borrow_reaches, open).
+work_state(w_rust_impl_by_what_a_borrow_reaches, done).
+work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "domains/cs/software/code/rust/types.rofl").
+work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "examples/rust/runs/src/chains.rs").
+work(w_rust_what_an_impl_gives_by_the_trait_s_argument,
+  "`impl<'a, T> Cut<'a, T> for usize { type Out = &'a T; }`: WHAT T IS THERE IS SAID ONLY BY THE BOUND `I: Cut<'a, T>` OF THE CALLER (2026-12-24, `npm run rs:record` on bitvec). `says(X, Name, Y)` is of the type alone, so a parameter of the trait and not of the type is unknown in Y, and `row.cut(1).green()` goes no further: of bitvec's 187 calls missed the largest single cause. Next: `says` asked with the trait's arguments where a bound of the called function gives them.").
+work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).

@@ -1726,9 +1726,13 @@ and each node stands at the line of the call, with its lines in the macro's body
 macro of another package (`parses_to!`, `bitflags!`) is written out the same way where its arguments are no plain
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
-its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 305
-of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 279
-of 32 343 (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
+its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. `paste!` is written out too. What a function
+of another package gives, and what it hands a closure, is read from its signature in the same sources: of the packages
+Cargo.toml names, the names the tree says (`far_fn[ast_rs](Owner, Name, In, What)`, `far_hands[ast_rs](Owner, Name, I, J, What)`,
+`scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
+machine has no sources of gives no type, and the calls after it are said as unknown. Against the calls rustc lists for this engine, 10 305
+of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 329
+of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 123 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 336 of 3 523 (f_rust_a_value_after_a_chain, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
@@ -2332,7 +2336,7 @@ scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs
 `OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
 `--model TREE/domains/cs/software/code/rust` asks the model of another checkout. A crate of a workspace is given whole:
 the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`. With `--src src --src tests` the calls written in
-tests/ are judged too. `OUT/pairs.txt` also says what the library ran of the crate: `led` where the model
+tests/ are judged too. A function a macro of another package wrote is no function of the lines of its call. `OUT/pairs.txt` also says what the library ran of the crate: `led` where the model
 names the function at that caller, `behind` where it does not, `unled` a function entered that no call of the model runs.
 
 ### The second parser: oxc, in Rust
