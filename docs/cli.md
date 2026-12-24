@@ -1663,8 +1663,8 @@ its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro
 of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
 of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
-3.6 million facts, is evaluated in 22 s; thirteen crates, 1974 files and 10.3 million facts, answer their first question
-in 105 s at 10 GB and the next in 0.1 s. After an edit a question is answered in 0.2 to 0.6 s from the live world where the
+3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
+60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
 edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
@@ -2294,8 +2294,11 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
-**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/rust/scanner/rs_tree DIR
-PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/rust/*.rofl read it into
+**Rust code, and a JS client of a Rust server.** A `world.rofl` of `uses(rust).` and `scan_root(rust, "src").` scans
+the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl` or on
+the PATH. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
+`--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
 one world may hold both: a JS client's `fetch` meets an axum route through @net and @web, and the edge
 is in `calls[code]` from the JS function to the Rust handler. The files and the network of such a world are those of

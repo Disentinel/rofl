@@ -8,7 +8,7 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 The engine's own code is a world ROFL answers. Scan it once (3 s; build the scanner once with
 `cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree):
 
-    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ > .rofl/engine.rofl
+    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ --columns > .rofl/engine.rofl
     echo 'extern_crate("rofl", "rust/rofl/src/lib.rs").' >> .rofl/engine.rofl
 
 then, before any grep for a function's callers or callees, ask by name (`rofl` is on PATH: the npm package, or

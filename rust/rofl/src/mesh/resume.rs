@@ -5,7 +5,7 @@
 //! again as the change left it.
 
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Words};
 use super::val;
 
 const MAGIC: u64 = u64::from_le_bytes(*b"meshstt7");
@@ -171,14 +171,7 @@ fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut
 }
 
 fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64]), n: &std::cell::Cell<usize>, places: &mut Vec<std::ops::Range<usize>>) {
-    out(&[base.len() as u64]);
-    for (n, a, rows) in base {
-        let mut w = Vec::new();
-        text(&mut w, n);
-        w.extend([*a as u64, rows.len() as u64]);
-        out(&w);
-        out(rows);
-    }
+    put_base(base, out);
     for (sh, h) in sets.iter().zip(held) {
         for s in sh.iter() {
             let mut acc = 0;
@@ -190,23 +183,76 @@ fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&
             out(&[acc]);
             places.push(from..n.get());
         }
-        let mut w = vec![h.founded.len() as u64];
-        w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
-        w.push(h.folded.len() as u64);
-        for ((rel, key), v) in &h.folded {
-            w.extend([*rel as u64, key.len() as u64]);
-            w.extend_from_slice(key);
-            w.push(v.len() as u64);
-            w.extend_from_slice(v);
-        }
-        w.push(h.counts.len() as u64);
-        for ((rel, key), n) in &h.counts {
-            w.extend([*rel as u64, key.len() as u64]);
-            w.extend_from_slice(key);
-            w.push(*n as u64);
-        }
-            out(&w);
+        out(&held_words(h));
     }
+}
+
+fn put_base(base: &Facts, out: &mut dyn FnMut(&[u64])) {
+    out(&[base.len() as u64]);
+    for (n, a, rows) in base {
+        let mut w = Vec::new();
+        text(&mut w, n);
+        w.extend([*a as u64, rows.len() as u64]);
+        out(&w);
+        out(rows);
+    }
+}
+
+fn held_words(h: &Held) -> Vec<u64> {
+    let mut w = vec![h.founded.len() as u64];
+    w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
+    w.push(h.folded.len() as u64);
+    for ((rel, key), v) in &h.folded {
+        w.extend([*rel as u64, key.len() as u64]);
+        w.extend_from_slice(key);
+        w.push(v.len() as u64);
+        w.extend_from_slice(v);
+    }
+    w.push(h.counts.len() as u64);
+    for ((rel, key), n) in &h.counts {
+        w.extend([*rel as u64, key.len() as u64]);
+        w.extend_from_slice(key);
+        w.push(*n as u64);
+    }
+    w
+}
+
+/// The words of `encode`, the sets given and not copied: a state is most of what the evaluation holds, and a copy of it
+/// was the highest the process stood.
+pub fn give(prog: &Program, base: &Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Vec<Words> {
+    let at = {
+        let shards: Vec<_> = sets.iter().map(|s| super::store::Shard::Own(s)).collect();
+        std::sync::Arc::into_inner(At::of_shards(&shards)).expect("an index just made").into_pairs()
+    };
+    let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&at.as_flattened()[At::part(&at, b)])).collect();
+    let mut head = vec![MAGIC, sets.len() as u64];
+    shape(prog, &mut head);
+    {
+        let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
+        let mut put = |w: &[u64]| head.extend_from_slice(w);
+        put_values(base, &sets, &held.iter().collect::<Vec<_>>(), &mut put);
+        put_base(base, &mut put);
+    }
+    let mut n = head.len() as u64;
+    let mut out = vec![Words::Own(head)];
+    let mut places = Vec::new();
+    for (sh, h) in sets.into_iter().zip(held) {
+        for s in sh {
+            let from = n;
+            let pieces = s.into_words();
+            let acc = pieces.iter().fold(0, |acc, p| set_sum(acc, p));
+            n += pieces.iter().map(|p| p.len() as u64).sum::<u64>() + 1;
+            out.extend(pieces.into_iter().filter(|p| !p.is_empty()));
+            out.push(Words::Own(vec![acc]));
+            places.extend([from, n - from]);
+        }
+        let w = held_words(h);
+        n += w.len() as u64;
+        out.push(Words::Own(w));
+    }
+    let table = n + 1 + 2 * at.len() as u64 + 256;
+    out.extend([vec![at.len() as u64], at.into_flattened(), sums, vec![n], places, vec![table]].map(Words::Own));
+    out
 }
 
 /// A state as the file holds it: the relations and the rules it was kept by, and what they number.

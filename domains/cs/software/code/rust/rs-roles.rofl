@@ -53,10 +53,14 @@ rs_wrapper(parenthesized_expression, c). rs_wrapper(unsafe_block, c).      rs_wr
 rs_wrapper(generic_function, function).  rs_wrapper(reference_pattern, c). rs_wrapper(mut_pattern, c).
 rs_wrapper(ref_pattern, c).              rs_wrapper(match_pattern, c).     rs_wrapper(else_clause, c).
 rs_wrapper(expression_statement, c). rs_wrapper(await_expression, c).
-unwrapped[ast_rs](X, X) :- node[ast_rs](X, K, _), not rs_wrapper(K, _).
-unwrapped[ast_rs](X, Y) :- rs_wraps_node[ast_rs](X, Z), unwrapped[ast_rs](Z, Y).
+-- wrapped(X, Y): X is a wrapper and Y what is seen through it. Said of wrappers alone: every other node is seen as itself,
+-- and a row for each to say so is a copy of the tree
+rs_wraps[ast_rs](X) :- rs_wrapper(K, _), rs_k[ast_rs](X, K).
+wrapped[ast_rs](X, Y) :- rs_wraps_node[ast_rs](X, Y), not rs_wraps[ast_rs](Y).
+wrapped[ast_rs](X, Y) :- rs_wraps_node[ast_rs](X, Z), wrapped[ast_rs](Z, Y).
 rs_wraps_node[ast_rs](X, Z) :- node[ast_rs](X, K, _), rs_wrapper(K, F), child[ast_rs](X, F, 0, Z).
-rs_c[ast_rs](P, F, I, C) :- child[ast_rs](P, F, I, X), unwrapped[ast_rs](X, C).
+rs_c[ast_rs](P, F, I, C) :- child[ast_rs](P, F, I, C), not rs_wraps[ast_rs](C).
+rs_c[ast_rs](P, F, I, C) :- child[ast_rs](P, F, I, X), wrapped[ast_rs](X, C).
 
 -- TREE ---------------------------------------------------------------------------------------------
 
@@ -87,10 +91,10 @@ rs_step_field(const_item, value, 0).          rs_step_field(static_item, value, 
 rs_step_field(array_type, element, 0).
 
 -- the arguments of a call are the steps of the call, not of the list the grammar puts them in
-rs_holder(C, C)  :- rs_k[ast_rs](C, K), K != arguments, K != type_arguments.
 rs_holder(As, C) :- rs_k[ast_rs](As, arguments), child[ast_rs](C, arguments, 0, As).
 rs_holder(As, G) :- rs_k[ast_rs](As, type_arguments), child[ast_rs](G, type_arguments, 0, As), rs_k[ast_rs](G, generic_type).
 nth[tree](Seq, I, S) :- rs_seq_field(K, F, Off), rs_k[ast_rs](L, K), rs_c[ast_rs](L, F, J, S), rs_holder(L, Seq), I is J + Off.
+nth[tree](Seq, I, S) :- rs_seq_field(K, F, Off), K != arguments, K != type_arguments, rs_k[ast_rs](Seq, K), rs_c[ast_rs](Seq, F, J, S), I is J + Off.
 nth[tree](Seq, I, S) :- rs_step_field(K, F, I), rs_k[ast_rs](Seq, K), rs_c[ast_rs](Seq, F, 0, S).
 strict[tree](Seq)    :- nth[tree](Seq, _, _).
 
@@ -219,8 +223,10 @@ rs_not_value(let_declaration). rs_not_value(empty_statement). rs_not_value(funct
 rs_not_value(const_item). rs_not_value(static_item). rs_not_value(struct_item). rs_not_value(union_item). rs_not_value(enum_item).
 rs_not_value(impl_item). rs_not_value(type_item). rs_not_value(macro_definition). rs_not_value(attribute_item).
 rs_not_value(mod_item). rs_not_value(trait_item).
-gives[value](B, E) :- rs_last(B, X), rs_k[ast_rs](X, K), not rs_not_value(K), not attr[ast_rs](X, token, ";"), unwrapped[ast_rs](X, E).
-discards[value](B, E) :- rs_k[ast_rs](B, block), child[ast_rs](B, c, _, X), attr[ast_rs](X, token, ";"), unwrapped[ast_rs](X, E).
+gives[value](B, E) :- rs_last(B, X), rs_k[ast_rs](X, K), not rs_not_value(K), not attr[ast_rs](X, token, ";"), wrapped[ast_rs](X, E).
+gives[value](B, X) :- rs_last(B, X), rs_k[ast_rs](X, K), not rs_not_value(K), not attr[ast_rs](X, token, ";"), not rs_wraps[ast_rs](X).
+discards[value](B, E) :- rs_k[ast_rs](B, block), child[ast_rs](B, c, _, X), attr[ast_rs](X, token, ";"), wrapped[ast_rs](X, E).
+discards[value](B, X) :- rs_k[ast_rs](B, block), child[ast_rs](B, c, _, X), attr[ast_rs](X, token, ";"), not rs_wraps[ast_rs](X).
 
 -- MEMBERS ----------------------------------------------------------------------------------------------
 
@@ -424,7 +430,8 @@ access[type](X, How)  :- rs_seen(X, How), rs_k[ast_rs](X, K), rs_seen_kind(K, ty
 rs_attr_next(A, X) :- rs_k[ast_rs](A, attribute_item), child[ast_rs](P, F, I, A), J is I + 1, child[ast_rs](P, F, J, X).
 rs_attr_on(A, X)   :- rs_attr_next(A, X), not rs_k[ast_rs](X, attribute_item).
 rs_attr_on(A, X)   :- rs_attr_next(A, Y), rs_k[ast_rs](Y, attribute_item), rs_attr_on(Y, X).
-decorated[value](At, X) :- rs_attr_on(A, Y), unwrapped[ast_rs](Y, X), child[ast_rs](A, c, 0, At).
+decorated[value](At, X) :- rs_attr_on(A, Y), wrapped[ast_rs](Y, X), child[ast_rs](A, c, 0, At).
+decorated[value](At, X) :- rs_attr_on(A, X), not rs_wraps[ast_rs](X), child[ast_rs](A, c, 0, At).
 key[value](At, Name)    :- rs_k[ast_rs](At, attribute), child[ast_rs](At, c, 0, N), rs_text[ast_rs](N, Name).
 -- `#[tokio::test]` by its two names
 key[value](At, Name)    :- rs_k[ast_rs](At, attribute), child[ast_rs](At, c, 0, N), rs_k[ast_rs](N, scoped_identifier), child[ast_rs](N, path, 0, P), rs_text[ast_rs](P, A),

@@ -23,6 +23,7 @@ mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
 pub mod spill;
 mod store;
+pub use store::Words;
 mod survey;
 mod tree;
 mod val;
@@ -272,7 +273,7 @@ pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::ne
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
-pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
+pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<store::Words>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
@@ -3631,24 +3632,10 @@ pub fn main(args: Vec<String>) {
         let whole = if cut { whole } else { u64::MAX };
         let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
         let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
-        if keep_state {
-            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
-                (true, _) if !partly => Err("a wall cut it"),
-                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
-                (_, Some(why)) => Err(why),
-                _ => {
-                    let sets = kept_sets.lock().unwrap();
-                    let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
-                    base0.extend(gave);
-                    spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
-                }
-            }
-            .into();
-        }
         // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
         // process's end rather than freed piece by piece)
-        let raised = still && !HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        let holds = HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        let raised = still && !holds;
         if raised {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));
@@ -3663,6 +3650,26 @@ pub fn main(args: Vec<String>) {
                     e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect());
                 }
             }
+        }
+        if keep_state {
+            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
+                (true, _) if !partly => Err("a wall cut it"),
+                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
+                (_, Some(why)) => Err(why),
+                _ => {
+                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
+                    base0.extend(gave);
+                    let held = kept_founded.lock().unwrap();
+                    if holds || raised {
+                        let sets = kept_sets.lock().unwrap();
+                        let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
+                    } else {
+                        Ok(resume::give(&prog, &base0, std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
+                    }
+                }
+            }
+            .into();
         }
         let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
