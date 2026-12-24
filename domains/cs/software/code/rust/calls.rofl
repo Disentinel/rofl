@@ -163,6 +163,9 @@ put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[ru
 put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, 0), targ[rust](T0, 0, T1).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
+fn_given[rust](Q, G)    :- hands_on_fn[rust](A, G), call_arg[rust](_, H, I, A), param[value](H, I, Q).
+given_run[rust](C, G)   :- hands_on_fn[rust](A, G), nth[tree](C, _, A), mark[value](C, call), not goes_on[rust](C).
+hands_on_fn[rust](A, G) :- fn_given[rust](Q, G), denotes[rust](A, Q), ref[value](A, _).      -- `fn len(&self, f: fn(char) -> bool) { self.count(0, f) }`
 -- `?` turns the error into the one its function gives, by the `From` of the crate; where the type of the first is not known,
 -- by each `From` the second has
 given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, T), err_type[rust](N, T).

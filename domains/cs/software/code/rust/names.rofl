@@ -257,6 +257,7 @@ denotes[rust](N, F) :- denotes[rust](P, T), rs_member(N, P, Name), assoc[rust](T
 denotes[rust](N, V) :- denotes[rust](P, A), alias_of[rust](A, E), rs_member(N, P, Name), has[type](E, V), key[type](V, Name).
 denotes[rust](N, F) :- denotes[rust](P, A), alias_of[rust](A, T), rs_member(N, P, Name), assoc[rust](T, Name, F).
 alias_of[rust](A, T) :- assign[type](A, _, T2), denotes[rust](T2, T).
+alias_of[rust](A, T) :- alias_of[rust](A, B), alias_of[rust](B, T).
 denotes[rust](N, C) :- denotes[rust](P, T), member[value](N, P, Name), const_of[rust](T, Name, C).
 const_of[rust](T, Name, C) :- impl_type[rust](I, T), has[value](I, C), assign[value](C, B, _), named[rust](B, Name).
 const_of[rust](T, Name, C) :- decl[type](T, trait), has[value](T, C), assign[value](C, B, _), named[rust](B, Name).

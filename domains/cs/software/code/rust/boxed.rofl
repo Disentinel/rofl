@@ -28,3 +28,11 @@ by_box[rust](C) :- box_runs[rust](C, _).
 -- the T of `impl<T: Buf> Buf for Box<T>` is what is in the box the method was asked of
 comes[rust](G, p(P), F, X) :- box_runs[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
 box_holds[rust](G, P) :- box_impl[rust](_, _, I), declared[value](I, N), arg_of[rust](N, _, A), written[rust](A, p(P)), impl_fn[rust](I, _, G).
+
+-- `impl Deserialize for Box<RawValue>`: the impl of the box itself, asked by a path that says the box or by a method that what
+-- is in the box does not have
+boxed_fn[rust](D, W, Name, G) :- impl[rust](I), declared[value](I, N), box_of[rust](N, W, D), impl_fn[rust](I, Name, G).
+box_of[rust](N, W, D) :- type_word[rust](N, W), rs_box(W), tyarg[rust](N, 0, A), denotes[rust](A, D), own_type[rust](D).
+box_of[rust](N, W, D) :- rs_k[ast_rs](N, bracketed_type), child[ast_rs](N, c, 0, M), box_of[rust](M, W, D).
+pmay[rust](C, G) :- path_call[rust](C, B, Name), box_of[rust](B, W, D), boxed_fn[rust](D, W, Name, G).
+tmay[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, T), head_of[rust](T, D), boxed_fn[rust](D, _, Name, G), not has_method[rust](D, Name).

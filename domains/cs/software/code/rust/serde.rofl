@@ -57,6 +57,10 @@ sd_made[rust](C, 0, X) :- sd_gives[rust](C, value), wanted_in[rust](C, X).
 sd_made[rust](C, 0, X) :- sd_gives[rust](C, opt), wanted_in[rust](C, T), std_kind[rust](T, opt), targ[rust](T, 0, X).
 sd_gives[rust](C, How) :- sd_own[rust](C, _, _, _, M, _, _), rs_seed_gives(M, How).
 is_open[rust](C) :- sd_gives[rust](C, _).
+-- `D::Error::custom(e)`: what serde asks of the type its trait names
+bound_says[rust](pj(P, "Error"), Name, w("Error")) :- proj[rust](_, P, "Error"), bound_key[rust](P, w(W)), rs_serde_fails(W), word_has[rust]("Error", Name).
+edb(rs_serde_fails).
+rs_serde_fails("Deserializer"). rs_serde_fails("Serializer"). rs_serde_fails("SeqAccess"). rs_serde_fails("MapAccess"). rs_serde_fails("EnumAccess"). rs_serde_fails("VariantAccess").
 edb(rs_serde_own).
 rs_serde_own("SeqAccess", "next_element", "next_element_seed", 0). rs_serde_own("MapAccess", "next_key", "next_key_seed", 0).
 rs_serde_own("MapAccess", "next_value", "next_value_seed", 0). rs_serde_own("MapAccess", "next_entry", "next_key_seed", 0).
