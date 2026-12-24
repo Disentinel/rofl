@@ -36,6 +36,8 @@ export async function run() {
   const guard = (what: string, f: () => Promise<void>) => f().catch((e: Error) => { bad.push(`${what}: ${e.message}`); });
   const named = process.env.ROFL_NB_EXTRAS?.split(','), extra = (what: string, f: () => Promise<void>) => named && !named.includes(what) ? Promise.resolve() : guard(what, f);
   if (extras) await extra('before the cases', () => beforeCases(bad));
+  // the extension reopens the file named at launch as a notebook; a notebook shown in the same moment never finishes opening
+  else await until(() => vscode.window.activeNotebookEditor?.notebook.uri.fsPath === process.env.ROFL_NB_STARTUP || undefined, 10_000, 'the notebook named at launch').catch((e: Error) => console.log(e.message));
   // what the planted icons' SVG would fetch, were it drawn other than as an image
   const hits: string[] = [], server = createServer((q, a) => { hits.push(q.url ?? ''); a.end(); });
   if (cases.some((c) => c.probe)) await new Promise<void>((f) => server.listen(Number(process.env.ROFL_NB_PROBE_PORT), '127.0.0.1', f));
