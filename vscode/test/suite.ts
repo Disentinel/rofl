@@ -19,10 +19,14 @@ const until = async <T>(get: () => T | undefined | Promise<T | undefined>, ms: n
   throw new Error(`waited ${ms} ms for ${what}`);
 };
 
+// the extension reopens the file named at launch as a notebook; a notebook shown in the same moment never finishes opening
+const launched = () => until(() => vscode.window.activeNotebookEditor?.notebook.uri.fsPath === process.env.ROFL_NB_STARTUP || undefined, 10_000, 'the notebook named at launch').catch((e: Error) => console.log(e.message));
+
 export async function run() {
   const api = await vscode.extensions.getExtension(ID)!.activate() as Api;
   const bad: string[] = [];
   if (process.env.ROFL_NB_FAKE_LM) {
+    await launched();
     await viaLm(process.env.ROFL_NB_TRANSLATE!, bad);
     writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n'));
     if (bad.length) throw new Error(bad.join('\n'));
@@ -36,8 +40,7 @@ export async function run() {
   const guard = (what: string, f: () => Promise<void>) => f().catch((e: Error) => { bad.push(`${what}: ${e.message}`); });
   const named = process.env.ROFL_NB_EXTRAS?.split(','), extra = (what: string, f: () => Promise<void>) => named && !named.includes(what) ? Promise.resolve() : guard(what, f);
   if (extras) await extra('before the cases', () => beforeCases(bad));
-  // the extension reopens the file named at launch as a notebook; a notebook shown in the same moment never finishes opening
-  else await until(() => vscode.window.activeNotebookEditor?.notebook.uri.fsPath === process.env.ROFL_NB_STARTUP || undefined, 10_000, 'the notebook named at launch').catch((e: Error) => console.log(e.message));
+  else await launched();
   // what the planted icons' SVG would fetch, were it drawn other than as an image
   const hits: string[] = [], server = createServer((q, a) => { hits.push(q.url ?? ''); a.end(); });
   if (cases.some((c) => c.probe)) await new Promise<void>((f) => server.listen(Number(process.env.ROFL_NB_PROBE_PORT), '127.0.0.1', f));

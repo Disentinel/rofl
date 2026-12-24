@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg5");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg6");
 
 enum Words {
     /// A world evaluated: each relation holds its own.
@@ -127,6 +127,11 @@ impl Image {
         self.rels.iter_mut().enumerate().filter(|(r, _)| !keep(*r)).for_each(|(_, x)| x.told = Told::default());
     }
 
+    /// Of each relation, what a hole left unknown of it (`layers::unknown`).
+    pub fn unknown(&mut self, of: impl Fn(usize) -> u64) {
+        self.rels.iter_mut().enumerate().for_each(|(r, x)| x.told.unk = of(r));
+    }
+
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
     pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
         let of: Vec<_> = self.rels.iter().filter(|r| r.name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
@@ -208,10 +213,19 @@ impl Image {
         &words.all()[self.state.0.clone()]
     }
 
-    /// Every value of the file defined in this process, not each when first asked for: for a world evaluated on from
-    /// the file, whose workers read values past the dictionary's `get`.
-    pub fn define_all(&self) {
-        if let Some(v) = &self.vals {
+    /// The rows of its `r`-th relation where the file holds them, for the rest of the process.
+    pub fn at_in_place(&self, r: usize) -> &'static [u64] {
+        self.at(r);
+        let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
+        &words.all()[self.rels[r].at.clone()]
+    }
+
+    /// The values of the file ready for a world evaluated on from it: each is read from the file when it is first asked
+    /// for (whole vscode: all of them were 7 GB of the heap, then as much of the disk), but where it holds labels,
+    /// which are told without a look at the value.
+    pub fn define_labelled(&self) {
+        if let Some(v) = self.vals.as_ref().filter(|_| val::dict().lazy_labels()) {
+            if super::eval::trace() { eprintln!("every value of the file defined: it holds labels"); }
             val::dict().define(&self.words.all()[v.clone()]);
         }
     }
@@ -298,7 +312,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     });
     for (r, s) in rels.iter().zip(&sums) {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
@@ -427,7 +441,7 @@ pub fn read(path: &str) -> Result<Image, String> {
     for _ in 0..nr {
         let name = text(&mut take)?;
         let (arity, how, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
-        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?) };
+        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
         rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, own: Vec::new(), sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));

@@ -1,6 +1,6 @@
 //! THE LAYERS OF A KEPT WORLD NOTHING MOVED ARE TAKEN AS THEY ARE (mesh/layers.rs), where a delta does not take the
-//! change: a world kept without derivations, a rule come beside a lattice, a world a wall stopped. Each step's
-//! answer is the one of the world evaluated anew from the files as they are.
+//! change: a rule come beside a lattice, a hole, a world a wall stopped. Each step's answer is the one of the world
+//! evaluated anew from the files as they are.
 use std::path::Path;
 use std::process::Command;
 
@@ -8,6 +8,9 @@ fn rofl(dir: &Path, cache: &str, args: &[&str]) -> (Option<i32>, String, String)
     let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", dir.join(cache)).output().unwrap();
     (o.status.code(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
 }
+
+/// A lattice whose rule each step says otherwise (`steps`): one gone is not taken by delta.
+const LATTICE: &str = "edb(cost).\nlattice best(A, min C).\ncost(a, 1).\nbest(A, C) :- cost(A, C).\n";
 
 const TAKEN: &str = "every other taken from it as it was";
 
@@ -18,6 +21,7 @@ fn steps(name: &str, steps: &[String], ask: &[&str]) -> Vec<String> {
     std::fs::create_dir_all(&dir).unwrap();
     let args: Vec<&str> = ["ask"].iter().chain(ask).chain(&["w.rofl"]).copied().collect();
     let said = steps.iter().enumerate().map(|(i, text)| {
+        let text = if text.contains("sealed(") { text.replace("best(A, C) :- cost(A, C).", &format!("best(A, C) :- cost(A, C), C != 90{i}.")).replace("least(k, N) :- many(N).", &format!("least(k, N) :- many(N), N != 90{i}.")) } else { text.clone() };
         std::fs::write(dir.join("w.rofl"), text).unwrap();
         let (code, got, said) = rofl(&dir, "cache", &args);
         let (want_code, want, _) = rofl(&dir, &format!("fresh-{i}"), &args);
@@ -33,7 +37,7 @@ fn steps(name: &str, steps: &[String], ask: &[&str]) -> Vec<String> {
 /// A term a rule above takes apart is one only the kept file holds.
 #[test]
 fn a_world_kept_without_derivations_gives_its_terms_to_the_layers_above() {
-    let w = |m: &str| format!("edb(e).\nedb(g).\nsealed(provenance).\ne(a, b).\ne(b, c).\ng(b).\nj(k(X), Y) :- e(X, Y).\n{m}\no(Y) :- m(Y).\no(X) :- o(Y), j(k(X), Y).\n");
+    let w = |m: &str| format!("{LATTICE}edb(e).\nedb(g).\nsealed(provenance).\ne(a, b).\ne(b, c).\ng(b).\nj(k(X), Y) :- e(X, Y).\n{m}\no(Y) :- m(Y).\no(X) :- o(Y), j(k(X), Y).\no(X) :- best(X, 0).\n");
     let said = steps("terms", &[w("m(X) :- g(X)."), w("m(X) :- g(X), X != c."), w("m(X) :- g(X).")], &["o(X)"]);
     assert!(said[1..].iter().all(|s| s.contains(TAKEN)), "{said:?}");
 }
@@ -44,11 +48,24 @@ fn a_world_kept_without_derivations_gives_its_terms_to_the_layers_above() {
 fn what_an_edit_does_not_move_is_not_evaluated_again() {
     let w = |more: &str, cond: &str| format!("edb(e).\nsealed(provenance).\ne(a, b).\ne(b, c).\ne(c, d).\n{more}\nfrom(X) :- e(X, _){cond}.\nto(Y) :- from(X), e(X, Y), from(Y).\nreach(X, Y) :- to(Y), from(X), X != Y.\nreach(X, Z) :- reach(X, Y), to(Z), from(Y).\nend(X) :- from(X), not to(X).\nmany(N) :- N is count(X, Y : reach(X, Y)).\nlattice least(K, min N).\nleast(k, N) :- many(N).\nsmall() :- least(k, N), N < 100.\nout(N) :- small(), many(N).\n");
     let state = &["out(N)", "--state"];
-    let said = steps("equal", &[w("", ""), w("", ", X != zz"), w("e(a, zz).", ", X != zz"), w("e(a, zz).\ne(d, a).", ", X != zz"), w("e(a, zz).", ", X != zz"), w("", "")], state);
+    let said = steps("equal", &[w("", ""), w("", ", X != zz"), w("e(a, zz).", ", X != zy"), w("e(a, zz).\ne(d, a).", ", X != zz"), w("e(a, zz).", ", X != zy"), w("", "")], state);
     let again = |i: usize| said[i].split(" relation").next().and_then(|x| x.rsplit(' ').next()).and_then(|x| x.parse::<usize>().ok()).unwrap_or_else(|| panic!("{}", said[i]));
     // (`from` and the lattice, which is always evaluated; of the fact come `to` that reads it too)
     assert_eq!((again(1), again(3) > 6), (2, true), "{said:?}");
     assert!(again(2) <= 3, "{said:?}");
+}
+
+/// A place a rule can not compute is said again, and what it does not reach is taken from the kept world; so it is
+/// where the rows a hole left unknown are as they were, and not where one more is unknown.
+#[test]
+fn a_hole_is_evaluated_again_and_no_layer_it_does_not_reach() {
+    let w = |more: &str, cond: &str| format!("edb(e).\nedb(z).\nsealed(provenance).\ne(a, 2).\ne(b, 0).\nz(c).\n{more}\nper(X, V) :- e(X, N), V is 10 / N.\nbig(X) :- per(X, V), V > 1.\nsome(X) :- big(X), e(X, _).\nplain(X) :- e(X, _){cond}.\nnext(X) :- plain(X), e(X, _).\nlast(X) :- next(X), not z(X).\nboth(X) :- last(X), some(X).\n");
+    let asked = &["both(X)", "--state"];
+    let said = steps("hole", &[w("", ""), w("", ", X != q"), w("", ""), w("z(d).", ""), w("e(d, 0).", ""), w("e(d, 1).", ""), w("", "")], asked);
+    let again = |i: usize| said[i].split(" relation").next().and_then(|x| x.rsplit(' ').next()).and_then(|x| x.parse::<usize>().ok()).unwrap_or_else(|| panic!("{}", said[i]));
+    // (`plain`, and the four a hole reaches: per, big, some, both)
+    assert_eq!((again(1), again(2)), (5, 5), "{said:?}");
+    assert!(again(4) > 5, "{said:?}");
 }
 
 /// A question the rows alone do not answer, of a relation left in the kept file: a lattice, a closure, a set of terms.
@@ -63,7 +80,7 @@ fn a_question_asked_twice_is_answered_twice() {
 /// A closure walked as a tree holds no rows: it is walked again over its edges, not taken beside them.
 #[test]
 fn a_walked_closure_is_taken_as_its_edges() {
-    let w = |r: &str| format!("edb(par).\nsealed(provenance).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\npar(b, d).\ntop(X) :- anc(a, X).\n{r}\n");
+    let w = |r: &str| format!("{LATTICE}edb(par).\nsealed(provenance).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\npar(b, d).\ntop(X) :- anc(a, X).\n{r}\n");
     let said = steps("tree", &[w("low(X) :- top(X)."), w("low(X) :- top(X), X != b.")], &["low(X)", "--state"]);
     assert!(said[1].contains(TAKEN), "{said:?}");
 }
