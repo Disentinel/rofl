@@ -316,6 +316,7 @@ pub struct Program {
     /// (`--strata`) runs every stratum, its table judged at the end.
     pub stopped: std::sync::Mutex<(usize, Vec<bool>)>,
     pub stops_readers: bool,
+    given_alone: std::sync::OnceLock<Vec<bool>>,
     /// The relations the wall stopped a fact of.
     pub cut_rels: std::sync::Mutex<std::collections::BTreeSet<usize>>,
     pub wall: &'static str,
@@ -659,6 +660,15 @@ impl Program {
         self.cut_rels.lock().unwrap().insert(rel);
     }
 
+    /// Whether no rule and no fold makes a row of `rel`.
+    pub fn given_alone(&self, rel: usize) -> bool {
+        self.given_alone.get_or_init(|| {
+            let mut given = vec![true; self.rels.len()];
+            self.rules.iter().map(|x| x.head.rel).chain(self.aggs.iter().map(|a| a.into)).for_each(|r| given[r] = false);
+            given
+        }).get(rel).copied().unwrap_or(false)
+    }
+
     /// Whether `rel` reads, through rules and folds, what the wall stopped: past the space wall it does not run.
     pub fn reads_the_cut(&self, rel: usize) -> bool {
         let cut = self.cut_rels.lock().unwrap();
@@ -666,7 +676,7 @@ impl Program {
         if st.0 != cut.len() || st.1.len() != self.rels.len() {
             // (a given relation past the wall is still given: what reads it runs)
             let mut hit = vec![false; self.rels.len()];
-            for &r in cut.iter().filter(|&&r| self.rules.iter().any(|x| x.head.rel == r) || self.aggs.iter().any(|a| a.into == r)) {
+            for &r in cut.iter().filter(|&&r| !self.given_alone(r)) {
                 hit[r] = true;
             }
             let mut grew = true;

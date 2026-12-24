@@ -573,6 +573,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     keep_image();
     if refused { std::process::exit(QUESTION_REFUSED); }
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
+    if cut && raise(&o) {
+        eprintln!("[partial: {}]", cut_why(&s));
+        std::process::exit(PARTIAL);
+    }
     drop(s);
     say_near(&o);
 }

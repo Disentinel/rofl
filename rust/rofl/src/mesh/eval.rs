@@ -2283,10 +2283,10 @@ impl Cx {
         } else {
             row
         };
-        // past the wall a fact is held but starts nothing
+        // past the wall a fact is held but starts nothing; one given is given all the same, or `not` would miss it
         if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
             prog.cut(rel);
-            return;
+            if !prog.given_alone(rel) { return; }
         }
         let r = next_round(cur);
         news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32, i as u32));

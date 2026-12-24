@@ -462,7 +462,7 @@ ask`, which keeps it by itself, or kept at a name by `rofl load --kept F`.
 
 **A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
-relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+relation by `rofl mesh`) and names the hole `budget_exhausted`. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
@@ -1040,7 +1040,8 @@ A rule that reads a relation at an arity no rule concludes and no fact has, wher
 said on stderr and run: `diag: arity: RULE reads has_lit/2, which no rule concludes and no fact has; its rules
 conclude it at 1`. The literal matches no row, so a negated one is always true; the other arity may be a form the
 data brings, so the world is not refused.
-A state dump of a cut world exits 0; its holes are in the dump.
+A state dump of a cut world exits 0; its holes are in the dump. `rofl load --kept F` of a world a wall cut keeps none
+and prints no state, so it exits 5 and says the wall.
 
 ## Model libraries
 

@@ -183,6 +183,16 @@ fn worlds(from: u64, to: u64) {
             assert!(whole == *other, "{} {what}\n  the world whole alone: {}\n  this way alone: {}", d.0.display(), only(&whole, other), only(other, &whole));
         };
         same("on one worker", &d.state(1, &["w.rofl"]));
+        // cut by a wall, it holds nothing the whole one does not, and says it is cut (a lattice left open says that)
+        for (wall, n) in [("--space", 40 + r.below(120)), ("--budget", 1 + r.below(60))] {
+            let (code, out, err) = d.rofl(&["load", wall, &n.to_string(), "w.rofl"]);
+            assert_eq!(code, 0, "{} {wall} {n}: {err}", d.0.display());
+            let cut = own(&out);
+            let rows = |x: &BTreeSet<String>| x.iter().filter(|l| !l.starts_with("hole[") && !l.starts_with("shrug[") && !l.starts_with("best[")).cloned().collect::<BTreeSet<_>>();
+            let more: Vec<String> = rows(&cut).difference(&rows(&whole)).cloned().collect();
+            assert!(more.is_empty(), "{} {wall} {n}: does not hold: {more:?}", d.0.display());
+            assert!(rows(&cut) == rows(&whole) || out.contains("_exhausted"), "{} {wall} {n}: short and silent", d.0.display());
+        }
         let mut moved = said.clone();
         r.shuffle(&mut moved);
         let cut = r.below(moved.len());
@@ -243,6 +253,31 @@ fn many_made_worlds() {
 
 fn set(xs: &[&str]) -> BTreeSet<String> {
     xs.iter().map(|x| x.to_string()).collect()
+}
+
+/// Past the wall of rows a fact given was held and not told to `not`, which then held of it.
+#[test]
+fn a_world_cut_by_rows_negates_nothing_given() {
+    let d = Dir::new("cut-by-rows");
+    let facts: String = (0..20).map(|i| format!("e({i}, {}).\n", i + 1)).collect();
+    d.write("w.rofl", &format!("{facts}p(X) :- e(X, Y), not e(X, Y).\nq(X, N) :- e(X, _), N is count(Y : e(X, Y)).\n"));
+    for rows in (1..60).step_by(3) {
+        let (_, out, err) = d.rofl(&["load", "--space", &rows.to_string(), "w.rofl"]);
+        assert!(!out.lines().any(|l| l.starts_with("p[main](") || l.starts_with("q[main](") && !l.contains(",1)")), "{rows} rows: {out}");
+        assert!(out.contains("space_exhausted") || out.matches("q[main](").count() == 20, "{rows} rows: {err}");
+    }
+}
+
+/// `load --kept F` of a world a wall cut keeps nothing and prints no state: it said so and ended as if it had.
+#[test]
+fn a_world_cut_and_so_not_kept_is_no_success() {
+    let d = Dir::new("cut-not-kept");
+    let facts: String = (0..200).map(|i| format!("e({i}, {}).\n", i + 1)).collect();
+    d.write("w.rofl", &format!("{facts}p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n"));
+    let (code, _, err) = d.rofl(&["load", "--kept", "K", "--budget", "100", "w.rofl"]);
+    assert_eq!(code, 5, "{err}");
+    assert!(err.contains("K is not kept") && err.contains("[partial: "), "{err}");
+    assert_eq!(d.rofl(&["load", "--kept", "K", "w.rofl"]).0, 0);
 }
 
 /// A tree's closure is walked, not stored: asked by itself, over a kept world and in `rofl serve`, it said `(empty)`.
