@@ -24,7 +24,7 @@ fn questions_asked_at_once_start_one_live_world() {
     assert_eq!(said.matches("to stay live").count(), 1, "{said}");
 }
 
-/// A world of unknowns can not stay live: one edit learns it, the next do not try, and it is live again when it has none.
+/// A world of unknowns can not stay live: its kept file says so and no edit tries, and it is live again when it has none.
 #[test]
 fn a_world_of_unknowns_is_not_raised_at_every_edit() {
     let dir = std::env::temp_dir().join(format!("rofl-live-unknown-{}", std::process::id()));
@@ -40,7 +40,7 @@ fn a_world_of_unknowns_is_not_raised_at_every_edit() {
     }).collect();
     rofl(&["down"]);
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(raised, [false, true, false, false, true]);
+    assert_eq!(raised, [false, false, false, false, true]);
 }
 
 /// A rule of a sealed world that reads derivations reads none, though the live world keeps them for the next change.

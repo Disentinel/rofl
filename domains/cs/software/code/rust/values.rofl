@@ -20,10 +20,9 @@ imports(flow, rust). imports(flow, value). imports(flow, tree).
 -- ===================================================================== EDGES INSIDE A FUNCTION
 -- flow.rofl's copies and wraps between two nodes, less those that cross a call (an argument into a parameter,
 -- a receiver into `self`); results and fields are terms there and are read here by their own rules
-is_node[rust](X)    :- at[tree](X, _, _).
 param_pat[rust](P)  :- param[value](_, _, P).
-v_edge[rust](X, Y) :- copy[rust](X, Y), is_node[rust](X), is_node[rust](Y), not param_pat[rust](Y), not fn_item[rust](Y).
-v_edge[rust](X, Y) :- wrap[rust](X, Y), is_node[rust](X), is_node[rust](Y), not param_pat[rust](Y), not fn_item[rust](Y),
+v_edge[rust](X, Y) :- copy[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y).
+v_edge[rust](X, Y) :- wrap[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y),
                       not keyed_read[rust](Y), not split_part[rust](Y).
 -- a tuple written in place and taken apart by a tuple pattern: each part takes its own element, not the whole
 split[rust](X, E) :- assign[value](_, P, V), mark[value](V, array), pattern_elem[value](P, I, X), nth[tree](V, I, E).
@@ -80,7 +79,7 @@ arg[rust](C, J, A)    :- by_path_self[rust](C, _), nth[tree](C, I, A), I > 0, J 
 argval[rust](C, I, V) :- arg[rust](C, I, A), val[rust](A, V).
 
 -- what a function gives back, in its own terms
-rv[rust](G, V) :- copy[rust](E, res(G)), is_node[rust](E), val[rust](E, V).
+rv[rust](G, V) :- copy[rust](E, res(G)), at[tree](E, _, _), val[rust](E, V).
 
 -- sub(C, W, V): the value W, said in the terms of the function C runs, as the call C has it
 sub[rust](C, lit(L), lit(L)) :- ran[rust](C, G), rv[rust](G, lit(L)).

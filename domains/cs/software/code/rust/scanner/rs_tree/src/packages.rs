@@ -12,11 +12,16 @@ pub struct Package {
     pub dir: Option<PathBuf>,
 }
 
+/// The `Cargo.lock` that stands over the tree.
+pub fn lock(dir: &Path) -> Option<PathBuf> {
+    dir.canonicalize().ok()?.ancestors().map(|d| d.join("Cargo.lock")).find(|f| f.is_file())
+}
+
 /// The packages, the tree itself first, with what every package of its own workspace names as a dependency. The tree
 /// alone where no `Cargo.lock` stands over it.
 pub fn locked(dir: &Path) -> Vec<Package> {
     let mut out = vec![Package { name: "crate".into(), full: String::new(), deps: Vec::new(), dir: None }];
-    let Some(lock) = dir.canonicalize().ok().and_then(|d| d.ancestors().find_map(|d| std::fs::read_to_string(d.join("Cargo.lock")).ok())) else { return out };
+    let Some(lock) = lock(dir).and_then(|f| std::fs::read_to_string(f).ok()) else { return out };
     let home = std::env::var_os("CARGO_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cargo")));
     let kept: Vec<PathBuf> = home.and_then(|h| std::fs::read_dir(h.join("registry/src")).ok()).map(|es| es.filter_map(|e| Some(e.ok()?.path())).collect()).unwrap_or_default();
     let (mut at, mut wants) = (HashMap::new(), vec![Vec::new()]);

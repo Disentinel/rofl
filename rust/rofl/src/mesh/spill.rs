@@ -14,8 +14,9 @@
 //! every few looks of the watcher. Only a full disk (`SPILL_DISK_FULL`: no spill file could be had, or not without
 //! eating the reserve) lets the wall stop the world as before, its hole `memory_exhausted`.
 //!
-//! Spill files are unlinked as they are made: the system takes their space back when the process ends, whatever
-//! way it ends (a panic, exit 70 at a lost peer, a kill). Each process of a cluster spills on its own.
+//! Spill files have no name (`O_TMPFILE`), or are unlinked as they are made where the system makes none so: it takes
+//! their space back when the process ends, whatever way it ends (a panic, exit 70 at a lost peer, a kill). Each process
+//! of a cluster spills on its own.
 use crate::mesh::store::{Arrangement, Set};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::atomic::{AtomicBool, AtomicU64};

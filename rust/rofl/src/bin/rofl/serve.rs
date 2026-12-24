@@ -224,7 +224,7 @@ struct Ran {
     keys: Option<BTreeSet<String>>,
     excised: Vec<rofl::mesh::Excised>,
     /// the workers' state, for the next run to take a change on by delta
-    state: Option<Vec<u64>>,
+    state: Option<Vec<rofl::mesh::Words>>,
     /// whether the run took the world kept on by delta (Ok) or evaluated it whole, and why (Err)
     resumed: Option<Result<String, String>>,
 }

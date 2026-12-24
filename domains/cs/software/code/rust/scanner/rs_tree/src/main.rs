@@ -2,6 +2,8 @@
 //
 //   rs_tree DIR [--out OUT]   every .rs file under DIR, paths said from DIR's parent as PREFIX gives them (see below),
 //                             facts on stdout, the same bytes for the same tree
+//   rs_tree DIR --columns     the same facts in the column form (docs/cli.md, *The scanner's contract*), a fifth of the bytes
+//                             and read at once: the form for a world that is evaluated
 //   rs_tree DIR PREFIX        the files are named PREFIX + their path under DIR (`rust/rofl/` for the engine)
 //
 //   node[ast_rs](Id, Kind, File)                 one per named node of the grammar; comments are left out
@@ -79,6 +81,63 @@ fn fnv(parts: &[&[u8]]) -> u64 {
     h
 }
 
+/// One file's facts in the column form: the terms it names, and by relation and arity a column of them an argument.
+#[derive(Default)]
+struct Columns {
+    terms: Vec<String>,
+    at: HashMap<String, usize>,
+    blocks: Vec<(&'static str, Vec<Vec<usize>>)>,
+}
+
+impl Columns {
+    fn fact(&mut self, rel: &'static str, args: &[&str]) {
+        let b = self.blocks.iter().position(|(r, c)| *r == rel && c.len() == args.len()).unwrap_or_else(|| {
+            self.blocks.push((rel, vec![Vec::new(); args.len()]));
+            self.blocks.len() - 1
+        });
+        for (i, a) in args.iter().enumerate() {
+            let k = self.at.get(*a).copied().unwrap_or_else(|| {
+                self.terms.push(a.to_string());
+                self.at.insert(a.to_string(), self.terms.len() - 1);
+                self.terms.len() - 1
+            });
+            self.blocks[b].1[i].push(k);
+        }
+    }
+
+    fn write(&self, out: &mut String) {
+        writeln!(out, "T {}", self.terms.len()).unwrap();
+        for t in &self.terms {
+            // (a string's escapes are the two forms' own alike, but for the quote)
+            match t.strip_prefix('"') {
+                Some(s) => writeln!(out, "s {}", s[..s.len() - 1].replace("\\\"", "\"")),
+                None if t.parse::<i64>().is_ok() => writeln!(out, "i {t}"),
+                None => writeln!(out, "a {t}"),
+            }
+            .unwrap();
+        }
+        for (rel, cols) in &self.blocks {
+            writeln!(out, "R {rel} ast_rs {} {}", cols.len(), cols[0].len()).unwrap();
+            for c in cols {
+                for (i, k) in c.iter().enumerate() {
+                    if i > 0 {
+                        out.push(' ');
+                    }
+                    base36(*k, out);
+                }
+                out.push('\n');
+            }
+        }
+    }
+}
+
+fn base36(n: usize, out: &mut String) {
+    if n >= 36 {
+        base36(n / 36, out);
+    }
+    out.push(char::from_digit((n % 36) as u32, 36).unwrap());
+}
+
 fn q(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
     o.push('"');
@@ -148,6 +207,8 @@ const WORDS: [&str; 12] = ["mut", "ref", "move", "async", "unsafe", "const", "dy
 
 struct Scan<'a> {
     out: String,
+    /// the facts, where they are asked for in the column form
+    columns: Option<Columns>,
     file: &'a str,
     prefix: String,
     /// the file, among those of the tree
@@ -300,7 +361,7 @@ impl Sources {
         }
         let Some(dir) = self.packages[p].dir.clone() else { return };
         let mut files = Vec::new();
-        walk(&dir, "", &mut files);
+        walk(&dir, "", &mut files, &mut Vec::new());
         for f in files {
             let Some(text) = std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!")) else { continue };
             let tree = parser.parse(&text, None).unwrap();
@@ -449,7 +510,10 @@ impl Scan<'_> {
         false
     }
 
-    fn fact(&mut self, rel: &str, args: &[&str]) {
+    fn fact(&mut self, rel: &'static str, args: &[&str]) {
+        if let Some(c) = &mut self.columns {
+            return c.fact(rel, args);
+        }
         writeln!(self.out, "{rel}[ast_rs]({}).", args.join(", ")).unwrap();
     }
 
@@ -787,7 +851,8 @@ fn around(n: Node) -> Option<(usize, usize)> {
     std::iter::successors(n.parent(), Node::parent).find(|p| p.kind() == "block").map(|p| (p.start_byte(), p.end_byte()))
 }
 
-fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
+fn walk(dir: &Path, rel: &str, files: &mut Vec<String>, dirs: &mut Vec<String>) {
+    dirs.push(rel.to_string());
     let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap().filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
@@ -795,7 +860,7 @@ fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
         let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "target" && !name.starts_with('.') {
-                walk(dir, &r, files);
+                walk(dir, &r, files, dirs);
             }
         } else if name.ends_with(".rs") {
             files.push(r);
@@ -814,15 +879,25 @@ fn scan() {
         args.remove(i);
         args.remove(i)
     });
+    let columns = args.iter().position(|a| a == "--columns").map(|i| args.remove(i)).is_some();
     if args.is_empty() {
-        eprintln!("usage: rs_tree DIR [PREFIX] [--out OUT]");
+        eprintln!("usage: rs_tree DIR [PREFIX] [--columns] [--out OUT]");
         std::process::exit(1);
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let mut files = Vec::new();
-    walk(dir, "", &mut files);
+    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    walk(dir, "", &mut files, &mut dirs);
     let mut all = String::new();
+    if columns {
+        all.push_str("-- rofl columns 1\n");
+        // what was read, so that a kept world knows when the scan is stale: each file, each folder for a file added, and
+        // the lock that says the packages
+        let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)) {
+            writeln!(all, "-- reads: {}", f.display()).unwrap();
+        }
+    }
     let mut parser = Parser::new();
     parser.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
     let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new(), packages: packages::locked(dir), links: HashMap::new(), read: HashSet::new() };
@@ -849,7 +924,7 @@ fn scan() {
         let mut parser = Parser::new();
         parser.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
         let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
-        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser, made: None };
+        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser, made: None, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
         s.node(tree.root_node(), src, 0, &root);
@@ -864,7 +939,10 @@ fn scan() {
                 st.extend(x.children(&mut w).filter(|c| c.has_error()));
             }
         }
-        all.push_str(&s.out);
+        match &s.columns {
+            Some(c) => c.write(&mut all),
+            None => all.push_str(&s.out),
+        }
     }
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),

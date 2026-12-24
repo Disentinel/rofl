@@ -3486,6 +3486,11 @@ impl At {
         std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())) })
     }
 
+    /// The pairs of an index made here.
+    pub fn into_pairs(self) -> Vec<[u64; 2]> {
+        self.own
+    }
+
     pub fn pairs(&self) -> &[[u64; 2]] {
         self.kept.as_ref().map_or(&self.own, |k| k.0)
     }

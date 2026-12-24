@@ -509,7 +509,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
+        // (nor one that holds an unknown, which it would evaluate whole and then decline)
+        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| rofl::mesh::ask::unknowns(&i.rows_for(&[])));
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && !unknowns() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -705,6 +707,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         None => evaluate_world(o, s),
     }
     said_columns_moved();
+    said_unknown(o, s);
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
     // (a world a wall cut is not kept: its record, what each scan brought, is not read for nothing)
@@ -742,15 +745,11 @@ fn keep_image() {
         return;
     };
     img.note = note;
-    img.set_state(rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default());
+    let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default();
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
     let rows = img.rows();
-    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, img.state().unwrap_or_default());
-    // (of a world a wall or a cell's hole left less than whole, no relation is told)
-    if rows.iter().any(|r| r.told.all != 0) && rows.iter().all(|r| r.told.unk == 0) {
-        let _ = std::fs::remove_file(format!("{p}.live.no"));
-    }
+    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, &state);
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),
@@ -829,6 +828,21 @@ static RAISED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::ne
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A world whose columns mesh put on disk at the memory wall, said on stderr.
+/// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown, and a world that holds
+/// an unknown takes no edit by delta.
+fn said_unknown(o: &Opts, s: &mut Session) {
+    let holed = rofl::mesh::RULE_HOLED.lock().unwrap().clone();
+    if o.qs.is_empty() || holed.is_empty() { return; }
+    let ids: Vec<_> = holed.iter().take(3).map(|(r, _)| s.eval.h.intern(r)).collect();
+    let texts: Vec<(String, String)> = load_sources(o).into_iter().filter_map(|(f, t)| t.or_else(|| (!rofl::mesh::facts_alone(&f)).then(|| std::fs::read_to_string(&f).ok()).flatten()).map(|t| (f, t))).collect();
+    let at = rofl::program::written(&mut s.eval, &texts, &ids, &Default::default());
+    for ((r, why), id) in holed.iter().zip(&ids) {
+        let place = at.get(id).map_or_else(|| format!("rule {r}"), |w| format!("{}:{}", w.file, w.line));
+        eprintln!("unknown: {place}: {}; what the rule concludes there is not known, and no edit of this world is taken by delta until it is mended", rofl::shrug::cause_text(why).unwrap_or(why));
+    }
+    if holed.len() > ids.len() { eprintln!("unknown: and {} rules more (`rofl explain` names them)", holed.len() - ids.len()); }
+}
+
 fn said_columns_moved() {
     let moved = rofl::engine::LARGE_MOVED.swap(0, std::sync::atomic::Ordering::Relaxed);
     if moved > 0 {
@@ -1252,8 +1266,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        // (a world of unknowns, which can not stay live, is not raised again until it is kept with none: `keep_image`)
-        Err(_) if start && !std::path::Path::new(&format!("{sock}.no")).exists() && rofl::mesh::image::note(&img).is_ok() => 'up: {
+        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
             // one run starts it: those asking meanwhile wait here and meet the one started
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
@@ -1275,10 +1288,6 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                     break c;
                 }
                 if !matches!(child.try_wait(), Ok(None)) {
-                    if std::fs::read_to_string(format!("{sock}.err")).is_ok_and(|said| said.contains("not by delta: the world holds unknowns")) {
-                        eprintln!("it can not stay live (the world holds unknowns): it is not tried again while it does");
-                        let _ = std::fs::write(format!("{sock}.no"), "");
-                    }
                     return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));

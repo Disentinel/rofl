@@ -494,7 +494,11 @@ are the same the layer is taken from the kept world too. So a rule that comes to
 it is mutually recursive with, and no reader: a core rule of js-walk.rofl over 2405 files of vscode 32 s, of them 11 the
 158 relations of its recursion, against 94 s from the files (4 cores, fast build). An edit that moves rows of the largest
 recursion of the world is evaluated in it whole: over 107 files a number changed in one 6.7 s of 8.3, a call added all
-8.3. A world that holds a hole or an unknown gives no layer at all.
+8.3. A rule that met a value it can not compute costs itself: the relation it concludes is evaluated again at each run, so
+that the hole is said again, and a reader of it is taken as it was where its rows and its unknown rows are the same. Over
+the same 2405 files with such a rule planted: 101 s from the files, 38 s the edit, 5 s the question repeated, as without
+it. A world whose lattice or aggregate cells are unknown, one that holds a hole and was stopped by a wall, and one with a
+hole that keeps its derivations give no layer.
 There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
 kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
 of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
@@ -509,7 +513,7 @@ live world is raised from the kept state and takes that edit as its first change
 stay live`), and each next edit costs what it moves (below, *A world kept live*):
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
-stay live: that is said once and not tried again until it is kept with none. Rules edited, and a file come or gone
+stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
@@ -896,7 +900,12 @@ asks a premise or a row a premise reads, as mesh counted them, and a rule's new 
 Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
 the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
-unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
+unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. Such a rule is
+listed whether or not a wall cut the world, and `rofl ask`, `why` and `whynot` say it on stderr when they evaluate:
+`unknown: FILE:LINE: a string builtin read a value that is not a string`. A question of a relation the unknown does not
+reach is answered from the rows as in any world; one it reaches says `? ... is a shrug` beside its answers. Mend it with a
+guard (`string is type_of(X)`): while it stands, no edit is taken by delta; under `sealed(provenance)` the layers the edit does not reach are still taken as
+they were. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
 holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
 whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
@@ -1669,8 +1678,8 @@ its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro
 of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
 of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
-3.6 million facts, is evaluated in 22 s; thirteen crates, 1974 files and 10.3 million facts, answer their first question
-in 105 s at 10 GB and the next in 0.1 s. After an edit a question is answered in 0.2 to 0.6 s from the live world where the
+3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
+60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
 edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
@@ -2300,8 +2309,11 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
-**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/rust/scanner/rs_tree DIR
-PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/rust/*.rofl read it into
+**Rust code, and a JS client of a Rust server.** A `world.rofl` of `uses(rust).` and `scan_root(rust, "src").` scans
+the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl` or on
+the PATH. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
+`--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
 one world may hold both: a JS client's `fetch` meets an axum route through @net and @web, and the edge
 is in `calls[code]` from the JS function to the Rust handler. The files and the network of such a world are those of

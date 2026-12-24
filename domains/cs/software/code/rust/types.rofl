@@ -492,7 +492,8 @@ ty[rust](N, T) :- unary[value](N, Op, X), rs_same_type(Op), ty[rust](X, T), not 
 ty[rust](N, T) :- twice_off[rust](N), unary[value](N, _, X), ty[rust](X, T), not by_deref[rust](T).
 read_at[rust](N, T0, T) :- twice_off[rust](N), unary[value](N, _, X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, _, Tn), written[rust](Tn, T0).
 twice_off[rust](N) :- unary[value](N, "*", X), unary[value](X, "*", _).
-by_deref[rust](t(D, G)) :- deref_to[rust](D, _, _), written[rust](_, t(D, G)).
+by_deref[rust](T) :- deref_to[rust](D, _, _), said_of[rust](D, T).
+said_of[rust](D, t(D, G)) :- written[rust](_, t(D, G)).
 edb(rs_same_type).
 rs_same_type("&"). rs_same_type("*"). rs_same_type("-"). rs_same_type("!").
 ty[rust](N, T) :- rs_k[ast_rs](N, type_cast_expression), declared[value](N, X), written[rust](X, T).
@@ -554,8 +555,9 @@ by_bound[rust](P) :- iterates[value](_, P, V), by_bound[rust](V).
 by_bound[rust](Q) :- method_at[rust](C, N, _), asks_of[rust](N, X, _), by_bound[rust](X), nth[tree](C, _, Cl), param[value](Cl, _, Q).
 -- what a trait may answer with, acall: every function so named of the types that answer the bound. It names no call; it is what
 -- `unsure` says where no type came
-acall[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, p(P)), param_fn[rust](P, Name, G).
-asks_param[rust](P, Name) :- method_at[rust](_, N, Name), at_ty[rust](N, p(P)).
+acall[rust](C, G) :- param_ask[rust](C, P, Name), param_fn[rust](P, Name, G).
+param_ask[rust](C, P, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, p(P)).
+asks_param[rust](P, Name) :- param_ask[rust](_, P, Name).
 asks_param[rust](P, Name) :- param_path[rust](_, P, Name).
 param_path[rust](C, P, Name) :- callee[value](C, F), member[value](F, Pn, Name), denotes[rust](Pn, P), decl[type](P, param).
 param_fn[rust](P, Name, G) :- param_path[rust](_, P, Name), bounded[rust](P, U), denotes[rust](U, Tr), decl[type](Tr, trait), method[rust](Tr, Name, G).
@@ -1145,8 +1147,10 @@ operates[rust](L, L, R, "PartialEq") :- macro_word[rust](M, W), rs_asserts(W), n
 -- the sort of a type: the crate's own by its declaration, another by its word; a number written plain is of any
 sort_at[rust](X, d(D)) :- operand[rust](X), ty[rust](X, T), head_of[rust](T, D).
 sort_at[rust](X, w(W)) :- operand[rust](X), ty[rust](X, T), word_of[rust](T, W).
-sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](_, _, w(W), _), rs_class(W, num).
-sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](w(W), _, _, _), rs_class(W, num).
+sort_at[rust](X, w(W)) :- number_at[rust](X), op_number[rust](W).
+number_at[rust](X) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K).
+op_number[rust](W) :- op_for[rust](_, _, w(W), _), rs_class(W, num).
+op_number[rust](W) :- op_for[rust](w(W), _, _, _), rs_class(W, num).
 edb(rs_number).
 rs_number(integer_literal). rs_number(float_literal).
 operand[rust](L) :- operates[rust](_, L, _, _).
@@ -1610,11 +1614,10 @@ param_lent[rust](A, P) :- ref[value](A, _), denotes[rust](A, Q), lent_of[rust](Q
 is_param_lent[rust](X) :- param_lent[rust](X, _).
 edb(more_lent).
 more_lent(own, lent). more_lent(lent, twice). more_lent(twice, twice).
-comes_as[rust](A, own) :- call_arg[rust](_, _, _, A0), whole_in[rust](A0, A), not is_ref[rust](A), not is_whole[rust](A).
+comes_as[rust](A, own) :- call_arg[rust](_, _, _, A), not is_ref[rust](A), not is_whole[rust](A).
+comes_as[rust](A, own) :- call_arg[rust](_, _, _, A0), unary[value](A0, "&", A), not is_ref[rust](A), not is_whole[rust](A).
 comes_as[rust](A, own) :- built_of[rust](_, _, _, A), not is_ref[rust](A), not is_whole[rust](A).
 comes_as[rust](A, K) :- ref[value](A, _), denotes[rust](A, Q), whole_of[rust](Q, P), given[rust](P, K).
-whole_in[rust](A, A) :- nth[tree](_, _, A).
-whole_in[rust](A, X) :- unary[value](A, "&", X).
 whole_param[rust](G, I, P) :- param[value](G, I, Q), whole_of[rust](Q, P).
 handed[rust](P) :- given_at[rust](_, P).
 given_at[rust](A, P) :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G), param[value](G, I, Q), of_param[rust](Q, P), nth[tree](C, I, A).

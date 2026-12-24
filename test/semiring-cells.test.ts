@@ -180,7 +180,7 @@ tot2(Y) :- tot(Y, _).
     return ms;
   };
   // eight times the facts: about 8 times the time where it is linear, 64 where each fact folds the cell again
-  const small = Math.min(...[1, 2, 3].map(() => fold(500))), large = Math.min(...[1, 2].map(() => fold(4000)));
+  const small = Math.min(...[1, 2, 3].map(() => fold(500))), large = Math.min(...[1, 2, 3, 4].map(() => fold(4000)));
   assert.ok(large / small < 24, `500 facts ${small.toFixed(0)} ms, 4000 facts ${large.toFixed(0)} ms`);
 });
 
