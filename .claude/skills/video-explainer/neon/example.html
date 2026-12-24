@@ -1,149 +1,86 @@
-<!doctype html><meta charset="utf-8"><body style="margin:0;background:#02050a"><script src="neon.js"></script><script>
-// 1. the question: a map of cells, one of them lit, and what stands on it
-const LAND = [];
-{ const seeds = [[-13, 2, '#1d6fd1'], [-7, -5, '#0f9a86'], [-3, 5, '#7a43c9'], [3, -4, '#1f8f4f'], [7, 3, '#b0327c'], [12, -6, '#c26a1c'], [0, 0, '#1587b3']];
-  for (let r = -10; r <= 10; r++) for (let q = -24; q <= 24; q++) {
-    const x = q + r / 2, edge = Math.hypot(x / 19, r / 10) + .09 * Math.sin(q * 1.7) + .08 * Math.cos(r * 2.3 + q);
-    if (edge > 1) continue;
-    const near = seeds.map(([sq, sr, c]) => [Math.hypot(x - sq - sr / 2, (r - sr) * .87), c]).sort((a, b) => a[0] - b[0]);
-    LAND.push({ q, r, c: near[0][1], d: Math.hypot(x, r * .87), k: ((q * 31 + r * 17) % 7 + 7) % 7 });
-  } }
-const MAP = (q, r) => cell(640, 412, 15, q, r, 1.06), HOT = [[-11, 3], [-9, -4], [9, -7], [14, -3], [4, 6], [-10, 8], [10, 2]];
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#050608"><script src="neon.js"></script><script>
+// what an edit of one function in VS Code reaches, why the count of it was slow, and what helped
+const r = dice(5), FILES = [];
+for (let i = 0; i < 1500 && FILES.length < 560; i++) { const a = r() * TAU, d = Math.sqrt(r()); const x = 960 + 760 * d * Math.cos(a), y = 590 + 350 * d * Math.sin(a); if (FILES.every(([p, q]) => Math.hypot(p - x, q - y) > 24)) FILES.push([x, y, r()]); }
+const MIDDLE = [960, 590], LEAN = [[430, 420], [610, 800], [760, 330], [1180, 830], [1340, 380], [1500, 700], [330, 640]];
 scene(0, 2, () => {
-  title('01 · вопрос', 'Что заденет *одна правка*?');
-  const calm = mix(1, .38, on(1, 0));
-  for (const { q, r, c, d, k } of LAND) {
-    const p = ease((T - .1 - d * .055) / .5); if (p <= 0) continue;
-    const [x, y] = MAP(q, r), path = outline(corners(x, y, 14.6 * p));
-    paint(.22 * calm, (z) => { path(z); z.fillStyle = c; z.fill(); }, p * (.42 + k * .05) * calm);
-  }
-  const [hx, hy] = MAP(0, 0);
-  fade(on(0, 2.2), () => {
-    for (const s of [0, .5]) { const w = (T * .5 + s) % 1; paint(.8, (z) => { outline(corners(hx, hy, 18 + 52 * w))(z); z.strokeStyle = CYAN; z.lineWidth = 2; z.stroke(); }, 1 - w); }
-    hex(hx, hy, 18, { fill: .95, glow: 1.1 });
-  });
-  HOT.forEach(([q, r], i) => {
-    const a = MAP(q, r), p = on(1, 1.7 + i * .35, .8);
-    fade(on(1, 1.5 + i * .35, .3), () => hex(...a, 16, { c: MINT, fill: .8, glow: .9 }));
-    const way = route(a, [hx + Math.sign(a[0] - hx) * 20, hy], .3);
-    wire(way, p, { c: MINT, run: 2, l: 2.2 });
-  });
-  fade(on(0, .6), () => { label('VS Code · 6352 файла', 70, 672, { c: SOFT }); label('карта условная', 1210, 672, { a: 'right' }); });
+  title('Что заденет одна правка');
+  const calm = mix(1, .4, on(1, 2));
+  for (const [x, y, k] of FILES) { const far = Math.hypot(x - 960, y - 590) / 760, p = ease((T - .2 - far * 1.6) / .6); paint(0, (z) => { hexagon(z, x, y, 6 + k * 3); z.strokeStyle = '#9fb3c4'; z.lineWidth = 1.1; z.stroke(); }, p * (.2 + .35 * k) * calm); }
+  LEAN.forEach((b, i) => threads(b, MIDDLE, on(1, 2.4 + i * .4, 1.4), { n: 7, a: .5, wide: 16 }));
+  LEAN.forEach((b, i) => node(...b, { r: 11, hot: on(1, 2.3 + i * .4), p: on(1, 2.2 + i * .4) }));
+  node(...MIDDLE, { r: 22, hot: Math.max(on(0, 3.6) * (.8 + .2 * Math.sin(T * 3)), 0), p: on(0, 3.2) });
+  fade(on(0, .8), () => note('VS Code, 6352 файла', 120, 1010)); fade(on(1, 2.2), () => note('схема', 1800, 1010, { a: 'right' }));
 });
 
-// 2. how: a value goes from line to line, its list grows
 scene(2, 5, () => {
-  title('02 · как это работает', 'ROFL следит за *каждым значением*');
-  const row = at(4) < T ? 1 : -1;
-  fade(on(2, .3), () => code(['const url = makeUrl()', 'save(url)'], 70, 190, 460, { cap: 'откуда пришло', hot: T < at(3) ? 0 : T < at(3, 1.2) ? 1 : -1 }));
-  fade(on(3, .3), () => { code(['function save(x) {', '  log(x.path)', '}'], 70, 420, 460, { cap: 'куда передали', hot: T < at(4) ? 0 : row }); });
-  const path = [[474, 265], [474, 299], [474, 495], [474, 529]], when = [at(2, 2.4), at(3, .2), at(3, 1.2), at(4, .2)];
-  let i = 0; while (i < 3 && T >= when[i + 1]) i++;
-  const p = ease((T - when[i]) / .8), a = path[Math.max(0, i - 1)], b = path[i];
-  if (i >= 2) wire([[474, 316], [474, 478]], ease((T - when[2]) / .8), { run: 2 });
-  hex(mix(a[0], b[0], p), mix(a[1], b[1], p), 19, { fill: .85, glow: 1.2, grow: on(2, 2.4) });
-  fade(on(2, 3.2), () => {
-    panel(680, 190, 530, 389, { cap: 'список значения', hot: 1, c: CYAN });
-    hex(740, 278, 28, { fill: .85, glow: 1 }); text('url', 786, 278, 30, { font: 'mono', w: 600 });
-  });
-  wire(route([540, 284], [672, 284]), on(2, 3.2), { a: .8, run: 1 });
-  ['передали в *save*', 'прочитали поле *path*', 'записали в *журнал*'].forEach((s, k) => {
-    const q = [on(3, 3), on(4, .8), on(4, 1.8)][k], y = 366 + k * 66;
-    if (k < 3) wire([[740, k ? y - 47 : 310], [740, y - 21]], q, { head: false, c: MINT });
-    hex(740, y, 17, { c: MINT, fill: .5, grow: q });
-    fade(q, () => rich(s, 786, y, 25, { w: 500, hot: MINT }));
+  title('ROFL идёт за каждым значением');
+  const row1 = T < at(3) ? 0 : 1, row2 = T < at(4, .3) ? 0 : 1;
+  let a, b; fade(on(2, 2.4), () => { a = code(['const url = makeUrl()', 'save(url)'], 200, 380, { hot: T < at(3, 1.6) ? row1 : -1 }); });
+  fade(on(3, .6), () => { b = code(['function save(x) {', '  log(x.path)', '}'], 200, 700, { hot: T < at(3, 1.6) ? -1 : row2 }); });
+  const down = bend([330, 455], [430, 660]); line(down, on(3, .8), { c: CYAN, a: .4 }); spark(down, (T - at(3, .8)) / 1.1);
+  const V = [1130, 400];
+  threads([680, 400], V, on(2, 3.6, 1.6), { n: 12, wide: 14, a: .35 });
+  node(...V, { r: 24, hot: on(2, 3.8), p: on(2, 3.4) }); fade(on(2, 3.8), () => name('url', 1180, 412, { size: 38, c: INK }));
+  [['передали в *save*', on(3, 2)], ['прочитали поле *path*', on(4, .7)], ['записали в *журнал*', on(4, 1.9)]].forEach(([s, p], i) => {
+    const y = 510 + i * 96; line(straight([1130, i ? y - 82 : 428], [1130, y - 14]), p, { c: CYAN, a: .6 });
+    node(1130, y, { r: 12, p, hot: Math.max(.35 * p, p * Math.exp(-(T - at(i ? 4 : 3, [2, .7, 1.9][i])) * .8)) }); fade(p, () => rich(s, 1180, y + 11, 34));
   });
 });
 
-// 3. the trouble: six functions in a ring
-const RING = ['Map.get', 'Map.set', 'path.join', 'Uri.with', 'dirname', 'Uri.parse'];
+const NAMES = ['Map.get', 'Map.set', 'path.join', 'Uri.with', 'dirname', 'Uri.parse'];
 scene(5, 9, () => {
-  title('03 · беда', 'Списки *разрослись*', { hot: PINK });
-  const shift = on(7, -.1, .9), cx = mix(640, 300, shift), cy = 415, R = mix(74, 60, shift), hot = on(6, .3), c = hot > .5 ? PINK : CYAN;
-  const spots = RING.map((_, i) => { const a = Math.PI / 3 * (i - 1); return [cx + R * 2.55 * Math.cos(a), cy + R * 2.55 * Math.sin(a)]; });
-  spots.forEach((a, i) => {
-    const b = spots[(i + 1) % 6], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d, k = R * .93;
-    wire([[a[0] + ux * k, a[1] + uy * k], [b[0] - ux * k, b[1] - uy * k]], on(5, 2 + i * .22), { c, run: 1, l: 2.4 });
-  });
-  RING.forEach((s, i) => hex(...spots[i], R, { c, fill: .08 + .1 * hot * pulse(.7, -i / 6), grow: on(5, .5 + i * .16), s, size: R * .245 }));
-  hex(cx, cy, R * 1.12, { c: PINK, fill: .22 + .1 * pulse(.8), glow: .9, grow: on(6, 2.8), s: number(7807), size: R * .46, sub: 'строк в списке' });
-  fade(on(5, 1), () => label('схема упрощена', cx, 672, { a: 'center' }));
-  const n = ease((T - at(7, .7)) / 4.6), M = Math.round(67 * n);
-  fade(shift, () => {
-    for (let r = 0; r < 5; r++) for (let q = 0; q < 10; q++) {
-      const i = r * 10 + q, p = clamp(n * 56 - i), x = 640 + q * 57 + (r % 2) * 28.5, y = 220 + r * 49.5;
-      if (p <= 0) { hex(x, y, 29, { c: DIM, fill: 0, glow: 0, l: 1 }); continue; }
-      hex(x, y, 29, { c: PINK, fill: .16, grow: p, l: 1.3, glow: .35 });
-      paint(.6, (k) => { k.fillStyle = PINK; for (let j = 0; j < 5; j++) k.fillRect(x - 12, y - 12 + j * 5.6, 24 - (i * 7 + j * 5) % 11, 2.4); }, p);
-    }
-    text(`${number(8592)} значения × ${number(7807)} строк`, 612, 512, 22, { c: SOFT, font: 'mono' });
-    text(`${n < 1 ? '' : '≈ '}${M} млн строк`, 612, 574, 60, { font: 'head', w: 700, c: PINK, glow: .55 });
-  });
-  fade(on(8, 2.6), () => { mark(632, 640, false); text('весь VS Code: за 20 минут не досчитан', 664, 640, 24); });
+  title('Списки разрослись');
+  const x = mix(960, 500, on(7, -.35, 1.3)), y = 590, R = 268, way = round(x, y, R), run = (T - at(5, 2.4)) / 3.1;
+  const lately = (i) => { const p = run * 6 - i; return p < 0 ? 0 : Math.exp(-(p % 6) * .75); };
+  woven(x, y, R, on(5, .9, 2)); spark(way, run, { closed: true, tail: .19 });
+  NAMES.forEach((s, i) => { const [nx, ny] = way(i / 6), side = ['up', 'right', 'down', 'down', 'left', 'up'][i], late = i === 1 && T > at(7, -.4); node(nx, ny, { p: on(5, .8 + i * .16), hot: lately(i), wave: true, says: s, side: late ? 'up' : side }); });
+  fade(on(6, .5), () => { big(number(7807 * on(6, .7, 5.4)), x, y + 18, { size: 76, a: 'center', w: 300 }); note('строк в списке', x, y + 60, { a: 'center' }); });
+  const n = on(7, .5, 7), X = 1118;
+  threads([x + R + 16, y], (u, v) => [1130 + u * 560, 790 + v * 150], (T - at(7, .1)) / 3, { n: 46, c2: PINK });
+  fade(on(7, .3), () => dots(X, 776, 700, 170, n));
+  fade(on(7, .4), () => { note('8592 значения × 7807 строк', X, 328); big(Math.round(67 * n), X - 12, 560); text('миллионов строк', X, 626, 40); });
+  remark('весь VS Code не досчитан за 20 минут', X, 1016, PINK, on(8, 4.2));
 });
 
-// 4. a false pair, and the repair
 scene(9, 13, () => {
-  const fixed = on(12, .3);
-  fade(1 - fixed, () => title('04 · неправда', 'Модель *смешала* два вызова', { hot: PINK }));
-  fade(fixed, () => title('04 · починка', 'Пара берётся *из одного вызова*', { hot: GREEN }));
-  const A = [170, 245], B = [170, 555], F = [540, 400], X = [980, 245], Y = [980, 555], Z = [980, 400], r = 82;
-  const tag = (s, [x, y], o) => fade(o, () => text(s, x, y, 19, { font: 'mono', a: 'center', c: SOFT }));
-  const live = on(10, 1.5);
-  wire(route([A[0] + 76, A[1]], [F[0] - 96, F[1] - 26]), on(9, 3.6), { c: CYAN, run: live > .5 ? 3 : 0 });
-  wire(route([B[0] + 76, B[1]], [F[0] - 96, F[1] + 26]), on(9, 3.9), { c: VIOLET, run: live > .5 ? 3 : 0 });
-  wire(route([F[0] + 96, F[1] - 26], [X[0] - 76, X[1]]), on(10, 1.4), { c: CYAN, run: 3 });
-  wire(route([F[0] + 96, F[1] + 26], [Y[0] - 76, Y[1]]), on(10, 3.2), { c: VIOLET, run: 3 });
-  hex(...A, r, { c: CYAN, grow: on(9, .5), s: 'data', sub: 'телеметрия', size: 26 });
-  hex(...B, r, { c: VIOLET, grow: on(9, .8), s: 'value', sub: 'настройки', size: 26 });
-  tag('+ clean', [A[0], A[1] + 105], on(9, 1)); tag('+ toUri', [B[0], B[1] + 105], on(9, 1.3));
-  hex(...F, 112, { c: INK, fill: .06, glow: .35, grow: on(9, 2.8), s: 'cloneAndChange', size: 20, sub: 'общая функция' });
-  hex(...X, r, { c: CYAN, grow: on(10, 2), s: 'clean(data)', size: 19, fill: .16 });
-  hex(...Y, r, { c: VIOLET, grow: on(10, 3.8), s: 'toUri(value)', size: 18, fill: .16 });
-  const bad = on(11, .5) * (1 - on(12, .6, .9)), jolt = bad && bad < 1 ? 5 * Math.sin(T * 90) * (1 - bad) : 0;
-  fade(bad, () => {
-    wire([[F[0] + 106, F[1]], [Z[0] - 60 + jolt, Z[1]]], on(11, .5), { c: PINK, dash: 12, l: 3 });
-    hex(Z[0] + jolt, Z[1], 63, { c: PINK, fill: .22 + .12 * pulse(1.2), glow: 1, s: 'toUri(data)', size: 15 });
-    fade(on(11, 3.6), () => { mark(1086, 400, false); text('такого нет', 1116, 400, 21, { c: PINK, w: 600 }); });
-  });
-  mark(1096, X[1], true, on(12, 1.6)); mark(1096, Y[1], true, on(12, 1.9));
-  fade(on(9, 1), () => label('имена обработчиков упрощены', 1210, 672, { a: 'right' }));
+  const fixed = on(12, .2); fade(1 - fixed, () => title('Модель смешала два вызова')); fade(fixed, () => title('Пара берётся из одного вызова'));
+  const A = [330, 390], B = [330, 800], F = [900, 595], X = [1470, 390], Y = [1470, 800], Z = [1470, 595], o = { n: 16, wide: 16, a: .34 };
+  threads(A, F, on(9, 4, 1.6), o); threads(B, F, on(9, 4.3, 1.6), { ...o, c1: VIOLET, c2: VIOLET });
+  threads(F, X, on(10, 1.4, 1.5), o); threads(F, Y, on(10, 2.8, 1.5), { ...o, c1: VIOLET, c2: VIOLET });
+  const bad = on(11, .9) * off(12, .5, 1); fade(bad, () => threads(F, Z, on(11, .9, 1.4), { n: 22, wide: 12, a: .45, c1: PINK, c2: PINK }));
+  node(...A, { p: on(9, 2.4), hot: on(9, 2.6), says: 'data', sub: 'телеметрия' }); node(...B, { c: VIOLET, p: on(9, 2.7), hot: on(9, 2.9), says: 'value', sub: 'настройки', side: 'down' });
+  node(...F, { r: 26, p: on(9, 3.4), says: 'cloneAndChange', sub: 'общая функция', c: INK });
+  node(...X, { p: on(10, 2), hot: on(10, 2.2), says: 'clean(data)', side: 'right' }); node(...Y, { c: VIOLET, p: on(10, 3.4), hot: on(10, 3.6), says: 'toUri(value)', side: 'right' });
+  fade(bad, () => { node(...Z, { c: PINK, p: on(11, 1.6), hot: .75 + .25 * Math.sin(T * 5), says: 'toUri(data)', side: 'right' }); fade(on(11, 4), () => text('такого в программе нет', 1506, 648, 26, { c: PINK })); });
+  mark(1720, 390, true, on(12, 1.6)); mark(1730, 800, true, on(12, 1.9));
+  fade(on(9, 3), () => note('имена обработчиков упрощены', 1800, 1010, { a: 'right' }));
 });
 
-// 5. what came of it
 scene(13, 16, () => {
-  title('05 · результат', 'Быстрее *примерно на четверть*');
-  fade(on(13, .3), () => { panel(70, 160, 1140, 226, { cap: 'время счёта · часть VS Code, 2405 файлов' }); });
-  [['было', 103, '#5b7086', 1], ['стало', 79, CYAN, 2.2]].forEach(([s, v, c, d], i) => fade(on(13, d), () => {
-    const y = 226 + i * 74, w = v * 7.6 * on(13, d, 1.1);
-    text(s, 178, y + 25, 24, { a: 'right', c: SOFT }); bar(200, y, w, 50, c, i ? .55 : 0);
-    text(`${number(v * on(13, d, 1.1))} с`, 220 + w, y + 26, 36, { font: 'head', w: 700, c: i ? CYAN : INK, glow: i * .5 });
+  title('Быстрее примерно на четверть');
+  fade(on(13, .5), () => note('время счёта, часть VS Code, 2405 файлов', 120, 262));
+  [['было', 103, MUTE, 1.6, 420], ['стало', 79, CYAN, 3.4, 560]].forEach(([s, v, c, d, y]) => fade(on(13, d), () => {
+    const p = on(13, d, 1.3); note(s, 120, y - 9); dots(250, y - 42, v * 11.2, 46, p * 1.05, { c, wave: c === CYAN, ghost: 0 }); big(number(v * p), 270 + v * 11.2, y + 12, { size: 96, w: 300 }); note('с', 270 + v * 11.2 + (v > 99 ? 168 : 116), y + 12);
   }));
-  [[14, .3, true, 'Верные ответы на месте, сверено с записью настоящих тестов'], [14, 3, true, 'Ушли 17 связей, которых тесты ни разу не видели'],
-   [15, .5, false, 'Весь VS Code, 6352 файла: за 20 минут по-прежнему не досчитан']].forEach(([i, d, good, s], k) => {
-    const y = 452 + k * 66; mark(92, y, good, on(i, d)); fade(on(i, d + .15), () => text(s, 130, y, 26));
+  [[14, .3, true, 'верные ответы на месте, сверено с настоящими тестами'], [14, 3.4, true, 'ушли 17 связей, которых тесты ни разу не видели'], [15, 1.2, false, 'весь VS Code за 20 минут по-прежнему не досчитан']].forEach(([i, d, good, s], k) => {
+    const y = 742 + k * 84; mark(134, y - 11, good, on(i, d)); fade(on(i, d + .15), () => text(s, 180, y, 34, { c: SOFT }));
   });
 });
 
-// 6. what is next: a copy each, or one list for all
-const FIVE = [0, 1, 2, 3, 4];
 scene(16, undefined, () => {
-  title('06 · что дальше', 'Один список *на всех*');
-  const sheet = (x, y, r, c, p, a = 1) => { hex(x, y, r, { c, fill: .14, grow: p, glow: .45 }); paint(.6, (k) => { k.fillStyle = c; for (let j = 0; j < 5; j++) k.fillRect(x - r * .42, y - r * .4 + j * r * .19, r * (.84 - (j * 5 % 4) * .11), r * .08); }, p * a); };
-  fade(on(16, .3) * mix(1, .5, on(17, .3)), () => {
-    panel(70, 160, 550, 420, { cap: 'сейчас: копия у каждого', c: PINK });
-    FIVE.forEach((i) => { const y = 244 + i * 68, p = on(16, .8 + i * .15); hex(130, y, 20, { fill: .7, grow: p }); wire([[154, y], [228, y]], p); sheet(262, y, 30, PINK, p); });
-    fade(on(16, 1.8), () => { text('60,5', 465, 350, 76, { font: 'head', w: 700, c: PINK, glow: .5, a: 'center' }); text('млн строк', 465, 408, 23, { c: SOFT, a: 'center' }); });
+  title('Один список на всех');
+  const five = [0, 1, 2, 3, 4], now = mix(1, .32, on(17, .6));
+  fade(now, () => {
+    five.forEach((i) => { const y = 350 + i * 104, p = on(16, .5 + i * .2); threads([160, y], [330, y], p, { n: 5, wide: 6, a: .5, c2: PINK, sparks: false }); node(160, y, { r: 12, p, hot: p }); dots(345, y - 28, 170, 58, on(16, .9 + i * .25, 1.2)); });
+    fade(on(16, 1.8), () => { note('сейчас', 620, 400); big('60,5', 612, 580, { size: 170 }); text('миллионов строк', 620, 640, 32); });
   });
-  fade(on(17, .3), () => {
-    panel(660, 160, 550, 420, { cap: 'можно: один общий и ссылки', c: CYAN, hot: 1 });
-    FIVE.forEach((i) => { const y = 244 + i * 68, p = on(17, .8 + i * .12); hex(720, y, 20, { fill: .7, grow: p }); wire(route([744, y], [862 + 10 * Math.abs(i - 2), 380 + (i - 2) * 13], .3), on(17, 1.4 + i * .12), { run: 2, head: i === 2 }); });
-    sheet(930, 380, 68, CYAN, on(17, 1.2));
-    fade(on(17, 3), () => { text('1,7', 1108, 350, 76, { font: 'head', w: 700, c: CYAN, glow: .5, a: 'center' }); text('млн строк', 1108, 408, 23, { c: SOFT, a: 'center' }); label('прогноз', 1108, 440, { a: 'center' }); });
+  fade(on(17, .4), () => {
+    five.forEach((i) => { const y = 350 + i * 104, p = on(17, 1.4 + i * .15, 1.4); threads([1050, y], [1262, 558], p, { n: 9, wide: 10, a: .45 }); node(1050, y, { r: 12, p: on(17, .7 + i * .1), hot: on(17, .8 + i * .1) }); });
+    dots(1270, 530, 170, 58, on(17, 2.2, 1.2), { c: CYAN });
+    fade(on(17, 4.4), () => { note('прогноз', 1520, 400); big('1,7', 1512, 580, { size: 170, c: CYAN, glow: .25 }); text('миллиона строк', 1520, 640, 32); });
   });
-  fade(on(18, .1), () => rich('Нужно менять *движок*', 70, 634, 27, { hot: CYAN }));
-  fade(on(19, .3), () => text('часть VS Code: не больше чем на 7 % быстрее', 1210, 624, 21, { a: 'right', c: SOFT }));
-  fade(on(19, 3.6), () => text('весь VS Code: пока неизвестно', 1210, 656, 21, { a: 'right', c: SOFT }));
+  remark('нужно менять сам движок', 120, 960, CYAN, on(18, .4)); remark('часть VS Code: не больше чем на 7 % быстрее', 700, 960, MUTE, on(19, .5)); remark('весь VS Code: пока неизвестно', 700, 1016, PINK, on(19, 4));
 });
 start();
 </script>

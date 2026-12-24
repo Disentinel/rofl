@@ -22,7 +22,7 @@ const last = lines.at(-1), end = +process.env.END || last + Math.max(TAIL, 7);
     await p.goto('file://' + path.resolve(page));
     await p.evaluate(([q, e]) => start(q, e), [lines, end]);
     for (let i = h; i < times.length; i += hands) {
-      const url = await p.evaluate((t) => { frame(t); return screen.toDataURL('image/jpeg', .94); }, times[i]);
+      const url = await p.evaluate((t) => { frame(t); return stage.toDataURL('image/jpeg', .94); }, times[i]);
       fs.writeFileSync(name(i), Buffer.from(url.slice(23), 'base64'));
     }
     await browser.close();

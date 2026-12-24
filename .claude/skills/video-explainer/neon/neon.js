@@ -1,196 +1,187 @@
-// Scenes of an explainer in the look of grafema.dev: near-black ground, a faint grid, neon light, hexagons.
+// Scenes of an explainer: a quiet dark stage, thin lines, small hexagons. What flows is threads of light, what piles up is dots.
 // A page loads this file, says `scene(from, to, draw)` for each scene and ends with `start()`; film.cjs films it.
-// The stage is 1280 x 720 units. `on(i, d)` runs 0 -> 1 from `d` seconds after the voice starts line `i`.
-// Colours by meaning: CYAN what we look at now, TEAL structure, PINK what is wrong, GREEN what is right, VIOLET the other one.
-const CYAN = '#00e5ff', TEAL = '#14b8a6', MINT = '#2ee7c5', PINK = '#ff2a6d', GREEN = '#5dffae', VIOLET = '#b14eff', AMBER = '#ffb03d';
-const INK = '#e6f0fa', SOFT = '#a8bccc', MUTE = '#7d93a8', DIM = '#1f2a36', BG = '#02050a', PANEL = '#07101a';
+// The stage is 1920 x 1080. `on(i, d)` runs 0 -> 1 from `d` seconds after the voice starts line `i`.
+const CYAN = '#00e5ff', PINK = '#ff3d7f', GREEN = '#5dffae', VIOLET = '#9d7bff';     // looked at now, wrong, right, the second of two
+const INK = '#f1f5f9', SOFT = '#c3ccd6', MUTE = '#8b949d', DIM = '#39424c', BG = '#050608';
 const S3 = Math.sqrt(3), TAU = Math.PI * 2;
 
 const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const screen = document.body.appendChild(make(1920, 1080)), g = screen.getContext('2d');
+const stage = document.body.appendChild(make(1920, 1080)), g = stage.getContext('2d');
 const light = make(480, 270), L = light.getContext('2d');      // what shines, at quarter size: blurred and added once a frame
 const halo = make(480, 270), H = halo.getContext('2d');
 const ground = make(1920, 1080);
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const soft = (x) => 1 - (1 - clamp(x)) ** 3;
 const mix = (a, b, p) => a + (b - a) * p;
+const between = (a, b, p) => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
+function dice(seed) { return () => (seed = seed * 16807 % 2147483647) / 2147483647; }
 
 let T = 0, Q = [0], END = 1, alpha = 1;
 const at = (i, d = 0) => (i < Q.length ? Q[i] : END) + d;
-const on = (i, d = 0, len = .6) => ease((T - at(i, d)) / len);
-const off = (i, d = 0, len = .4) => 1 - on(i, d, len);
-const pulse = (hz = 1, phase = 0) => .5 + .5 * Math.sin(TAU * (T * hz + phase));
+const on = (i, d = 0, len = .7) => ease((T - at(i, d)) / len);
+const off = (i, d = 0, len = .5) => 1 - on(i, d, len);
 
 function fade(a, draw) {
   const was = alpha; alpha *= clamp(a);
   if (alpha > .004) draw();
   alpha = was;
 }
-// one shape, painted sharp on the screen and, times `glow`, into the light
+// one shape, painted sharp on the stage and, times `glow`, into the light
 function paint(glow, draw, a = 1) {
-  g.globalAlpha = alpha * a; draw(g);
-  if (glow) { L.globalAlpha = clamp(alpha * a * glow); draw(L); }
+  if (alpha * a < .004) return;
+  g.globalAlpha = clamp(alpha * a); draw(g);
+  if (glow > .01) { L.globalAlpha = clamp(alpha * a * glow); draw(L); }
 }
 
-const FONT = { head: '"Exo 2", Inter', text: 'Inter', mono: '"JetBrains Mono"' };
-function text(s, x, y, size = 22, { c = INK, w = 500, font = 'text', a = 'left', glow = 0, space = 0 } = {}) {
-  paint(glow, (k) => {
-    k.font = `${w} ${size}px ${FONT[font]}`; k.letterSpacing = `${space}px`;
-    k.fillStyle = c; k.textAlign = a; k.textBaseline = 'middle'; k.fillText(s, x, y);
+const MONO = '"JetBrains Mono"';
+function text(s, x, y, size = 28, { c = INK, w = 400, font = 'Inter', a = 'left', tight = 0, glow = 0 } = {}) {
+  let wide = 0;
+  g.font = `${w} ${size}px ${font}`; g.letterSpacing = `${tight}px`; wide = g.measureText(s).width;
+  paint(glow, (k) => { k.font = g.font; k.letterSpacing = `${tight}px`; k.textAlign = a; k.textBaseline = 'alphabetic'; k.fillStyle = c; k.fillText(s, x, y); });
+  return wide;
+}
+const name = (s, x, y, o = {}) => text(s, x, y, o.size || 26, { font: MONO, c: SOFT, ...o });    // a name from code
+const note = (s, x, y, o = {}) => text(s, x, y, 28, { c: MUTE, ...o });                          // a small word beside
+const title = (s) => text(s, 120, 134, 46, { w: 500, tight: -1 });
+const big = (s, x, y, o = {}) => text(String(s), x, y, o.size || 250, { w: 200, tight: -(o.size || 250) * .05, ...o });
+// "часть слов *горит*": the starred words take the colour
+function rich(s, x, y, size = 32, o = {}) {
+  s.split('*').forEach((part, i) => { if (part) x += text(part, x, y, size, i % 2 ? { ...o, c: o.hot || CYAN } : { c: SOFT, ...o }); });
+}
+const number = (n, digits = 0) => n.toLocaleString('ru-RU', { useGrouping: 'min2', minimumFractionDigits: digits, maximumFractionDigits: digits });
+// a remark with a lit dot before it
+function remark(s, x, y, c = PINK, p = 1) {
+  fade(p, () => { paint(1, (k) => { k.fillStyle = c; k.beginPath(); k.arc(x + 7, y - 10, 7, 0, TAU); k.fill(); }); text(s, x + 32, y, 28, { c: SOFT }); });
+}
+
+function hexagon(k, x, y, r) {
+  k.beginPath();
+  for (let i = 0; i < 6; i++) { const a = TAU / 6 * i - Math.PI / 2; k.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+  k.closePath();
+}
+// a node of a graph: a small hexagon; `hot` 0..1 fills and lights it, `says` is its name, `side` where the name stands
+function node(x, y, { r = 16, c = CYAN, hot = 0, p = 1, says = '', side = 'up', sub = '', wave = false } = {}) {
+  fade(p, () => {
+    const R = r * mix(.4, 1, p);
+    paint(0, (k) => { hexagon(k, x, y, R + 5); k.fillStyle = BG; k.fill(); });
+    if (hot > .01) paint(1, (k) => { hexagon(k, x, y, R); k.fillStyle = c; k.fill(); }, hot);
+    paint(hot * .7, (k) => { hexagon(k, x, y, R); k.strokeStyle = hot > .08 ? c : MUTE; k.lineWidth = 1.8; k.stroke(); });
+    if (wave && hot > .05 && hot < .99) paint(.4, (k) => { hexagon(k, x, y, R + 2 + (1 - hot) * 60); k.strokeStyle = c; k.lineWidth = 1.2; k.stroke(); }, hot * .5);
+    if (!says) return;
+    const [dx, dy, a] = { up: [0, -r - 18, 'center'], down: [0, r + 40, 'center'], left: [-r - 20, 9, 'right'], right: [r + 20, 9, 'left'] }[side];
+    fade(mix(.72, 1, hot), () => name(says, x + dx, y + dy, { a, c: hot > .5 ? INK : SOFT }));
+    if (sub) note(sub, x + dx, y + dy + (side === 'up' ? -34 : 34), { a, size: 24 });
   });
-  return g.measureText(s).width;
 }
-// "Что заденет *правка*?": the starred words shine
-function rich(s, x, y, size, o = {}) {
-  s.split('*').forEach((part, i) => { if (part) x += text(part, x, y, size, i % 2 ? { ...o, c: o.hot || CYAN, glow: .6 } : o); });
-  return x;
+
+// ways: a function of 0..1 giving a point
+const straight = (a, b) => (p) => between(a, b, p);
+const bend = (a, b, k = .5) => { const m = mix(a[0], b[0], k); return (p) => { const u = 1 - p; return [u ** 3 * a[0] + 3 * u * u * p * m + 3 * u * p * p * m + p ** 3 * b[0], u ** 3 * a[1] + 3 * u * u * p * a[1] + 3 * u * p * p * b[1] + p ** 3 * b[1]]; }; };
+const round = (x, y, r, from = -Math.PI / 3) => (p) => [x + r * Math.cos(from + p * TAU), y + r * Math.sin(from + p * TAU)];
+function trace(k, way, a, b, n = 48) { k.beginPath(); for (let i = 0; i <= n; i++) k.lineTo(...way(mix(a, b, i / n))); }
+
+// a thin line along a way, drawn up to share `p`
+function line(way, p = 1, { c = '#ffffff', a = .26, l = 1.5, glow = 0, dash = 0 } = {}) {
+  if (p > 0) paint(glow, (k) => { k.setLineDash(dash ? [dash, dash] : []); k.lineDashOffset = -T * 20; trace(k, way, 0, clamp(p)); k.strokeStyle = c; k.lineWidth = l; k.stroke(); k.setLineDash([]); }, a);
 }
-const title = (kicker, s, o = {}) => {
-  paint(.5, (k) => { k.fillStyle = MINT; k.fillRect(70, 57, 28, 1.6); });
-  text(kicker.toUpperCase(), 110, 58, 14, { c: MINT, font: 'mono', space: 3 });
-  rich(s, 70, 104, 44, { font: 'head', w: 600, ...o });
-};
-const label = (s, x, y, o = {}) => text(s.toUpperCase(), x, y, 14, { c: MUTE, font: 'mono', space: 2, ...o });
-
-const outline = (points) => (k) => { k.beginPath(); points.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y)); k.closePath(); };
-const corners = (x, y, r) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 3 * i - Math.PI / 2; return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
-
-// a hexagon, point up; `fill` 0..1 is how much of its colour it holds, `grow` 0..1 brings it in
-function hex(x, y, r, { c = CYAN, fill = .1, l = 1.8, glow = .5, grow = 1, s = '', size = r * .42, sc = INK, font = 'mono', sub = '' } = {}) {
-  if (grow <= 0) return;
-  fade(grow, () => {
-    const R = r * mix(.7, 1, grow), path = outline(corners(x, y, R));
-    paint(0, (k) => { path(k); k.fillStyle = PANEL; k.fill(); });
-    paint(glow * fill, (k) => { path(k); k.fillStyle = c; k.fill(); }, fill);
-    paint(glow, (k) => { path(k); k.strokeStyle = c; k.lineWidth = l; k.stroke(); });
-    if (s) text(s, x, y - (sub ? size * .42 : 0), size, { c: sc, a: 'center', font, w: 600 });
-    if (sub) text(sub, x, y + size * .72, Math.max(13, size * .42), { c: SOFT, a: 'center' });
-  });
+// a spark with a tail; `p` past 1 goes round again, which suits a closed way
+function spark(way, p, { c = CYAN, tail = .2, l = 3, closed = false } = {}) {
+  if (p <= 0 || (!closed && p >= 1 + tail)) return;
+  const from = closed ? Math.max(0, p - tail) : clamp(p - tail), to = closed ? p : clamp(p), n = 24;
+  for (let i = 0; i < n; i++) paint(.9, (k) => { trace(k, way, mix(from, to, i / n), mix(from, to, (i + 1.15) / n), 3); k.strokeStyle = c; k.lineWidth = l; k.stroke(); }, ((i + 1) / n) ** 1.8);
+  if (closed || p < 1) paint(1, (k) => { k.fillStyle = '#eaffff'; k.beginPath(); k.arc(...way(to), l + 1.5, 0, TAU); k.fill(); });
 }
-// the cell (q, r) of a honeycomb whose hexagons have radius R and stand `gap` apart
-const cell = (x0, y0, R, q, r, gap = 1.08) => [x0 + R * gap * S3 * (q + r / 2), y0 + R * gap * 1.5 * r];
-const steps = (q, r) => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-// the cells within n steps of the middle one, nearest first: 1, 7, 19, 37 ...
-const comb = (n) => {
-  const cells = [];
-  for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (steps(q, r) <= n) cells.push([q, r]);
-  return cells.sort((a, b) => steps(...a) - steps(...b) || Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
-};
 
-// a wire along `points`, drawn up to share `p`; `run` sends sparks along it, `head` puts an arrow at its end
-function wire(points, p = 1, { c = CYAN, l = 2, glow = .8, head = true, run = 0, dash = 0, a = 1 } = {}) {
+const THREADS = (() => { const r = dice(77); return Array.from({ length: 90 }, () => ({ u: r(), v: r() - .5, w: r() - .5, late: r(), speed: .25 + r() * .4, phase: r() })); })();
+// threads of light from a point to a place: `to` a point, or a function of 0..1, 0..1 over the area they end in
+function threads(from, to, p, { n = 40, c1 = CYAN, c2 = CYAN, a = .3, wide = 26, k: kink = .5, sparks = true } = {}) {
   if (p <= 0) return;
-  const parts = points.slice(1).map((b, i) => Math.hypot(b[0] - points[i][0], b[1] - points[i][1]));
-  const whole = parts.reduce((x, y) => x + y, 0);
-  const place = (d) => {
-    let i = 0; while (i < parts.length - 1 && d > parts[i]) d -= parts[i++];
-    const [x1, y1] = points[i], [x2, y2] = points[i + 1], f = parts[i] ? d / parts[i] : 0;
-    return [mix(x1, x2, f), mix(y1, y2, f), Math.atan2(y2 - y1, x2 - x1), i];
-  };
-  const [x, y, turn, last] = place(whole * clamp(p)), back = head ? 9 : 0;
-  fade(a, () => {
-    paint(glow, (k) => {
-      k.strokeStyle = c; k.lineWidth = l; k.lineJoin = 'round'; k.setLineDash(dash ? [dash, dash * .7] : []); k.lineDashOffset = -T * 22;
-      k.beginPath(); points.slice(0, last + 1).forEach(([px, py], i) => i ? k.lineTo(px, py) : k.moveTo(px, py));
-      k.lineTo(x - back * Math.cos(turn), y - back * Math.sin(turn)); k.stroke(); k.setLineDash([]);
-      if (!head) return;
-      k.fillStyle = c; k.beginPath(); k.moveTo(x, y);
-      for (const s of [-.45, .45]) k.lineTo(x - 13 * Math.cos(turn + s), y - 13 * Math.sin(turn + s));
-      k.fill();
-    });
-    if (run && p >= 1) for (let i = 0; i < run; i++) {
-      const [sx, sy] = place(whole * ((T * .45 + i / run) % 1));
-      paint(1, (k) => { outline(corners(sx, sy, 4.5))(k); k.fillStyle = '#eaffff'; k.fill(); });
+  for (const s of THREADS.slice(0, n)) {
+    const q = soft((p * 1.6 - s.late * .6)); if (q <= 0) continue;
+    const end = typeof to === 'function' ? to(s.u, s.v + .5) : [to[0], to[1] + s.v * 6], sway = 7 * Math.sin(T * .7 + s.phase * TAU);
+    const base = bend(from, end, kink), way = (t) => { const [x, y] = base(t), b = Math.sin(Math.PI * t); return [x, y + b * (s.w * wide * 2 + sway)]; };
+    paint(.8, (k) => {
+      const G = k.createLinearGradient(from[0], from[1], end[0], end[1]);
+      G.addColorStop(0, c1); G.addColorStop(.5, c2); G.addColorStop(1, typeof to === 'function' ? c2 + '00' : c2);
+      trace(k, way, 0, q, 26); k.strokeStyle = G; k.lineWidth = 1.1; k.stroke();
+    }, a);
+    if (sparks && q > .95) { const t = (T * s.speed + s.phase) % 1; paint(1, (k) => { k.fillStyle = '#e8fbff'; k.beginPath(); k.arc(...way(t), 1.9, 0, TAU); k.fill(); }, .9 * Math.sin(Math.PI * t)); }
+  }
+}
+// a ring woven of a few threads, slowly turning
+function woven(x, y, r, p, { n = 14, c = CYAN, a = .2 } = {}) {
+  if (p <= 0) return;
+  paint(.7, (k) => {
+    const G = k.createConicGradient(-1.2 + T * .12, x, y); [c, c + '77', c + '33', c + '77', c].forEach((s, i) => G.addColorStop(i / 4, s)); k.strokeStyle = G; k.lineWidth = 1.1;
+    for (const [i, s] of THREADS.slice(0, n).entries()) {
+      k.beginPath();
+      for (let t = 0; t <= TAU * p + .01; t += .035) { const R = r + s.v * 16 + (2 + s.u * 7) * Math.sin(t * (2 + i % 3) + s.phase * TAU + T * s.w * .9), b = t - Math.PI / 3; k.lineTo(x + R * Math.cos(b), y + R * Math.sin(b)); }
+      k.stroke();
     }
-  });
+  }, a);
 }
-// from a to b the way a honeycomb runs: level, then at sixty degrees, then level
-const route = ([x1, y1], [x2, y2], bend = .5) => {
-  const slant = Math.min(Math.abs(y2 - y1) / S3, Math.abs(x2 - x1)) * Math.sign(x2 - x1), x = x1 + (x2 - x1 - slant) * bend;
-  return [[x1, y1], [x, y1], [x + slant, y2], [x2, y2]];
-};
 
-// a panel with two cut corners, lit brackets and a `// caption`
-function panel(x, y, w, h, { c = TEAL, cap = '', cut = 16, fill = .92, hot = 0 } = {}) {
-  const path = outline([[x, y], [x + w - cut, y], [x + w, y + cut], [x + w, y + h], [x + cut, y + h], [x, y + h - cut]]);
-  paint(0, (k) => { path(k); k.fillStyle = PANEL; k.fill(); }, fill);
-  paint(0, (k) => { path(k); k.strokeStyle = c; k.lineWidth = 1.3; k.stroke(); }, mix(.5, 1, hot));
-  paint(.7, (k) => { k.fillStyle = c; k.fillRect(x, y - 1, Math.min(w * .4, 150), 2.2); k.fillRect(x + w - 34, y + h - 1, 34, 2.2); });
-  if (cap) { label('// ' + cap, x + 18, y + 23, { c: MINT }); paint(0, (k) => { k.fillStyle = DIM; k.fillRect(x, y + 43, w, 1); }); }
+const drift = (x, y) => .5 + .5 * Math.sin(x * .0152 - T * 1.1 + 2.1 * Math.sin(y * .021 + T * .45) + .7 * Math.sin((x + 1.25 * y) * .0096 - T * .3));
+// a field of dots filling from the left up to share `p`: what piles up. `step` is the pitch, `wave` lets it breathe
+function dots(x, y, w, h, p, { c = PINK, step = 13, wave = true, ghost = .13 } = {}) {
+  const cols = Math.floor(w / step), rows = Math.floor(h / (step * .866)), on = new Map();
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const wait = q / cols * .62 + Math.abs(r / rows - .5) * .3 + ((q * 37 + r * 91) % 17) / 17 * .1, v = ease((p * 1.13 - wait) / .12), s = wave ? .55 + .45 * drift(q * step * 1.25, r * step * 1.7) : 1;
+    const X = x + q * step + (r % 2) * step / 2, Y = y + r * step * .866, a = Math.round(mix(ghost, .35 + .6 * s, v) * 12) / 12, key = (v > .02) + ' ' + a;
+    (on.get(key) || on.set(key, []).get(key)).push([X, Y, mix(1.2, step * (.115 + .185 * s), v)]);
+  }
+  for (const [key, list] of on) { const [lit, a] = key.split(' '); paint(lit === 'true' ? .6 * a : 0, (k) => { k.fillStyle = lit === 'true' ? c : '#9fb3c4'; k.beginPath(); for (const [X, Y, r] of list) { k.moveTo(X + r, Y); k.arc(X, Y, r, 0, TAU); } k.fill(); }, +a); }
 }
-const WORD = /("[^"]*"|'[^']*'|\/\/.*|\b(?:const|let|function|return|if|else|for|of|in|new|fn|pub|impl|struct|await|async|def|class|import|from)\b)/;
-// code in a panel; `hot` is the row that is lit
-function code(rows, x, y, w, { cap = '', size = 20, hot = -1, c = CYAN } = {}) {
-  const top = cap ? 58 : 18, step = size * 1.7, h = top + rows.length * step + 12;
-  panel(x, y, w, h, { cap });
-  rows.forEach((row, i) => {
-    const cy = y + top + step * (i + .5);
-    if (i === hot) paint(.35, (k) => { k.fillStyle = c; k.fillRect(x + 2, cy - step / 2, w - 4, step); }, .13), paint(.9, (k) => { k.fillStyle = c; k.fillRect(x, cy - step / 2, 3, step); });
-    let cx = x + 22;
-    row.split(WORD).forEach((s, j) => { if (s) cx += text(s, cx, cy, size, { font: 'mono', c: j % 2 ? (/^["']/.test(s) ? AMBER : /^\/\//.test(s) ? MUTE : '#c792ff') : INK }); });
+// a share as a thin row of dots
+const bar = (x, y, w, p, c = CYAN) => dots(x, y, w, 46, p, { c, step: 13, wave: c !== MUTE, ghost: .1 });
+
+const WORD = /("[^"]*"|'[^']*'|\/\/.*|\b(?:const|let|function|return|if|else|for|of|in|new|fn|pub|impl|struct|await|async|def|class|import|from|not)\b)/;
+// code, no frame; `hot` is the row that is lit; returns the y of each row's middle
+function code(rows, x, y, { size = 30, hot = -1, c = CYAN, step = size * 1.75 } = {}) {
+  return rows.map((row, i) => {
+    const Y = y + i * step; let X = x;
+    if (i === hot) paint(1, (k) => { k.fillStyle = c; k.fillRect(x - 26, Y - size * .95, 3, size * 1.25); });
+    fade(hot < 0 || i === hot ? 1 : .5, () => row.split(WORD).forEach((s, j) => { if (s) X += text(s, X, Y, size, { font: MONO, c: j % 2 ? (/^["']/.test(s) ? '#ffc46b' : /^\/\//.test(s) ? MUTE : VIOLET) : INK }); }));
+    return Y - size * .33;
   });
-  return h;
-}
-function bar(x, y, w, h, c = CYAN, glow = .5) {
-  if (w > 1) paint(glow, (k) => { outline([[x, y], [x + w - Math.min(9, w), y], [x + w, y + Math.min(9, w)], [x + w, y + h], [x, y + h]])(k); k.fillStyle = c; k.fill(); });
 }
 function mark(x, y, good = true, p = 1) {
   const c = good ? GREEN : PINK;
-  hex(x, y, 19, { c, fill: .16, grow: p });
-  fade(p, () => paint(1, (k) => {
-    k.strokeStyle = c; k.lineWidth = 3; k.beginPath();
-    for (const [i, [dx, dy]] of (good ? [[-7, 0], [-2, 6], [8, -6]] : [[-6, -6], [6, 6], [6, -6], [-6, 6]]).entries()) i && (good || i % 2) ? k.lineTo(x + dx, y + dy) : k.moveTo(x + dx, y + dy);
-    k.stroke();
+  fade(p, () => paint(.9, (k) => {
+    k.strokeStyle = c; k.lineWidth = 3; k.lineCap = 'round'; k.beginPath();
+    if (good) { k.moveTo(x - 11, y); k.lineTo(x - 3, y + 9); k.lineTo(x + 12, y - 9); } else { k.moveTo(x - 9, y - 9); k.lineTo(x + 9, y + 9); k.moveTo(x + 9, y - 9); k.lineTo(x - 9, y + 9); }
+    k.stroke(); k.lineCap = 'butt';
   }));
 }
-const number = (n, digits = 0) => n.toLocaleString('ru-RU', { useGrouping: 'min2', minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const SCENES = [];
 // a scene lives from line `from` until line `to` starts (left out: to the end)
 const scene = (from, to, draw) => SCENES.push({ from, to, draw });
 
 function layGround() {
-  const k = ground.getContext('2d');
-  k.scale(1.5, 1.5); k.fillStyle = BG; k.fillRect(0, 0, 1280, 720);
-  const sky = k.createRadialGradient(700, 300, 60, 640, 360, 780);
-  sky.addColorStop(0, '#0a1c2e'); sky.addColorStop(.55, '#050c16'); sky.addColorStop(1, BG);
-  k.fillStyle = sky; k.fillRect(0, 0, 1280, 720);
-  k.strokeStyle = 'rgba(20,184,166,.11)'; k.lineWidth = 1;
-  for (let r = -1; r < 13; r++) for (let q = -8; q < 16; q++) { outline(corners(...cell(0, 0, 40, q, r, 1), 40))(k); k.stroke(); }
-}
-// between two scenes a wave of cells runs over the stage
-function sweep(p) {
-  if (p <= 0 || p >= 1) return;
-  for (let r = -1; r < 13; r++) for (let q = -7; q < 19; q++) {
-    const [x, y] = cell(0, 0, 40, q, r, 1), near = 1 - Math.abs((x + y * .5) / 1640 - mix(-.2, 1.2, p)) / .16;
-    if (near > 0) hex(x, y, 39, { c: (q * 7 + r * 13) % 5 ? CYAN : TEAL, fill: near * .16, glow: .5, l: 1.2, grow: near });
-  }
+  const k = ground.getContext('2d'), sky = k.createRadialGradient(800, 560, 0, 800, 560, 1050);
+  sky.addColorStop(0, '#0e1319'); sky.addColorStop(1, BG); k.fillStyle = sky; k.fillRect(0, 0, 1920, 1080);
 }
 function frame(t) {
   T = t; alpha = 1;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(ground, 0, 0);
-  L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, 480, 270);
-  g.setTransform(1.5, 0, 0, 1.5, 0, 0); L.setTransform(.375, 0, 0, .375, 0, 0);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(ground, 0, 0);
+  L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, 480, 270); L.setTransform(.25, 0, 0, .25, 0, 0);
   for (const { from, to, draw } of SCENES) {
-    const a = at(from, -.25), z = to === undefined ? Infinity : at(to, -.25);
-    if (t >= a && t < z) fade(Math.min(from ? (t - a) / .35 : 1, (z - t) / .3), draw);
-    if (from) sweep((t - a + .5) / 1.1);
+    const a = from ? at(from, -.3) : 0, z = to === undefined ? END : at(to, -.3);
+    if (t >= a && t < z) fade(Math.min((t - a) / .5, (z - t) / .4), draw);
   }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .95; g.globalCompositeOperation = 'lighter';
-  H.clearRect(0, 0, 480, 270); H.filter = 'blur(3.5px)'; H.drawImage(light, 0, 0); g.drawImage(halo, 0, 0, 1920, 1080);
+  H.clearRect(0, 0, 480, 270);
+  for (const [r, a] of [[4, 1], [12, .7]]) { H.filter = `blur(${r}px)`; H.globalAlpha = a; H.drawImage(light, 0, 0); }
+  H.filter = 'none'; g.globalAlpha = .9; g.globalCompositeOperation = 'lighter'; g.drawImage(halo, 0, 0, 1920, 1080);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.fillStyle = DIM; g.fillRect(0, 1076, 1920, 4); g.fillStyle = CYAN; g.fillRect(0, 1076, 1920 * clamp(t / END), 4);
 }
 // film.cjs says the lines' seconds and the length, then steps `frame`; opened by hand, the page plays itself
 async function start(lines = [0], end = 20) {
-  await Promise.all([['Exo 2', new URL('exo2.ttf', NEON).href]].map(async ([name, url]) => {
-    try { document.fonts.add(await new FontFace(name, `url(${url})`, { weight: '100 900' }).load()); } catch { console.log(`no font ${name} at ${url}`); }
-  }));
-  await Promise.all(['600 20px "Exo 2"', '500 20px Inter', '500 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map((f) => document.fonts.load(f)));
+  await Promise.all(['200 20px Inter', '400 20px Inter', '500 20px Inter', `400 20px ${MONO}`].map((f) => document.fonts.load(f)));
   layGround(); Q = lines; END = end;
   if (window.FILMED) return;
   const from = performance.now(), play = () => { frame(((performance.now() - from) / 1000) % END); requestAnimationFrame(play); };
   play();
 }
-const NEON = document.currentScript.src;
