@@ -92,10 +92,21 @@ mod_file[rust](M, Root) :- module_ref[value](M, Name), in_module[rust](P, M), mo
 -- `#[path = "unit/golden.rs"] mod golden;`: the file it names, from beside the file it stands in
 mod_file[rust](M, Root) :- mod_path[rust](M, Path), in_module[rust](P, M), rs_beside[rust](P, Dir), File is concat(Dir, Path), program[tree](Root, File).
 mod_path[rust](M, Path) :- module_ref[value](M, _), decorated[value](A, M), key[value](A, "path"), child[ast_rs](A, value, 0, L), attr[ast_rs](L, value, Path).
-rs_beside[rust](Root, Dir) :- mod_path[rust](M, _), in_module[rust](Root, M), program[tree](Root, File), rs_file_last(File, Last), L is str_len(File), N is str_len(Last), D is L - N,
-                              Dir is str_sub(File, 0, D).
+rs_beside[rust](Root, Dir) :- mod_path[rust](M, _), in_module[rust](Root, M), rs_dir_of[rust](Root, Dir).
+rs_dir_of[rust](Root, Dir) :- program[tree](Root, File), rs_file_last(File, Last), L is str_len(File), N is str_len(Last), D is L - N, Dir is str_sub(File, 0, D).
 mod_parent[rust](C, P) :- mod_file[rust](M, C), in_module[rust](P, M).
 mod_parent[rust](C, P) :- module[rust](C), in_module[rust](P, C).
+-- `include!("grammar.rs")`: what the file says is said in the module that includes it. Its names are that module's, it
+-- reads the module's own, and its `super` and `crate` are the module's
+included[rust](M, Root) :- callee[value](C, F), ref[value](F, "include!"), nth[tree](C, 0, L), literal[value](L, Path), string is type_of(Path), in_module[rust](M, C),
+                           in_file[rust](P, C), rs_dir_of[rust](P, Dir), File is concat(Dir, Path), program[tree](Root, File).
+in_file[rust](P, C) :- callee[value](C, F), ref[value](F, "include!"), program[tree](P, _), inside[tree](P, C).
+mod_parent[rust](C, P) :- included[rust](M, C), mod_parent[rust](M, P).
+crate_root[rust](C, R) :- included[rust](M, C), crate_root[rust](M, R).
+has_parent[rust](C)    :- included[rust](_, C).
+scope_bind[rust](M, Name, B) :- included[rust](M, F), scope_bind[rust](F, Name, B).
+up_from[rust](M, F) :- included[rust](M, F).
+denotes[rust](N, M) :- ref[value](N, "self"), not mark[value](N, this), in_module[rust](F, N), included[rust](M, F).
 has_parent[rust](C)    :- mod_parent[rust](C, _).
 crate_root[rust](M, M) :- module[rust](M), not has_parent[rust](M).
 crate_root[rust](M, R) :- mod_parent[rust](M, P), crate_root[rust](P, R).
@@ -182,6 +193,7 @@ bind_decl[rust](B, B) :- named[rust](B, _), not item_name[rust](B), not import_l
 denotes[rust](N, D) :- name_found[rust](N, B), bind_decl[rust](B, D).
 denotes[rust](N, R) :- ref[value](N, "crate"), in_module[rust](M, N), crate_root[rust](M, R).
 denotes[rust](N, P) :- ref[value](N, "super"), in_module[rust](M, N), mod_parent[rust](M, P).
+denotes[rust](N, P) :- rs_member(N, Q, "super"), denotes[rust](Q, M), mod_parent[rust](M, P).
 denotes[rust](N, M) :- ref[value](N, "self"), not mark[value](N, this), in_module[rust](M, N).
 denotes[rust](N, R) :- ref[value](N, Name), member[value](_, N, _), extern_crate(Name, File), program[tree](R, File).
 denotes[rust](N, R) :- ref[value](N, Name), member[type](_, N, _), extern_crate(Name, File), program[tree](R, File).

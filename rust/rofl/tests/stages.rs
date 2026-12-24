@@ -72,7 +72,9 @@ fn a_fact_read_only_above_the_cut_is_retracted_as_fresh() {
 }
 
 /// A FILE EDITED IN A STAGED WORLD (`Session::swap_delta`, rofl serve `edit` with `was`): its old text swapped for the
-/// new by delta, the lemmas of its lower stage proved again, is the world evaluated whole from the new text; and back.
+/// new, the lemmas of its lower stage proved again, is the world evaluated whole from the new text; and back. The JS
+/// model holds lattices that keep the history of their changes, so a session, whose derivations are read as they are,
+/// evaluates it whole and says so; `rofl ask` takes the same edit by delta (tests/kept.rs).
 #[test]
 fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
     let ts = texts(true);
@@ -94,13 +96,19 @@ fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
     let mut w = world(true);
     let (before, after) = (keys(&w), keys(&fresh(&facts.replacen(&format!("{line}\n"), "", 1))));
     assert!(before != after, "taking a call out moves the world");
-    let (out, _) = w.swap_delta(&was, &now).unwrap().expect("by delta");
-    assert!(out > 0, "the file's facts and lemmas went");
+    let swap = |w: &mut Session, was: &str, now: &str| match w.swap_delta(was, now).unwrap() {
+        Ok((out, _)) => assert!(out > 0, "the file's facts and lemmas went"),
+        Err(why) => {
+            assert!(why.contains("history"), "{why}");
+            w.evaluate().unwrap();
+        }
+    };
+    swap(&mut w, &was, &now);
     let got = keys(&w);
     let lost: Vec<_> = after.difference(&got).take(5).collect();
     let more: Vec<_> = got.difference(&after).take(5).collect();
     assert!(lost.is_empty() && more.is_empty(), "edited: lost {lost:?}, more {more:?}");
-    w.swap_delta(&now, &was).unwrap().expect("by delta");
+    swap(&mut w, &now, &was);
     let got = keys(&w);
     let lost: Vec<_> = before.difference(&got).take(5).collect();
     let more: Vec<_> = got.difference(&before).take(5).collect();

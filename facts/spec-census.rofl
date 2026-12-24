@@ -179,8 +179,28 @@ check[checks]("rust/rofl/tests/kept.rs", "a_kept_world_answers_and_refuses_as_do
 check[checks]("rust/rofl/tests/kept_delta.rs", "edits_in_a_row_are_taken_by_delta_into_the_kept_world", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "an_aggregate_moved_by_an_edit_into_the_kept_world_drops_its_old_value", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "rules_come_and_gone_are_taken_by_delta_into_the_kept_world", test).
+check[checks]("rust/rofl/tests/kept_delta.rs", "an_aggregate_gone_leaves_the_folds_of_the_others_theirs", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "a_lattice_and_a_threshold_are_taken_on_by_delta_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/kept_delta.rs", "a_delta_every_worker_declines_answers_once", test).
+check[checks]("rust/rofl/tests/kept_delta.rs", "a_sealed_world_of_a_cone_takes_the_edits_of_its_facts_live", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_world_kept_without_derivations_gives_its_terms_to_the_layers_above", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_walked_closure_is_taken_as_its_edges", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_rule_come_beside_a_lattice_is_evaluated_alone", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_rule_come_over_a_walked_closure_says_its_pairs", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "the_state_after_a_question_is_whole", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_promise_an_edit_breaks_is_refused", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_world_the_clock_stopped_is_gone_on_with", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_plain_rules", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_lattice", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "a_question_answered_on_demand_runs_what_its_rules_read", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_1_of_4", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_2_of_4", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_3_of_4", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_4_of_4", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "every_world_of_the_tree", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "single_source_shortest_paths_are_dijkstras_with_one_fact_per_node", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "all_pairs_shortest_and_widest_paths_are_floyds", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "without_the_declaration_a_cycle_enumerates_until_the_budget", test).
@@ -1276,6 +1296,8 @@ test_file[checks]("rust/rofl/tests/join_scale.rs").
 test_file[checks]("rust/rofl/tests/journal.rs").
 test_file[checks]("rust/rofl/tests/kept.rs").
 test_file[checks]("rust/rofl/tests/kept_delta.rs").
+test_file[checks]("rust/rofl/tests/kept_layers.rs").
+test_file[checks]("rust/rofl/tests/kept_random.rs").
 test_file[checks]("rust/rofl/tests/lattice_scale.rs").
 test_file[checks]("rust/rofl/tests/libraries.rs").
 test_file[checks]("rust/rofl/tests/live_clock.rs").

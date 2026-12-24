@@ -447,7 +447,9 @@ stopped by the machine, and started again with the same files, rules and workers
 `checkpoint: taken up at layer K of N` on stderr; its answers are those of a run whole (`npm run check:checkpoint`,
 over every world it may take). A run that ends takes the state out. Not written: a layer that holds an unknown, a
 world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
-derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
+derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry. `rofl mesh --world`
+keeps nothing else between runs and takes nothing on: it is the engine's bench. A world asked more than once is asked by `rofl
+ask`, which keeps it by itself, or kept at a name by `rofl load --kept F`.
 
 **A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
@@ -455,7 +457,9 @@ relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `-
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
-from the start of the run, the scan of the world's files included, and a world it cut is not kept. `rofl checkpoint drop F...`
+from the start of the run, the scan of the world's files included. A question verb keeps what a stopped world had
+whole: every layer that ended before the wall. The same question with more time takes those layers and goes on from
+there (2405 files of vscode: stopped at 60 s, then 125 s more to the end), and the answers of the stopped run are never taken for the whole ones. `rofl checkpoint drop F...`
 takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
 `--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
 the disk a stopped run left, not `rm`.
@@ -476,17 +480,31 @@ stderr, `(1 rule in, 2 rules out)` after it where rules came or went: a
 derivation by a rule gone no longer stands, a rule come reads every row once),
 answering as the world evaluated whole from the files as they are. A file
 come or gone is taken so from the nearest world kept with the same walls,
-unless it would lose more than an eighth of its facts. A world with a
-lattice, a tree, a threshold or unknowns, a run with a wall or a question that
-walks the world, a rule come that reads an aggregate, or one whose rows taken
-out outnumber half the rows that stand, is evaluated anew and kept live beside
-it instead (`<slot>.mesh.live`, below). **An edit of a file of facts alone
-leaves the world live** the same way, whatever it holds: taken on from the
-kept state, an edit reads and writes the whole world again (the files parsed,
-the image of 1.7 GB read, placed and written at vscode 250: 28-33 s, what
-evaluating it anew takes), where the live world takes the next edit in
-proportion to it (below, *A world kept live*). Rules edited, and a file come or
-gone where no world beside is live, are still taken on from the kept state.
+unless it would lose more than an eighth of its facts.
+
+**Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
+carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
+The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule edited in
+a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
+says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
+(rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
+has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
+own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
+There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
+kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
+of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
+a change of how a world is kept or taken on.
+
+**A lattice read by its own recursion keeps the history of its changes**: after a delta its rows are those of a fresh
+run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
+lattice is evaluated from the files first, so it says what a fresh run says.
+
+**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
+live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
+stay live`), and each next edit costs what it moves (below, *A world kept live*):
+2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
+derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
+where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -650,11 +668,8 @@ does not hold (built for the edit since) is not written: it is built again
 where a later edit asks for it; likewise a forest of a declared tree built
 again whole. 5-8 MB for the same edits.
 
-Records of facts gone stay in the world (a reader skips them) until it is
-evaluated whole: once they are more than a quarter of its records, the next
-edit says `of facts gone: it is evaluated whole to drop them` and is not taken
-by delta. The records a plan's cut dropped (`cut[fixpointplan]`) are not
-counted: an evaluation anew leaves them too.
+Rows of facts gone stay in the kept world (a reader skips them); once they
+are more than half as many as stand, the next edit lets them go on its way.
 
 A world cut so takes by delta a file whose facts no rule of the lower stage
 reads or concludes, put in, edited or taken out: a book of assumptions laid
@@ -1635,13 +1650,18 @@ and nothing is guessed by the method's name. A call on a type parameter `T: Shap
 runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
-and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
+and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
+`domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
 (`expanded[ast_rs]`), functions, impls, methods inside an impl, statements, a macro in a macro, only the arm the call takes,
 and each node stands at the line of the call, with its lines in the macro's body as `written[ast_rs](N, File, From, To)`; a
-macro of another package (`tokio::select!`) keeps its arguments only. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of thirteen crates of other people, 97 to 100 %,
-21 195 of 21 487 calls in all, and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
+macro of another package (`parses_to!`, `bitflags!`) is written out the same way where its arguments are no plain
+expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
+names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
+its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
+of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
@@ -1650,7 +1670,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 120, 0, 2).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 176, 0, 3).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
@@ -2194,7 +2214,9 @@ callgrind, unoptimised, which writes each call of a function by a function with 
 Those between two functions of `--src` (`src`) are the facts `[ran]`, and `check.rofl` compares. It prints the calls the
 model names of those that ran; what it names at a line that ran and no test saw, and how much of that is false: the test
 binaries are disassembled (`objdump`), and a call the compiler wrote into one, for a type it knows, is no mistake though
-no test took it, nor is one through `dyn` or by the library, which has no name to read there; how many of the missed the
+no test took it, nor is one through `dyn` or by the library, which has no name to read there; of the false it says how
+many name a function no test ran anywhere, which the run cannot judge. A test file no build of the run compiled
+(`#![cfg(feature = "quickcheck")]`) is left out and named; how many of the missed the
 model gives as candidates (`callers_unsure`); the same for `Drop::drop` at the end of a
 scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs-record/NAME`), the tests' own output in
 `OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
@@ -2441,8 +2463,8 @@ Every verb stages the world in place: the lower stage over every file, then `[B]
 one of the lemma's; a world that asks has the site in its cone whatever it asks). What is a lemma is the whole program's
 lower stage, not the asked cone's. `why --all` (`--why-all`) unfolds each lemma: mesh keeps the cut book, so the lemma's proof is in the world and
 set in its place. **A kept world that cut a book takes an edited file by delta** as any kept world does: mesh holds
-the cut book's facts, so they go out and in like the others (`Session::swap_delta`, `cargo test -p rofl --test
-stages`). (The engine before mesh dropped the cut book and proved an edited file's lemmas again in a thawed fork,
+the cut book's facts, so they go out and in like the others (tests/kept.rs). The library's `Session::swap_delta`
+evaluates whole where the world holds a lattice with a history, as the JS model does, and says so (tests/stages.rs). (The engine before mesh dropped the cut book and proved an edited file's lemmas again in a thawed fork,
 `Session::as_staged`; deleted with it in 2.0, 2026-12-11.)
 Stages are Rust only: the TypeScript engine evaluates the world whole, and the worlds of the JS model are checked
 on Rust (`check_opt(W, one_engine, rust)`). The engine does not yet derive a stage from what is read and asked; a
@@ -2507,8 +2529,8 @@ facts, the edit reads the whole world again, in proportion to it (1.6 s at vs_co
 refused.
 
 **`rofl ask` keeps its world live by itself.** Where the world a question verb kept (`~/.cache/rofl/worlds/H.mesh`) is
-stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live` in the background (its stderr
-in `H.mesh.live.err`), waits for its first evaluation and asks it; the next `rofl ask` over the same files finds it
+stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live --resume H.mesh` in the background
+(its stderr, `H.mesh.live.err`, says what raising it and the first change took), waits for it and asks it; the next `rofl ask` over the same files finds it
 running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
 as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta, after
 which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
