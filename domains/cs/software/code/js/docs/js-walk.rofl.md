@@ -775,6 +775,14 @@ Declared as facts:
    - [`ctor`](js-prototypes.rofl.md#ctor)(X, M);
    - N is key(X, K).
 
+> `constructor(name: string) { this.name = name }`: of each object its own argument, and only which string it is
+
+<a id="text_param"></a>`text_param`(key(A, K), M, I) if all of:
+  - [`src`](#src)(key(A, K), E);
+  - [`param`](js-named-calls.rofl.md#param)(E, M, I);
+  - [`member_fn`](js-prototypes.rofl.md#member_fn)(M);
+  - [`no_object`](#no_object)(E).
+
 <a id="from_call"></a>`from_call`(X, E) either:
 
 1. if all of:
@@ -897,7 +905,11 @@ Declared as facts:
    - [`param`](js-named-calls.rofl.md#param)(E, G, something);
    - N is key(A, K);
    - unless [`member_fn`](js-prototypes.rofl.md#member_fn)(G);
-5. if [`src`](#src)(key(A, K), E), [`no_object`](#no_object)(E), and N is key(A, K);
+5. if all of:
+   - [`src`](#src)(key(A, K), E);
+   - [`no_object`](#no_object)(E);
+   - N is key(A, K);
+   - unless [`of_param`](#of_param)(E);
 6. if all of:
    - [`src`](#src)(ret(F), E);
    - [`no_object`](#no_object)(E);
@@ -946,8 +958,9 @@ Declared as facts:
 1. if [`from_field`](#from_field)(ret(F), something);
 2. if [`from_run`](#from_run)(ret(F), something);
 3. if [`from_param`](#from_param)(something, F, something);
-4. if [`own_via`](#own_via)(F, something);
-5. if [`own_thru`](#own_thru)(F, something, something).
+4. if [`text_param`](#text_param)(something, F, something);
+5. if [`own_via`](#own_via)(F, something);
+6. if [`own_thru`](#own_thru)(F, something, something).
 
 > THE RESULT: what does not depend on the object goes to the source at once
 
@@ -1780,16 +1793,20 @@ Declared as facts:
 
 <a id="place_f"></a>`place_f`(P, T) if [`keyed`](js-text.rofl.md#keyed)(P, T), unless [`prim_place`](#prim_place)(P).
 
-`jobs`(fd(P), what(X)) if all of:
-  - [`prim_place`](#prim_place)(P);
-  - [`keyed`](js-text.rofl.md#keyed)(P, T);
-  - [`asks_what`](#asks_what)(T, X).
+`jobs`(N, E) either:
 
-<a id="asks_what"></a>`asks_what`(N, X) either:
+1. if all of:
+   - [`prim_place`](#prim_place)(P);
+   - [`keyed`](js-text.rofl.md#keyed)(P, T);
+   - [`asks_what`](#asks_what)(T, X);
+   - N is fd(P);
+   - E is what(X);
+2. if [`does`](js-named-calls.rofl.md#does)(something, what(A)), N is what(A), and E is what(A).
 
-1. if [`does`](js-named-calls.rofl.md#does)(something, what(A)) and N is what(A);
-2. if [`jobs`](js-named-calls.rofl.md#jobs)(N, what(A));
-3. if [`what_in`](js-walk-values.rofl.md#what_in)(N, X).
+<a id="asks_what"></a>`asks_what`(T, X) either:
+
+1. if [`jobs`](js-named-calls.rofl.md#jobs)(T, what(A));
+2. if [`what_in`](js-walk-values.rofl.md#what_in)(T, X).
 
 > A FIELD IS ASKED ONCE too: `fd(P)` is all that is asked of the place P of a class
 
@@ -1845,12 +1862,25 @@ Declared as facts:
 
 `fed`(O, M, I, J) if [`of`](#of)(O, P, J) and [`from_param`](#from_param)(P, M, I), unless [`a_ctor`](#a_ctor)(M).
 
+`fed`(O, M, I, what(X)) if all of:
+  - [`of`](#of)(O, P, J);
+  - [`text_param`](#text_param)(P, M, I);
+  - [`asks_what`](#asks_what)(J, X);
+  - unless [`a_ctor`](#a_ctor)(M).
+
 > a field of the base class is filled by the constructor of every class that stands on it; an object of one of them is made by
 > its own constructor, by the nearest above, or by one of a class below, and by no brother's
 
 `fed`(O, M, I, J) if all of:
   - [`of`](#of)(O, P, J);
   - [`from_param`](#from_param)(P, M, I);
+  - [`class_of`](#class_of)(O, CD);
+  - [`makes`](#makes)(CD, M).
+
+`fed`(O, M, I, what(X)) if all of:
+  - [`of`](#of)(O, P, J);
+  - [`text_param`](#text_param)(P, M, I);
+  - [`asks_what`](#asks_what)(J, X);
   - [`class_of`](#class_of)(O, CD);
   - [`makes`](#makes)(CD, M).
 

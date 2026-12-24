@@ -2404,6 +2404,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", gives_self).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", from_field).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", from_run).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", from_param).
+unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", text_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", from_call).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", is_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", by_param).
