@@ -787,8 +787,13 @@ fn open_image(o: &Opts, world: &[String], k: &str) -> rofl::mesh::image::Image {
     if let Some(m) = crate::kept::moved(&r, true) {
         fail(json, FILE_REFUSED, &format!("{k} is stale: {m}; run again with --anew to compute it anew"));
     }
-    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    let asked = to_read(o);
     rofl::mesh::image::read(k).and_then(|i| i.whole_for(&asked).map(|_| i)).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
+}
+
+/// What the questions ask, and whether a scan failed.
+fn to_read(o: &Opts) -> Vec<&str> {
+    std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect()
 }
 
 /// The questions answered from the rows of a kept world, where each is one they answer.
@@ -799,7 +804,7 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
     if o.qs.is_empty() || !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) || o.state && img.coned {
         return false;
     }
-    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    let asked = to_read(o);
     let rels = if o.out.is_some() || o.state { img.rows() } else { img.rows_for(&asked) };
     if let Some(f) = &o.out {
         *VOLUME_WRITTEN.lock().unwrap() = Some(volume_to(o, f, &rels));
@@ -1068,7 +1073,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
         *RESUME_FROM.lock().unwrap() = Some((p, Vec::new()));
         return false;
     }
-    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    let asked = to_read(o);
     let img = match rofl::mesh::image::read(&p).and_then(|i| i.whole_for(&asked).map(|_| i)) {
         Ok(i) => i,
         Err(e) => {

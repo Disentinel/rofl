@@ -344,6 +344,21 @@ impl Forest {
         self.broken |= add.broken;
     }
 
+    /// The roots of the trees `nodes` are in, each once.
+    fn roots_of(&self, nodes: impl Iterator<Item = Term>) -> Vec<u32> {
+        let (mut roots, mut rooted): (Vec<u32>, crate::store::FxSet<u32>) = Default::default();
+        for t in nodes {
+            let Some(mut v) = self.at(t) else { continue };
+            for _ in 0..self.depth[v as usize] {
+                v = self.parent[v as usize];
+            }
+            if rooted.insert(v) {
+                roots.push(v);
+            }
+        }
+        roots
+    }
+
     /// THE TREES AN EDGE TAKEN OUT OR PUT IN REACHES, BUILT AGAIN: each tree holding the child of an edge of `removed`,
     /// or either end of an edge of `added`, is dropped (its nodes keep their slots, unreachable), and the edges of it
     /// that stand are built into trees again with those added, after the rest, whose numbering is kept. The cost is the
@@ -360,16 +375,7 @@ impl Forest {
             return dropped;
         }
         let out: crate::store::FxSet<(u64, u64)> = removed.iter().map(|(p, c)| (p.bits(), c.bits())).collect();
-        let (mut roots, mut rooted): (Vec<u32>, crate::store::FxSet<u32>) = Default::default();
-        for t in removed.iter().map(|e| e.1).chain(added.iter().flat_map(|(p, c)| [*p, *c])) {
-            let Some(mut v) = self.at(t) else { continue };
-            for _ in 0..self.depth[v as usize] {
-                v = self.parent[v as usize];
-            }
-            if rooted.insert(v) {
-                roots.push(v);
-            }
-        }
+        let roots = self.roots_of(removed.iter().map(|e| e.1).chain(added.iter().flat_map(|(p, c)| [*p, *c])));
         let (mut stand, mut dropped): (Vec<(Term, Term)>, Vec<Term>) = (Vec::new(), Vec::new());
         let mut parents: crate::store::FxSet<u32> = crate::store::FxSet::default();
         let mut free: Vec<(u32, u32)> = Vec::new();
@@ -411,16 +417,7 @@ impl Forest {
             return false;
         }
         let out: crate::store::FxSet<(u64, u64)> = removed.iter().map(|(p, c)| (p.bits(), c.bits())).collect();
-        let (mut roots, mut rooted): (Vec<u32>, crate::store::FxSet<u32>) = Default::default();
-        for t in removed.iter().map(|e| e.1).chain(added.iter().flat_map(|(p, c)| [*p, *c])).chain(touched.iter().copied()) {
-            let Some(mut v) = self.at(t) else { continue };
-            for _ in 0..self.depth[v as usize] {
-                v = self.parent[v as usize];
-            }
-            if rooted.insert(v) {
-                roots.push(v);
-            }
-        }
+        let roots = self.roots_of(removed.iter().map(|e| e.1).chain(added.iter().flat_map(|(p, c)| [*p, *c])).chain(touched.iter().copied()));
         let mut stand: Vec<(Term, Term)> = Vec::new();
         let mut ups: crate::store::FxSet<u32> = crate::store::FxSet::default();
         let mut free: Vec<(u32, u32)> = Vec::new();

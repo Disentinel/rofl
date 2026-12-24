@@ -25,7 +25,6 @@ for (const r of denseFacts(SHRUG_DENSE)) {
 export const reasonOf = (cause: string): string | undefined => causes.get(cause)?.reason;
 export const reasonText = (reason: string): string | undefined => reasons.get(reason);
 export const causeText = (cause: string): string | undefined => causes.get(cause)?.text;
-export const shrugReasons = (): string[] => [...reasons.keys()];
 
 
 /** The atom a shrug row is about, with its book, or null for a kernel target

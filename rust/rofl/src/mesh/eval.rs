@@ -5376,6 +5376,7 @@ impl Worker {
                         let same: Vec<(&crate::mesh::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
                         let v = crate::mesh::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
                         key.push(v);
+                        key.resize(prog.rels[ag.into].arity, unk());
                         if made.contains(&key) {
                             continue;
                         }
@@ -5491,6 +5492,8 @@ impl Worker {
                 None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
             };
             row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
+            // (a subsumptive cell may hold more than one value column, all of them unknown)
+            row.resize(prog.rels[ag.into].arity, unk());
             if prog.edges_on {
                 let n = crate::mesh::shrug::node(&prog, ag.into, &row);
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));

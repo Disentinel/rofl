@@ -78,6 +78,32 @@ impl TextOrder {
     }
 }
 
+/// Which rows of the workers' tables are facts of the world.
+pub(crate) struct Facts<'a> {
+    prog: &'a Program,
+    // a value of a subsumptive relation the front dominated is no fact
+    beaten: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    withdrawn: std::sync::MutexGuard<'a, crate::mesh::HashSet<u64>>,
+}
+
+impl<'a> Facts<'a> {
+    pub(crate) fn of(prog: &'a Program) -> Facts<'a> {
+        Facts { prog, beaten: prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect(), withdrawn: prog.withdrawn.lock().unwrap() }
+    }
+
+    pub(crate) fn has(&self, rel: usize, set: &crate::mesh::store::Set, row: &[Val]) -> bool {
+        // an open answer is no fact: the session asks a demand relation itself
+        if self.prog.rels[rel].open && row.contains(&crate::mesh::eval::any()) {
+            return false;
+        }
+        if !self.beaten.is_empty() && (self.beaten.contains(&(rel, row.to_vec())) || self.withdrawn.contains(&crate::mesh::eval::fid(rel, row))) {
+            return false;
+        }
+        // a value off a join's carrier is its cell's hole, not a value
+        !matches!(set.lat, Some(crate::mesh::store::Order::Join(j)) if crate::mesh::join::value(j, row[row.len() - 1]).is_none())
+    }
+}
+
 /// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
 /// with the firings that derived it: a premise the store holds, by its fact.
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
@@ -93,8 +119,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
-    // a value of a subsumptive relation the front dominated is no fact
-    let beaten: crate::mesh::HashSet<(usize, Vec<Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
+    let facts = Facts::of(prog);
     // a threshold's members, each a fact of its own its count stands on, as the current engine's cell holds them
     let mut members: crate::mesh::HashMap<u64, Vec<u32>> = crate::mesh::HashMap::default();
     let mut member_firings: Vec<(u32, usize, Vec<u64>)> = Vec::new();
@@ -174,18 +199,8 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
         for (k, i) in walk {
             let set = &sets[k][rel];
             let row: Vec<Val> = if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
-            // an open answer is no fact: the session asks a demand relation itself
-            if r.open && row.contains(&crate::mesh::eval::any()) {
+            if !facts.has(rel, set, &row) {
                 continue;
-            }
-            if !beaten.is_empty() && (beaten.contains(&(rel, row.clone())) || prog.withdrawn.lock().unwrap().contains(&crate::mesh::eval::fid(rel, &row))) {
-                continue;
-            }
-            // a value off a join's carrier is its cell's hole, not a value
-            if let Some(crate::mesh::store::Order::Join(j)) = set.lat {
-                if crate::mesh::join::value(j, row[row.len() - 1]).is_none() {
-                    continue;
-                }
             }
             heads.push(Term::atom(ps));
             heads.extend(row.iter().map(|v| *terms.entry(*v).or_insert_with(|| term(s, *v))));

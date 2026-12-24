@@ -663,24 +663,13 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     if !["uses(", "loads(", "scan_root(", "packages("].iter().any(|w| text.contains(w)) { return Ok(None); }
     let mut h = crate::term::Heap::default();
     let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
-    let facts = |rel: &str| -> Vec<Vec<String>> {
-        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
-        }).collect()
-    };
+    let facts = |rel: &str| facts_named(&h, &clauses, rel);
     let (uses, loads, roots, packages) = (facts("uses"), facts("loads"), facts("scan_root"), facts("packages"));
     if uses.is_empty() && loads.is_empty() && roots.is_empty() && packages.is_empty() { return Ok(None); }
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     let mut out = Vec::new();
-    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
-    if !uses.is_empty() {
-        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
-        let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
-        out.extend(libs::files_of(&chosen)?);
-        for l in &chosen {
-            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
-        }
-    }
+    let (chosen, scanners) = libraries_and_scanners(&uses, facts("scanner"))?;
+    out.extend(libs::files_of(&chosen)?);
     for l in &loads {
         let at = normal(&dir.join(&l[0]));
         if at.is_dir() { out.extend(rofl_files(&at)?) } else { out.push(at) }
@@ -701,6 +690,26 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// The arguments of each fact of `rel` a world file states.
+fn facts_named(h: &crate::term::Heap, clauses: &[crate::rofl_parse::Clause], rel: &str) -> Vec<Vec<String>> {
+    clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
+        c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
+    }).collect()
+}
+
+/// The libraries `uses` names, and the scanner of each name: the world's own, then its library's.
+#[allow(clippy::type_complexity)]
+fn libraries_and_scanners(uses: &[Vec<String>], own: Vec<Vec<String>>) -> Result<(Vec<libs::Lib>, Vec<(String, String)>), String> {
+    let mut scanners: Vec<(String, String)> = own.into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
+    if uses.is_empty() { return Ok((Vec::new(), scanners)); }
+    let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
+    let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+    for l in &chosen {
+        if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
+    }
+    Ok((chosen, scanners))
 }
 
 /// Each `scan_root(NAME, DIR)` of a world file as the scan it asks for: the library, the scanner's command with its
@@ -730,19 +739,8 @@ pub fn world_scans(path: &Path) -> Result<Vec<(String, String, PathBuf)>, String
     let text = read_file(path)?;
     let mut h = crate::term::Heap::default();
     let clauses = crate::rofl_parse::parse(&mut h, &text).map_err(|e| format!("{}: {e:?}", path.display()))?;
-    let facts = |rel: &str| -> Vec<Vec<String>> {
-        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
-        }).collect()
-    };
-    let uses = facts("uses");
-    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
-    if !uses.is_empty() {
-        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
-        for l in &libs::resolve(&asks, &tree_roots(), engine_version())? {
-            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
-        }
-    }
+    let facts = |rel: &str| facts_named(&h, &clauses, rel);
+    let (_, scanners) = libraries_and_scanners(&facts("uses"), facts("scanner"))?;
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     scans_of(path, &dir, &facts("scan_root"), &facts("skip"), &scanners)
 }
@@ -841,9 +839,13 @@ fn nuget_lock(lock: &Path) -> Result<Held, String> {
         .collect())
 }
 
+/// The value of the TOML line `k = "value"`.
+fn val(l: &str, k: &str) -> Option<String> {
+    l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string())
+}
+
 /// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
 fn cargo_lock(text: &str) -> Held {
-    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
     let mut held = Held::new();
     let (mut name, mut ver, mut reg): (Option<String>, Option<String>, bool) = (None, None, false);
     for l in text.lines().map(str::trim).chain(["[end]"]) {
@@ -865,7 +867,6 @@ fn cargo_lock(text: &str) -> Held {
 /// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
 fn pypi_lock(text: &str) -> Held {
     let norm = |n: &str| n.trim().split(['-', '_', '.']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase();
-    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
     let mut held = Held::new();
     let (mut table, mut name, mut ver): (bool, Option<String>, Option<String>) = (false, None, None);
     for l in text.lines().map(str::trim) {

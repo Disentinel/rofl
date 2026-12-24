@@ -244,14 +244,17 @@ pub fn resolve(asks: &[(String, Req)], roots: &[PathBuf], engine: &str) -> Resul
 
 fn order_and_check(libs: &[(usize, Lib)], chosen: &HashMap<String, usize>, top: &[(String, Req, String)], engine: &str) -> Result<Vec<Lib>, String> {
     let mut by_name: HashMap<&str, &str> = HashMap::new();
-    for d in chosen.keys() {
-        let l = &libs[chosen[d]].1;
+    // (in order, so that one world is refused in one way)
+    let mut named: Vec<(&String, &usize)> = chosen.iter().collect();
+    named.sort();
+    for (_, i) in &named {
+        let l = &libs[**i].1;
         if let Some(other) = by_name.insert(l.name.as_str(), l.domain.as_str()) {
             return Err(format!("two libraries named {} in one world, at {other} and at {}: their relations would be one; ask for one", l.name, l.domain));
         }
     }
-    for i in chosen.values() {
-        let l = &libs[*i].1;
+    for (_, i) in &named {
+        let l = &libs[**i].1;
         if let Some(needs) = &l.needs_engine {
             if super::version_key(engine) < super::version_key(needs) {
                 return Err(format!("@{}: the library {} needs the engine {needs} or later, and this is {engine}", l.name, l.dir.join("library.rofl").display()));

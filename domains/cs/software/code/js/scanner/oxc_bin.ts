@@ -2,7 +2,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { engine } from '../../../../../../npm/platform.ts';
 
@@ -20,7 +19,5 @@ export function oxcScan(): string | { error: string } {
   return beside ?? { error: 'no oxc_scan: build it with cargo build --release --manifest-path domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml, or install the engine of this platform (@grafema/rofl-<os>-<cpu>)' };
 }
 
-/** The prefix of every node id of a file: oxc_scan's (domains/cs/software/code/js/scanner/oxc_scan, `prefix`), which names the volume a file cools to. */
-export const idPrefix = (file: string): string => 'n' + createHash('sha256').update(file).digest('hex').slice(0, 16) + '_';
 /** a node id in a fact's text; group 1 is its file's hash */
 export const NODE = /\bn([0-9a-f]{16})_[0-9a-z]+/g;

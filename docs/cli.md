@@ -2169,6 +2169,7 @@ rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
 | `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 of 2 |
 | `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 19 of 25 |
 | `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | all of 19, fragile rather than wrong |
+| `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 of 13 |
 | `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 21 of 22 |
 
 They are libraries of their own, so a world that does not name them pays nothing; asked, they take 0.6 % (JS) to 7 % (Rust) of the steps of the

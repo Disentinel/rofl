@@ -1402,10 +1402,9 @@ impl Program {
         d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))
     }
 
-    /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
-    fn lattices(&mut self, lattices: &[(String, usize, String)]) {
-        let n = self.rels.len();
-        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
+    /// What the rules of each relation read, an aggregate as the relation of its cells.
+    fn rule_reads(&self) -> Vec<Vec<usize>> {
+        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); self.rels.len()];
         for r in &self.rules {
             for b in &r.body {
                 match b {
@@ -1415,6 +1414,13 @@ impl Program {
                 }
             }
         }
+        reads
+    }
+
+    /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
+    fn lattices(&mut self, lattices: &[(String, usize, String)]) {
+        let n = self.rels.len();
+        let mut reads = self.rule_reads();
         for a in &self.aggs {
             reads[a.into].push(a.of);
         }
@@ -1466,16 +1472,7 @@ impl Program {
             Err(e) => e,
         };
         let n = self.rels.len();
-        let mut reads: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for r in &self.rules {
-            for b in &r.body {
-                match b {
-                    B::Pos(a) | B::Neg(a) => reads[r.head.rel].push(a.rel),
-                    B::Agg(i, _) => reads[r.head.rel].push(self.aggs[*i].into),
-                    B::Op(..) => {}
-                }
-            }
-        }
+        let mut reads = self.rule_reads();
         for a in &self.aggs {
             reads[a.into].push(a.of);
         }

@@ -2205,6 +2205,10 @@ check_file("agg_sub_budget", "examples/checks/agg-sub-budget.rofl").
 check_opt("agg_sub_budget", together, 1).
 check_opt("agg_sub_budget", budget, 400).
 proves("agg_sub_budget", agg, subsumption, holes).
+check_world("agg_sub_fault_pair").
+check_file("agg_sub_fault_pair", "examples/checks/agg-sub-fault-pair.rofl").
+check_opt("agg_sub_fault_pair", together, 1).
+proves("agg_sub_fault_pair", agg, subsumption, holes).
 
 check_world("agg_sub_shrug").
 check_file("agg_sub_shrug", "examples/checks/agg-sub-shrug.rofl").

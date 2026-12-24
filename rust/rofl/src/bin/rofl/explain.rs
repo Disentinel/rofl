@@ -69,7 +69,7 @@ pub fn main(args: Vec<String>) {
         }).collect();
         let layers: Vec<serde_json::Value> = rofl::mesh::series_layers().iter().map(|l| {
             let mut by: Vec<(&String, &usize)> = l.by.iter().collect();
-            by.sort_by_key(|x| std::cmp::Reverse(*x.1));
+            by.sort_by_key(|x| (std::cmp::Reverse(*x.1), x.0));
             serde_json::json!({ "layer": l.layer, "seconds": l.to - l.from, "rounds": l.rounds, "news": l.news, "growing": l.growing, "most": by.iter().take(5).map(|(n, c)| serde_json::json!([n, c])).collect::<Vec<_>>() })
         }).collect();
         let products: Vec<serde_json::Value> = products.iter().map(|(c, p)| product(&s.eval.h, c, p, at.get(&c.rule))).collect();
@@ -141,7 +141,7 @@ fn layers_said(ls: &[rofl::mesh::SeriesLayer]) {
     println!("\nthe layers that took longest, round by round (worker 0's share of the news):");
     for l in by.iter().take(5) {
         let mut most: Vec<(&String, &usize)> = l.by.iter().collect();
-        most.sort_by_key(|x| std::cmp::Reverse(*x.1));
+        most.sort_by_key(|x| (std::cmp::Reverse(*x.1), x.0));
         let most: Vec<String> = most.iter().take(5).map(|(r, c)| format!("{r} {}", n(**c as u64))).collect();
         let still = if l.growing { ", its news still not falling as it ended" } else { "" };
         println!("  layer {}: {:.1} s, {} rounds, {} news{still}; most: {}", l.layer, l.to - l.from, l.rounds, n(l.news as u64), most.join(", "));

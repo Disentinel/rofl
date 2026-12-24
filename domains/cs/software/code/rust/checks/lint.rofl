@@ -2,6 +2,7 @@
 -- All 157 rules take 27.8 of 383 M steps over rust/rofl/src (2026-12-23).
 shape_ok(of_main, closure_wide_end, "small_set: the nodes of one attribute").
 shape_ok(shares, closure_wide_end, "small_set: the async blocks written in a spawned one").
+shape_ok(by_equality, closure_wide_end, "small_set: the closure given to one find").
 shape_ok(speaks, closure_wide_end, "small_set: one arm of a match").
 shape_ok(told, closure_wide_end, "small_set: one closure given to map_err").
 shape_ok(drop_at, cross_product, "join_is_keyed: every premise is of the one `let` or `if let`, entered by its node").

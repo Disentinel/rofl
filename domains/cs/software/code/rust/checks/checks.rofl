@@ -8,6 +8,8 @@
 --                    while other tasks share the thread. A program whose `main` only waits for an editor or a child is not one
 --   told_by_text     At tells an error by its text (`e.contains("..")`), and With is where this program writes that text: a reworded
 --                    message changes what the program does
+--   one_by_hash      At takes one of the elements of the `HashMap` or `HashSet` With, or orders them by their value alone: which
+--                    one, or which of two equal ones is first, is the hash's word, and another in the next run
 --
 -- Taken from korsai's rules (silent-error, blocking-in-async, stringly-matched-error) and kept where more findings were
 -- right than wrong on 42 crates of others (f_checks_kept_by_what_they_find): any lost write, any lost request and any
@@ -231,7 +233,41 @@ beside[check](A) :- is_async[check](A), fn_around[rust](F, A), not of_main[check
 beside[check](A) :- is_async[check](A), fn_item[rust](A), not of_main[check](A).
 waits_in_async[check](C, A) :- stalls[check](A, _, C, _), beside[check](A).
 
+-- 4. ONE OF A HASH MAP: by_hash[check](R, O), the elements of the map or set O in the order its hash gives them
+by_hash[check](O, O) :- std_recv[rust](O, W, N), hash_kind(W), walks(N).
+by_hash[check](R, O) :- by_hash[check](Q, O), std_call[rust](R, Q, N), in_order(N).
+edb(hash_kind). hash_kind("HashMap"). hash_kind("HashSet").
+edb(walks). walks("iter"). walks("iter_mut"). walks("keys"). walks("values"). walks("values_mut"). walks("into_iter"). walks("into_keys"). walks("into_values"). walks("drain").
+walks("difference"). walks("intersection"). walks("union"). walks("symmetric_difference").
+edb(in_order). in_order("map"). in_order("filter"). in_order("filter_map"). in_order("flat_map"). in_order("flatten"). in_order("cloned"). in_order("copied"). in_order("enumerate"). in_order("inspect"). in_order("peekable"). in_order("zip"). in_order("chain").
+hash_list[check](B, O) :- by_hash[check](R, O), std_call[rust](C, R, "collect"), assign[value](_, B, C), local[rust](B).
+-- the first there is
+one_of[check](C, O) :- by_hash[check](R, O), std_call[rust](C, R, N), first_word(N), not counted[check](O).
+edb(first_word). first_word("next"). first_word("nth"). first_word("last"). first_word("take").
+-- `if m.len() == 1 { m.values().next() }`: the only one
+counted[check](O) :- by_hash[check](O, O), std_call[rust](O, M, _), ref[value](M, _), denotes[rust](M, B), sized[check](B).
+sized[check](B) :- std_call[rust](_, M, "len"), ref[value](M, _), denotes[rust](M, B).
+-- the first that passes a test; one looked for by what it equals is the only one
+one_of[check](C, O) :- by_hash[check](R, O), std_call[rust](C, R, N), search_word(N), not by_equality[check](C).
+edb(search_word). search_word("find"). search_word("find_map"). search_word("position").
+search[check](C, Cl) :- std_call[rust](C, _, N), search_word(N), nth[tree](C, 0, Cl).
+by_equality[check](C) :- search[check](C, Cl), inside[tree](Cl, X), binary[value](X, "==", _, _).
+-- the greatest, or a sort, by the value alone: of two equal the hash says which is first
+by_measure[check](C, Cl, O) :- by_hash[check](R, O), std_call[rust](C, R, N), best_word(N), nth[tree](C, 0, Cl).
+by_measure[check](C, Cl, O) :- hash_list[check](B, O), denotes[rust](R, B), ref[value](R, _), std_call[rust](C, R, N), sort_word(N), nth[tree](C, 0, Cl).
+edb(best_word). best_word("max_by_key"). best_word("min_by_key"). best_word("max_by"). best_word("min_by").
+edb(sort_word). sort_word("sort_by_key"). sort_word("sort_by"). sort_word("sort_unstable_by_key"). sort_word("sort_unstable_by"). sort_word("sort_by_cached_key").
+measure[check](Cl) :- by_measure[check](_, Cl, _).
+no_key[check](Cl) :- measure[check](Cl), param[value](Cl, 0, P), pattern_elem[value](P, 0, X), rs_k[ast_rs](X, wildcard).
+no_key[check](Cl) :- of_value[check](Cl), not of_key[check](Cl).
+of_value[check](Cl) :- reads_part[check](Cl, 1).
+of_key[check](Cl) :- reads_part[check](Cl, 0).
+reads_part[check](Cl, I) :- measure[check](Cl), param[value](Cl, _, P), denotes[rust](X, P), member[value](_, X, I).
+one_of[check](C, O) :- by_measure[check](C, Cl, O), no_key[check](Cl).
+one_by_hash[check](C, O) :- one_of[check](C, O), not tested[check](C), not asked[check](C).
+
 check[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
 check[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
 check[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
 check[check](told_by_text, C, X)   :- by_own_text[check](C, X).
+check[check](one_by_hash, C, O)    :- one_by_hash[check](C, O).

@@ -1372,17 +1372,7 @@ impl<'a> Why<'a> {
                 }
                 B::Neg(_) => {}
                 B::Op(op, l, r) => {
-                    if op == "is" || op == "=" {
-                        if let T::Var(v) = l {
-                            if !bound[*v as usize] {
-                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                                if let Some(x) = x {
-                                    slots[*v as usize] = x;
-                                    bound[*v as usize] = true;
-                                }
-                            }
-                        }
-                    }
+                    solve(op, l, r, &mut slots, &mut bound);
                     if bi >= skip {
                         let mut s = String::new();
                         render(l, &slots, &mut s);
@@ -1449,13 +1439,7 @@ impl<'a> Why<'a> {
                     j += 1;
                 }
                 B::Agg(..) => j += if ps.get(j).is_some_and(|&p| p != NONE && p & PAIR != 0) { 3 } else { 1 },
-                B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !fb[*v as usize] => {
-                    let x = if op == "is" { crate::mesh::eval::is_value(r, &fin) } else { Some(crate::mesh::eval::build(r, &fin)) };
-                    if let Some(x) = x {
-                        fin[*v as usize] = x;
-                        fb[*v as usize] = true;
-                    }
-                }
+                B::Op(op, l, r) => solve(op, l, r, &mut fin, &mut fb),
                 _ => {}
             }
         }
@@ -1471,13 +1455,7 @@ impl<'a> Why<'a> {
                         }
                         i += 1;
                     }
-                    B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                        let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                        if let Some(x) = x {
-                            slots[*v as usize] = x;
-                            bound[*v as usize] = true;
-                        }
-                    }
+                    B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
                     _ => {}
                 }
                 continue;
@@ -1559,21 +1537,11 @@ impl<'a> Why<'a> {
                     }
                 }
                 B::Op(op, l, r) => {
-                    if op == "is" || op == "=" {
-                        if let T::Var(v) = l {
-                            if !bound[*v as usize] {
-                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                                if let Some(x) = x {
-                                    slots[*v as usize] = x;
-                                    bound[*v as usize] = true;
-                                }
-                            }
-                        }
-                        // a pattern matched against a value binds what it leaves open
-                        if op == "=" && ground(l, &bound) != ground(r, &bound) {
-                            let (pat, v) = if ground(l, &bound) { (r, l) } else { (l, r) };
-                            unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
-                        }
+                    solve(op, l, r, &mut slots, &mut bound);
+                    // a pattern matched against a value binds what it leaves open
+                    if op == "=" && ground(l, &bound) != ground(r, &bound) {
+                        let (pat, v) = if ground(l, &bound) { (r, l) } else { (l, r) };
+                        unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
                     }
                     for v in 0..slots.len() {
                         if !bound[v] && fb[v] {
@@ -3033,6 +3001,24 @@ impl<'a> Why<'a> {
     }
 }
 
+/// The variable `V is E` or `V = E` gives a value to, where it has none yet.
+fn solve(op: &str, l: &T, r: &T, slots: &mut [val::Val], bound: &mut [bool]) {
+    let T::Var(v) = l else { return };
+    let v = *v as usize;
+    if bound[v] {
+        return;
+    }
+    let x = match op {
+        "is" => crate::mesh::eval::is_value(r, slots),
+        "=" => Some(crate::mesh::eval::build(r, slots)),
+        _ => None,
+    };
+    if let Some(x) = x {
+        slots[v] = x;
+        bound[v] = true;
+    }
+}
+
 /// Bind the variables of `args` from `row`, a compound term taken apart where the argument is one.
 fn unify(args: &[T], row: &[val::Val], slots: &mut [val::Val], bound: &mut [bool]) {
     for (t, &v) in args.iter().zip(row) {
@@ -3299,13 +3285,7 @@ fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<va
                     i += 1;
                 }
             }
-            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                if let Some(x) = x {
-                    slots[*v as usize] = x;
-                    bound[*v as usize] = true;
-                }
-            }
+            B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
             _ => {}
         }
     }
@@ -3394,13 +3374,7 @@ fn slots_of(prog: &Program, w: &Why, wit: &[u64]) -> Vec<val::Val> {
                     i += 1;
                 }
             }
-            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                if let Some(x) = x {
-                    slots[*v as usize] = x;
-                    bound[*v as usize] = true;
-                }
-            }
+            B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
             _ => {}
         }
     }

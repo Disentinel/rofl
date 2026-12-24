@@ -306,10 +306,7 @@ pub fn keep_capped_over(s: &mut rofl::session::Session, kept: &str, note: &str, 
     let n = keep_bounded(s, kept, note, &[], None)?;
     // what no overlay is kept over any more is the world this one replaces
     for b in chain.iter().rev().filter(|b| b.path != kept) {
-        let p = Path::new(&b.path);
-        if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
-            let _ = std::fs::remove_file(p);
-        }
+        remove_unless_under(&b.path);
     }
     Ok((n, false))
 }
@@ -320,10 +317,7 @@ pub fn keep_capped(s: &mut rofl::session::Session, kept: &str, note: &str) -> Re
     let under = rofl::volume::chain_named(kept);
     let n = keep_bounded(s, kept, note, &[], None)?;
     for b in under.iter().rev().filter(|b| set_aside(b)) {
-        let p = Path::new(b);
-        if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
-            let _ = std::fs::remove_file(p);
-        }
+        remove_unless_under(b);
     }
     Ok(n)
 }
