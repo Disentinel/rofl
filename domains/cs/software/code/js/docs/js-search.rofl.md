@@ -31,6 +31,7 @@ default: search
 Reads:
 
 - from js-callgraph, in the code: [defined](js-callgraph.rofl.md#defined), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [type_decl](js-callgraph.rofl.md#type_decl)
+- from js-named-calls, in the walk: [does](js-named-calls.rofl.md#does)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -265,7 +266,7 @@ What this file calls a node, and what each word stands for:
 
 <a id="sr_above"></a>`sr_above`(Q, V, B) if [`sr_tie`](#sr_tie)(Q, V, something), and B is the number of F such that ([`sr_neg`](#sr_neg)(Q, F, X) and X < V).
 
-<a id="does"></a>`does`(Q, R, F) if all of:
+`does`(Q, R, F), in the search if all of:
   - [`sr_neg`](#sr_neg)(Q, F, V);
   - [`sr_above`](#sr_above)(Q, V, B);
   - B < 10;
@@ -277,12 +278,12 @@ What this file calls a node, and what each word stands for:
 <a id="word_in"></a>`word_in`(Q, W, F, K) either:
 
 1. if all of:
-   - [`does`](#does)(Q, something, F);
+   - [`does`](js-named-calls.rofl.md#does)(Q, something, F) in the search;
    - [`sr_holds`](#sr_holds)(Q, I, F, K);
    - [`sr_q`](#sr_q)(Q, I, N);
    - W is the substring of Q from I of length N;
 2. if all of:
-   - [`does`](#does)(Q, something, F);
+   - [`does`](js-named-calls.rofl.md#does)(Q, something, F) in the search;
    - [`sr_holds`](#sr_holds)(Q, I, F, `op`);
    - [`sr_q_op`](#sr_q_op)(Q, I, W);
    - K is `op`.

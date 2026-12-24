@@ -1,6 +1,7 @@
 -- js-answers.rofl — THE QUESTIONS OF THE MODEL, ANSWERED BY THE WALK: what a call runs, who catches a throw, what a
 -- function does outside.
 walked[code](C, F) :- runs[walk](C, F), callee[walk](C, _), not dead_site[code](C).
+walked[code](C, F) :- runs[walk](bd(C, _), F), not dead_site[code](C).
 walked[code](C, F) :- runs[walk](C, F), new[walk](C, _), not dead_site[code](C).
 -- `x.size` where size is a getter runs it
 walked[code](N, G) :- read_runs[walk](N, G), not dead_site[code](N).
@@ -35,6 +36,8 @@ unknown_at[walk](C, R) :- member_call[flow](C, R, _), not may_run[code](C, _), n
                          not call_effect[effect](C, _), not dead_site[code](C).
 host_receiver[walk](R) :- declared_lib[flow](R, _).
 host_receiver[walk](R) :- host_list[walk](R).
+-- `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
+host_receiver[walk](R) :- free_global[code](R, _, _).
 lost_at[walk](R, param)     :- is_param[walk](R, _, _).
 lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
 lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.

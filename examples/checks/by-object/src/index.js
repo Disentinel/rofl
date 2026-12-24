@@ -1,0 +1,11 @@
+import './tables.js';
+import { app } from './framework.cjs';
+import { mk } from './context.js';
+import './members.js';
+import './bound.js';
+import './brothers.js';
+import './routing.cjs';
+import './options.cjs';
+app.start();
+app.lucky;
+mk({ Reply: 1 }).go();

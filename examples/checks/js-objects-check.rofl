@@ -4,8 +4,9 @@
 -- another holds. `ob_runs(File, Line,
 -- "Class.method")` is every method of src/ a member call of that line runs.
 ob_expected("app.ts", 5, "Svc.go").        ob_expected("app.ts", 5, "Inst.createInstance").
+ob_expected("app.ts", 5, "Svc.constructor").
 ob_expected("impl.ts", 3, "Store.save").   ob_expected("impl.ts", 4, "NullLog.warn").
-ob_expected("main.ts", 10, "App.start").
+ob_expected("main.ts", 10, "App.start").   ob_expected("main.ts", 10, "TestInst.get").
 -- the loop, the callback, a name for the field, entries, values, a list cut from the list
 ob_expected("lists.ts", 8, "A.hit").       ob_expected("lists.ts", 8, "B.hit").
 ob_expected("lists.ts", 9, "A.hit").       ob_expected("lists.ts", 9, "B.hit").

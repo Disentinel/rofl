@@ -20,9 +20,10 @@ default: code
 Reads:
 
 - from js-callgraph: [fn_node](js-callgraph.rofl.md#fn_node)
-- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
+- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_key](js-dataflow.rofl.md#symbol_key), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
+- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -113,7 +114,7 @@ What this file calls a node, and what each word stands for:
 
 > the I-th argument of a call, or what it spreads
 
-<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-text.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
+<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
@@ -252,7 +253,10 @@ Each child of `ast_in` has one parent and no node is its own ancestor, and `ast_
    - U > 0;
    - V is 0 - U.
 
-A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well known symbol](js-dataflow.rofl.md#symbol_ref) N.
+A node M spells N either:
+
+1. if [`key_expr`](#key_expr)(M, E) and a node E [is the well known symbol](js-dataflow.rofl.md#symbol_ref) N;
+2. if [`key_expr`](#key_expr)(M, E) and [`symbol_key`](js-dataflow.rofl.md#symbol_key)(E, N).
 
 <a id="ast_value"></a>`ast_value` of N and V is another name for `ast_attr` of N, value and V.
 
@@ -292,7 +296,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
    - unless [`iterates`](#iterates)(P, P, something);
    - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something);
 5. if all of:
-   - [`param`](js-text.rofl.md#param)(something, something, P) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(something, something, P) in the value;
    - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
    - unless [`iterates`](#iterates)(P, P, something);
    - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something).
@@ -335,7 +339,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 
 1. if [`pattern_prop`](#pattern_prop)(something, something, L);
 2. if [`pattern_elem`](#pattern_elem)(something, something, L);
-3. if [`param`](js-text.rofl.md#param)(something, something, L) in the value.
+3. if [`param`](js-named-calls.rofl.md#param)(something, something, L) in the value.
 
 <a id="conditional_write"></a>`conditional_write`(W) either:
 

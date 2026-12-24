@@ -11,7 +11,7 @@ export function lists(key: string) {
 	const w = made().filter(x => x.go()).map(x => x); w[0].hit();
 	const d = table(key); d[key].hit();
 	Object.values(d).forEach((v: any) => v.hit());
-	const m = new Map<string, A>(); m.set(key, new A()); m.get(key)!.hit();
+	const m = new Map<string, any>(); m.set(key, new A()); m.get(key).hit();
 }
 // a copy is asked as the original: at the key, and of this call's own argument
 function clone(o: any): any {
