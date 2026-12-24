@@ -1,10 +1,12 @@
 -- js-objects-check.rofl — a method call goes to the object that came (world js_objects), over examples/checks/objects/src:
 -- a container that keeps values by a key and makes classes whose parameters are decorated by keys (inst.ts, main.ts), and
--- lists and maps kept in a field (lists.ts), where what one object holds is not what another holds. `ob_runs(File, Line,
+-- lists and maps kept in a field (lists.ts) or written in a function (local.ts), where what one object holds is not what
+-- another holds. `ob_runs(File, Line,
 -- "Class.method")` is every method of src/ a member call of that line runs.
 ob_expected("app.ts", 5, "Svc.go").        ob_expected("app.ts", 5, "Inst.createInstance").
+ob_expected("app.ts", 5, "Svc.constructor").
 ob_expected("impl.ts", 3, "Store.save").   ob_expected("impl.ts", 4, "NullLog.warn").
-ob_expected("main.ts", 10, "App.start").
+ob_expected("main.ts", 10, "App.start").   ob_expected("main.ts", 10, "TestInst.get").
 -- the loop, the callback, a name for the field, entries, values, a list cut from the list
 ob_expected("lists.ts", 8, "A.hit").       ob_expected("lists.ts", 8, "B.hit").
 ob_expected("lists.ts", 9, "A.hit").       ob_expected("lists.ts", 9, "B.hit").
@@ -18,11 +20,26 @@ ob_expected("lists.ts", 19, "B.hit").      ob_expected("lists.ts", 19, "Box.firs
 ob_expected("lists.ts", 23, "Kept.delete").
 -- no object comes to the parameter of a function nobody calls
 ob_unknown("lists.ts", 25).
+-- lists, maps and dictionaries written in a function (local.ts): taken out by a loop, a callback, an index, a spread, `map`
+ob_expected("local.ts", 7, "A.hit").       ob_expected("local.ts", 8, "A.hit").       ob_expected("local.ts", 9, "A.hit").
+ob_expected("local.ts", 10, "A.hit").      ob_expected("local.ts", 11, "A.hit").      ob_expected("local.ts", 11, "A.go").
+ob_expected("local.ts", 12, "B.hit").      ob_expected("local.ts", 13, "B.hit").      ob_expected("local.ts", 14, "A.hit").
+-- each clone is asked at the key and of its own argument
+ob_expected("local.ts", 22, "A.hit").      ob_expected("local.ts", 23, "B.hit").      ob_expected("local.ts", 24, "B.hit").
+-- `this.a` of a Place is the B; `this.s` is a string there, never the A the other call hands; `m.set` is the map's own
+ob_expected("local.ts", 42, "B.hit").
+-- `super.m()` runs the method of the class above
+ob_expected("local.ts", 48, "A.hit").      ob_expected("local.ts", 48, "B.hit").
+ob_expected("local.ts", 49, "Base.m").     ob_expected("local.ts", 50, "Base.m").
+-- what a symbol names is read by that symbol alone: in every function the object comes to
+ob_expected("local.ts", 54, "A.hit").      ob_expected("local.ts", 56, "A.hit").      ob_expected("local.ts", 59, "A.hit").
+ob_expected("local.ts", 65, "A.hit").      ob_expected("local.ts", 66, "B.hit").
+ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
 ob_runs(F, L, M) :- member_call[flow](C, _, _), may_run[code](C, X), at[tree](C, P, L), key[value](X, K), class_method_of[flow](CD, X),
-                    type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)), F is str_seg(P, "/", 2).
-ob_said_unknown(F, L) :- unknown_call[code](C, _), at[tree](C, P, L), F is str_seg(P, "/", 2).
+                    type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)), F is str_seg(P, "/", 1).
+ob_said_unknown(F, L) :- unknown_call[code](C, _), at[tree](C, P, L), F is str_seg(P, "/", 1).
 -- all four must be empty
 ob_missing(F, L, M) :- ob_expected(F, L, M), not ob_runs(F, L, M).
 ob_extra(F, L, M)   :- ob_runs(F, L, M), ob_line(F, L), not ob_expected(F, L, M).
