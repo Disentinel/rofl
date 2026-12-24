@@ -23,6 +23,7 @@
 //                                                it writes more)
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
+//   has_manifest(Root), feature_on(Root, "std")  a Cargo.toml stands over the file, and it has the feature on by default
 //
 // A `_` the grammar keeps unnamed is a node of kind `wildcard`, so the places after it keep their index.
 //
@@ -40,7 +41,7 @@ use expand::{At, Macro};
 use packages::Package;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use tree_sitter::{Node, Parser};
 
@@ -928,12 +929,26 @@ fn scan() {
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
     walk(dir, "", &mut files, &mut dirs);
     let mut all = String::new();
+    // the Cargo.toml of each file, and the features it has by default
+    let mut known: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let top = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let built: Vec<Option<(PathBuf, Vec<String>)>> = files
+        .iter()
+        .map(|f| {
+            let m = packages::manifest(&top.join(f))?;
+            let on = known.entry(m.clone()).or_insert_with(|| packages::features(&std::fs::read_to_string(&m).unwrap_or_default())).clone();
+            Some((m, on))
+        })
+        .collect();
     if columns {
         all.push_str("-- rofl columns 1\n");
         // what was read, so that a kept world knows when the scan is stale: each file, each folder for a file added, and
         // the lock that says the packages
         let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)) {
+        let mut tomls: Vec<_> = built.iter().flatten().map(|(m, _)| m.clone()).collect();
+        tomls.sort();
+        tomls.dedup();
+        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)).chain(tomls) {
             writeln!(all, "-- reads: {}", f.display()).unwrap();
         }
     }
@@ -965,6 +980,12 @@ fn scan() {
         let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
+        if let Some((_, on)) = &built[nr] {
+            s.fact("has_manifest", &[&q(&root)]);
+            for f in on {
+                s.fact("feature_on", &[&q(&root), &q(f)]);
+            }
+        }
         s.node(tree.root_node(), src, 0, &root);
         if tree.root_node().has_error() {
             let mut st = vec![tree.root_node()];

@@ -531,7 +531,7 @@ is_range[rust](N) :- ref[value](N, _), denotes[rust](N, Q), assign[value](_, Q, 
 -- a crate's type with an impl of Deref is looked through as `&` is, where it has no such member of its own
 deref_to[rust](D, G, N) :- impl_type[rust](I, D), trait_word[rust](I, "Deref"), impl_assoc[rust](I, "Target", N), impl_fn[rust](I, "deref", G).
 trait_word[rust](I, W) :- implements[value](I, Tn), type_word[rust](Tn, W).
-impl_fn[rust](I, Name, G) :- has[value](I, G), key[value](G, Name).
+impl_fn[rust](I, Name, G) :- has[value](I, G), key[value](G, Name), not twin_off[rust](G).
 -- the member N asks for Key on X; what it is asked of, one step after another
 asks_of[rust](N, X, Key) :- rs_k[ast_rs](N, field_expression), member[value](N, X, Key).
 at_ty[rust](N, T) :- asks_of[rust](N, X, _), ty[rust](X, T).

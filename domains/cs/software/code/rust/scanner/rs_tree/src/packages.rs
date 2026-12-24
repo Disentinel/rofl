@@ -49,6 +49,50 @@ pub fn locked(dir: &Path) -> Vec<Package> {
     out
 }
 
+/// The `Cargo.toml` a file is built by: the nearest over it.
+pub fn manifest(file: &Path) -> Option<PathBuf> {
+    file.ancestors().skip(1).map(|d| d.join("Cargo.toml")).find(|f| f.is_file())
+}
+
+/// The features a `Cargo.toml` has on where none is asked for: `default`, and what each of them turns on.
+pub fn features(toml: &str) -> Vec<String> {
+    let mut of: HashMap<&str, Vec<&str>> = HashMap::new();
+    let (mut here, mut name) = (false, "");
+    for line in toml.lines().map(|l| l.split('#').next().unwrap().trim()) {
+        if line.starts_with('[') && name.is_empty() {
+            here = line == "[features]";
+            continue;
+        }
+        let list = match line.split_once('=') {
+            Some((k, v)) if here && name.is_empty() => {
+                name = k.trim().trim_matches('"');
+                v
+            }
+            _ => line,
+        };
+        if name.is_empty() {
+            continue;
+        }
+        of.entry(name).or_default().extend(list.split('"').skip(1).step_by(2));
+        if list.contains(']') {
+            name = "";
+        }
+    }
+    let mut on = vec!["default"];
+    let mut i = 0;
+    while i < on.len() {
+        // `dep:x` turns on a package, `x/f` a feature of one: neither is a feature of this crate, but `x/f` turns x on
+        for f in of.get(on[i]).into_iter().flatten().filter(|f| !f.starts_with("dep:")).map(|f| f.split('/').next().unwrap()).filter(|f| !f.ends_with('?')) {
+            if !on.contains(&f) {
+                on.push(f);
+            }
+        }
+        i += 1;
+    }
+    on.sort_unstable();
+    on.into_iter().map(String::from).collect()
+}
+
 /// the macros a text calls, as it writes them: `m`, `a::m`, `$crate::m`
 pub fn calls(text: &str) -> Vec<&str> {
     let part = |c: char| c == '_' || c == ':' || c == '$' || c.is_alphanumeric();

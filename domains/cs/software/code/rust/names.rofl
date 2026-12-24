@@ -115,14 +115,18 @@ crate_root[rust](M, R) :- mod_parent[rust](M, P), crate_root[rust](P, R).
 named[rust](B, Name) :- binds[value](B, Name).
 named[rust](B, Name) :- binds[type](B, Name).
 -- an item's name belongs to the scope the item is written in, not to the item
-item_bind[rust](B, S) :- target[value](D, B), hoisted[value](D, S).
-item_bind[rust](B, S) :- target[type](D, B), hoisted[value](D, S).
+item_bind[rust](B, S) :- target[value](D, B), hoisted[value](D, S), not twin_off[rust](D).
+item_bind[rust](B, S) :- target[type](D, B), hoisted[value](D, S), not twin_off[rust](D).
 -- what an impl says of its trait's types and consts has no bare name: `type Edges = Edges<Ix>` speaks of the struct
-item_bind[rust](B, S) :- assign[value](D, B, _), hoisted[value](D, S), not impl[rust](S).
-item_bind[rust](B, S) :- assign[type](D, B, _), hoisted[value](D, S), not impl[rust](S).
+item_bind[rust](B, S) :- assign[value](D, B, _), hoisted[value](D, S), not impl[rust](S), not twin_off[rust](D).
+item_bind[rust](B, S) :- assign[type](D, B, _), hoisted[value](D, S), not impl[rust](S), not twin_off[rust](D).
 of_impl[rust](B) :- assign[value](D, B, _), hoisted[value](D, S), impl[rust](S).
 of_impl[rust](B) :- assign[type](D, B, _), hoisted[value](D, S), impl[rust](S).
 item_name[rust](B)    :- item_bind[rust](B, _).
+item_name[rust](B)    :- twin_off[rust](D), target[value](D, B).
+item_name[rust](B)    :- twin_off[rust](D), target[type](D, B).
+item_name[rust](B)    :- twin_off[rust](D), assign[value](D, B, _).
+item_name[rust](B)    :- twin_off[rust](D), assign[type](D, B, _).
 scope_bind[rust](S, Name, B) :- item_bind[rust](B, S), named[rust](B, Name).
 scope_bind[rust](S, Name, B) :- named[rust](B, Name), in_scope[rust](S, B), not item_name[rust](B), not scope[rust](B), not of_impl[rust](B).
 -- a macro marked `macro_export` is a name of its crate's root, and of every module of the crate after it; so is a macro of
@@ -174,7 +178,7 @@ need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[ru
 need[rust](M, Name) :- member[type](_, P, Name), denotes[rust](P, M), module[rust](M).
 found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B).
 found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](P, Name, B).
-glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](_, W), in_scope[rust](S, W), denotes[rust](Q, M).
+glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), not twin_off[rust](U), in_scope[rust](S, W), denotes[rust](Q, M).
 found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).
 
@@ -224,7 +228,7 @@ denotes[rust](R, D) :- unary[type](R, _, T), denotes[rust](T, D).
 
 impl_type[rust](I, T)  :- impl[rust](I), declared[value](I, Tn), denotes[rust](Tn, T).
 impl_type[rust](I, T)  :- impl_type[rust](I, A), alias_of[rust](A, T).
-assoc[rust](T, Name, F) :- impl_type[rust](I, T), has[value](I, F), key[value](F, Name).
+assoc[rust](T, Name, F) :- impl_type[rust](I, T), has[value](I, F), key[value](F, Name), not twin_off[rust](F).
 -- a trait's own functions, and those of the impls that answer it
 assoc[rust](T, Name, F) :- decl[type](T, trait), has[value](T, F), key[value](F, Name).
 impl_trait[rust](I, Tr) :- implements[value](I, Tn), denotes[rust](Tn, Tr).
