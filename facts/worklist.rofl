@@ -4942,7 +4942,7 @@ work(w_retract_set_js_steps_in_ci,
 work_state(w_retract_set_js_steps_in_ci, done).
 work(w_a_support_withdrawn_is_said_or_not_by_chance,
   "TWO EVALUATIONS OF ONE WORLD SAY DIFFERENT HOLES (2026-12-23, found by tests/kept_random.rs). lattice tl_w(K, min V); tl_w(K, V) :- tl_we(K, W), V is 10 / W; tl_wq(K) :- tl_w(K, _); tl_w(K, V) :- tl_wq(K), tl_we(K, V), over tl_we(b, 0) and tl_we(b, 2): hole($rule(r616705e9), support_withdrawn) and its shrug are there in 7 runs of 12. Where a worker concludes from the value 5 before the fault of 10 / 0 reaches it, the conclusion is withdrawn and its rule named; where the fault is first, nothing is. The rows are the same each time; one worker (ROFL_JOBS=1) always says it. ACCEPTANCE: the holes are a function of the world, and agg-lattice-ticks-data.rofl leaves NOT_ONE_ANSWER of tests/kept_random.rs.").
-work_state(w_a_support_withdrawn_is_said_or_not_by_chance, open).
+work_state(w_a_support_withdrawn_is_said_or_not_by_chance, done).
 work_spawned(w_a_support_withdrawn_is_said_or_not_by_chance, f_random_edits_of_every_world_of_the_tree).
 work(w_rust_error_of_a_handed_function,
   "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").

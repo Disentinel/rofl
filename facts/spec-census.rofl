@@ -196,6 +196,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_question_answered_on_demand_runs_what_its_rules_read", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "one_world_says_one_thing", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_1_of_4", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_2_of_4", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_3_of_4", test).

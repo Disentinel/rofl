@@ -506,7 +506,7 @@ pub struct Cx {
     wd: u32,
     /// How many unknowns not plain the solution at hand read.
     np: u32,
-    /// How many plain unknowns the solution at hand read positively: what it concludes withdraws nothing.
+    /// How many plain unknowns, no withdrawn value, the solution at hand read positively: what it concludes withdraws nothing.
     pp: u32,
     /// How many withdrawn values the solution at hand read positively: what it concludes is withdrawn as well.
     wdp: u32,
@@ -639,15 +639,24 @@ fn src_cond(src: &[M], row: &[Val]) -> bool {
     src.iter().zip(row).any(|(m, v)| matches!(m, M::Is(c) if c != v && crate::mesh::label::is_label(*v)))
 }
 
+/// Whether a round before `cur` said it of the unknown `row` of `rel`.
+fn said(of: &std::sync::Mutex<crate::mesh::HashMap<u64, u64>>, rel: usize, row: &[Val], cur: u64) -> bool {
+    of.lock().unwrap().get(&fid(rel, row)).is_some_and(|&at| at < cur)
+}
+
+fn say(of: &std::sync::Mutex<crate::mesh::HashMap<u64, u64>>, rel: usize, row: &[Val], cur: u64) {
+    of.lock().unwrap().entry(fid(rel, row)).and_modify(|at| *at = cur.min(*at)).or_insert(cur);
+}
+
 /// Whether the unknown `row` of `rel` only faults reached.
-fn plain(prog: &Program, rel: usize, row: &[Val]) -> bool {
-    prog.plain.lock().unwrap().contains(&fid(rel, row))
+fn plain(prog: &Program, rel: usize, row: &[Val], cur: u64) -> bool {
+    said(&prog.plain, rel, row, cur)
 }
 
 /// What reading the unknown `row` of `rel` withdraws: a lattice's value always, a fold's where not only faults
 /// reached it, as the current engine carries a plain unknown with no hole on what reads it.
-fn withdraws(prog: &Program, rel: usize, row: &[Val]) -> u32 {
-    (prog.rels[rel].lat.is_some() || folded(prog, rel) && !plain(prog, rel, row) || prog.wd_rows.lock().unwrap().contains(&fid(rel, row))) as u32
+fn withdraws(prog: &Program, rel: usize, row: &[Val], cur: u64) -> u32 {
+    (lat_of(prog, rel).is_some() || folded(prog, rel) && !plain(prog, rel, row, cur) || said(&prog.wd_rows, rel, row, cur)) as u32
 }
 
 /// The lattice whose value `rel` holds, and its key's length.
@@ -3150,7 +3159,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         return;
                     }
                 }
-                np = !plain(prog, rel, row) as u32;
+                np = !plain(prog, rel, row, cur) as u32;
                 holed = true;
                 let mut r = row.to_vec();
                 for (j, &c) in perm.iter().enumerate() {
@@ -3455,12 +3464,12 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             cx.prem[*at] = Prem::None;
             cx.unk += 1;
             // a fold's value read unknown withdraws the support, as an undecided negation does
-            let folded = withdraws(prog, rel as usize, row);
-            let np = !plain(prog, rel as usize, row) as u32;
+            let folded = withdraws(prog, rel as usize, row, cur);
+            let np = !plain(prog, rel as usize, row, cur) as u32;
             cx.wd += folded;
             cx.wdp += folded;
             cx.np += np;
-            cx.pp += 1 - np;
+            cx.pp += 1 - np.max(folded);
             if prog.edges_on {
                 cx.usrc.push(crate::mesh::shrug::node(prog, rel as usize, row));
             }
@@ -3490,7 +3499,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             cx.wd -= folded;
             cx.wdp -= folded;
             cx.np -= np;
-            cx.pp -= 1 - np;
+            cx.pp -= 1 - np.max(folded);
             cx.unk -= 1;
         });
     }
@@ -3674,10 +3683,10 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
     // a lattice's fault over a value it read withdraws that value: no plain unknown
     let read_lat = cx.fault.is_some() && prog.rels[rule.head.rel].lat.is_some() && !cx.lattice_reads(prog, plan.rule).is_empty();
     if cx.fault.is_none() && cx.wdp > 0 && cx.pp == 0 {
-        prog.wd_rows.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+        say(&prog.wd_rows, rule.head.rel, &row[..n], cur);
     }
     if cx.wd == 0 && cx.np == 0 && !read_lat {
-        prog.plain.lock().unwrap().insert(fid(rule.head.rel, &row[..n]));
+        say(&prog.plain, rule.head.rel, &row[..n], cur);
     }
     cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
     if cx.fault.is_none() && prog.hole.is_some() {
@@ -4535,10 +4544,10 @@ impl Worker {
                 continue;
             }
             self.cx.unk = unknown as u32;
-            self.cx.wd = if unknown { withdraws(&prog, rel, &row) } else { 0 };
+            self.cx.wd = if unknown { withdraws(&prog, rel, &row, r) } else { 0 };
             self.cx.wdp = self.cx.wd;
-            self.cx.np = (unknown && !plain(&prog, rel, &row)) as u32;
-            self.cx.pp = (unknown && plain(&prog, rel, &row)) as u32;
+            self.cx.np = (unknown && !plain(&prog, rel, &row, r)) as u32;
+            self.cx.pp = unknown as u32 - self.cx.np.max(self.cx.wd);
             self.cx.ulat.clear();
             self.cx.uread.clear();
             if unknown {
@@ -4792,10 +4801,10 @@ impl Worker {
                 c.u += 1;
                 if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                     self.cx.unk = 1;
-                    self.cx.wd = withdraws(&prog, rel, &row);
+                    self.cx.wd = withdraws(&prog, rel, &row, t);
                     self.cx.wdp = self.cx.wd;
-                    self.cx.np = !plain(&prog, rel, &row) as u32;
-                    self.cx.pp = 1 - self.cx.np;
+                    self.cx.np = !plain(&prog, rel, &row, t) as u32;
+                    self.cx.pp = 1 - self.cx.np.max(self.cx.wd);
                     self.cx.ulat.clear();
                     self.cx.uread.clear();
                     self.cx.uread.push((rel, row.clone()));
@@ -5132,7 +5141,7 @@ impl Worker {
                         }
                     }
                     let fits = |k: &Vec<Val>| crate::mesh::label::fits(uk, k);
-                    let np = !plain(&prog, ag.of, row);
+                    let np = !plain(&prog, ag.of, row, t);
                     let mut any = false;
                     let cands: Vec<&Vec<Val>> = if open {
                         acc.keys().filter(|k| fits(k)).collect()
@@ -5194,7 +5203,7 @@ impl Worker {
                 // a group only unknowns make, decided by their labels' regions where they rest on labels alone
                 for (k, rows) in only.drain() {
                     let p0 = g + ag.params;
-                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r, t)) {
                         let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
@@ -5243,7 +5252,7 @@ impl Worker {
                         let mut known = true;
                         for r in rows {
                             match val::as_int(r[g]) {
-                                Some(v) if !plain(&prog, ag.of, r) => {
+                                Some(v) if !plain(&prog, ag.of, r, t) => {
                                     lo -= (v as i128).abs();
                                     hi += (v as i128).abs();
                                 }
@@ -5260,7 +5269,7 @@ impl Worker {
                     }
                     // members that exist in every completion and rest on labels alone: decided by the regions
                     let p0 = g + ag.params;
-                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r)) {
+                    if ag.desc.is_empty() && ag.share.is_none() && rows.iter().all(|r| row_labels(&prog, ag.of, r).0 && plain(&prog, ag.of, r, t)) {
                         let ps: Vec<crate::mesh::label::Poss> = rows.iter().map(|r| crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &row_labels(&prog, ag.of, r).1)).collect();
                         let mut known: Vec<Vec<Val>> = Vec::new();
                         let srow: Vec<Val> = store.perm.iter().filter(|&&c| c < g).map(|&c| k[c]).collect();
@@ -5288,13 +5297,13 @@ impl Worker {
                             crate::mesh::label::Regions::No => {}
                         }
                     }
-                    if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r)) {
+                    if hole_val.contains_key(&(ai, k.clone())) || capped.iter().any(|c| c.0 == ai && &c.1 == k) || moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r, t)) {
                         bad.insert(k.clone(), "support_withdrawn");
                         // the group rests on the members that move it, each alone, or on all where none does alone
-                        let alone: Vec<bool> = rows.iter().map(|r| moved(ag, g, std::slice::from_ref(r), m, xs.get(k), |r| !plain(&prog, ag.of, r))).collect();
+                        let alone: Vec<bool> = rows.iter().map(|r| moved(ag, g, std::slice::from_ref(r), m, xs.get(k), |r| !plain(&prog, ag.of, r, t))).collect();
                         let any_alone = alone.contains(&true);
                         for (row, alone) in rows.iter().zip(alone) {
-                            if !plain(&prog, ag.of, row) {
+                            if !plain(&prog, ag.of, row, t) {
                                 np_keys.insert((ai, k.clone()));
                             }
                             if prog.edges_on && (alone || !any_alone) {
@@ -5324,7 +5333,7 @@ impl Worker {
                     let p0 = g + ag.params;
                     let ps: Vec<(crate::mesh::label::Poss, bool)> = newg.iter().map(|r| {
                         let (sure, labs) = row_labels(&prog, ag.of, r);
-                        (crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r))
+                        (crate::mesh::label::Poss::of(&r[..g], &r[p0..], r, &labs), sure && plain(&prog, ag.of, r, t))
                     }).collect();
                     let mut made: Vec<Vec<Val>> = Vec::new();
                     for (r, (p, _)) in newg.iter().zip(&ps) {
@@ -5341,7 +5350,7 @@ impl Worker {
                             continue;
                         }
                         made.push(key.clone());
-                        newrows.push((ai, key, crate::mesh::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r)));
+                        newrows.push((ai, key, crate::mesh::shrug::node(&prog, ag.of, r), plain(&prog, ag.of, r, t)));
                     }
                 }
                 for (key, (n, m)) in acc {
@@ -5457,7 +5466,7 @@ impl Worker {
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
             }
             if !np {
-                prog.plain.lock().unwrap().insert(fid(ag.into, &row));
+                say(&prog.plain, ag.into, &row, t);
             }
             self.cx.emit_unknown(&prog, ag.into, &row, t);
         }
@@ -5468,7 +5477,7 @@ impl Worker {
                 prog.edges.lock().unwrap().push((n, src));
             }
             if plain_src {
-                prog.plain.lock().unwrap().insert(fid(into, &row));
+                say(&prog.plain, into, &row, t);
             }
             self.cx.emit_unknown(&prog, into, &row, t);
         }

@@ -283,8 +283,28 @@ fn statements(text: &str) -> Vec<String> {
     out
 }
 
-/// Worlds whose own files say what a run of them measured or drew, which two evaluations say otherwise.
-const NOT_ONE_ANSWER: [&str; 2] = ["plan-world.rofl", "agg-lattice-ticks-data.rofl"];
+/// A world whose own files say what a run of it measured, which two evaluations say otherwise.
+const NOT_ONE_ANSWER: [&str; 1] = ["plan-world.rofl"];
+
+/// ONE WORLD SAYS ONE THING, whichever worker comes first and however many there are: its rows, its holes, its shrugs.
+/// Over a cell that faults (10 / 0), each rule that read it, or what rests on it, is named.
+#[test]
+fn one_world_says_one_thing() {
+    let w = Asked::new("one-thing");
+    let base = "edb(we).\nwe(b, 0).\nwe(b, 2).\nlattice lw(K, min V).\nlw(K, V) :- we(K, W), V is 10 / W.\nwq(K) :- lw(K, _).\n";
+    for (i, (more, named)) in [("", 1), ("lw(K, V) :- wq(K), we(K, V).\n", 1), ("z(K) :- wq(K).\nw2(K, V) :- lw(K, V).\n", 3), ("lw(K, V) :- wq(K), we(K, V).\nz(K) :- wq(K).\nw2(K, V) :- lw(K, V).\n", 3)].into_iter().enumerate() {
+        let f = w.dir.join(format!("w{i}.rofl"));
+        std::fs::write(&f, format!("{base}{more}")).unwrap();
+        let mut first = None;
+        for k in 0..24 {
+            let out = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("load").arg(&f).env("ROFL_JOBS", (k % 4 + 1).to_string()).output().unwrap();
+            let said = String::from_utf8(out.stdout).unwrap();
+            let first = first.get_or_insert_with(|| said.clone());
+            assert_eq!(*first, said, "world {i}, run {k}");
+            assert_eq!(said.lines().filter(|l| l.starts_with("hole[$kernel]($rule(") && l.ends_with(",support_withdrawn)")).count(), named, "world {i}: {said}");
+        }
+    }
+}
 
 /// Every `shards`-th world of `examples/checks` from the `shard`-th: three edits, its statements in two files, the
 /// plain facts apart, as a live world takes them.
