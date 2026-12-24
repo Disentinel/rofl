@@ -53,7 +53,7 @@ rs_digit("0", 0). rs_digit("1", 1). rs_digit("2", 2). rs_digit("3", 3). rs_digit
 -- ===================================================================== WHAT IS ASKED OF IT
 shown_ty[rust](S, T, Tr) :- shows[rust](M, A, Tr), form_at[rust](M, _, _, S), ty[rust](A, T).
 shown_ty[rust](F, T, "Display") :- method_at[rust](C, N, "to_string"), callee[value](C, F), at_ty[rust](N, T).
--- a list, a map, an `Option` show what they hold
-shown_ty[rust](S, X, "Debug") :- shown_ty[rust](S, T, "Debug"), std_kind[rust](T, _), targ[rust](T, _, X).
+-- a list, a map, an `Option`, a type that derives it show what they hold (asked.rofl)
+lib_inside[rust](S, T, "Debug", "fmt") :- shown_ty[rust](S, T, "Debug").
 asks_tr[rust](S, T, w(Tr), "fmt") :- shown_ty[rust](S, T, Tr).
 shown_at[rust](S) :- shown_ty[rust](S, _, _).

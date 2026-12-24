@@ -55,7 +55,8 @@ variant_of[rust](V, E)      :- has[type](E, V), decl[type](E, enum).
 method[rust](D, Name, G)  :- assoc[rust](D, Name, G).
 -- through a trait: the function of every impl that answers it; and a trait's own function for the types that answer
 method[rust](Tr, Name, G) :- impl_trait[rust](I, Tr), has[value](I, G), key[value](G, Name).
-method[rust](D, Name, G)  :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
+method[rust](D, Name, G)  :- lent_fn[rust](D, Name, G).
+lent_fn[rust](D, Name, G) :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
 -- and those of the traits it stands on
 method[rust](Tr, Name, G) :- extends[type](Tr, U), denotes[rust](U, Up), decl[type](Up, trait), method[rust](Up, Name, G).
 has_method[rust](D, Name) :- method[rust](D, Name, _).
@@ -115,9 +116,10 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
-calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
+calls[rust](C, G, typed) :- box_runs[rust](C, G).
 calls[rust](C, G, path)  :- pcall[rust](C, G), not unseen_trait[rust](C, G).
-calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
 
 -- A CALL THE MODEL DOES NOT KNOW, and where the type was lost: `param` no call in sight gives the parameter it stands on a type,
@@ -130,6 +132,8 @@ unknown_call[rust](C, impl)     :- hidden_impl[rust](C, _, _), not goes_on[rust]
 unknown_call[rust](C, receiver) :- untyped[audit](C, Name), method_name[rust](Name, _), not std_method(Name, _).
 unsure[rust](C, G) :- over_may[rust](C, G), by_argument[rust](C).
 by_argument[rust](C) :- over_may[rust](C, _), not goes_on[rust](C).
+unsure[rust](C, G) :- spec_may[rust](C, G), by_argument[rust](C).
+by_argument[rust](C) :- spec_may[rust](C, _), not goes_on[rust](C).
 unsure[rust](C, G) :- callee[value](C, M), member[value](M, Recv, Name), not type_known[rust](C), not goes_on[rust](C), holds[rust](Recv, D), method[rust](D, Name, G).
 unsure[rust](C, G) :- by_name[rust](C, G), not goes_on[rust](C).
 callers_unsure[rust](Name, C, F) :- fn_name[rust](G, Name), unsure[rust](C, G), fn_around[rust](F, C).
@@ -152,8 +156,20 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 -- function of the crate runs it where it calls the parameter
 given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
+-- a function kept in a field, `Tera { escape: html }`, then `(self.escape)(x)`: of all that are put in that field
+given_run[rust](C, G)  :- callee[value](C, F), ty[rust](F, T), fnt_of[rust](T, N), kept_fn[rust](N, G).
+fnt_of[rust](fnt(N), N) :- kept_fn[rust](N, _).
+fnt_of[rust](sub(T, P, X), N) :- sub_ty[rust](T, P, X), fnt_of[rust](T, N).
+kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), names_fn[rust](V, G).
+kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), ref[value](V, _), denotes[rust](V, Q), fn_given[rust](Q, G).
+put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, V), field_type[rust](S, Key, N),
+                      written[rust](N, T).
+put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, 0), targ[rust](T0, 0, T1).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
+fn_given[rust](Q, G)    :- hands_on_fn[rust](A, G), call_arg[rust](_, H, I, A), param[value](H, I, Q).
+given_run[rust](C, G)   :- hands_on_fn[rust](A, G), nth[tree](C, _, A), mark[value](C, call), not goes_on[rust](C).
+hands_on_fn[rust](A, G) :- fn_given[rust](Q, G), denotes[rust](A, Q), ref[value](A, _).      -- `fn len(&self, f: fn(char) -> bool) { self.count(0, f) }`
 -- `?` turns the error into the one its function gives, by the `From` of the crate; where the type of the first is not known,
 -- by each `From` the second has
 given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, T), err_type[rust](N, T).

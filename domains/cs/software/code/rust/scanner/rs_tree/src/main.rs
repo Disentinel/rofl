@@ -2,6 +2,9 @@
 //
 //   rs_tree DIR [--out OUT]   every .rs file under DIR, paths said from DIR's parent as PREFIX gives them (see below),
 //                             facts on stdout, the same bytes for the same tree
+//   rs_tree DIR --columns     the same facts in the column form (docs/cli.md, *The scanner's contract*), a fifth of the bytes
+//                             and read at once: the form for a world that is evaluated
+//   rs_tree DIR --skip GLOB   without the paths the glob names (`skipped`, ../../../graph/scanner/skip.rs)
 //   rs_tree DIR PREFIX        the files are named PREFIX + their path under DIR (`rust/rofl/` for the engine)
 //
 //   node[ast_rs](Id, Kind, File)                 one per named node of the grammar; comments are left out
@@ -16,12 +19,15 @@
 //                                                `open` on a range that starts with its dots (`..n`);
 //                                                `upper` on an identifier that starts with a capital
 //   file[ast_rs](RootId, File)                   one per parsed file
+//   extern_crate(Name, File)                     a crate scanned, by the name its Cargo.toml gives it, and the file of its
+//                                                library's root
 //   expanded[ast_rs](Id)                         a call of a macro_rules! of the tree, or of a package it is built with
 //                                                (packages.rs) whose arguments are no plain expressions: its `arg`
 //                                                children are what it writes, items, or one expression (a block where
 //                                                it writes more)
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
+//   has_manifest(Root), feature_on(Root, "std")  a Cargo.toml stands over the file, and it has the feature on by default
 //
 // A `_` the grammar keeps unnamed is a node of kind `wildcard`, so the places after it keep their index.
 //
@@ -33,13 +39,17 @@
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
 mod expand;
+mod far;
 mod packages;
+#[path = "../../../../graph/scanner/skip.rs"]
+mod skip;
 
 use expand::{At, Macro};
 use packages::Package;
+use skip::skipped;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use tree_sitter::{Node, Parser};
 
@@ -78,6 +88,64 @@ fn fnv(parts: &[&[u8]]) -> u64 {
         h = h.wrapping_mul(0x100000001b3);
     }
     h
+}
+
+/// One file's facts in the column form: the terms it names, and by relation and arity a column of them an argument.
+#[derive(Default)]
+struct Columns {
+    terms: Vec<String>,
+    at: HashMap<String, usize>,
+    blocks: Vec<(&'static str, Vec<Vec<usize>>)>,
+}
+
+impl Columns {
+    fn fact(&mut self, rel: &'static str, args: &[&str]) {
+        let b = self.blocks.iter().position(|(r, c)| *r == rel && c.len() == args.len()).unwrap_or_else(|| {
+            self.blocks.push((rel, vec![Vec::new(); args.len()]));
+            self.blocks.len() - 1
+        });
+        for (i, a) in args.iter().enumerate() {
+            let k = self.at.get(*a).copied().unwrap_or_else(|| {
+                self.terms.push(a.to_string());
+                self.at.insert(a.to_string(), self.terms.len() - 1);
+                self.terms.len() - 1
+            });
+            self.blocks[b].1[i].push(k);
+        }
+    }
+
+    fn write(&self, out: &mut String) {
+        writeln!(out, "T {}", self.terms.len()).unwrap();
+        for t in &self.terms {
+            // (a string's escapes are the two forms' own alike, but for the quote)
+            match t.strip_prefix('"') {
+                Some(s) => writeln!(out, "s {}", s[..s.len() - 1].replace("\\\"", "\"")),
+                None if t.parse::<i64>().is_ok() => writeln!(out, "i {t}"),
+                None => writeln!(out, "a {t}"),
+            }
+            .unwrap();
+        }
+        for (rel, cols) in &self.blocks {
+            let book = if *rel == "extern_crate" { "main" } else { "ast_rs" };
+            writeln!(out, "R {rel} {book} {} {}", cols.len(), cols[0].len()).unwrap();
+            for c in cols {
+                for (i, k) in c.iter().enumerate() {
+                    if i > 0 {
+                        out.push(' ');
+                    }
+                    base36(*k, out);
+                }
+                out.push('\n');
+            }
+        }
+    }
+}
+
+fn base36(n: usize, out: &mut String) {
+    if n >= 36 {
+        base36(n / 36, out);
+    }
+    out.push(char::from_digit((n % 36) as u32, 36).unwrap());
 }
 
 fn q(s: &str) -> String {
@@ -147,8 +215,15 @@ const STD: [&str; 38] = ["assert", "assert_eq", "assert_ne", "cfg", "column", "c
 
 const WORDS: [&str; 12] = ["mut", "ref", "move", "async", "unsafe", "const", "dyn", "pub", "static", "await", "default", "extern"];
 
+fn only_items(list: Node) -> bool {
+    let mut c = list.walk();
+    list.named_child_count() > 0 && list.named_children(&mut c).all(|x| x.kind().ends_with("_item") || matches!(x.kind(), "use_declaration" | "attribute_item" | "line_comment" | "block_comment"))
+}
+
 struct Scan<'a> {
     out: String,
+    /// the facts, where they are asked for in the column form
+    columns: Option<Columns>,
     file: &'a str,
     prefix: String,
     /// the file, among those of the tree
@@ -169,8 +244,9 @@ struct Sources {
     exported: HashSet<(usize, String)>,
     /// the package whose macro a call means, where it is not of the package that calls
     links: HashMap<(usize, String), usize>,
-    /// the packages read
+    /// the packages read, and of those looked into the files that declare macros
     read: HashSet<usize>,
+    unread: HashMap<usize, Vec<(String, String)>>,
     /// where the declarations of a file stand, in order
     declared: HashMap<usize, Vec<(usize, usize)>>,
 }
@@ -178,6 +254,8 @@ struct Sources {
 struct Source {
     name: String,
     package: usize,
+    /// the library of the tree it is a file of; a test, an example or a program is of none
+    lib: Option<String>,
     text: String,
     /// where each line starts, to say the line of a byte
     starts: Vec<usize>,
@@ -186,7 +264,7 @@ struct Source {
 impl Source {
     fn new(name: String, package: usize, text: String) -> Source {
         let starts = std::iter::once(0).chain(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1)).collect();
-        Source { name, package, text, starts }
+        Source { name, package, lib: None, text, starts }
     }
 
     fn line_of(&self, byte: usize) -> usize {
@@ -248,10 +326,11 @@ impl Sources {
     }
 
     /// Finds the macros of other packages that the tree calls, and those they call in turn.
-    fn link(&mut self, parser: &mut Parser) {
-        let tree = self.files.len();
-        let mut todo: Vec<(usize, String)> = (0..tree).flat_map(|f| packages::calls(&self.files[f].text)).map(|n| (0, n.to_string())).collect();
+    fn link(&mut self) {
+        let mut todo: Vec<(usize, String)> = self.files.iter().flat_map(|f| packages::calls(&f.text)).map(|n| (0, n.to_string())).collect();
         let mut seen = HashSet::new();
+        // the packages the tree names
+        let named: Vec<usize> = self.packages[0].deps.iter().copied().filter(|d| self.files.iter().any(|f| f.text.contains(&*self.packages[*d].name))).collect();
         while let Some((p, name)) = todo.pop() {
             if !seen.insert((p, name.clone())) {
                 continue;
@@ -266,11 +345,10 @@ impl Sources {
                 if let Some(d) = d.filter(|d| self.packages[*d].dir.is_none()) {
                     eprintln!("rs_tree: {name}!: the sources of {} are not on this machine; the call keeps its arguments, not what it writes", self.packages[d].full);
                 }
-                d.and_then(|d| self.exports(d, &word, parser, 2))
+                d.and_then(|d| self.exports(d, &word, 2))
             } else if p == 0 && !STD.contains(&&*word) {
                 // by its name alone, brought in by a `use` or a `#[macro_use]`, which name its package
-                let named: Vec<usize> = self.packages[0].deps.iter().copied().filter(|d| self.files[..tree].iter().any(|f| f.text.contains(&*self.packages[*d].name))).collect();
-                let mut of: Vec<usize> = named.into_iter().filter_map(|d| self.exports(d, &word, parser, 1)).collect();
+                let mut of: Vec<usize> = named.iter().filter_map(|&d| self.exports(d, &word, 1)).collect();
                 of.dedup();
                 if of.len() == 1 { of.pop() } else { None }
             } else {
@@ -287,24 +365,31 @@ impl Sources {
     }
 
     /// the package that declares the macro `word` which package `p` gives: `p`, or one it gives on, `deep` steps away
-    fn exports(&mut self, p: usize, word: &str, parser: &mut Parser, deep: usize) -> Option<usize> {
-        self.read_package(p, parser);
+    fn exports(&mut self, p: usize, word: &str, deep: usize) -> Option<usize> {
+        self.read_package(p, word);
         if self.exported.contains(&(p, word.to_string())) {
             return Some(p);
         }
-        if deep == 0 { None } else { self.packages[p].deps.clone().into_iter().find_map(|d| self.exports(d, word, parser, deep - 1)) }
+        if deep == 0 { None } else { self.packages[p].deps.clone().into_iter().find_map(|d| self.exports(d, word, deep - 1)) }
     }
 
-    fn read_package(&mut self, p: usize, parser: &mut Parser) {
-        if !self.read.insert(p) {
+    /// the files of package `p` that declare macros, read where one of them is `word`
+    fn read_package(&mut self, p: usize, word: &str) {
+        let Some(dir) = self.packages[p].dir.clone().filter(|_| !self.read.contains(&p)) else { return };
+        let texts = self.unread.remove(&p).unwrap_or_else(|| {
+            let mut files = Vec::new();
+            walk(&dir, "", &[], &mut files, &mut Vec::new());
+            let text = |f: String| Some((std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!"))?, f));
+            files.into_iter().filter_map(text).collect()
+        });
+        let declares = |t: &str| t.split("macro_rules!").skip(1).any(|r| r.trim_start().strip_prefix(word).is_some_and(|r| !r.starts_with(|c: char| c == '_' || c.is_alphanumeric())));
+        if !texts.iter().any(|(t, _)| declares(t)) {
+            self.unread.insert(p, texts);
             return;
         }
-        let Some(dir) = self.packages[p].dir.clone() else { return };
-        let mut files = Vec::new();
-        walk(&dir, "", &mut files);
-        for f in files {
-            let Some(text) = std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!")) else { continue };
-            let tree = parser.parse(&text, None).unwrap();
+        self.read.insert(p);
+        let trees = each(texts.len(), |i| parser().parse(&texts[i].0, None).unwrap());
+        for ((text, f), tree) in texts.into_iter().zip(trees) {
             self.files.push(Source::new(format!("{}/{f}", self.packages[p].full), p, text));
             self.collect(tree.root_node(), self.files.len() - 1);
         }
@@ -319,7 +404,11 @@ impl Sources {
         // `$crate` is the crate the macro is of: this one, or the one its call names
         let home = name.split("::").next().filter(|h| name.contains("::") && !matches!(h.trim(), "self" | "super")).unwrap_or("crate").trim();
         Some(expand::homed(out, &|a| match self.files[a.0].package {
-            0 => home,
+            0 => match &self.files[a.0].lib {
+                Some(lib) if self.files[f].lib.as_ref() != Some(lib) => lib,
+                Some(_) => "crate",
+                None => home,
+            },
             p => &self.packages[p].name,
         }))
     }
@@ -359,6 +448,8 @@ impl Sources {
                     gated |= text.contains("cfg(feature");
                     exported |= text.contains("macro_export");
                 }
+                // a doc between `#[macro_export]` and its macro
+                "line_comment" | "block_comment" => {}
                 "macro_definition" => {
                     let name = c.child_by_field_name("name").map(|x| self.files[f].text[x.byte_range()].to_string());
                     let rules = expand::lex(text, f, c.start_byte()).and_then(|ts| ts.into_iter().find_map(|t| if let expand::T::Group(_, g, ..) = t { Some(g) } else { None }));
@@ -414,13 +505,23 @@ impl Scan<'_> {
         let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
         let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
         let tree = self.tree;
-        let Some(m) = tree.meant(&name, said, self.nr, byte).filter(|m| foreign == (tree.files[m.file].package > 0)) else { return false };
+        let meant = tree.meant(&name, said, self.nr, byte);
+        let own: Option<fn(&[expand::T]) -> Option<Vec<expand::T>>> = match &*name {
+            _ if meant.is_some() || foreign => None,
+            "thread_local" | "std::thread_local" => Some(expand::statics),
+            "paste" | "paste::paste" | "::paste::paste" | "paste::item" | "paste::expr" | "pastey::paste" => Some(expand::paste),
+            _ => None,
+        };
+        let meant = meant.filter(|m| foreign == (tree.files[m.file].package > 0));
+        if meant.is_none() && own.is_none() {
+            return false;
+        }
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
         let Some(mut ts) = expand::lex(&src[a..z], self.nr, (a as isize + base) as usize) else { return false };
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = tree.whole(m, &ts, self.nr, byte, &name) else { return false };
+        let Some(out) = meant.map_or_else(|| own.and_then(|w| w(&ts)), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {
@@ -429,18 +530,22 @@ impl Scan<'_> {
         });
         const HEAD: [&str; 2] = ["fn f(){g(", "fn f(){g({"];
         let ways = if items { vec![("", "")] } else if ty { vec![("type A=(", ",);")] } else { vec![(HEAD[0], ")}"), (HEAD[1], "})}")] };
+        // items a statement writes stand in the function's own block, where what follows names them
+        let stands = n.parent().is_some_and(|p| p.kind() == "block" || p.kind() == "expression_statement");
+        let ways = if stands { [vec![("", "")], ways].concat() } else { ways };
         // an attribute on a closure's parameter, or on a block, is not in the grammar: read once more without any
         let bare = expand::bare(&out);
         for (out, (head, tail)) in ways.iter().map(|w| (&out, w)).chain(ways.iter().map(|w| (&bare, w))) {
-            let (mut t, mut from) = (head.to_string(), vec![(0, At(m.file, m.span.0))]);
+            let (mut t, mut from) = (head.to_string(), vec![(0, meant.map_or(At(self.nr, at), |m| At(m.file, m.span.0)))]);
             expand::text(out, &mut t, &mut from);
             t.push_str(tail);
             if t.len() > 1 << 20 {
                 return false;
             }
             let Some(tree) = self.parse(&t) else { continue };
-            let list = if items { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
-            let Some(list) = list.filter(|l| items || l.named_child_count() == 1) else { continue };
+            let plain = head.is_empty();
+            let list = if plain { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
+            let Some(list) = list.filter(|l| if plain { items || only_items(*l) } else { l.named_child_count() == 1 }) else { continue };
             let before = self.made.replace(Rc::new(Made { from, line, byte }));
             self.fact("expanded", &[&q(id)]);
             self.give(list, &t, 0, id, &mut 0);
@@ -475,14 +580,19 @@ impl Scan<'_> {
         true
     }
 
-    fn fact(&mut self, rel: &str, args: &[&str]) {
+    fn fact(&mut self, rel: &'static str, args: &[&str]) {
+        if let Some(c) = &mut self.columns {
+            return c.fact(rel, args);
+        }
         writeln!(self.out, "{rel}[ast_rs]({}).", args.join(", ")).unwrap();
     }
 
     /// `base` is where `src` starts in the file: 0 for the file itself, the place of a macro's arguments for them
     fn node(&mut self, n: Node, src: &str, base: isize, id: &str) {
         // a part the grammar could not read is the atom `error`: `ERROR` would read as a variable and refuse the file
-        let kind = if n.is_error() { "error" } else { n.kind() };
+        // `v[..=i]`: the grammar reads it as `..` with `i` assigned to it
+        let upto = n.kind() == "assignment_expression" && src[n.start_byte()..].starts_with("..=");
+        let kind = if n.is_error() { "error" } else if upto { "range_expression" } else if n.kind() == "generic_type_with_turbofish" { "generic_type" } else { n.kind() };
         let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
         let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
         self.fact("node", &[&q(id), kind, &q(self.file)]);
@@ -492,6 +602,17 @@ impl Scan<'_> {
         }
         self.written(a, b, id);
         let text = &src[n.start_byte()..n.end_byte()];
+        // `b"x"` is bytes and `c"x"` a CStr, no text
+        if kind.ends_with("_literal") && text.starts_with(['b', 'c']) {
+            self.fact("attr", &[&q(id), "of", &q(&text[..1])]);
+        }
+        if let Some(end) = n.child_by_field_name("right").filter(|_| upto) {
+            self.fact("attr", &[&q(id), "token", "\"..=\""]);
+            let cid = self.child_id(id, "c", end, src, &mut Vec::new());
+            self.fact("child", &[&q(id), "c", "0", &q(&cid)]);
+            self.node(end, src, base, &cid);
+            return;
+        }
         if kind == "string_literal" || kind == "raw_string_literal" {
             let inner = match (text.find('"'), text.rfind('"')) {
                 (Some(i), Some(j)) if j > i => &text[i + 1..j],
@@ -614,6 +735,9 @@ impl Scan<'_> {
         let name = n.child_by_field_name("macro").map(|m| &src[m.start_byte()..m.end_byte()]).unwrap_or("");
         if name == "macro_rules" {
             return false;
+        }
+        if name == "stringify" {
+            return true; // it is the text it is given, and runs nothing
         }
         let mut i = 0;
         let mut tc = tt.walk();
@@ -816,15 +940,22 @@ fn around(n: Node) -> Option<(usize, usize)> {
     std::iter::successors(n.parent(), Node::parent).find(|p| p.kind() == "block").map(|p| (p.start_byte(), p.end_byte()))
 }
 
-fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
-    let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap().filter_map(|e| e.ok()).collect();
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
+    dirs.push(rel.to_string());
+    let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap_or_else(|e| {
+        eprintln!("rs_tree: {}: {e}", dir.join(rel).display());
+        std::process::exit(2);
+    }).filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
         let name = e.file_name().to_string_lossy().to_string();
         let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        if skipped(&r, skip) {
+            continue;
+        }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "target" && !name.starts_with('.') {
-                walk(dir, &r, files);
+                walk(dir, &r, skip, files, dirs);
             }
         } else if name.ends_with(".rs") {
             files.push(r);
@@ -834,7 +965,38 @@ fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
 
 fn main() {
     // a macro that calls itself goes deep
-    std::thread::Builder::new().stack_size(1 << 30).spawn(scan).unwrap().join().unwrap();
+    std::thread::Builder::new().stack_size(STACK).spawn(scan).unwrap().join().unwrap();
+}
+
+const STACK: usize = 1 << 30;
+
+/// `of` each of `n`, over the cores (no more than ROFL_JOBS), in order.
+fn each<T: Send>(n: usize, of: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let cores = std::thread::available_parallelism().map_or(1, |c| c.get());
+    let jobs = std::env::var("ROFL_JOBS").ok().and_then(|j| j.parse().ok()).map_or(cores, |j: usize| j.clamp(1, cores)).min(n);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut all: Vec<(usize, T)> = std::thread::scope(|sc| {
+        let run = || {
+            let mut mine = Vec::new();
+            loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= n {
+                    return mine;
+                }
+                mine.push((i, of(i)));
+            }
+        };
+        let kids: Vec<_> = (0..jobs).map(|_| std::thread::Builder::new().stack_size(STACK).spawn_scoped(sc, run).unwrap()).collect();
+        kids.into_iter().flat_map(|k| k.join().unwrap()).collect()
+    });
+    all.sort_by_key(|x| x.0);
+    all.into_iter().map(|x| x.1).collect()
+}
+
+fn parser() -> Parser {
+    let mut p = Parser::new();
+    p.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
+    p
 }
 
 fn scan() {
@@ -843,57 +1005,138 @@ fn scan() {
         args.remove(i);
         args.remove(i)
     });
+    let columns = args.iter().position(|a| a == "--columns").map(|i| args.remove(i)).is_some();
+    let mut skip = Vec::new();
+    while let Some(i) = args.iter().position(|a| a == "--skip").filter(|i| i + 1 < args.len()) {
+        args.remove(i);
+        skip.push(args.remove(i));
+    }
     if args.is_empty() {
-        eprintln!("usage: rs_tree DIR [PREFIX] [--out OUT]");
+        eprintln!("usage: rs_tree DIR [PREFIX] [--columns] [--skip GLOB]... [--out OUT]");
         std::process::exit(1);
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let mut files = Vec::new();
-    walk(dir, "", &mut files);
+    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    walk(dir, "", &skip, &mut files, &mut dirs);
+    let manifests = packages::manifests(dir, &dirs);
+    let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut all = String::new();
-    let mut parser = Parser::new();
-    parser.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
-    let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new(), packages: packages::locked(dir), links: HashMap::new(), read: HashSet::new() };
+    // the Cargo.toml of each file, and the features it has by default
+    let mut known: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let mut libs: HashMap<PathBuf, String> = HashMap::new();
+    let mut sets: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let built: Vec<Option<(PathBuf, Vec<String>)>> = files
+        .iter()
+        .map(|f| {
+            let m = packages::manifest(&abs.join(f))?;
+            let on = known.entry(m.clone()).or_insert_with(|| {
+                let toml = std::fs::read_to_string(&m).unwrap_or_default();
+                libs.extend(packages::library(&m).map(|(name, root)| (root, name)));
+                sets.insert(m.clone(), packages::build_cfgs(&std::fs::read_to_string(m.with_file_name("build.rs")).unwrap_or_default()));
+                packages::features(&toml)
+            }).clone();
+            Some((m, on))
+        })
+        .collect();
+    if columns {
+        all.push_str("-- rofl columns 1\n");
+        // what was read, so that a kept world knows when the scan is stale: each file, each folder for a file added, and
+        // the lock that says the packages
+        let mut tomls: Vec<_> = built.iter().flatten().map(|(m, _)| m.clone()).chain(manifests.iter().cloned()).collect();
+        tomls.sort();
+        tomls.dedup();
+        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)).chain(tomls) {
+            writeln!(all, "-- reads: {}", f.display()).unwrap();
+        }
+    }
+    let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new(), packages: packages::locked(dir), links: HashMap::new(), read: HashSet::new(), unread: HashMap::new() };
+    let read = each(files.len(), |i| {
+        let f = &files[i];
+        let text = std::fs::read_to_string(dir.join(f)).unwrap_or_else(|e| {
+            eprintln!("rs_tree: {f}: {e}");
+            std::process::exit(2);
+        });
+        let tree = parser().parse(&text, None).unwrap();
+        (text, tree)
+    });
     let mut trees = Vec::new();
-    for (i, f) in files.iter().enumerate() {
-        let text = match std::fs::read_to_string(dir.join(f)) {
-            Ok(s) => s,
-            Err(e) => {
-                eprintln!("rs_tree: {f}: {e}");
-                std::process::exit(2);
-            }
-        };
-        let tree = parser.parse(&text, None).unwrap();
-        sources.files.push(Source::new(format!("{prefix}{f}"), 0, text));
+    for (i, (text, tree)) in read.into_iter().enumerate() {
+        let mut file = Source::new(format!("{prefix}{}", files[i]), 0, text);
+        file.lib = built[i].as_ref().and_then(|(toml, _)| packages::of_library(&abs.join(&files[i]), toml, &libs));
+        sources.files.push(file);
         sources.collect(tree.root_node(), i);
         trees.push(tree);
     }
-    sources.link(&mut parser);
+    sources.link();
     for (i, tree) in trees.iter().enumerate() {
         sources.declared_by_calls(tree.root_node(), i);
     }
-    for (nr, tree) in trees.iter().enumerate() {
+    let said = each(trees.len(), |nr| {
+        let tree = &trees[nr];
+        let mut errs = String::new();
         let (file, src) = (sources.files[nr].name.clone(), &sources.files[nr].text);
-        let mut parser = Parser::new();
-        parser.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
         let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
-        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser, made: None };
+        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
+        if let Some((toml, on)) = &built[nr] {
+            s.fact("has_manifest", &[&q(&root)]);
+            for f in on {
+                s.fact("feature_on", &[&q(&root), &q(f)]);
+            }
+            for c in &sets[toml] {
+                s.fact("may_cfg", &[&q(&root), &q(c)]);
+            }
+        }
         s.node(tree.root_node(), src, 0, &root);
         if tree.root_node().has_error() {
             let mut st = vec![tree.root_node()];
             while let Some(x) = st.pop() {
                 if x.is_error() || x.is_missing() {
-                    eprintln!("rs_tree: {file}:{}: the grammar could not read this; the tree holds an ERROR node here", x.start_position().row + 1);
+                    let _ = writeln!(errs, "rs_tree: {file}:{}: the grammar could not read this; the tree holds an ERROR node here", x.start_position().row + 1);
                     if x.parent().is_some() { continue; }
                 }
                 let mut w = x.walk();
                 st.extend(x.children(&mut w).filter(|c| c.has_error()));
             }
         }
-        all.push_str(&s.out);
+        let mut out = std::mem::take(&mut s.out);
+        if let Some(c) = &s.columns {
+            c.write(&mut out);
+        }
+        (out, errs)
+    });
+    for (out, errs) in said {
+        all.push_str(&out);
+        eprint!("{errs}");
+    }
+    let mut crates = Columns::default();
+    let words: HashSet<&str> = sources.files.iter().filter(|f| f.package == 0).flat_map(|f| far::words(&f.text)).collect();
+    let direct = sources.packages[0].deps.iter().map(|d| &sources.packages[*d]).filter(|p| words.contains(&*p.name));
+    for row in direct.flat_map(|p| far::read(p, &words)) {
+        let (rel, args) = match row {
+            far::Row::Gives(o, n, within, what) => ("far_fn", vec![q(&o), q(&n), q(&within), q(&what)]),
+            far::Row::Hands(o, n, i, j, what) => ("far_hands", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&what)]),
+            far::Row::Trait(o) => ("far_trait", vec![q(&o)]),
+        };
+        if columns {
+            crates.fact(rel, &args.iter().map(|a| &**a).collect::<Vec<_>>());
+        } else {
+            writeln!(all, "{rel}[ast_rs]({}).", args.join(", ")).unwrap();
+        }
+    }
+    for (name, root) in manifests.iter().filter_map(|m| packages::library(m)) {
+        let Some(f) = root.strip_prefix(&abs).ok().and_then(|f| f.to_str()).filter(|f| files.iter().any(|g| g == f)) else { continue };
+        let file = format!("{prefix}{f}");
+        if columns {
+            crates.fact("extern_crate", &[&q(&name), &q(&file)]);
+        } else {
+            writeln!(all, "extern_crate({}, {}).", q(&name), q(&file)).unwrap();
+        }
+    }
+    if !crates.blocks.is_empty() {
+        crates.write(&mut all);
     }
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),
