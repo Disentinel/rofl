@@ -122,3 +122,50 @@ fn an_excise_after_ticks_names_only_what_rested_on_the_fact() {
         assert!(said.contains(&"- p[main](a)") && said.contains(&"- r[main](a)") && said.iter().all(|l| l.starts_with('-') && !l.contains("t[main]") && !l.contains("sees")), "{t}");
     }
 }
+
+/// One edge of the tree has an end no one knows (its child overflows): beside it stands a second tree.
+const HOLED: &str = "b(1152921504606846975).\ne(a, b). e(b, c). e(x, y).\nedge(P, C) :- e(P, C).\nedge(c, G) :- b(X), G is X + 1.\ntree edge(P, C) closure reach.\nfrom_x(D) :- reach(x, D).\nno_way(X) :- e(X, _), not reach(y, X).\n";
+
+#[test]
+fn an_edge_with_an_unknown_end_leaves_unknown_what_it_may_reach_and_no_more() {
+    let f = write("holed.rofl", HOLED);
+    let k = write("holed.mesh", "");
+    std::fs::remove_file(&k).unwrap();
+    let asks = ["reach(a, X)", "reach(c, b)", "reach(x, D)", "from_x(D)", "no_way(x)"];
+    let args: Vec<&str> = ["load", "--kept", &k].into_iter().chain(asks.iter().flat_map(|q| ["--ask", q])).chain([f.as_str()]).collect();
+    for _ in 0..2 {
+        let (_, t) = rofl(&args);
+        let told: Vec<&str> = t.split("\n\n").map(str::trim).collect();
+        assert!(told[0].starts_with("X = b\nX = c\n? X = _  reach(a, _) is a shrug: "), "{t}");
+        assert!(told[1].starts_with("? true  reach(c, _) is a shrug: "), "{t}");
+        assert_eq!(told[2..5], ["D = y", "D = y", "true"], "{t}");
+    }
+    let (_, t) = rofl(&["load", "--whynot", "reach(c, b)", &f]);
+    assert!(t.starts_with("whynot reach[main](c,b): no answer, a shrug\n"), "{t}");
+}
+
+#[test]
+fn what_a_rule_that_reads_shrugs_leaves_unknown_is_a_shrug() {
+    let f = write("reads-shrug.rofl", "v(a, oops). n(z).\nw(X, Y) :- v(X, V), Y is V + 1.\nseen(R) :- n(R), shrug[$kernel](w(_, _), _, _).\nbad(R) :- n(R), not seen(R).\nbad(z) :- w(_, _).\n");
+    let (_, t) = rofl(&["load", "--why", "bad(z)", "--ask", "bad(X)", &f]);
+    assert!(t.starts_with("bad(z) is a shrug: "), "{t}");
+    assert!(t.contains("\n? X = z  bad(z) is a shrug: "), "{t}");
+}
+
+#[test]
+fn an_answer_for_any_value_is_one_however_the_world_is_asked() {
+    let text = "n(c). v(c, 1).\nd(C, Y) :- n(C), v(C, D).\nr(C) :- n(C), d(C, C).\n";
+    let f = write("any.rofl", text);
+    // anew, from the world kept, and from the one that stays live
+    for q in ["r(C)", "d(c, zz)", "d(c, zz)"] {
+        assert_eq!(rofl(&["ask", q, &f]).1.trim(), if q == "r(C)" { "C = c" } else { "true" });
+    }
+    rofl(&["down"]);
+    let k = write("any.mesh", "");
+    std::fs::remove_file(&k).unwrap();
+    for _ in 0..2 {
+        assert_eq!(rofl(&["load", "--kept", &k, "--ask", "d(c, zz)", &f]).1.trim(), "true");
+    }
+    let a = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": "d(c, zz)"})]);
+    assert_eq!(a[3]["rows"], json!([[]]), "{a:?}");
+}

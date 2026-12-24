@@ -895,7 +895,13 @@ fn may_be(a: Val, v: Val) -> bool {
 /// takes any value, the same one everywhere (`bound`).
 pub(crate) fn may_match(h: &Heap, a: Term, v: Val, bound: &mut crate::mesh::HashMap<crate::term::Sym, Val>) -> bool {
     if let TermK::Var(x) = a.kind() {
-        return *bound.entry(x).or_insert(v) == v;
+        // (one the hole left unknown may be the value the variable has elsewhere)
+        let b = bound.entry(x).or_insert(v);
+        if *b != v && unknown_in(*b) {
+            *b = v;
+            return true;
+        }
+        return *b == v || unknown_in(v);
     }
     if h.is_ground(a) {
         return may_be(val_of(h, a), v);

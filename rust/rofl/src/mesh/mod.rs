@@ -1132,6 +1132,7 @@ pub fn main(args: Vec<String>) {
     let mut below_of: Option<(String, String)> = None;
     let mut wfs: Option<world::Wfs> = None;
     let mut session: Option<crate::session::Session> = None;
+    let mut called: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
     while let Some(a) = args.next() {
@@ -1275,6 +1276,9 @@ pub fn main(args: Vec<String>) {
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         *world::ASKED.lock().unwrap() = asks_given.clone();
         let w = world::load(&files, &retract, staged.is_some().then_some(false));
+        if let Ok(w) = &w {
+            called = w.session.eval.view_names();
+        }
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
             eprintln!("rss with the world loaded: {} MB, dictionary {:?}", rss_mb(), val::dict().len());
@@ -1744,6 +1748,7 @@ pub fn main(args: Vec<String>) {
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
             p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
+            p.called = std::mem::take(&mut called);
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
@@ -3048,15 +3053,43 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    if shrug_after {
+    // the pairs of a walked closure an edge with an unknown end leaves unknown: rows of the closure's own, as a stored one's
+    for (n, t) in prog.trees.iter().enumerate() {
+        let mut unk = unk_rows.lock().unwrap();
+        for tag in [1 << 40, 1 << 41, 1 << 42] {
+            let edges: Vec<(u64, u64)> = unk.iter().filter(|x| x.0 == t.of | tag).flat_map(|x| x.1.chunks(2).map(|r| (r[0], r[1]))).collect();
+            if !edges.is_empty() {
+                let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
+                let pairs = eval::unknown_pairs(prog.tree(n, &g.iter().map(|x| &**x).collect::<Vec<_>>()), edges.into_iter());
+                unk.push((t.rel | tag, pairs.into_iter().flat_map(|(p, c)| [p, c]).collect()));
+            }
+        }
+    }
+    // written after the evaluation; and written again where the rules that read them ran before some of them (`late`
+    // refuses the world whose rules would have read one that moved)
+    let rewrite = judge_shrug && rules_read_shrug && !cut_by_wall(&prog);
+    if shrug_after || rewrite {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         let rows = shrug::rows(&prog, &rules, &results, &unk, &wfs_undefined, &stated);
-        if let (Some(&r), false) = (prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)), rows.is_empty()) {
+        if let (Some(&r), false) = (prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)), rows.is_empty() && !rewrite) {
             let mut sets = kept_sets.lock().unwrap();
             let e = &mut results[r];
+            if rewrite {
+                let now: HashSet<&[u64]> = rows.chunks(3).collect();
+                let (keep, gone): (Vec<&[u64]>, Vec<&[u64]>) = e.2.chunks(3).partition(|row| now.contains(row));
+                for row in gone.iter() {
+                    for set in sets.iter_mut().filter_map(|sh| sh.get_mut(r)) {
+                        if let Some(i) = set.find(row) {
+                            set.kill(i);
+                        }
+                    }
+                }
+                *e = (keep.len(), keep.iter().fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))), keep.concat());
+            }
             let mut have: HashSet<Vec<u64>> = e.2.chunks(3).map(<[u64]>::to_vec).collect();
             for row in rows.chunks(3) {
-                if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(r)).filter(|set| !set.contains(row)) {
+                let held = sets.iter().any(|sh| sh.get(r).is_some_and(|set| set.contains(row)));
+                if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(r)).filter(|_| !held) {
                     set.insert(row);
                     let i = set.n - 1;
                     set.witness(i, &[eval::AXIOM]);
@@ -3414,8 +3447,7 @@ pub fn main(args: Vec<String>) {
     if hand {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
-        let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        let told: Vec<Told> = questions.iter().filter(|q| !prog.called.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();

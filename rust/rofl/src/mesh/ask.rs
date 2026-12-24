@@ -17,7 +17,7 @@ pub struct Rows<'a> {
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
-        let plain = r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
+        let plain = r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && !prog.called.contains(r.name.split('[').next().unwrap_or(&r.name)) && prog.coned.as_ref().is_none_or(|c| c[i]);
         Rows { name: &r.name, arity: r.arity, plain, n, rows }
     }).collect()
 }
@@ -26,13 +26,12 @@ use crate::session::Answer;
 use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
-/// lattice, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
-/// question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
+/// lattice, an open answer, one of the kernel's), a set in the question, a question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
 /// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
 /// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).
 pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if q.contains('{') || (!cut && shrugged(rels)) {
+    if q.contains('{') {
         return None;
     }
     let mut h = Heap::default();
@@ -50,7 +49,7 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     };
     let arity = lit.args.len();
     // the bound columns by their text, the variables in order of first appearance, a repeated one an equality
-    let (mut vars, mut col, mut same, mut bound) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut vars, mut syms, mut col, mut same, mut bound) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, a) in lit.args.iter().enumerate() {
         match a.kind() {
             TermK::Var(s) => {
@@ -59,10 +58,12 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
                     Some(j) => same.push((col[j], i)),
                     None => {
                         vars.push(n);
+                        syms.push(s);
                         col.push(i);
                     }
                 }
             }
+            _ if !h.is_ground(*a) => return None,
             // (a value's number is made from its text, so the rows are told by number, read as text only where kept)
             _ => bound.push((i, super::wn::val_of(&h, *a))),
         }
@@ -104,19 +105,10 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
-    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: cut })
-}
-
-/// Whether the world shrugs at something its rows may stand on. `sealed(provenance)` shrugs at itself (no witness
-/// leaves the world), which no row stands on: counted, it sent every question of a sealed world to the session, which
-/// copied the world into its store to answer it (vscode base+platform: 9 -> 13 GB past the evaluation).
-fn shrugged(rels: &[Rows]) -> bool {
-    let d = val::dict();
-    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| {
-        let mut t = String::new();
-        d.canon(row[0], &mut t);
-        !t.starts_with("$sealed(")
-    }))
+    // (what the wall left out is said by the partial answer)
+    let named: Vec<(String, crate::term::Sym)> = vars.iter().cloned().zip(syms).collect();
+    let shrugs = rels.iter().filter(|r| !cut && r.name == "shrug[$kernel]" && r.arity == 3).flat_map(|r| super::why::shrugs_asked(r.rows, &h, (&name, book.as_deref(), &lit.args), &named)).collect();
+    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
 }
 
 /// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.

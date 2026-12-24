@@ -1271,7 +1271,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             scanned: 0,
             probed: false,
             micros: 0,
-            shrugs: Vec::new(),
+            shrugs: a["shrugs"].as_array().map(|xs| xs.iter().filter_map(|x| Some((strs(&x[0]), x[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
             partial: false,
         };
         let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();

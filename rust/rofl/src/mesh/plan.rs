@@ -284,6 +284,9 @@ pub struct Program {
     pub rel_ix: HashMap<(String, usize), usize>,
     /// Under a cone, the relations it holds: a question of another is the session's to refuse.
     pub coned: Option<Vec<bool>>,
+    /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
+    /// not all that hold.
+    pub called: std::collections::HashSet<String>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,

@@ -3576,19 +3576,47 @@ fn shrugs(prog: &Program, sets: &[Shard]) -> Vec<[val::Val; 3]> {
 
 /// Whether a shrug's target names the question: one with a variable in it names every value there, a value not
 /// known is any it is not known to differ from, and `every(R)` is each tuple of R in any book.
-fn shrug_names(h: &crate::term::Heap, (name, asked_book, asked): (&str, Option<&str>, &[crate::term::Term]), target: val::Val) -> bool {
+fn shrug_names(h: &crate::term::Heap, asked: (&str, Option<&str>, &[crate::term::Term]), target: val::Val) -> bool {
+    shrug_binds(h, asked, target).is_some()
+}
+
+/// What the question's variables are in the target that names it; None where it does not.
+fn shrug_binds(h: &crate::term::Heap, (name, asked_book, asked): (&str, Option<&str>, &[crate::term::Term]), target: val::Val) -> Option<crate::mesh::HashMap<crate::term::Sym, val::Val>> {
     let d = val::dict();
     let (book, at) = match d.get(target) {
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
         _ => ("main".to_string(), target),
     };
+    let mut bound = crate::mesh::HashMap::default();
     let (rel, args) = match d.get(at) {
-        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") && a.len() == 1 => return d.text(a[0]).as_deref() == Some(name),
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") && a.len() == 1 => return (d.text(a[0]).as_deref() == Some(name)).then_some(bound),
         Some(val::Entry::Func(n, a)) => (d.text(n), a.to_vec()),
         _ => (d.text(at), Vec::new()),
     };
-    let mut bound = crate::mesh::HashMap::default();
-    asked_book.is_none_or(|b| b == book) && rel.as_deref() == Some(name) && args.len() == asked.len() && asked.iter().zip(&args).all(|(a, v)| super::wn::may_match(h, *a, *v, &mut bound))
+    (asked_book.is_none_or(|b| b == book) && rel.as_deref() == Some(name) && args.len() == asked.len() && asked.iter().zip(&args).all(|(a, v)| super::wn::may_match(h, *a, *v, &mut bound))).then_some(bound)
+}
+
+/// The shrugs of a question over the shrug `rows`, as `Session::shrugs_for` says them: what each of `vars` is, `_`
+/// where it is not known, and the line; one for each reading and reason, the least line where several say it.
+pub fn shrugs_asked(rows: &[val::Val], h: &crate::term::Heap, asked: (&str, Option<&str>, &[crate::term::Term]), vars: &[(String, crate::term::Sym)]) -> Vec<(Vec<String>, String)> {
+    let d = val::dict();
+    let mut by: std::collections::HashMap<String, (Vec<String>, String)> = Default::default();
+    for r in rows.chunks(3) {
+        let Some(bound) = shrug_binds(h, asked, r[0]) else { continue };
+        let row: Vec<String> = vars.iter().map(|v| bound.get(&v.1).map_or_else(|| "_".to_string(), |x| pretty(*x))).collect();
+        let line = shrug_line(&[r[0], r[1], r[2]]);
+        let key = format!("{}\0{}", if vars.is_empty() { "true".to_string() } else { vars.iter().zip(&row).map(|(v, x)| format!("{} = {x}", v.0)).collect::<Vec<_>>().join(", ") }, d.text(r[1]).unwrap_or_default());
+        match by.get_mut(&key) {
+            Some(x) if crate::term::cmp_js(&line, &x.1).is_lt() => x.1 = line,
+            Some(_) => {}
+            None => {
+                by.insert(key, (row, line));
+            }
+        }
+    }
+    let mut by: Vec<(String, (Vec<String>, String))> = by.into_iter().collect();
+    by.sort_by(|a, b| crate::term::cmp_js(&a.0, &b.0));
+    by.into_iter().map(|x| x.1).collect()
 }
 
 /// A question that is a shrug, and the roots it rests on, as `rofl why` says them: each row that names it, by its key.
