@@ -313,8 +313,6 @@ pub struct Program {
     pub members: Vec<bool>,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
-    /// A derived fact sent names its rule: its derivation in a witnessed world, the rule alone in one only profiled.
-    pub tell: bool,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
     pub hole: Option<usize>,
     /// `unknown[Book]` of each relation, where a rule reads it: a tuple a hole left out is noted there, unknown too.
