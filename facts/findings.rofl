@@ -17285,6 +17285,11 @@ finding_note(f_a_call_between_two_crates_was_silently_lost, "A FOLDER OF SEVERAL
 addressed_by(f_a_call_between_two_crates_was_silently_lost, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
 addressed_by(f_a_call_between_two_crates_was_silently_lost, "scripts/npm_check.ts").
 addressed_by(f_a_call_between_two_crates_was_silently_lost, "models/engine/code.world.rofl").
+finding(f_an_engine_newer_than_the_checkout_loaded_two_kernels, defect).
+recorded(f_an_engine_newer_than_the_checkout_loaded_two_kernels, "2026-12-24").
+finding_note(f_an_engine_newer_than_the_checkout_loaded_two_kernels, "A `rofl` OF ONE VERSION ASKED IN A CHECKOUT OF ANOTHER REFUSED EVERY QUESTION OF CODE: `$kernel_authority is already claimed`. A library is looked for in the tree one stands in and in the tree the command came with, and the higher version wins, each library by itself; so with @rust of one tree and @roles of the other, boot.rofl came from both. It is what CLAUDE.md tells an agent to do, `rofl` of the npm package over this tree, and nobody had done it with the versions apart. A file two trees share by its path is one now, the installed tree's, whose engine reads it. Found by the first question of a trial of the recipe, before any agent was asked.").
+addressed_by(f_an_engine_newer_than_the_checkout_loaded_two_kernels, "rust/rofl/src/md/libs.rs").
+addressed_by(f_an_engine_newer_than_the_checkout_loaded_two_kernels, "rust/rofl/tests/libraries.rs").
 finding(f_a_js_edit_rescanned_as_text, defect).
 recorded(f_a_js_edit_rescanned_as_text, "2026-12-24").
 finding_note(f_a_js_edit_rescanned_as_text, "AN EDIT OF ONE JS FILE COST 5 s OF SCANNING WHERE A SCAN FROM NOTHING COSTS 0.5. A scan again for a kept world wrote text, 72 MB for eslint's 387 files against 17 in columns, and matched every node of every file with the scan before. It writes columns now, passes a file whose block is the same byte for byte, and matches the others. Beside it: the live world read the answer again on the next question, for the storeroom's header made the same answer another file; and where a file was edited while the live world read its files alone, it read the whole world at every edit from then on, now it tries again. An edit 7.6 s to 1.1 s, the first 8.2 s to 5.0 s, the answers a fresh run's.").
