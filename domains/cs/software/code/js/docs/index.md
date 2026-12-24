@@ -5,8 +5,8 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 48 | 26 | 8 | 18 | 0 | 92 | 13 | 0 | 2 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 151 | 48 | 4 | 38 | 0 | 209 | 21 | 3 | 15 | 0 |
+| [js-answers](js-answers.rofl.md) | 54 | 29 | 8 | 21 | 0 | 105 | 15 | 0 | 2 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 155 | 49 | 4 | 39 | 0 | 219 | 22 | 3 | 15 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 621 | 212 | 104 | 97 | 31 | 939 | 96 | 9 | 61 | 0 |
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
@@ -36,13 +36,13 @@
 | [js-text](js-text.rofl.md) | 244 | 112 | 16 | 89 | 2 | 364 | 31 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 162 | 73 | 6 | 66 | 5 | 400 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 139 | 56 | 5 | 51 | 0 | 310 | 26 | 0 | 2 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 162 | 67 | 5 | 62 | 0 | 362 | 32 | 0 | 2 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 64 | 29 | 7 | 20 | 0 | 130 | 9 | 0 | 8 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 80 | 38 | 6 | 31 | 0 | 139 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 982 | 337 | 45 | 289 | 0 | 2120 | 193 | 0 | 17 | 0 |
 
-1658 heads without a phrase across these files.
+1670 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2132,8 +2132,11 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `open_call` in the effect and in the walk
+- `part` in the typed and in the walk
 - `handed_fn` in the flow and in the walk
 - `handed_run` in the effect and in the walk
+- `heard` in the effect and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk

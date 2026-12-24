@@ -6,6 +6,10 @@ em_owes(F, E) :- em_said(F, _, W), em_word(W, E).
 em_named(F) :- em_said(F, _, W), em_word(W, _).
 em_named(F) :- em_said(F, _, W), W = "none".
 -- both must be empty
-em_missing(N, E) :- em_owes(F, E), not effect_of[effect](F, E), fn_name[code](F, N).
+em_missing(N, E) :- em_owes(F, E), not effect_of[effect](F, E), not heard_in(F, E), fn_name[code](F, N).
+heard_in(F, E) :- by_other[effect](F, C, E), heard[effect](C, _, E).
+em_missing(N, open) :- em_said(F, N, "open"), not unknown_below[effect](F, _).
+em_named(F) :- em_said(F, _, "open").
 em_extra(N, E)   :- em_named(F), effect_of[effect](F, E), not em_owes(F, E), fn_name[code](F, N).
+em_extra(N, E)   :- em_named(F), heard_in(F, E), not em_owes(F, E), fn_name[code](F, N).
 em_seen(N, E) :- em_named(F), effect_of[effect](F, E), fn_name[code](F, N).
