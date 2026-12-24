@@ -131,7 +131,7 @@ ctorp[walk](CD, K, I)  :- param_member[flow](CD, K, I).
 stands_on[walk](CD, SD)    :- super_of[flow](CD, SD).
 -- a base made elsewhere (`cls => class extends cls`, `extends mix(A)`) is asked of the walk
 base_asked[walk](CD, S)  :- extends[value](CD, S), class_like[flow](CD), not super_of[flow](CD, _).
-new[walk](E, CD)       :- new_of[flow](E, CD).
+new_seen[walk](E, CD)  :- new_of[flow](E, CD).
 new_at[walk](E)        :- new_said[walk](E).
 new_said[walk](E)      :- new_of[flow](E, _).
 this_of[walk](T, M)       :- this_host[flow](M, T).
@@ -247,7 +247,7 @@ di_val[walk](K, V) :- di_pair[walk](K, _, V), not cref[walk](V, _).
 di_made[walk](S, C) :- di_bind[walk](_, S, C).
 di_made[walk](S, C) :- di_create[walk](S, C).
 di_create[walk](S, C) :- arg_at[flow](S, 0, A), cref[walk](A, C), keyed[walk](C), call[value](S).
-new[walk](S, C) :- di_made[walk](S, C).
+new_seen[walk](S, C) :- di_made[walk](S, C).
 new_at[walk](S) :- di_made[walk](S, _).
 arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.

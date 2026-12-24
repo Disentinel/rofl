@@ -9,7 +9,7 @@ fn_class[walk](F)          :- construct[value](E), callee[value](E, X), node_of[
 cls[walk](F)               :- fn_class[walk](F).
 ctor[walk](F, F)           :- fn_class[walk](F).
 in_class[walk](T, F)       :- this_of[walk](T, F), fn_class[walk](F).
-new[walk](E, F)            :- new_fn[walk](E, F).
+new_seen[walk](E, F)       :- new_fn[walk](E, F).
 new_said[walk](E)          :- new_fn[walk](E, _).
 new_fn[walk](E, F)         :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
 
@@ -101,12 +101,14 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
-lands[walk](V, J)          :- outside_put[walk](C, K, V), does[walk](C, at(K, J)).
+lands[walk](V, J)          :- outside_put[walk](C, K, V), asked_outside[walk](C, K, J).
+asked_outside[walk](C, K, J) :- made_outside[walk](C), does[walk](C, at(K, J)).
 outside_put[walk](C, K, V) :- made_outside[walk](C), does[walk](C, put(K, V)).
 made_outside[walk](C)      :- call[value](C), not of_corpus[walk](C).
 -- the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 laid_on[walk](E, K, V)     :- does[walk](E, put(K, V)), new_at[walk](E).
-lands[walk](V, J)          :- laid_on[walk](E, K, V), need[walk](o(_, _, E), K, J).
+lands[walk](V, J)          :- laid_o[walk](O, K, V), need[walk](O, K, J).
+laid_o[walk](O, K, V)      :- laid_on[walk](E, K, V), obj_new[walk](E, O).
 -- ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 -- call gave back, and on no other thing `create` makes
 made_outside[walk](C)      :- filled_with[walk](C, _, _), call[value](C).
@@ -134,7 +136,8 @@ does[walk](E, made(K, V))  :- does[walk](C, made(K, V)), runs[walk](C, F), src[w
 -- `const st = Object.create(table[name])`: down to whatever lies in the table, through the askers of it; there it may be an
 -- object of a class, and `this` in the methods of that class is what was written on `st` too
 does[walk](E, made(K, V))  :- born[walk](E), does[walk](E, rs(C)), jobs[walk](rs(C), made(K, V)).
-lands[walk](V, J)          :- does[walk](E, made(K, V)), new[walk](E, CD), need[walk](any(CD), K, J).
+lands[walk](V, J)          :- made_of[walk](CD, K, V), need_any[walk](CD, K, J).
+made_of[walk](CD, K, V)    :- does[walk](E, made(K, V)), new[walk](E, CD).
 does[walk](P, made(K, V))  :- does[walk](P, made(copied, S)), node_of[flow](S, L), has[walk](L, K, V).
 lands[walk](V, J)          :- does[walk](O, made(K, V)), this_asks[walk](O, K, J).
 this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does[walk](T, at(K, J)).

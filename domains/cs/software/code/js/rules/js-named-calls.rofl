@@ -217,9 +217,17 @@ new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), sees_bin
 edb(of_a_name).
 of_a_name(const). of_a_name(let). of_a_name(var).
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), param[walk](X, _, _), not new_said[walk](E).
-new[walk](E, CD)           :- does[walk](CD, run(E)), cls[walk](CD).
--- ...or it came by way of a result or a field, and the `new` lies behind the question asked there
-new[walk](E, CD)           :- class_met[walk](CD, T), jobs_in[walk](T, run(E)).
+new_seen[walk](E, CD)      :- does[walk](CD, run(E)), cls[walk](CD).
+new[walk](E, CD)           :- new_seen[walk](E, CD).
+-- ...or it came by way of a parameter, a result or a field, and the `new` lies behind the question asked there. One such `new`
+-- makes things of many classes, `register(ctor) { new ctor() }`: what it makes of each class is an object of its own, `m(E, CD)`,
+-- so that no class is asked for a field of its neighbour
+new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), construct[value](E).
+new[walk](E, CD)           :- new_met[walk](E, CD).
+inst[walk](m(E, CD), J)    :- new_met[walk](E, CD), made_one[walk](E, J).
+made_one[walk](E, J)       :- inst[walk](o(_, _, E), J).
+class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
+lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
 looked[walk](T)            :- class_met[walk](_, T).
 does[walk](CD, J)          :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
@@ -393,7 +401,9 @@ lands[walk](V, J)          :- tabled[walk](B, V), asked[walk](B, K, J), string i
 does[walk](B, at(K, rd(T, K))) :- tabled[walk](B, _), at_obj[walk](B, T), leads[walk](T, K), string is type_of(K), not says_key[walk](B, K).
 all_at[walk](B, R)         :- tabled[walk](B, _), ends_at[walk](B, R).
 -- (a table's names are written nowhere: any name the program reads may be one)
-obj_key[walk](K)           :- tabled[walk](_, _), known[walk](K).
+obj_key[walk](K)           :- at_table[walk](T), j_at[walk](T, K, _), string is type_of(K).
+at_table[walk](T)          :- tabled[walk](B, _), at_obj[walk](B, T).
+at_table[walk](U)          :- at_table[walk](T), j_full[walk](T, U).
 tabled[walk](B, V)         :- written[walk](B, each, V), under_a_name[walk](V), literal_obj[walk](B), not literal[value](V, _), not computed_key[code](V, _), not copied_row[walk](V).
 -- (`const v = from[k]; to[k] = v`: said once already, as the copy of from)
 copied_row[walk](V)        :- copies_described[walk](M, _, _), assign[value](M, _, V).

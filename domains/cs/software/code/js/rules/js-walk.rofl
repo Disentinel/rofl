@@ -372,7 +372,7 @@ inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk
 inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
 inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD).
 inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD).
-class_of[walk](O, CD) :- obj_new[walk](E, O), new[walk](E, CD).
+class_of[walk](O, CD) :- obj_new[walk](E, O), new_seen[walk](E, CD).
 obj_new[walk](E, o(C, W, E)) :- inst[walk](o(C, W, E), _).
 class_of[walk](s(CD), CD) :- cls[walk](CD).
 class_of[walk](any(CD), CD) :- cls[walk](CD).
@@ -990,7 +990,8 @@ ea_of[walk](U)          :- ask_el[walk](_, ea(U)).
 need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), ask_el[walk](R, X).
 of[walk](O, gv(F), X)   :- of[walk](O, ret(F), R), yielded[walk](F, _), ask_el[walk](R, X).
 asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, R), ask_el[walk](R, _).
-jobs[walk](ea(J), X)    :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T), jobs[walk](T, X).
+jobs[walk](ea(J), X)    :- el_of[walk](J, T), jobs[walk](T, X).
+el_of[walk](J, T)       :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T).
 jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, ea(U)).
 direct[walk](to(N))     :- busy[walk](N).
 direct[walk](rs(C))     :- result[walk](C, _).
