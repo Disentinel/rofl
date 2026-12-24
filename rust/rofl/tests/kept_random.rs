@@ -1,0 +1,370 @@
+//! A KEPT WORLD ANSWERS AS ONE EVALUATED FROM THE SAME FILES, WHATEVER WAS EDITED. Worlds made at random, and the worlds
+//! of `examples/checks` with statements taken out and put back at random: after each edit the kept world is asked, and
+//! what it says is set beside a world evaluated from nothing over the files as they are. The edits follow from the
+//! seed alone, so a red is made again by the same test; the files of its last step are left where it says.
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+/// A world without one of its statements may have no end: it is left there, where the files have none either.
+const ENDS: Duration = Duration::from_secs(5);
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let z = (self.0 ^ (self.0 >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+    fn of<'a, T: ?Sized>(&mut self, xs: &[&'a T]) -> &'a T {
+        xs[self.below(xs.len())]
+    }
+    fn chance(&mut self, percent: usize) -> bool {
+        self.below(100) < percent
+    }
+}
+
+/// One world in a directory of its own: asked over its kept worlds, and from nothing.
+struct Asked {
+    dir: PathBuf,
+}
+
+impl Asked {
+    fn new(name: &str) -> Asked {
+        let dir = std::env::temp_dir().join(format!("rofl-kept-random-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Asked { dir }
+    }
+    fn run(&self, cache: &str, args: &[&str], ends: Duration) -> (Option<i32>, String, String) {
+        // (to files: a world raised to stay live holds what it was started with)
+        let (o, e) = (self.dir.join("said.out"), self.dir.join("said.err"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&self.dir).env("XDG_CACHE_HOME", self.dir.join(cache)).stdout(File::create(&o).unwrap()).stderr(File::create(&e).unwrap()).spawn().unwrap();
+        let t0 = Instant::now();
+        let code = loop {
+            match c.try_wait().unwrap() {
+                Some(s) => break s.code(),
+                None if t0.elapsed() > ends => {
+                    let _ = c.kill();
+                    let _ = c.wait();
+                    break None;
+                }
+                None => std::thread::sleep(Duration::from_millis(2)),
+            }
+        };
+        let text = |p| String::from_utf8_lossy(&std::fs::read(p).unwrap()).into_owned();
+        (code, text(&o), text(&e))
+    }
+    /// Where the kept world says otherwise than the files.
+    fn differs(&self, args: &[&str]) -> Option<String> {
+        let mut kept = self.run("kept", args, ENDS);
+        let _ = std::fs::remove_dir_all(self.dir.join("fresh"));
+        let mut fresh = self.run("fresh", args, ENDS);
+        // (one ended and the other not: it is slow, or it hangs)
+        match (kept.0, fresh.0) {
+            (None, None) => return None,
+            (None, _) => kept = self.run("kept", args, 8 * ENDS),
+            (_, None) => fresh = self.run("fresh", args, 8 * ENDS),
+            _ => {}
+        }
+        if (kept.0, &kept.1) == (fresh.0, &fresh.1) {
+            return None;
+        }
+        let only = |a: &str, b: &str| a.lines().filter(|l| !b.lines().any(|x| x == *l)).take(4).collect::<Vec<_>>().join(" | ");
+        Some(format!("{}: {args:?}\n  exit {:?}, from the files {:?}\n  the kept world alone: {}\n  the files alone: {}\n  it said: {}", self.dir.display(), kept.0, fresh.0, only(&kept.1, &fresh.1), only(&fresh.1, &kept.1), kept.2.trim()))
+    }
+    fn done(self) {
+        self.run("kept", &["down"], ENDS);
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+const NAMES: [&str; 6] = ["a", "b", "c", "d", "e", "f"];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Of {
+    Plain,
+    Lattice,
+    Tree,
+    Sealed,
+}
+
+fn fact(r: &mut Rng) -> String {
+    let (x, y) = (r.of(&NAMES), r.of(&NAMES));
+    match r.below(5) {
+        0..=2 => format!("e({x}, {y})."),
+        3 => format!("n({x})."),
+        _ => format!("w({x}, {}).", 1 + r.below(5)),
+    }
+}
+
+fn rule(r: &mut Rng, of: Of) -> String {
+    let h = r.below(6);
+    let to = format!("p{h}");
+    // (a negation and a count read what is below, so that every world made has its strata)
+    let upto = |r: &mut Rng, n: usize| match r.below(n + 1) { 0 => "e".to_string(), i => format!("p{}", i - 1) };
+    let (b, c, low) = (upto(r, h + 1), upto(r, h + 1), upto(r, h));
+    match r.below(if of == Of::Plain || of == Of::Sealed { 13 } else { 17 }) {
+        0 => format!("{to}(X, Y) :- {b}(X, Y)."),
+        1 => format!("{to}(X, Z) :- {b}(X, Y), {c}(Y, Z)."),
+        2 => format!("{to}(X, Y) :- {b}(Y, X)."),
+        3 => format!("{to}(X, Y) :- e(X, Y), not {low}(Y, X)."),
+        4 => format!("{to}(X, X) :- n(X), not {low}(X, _)."),
+        5 => format!("{to}(X, N) :- n(X), N is count(Y : {low}(X, Y))."),
+        6 => format!("{to}(X, Y) :- {b}(X, Y), n(X)."),
+        7 => format!("{to}(X, M) :- n(X), M is max(C : w(X, C))."),
+        8 => format!("fn(k(X, Y), Y) :- {b}(X, Y)."),
+        9 => "fn(k(Y, 1), Z) :- fn(k(X, Y), Z).".into(),
+        10 => format!("q{h}(X, Z) :- fn(k(X, Y), Z), not fn(k(Y, _), X)."),
+        11 => format!("q{h}(Z, X) :- fn(k(X, _), Z)."),
+        12 => format!("open(X, Y) :- {b}(X, _)."),
+        _ if of == Of::Tree => match r.below(3) {
+            0 => format!("{to}(X, Y) :- anc(X, Y)."),
+            1 => format!("{to}(X, Y) :- {b}(X, Z), anc(Z, Y)."),
+            _ => format!("{to}(X, Y) :- e(X, Y), not anc(X, Y)."),
+        },
+        _ => match r.below(4) {
+            0 => "best(X, C) :- w(X, C).".into(),
+            1 => format!("best(Y, C) :- best(X, C), {b}(X, Y)."),
+            2 => format!("{to}(X, C) :- best(X, C)."),
+            _ => format!("{to}(X, {}) :- {low}(X, _), at_least(2, Y : {low}(X, Y)).", r.below(3)),
+        },
+    }
+}
+
+/// A question of the world: its rows, sometimes the whole state, or why a pair holds or does not.
+fn question(r: &mut Rng) -> Vec<String> {
+    let rel = r.of(&["p0", "p1", "p2", "p3", "p4", "p5", "q3", "fn", "best", "open", "e"]);
+    let at = |r: &mut Rng| format!("{rel}({}, {})", r.of(&NAMES), r.of(&["a", "b", "c", "d", "1", "2", "3"]));
+    match r.below(10) {
+        0 => vec!["why".into(), at(r)],
+        1 => vec!["whynot".into(), at(r)],
+        2..=5 => vec!["ask".into(), format!("{rel}(X, Y)"), "--state".into()],
+        _ => vec!["ask".into(), format!("{rel}(X, Y)")],
+    }
+}
+
+fn made(of: Of, seed: u64, worlds: u64) {
+    let mut bad = Vec::new();
+    for s in seed..seed + worlds {
+        let r = &mut Rng(s);
+        let w = Asked::new(&format!("made-{s}"));
+        let mut facts: Vec<Vec<String>> = (0..2).map(|_| (0..2 + r.below(7)).map(|_| fact(r)).collect()).collect();
+        let mut rules: Vec<String> = (0..3 + r.below(6)).map(|_| rule(r, of)).collect();
+        let mut parent = [None; NAMES.len()];
+        for step in 0..6 {
+            for _ in 0..if step == 0 { 0 } else { r.below(3) } {
+                match r.below(10) {
+                    0..=4 => {
+                        let f = &mut facts[r.below(2)];
+                        if f.is_empty() || r.chance(50) { f.push(fact(r)) } else { f.remove(r.below(f.len())); }
+                    }
+                    5..=6 if rules.len() > 1 => { rules.remove(r.below(rules.len())); }
+                    7 => { let i = r.below(rules.len()); rules[i] = rule(r, of) }
+                    _ => rules.push(rule(r, of)),
+                }
+            }
+            let mut head = String::from("edb(e).\nedb(n).\nedb(w).\n");
+            let mut tree = String::new();
+            match of {
+                Of::Lattice => head += "lattice best(A, min C).\n",
+                Of::Sealed => head += "sealed(provenance).\n",
+                Of::Tree => {
+                    head += "edb(par).\ntree par(P, C) closure anc.\n";
+                    let x = 1 + r.below(NAMES.len() - 1);
+                    parent[x] = r.chance(70).then(|| NAMES[r.below(x)]);
+                    tree = NAMES.iter().zip(&parent).filter_map(|(x, p)| Some(format!("par({}, {x}).\n", (*p)?))).collect();
+                }
+                Of::Plain => {}
+            }
+            let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
+            let mut said = rules.clone();
+            said.sort();
+            said.dedup();
+            write("r.rofl", head + &said.join("\n") + "\n");
+            write("a.rofl", facts[0].join("\n") + "\n");
+            write("b.rofl", facts[1].join("\n") + "\n" + &tree);
+            let q = question(r);
+            let args: Vec<&str> = q.iter().map(String::as_str).chain(["r.rofl", "a.rofl", "b.rofl"]).collect();
+            if let Some(d) = w.differs(&args) {
+                bad.push(format!("seed {s}, step {step}: {d}"));
+                break;
+            }
+        }
+        if bad.last().is_none_or(|b| !b.starts_with(&format!("seed {s},"))) {
+            w.done();
+        }
+    }
+    assert!(bad.is_empty(), "{} of {worlds} worlds:\n{}", bad.len(), bad.join("\n"));
+}
+
+#[test]
+fn worlds_of_plain_rules() {
+    made(Of::Plain, 1000, 30);
+}
+
+#[test]
+fn worlds_with_a_lattice() {
+    made(Of::Lattice, 2000, 30);
+}
+
+#[test]
+fn worlds_with_a_tree() {
+    made(Of::Tree, 3000, 30);
+}
+
+#[test]
+fn worlds_that_seal_their_derivations() {
+    made(Of::Sealed, 4000, 30);
+}
+
+/// What the edits above found, each the least world that shows it: its rules at each step, asked one question.
+#[test]
+fn worlds_the_random_edits_found() {
+    const TREE: &str = "within_in(a, b).\nwithin_in(b, c).\nwithin_in(c, d).\npair(X, Y) :- within(X, Y), within_in(Y, _).\n";
+    const SHRUG: &str = "w(a, 1).\nw(b, 0).\ntenth(K, V) :- w(K, W), V is 10 / W.\n";
+    const TAG: &str = "edb(p).\ntag pr(A, B, viterbi P).\npr(A, B, W) :- p(A, B, W).\npr(A, C, T) :- pr(A, B, _), pr(B, C, _).\nfault(K, C) :- shrug[$kernel]($lattice(pr, main, 0, K), fault, C).\n";
+    let with = |a: &str, b: &str| format!("{a}{b}");
+    // (what it is, the question, the rules and the facts at each step)
+    let cases: Vec<(&str, &str, Vec<(String, &str)>)> = vec![
+        ("an answer that is not ground, asked twice", "u(X, Y)", vec![("q(3).\nu(X, Y) :- q(X).\n".into(), ""); 2]),
+        ("one of a world with no derivations, its rules edited", "u(X, Y)", ["", "r(X) :- q(X).\n"].map(|r| (format!("sealed(provenance).\np(X) :- q(X).\nu(X, Y) :- p(X).\n{r}"), "q(3).\n")).to_vec()),
+        ("a relation answered on demand that is not so any more", "v(X)", vec![("u(X, Y) :- q(X).\nv(X) :- u(X, 5).\n".into(), "q(3).\n"), ("u(X, Y) :- q(X), q(Y).\nv(X) :- u(X, 5).\n".into(), "q(3).\n")]),
+        ("a closure walked as a tree after it was not", "pair(X, Y)", vec![(TREE.into(), ""), (with("tree within_in(P, C) closure within.\n", TREE), ""), (TREE.into(), "")]),
+        ("a lattice declared after its rows were kept", "best(X, C)", vec![("best(X, C) :- w(X, C).\n".into(), "w(a, 1).\nw(a, 2).\n"), ("lattice best(X, min C).\nbest(X, C) :- w(X, C).\n".into(), "w(a, 1).\nw(a, 2).\n")]),
+        ("a rule that reads the shrugs, gone and back", "why_not(T, C)", ["", "why_not(T, C) :- shrug[$kernel](T, fault, C).\n", "", "why_not(T, C) :- shrug[$kernel](T, fault, C).\n"].map(|r| (with(SHRUG, r), "")).to_vec()),
+        ("a world that comes to ask for less", "x(X)", vec![("x(X) :- s(X).\ny(X) :- s(X).\nexplain_request(why, y(X)) :- x(X).\n".into(), "s(1).\n"), ("asks(x).\nx(X) :- s(X).\ny(X) :- s(X).\nexplain_request(why, y(X)) :- x(X).\n".into(), "s(1).\n")]),
+        ("a world that reads its derivations", "by(R)", ["s(1).\ns(2).\n", "s(1).\ns(2).\ns(3).\n", "", "s(1).\n"].map(|f| ("p(X) :- s(X).\nby(R) :- derived_by[$kernel]($fact(p, main, _), R, _).\n".into(), f)).to_vec()),
+        ("a world judged in rounds, made live", "pr(A, B, P)", vec![(TAG.into(), "p(a, b, 500000).\np(b, c, 2000000).\n"), (TAG.into(), "p(a, b, 500000).\n"), (TAG.into(), "p(a, b, 500000).\np(b, c, 200000).\n")]),
+    ];
+    let bad: Vec<String> = cases.iter().enumerate().filter_map(|(k, (what, q, steps))| {
+        let w = Asked::new(&format!("found-{k}"));
+        let bad = steps.iter().enumerate().find_map(|(i, (rules, facts))| {
+            std::fs::write(w.dir.join("r.rofl"), rules).unwrap();
+            std::fs::write(w.dir.join("f.rofl"), facts).unwrap();
+            w.differs(&["ask", q, "--state", "r.rofl", "f.rofl"]).or_else(|| w.differs(&["ask", q, "r.rofl", "f.rofl"])).map(|d| format!("{what}, step {i}: {d}"))
+        });
+        if bad.is_none() {
+            w.done();
+        }
+        bad
+    }).collect();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The rules of a relation answered on demand that no rule calls are not in the world: a question of it needs what
+/// they read all the same.
+#[test]
+fn a_question_answered_on_demand_runs_what_its_rules_read() {
+    let w = Asked::new("on-demand");
+    std::fs::write(w.dir.join("r.rofl"), "e(1, 2).\np(X, Y) :- e(Y, X).\nu(X, Y) :- p(X, _).\n").unwrap();
+    assert_eq!(w.run("fresh", &["ask", "u(X, Y)", "r.rofl"], ENDS).1.trim(), "X = 2, Y = ?Y");
+    w.done();
+}
+
+/// The statements of a file, each with the comments before it.
+fn statements(text: &str) -> Vec<String> {
+    let (mut out, mut cur) = (Vec::new(), String::new());
+    for l in text.lines() {
+        cur += l;
+        cur.push('\n');
+        let code = l.split(" %").next().unwrap_or("").split(" --").next().unwrap_or("").trim();
+        if code.ends_with('.') && !code.starts_with('%') && !code.starts_with("--") {
+            out.push(std::mem::take(&mut cur));
+        }
+    }
+    out.push(cur);
+    out
+}
+
+/// Worlds whose own files say what a run of them measured or drew, which two evaluations say otherwise.
+const NOT_ONE_ANSWER: [&str; 2] = ["plan-world.rofl", "agg-lattice-ticks-data.rofl"];
+
+/// Every `shards`-th world of `examples/checks` from the `shard`-th: three edits, its statements in two files, the
+/// plain facts apart, as a live world takes them.
+fn of_the_tree(shard: usize, shards: usize) {
+    let checks = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/checks");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(checks).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "rofl") && std::fs::metadata(p).unwrap().len() < 8_000).collect();
+    files.sort();
+    let (mut bad, mut asked) = (Vec::new(), 0);
+    for (k, f) in files.iter().enumerate().filter(|(k, _)| k % shards == shard) {
+        let name = f.file_name().unwrap().to_string_lossy().into_owned();
+        let Ok(text) = std::fs::read_to_string(f) else { continue };
+        let all = statements(&text);
+        let heads: Vec<String> = all.iter().filter(|s| s.contains(":-")).filter_map(|s| {
+            let l = s.lines().find(|l| l.contains(":-"))?;
+            let head = l.split(":-").next()?.trim();
+            let (rel, args) = head.split_once('(')?;
+            let args = args.strip_suffix(')')?;
+            let plain = rel.chars().all(|c| c.is_alphanumeric() || c == '_') && !args.contains(['(', ':', '"']);
+            plain.then(|| format!("{rel}({})", (0..=args.matches(',').count()).map(|i| format!("V{i}")).collect::<Vec<_>>().join(", ")))
+        }).collect();
+        if NOT_ONE_ANSWER.contains(&name.as_str()) || heads.is_empty() {
+            continue;
+        }
+        let r = &mut Rng(k as u64);
+        let fact = |s: &String| !s.contains(":-") && s.lines().any(|l| l.contains('(') && l.trim_end().ends_with(").") && l.starts_with(|c: char| c.is_ascii_lowercase()) && !["edb(", "tree ", "sealed", "function ", "lattice ", "import"].iter().any(|d| l.starts_with(d)));
+        let w = Asked::new(&format!("tree-{name}"));
+        let mut out = vec![false; all.len()];
+        let q = &heads[r.below(heads.len())];
+        let mut args = vec!["ask", q.as_str()];
+        if r.chance(60) {
+            args.push("--state");
+        }
+        args.extend(["rules.rofl", "facts.rofl"]);
+        for step in 0..4 {
+            for _ in 0..if step == 0 { 0 } else { r.below(3) } {
+                let i = r.below(all.len());
+                out[i] = !out[i];
+            }
+            let part = |facts: bool| all.iter().zip(&out).filter(|(s, o)| !**o && fact(s) == facts).map(|(s, _)| s.as_str()).collect::<String>();
+            std::fs::write(w.dir.join("rules.rofl"), part(false)).unwrap();
+            std::fs::write(w.dir.join("facts.rofl"), part(true)).unwrap();
+            asked += 1;
+            if let Some(d) = w.differs(&args) {
+                bad.push(format!("{name}, step {step}: {d}"));
+                break;
+            }
+        }
+        if bad.last().is_none_or(|b| !b.starts_with(&name)) {
+            w.done();
+        }
+    }
+    assert!(asked > 0);
+    assert!(bad.is_empty(), "{} worlds:\n{}", bad.len(), bad.join("\n"));
+}
+
+#[test]
+fn worlds_of_the_tree_1_of_4() {
+    of_the_tree(0, 24);
+}
+
+#[test]
+fn worlds_of_the_tree_2_of_4() {
+    of_the_tree(1, 24);
+}
+
+#[test]
+fn worlds_of_the_tree_3_of_4() {
+    of_the_tree(2, 24);
+}
+
+#[test]
+fn worlds_of_the_tree_4_of_4() {
+    of_the_tree(3, 24);
+}
+
+/// All of them, some ten minutes: after a change of how a world is kept or taken on.
+#[test]
+#[ignore]
+fn every_world_of_the_tree() {
+    std::thread::scope(|sc| (4..24).step_by(5).for_each(|k| {
+        sc.spawn(move || (k..k + 5).for_each(|i| of_the_tree(i, 24)));
+    }));
+}

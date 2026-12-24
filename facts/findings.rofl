@@ -17008,6 +17008,50 @@ addressed_by(f_three_causes_repaired_on_foreign_code_hold_on_unseen_code, "domai
 addressed_by(f_three_causes_repaired_on_foreign_code_hold_on_unseen_code, "facts/worklist.rofl").
 finding_note(f_three_causes_repaired_on_foreign_code_hold_on_unseen_code, "A CAUSE REPAIRED BY A GENERAL RULE HELPS CODE NOBODY LOOKED AT. The three largest causes of f_the_js_model_on_code_of_another_style (a method name that came as a string, handlers in handlers, Symbol keys) were repaired on knex and undici: knex 2707 -> 3224 of 3531 calls, undici 2917 -> 3231 of 3744, throws 65 -> 112 of 142; redux-toolkit 906 -> 902 of 1142, for its causes are others and the guess by type is gone. Then repositories not opened during the repair, first measure: fastify 683453c 443 -> 513 of 638, mocha 2276e75 505 -> 593 of 737 (600 after). express 43fca52 was the third and did not move, 35 -> 37 of 154: its app is an object methods are put on by assignment and `this` in them was unknown; with that rule 107, and it no longer counts as unseen. Names surely false: 0 in all. The price: more names no test saw in knex, 333 -> 486. On 2405 files of vscode no call lost, 3 gained, 5 % more firings (120 to 126 million). TWO TRAPS OF SPEED, both invisible on a small repository: a rule that joins two wide relations by a small text column (found by `rofl explain`), and asking each element of EVERY list everything its reader asks, 19 % more work; only lists whose element names what a call runs are asked, and no answer was lost by it.").
 
+finding(f_a_kept_world_gives_its_unmoved_layers, insight).
+recorded(f_a_kept_world_gives_its_unmoved_layers, "2026-12-23").
+addressed_by(f_a_kept_world_gives_its_unmoved_layers, "rust/rofl/src/mesh/layers.rs").
+addressed_by(f_a_kept_world_gives_its_unmoved_layers, "rust/rofl/tests/kept_layers.rs").
+addressed_by(f_a_kept_world_gives_its_unmoved_layers, "docs/cli.md").
+finding_note(f_a_kept_world_gives_its_unmoved_layers, "A RUN THAT TOOK NO DELTA EVALUATED EVERYTHING, though an edit of one rule moves only what stands above it. Each relation is kept with a hash of what its rows follow from (its rules by content, its facts, the hashes of what they read), and the next run takes every relation whose hash is the same. Names given by the engine had to be made of content first: a fold named by its number made 934 relations look changed on every run. 2405 files of vscode, release, 4 cores: a fresh run 133 s, and so did any edit of a rule; now a rule of the question file 26 s (1 relation evaluated), a rule of the effects inside @js 29 s (8), a rule of the walk itself 36 to 44 s (162), the same answer to the byte; opening the world and writing it again is about 20 s of each. The same path takes up a world a wall stopped: 60 s, then 125 s, against 165 s anew.").
+
+finding(f_the_first_edit_of_a_kept_world_was_a_whole_run, insight).
+recorded(f_the_first_edit_of_a_kept_world_was_a_whole_run, "2026-12-23").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "docs/cli.md").
+finding_note(f_the_first_edit_of_a_kept_world_was_a_whole_run, "THE FIRST EDIT OF A FACT COST A WHOLE EVALUATION, though the kept world held everything its delta needs: the live world was started from the files, not from the state kept beside the rows. It is now raised from that state (read in place from the file, its indexes built when something looks through them) and the edit is its first change. 2405 files of vscode with their derivations kept, release, 4 cores: from the files 238 s, the first edit 29 s (reading the state 13, raising it 1, the change 11), the next ones 6 to 8 s, the answer the same to the byte. A world that says `sealed(provenance)` keeps no derivations, so its first edit is evaluated as before: keeping them for it would be 12.6 GB on disk against 2.7.").
+
+finding(f_random_edits_of_every_world_of_the_tree, defect).
+recorded(f_random_edits_of_every_world_of_the_tree, "2026-12-23").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/tests/kept_random.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/wfs.rs").
+finding_note(f_random_edits_of_every_world_of_the_tree, "STATEMENTS OF EVERY WORLD OF examples/checks TAKEN OUT AND PUT BACK AT RANDOM, the kept world against one evaluated from the files, found eleven wrong answers no world had shown. Of the kept world: the shrugs the engine gives itself were not in what it was kept with, so they stayed when their cause went; a relation that stops being answered on demand, a lattice or a walked closure that comes or goes with its declaration were taken by delta as if held the same way; a question answered by unfolding (`u(X, Y) :- q(X)`) lost its open answer when asked again; a world that comes to say `asks(R)` still showed what it held before; under a seal such a question found no rows; the live world kept derived_by rows of derivations gone, and hung in a round judging shrugs. And one with nothing kept: `rofl ask` of a relation answered on demand whose rules read a derived one said (empty), as the cone left that one out.").
+
+finding(f_four_wrong_answers_of_a_kept_world, defect).
+recorded(f_four_wrong_answers_of_a_kept_world, "2026-12-23").
+addressed_by(f_four_wrong_answers_of_a_kept_world, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_four_wrong_answers_of_a_kept_world, "rust/rofl/src/mesh/val.rs").
+addressed_by(f_four_wrong_answers_of_a_kept_world, "rust/rofl/tests/kept_layers.rs").
+addressed_by(f_four_wrong_answers_of_a_kept_world, "rust/rofl/tests/kept_delta.rs").
+finding_note(f_four_wrong_answers_of_a_kept_world, "RANDOM EDITS AGAINST A FRESH RUN FOUND WHAT NO WORLD OF THE TREE DID: the rows of an aggregate given to another aggregate once a rule between them went; the state of a world kept by a question said as if it were the whole state; a promise (function, tree) not checked after an edit; a rule come over a walked closure alone that derived nothing by delta. All four gave an answer and exit 0. A kept world is only as good as the test that sets every kind of edit of it beside a fresh run: rules in, out and changed, facts in and out, sealed or not, after a wall.").
+
+finding(f_a_live_world_of_a_sealed_cone_answered_nothing, defect).
+recorded(f_a_live_world_of_a_sealed_cone_answered_nothing, "2026-12-23").
+addressed_by(f_a_live_world_of_a_sealed_cone_answered_nothing, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_a_live_world_of_a_sealed_cone_answered_nothing, "rust/rofl/src/bin/rofl/load.rs").
+addressed_by(f_a_live_world_of_a_sealed_cone_answered_nothing, "rust/rofl/tests/kept_delta.rs").
+finding_note(f_a_live_world_of_a_sealed_cone_answered_nothing, "AN EDIT OF A FACTS FILE COST TWICE A FRESH RUN in a world that says sealed(provenance) and asks(R): a live world was raised (a whole evaluation), refused the question about failed scans because the cone left that relation out, and the run evaluated all again; the next edit found the live world, which died reading a derivation it did not keep. stderr said only `could not take the files`. A live world keeps its derivations whatever is sealed, answers what no relation holds, and a refusal is said with its reason. 2405 files of vscode, 112 facts out: 246 s and 264 s before, 187 s the first and 40 s each next one after (16 s of it the delta, the rest 1.39 million lines of answer), 12 GB held.").
+
+finding(f_a_lattice_history_is_asked_only_by_a_why, insight).
+recorded(f_a_lattice_history_is_asked_only_by_a_why, "2026-12-23").
+addressed_by(f_a_lattice_history_is_asked_only_by_a_why, "rust/rofl/src/mesh/delta.rs").
+addressed_by(f_a_lattice_history_is_asked_only_by_a_why, "rust/rofl/src/session.rs").
+addressed_by(f_a_lattice_history_is_asked_only_by_a_why, "rust/rofl/tests/kept.rs").
+finding_note(f_a_lattice_history_is_asked_only_by_a_why, "EVERY EDIT OF A JS FILE EVALUATED THE WHOLE WORLD, on main too, since the JS model came to hold an order lattice read by its own recursion: its derivations after a delta differ from those of a fresh run, so the delta was refused for all. Its rows do not differ. The world is now marked, the delta taken, and only a why or a whynot that goes through such a lattice is evaluated from the files. The test that says so (tests/kept.rs, js_sources_edited_go_by_delta) had been red with no job to run it; it runs in CI now, with tests/stages.rs.").
 finding(f_the_rust_model_on_code_of_other_people, measure).
 recorded(f_the_rust_model_on_code_of_other_people, "2026-12-23").
 addressed_by(f_the_rust_model_on_code_of_other_people, "domains/cs/software/code/rust/record/run.ts").
@@ -17050,6 +17094,11 @@ recorded(f_what_a_macro_writes_is_code, "2026-12-23").
 addressed_by(f_what_a_macro_writes_is_code, "domains/cs/software/code/rust/scanner/rs_tree/src/expand.rs").
 addressed_by(f_what_a_macro_writes_is_code, "examples/rust/runs/src/macros.rs").
 finding_note(f_what_a_macro_writes_is_code, "A macro_rules WAS READ AS ITS ARGUMENTS, AND WHAT IT WRITES WAS NOWHERE. rs_tree now expands the macros of its own tree and the rules read the result as any code. Over the tests of thirteen crates of other people 21 195 of 21 487 calls are named (98.6 %) where 20 428 were (95.1 %): 292 missed for 1 059. regex-automata 91.0 to 99.1, petgraph 91.0 to 97.1, slotmap 80.9 to 100, indexmap 94.4 to 99.4. The scan of this engine takes a tenth more. THE MEASURE HID IT: a call in a macro's body had no caller in the tree, so `npm run rs:record` left it out of the count, and the crates looked better than they were (indexmap 98.8 %). A measure that drops what the model cannot place must say how much it dropped. What the crates taught on the way: two impls a macro writes for two types have the same lines, and are told apart by the type in the symbol; a method a macro writes stands under the macro and not under the impl; `&S` and `S` as a parameter are two levels of reference, which the example caught and the crates did not.").
+finding(f_a_union_wrote_every_element_out_again, measure).
+recorded(f_a_union_wrote_every_element_out_again, "2026-12-24").
+addressed_by(f_a_union_wrote_every_element_out_again, "rust/rofl/src/mesh/join.rs").
+addressed_by(f_a_union_wrote_every_element_out_again, "rust/rofl/tests/join_scale.rs").
+finding_note(f_a_union_wrote_every_element_out_again, "A UNION OF TWO SETS WROTE THE TEXT OF EVERY ELEMENT OF BOTH TO SORT THEM, though the cell's set stood sorted already and the other one mostly repeats it: 63 % of the instructions of a 200-node chain as one set (callgrind). tests/join_scale.rs, a_long_chain_as_one_set_stays_within_its_history, took 10 to 14 s on 4 cores against its 12 s, on main as on a branch, and went red in CI by chance. The elements the cell lacks are found by value and only they are written, with the few they are placed by: `rofl load` of the 400-node chain 3.9 -> 1.6 s, the same answer (fast build).").
 
 finding(f_rust_blind_on_crates_never_opened, measure).
 recorded(f_rust_blind_on_crates_never_opened, "2026-12-24").

@@ -4393,8 +4393,8 @@ work(w_the_last_layer_top_unit_does_the_world,
 work_state(w_the_last_layer_top_unit_does_the_world, open).
 work_spawned(w_the_last_layer_top_unit_does_the_world, f_a_unit_cools_whole).
 work(w_kept_cut_world_edit_beside_rule_file,
-  "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
-work_state(w_kept_cut_world_edit_beside_rule_file, open).
+  "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is. DONE 2026-12-23: mesh keeps the cut book whole, so no lemma outlives its proof; the refusal the old store needed is deleted (rust/rofl/tests/stages.rs, tests/kept.rs, both in CI).").
+work_state(w_kept_cut_world_edit_beside_rule_file, done).
 work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
 work(w_embed_wasm_on_cdn,
   "OPTIONAL, usability (owner, 2026-12-02). The embed of the npm package (embed/, one line from jsdelivr) runs a notebook in the browser but carries no oxc_scan.wasm, so a notebook that reads code cannot run from the CDN. Ship in embed/ what can be wasm, the scanner first (and the Rust engine as wasm if it builds), so a page uses ROFL over code straight from the browser. ACCEPTANCE: a page on another origin mounts a notebook that scans a JS file, loading everything from the package's embed/.").
@@ -4621,8 +4621,8 @@ work(w_worker_cap_every_verb,
   "TWO CORES CANNOT BE ASKED FOR (Codex run 2026-12-19, s10 s12 s18). rofl ask and rofl load ran 4 workers on a 2-core budget; -w N exists only on rofl mesh --live (ask took -w as a file), RAYON_NUM_THREADS changed nothing, ts_tree used 3.3 CPU s in 1.3 s wall. Within fewer knobs: the engine takes its workers from the cores the process may use (sched_getaffinity, the cgroup's cpu.max, on macOS the cores given), and says the count it took on stderr; no new flag. DONE 2026-12-23 (f_the_engine_reads_the_limits_it_lives_under): rofl::engine::cores.").
 work_state(w_worker_cap_every_verb, done).
 work(w_edit_large_scan_file,
-  "AN EDIT TO A LARGE SCAN FILE STALLS (Codex run 2026-12-19, s23). The 183-file graph scan rewritten in place (112 facts more) and the same proc_spawn ask again: past 280 s, no answer, no word of what it was doing (the series stopped at layer 56, t=8.25 s); the same edit in a scan_root world took 1 file by delta in 3.9 s. Find what the rewritten file costs (a whole file come and gone, or the delta of 112 facts) and make it the delta; meanwhile stderr says which path an edit takes and its phase while it runs.").
-work_state(w_edit_large_scan_file, open).
+  "AN EDIT TO A LARGE SCAN FILE STALLS (Codex run 2026-12-19, s23). The 183-file graph scan rewritten in place (112 facts more) and the same proc_spawn ask again: past 280 s, no answer, no word of what it was doing (the series stopped at layer 56, t=8.25 s); the same edit in a scan_root world took 1 file by delta in 3.9 s. Find what the rewritten file costs (a whole file come and gone, or the delta of 112 facts) and make it the delta; meanwhile stderr says which path an edit takes and its phase while it runs. DONE 2026-12-23 (f_a_live_world_of_a_sealed_cone_answered_nothing): the live world died or refused and all was evaluated twice; now 2405 files of vscode (260 MB) take 112 facts in 16 s of delta.").
+work_state(w_edit_large_scan_file, done).
 work(w_mesh_live_close_at_scale,
   "rofl mesh --live DOES NOT EXIT AFTER close ON 223 FILES (Codex run 2026-12-19, s26). All five JSON replies came, the close acknowledged, the process ran on to the 280 s timeout with nothing on stderr; on 23 files it exits at once. An acknowledged close ends the process, or says what it still waits on. DONE 2026-12-23 (f_a_quit_that_unwinds_waits_for_threads_that_never_end).").
 work_state(w_mesh_live_close_at_scale, done).
@@ -4659,8 +4659,8 @@ work(w_loads_reads_vol_files,
   "loads(\"dir/\") SKIPS .vol FILES SILENTLY (Qwen run 2026-12-19). A volume written by `rofl ask L --out X.vol` is left out by loads(DIR), which takes only .rofl, and nothing says so. Either loads(DIR) takes every volume --out writes, or --out refuses a name loads will not read; a file skipped under DIR is said on stderr. DONE 2026-12-23: loads(DIR) takes a volume by its header, whatever its name, and says what it left out (rust/rofl/tests/world_file.rs).").
 work_state(w_loads_reads_vol_files, done).
 work(w_kept_refusal_reasons,
-  "A KEPT WORLD OR A DELTA REFUSED WITHOUT A REASON AN AGENT CAN ACT ON (Qwen run 2026-12-19). When a kept world is not taken or an edit is not taken by delta, stderr names neither the file nor the rule nor what to do. Each refusal says what changed (which file, which rule), why it cannot be a delta, and the command that goes on (--anew, a narrower world).").
-work_state(w_kept_refusal_reasons, open).
+  "A KEPT WORLD OR A DELTA REFUSED WITHOUT A REASON AN AGENT CAN ACT ON (Qwen run 2026-12-19). When a kept world is not taken or an edit is not taken by delta, stderr names neither the file nor the rule nor what to do. Each refusal says what changed (which file, which rule), why it cannot be a delta, and the command that goes on (--anew, a narrower world). DONE 2026-12-23: the line names the files that differ, the rule or the relation that stands in the way, how many relations were evaluated again and where the change began; a refusal of --kept F names --anew.").
+work_state(w_kept_refusal_reasons, done).
 work(w_slices_drop_cross_edges,
   "ASKS PER SLICE LOSE THE CALLS BETWEEN SLICES, AND THE DOCS DO NOT SAY SO (Qwen run 2026-12-19). Scanning vscode base by slices and asking each alone, 257 of 5 313 call edges crossed slices and were missing from the joined answer. rofl --help and AGENTS.md advise PREFIX slices without saying what a slice cannot see: say it, and give the way to keep them (the volumes of conclusions of each slice joined in one world with the names of the others, or a world over the slice plus the definitions it calls). DONE 2026-12-23 (f_an_outline_lets_a_slice_see_the_rest): ts_tree --outline.").
 work_state(w_slices_drop_cross_edges, done).
@@ -4932,6 +4932,18 @@ work_state(w_js_host_functions_with_no_row, open).
 work(w_js_calls_with_an_origin_not_read_yet,
   "THE REST OF THE MISSED CALLS (2026-12-23). An object whose origin is lost on the way: 211 in knex (`this.knex.transaction(...)`, `trxOrKnex.delete()`: knex builds its main function with Object.defineProperties and a getter), 94 in undici, 61 in redux-toolkit (`api.util.patchQueryData`: an object filled by Object.assign and safeAssign in modules); a function held in a name or a parameter: 34 in knex, 69 in undici. Sorted by the text of the line only, not yet by the link the walk loses. Next: whynot at one of each, and an item for each cause it finds.").
 work_state(w_js_calls_with_an_origin_not_read_yet, open).
+
+work(w_an_equal_relation_stops_the_layers,
+  "A RELATION EVALUATED AGAIN AND FOUND EQUAL DOES NOT STOP WHAT READS IT. The layers of a kept world are taken by a hash of the rules and facts a relation follows from (mesh/layers.rs), so an edit of a core rule that moves few rows, or none, evaluates every relation above it: a rule of js-walk.rofl over 2405 files of vscode evaluates 168 relations. Compare the rows of a relation evaluated again with those kept, and where they are equal let its readers be taken as they were. The same would make the first edit of a fact cheap without a live world, which today costs one whole evaluation and about 12 GB held. ACCEPTANCE: a comment-like edit of a core rule (`X != X0` that no row meets) at 2405 files costs that relation and no reader.").
+work_state(w_an_equal_relation_stops_the_layers, open).
+work_spawned(w_an_equal_relation_stops_the_layers, f_a_kept_world_gives_its_unmoved_layers).
+work(w_retract_set_js_steps_in_ci,
+  "THE RANDOM EDITS OF A JS CORPUS (rust/rofl/tests/retract_set.rs, random_js_steps_1..5, a_js_files_facts_taken_out_are_the_fresh_world) take over three minutes each, so no job of CI runs them, and they were red on main unseen until 2026-12-23. Make them short enough for a job (a smaller corpus, fewer steps each on its own seed) and run them. ACCEPTANCE: the file runs in ci.yml within the job's time and a planted fault of the delta turns it red.").
+work_state(w_retract_set_js_steps_in_ci, done).
+work(w_a_support_withdrawn_is_said_or_not_by_chance,
+  "TWO EVALUATIONS OF ONE WORLD SAY DIFFERENT HOLES (2026-12-23, found by tests/kept_random.rs). lattice tl_w(K, min V); tl_w(K, V) :- tl_we(K, W), V is 10 / W; tl_wq(K) :- tl_w(K, _); tl_w(K, V) :- tl_wq(K), tl_we(K, V), over tl_we(b, 0) and tl_we(b, 2): hole($rule(r616705e9), support_withdrawn) and its shrug are there in 7 runs of 12. Where a worker concludes from the value 5 before the fault of 10 / 0 reaches it, the conclusion is withdrawn and its rule named; where the fault is first, nothing is. The rows are the same each time; one worker (ROFL_JOBS=1) always says it. ACCEPTANCE: the holes are a function of the world, and agg-lattice-ticks-data.rofl leaves NOT_ONE_ANSWER of tests/kept_random.rs.").
+work_state(w_a_support_withdrawn_is_said_or_not_by_chance, open).
+work_spawned(w_a_support_withdrawn_is_said_or_not_by_chance, f_random_edits_of_every_world_of_the_tree).
 work(w_rust_error_of_a_handed_function,
   "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").
 work_state(w_rust_error_of_a_handed_function, done).
@@ -4958,10 +4970,10 @@ work(w_mesh_nested_terms_share_a_hash,
 work_state(w_mesh_nested_terms_share_a_hash, open).
 work(w_js_edit_not_by_delta_a_lattice_keeps_history,
   "AN EDIT OF ONE JS FILE IS NOT TAKEN BY DELTA (2026-12-23). cargo test -p rofl --test kept, js_sources_edited_go_by_delta, is red on main too: the kept world is not taken on (a lattice keeps the history of a superseded value), and the world is computed anew. cargo test --test retract_set, random_js_steps_1..5, is red on main for a like reason (rules come or gone in a world that holds a lattice or a threshold). The goal says an edit costs in proportion to the edit. The cargo tests of the kept worlds run in no CI job, so nobody saw it. Next: which lattice of @js holds a superseded value, and the test in CI.").
-work_state(w_js_edit_not_by_delta_a_lattice_keeps_history, open).
+work_state(w_js_edit_not_by_delta_a_lattice_keeps_history, done).
 work(w_cargo_tests_ci_does_not_run,
   "EIGHT CARGO TESTS OF rust/rofl ARE RED, HELD BY NAME (2026-12-23). CI ran 9 of the 59 test files; since then `npm run test:cargo` runs all 362 in the job `cargo`, these named in KNOWN of scripts/cargo_check.ts, exact both ways. retract_set random_js_steps_1..5 (rules come or gone in a world that holds a lattice or a threshold: @js 2.0 holds one, the test asks a delta), kept js_sources_edited_go_by_delta (a lattice keeps the history of a superseded value: computed anew), stages a_fact_read_only_above_the_cut_is_retracted_as_fresh and a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it (the world cut [ast_oxc] and holds the lemmas; docs/cli.md says such a world takes an edited file by delta). Next: the deltas or the tests and the doc, whichever is wrong; each one mended is struck out of KNOWN.").
-work_state(w_cargo_tests_ci_does_not_run, open).
+work_state(w_cargo_tests_ci_does_not_run, done).
 work(w_js_v8_super_is_the_base_class,
   "`super.m()` HAS NO CALLEE SINCE A CALL GOES BY THE OBJECT ALONE (2026-12-23, PR 598 met the notebook job of PR 596). examples/notebook/returns.rofl.md: the tag `super` is silent, V8 sees `sup`. `super` in an instance method is no type fallback: which class it names is written, the base of the class the method stands in, whatever object `this` is. Held in GAPS of scripts/nb_check.ts (returnsV8). Next: the walk resolves super.m by the home object of the method.").
 work_state(w_js_v8_super_is_the_base_class, open).

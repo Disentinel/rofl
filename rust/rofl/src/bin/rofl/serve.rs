@@ -49,6 +49,7 @@
 //!                                                        stopped the last evaluation, or evaluated again
 //!   {"op":"ask","session":2,"query":"p(X)"}            -> {"vars","rows","shrugs","places","partial","unpopulatable",...}:
 //!                                                        unpopulatable as src/api.ts `query` says it
+//!   {"op":"unpopulatable","session":2,"query":"p(X)"}  -> {"unpopulatable":...}: that alone, no row read
 //!   {"op":"why","session":2,"query":"p(a)"}            -> {"text":...}
 //!   {"op":"why","session":2,"query":"c(a)","all":true} -> every member of every cell
 //!   {"op":"whynot","session":2,"query":"p(b)","depth":6,"nodes":64}
@@ -333,12 +334,29 @@ impl World {
     /// The world evaluated, by mesh, where a change left it to be; its session is filled only by a read that needs
     /// it (`full`).
     fn evaluated(&mut self) -> Result<(), String> {
+        self.evaluated_from(true)
+    }
+
+    /// The world settled to be told of, evaluated afresh first where its changes made a history that is read (`reads`).
+    fn afresh_where(&mut self, reads: impl Fn(&rofl::mesh::held::Held) -> bool) -> Result<&mut Session, String> {
+        self.evaluated()?;
+        if self.held.as_ref().is_some_and(|h| h.aged() && reads(h)) {
+            (self.seen, self.held) = (None, None);
+            let version = self.version;
+            self.evaluated_from(false)?;
+            self.version = version;
+        }
+        self.settle()
+    }
+
+    /// `evaluated`, taken on from the world kept before where `on`.
+    fn evaluated_from(&mut self, on: bool) -> Result<(), String> {
         if self.seen.is_none() {
             self.raised = None;
             let t = std::time::Instant::now();
             let s0 = rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed);
             let named = self.named();
-            let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists()));
+            let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists())).filter(|_| on);
             let mut extra = vec!["--keep-state".to_string()];
             if let Some(k) = &kept {
                 extra.extend(["--resume".to_string(), k.to_string_lossy().into_owned()]);
@@ -789,6 +807,10 @@ impl Server {
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
+            "unpopulatable" => {
+                let q = str_of(r, "query", "unpopulatable needs `query`")?.to_string();
+                Ok(json!({ "unpopulatable": self.world(r)?.front.unpopulatable(&q)? }))
+            }
             "why" => self.op_why(r),
             "whynot" => self.op_whynot(r),
             "excise" => self.op_excise(r),
@@ -1232,7 +1254,7 @@ impl Server {
             Some(v) => return Err(format!("why `all` takes true or false, not {v}")),
         };
         let w = self.world(r)?;
-        w.settle()?;
+        w.afresh_where(|h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
         if let Some(h) = w.held.as_ref() {
             let lit = s.why_lit(&q)?;
@@ -1269,7 +1291,7 @@ impl Server {
         };
         let b = WhynotBounds { all, ..WhynotBounds::clamped(bound("depth")?, bound("nodes")?) };
         let w = self.world(r)?;
-        w.settle()?;
+        w.afresh_where(|h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
         if let Some(v) = r.get("files") {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
@@ -1316,7 +1338,11 @@ impl Server {
 
     fn op_state(&mut self, r: &Value) -> Result<Value, String> {
         let path = r.get("path").and_then(|v| v.as_str()).map(|s| s.to_string());
-        let s = self.now(r)?;
+        let w = self.world(r)?;
+        if w.held.as_ref().is_some_and(|h| h.aged()) {
+            w.afresh_where(|_| true)?;
+        }
+        let s = w.now();
         let cs = s.eval.canonical_state();
         match path {
             Some(p) => {

@@ -45,6 +45,30 @@ pub fn set(mut xs: Vec<Val>) -> Val {
     d.func(d.atom("set"), &keyed.into_iter().map(|x| x.1).collect::<Vec<_>>())
 }
 
+/// The set `a`, in its one spelling, with the elements of `ys`, written in any order: a text is written only of those
+/// `a` lacks and of the few of `a` they are placed by.
+fn with(a: Val, xs: Vec<Val>, mut ys: Vec<Val>) -> Val {
+    let held: crate::mesh::HashSet<Val> = xs.iter().copied().collect();
+    ys.retain(|y| !held.contains(y));
+    if ys.is_empty() {
+        return a;
+    }
+    let mut keyed: Vec<(String, Val)> = ys.into_iter().map(|y| (text(y), y)).collect();
+    keyed.sort();
+    keyed.dedup_by(|a, b| a.1 == b.1);
+    let mut out = Vec::with_capacity(xs.len() + keyed.len());
+    let mut rest = &xs[..];
+    for (t, y) in keyed {
+        let (before, after) = rest.split_at(rest.partition_point(|&x| text(x).cmp(&t).then(x.cmp(&y)).is_lt()));
+        out.extend_from_slice(before);
+        out.push(y);
+        rest = after;
+    }
+    out.extend_from_slice(rest);
+    let d = val::dict();
+    d.func(d.atom("set"), &out)
+}
+
 /// A ground set written in any order or with a repeat, inner sets first, in its one spelling; anything else as it is.
 pub fn canon(v: Val) -> Val {
     let d = val::dict();
@@ -113,15 +137,12 @@ pub fn value(j: Join, v: Val) -> Option<Val> {
     }
 }
 
-/// The least value above both, or None if either is off the carrier.
+/// The least value above both, `a` in its one spelling, or None if either is off the carrier.
 pub fn join(j: Join, a: Val, b: Val) -> Option<Val> {
     match j {
         Join::Union => {
-            let mut xs = members(a)?;
-            if brk!("union_left" => false; true) {
-                xs.extend(members(b)?);
-            }
-            Some(set(xs))
+            let (xs, ys) = (members(a)?, members(b)?);
+            Some(with(a, xs, brk!("union_left" => Vec::new(); ys)))
         }
         Join::Hull => {
             let ((a0, a1), (b0, b1)) = (interval(a)?, interval(b)?);
