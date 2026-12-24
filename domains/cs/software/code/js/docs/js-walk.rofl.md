@@ -39,6 +39,8 @@ Reads:
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [hands](js-text.rofl.md#hands), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [modm](js-text.rofl.md#modm), [of_primitive](js-text.rofl.md#of_primitive), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then), [yielded](js-text.rofl.md#yielded)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives), [gives_out](js-walk-effects.rofl.md#gives_out), [handed_at](js-walk-effects.rofl.md#handed_at), [is_host](js-walk-effects.rofl.md#is_host), [made_with](js-walk-effects.rofl.md#made_with), [pkg](js-walk-effects.rofl.md#pkg)
+- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
+- from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el), [has_k](js-walk-forms.rofl.md#has_k)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler), [tok](js-walk-throws.rofl.md#tok)
 - from js-walk-values: [plain_t](js-walk-values.rofl.md#plain_t), [read_open](js-walk-values.rofl.md#read_open), [what_in](js-walk-values.rofl.md#what_in)
 - from outside these files, in the ast_oxc:
@@ -2297,7 +2299,7 @@ Declared as facts:
 
 `obj_key`(K) either:
 
-1. if [`has_k`](#has_k)(something, K);
+1. if [`has_k`](js-walk-forms.rofl.md#has_k)(something, K);
 2. if [`class_k`](#class_k)(something, K).
 
 <a id="leads"></a>`leads`(T, K) either:
@@ -2458,7 +2460,10 @@ Declared as facts:
 
 `does`(E, J) if [`ends_at`](#ends_at)(E, R) and [`rd_un`](#rd_un)(R, J).
 
-`does`(E, at(K, J)) if [`ends_at`](#ends_at)(E, R), [`rd_at`](#rd_at)(R, K, J), and [`has_k`](#has_k)(E, K).
+`does`(E, at(K, J)) if all of:
+  - [`ends_at`](#ends_at)(E, R);
+  - [`rd_at`](#rd_at)(R, K, J);
+  - [`has_k`](js-walk-forms.rofl.md#has_k)(E, K).
 
 `does`(E, at(K, J)) if [`all_at`](js-named-calls.rofl.md#all_at)(E, R) and [`rd_at`](#rd_at)(R, K, J).
 
@@ -2489,7 +2494,7 @@ Declared as facts:
 1. if [`of_this`](#of_this)(X, U) and [`rd_t`](js-libraries.rofl.md#rd_t)(U);
 2. if all of:
    - [`at_obj`](js-named-calls.rofl.md#at_obj)(X, T);
-   - [`has_k`](#has_k)(X, K);
+   - [`has_k`](js-walk-forms.rofl.md#has_k)(X, K);
    - [`leads`](#leads)(T, K);
    - U is at(K, rd(T, K));
    - unless [`per_call`](#per_call)(X, K);
@@ -2646,7 +2651,7 @@ Declared as facts:
   - [`full`](js-named-calls.rofl.md#full)(T);
   - [`spread`](js-jsx.rofl.md#spread)(E, X).
 
-<a id="has_k"></a>`has_k`(E, K) either:
+`has_k`(E, K) either:
 
 1. if [`has`](js-jsx.rofl.md#has)(E, K, something);
 2. if [`modm`](js-text.rofl.md#modm)(E, K, something);
@@ -2660,16 +2665,19 @@ Declared as facts:
 
 1. if all of:
    - [`at_obj`](js-named-calls.rofl.md#at_obj)(E, T);
-   - [`has_k`](#has_k)(E, `each`);
+   - [`has_k`](js-walk-forms.rofl.md#has_k)(E, `each`);
    - [`leads`](#leads)(T, nth(K));
    - N is at(nth(K), rd(T, nth(K)));
 2. if all of:
    - [`ends_at`](#ends_at)(E, R);
    - [`rd_at`](#rd_at)(R, nth(K), J);
-   - [`has_k`](#has_k)(E, `each`);
+   - [`has_k`](js-walk-forms.rofl.md#has_k)(E, `each`);
    - N is at(nth(K), J).
 
-`holds`(O, at(nth(K), rd(T, nth(K)))) if [`open_h`](#open_h)(O, T), [`has_k`](#has_k)(O, `each`), and [`leads`](#leads)(T, nth(K)).
+`holds`(O, at(nth(K), rd(T, nth(K)))) if all of:
+  - [`open_h`](#open_h)(O, T);
+  - [`has_k`](js-walk-forms.rofl.md#has_k)(O, `each`);
+  - [`leads`](#leads)(T, nth(K)).
 
 `obj_key`(nth(K)) if [`elof_at`](js-text.rofl.md#elof_at)(something, K).
 
@@ -2734,7 +2742,10 @@ Declared as facts:
    - [`full`](js-named-calls.rofl.md#full)(T);
    - [`in_literal`](#in_literal)(X, O).
 
-`holds`(O, at(K, rd(T, K))) if [`open_h`](#open_h)(O, T), [`has_k`](#has_k)(O, K), and [`leads`](#leads)(T, K).
+`holds`(O, at(K, rd(T, K))) if all of:
+  - [`open_h`](#open_h)(O, T);
+  - [`has_k`](js-walk-forms.rofl.md#has_k)(O, K);
+  - [`leads`](#leads)(T, K).
 
 > which doors, the class says too
 
@@ -3051,7 +3062,7 @@ Declared as facts:
 2. if [`takes`](js-named-calls.rofl.md#takes)(X, Y) and [`list_use`](#list_use)(Y, O, K);
 3. if [`cut_from`](#cut_from)(X, O, K).
 
-<a id="cut_from"></a>`cut_from`(C, O, K) if [`list_call`](#list_call)(C, G, O, K) and [`gives_list`](#gives_list)(G).
+<a id="cut_from"></a>`cut_from`(C, O, K) if [`list_call`](#list_call)(C, G, O, K) and [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
 
 > what `get`, `shift` or `at` takes out of it may be a map or a list again, with a place of its own (one level: below it, all is one)
 
@@ -3059,7 +3070,7 @@ Declared as facts:
   - [`list_call`](#list_call)(C, G, O, K);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
   - [`within`](#within)(K, W);
-  - unless [`gives_list`](#gives_list)(G).
+  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
 
 <a id="within"></a>`within`(K, el(K)) if [`listed`](#listed)(something, K).
 
@@ -3259,7 +3270,7 @@ In the walk:
 `gives_out`(C, O, K) if all of:
   - [`list_call`](#list_call)(C, G, O, K);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
-  - unless [`gives_list`](#gives_list)(G).
+  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
 
 > `this.map.values()` is the list again, and stands where the field stands
 
@@ -3351,7 +3362,7 @@ In the walk:
 <a id="part_of"></a>`part_of`(U, F, I) either:
 
 1. if [`elof`](js-text.rofl.md#elof)(U, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-2. if [`far_el`](#far_el)(U, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
+2. if [`far_el`](js-walk-forms.rofl.md#far_el)(U, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
 3. if [`takes`](js-named-calls.rofl.md#takes)(U, X) and [`part_of`](#part_of)(X, F, I).
 
 <a id="copied_again"></a>`copied_again`(C, X, F, I) if all of:
@@ -3403,10 +3414,10 @@ In the walk:
 
 <a id="list_op"></a>`list_op`(C, X, G) if [`member_call`](js-callgraph.rofl.md#member_call)(C, X, G), unless [`list_use`](#list_use)(X, something, something).
 
-<a id="far_el"></a>`far_el`(C, X) if all of:
+`far_el`(C, X) if all of:
   - [`list_op`](#list_op)(C, X, G);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
-  - unless [`gives_list`](#gives_list)(G);
+  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
   - unless [`keyless`](#keyless)(C, G).
 
 > `observable.get()`: a map is never read without a key
@@ -3439,10 +3450,10 @@ In the walk:
    - [`spread_elems`](#spread_elems)(B, something, X);
    - N is at(`each`, J).
 
-`asker`(U) if [`far_el`](#far_el)(U, something).
+`asker`(U) if [`far_el`](js-walk-forms.rofl.md#far_el)(U, something).
 
 `does`(X, at(`each`, to(U))) if all of:
-  - [`far_el`](#far_el)(U, X);
+  - [`far_el`](js-walk-forms.rofl.md#far_el)(U, X);
   - [`busy`](js-walk-effects.rofl.md#busy)(U);
   - [`used_here`](#used_here)(U).
 
@@ -3461,7 +3472,7 @@ In the walk:
 
 `same`(C, X) either:
 
-1. if [`list_op`](#list_op)(C, X, G) and [`gives_list`](#gives_list)(G);
+1. if [`list_op`](#list_op)(C, X, G) and [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
 2. if C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "values" and C [passes](js-dataflow.rofl.md#arg_at) X at 0.
 
 `lands`(E, T), in the walk if all of:
@@ -3487,7 +3498,7 @@ In the walk:
 
 Declared as facts:
 
-- <a id="gives_list"></a>`gives_list` — rows in this file
+- `gives_list` — rows in this file
 
 > WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands
 > for the first values of its fields, which every `new` of it or of a class below it works out.

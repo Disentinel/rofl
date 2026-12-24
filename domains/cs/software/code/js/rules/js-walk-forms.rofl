@@ -1,0 +1,88 @@
+-- js-walk-forms.rofl — FORMS OF THE LANGUAGE THAT HAND A VALUE ON, each a step or two of the walk (js-walk.rofl). What V8 runs over
+-- examples/notebook/forms is what the model must say it runs there (`npm run test:nb -- --only forms`).
+
+-- what a promise comes to: what is handed to `resolve`, wherever it is called; what is handed to `reject` it holds under
+-- `rejected`, and `.catch(e => ..)`, `.then(f, e => ..)` and a `catch` round an `await` read it there
+does[walk](A, J)            :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J).
+lands[walk](A, J)           :- settles[walk](R, C, 1), arg[walk](R, 0, A), does[walk](C, at(rejected, J)).
+-- whatever the promise is of, `then` hands its first function what the promise comes to, and is what that function gives back
+takes[walk](U, X)           :- then_does[walk](_, X, F), param[walk](U, F, 0).
+takes[walk](M, E)           :- then_does[walk](M, _, F), returns[flow](F, E).
+then_does[walk](M, X, F)    :- x_then[walk](M, X, "then"), arg_at[flow](M, 0, A), node_of[flow](A, F), fn_value[flow](F).
+has[walk](C, rejected, V)   :- x_refuse[walk](C), arg_at[flow](C, 0, V).
+mem[walk](U, X, rejected)   :- on_reject[walk](M, X, I), arg_at[flow](M, I, A), node_of[flow](A, F), param[walk](U, F, 0).
+does[walk](X, at(rejected, to(U))) :- caught_wait[walk](U, X), busy[walk](U).
+asker[walk](U)              :- caught_wait[walk](U, _).
+caught_wait[walk](U, X)     :- x_await[walk](A, X), x_try[walk](A, T), x_catch[walk](T, P), x_use[walk](U, P).
+does[walk](X, at(rejected, J)) :- x_then[walk](M, X, _), does[walk](M, at(rejected, J)), not k_catch[walk](M).
+known[walk](rejected)       :- x_then[walk](_, _, _).
+known[walk](rejected)       :- x_await[walk](_, _).
+-- `try { throw x } catch (e) { e.f() }`: e is x
+takes[walk](U, V)           :- x_use[walk](U, P), caught_value[flow](P, V).
+
+-- `for (const k in o) o[k]()`, `handlers[name]()`: any function of the table, where the table is in sight and not a parameter
+-- (every options object of a program goes through one `merge(o)`, and each would be asked for all it holds)
+takes[walk](U, V)           :- elof[walk](U, X), table_at[walk](X, O), table_fn[walk](O, V).
+table_at[walk](X, O)        :- takes[walk](X, O), table_fn[walk](O, _).
+table_at[walk](O, O)        :- table_fn[walk](O, _).
+table_at[walk](X, O)        :- takes[walk](X, Y), table_at[walk](Y, O).
+table_at[walk](X, O)        :- own_mem[walk](CD, X, K), field[walk](CD, K, O), table_fn[walk](O, _).
+table_fn[walk](O, V)        :- has[walk](O, _, V), literal_obj[walk](O), node_of[flow](V, F), fn_value[flow](F).
+lands[walk](V, J)           :- asked[walk](O, each, J), literal_obj[walk](O), written[walk](O, by_name, V).
+has_k[walk](O, each)        :- does[walk](O, put(by_name, _)), literal_obj[walk](O).
+-- (`reg(k, f) { cbs[k] = f }`: under a key each call says, and one of all for who asks for any, where what the
+-- table holds is called in sight, `cbs[name]()`; not `set(o, k, v) { o[k] = v }`, which would put every value of the program into every object)
+puts[walk](O, by_name, V)   :- store_sym[flow](A), assign[value](A, L, V), plain_assign[flow](A), object_of[code](L, O), open_key[walk](L),
+                               own_table[walk](O).
+own_table[walk](O)          :- run_table[walk](X), own_mem[walk](CD, X, K), own_mem[walk](CD, O, K).
+own_table[walk](O)          :- run_table[walk](X), takes[walk](X, B), literal_obj[walk](B), takes[walk](O, B).
+own_table[walk](O)          :- own_table[walk](L), logical[value](O, _, L, _).
+run_table[walk](X)          :- elof[walk](U, X), callee[walk](_, U).
+run_table[walk](X)          :- elof[walk](U, X), takes[walk](F, U), callee[walk](_, F).
+
+-- `o[k] ||= v`
+puts[walk](O, each, R)      :- logical[value](A, _, L, R), assign[value](A, L, _), open_key[walk](L), object_of[code](L, O), in_view[walk](O).
+-- `(this.on[k] ||= []).push(f)`, `this.on[k].push(f)`: a list kept in a table of `this` or in sight
+puts[walk](X, each, V)      :- put_in[walk](X, V), in_table[walk](X).
+in_table[walk](X)           :- elof[walk](X, T), not elof_at[walk](X, _), in_view[walk](T).
+in_table[walk](X)           :- logical[value](X, _, L, R), assign[value](X, L, _), elof[walk](L, T), host_list[walk](R), in_view[walk](T).
+in_view[walk](T)            :- own_mem[walk](_, T, _).
+in_view[walk](T)            :- takes[walk](T, B), literal_obj[walk](B).
+in_view[walk](T)            :- takes[walk](T, B), empty_object[walk](B).
+
+-- a tagged template is a call of the tag: the values stand after the list of the strings
+arg[walk](X, J, A)          :- tagged[value](X, _, T), template_part[value](T, I, A), not literal[value](A, _), J is (I + 1) / 2.
+
+-- a pattern whose place is a member: `[o.f, o.g] = pair`, `for (o.f of xs)`
+puts[walk](O, K, into(T))   :- into_at[walk](T), object_of[code](T, O), selects[flow](T, K).
+into_at[walk](T)            :- pattern_elem[value](_, _, T), object_of[code](T, _).
+into_at[walk](T)            :- iterates[value](_, T, _), object_of[code](T, _).
+mem[walk](into(T), P, nth(I)) :- pattern_elem[value](P, I, T), into_at[walk](T).
+takes[walk](P, I)           :- assign[value](_, P, I), pattern_elem[value](P, _, T), into_at[walk](T).
+elof[walk](into(T), X)      :- iterates[value](S, T, X), for_of[code](S), into_at[walk](T).
+
+-- `fs.reduce((a, f) => f(a), x)`: f is an element
+far_el[walk](U, X)          :- list_op[walk](C, X, "reduce"), arg_at[flow](C, 0, F), param[walk](U, F, 1).
+-- `xss.flat()` holds what the lists in xss hold, and what in it is no list
+gives_list("flat").
+does[walk](X, at(each, fl(C))) :- flat_asks[walk](C, X, _).
+jobs[walk](fl(C), at(each, J)) :- flat_asks[walk](C, _, J).
+flat_asks[walk](C, X, J)    :- list_op[walk](C, X, "flat"), does[walk](C, at(each, J)).
+flat_asks[walk](C, X, J)    :- list_op[walk](C, X, "flat"), does[walk](C, at(nth(_), J)).
+
+-- the prototype given by hand: `{ __proto__: p }`, `Object.setPrototypeOf(o, p)`
+spread[walk](O, P)          :- has[walk](O, "__proto__", P), literal_obj[walk](O).
+puts[walk](O, copied, P)    :- callback_site[code](C, "Object", "setPrototypeOf"), arg_at[flow](C, 0, O), arg_at[flow](C, 1, P).
+-- `new F()` of a function that gives back an object is that object
+takes[walk](E, X)           :- construct[value](E), resolves[code](E, F), fn_value[flow](F), returns[flow](F, X), literal_obj[walk](X).
+-- `globalThis.f = v` is the free name f
+takes[walk](E, V)           :- free_global[code](E, K, _), global_put[walk](K, V).
+global_put[walk](K, V)      :- mwrite_at[flow](O, K, V), free_global[code](O, G, _), the_global(G).
+edb(the_global).
+the_global("globalThis"). the_global("window"). the_global("self"). the_global("global").
+-- `xs.concat(ys, z)` holds what ys holds, and z
+lands[walk](A, J)           :- cat_asks[walk](A, J).
+does[walk](A, at(each, J))  :- cat_asks[walk](A, J).
+cat_asks[walk](A, J)        :- member_call[flow](C, _, "concat"), does[walk](C, at(each, J)), arg_at[flow](C, _, A).
+cat_asks[walk](A, J)        :- member_call[flow](C, _, "concat"), does[walk](C, at(nth(_), J)), arg_at[flow](C, _, A).
+puts[walk](O, el(K), V)     :- list_call[walk](C, "concat", O, K), arg_at[flow](C, _, V).

@@ -1388,6 +1388,8 @@ App with `{ onSave: f, children: text }`, a function or a class (its `render` an
 f is run where App runs `onSave`. Such an error leaves by React: no `try` around the element catches it. Where the
 program has a `jsx-runtime` module of its own, an element is a call of that. What a render makes the browser do is `@react`.
 Checked by `npm test` as `js_handed` and `js_own_jsx`.
+What else hands a function on, a promise (`resolve`, `reject`, `then`), a table of handlers, a tag, a pattern, is in
+`js-walk-forms.rofl`; `examples/notebook/forms.rofl.md` lists the forms, and V8 judges it (`npm run test:nb -- --only forms`).
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
