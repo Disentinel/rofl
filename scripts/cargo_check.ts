@@ -17,7 +17,7 @@ const KNOWN: Record<string, string[]> = {
   w_cargo_tests_ci_does_not_run: [
     'retract_set random_js_steps_1', 'retract_set random_js_steps_2', 'retract_set random_js_steps_3', 'retract_set random_js_steps_4', 'retract_set random_js_steps_5',
     'kept js_sources_edited_go_by_delta',
-    'stages a_fact_read_only_above_the_cut_is_retracted_as_fresh', 'stages a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it',
+    'stages a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it',
   ],
 };
 
