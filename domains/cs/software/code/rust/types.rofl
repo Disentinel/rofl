@@ -1697,8 +1697,11 @@ comes[rust](H, p(P), F, X) :- hands_named[rust](C, H, P, pj(P1, N)), at_call[rus
 wants_said[rust](Y, N) :- hands_named[rust](C, _, _, pj(P1, N)), at_call[rust](C, P1, Y).
 at_call[rust](C, P, X) :- hands_named[rust](C, _, _, _), binds_ty[rust](C, P, X).
 at_call[rust](C, G, X) :- hands_named[rust](C, _, _, _), method_at[rust](C, N, _), at_ty[rust](N, X), call_arg[rust](C, G, _, _), trait_fn[rust](G).
-hands_named[rust](C, H, P, T) :- named_arg[rust](A, H), call_arg[rust](C, G, I, A), gen_hands[rust](G, I, J, T), gen_arg[rust](H, J, p(P)), fn_param[rust](H, P).
+hands_named[rust](C, H, P, T) :- hands_as[rust](C, H, T, p(P)), fn_param[rust](H, P).
+hands_as[rust](C, H, T, T0) :- named_arg[rust](A, H), call_arg[rust](C, G, I, A), gen_hands[rust](G, I, J, T), gen_arg[rust](H, J, T0).
+hands_as[rust](C, H, T1, U1) :- hands_as[rust](C, H, T, U), targ[rust](T, J, T1), targ[rust](U, J, U1).      -- `f: impl Fn(Vec<T>)` handed `fn seq<X>(e: Vec<X>)`
 named_arg[rust](A, H) :- ref[value](A, _), denotes[rust](A, H), fn_item[rust](H), nth[tree](_, _, A).
+named_arg[rust](A, H) :- member[value](A, _, _), denotes[rust](A, H), fn_item[rust](H), not behind_own[rust](A, H), nth[tree](_, _, A).      -- `by_axis::sort`
 comes[rust](dyn, t(Tr, G), F, X) :- fits[rust](_, F, t(Tr, G), X), is_trait[rust](Tr).
 trait_ty[rust](t(Tr, G)) :- has_ty[rust](t(Tr, G)), is_trait[rust](Tr).
 comes[rust](dyn, s(W, G), F, X) :- fits[rust](_, F, s(W, G), X), answers[rust](W, _).
