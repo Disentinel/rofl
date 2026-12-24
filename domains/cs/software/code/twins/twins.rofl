@@ -1,0 +1,52 @@
+-- domains/cs/software/code/twins/twins.rofl — THE SAME CODE IN TWO PLACES, and what one of the two asks and the other does
+-- not. The words it reads are said in twins.rs beside it.
+--
+--   same_code[twin](Size, At, With)   the statements from At on are written again from With on, Size nodes of them in all; said
+--                                     once a pair, at the longest run, and not again for what is inside it
+--   apart[twin](What, At, With)       two copies that differ by a check, and With is the copy without it:
+--       guard_missing                 before and after the `if` at At the two are the same, and With has no such `if`
+--       condition_shorter             the two do the same when they hold, and At asks one thing more
+--
+-- A list to read and not a verdict: which of the two copies is right only the code says (f_twins_are_a_list_to_read).
+
+imports(main, twin).
+
+-- where a statement stands, for who prints the answer
+site[fixpointplan](place, twin).
+
+-- what is written in more places than this is a habit of the language (`return None;`), not a copy
+copy_at_most[twin](12).
+-- in nodes of the tree: about four lines the same, two lines around a check, one line done by an `if`
+worth[twin](run, 60). worth[twin](around, 40). worth[twin](done, 12).
+
+copies[twin](Same, C) :- step[twin](_, _, _, _, Same, _), C is count(N : step[twin](N, _, _, _, Same, _)).
+few[twin](Same) :- copies[twin](Same, C), C > 1, copy_at_most[twin](M), C <= M.
+
+pair[twin](A, B) :- step[twin](A, X, _, _, Same, _), few[twin](Same), step[twin](B, Y, _, _, Same, _), X < Y.
+next[twin](A, B) :- step[twin](A, _, Block, I, _, _), J is I + 1, step[twin](B, _, Block, J, _, _).
+goes_on[twin](A, B, C, D) :- pair[twin](A, B), next[twin](A, C), C != B, next[twin](B, D), pair[twin](C, D).
+follows[twin](C, D) :- goes_on[twin](_, _, C, D).
+held_in[twin](A, S) :- step[twin](A, _, Block, _, _, _), within[twin](Block, S).
+inside[twin](A, B) :- pair[twin](A, B), held_in[twin](A, S), held_in[twin](B, T), pair[twin](S, T).
+
+run[twin](A, B, A, B) :- pair[twin](A, B), not follows[twin](A, B), not inside[twin](A, B).
+run[twin](A, B, D, E) :- run[twin](A, B, C, F), goes_on[twin](C, F, D, E), D != B.
+length[twin](A, B, S) :- run[twin](A, B, A, B), S is sum(Size ; C : run[twin](A, B, C, _), step[twin](C, _, _, _, _, Size)).
+long[twin](Size, A, B) :- length[twin](A, B, Size), worth[twin](run, Least), Size >= Least.
+-- of three copies the first is said with the second and the second with the third
+between[twin](A, B) :- long[twin](Size, A, C), long[twin](Size, C, B), long[twin](Size, A, B).
+same_code[twin](Size, A, B) :- long[twin](Size, A, B), not between[twin](A, B).
+
+apart[twin](guard_missing, G, R) :-
+  guard[twin](G), next[twin](P, G), next[twin](G, N), twin_of[twin](P, Q), next[twin](Q, R), twin_of[twin](N, R),
+  step[twin](P, _, A, _, _, S1), step[twin](Q, _, B, _, _, _), A != B, step[twin](N, _, _, _, _, S2),
+  S is S1 + S2, worth[twin](around, Least), S >= Least.
+twin_of[twin](A, B) :- pair[twin](A, B).
+twin_of[twin](B, A) :- pair[twin](A, B).
+
+done_by[twin](Same, C) :- branch[twin](_, Same, _), C is count(N : branch[twin](N, Same, _)).
+do_alike[twin](A, B) :-
+  branch[twin](A, Same, Size), worth[twin](done, Least), Size >= Least, done_by[twin](Same, C), copy_at_most[twin](M), C <= M,
+  branch[twin](B, Same, _), A != B.
+asks_more[twin](A, B) :- do_alike[twin](A, B), tests[twin](A, X), not tests[twin](B, X).
+apart[twin](condition_shorter, A, B) :- asks_more[twin](A, B), not asks_more[twin](B, A).

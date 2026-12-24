@@ -35,6 +35,9 @@
 mod expand;
 mod packages;
 
+#[path = "../../../../twins/twins.rs"]
+mod twins;
+
 use expand::{At, Macro};
 use packages::Package;
 use std::collections::{HashMap, HashSet};
@@ -174,6 +177,16 @@ struct Sources {
     /// where the declarations of a file stand, in order
     declared: HashMap<usize, Vec<(usize, usize)>>,
 }
+
+const TWINS: twins::Words = twins::Words {
+    blocks: &["block"],
+    lists: &["c"],
+    branch: ["if_expression", "condition", "consequence", "alternative"],
+    binary: &["binary_expression", "let_chain"],
+    both: &["&&", "||"],
+    wraps: &["parenthesized_expression", "expression_statement"],
+    skip: &["line_comment", "block_comment", "attribute_item"],
+};
 
 struct Source {
     name: String,
@@ -843,8 +856,9 @@ fn scan() {
         args.remove(i);
         args.remove(i)
     });
+    let same = args.iter().position(|a| a == "--twins").map(|i| args.remove(i)).is_some();
     if args.is_empty() {
-        eprintln!("usage: rs_tree DIR [PREFIX] [--out OUT]");
+        eprintln!("usage: rs_tree DIR [PREFIX] [--out OUT] [--twins]");
         std::process::exit(1);
     }
     let dir = Path::new(&args[0]);
@@ -893,7 +907,7 @@ fn scan() {
                 st.extend(x.children(&mut w).filter(|c| c.has_error()));
             }
         }
-        all.push_str(&s.out);
+        all.push_str(&if same { twins::of(&s.out, &TWINS) } else { s.out });
     }
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),

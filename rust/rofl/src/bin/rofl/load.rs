@@ -1002,6 +1002,23 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
     disk
 }
 
+/// The run of mesh over the world the flags describe, `as_what` it is to do with it; and the clock it was given, in
+/// milliseconds. Every verb takes the world's flags from here, so that none is dropped by one of them.
+fn world_args(o: &Opts, as_what: &[&str]) -> (Vec<String>, u64) {
+    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string()];
+    args.extend(as_what.iter().map(|x| x.to_string()));
+    if o.strata { args.push("--strata".into()); }
+    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
+    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
+    if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
+    if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
+    for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
+    for b in &o.below { args.extend(["--below".into(), b.clone()]); }
+    (args, clock)
+}
+
 /// The world evaluated, retracted and explained as the flags ask; with `--ticks`, its ticks run instead.
 /// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
 /// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
@@ -1009,17 +1026,8 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// The state of the world, as mesh prints it: its facts, a line each (owner, 2026-12-06: no supports, no
 /// derivations), with the ticks, retractions and worlds below mesh evaluates. Never returns.
 fn state_on_mesh(o: &Opts) -> ! {
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--state".to_string()];
-    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
-    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
-    if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
-    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
-    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
-    if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
-    if o.strata { args.push("--strata".into()); }
+    let (mut args, _) = world_args(o, &["--state"]);
     if o.explain { args.push("--explain".into()); }
-    for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
-    for b in &o.below { args.extend(["--below".into(), b.clone()]); }
     args.extend(o.files.iter().cloned());
     rofl::mesh::main(args);
     std::process::exit(0)
@@ -1144,16 +1152,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if !on_mesh(o) {
         return None;
     }
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), if o.json { "--door-json" } else { "--door" }.to_string()];
-    if o.strata { args.push("--strata".into()); }
-    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
-    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
-    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
-    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
-    if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
-    if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
-    for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
-    for b in &o.below { args.extend(["--below".into(), b.clone()]); }
+    let (mut args, _) = world_args(o, &[if o.json { "--door-json" } else { "--door" }]);
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());
@@ -1790,12 +1789,9 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
 fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
     let sources = load_sources(o);
     let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| read(o.json, f)))).collect();
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--profile-hand".to_string()];
-    if o.strata { args.push("--strata".into()); }
-    if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
-    if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
-    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
-    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
+    let (mut args, clock) = world_args(o, &["--profile-hand"]);
+    // (the tick profiled is the last)
+    if o.ticks > 0 { args.push("--last-evaluated".into()); }
     if let Some(rels) = question_rels(o) {
         let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));

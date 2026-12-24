@@ -997,7 +997,7 @@ impl Program {
                         let mut own = Vec::new();
                         a.body.iter().for_each(|x| pos_binds(x, &mut own));
                         let mut of_body: Vec<RB> = Vec::new();
-                        if corr.iter().any(|v| !own.contains(v)) {
+                        if corr.iter().any(|v| !own.contains(v)) || (self.reads_holes && !corr.is_empty()) {
                             of_body.extend(bound_prefix(&r.body[..k]));
                         }
                         let skip = of_body.len();

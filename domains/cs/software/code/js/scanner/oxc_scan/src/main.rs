@@ -1,6 +1,6 @@
 // oxc_scan — JS/TS source through oxc, its tree as facts in the [ast_oxc] perspective, without judgement.
 //
-//   oxc_scan DIR [FILE...] [--out OUT] [--no-start] [--skip GLOB]...  every JS/TS file under DIR but those a glob skips
+//   oxc_scan DIR [FILE...] [--out OUT] [--no-start] [--skip GLOB]... [--twins]  every JS/TS file under DIR but those a glob skips
 //                                      (or the FILEs alone, paths from DIR), facts on stdout, the same bytes
 //                                      for the same tree; a file oxc refuses is named on stderr and the exit code is 2
 //
@@ -21,11 +21,24 @@
 // Ids as scanners/js_ast.ts makes them: the file's prefix and a hash of the parent's id and the child's step (its
 // name when it has one, its shallow shape in a list, its field when single), so a node keeps its id when code is
 // added above it; the program itself is `<prefix>root`. Semantic slots (node_id, scope_id, symbol_id, reference_id) and the source text are left out.
+#[path = "../../../../twins/twins.rs"]
+mod twins;
+
 use oxc_scan::{q, scan, set_no_start, to_columns, P};
 use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+const TWINS: twins::Words = twins::Words {
+    blocks: &["block_statement", "function_body", "program"],
+    lists: &["body", "statements"],
+    branch: ["if_statement", "test", "consequent", "alternate"],
+    binary: &["logical_expression"],
+    both: &["And", "Or"],
+    wraps: &["parenthesized_expression", "expression_statement"],
+    skip: &["comment"],
+};
 
 /// `--skip GLOB`: a path under DIR left out, as .gitignore reads a pattern: `*` and `?` within a name, `**` across
 /// folders; a pattern without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from DIR
@@ -79,6 +92,7 @@ fn main() {
         args.remove(i);
         set_no_start();
     }
+    let same = args.iter().position(|a| a == "--twins").map(|i| args.remove(i)).is_some();
     let columns = args.iter().position(|a| a == "--columns").map(|i| args.remove(i)).is_some();
     let out = args.iter().position(|a| a == "--out").map(|i| {
         args.remove(i);
@@ -90,7 +104,7 @@ fn main() {
         skip.push(args.remove(i));
     }
     if args.is_empty() {
-        eprintln!("usage: oxc_scan DIR [FILE...] [--out OUT] [--skip GLOB]...");
+        eprintln!("usage: oxc_scan DIR [FILE...] [--out OUT] [--skip GLOB]... [--twins]");
         std::process::exit(1);
     }
     let root = Path::new(&args[0]);
@@ -124,6 +138,7 @@ fn main() {
                     Ok(src) => scan(&src, f),
                     Err(e) => Err(format!("parse_error[{P}]({}, {}).\n", q(f), q(&e.to_string()))),
                 };
+                let r = if same { r.map(|t| twins::of(&t, &TWINS)) } else { r };
                 let r = if columns { r.map(|t| to_columns(&t).expect("the scanner reads its own facts")).map_err(|t| to_columns(&t).expect("the scanner reads its own facts")) } else { r };
                 if tx.send((i, r)).is_err() {
                     break;

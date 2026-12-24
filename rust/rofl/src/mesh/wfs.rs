@@ -318,7 +318,6 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     let (r, o) = (crate::tmp::at("mesh-below-rules"), crate::tmp::at("mesh-below-out"));
     let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
     super::put(&r, texts.join("\n"));
-    let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
     let mut cmd: Vec<String> = Vec::new();
     let mut args = super::argv();
     // (under the run's walls)
@@ -327,7 +326,9 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
             cmd.extend([a, args.next().unwrap_or_default()]);
         }
     }
-    cmd.extend(["--world".to_string(), boot, f.to_string(), "--below-of".into(), r.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
+    cmd.push("--world".to_string());
+    cmd.extend(files.iter().find(|x| x.ends_with("boot.rofl")).cloned());
+    cmd.extend([f.to_string(), "--below-of".into(), r.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
     let st = super::round_run(cmd);
     let out = st.map(|()| super::text_of_file(&o)).map_err(|st| format!("the world below did not evaluate ({st})"));
     let _ = std::fs::remove_file(&r);
