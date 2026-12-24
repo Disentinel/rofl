@@ -34,6 +34,15 @@ ob_expected("local.ts", 49, "Base.m").     ob_expected("local.ts", 50, "Base.m")
 -- what a symbol names is read by that symbol alone: in every function the object comes to
 ob_expected("local.ts", 54, "A.hit").      ob_expected("local.ts", 56, "A.hit").      ob_expected("local.ts", 59, "A.hit").
 ob_expected("local.ts", 65, "A.hit").      ob_expected("local.ts", 66, "B.hit").
+-- a map of the code's own, whose values stand in a wrapper: what one map was given comes out of that map (maps.ts), by its key,
+-- out of its generator, and out of the whole list handed to another function
+ob_expected("maps.ts", 16, "A.hit").       ob_expected("maps.ts", 16, "KeyMap.take").
+ob_expected("maps.ts", 22, "B.hit").       ob_expected("maps.ts", 22, "KeyMap.take").
+ob_expected("maps.ts", 11, "A.hit").       ob_expected("maps.ts", 23, "B.hit").
+ob_expected("maps.ts", 23, "KeyMap.values"). ob_expected("maps.ts", 31, "B.hit").
+-- `get() { return this.v }`: each Val gives back its own
+ob_expected("maps.ts", 43, "A.hit").       ob_expected("maps.ts", 43, "Val.get").
+ob_expected("maps.ts", 44, "B.hit").       ob_expected("maps.ts", 44, "Val.get").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
