@@ -5084,3 +5084,7 @@ work_state(w_missing_that_raises_no_alarm, open).
 work(w_js_walk_assign_onto_an_instance,
   "`Object.assign(this, options)` IN A CONSTRUCTOR GIVES THE INSTANCE NOTHING (2026-12-24). class B { constructor() { Object.assign(this, { h() {} }) } }, new B().h() runs no function by @js; the same for Object.assign(new A(), { f() {} }). Onto an object literal it is followed. Next: put_on[walk](O, copied, S) for the object the walk brings to the first argument, asked only for the keys S has.").
 work_state(w_js_walk_assign_onto_an_instance, open).
+
+work(w_ask_holds_a_whole_world_at_its_edge,
+  "`rofl ask` OVER THE WHOLE OF vscode src/vs ENDS AT THE EDGE OF 13.4 GB (2026-12-24, 6352 files). At the end of the layers it holds 10.0 GB of rows and 1.9 GB of their tables, every relation of the cone, for the kept world is written only then; the evaluation alone, which keeps only what is shown, ends at 3.7 GB. Next: write a relation of the kept world to disk once no later layer reads it and let its rows go with its indexes (rust/rofl/src/mesh/eval.rs, let_go).").
+work_state(w_ask_holds_a_whole_world_at_its_edge, open).

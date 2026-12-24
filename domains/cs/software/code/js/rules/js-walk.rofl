@@ -422,9 +422,9 @@ written_to[walk](C, in(W, K), X) :- keeper[walk](_, _, C), laid_in[walk](C, W, K
 written_to[walk](C, Q, X) :- written_to[walk](C, Q, Y), takes[walk](Y, X).
 written_to[walk](C, Q, X) :- written_to[walk](C, Q, Y), param[walk](Y, M, I), on_own[walk](S, C, M), arg_at[flow](S, I, X).
 on_own[walk](S, C, M)     :- callee[walk](S, N), own_mem[walk](C, N, K), has_method[walk](C, K, M).
-gives_at[walk](M, Q)      :- given_out[walk](M, C, X), own_key[walk](C, X, Q), not getter[walk](M).
-given_out[walk](M, C, X)  :- keeper[walk](_, _, C), field[walk](C, _, M), ret[walk](M, X).
-given_out[walk](M, C, X)  :- given_out[walk](M, C, Y), takes[walk](Y, X).
+gives_at[walk](M, Q)      :- passed_back[walk](M, C, X), own_key[walk](C, X, Q), not getter[walk](M).
+passed_back[walk](M, C, X)  :- keeper[walk](_, _, C), field[walk](C, _, M), ret[walk](M, X).
+passed_back[walk](M, C, X)  :- passed_back[walk](M, C, Y), takes[walk](Y, X).
 holder[walk](A, K, Q)     :- kept_call[walk](_, A, K, C, M), puts_at[walk](C, Q, M, _), kept_call[walk](_, A, K, C, G), gives_at[walk](G, Q).
 from_keeper[walk](S, A, K, Q) :- kept_call[walk](S, A, K, _, M), gives_at[walk](M, Q), holder[walk](A, K, Q).
 own_in[walk](A, S, K, Q)  :- from_keeper[walk](S, A, K, Q).

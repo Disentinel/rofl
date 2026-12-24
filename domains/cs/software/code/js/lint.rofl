@@ -542,7 +542,7 @@ shape_ok(laid_in, instances_meet, "names_the_instance: what a class writes into 
 shape_ok(own_in, instances_meet, "names_the_instance: a read in a class and the place of the same `this` it reads").
 shape_ok(kept_call, instances_meet, "names_the_instance: one call and the field of the same `this` it is made on; the method is the one of the only class made there").
 shape_ok(written_to, instances_meet, "names_the_instance: one expression of a class and the place it is written to, a step of the text").
-shape_ok(given_out, instances_meet, "names_the_instance: one expression of a method and what it is written as, a step of the text").
+shape_ok(passed_back, instances_meet, "names_the_instance: one expression of a method and what it is written as, a step of the text").
 shape_ok(holder, instances_meet, "one_fact_of_the_class: which place of the list its field fills and gives back is said by the class, at no object").
 shape_ok(from_keeper, instances_meet, "names_the_instance: one call on the list in a field of `this` and the place it gives back").
 shape_ok(given_own, instances_meet, "names_the_instance: one object, said by its first argument, and what it hands its own method").
