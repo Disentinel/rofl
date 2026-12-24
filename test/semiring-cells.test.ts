@@ -168,17 +168,20 @@ test('a store that cannot open a cell makes the fold throw, not read it as dead'
 });
 
 test('one cell cited by thousands of facts folds in linear time', () => {
-  const n = 3000;
-  const rows = Array.from({ length: n }, (_, i) => `it(x${i}). g(y${i}).`).join('\n');
-  const r = world(`${rows}
+  const fold = (n: number): number => {
+    const rows = Array.from({ length: n }, (_, i) => `it(x${i}). g(y${i}).`).join('\n');
+    const r = world(`${rows}
 tot(Y, S) :- g(Y), S is count(X : it(X)).
 tot2(Y) :- tot(Y, _).
 `);
-  assert.equal(r.store.cells.size, 1);
-  const t0 = Date.now();
-  const f = count(r);
-  assert.ok(Date.now() - t0 < 700, `took ${Date.now() - t0}ms`);
-  assert.equal(f.value.get('tot2[main](y7)'), 1n);
+    assert.equal(r.store.cells.size, 1);
+    const t0 = performance.now(), f = count(r), ms = performance.now() - t0;
+    assert.equal(f.value.get('tot2[main](y7)'), 1n);
+    return ms;
+  };
+  // eight times the facts: about 8 times the time where it is linear, 64 where each fact folds the cell again
+  const small = Math.min(...[1, 2, 3].map(() => fold(500))), large = Math.min(...[1, 2].map(() => fold(4000)));
+  assert.ok(large / small < 24, `500 facts ${small.toFixed(0)} ms, 4000 facts ${large.toFixed(0)} ms`);
 });
 
 test('thousands of cells fold once each', () => {

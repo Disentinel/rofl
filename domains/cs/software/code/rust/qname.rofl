@@ -42,7 +42,10 @@ path_text[rust](N, T)    :- path_step[rust](P, N), path_text[rust](P, PT), membe
                             T is concat(PT, concat("::", Name)).
 
 -- TEST CODE: what stands under `#[cfg(test)]` or `#[test]`
-test_item[rust](X) :- decorated[value](A, X), key[value](A, "test").
+test_item[rust](X) :- decorated[value](A, X), test_attr[rust](A).
+-- `#[test]`, `#[tokio::test]`
+test_attr[rust](A) :- key[value](A, "test").
+test_attr[rust](A) :- rs_k[ast_rs](A, attribute), child[ast_rs](A, c, 0, N), rs_k[ast_rs](N, scoped_identifier), child[ast_rs](N, name, 0, B), rs_text[ast_rs](B, "test").
 test_item[rust](X) :- decorated[value](A, X), key[value](A, "cfg"), nth[tree](A, _, L), literal[value](L, "test").
 nearest in_test[rust](T, N) of parent[tree](T, N) where test_item[rust](T).
 test_fn[rust](F) :- fn_item[rust](F), test_item[rust](F).
