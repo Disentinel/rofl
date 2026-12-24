@@ -321,7 +321,7 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
         let mut t = String::from("text: ");
         if !own.is_empty() { t.push_str(&format!("in this file also on {}; ", own.iter().take(6).copied().collect::<Vec<_>>().join(", "))); }
         if other.is_empty() { t.push_str("the name is written in no other file"); } else {
-            t.push_str(&format!("the name is on {} of other files{}: {}{}", lines(other.len()), if tests == other.len() { ", all tests" } else { "" }, other.iter().take(4).map(|(f, l)| format!("{f}:{l}")).collect::<Vec<_>>().join(" "), if other.len() > 4 { " …" } else { "" }));
+            t.push_str(&format!("the name is on {} of other files{}: {}{}", lines(other.len()), if tests == other.len() { ", all tests" } else { "" }, other.iter().take(8).map(|(f, l)| format!("{f}:{l}")).collect::<Vec<_>>().join(" "), if other.len() > 8 { " …" } else { "" }));
         }
         let left: Vec<_> = other.iter().filter(|(f, _)| !is_test(f) && code_of(f) == Some("code") && !scanned.contains(f)).collect();
         if !left.is_empty() && !scanned.is_empty() && ex.outside.insert(v.clone()) {

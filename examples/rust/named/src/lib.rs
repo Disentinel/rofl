@@ -19,3 +19,4 @@ pub fn handed_on(v: Vec<u32>) -> Vec<u32> { v.into_iter().map(flat::fill).collec
 
 macro_rules! tell { ($x:expr) => { $x } }
 pub fn by_macro() -> u32 { tell!(5) }
+pub fn by_closure() -> u32 { let fill = |n: u32| n + 6; fill(0) }

@@ -5,6 +5,7 @@ says(callers, "Held::fill", "by_type").
 says(callers, "flat::fill", "by_the_other_module").
 says(callers, "flat::fill", "handed_on").
 says(callers, "Sink::fill", "by_trait").
+says(callers, "fill", "by_closure").
 says(callers, "tell", "by_macro").
 says(callers, "tell!", "by_macro").
 says(callers, "fill", F) :- says(callers, Q, F), Q != "fill", Q != "tell", Q != "tell!".

@@ -42,6 +42,10 @@ callers[rust](Name, C, F) :- runs_named[rust](Name, C, _), fn_around[rust](F, C)
 uses[rust](Name, C, F) :- callers[rust](Name, C, F).
 uses[rust](Name, N, F) :- fn_said[rust](G, Name), names_fn[rust](N, G), not callee_node[rust](N), fn_around[rust](F, N).
 defined[rust](Name, F) :- fn_said[rust](F, Name).
+-- a closure kept in a local is called by the local's name
+runs_named[rust](Name, C, Cl) :- calls[rust](C, Cl, local), closure_said[rust](Cl, Name).
+defined[rust](Name, Cl)       :- closure_said[rust](Cl, Name).
+closure_said[rust](Cl, Name)  :- assign[value](_, B, Cl), body[value](Cl, _), not fn_item[rust](Cl), binds[value](B, Name).
 -- a macro of the crate, by its name with its `!` or without; the calls its body makes are tokens, and are not read
 runs_named[rust](Name, C, M) :- macro_said[rust](M, Name), macro_run[rust](C, M).
 defined[rust](Name, M)       :- macro_said[rust](M, Name).
