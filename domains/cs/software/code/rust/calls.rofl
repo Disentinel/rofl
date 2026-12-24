@@ -103,7 +103,7 @@ holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, D), not has_field[
 holds[rust](C, D) :- callee[value](C, M), member[value](M, Recv, Name), holds[rust](Recv, D), not has_method[rust](D, Name).
 -- a call that leaves the crate gives what its arguments hold
 holds[rust](C, D) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), nth[tree](C, _, A), holds[rust](A, D).
-holds[rust](C, D) :- gives_last[rust](C, A), holds[rust](A, D).
+holds[rust](C, D) :- wrote[rust](C, A), holds[rust](A, D).
 edb(rs_through_op).
 rs_through_op("&"). rs_through_op("*").
 holds[rust](N, D) :- passes[value](N, X), holds[rust](X, D).
@@ -140,7 +140,7 @@ typed_call[rust](C)        :- calls[rust](C, _, typed).
 -- a method call `x.name()` can reach only a function that takes `self`, and a name the standard library's containers
 -- answer (`collect`, `get`: flow.rofl's std_method) is theirs where the receiver's type is not known
 by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_name[rust](Name, G), not named_twice[rust](Name),
-                       binds[value](G, "self"), not type_known[rust](C), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _).
+                       binds[value](G, "self"), not type_known[rust](C), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _), not path_call[rust](C, _, _).
 
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
 runs[rust](C, G)   :- given_run[rust](C, G).
@@ -162,8 +162,6 @@ turns_err[rust](N, D)    :- rs_k[ast_rs](N, try_expression), fn_around[rust](F, 
 from_fn[rust](D, G, T)   :- op_impl[rust](D, "From", G), param[value](G, 0, P), declared[value](P, Tn), written[rust](Tn, T).
 err_type[rust](N, E)     :- rs_k[ast_rs](N, try_expression), passes[value](N, X), ty[rust](X, T), targ[rust](T, 1, E).
 err_known[rust](N)       :- err_type[rust](N, _).
--- the body of a macro of the crate, written out where the macro is called
-given_run[rust](C, G)   :- callee[value](C, F), denotes[rust](F, M), macro_runs[rust](M, G).
 names_fn[rust](A, G)    :- is_value[rust](A), denotes[rust](A, G), fn_item[rust](G), not behind_own[rust](A, G), not mark[value](A, this).
 crun_at[rust](C)        :- crun[rust](C, _).
 

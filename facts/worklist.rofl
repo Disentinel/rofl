@@ -4838,10 +4838,17 @@ work(w_rust_model_does_not_drop,
 work_state(w_rust_model_does_not_drop, done).
 work(w_rust_macro_bodies,
   "WHAT A macro_rules OF THE CRATE WRITES IS NOT READ (2026-12-23, `npm run rs:record`). An impl, a struct or a function a macro writes out is no declaration of @rust (`axis_iterator! { Children: next_sibling }` of comrak, whose `next` is then of no type: about 60 of its 105 missed calls), and a call inside a macro's body has no caller (`$e.prec_value()` of sqlparser, `field!(st, $j)` of petgraph). It is the largest cause left on foreign code. Next: rs_tree expands a macro_rules of the same crate where the pattern matches by tokens, each node keeping the line of the call.").
-work_state(w_rust_macro_bodies, open).
+work_state(w_rust_macro_bodies, done).
+work_closed_by(w_rust_macro_bodies, "domains/cs/software/code/rust/scanner/rs_tree/src/expand.rs").
 work(w_rust_types_by_later_use,
   "A TYPE THE COMPILER TAKES FROM A LATER USE IS UNKNOWN (2026-12-23, `npm run rs:record`): `let mut stack: Vec<_> = it.collect()`, `|v: Vec<_>|`, `let mut m = HashMap::new()` typed by its first insert, arithmetic on an associated type (`a.perimeter() + b.perimeter()`). `vec![]` is typed by its elements since; what is left is mostly said as unknown_call[rust](C, argument) or untyped[audit], with candidates in callers_unsure[rust]. Next: the hole of a written type filled by what stands in it.").
 work_state(w_rust_types_by_later_use, open).
+work(w_rust_macro_of_another_package,
+  "A macro_rules OF ANOTHER PACKAGE IS NOT WRITTEN OUT (2026-12-23). rs_tree expands the macros of the tree it reads; `bitflags!`, `tokio::select!`, `lazy_static!` keep their arguments as they stand, and what they declare is of no type. A procedural macro is out of reach the same way. Next: rs_tree takes the sources of the packages a crate names (~/.cargo/registry) for their macro_rules alone.").
+work_state(w_rust_macro_of_another_package, open).
+work(w_rust_two_types_for_an_untyped_list,
+  "A LIST BUILT BY `vec![]` AND LENT TO A FUNCTION THAT TAKES A SLICE IS OF BOTH TYPES (2026-12-23, `npm run rs:record` over regex-automata). Where the crate gives an `Index` to `Vec<T>` and another to `[T]`, both are named: 15 calls. The type a use asks for fills a place that has none, and does not see that the place has one. Next: a type by use is asked for only where the value itself says none.").
+work_state(w_rust_two_types_for_an_untyped_list, open).
 work(w_mesh_promise_by_bare_name_panics,
   "A `function` DECLARED FOR ONE BOOK IS HELD OVER EVERY BOOK'S RELATION OF THAT BARE NAME, AND PANICS WHERE ITS ARITY IS LESS (2026-12-23). mesh/world.rs, the check of promises: `function binder(..)` of @js met binder[rust](B) of one column in a world that reads both models, and the engine died with `index out of bounds: the len is 1 but the index is 1`; of the same arity it would refuse a true world. Next: a promise is of the relation in the book it is declared for, and a world of two models with one bare name in both is a test.").
 work_state(w_mesh_promise_by_bare_name_panics, open).
