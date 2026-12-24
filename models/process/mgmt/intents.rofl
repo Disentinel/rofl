@@ -807,3 +807,10 @@ part_of(rust_self, useful).  part_of(js_rust_max, scale).
 pushes(vadim, rust_self, 20261223).
 pushes(vadim, js_rust_max, 20261223).
 aims_at(t_vscode_held, js_rust_max).
+-- the threads started on this push (2026-12-23 16:38Z), as bets; their landed PRs judge them
+measure(m_rust_self_files, rust_self, "the most files of a Rust corpus (ROFL's own rust/ first) whose first callers[rust] question @rust answers in a 4-core container within two minutes, answers checked against real runs").
+bet(t_rust_self, "@rust on ROFL's own code: types, errors, drops, what a macro writes, generics by instance, checked against real runs and a blind check on other crates (thread «Довести модель Rust на коде ROFL»)").  aims_at(t_rust_self, rust_self).  forecast(t_rust_self, m_rust_self_files, up).
+bet(t_ring_once, "a ring of dependencies is kept once, not copied into every value that enters it (thread «Хранить кольцо зависимостей один раз»)").  aims_at(t_ring_once, js_rust_max).  forecast(t_ring_once, m_vscode_files_held, up).
+bet(t_layers_reuse, "a kept world reuses the layers an edit does not touch; the first edit is a delta (thread «Не пересчитывать слои между прогонами»)").  aims_at(t_layers_reuse, js_rust_max).  forecast(t_layers_reuse, m_vscode_files_held, up).
+bet(t_why_scale, "why, whynot and excise answer over large worlds instead of dying (thread «Починить rofl why на больших мирах»)").  aims_at(t_why_scale, js_rust_max).  forecast(t_why_scale, m_vscode_files_held, up).
+bet(t_js_foreign, "@js checked against real test runs of other repositories and taught what it missed (thread «Научить модель JS чужому коду»)").  aims_at(t_js_foreign, js_rust_max).  forecast(t_js_foreign, m_vscode_files_held, up).

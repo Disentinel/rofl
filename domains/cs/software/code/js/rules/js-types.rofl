@@ -236,3 +236,13 @@ any_at[typed](A) :- type_at[code](A, X), ref[type](X, "any").
 any_use[typed](U) :- param_of[flow](F, J, Name), param[value](F, J, X), any_at[typed](X), param_use[flow](F, Name, U).
 any_use[typed](E) :- declarator_id[code](D, X), any_at[typed](X), sees_binder[code](E, D).
 unknown_call[typed](C, any) :- member_call[flow](C, R, _), any_use[typed](R), not may_run[code](C, _).
+
+-- A VALUE OF `any` WHERE A STRING IS DECLARED: `open(req.body.path as any)` into `path: string`. The walk believes the declaration
+-- (`prim_at[walk]`), so what an object there would run is not known, and the place E the value comes from says so: into a parameter,
+-- a field, or what a function gives back, declared at P
+unknown_string[code](E, P) :- any_value[typed](E), arg_at[flow](C, I, E), may_run[code](C, F), param[value](F, I, P), prim_at[walk](P).
+unknown_string[code](E, F) :- any_value[typed](E), ret[walk](F, E), prim_at[walk](F).
+unknown_string[code](E, S) :- any_value[typed](E), kept[walk](CD, K, E), member_type_at[flow](CD, K, S), prim_at[walk](S).
+any_value[typed](E) :- any_use[typed](E).
+any_value[typed](E) :- cast[code](E), any_at[typed](E).
+any_value[typed](E) :- passes[value](E, X), any_value[typed](X).

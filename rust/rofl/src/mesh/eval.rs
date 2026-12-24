@@ -2799,20 +2799,29 @@ fn tree_open(prog: &Program, arrs: &[&Vec<Arrangement>], tree: usize) -> Vec<Val
 fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::mesh::tree::Tree) -> Vec<(Val, Val)> {
     let of = prog.trees[tree].of;
     let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
-    let mut out = Vec::new();
     if us.batches().is_empty() {
-        return out;
+        return Vec::new();
     }
-    us.look(0, &[], Ver::All, 0, |row| {
-        let (pp, cc) = (row[0], row[1]);
-        if pp != unk() && cc == unk() {
-            out.extend(ix.and_up(pp, None).into_iter().map(|a| (a, unk())));
-        } else if pp == unk() && cc != unk() {
-            out.extend(ix.and_down(cc, None).into_iter().map(|d| (unk(), d)));
+    let mut edges = Vec::new();
+    us.look(0, &[], Ver::All, 0, |row| edges.push((row[0], row[1])));
+    unknown_pairs(ix, edges.into_iter())
+}
+
+/// The pairs of a closure the edges with an unknown end make: every ancestor of a known parent reaches an unknown
+/// descendant, every descendant of a known child has an unknown ancestor.
+pub fn unknown_pairs(ix: &crate::mesh::tree::Tree, edges: impl Iterator<Item = (Val, Val)>) -> Vec<(Val, Val)> {
+    let mut out = Vec::new();
+    for (p, c) in edges {
+        // (a labeled unknown is one: taken for a node it left every pair of the closure unknown)
+        let [p, c] = [p, c].map(|v| if crate::mesh::label::wild(v) { unk() } else { v });
+        if p != unk() && c == unk() {
+            out.extend(ix.and_up(p, None).into_iter().map(|a| (a, unk())));
+        } else if p == unk() && c != unk() {
+            out.extend(ix.and_down(c, None).into_iter().map(|d| (unk(), d)));
         } else {
             out.push((unk(), unk()));
         }
-    });
+    }
     out.sort_unstable();
     out.dedup();
     out
@@ -4695,7 +4704,7 @@ impl Worker {
     }
 
     /// Layer `s` starts: its rules run over every fact there is.
-    pub fn start(&mut self, s: u64, keep: &[bool]) {
+    pub fn start(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
         let mut kept = self.cx.again.clone().map_or_else(Vec::new, |a| a.layer(s, &mut self.cx));
@@ -4708,7 +4717,7 @@ impl Worker {
             let prog = Arc::clone(&self.prog);
             self.cx.sub_check(&prog, s, t);
         }
-        self.let_go(s, keep);
+        self.let_go(s, keep, indexes);
         if trace() && self.cx.me == 0 {
             self.census(s);
         }
@@ -4935,11 +4944,21 @@ impl Worker {
         }
     }
 
-    fn let_go(&mut self, s: u64, keep: &[bool]) {
+    /// What no later layer reads: a relation whole, or, where its rows are kept, its `indexes`.
+    fn let_go(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
         for (r, rel) in prog.rels.iter().enumerate() {
-            if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+            if (rel.last_read as u64) >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+                continue;
+            }
+            if keep[r] {
+                if indexes && rel.last_read as u64 + 1 == s {
+                    let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+                    for &st in &rel.stores {
+                        mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+                    }
+                }
                 continue;
             }
             promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);
