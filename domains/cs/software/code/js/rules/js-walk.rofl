@@ -87,7 +87,7 @@ own_run[walk](F, C) :- kept_in[walk](CD, F), in_own_body[walk](C, CD).
 ran[walk](O, X, F) :- of[walk](O, key(A, K), T), kept[walk](A, K, F), kept_fn[walk](F), jobs[walk](T, run(X)).
 does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run[walk](F, C), ran[walk](O, X, F), arg[walk](X, I, A).
 ran_on[walk](O, C, B) :- does[walk](B, run_on(O, C)), is_fn[walk](B).
-ran_on[walk](O, C, M) :- met[walk](M, T), jobs[walk](T, run_on(O, C)), not getter[walk](M).
+ran_on[walk](O, C, M) :- met[walk](M, T), jobs[walk](T, run_on(O, C)), not getter[walk](M), not setter[walk](M).
 runs[walk](C, B) :- ran_on[walk](_, C, B).
 -- and what the body hands it comes from the calls made on O
 enter[walk](O, A, par(B, I)) :- socket[walk](B, I, _), ran_on[walk](O, C, B), arg[walk](C, I, A).
@@ -313,11 +313,12 @@ look[walk](CD, K, M) :- stands_on[walk](CD, S), look[walk](S, K, M), not own_m[w
 own_m[walk](CD, K) :- field[walk](CD, K, _).
 look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
 member_or_fn[walk](M) :- field[walk](_, _, M), is_fn[walk](M).
-runs_plain[walk](C, M) :- met[walk](M, T), jobs[walk](T, run(C)), not getter[walk](M).
+-- (`o.k` with a `set k` of the class is no read of the function that sets it: only a write of `o.k` runs that)
+runs_plain[walk](C, M) :- met[walk](M, T), jobs[walk](T, run(C)), not getter[walk](M), not setter[walk](M).
 met[walk](M, T) :- meets[walk](_, M, T).
 gives[walk](O, M, J) :- meets[walk](O, M, J), getter[walk](M).
-gives[walk](O, M, T) :- meets[walk](O, M, back(T)), not getter[walk](M).
-gives[walk](O, M, S) :- meets[walk](O, M, T), not getter[walk](M), jobs[walk](T, back(S)), plain_t[walk](T).
+gives[walk](O, M, T) :- meets[walk](O, M, back(T)), not getter[walk](M), not setter[walk](M).
+gives[walk](O, M, S) :- meets[walk](O, M, T), not getter[walk](M), not setter[walk](M), jobs[walk](T, back(S)), plain_t[walk](T).
 plain_t[walk](J) :- direct[walk](J).
 plain_t[walk](fm(B, W)) :- framed[walk](B, W, _).
 plain_t[walk](fm(B, loose)) :- loose[walk](B, _).
@@ -749,6 +750,6 @@ runs_plain[walk](N, S) :- sets[walk](N, S).
 does[walk](A, hrun(M, I)) :- x_cb[walk](M, I, _), arg[walk](M, I, A).
 does[walk](A, hrun(M, I)) :- x_then[walk](M, _, _), arg[walk](M, I, A).
 hruns[walk](M, I, F) :- does[walk](F, hrun(M, I)), is_fn[walk](F).
-hruns[walk](M, I, F) :- met[walk](F, T), jobs[walk](T, hrun(M, I)), not getter[walk](F).
+hruns[walk](M, I, F) :- met[walk](F, T), jobs[walk](T, hrun(M, I)), not getter[walk](F), not setter[walk](F).
 -- a parameter kept in a field may come from its default
 lands[walk](D, J) :- fed[walk](_, M, I, J), x_pdef[walk](M, I, D).

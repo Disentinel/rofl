@@ -42,3 +42,11 @@ const va = new Val<A>(undefined); va.set(new A());
 const vb = new Val<B>(undefined); vb.set(new B());
 va.get()!.hit();
 vb.get()!.hit();
+class Slot {
+  private held: any;
+  get val() { return this.held; }
+  set val(x: any) { x.hit(); this.held = x; }
+}
+const slot = new Slot(); slot.val = () => 1;
+const run = slot.val;
+run(new B());
