@@ -36,6 +36,7 @@ Reads:
 - from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-concat: [mwrite](js-concat.rofl.md#mwrite)
+- from js-concurrency, in the race: [anew](js-concurrency.rofl.md#anew)
 - from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
@@ -489,6 +490,19 @@ A clause
    - D [is declared at the top](#decl_at_top);
    - D [declares the name](#named_decl) Name in File;
    - E [is read at the top of](#top_read) Name and File.
+
+> `(function pass(i) { ... pass(i + 1) })(0)`: a function or class expression by its own name, inside itself; a parameter or
+> a `var` of that name in it is what the name says instead
+
+A node sees the declaration X if all of:
+  - X [carries its own name](#own_name) Name and File and `itself`;
+  - it [finds its name in](#name_scope) Name in File X;
+  - unless [`hides_itself`](#hides_itself)(X).
+
+<a id="hides_itself"></a>`hides_itself`(X) either:
+
+1. if a node X [carries its own name](#own_name) Name and some file and `itself`, and [`param_bound`](#param_bound)(X, Name);
+2. if a node X [carries its own name](#own_name) Name and File and `itself`, and [`region_binds`](#region_binds)(X, Name, File, something).
 
 <a id="name_cand"></a>A node may find its name in Name in File S if [`read_under`](#read_under)(it, Name, File, S) and S [declares](#scope_declares) Name in File.
 
@@ -1051,6 +1065,56 @@ In the flow:
    - a node B [runs in order](js-structure.rofl.md#seq_at) at an index K W;
    - I < K;
    - K <= J.
+
+> (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
+> handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
+> body runs, so it counts wherever it stands, unless a step up to I names one
+
+`write_misses`(P, E) either:
+
+1. if all of:
+   - [`anew`](js-concurrency.rofl.md#anew)(P, B, I) in the flow;
+   - [`inner_read`](#inner_read)(P, E);
+   - [`nth`](#nth)(B, J, S);
+   - J > I;
+   - [`inside`](#inside)(S, E);
+   - unless [`decl`](#decl)(S, `function`);
+2. if all of:
+   - [`anew`](js-concurrency.rofl.md#anew)(P, B, I) in the flow;
+   - [`inner_read`](#inner_read)(P, E);
+   - [`nth`](#nth)(B, something, S);
+   - [`inside`](#inside)(S, E);
+   - [`decl`](#decl)(S, `function`);
+   - unless [`run_early`](#run_early)(B, I).
+
+`anew`(P, B, I), in the flow if all of:
+  - [`surely`](#surely)(P, X);
+  - X differs from P;
+  - [`param_node`](#param_node)(F, something, something, P);
+  - [`body`](#body)(F, B);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](#strict)(B);
+  - unless [`may_keep`](#may_keep)(P).
+
+> `inst ??= {}`: what came in may be there still
+
+<a id="may_keep"></a>`may_keep`(P) if a node P [is written at](#write_of) a node X and [`logical`](#logical)(X, something, something, something).
+
+<a id="inner_read"></a>`inner_read`(P, E) if all of:
+  - a node P [is read at](#read_of) a node E;
+  - [`bhome`](#bhome)(P, F);
+  - E [stands in the function](#home_of) G;
+  - G differs from F.
+
+<a id="run_early"></a>`run_early`(B, I) if all of:
+  - [`anew`](js-concurrency.rofl.md#anew)(something, B, I) in the flow;
+  - [`nth`](#nth)(B, K, T);
+  - K <= I;
+  - [`inside`](#inside)(T, N);
+  - N [sees the declaration](#sees_decl) G;
+  - [`decl`](#decl)(G, `function`);
+  - [`nth`](#nth)(B, something, G);
+  - unless [`decl`](#decl)(T, `function`).
 
 > (a') a write inside a function made after the read: a function expression, an arrow, a method exists only once the
 > line that makes it ran, so what it writes cannot reach a read on an earlier line (no loop of the binding's function
@@ -2666,7 +2730,7 @@ Declared as facts:
 
 1. if all of:
    - E [sees the declaration](#sees_decl) F;
-   - [`hoisted`](#hoisted)(F, something);
+   - [`decl`](#decl)(F, `function`);
    - F is a [function](js-callgraph.rofl.md#fn_node);
    - [`target`](#target)(F, I);
    - E differs from I;
@@ -5269,37 +5333,55 @@ N selects Key if [`selects_c`](#selects_c)(N, Key).
 > the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
 > `null` their names, a number that is not an integer and a bigint the property their text names
 
-<a id="lit_key"></a>`lit_key`(P, Key) either:
+<a id="lit_key"></a>`lit_key`(P, Key) if all of:
+  - a node P [holds the literal](#lit_of) Key;
+  - some node [has the computed key](#computed_key) P;
+  - `int` is type_of(Key);
+  - unless [`counts`](#counts)(P).
+
+> `for (let i = 0; i < xs.length; i++) use(xs[i])`: i is no 0 there, but any
+
+In the code:
+
+<a id="counts"></a>`counts`(P) if all of:
+  - [`counter`](#counter)(D);
+  - a node P [sees](#sees_binder) D;
+  - some node [has the computed key](#computed_key) P.
+
+<a id="counter"></a>`counter`(D) either:
+
+1. if [`unary`](#unary)(something, "++" or "--", X) and a node X [sees](#sees_binder) D;
+2. if [`compound_write`](js-structure.rofl.md#compound_write)(something, L) and a node L [sees](#sees_binder) D.
+
+In the flow:
+
+`lit_key`(P, Key) either:
 
 1. if all of:
    - a node P [holds the literal](#lit_of) Key;
    - some node [has the computed key](#computed_key) P;
-   - `int` is type_of(Key);
-2. if all of:
-   - a node P [holds the literal](#lit_of) Key;
-   - some node [has the computed key](#computed_key) P;
    - `string` is type_of(Key);
    - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
-3. if all of:
+2. if all of:
    - a node P [holds the literal](#lit_of) S;
    - some node [has the computed key](#computed_key) P;
    - [`key_index`](js-structure.rofl.md#key_index)(S, Key);
-4. if all of:
+3. if all of:
    - a node P [holds the literal](#lit_of) X;
    - some node [has the computed key](#computed_key) P;
    - [`key_word`](js-structure.rofl.md#key_word)(X, Key);
-5. if all of:
+4. if all of:
    - a node P [holds the literal](#lit_of) Key;
    - some node [has the computed key](#computed_key) P;
    - `atom` is type_of(Key);
    - unless [`key_word`](js-structure.rofl.md#key_word)(Key, something);
-6. if a node P [holds the literal](#lit_of) float(Key) and some node [has the computed key](#computed_key) P;
-7. if [`neg_key`](#neg_key)(P, Key) and some node [has the computed key](#computed_key) P;
-8. if all of:
+5. if a node P [holds the literal](#lit_of) float(Key) and some node [has the computed key](#computed_key) P;
+6. if [`neg_key`](#neg_key)(P, Key) and some node [has the computed key](#computed_key) P;
+7. if all of:
    - a node P [holds the literal](#lit_of) bigint(Key);
    - some node [has the computed key](#computed_key) P;
    - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
-9. if all of:
+8. if all of:
    - a node P [holds the literal](#lit_of) B;
    - some node [has the computed key](#computed_key) P;
    - [`big_index`](#big_index)(B, Key).
@@ -5317,17 +5399,30 @@ In the flow:
 
 In the code:
 
-<a id="own_symbol"></a>`own_symbol`(S) if all of:
+<a id="own_symbol"></a>`own_symbol`(S, S) if all of:
   - [`call`](#call)(S);
   - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
   - a node G [refers to the free](#free_global) "Symbol" in some file.
 
-<a id="symbol_key"></a>`symbol_key`(P, S) if a node P [sees](#sees_binder) D and [`symbol_decl`](#symbol_decl)(D, S).
+> (`Symbol.for('rec')` is the same symbol wherever the program says that name)
 
-<a id="symbol_decl"></a>`symbol_decl`(D, S) either:
+`own_symbol`(S, symbol_for(N)) if all of:
+  - [`call`](#call)(S);
+  - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
+  - a node G [names the key](js-structure.rofl.md#prop_name) of a node O "for";
+  - O [refers to the free](#free_global) "Symbol" in some file;
+  - [`nth`](#nth)(S, 0, X);
+  - [`literal`](#literal)(X, N).
 
-1. if [`assign`](#assign)(D, something, S) and [`own_symbol`](#own_symbol)(S);
-2. if [`assign`](#assign)(D, something, X) and [`symbol_key`](#symbol_key)(X, S).
+<a id="symbol_key"></a>`symbol_key`(P, S) either:
+
+1. if [`own_symbol`](#own_symbol)(P, S) and some node [has the computed key](#computed_key) P;
+2. if a node P [sees](#sees_binder) D and [`symbol_decl`](#symbol_decl)(D, S).
+
+<a id="symbol_decl"></a>`symbol_decl`(D, K) either:
+
+1. if [`assign`](#assign)(D, something, S) and [`own_symbol`](#own_symbol)(S, K);
+2. if [`assign`](#assign)(D, something, X) and [`symbol_key`](#symbol_key)(X, K).
 
 > and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
 
@@ -5362,10 +5457,10 @@ In the code:
    - [`assign`](#assign)(something, L, X);
    - [`symbol_or_name`](#symbol_or_name)(X, S).
 
-<a id="symbol_or_name"></a>`symbol_or_name`(S, N) either:
+<a id="symbol_or_name"></a>`symbol_or_name`(S, K) either:
 
-1. if [`own_symbol`](#own_symbol)(S) and N is S;
-2. if [`symbol_key`](#symbol_key)(S, N).
+1. if [`own_symbol`](#own_symbol)(S, K);
+2. if [`symbol_key`](#symbol_key)(S, K).
 
 `symbol_key`(E, S) either:
 
@@ -5394,7 +5489,13 @@ In the code:
    - a node O [reads](#ident_in) L in File;
    - E [names the key](js-structure.rofl.md#prop_name) of O a key N.
 
-<a id="required_as"></a>`required_as`(D, C) if a node C [is a require site](js-modules.rofl.md#require_site) and [`assign`](#assign)(D, something, C).
+<a id="required_as"></a>`required_as`(D, C) either:
+
+1. if a node C [is a require site](js-modules.rofl.md#require_site) and [`assign`](#assign)(D, something, C);
+2. if all of:
+   - [`required_as`](#required_as)(B, C);
+   - a node X [sees](#sees_binder) B;
+   - [`assign`](#assign)(D, something, X).
 
 In the flow:
 
@@ -5961,7 +6062,7 @@ A node M may be as N X either:
    - X is M;
 4. if all of:
    - M [sees the declaration](#sees_decl) X;
-   - [`hoisted`](#hoisted)(X, something);
+   - [`decl`](#decl)(X, `function`);
    - X is a [function](js-callgraph.rofl.md#fn_node);
    - N is `node`.
 
@@ -6367,6 +6468,13 @@ A node may be as `node` P if all of:
 
 The member Name of a node P holds a node F if P [is the module object of](#module_object) Target and F [is exported as](#exports_name) Name from Target.
 
+> `require('./m').default`, `ns.default`
+
+The member "default" of a node P holds a node X if all of:
+  - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is X;
+  - [`at`](#at)(E, Target, something);
+  - P [is the module object of](#module_object) Target.
+
 In the code:
 
 <a id="imports_default"></a>Local imports the default at a site D in File if D [binds the name](js-modules.rofl.md#binding) Local to "default" at a specifier Sp and [`at`](#at)(D, File, something).
@@ -6671,7 +6779,8 @@ In the code:
 > method's name: `runs_coroutine(Pkg, Key, I)` runs the generator function at
 > argument I as a coroutine, so a `yield p` in it is p's value, as an `await`
 > is, and the call is what the generator returns; `returns_argument(Pkg, Key,
-> I)` is the argument I itself. Key `call` is the package called as it is,
+> I)` is the argument I itself; `copies_argument(Pkg, Key, I)` is a new object
+> with what the argument I holds, of the same prototype. Key `call` is the package called as it is,
 > another a member of it, read off it or imported by name. A package used on
 > one site only (a company's runner) gets its rows there, in the world that
 > loads it.
@@ -6682,12 +6791,23 @@ In the code:
 |---|---|---|
 | "co" | `call` | 0 |
 
+`copies_argument` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| "@hapi/hoek" | "clone" | 0 |
+| "lodash" | "clone" | 0 |
+| "lodash" | "cloneDeep" | 0 |
+| "lodash.clonedeep" | `call` | 0 |
+| "klona" | "klona" | 0 |
+
 In the main:
 
 <a id="contract_key"></a>`contract_key`(Pkg, Key) either:
 
 1. if [`runs_coroutine`](#runs_coroutine)(Pkg, Key, something);
-2. if [`returns_argument`](#returns_argument)(Pkg, Key, something).
+2. if [`returns_argument`](#returns_argument)(Pkg, Key, something);
+3. if [`copies_argument`](#copies_argument)(Pkg, Key, something).
 
 In the flow:
 
@@ -6752,6 +6872,7 @@ Declared as facts:
 
 - <a id="runs_coroutine"></a>`runs_coroutine` — rows in this file
 - <a id="returns_argument"></a>`returns_argument` — no rows: declared so a rule may read it
+- <a id="copies_argument"></a>`copies_argument` — rows in this file
 
 > A function handed to an external call as an argument is called back with
 > values the corpus does not build: each plain parameter is an external value
