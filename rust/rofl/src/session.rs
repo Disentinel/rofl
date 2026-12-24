@@ -1124,7 +1124,10 @@ impl Session {
             f.eval.asked_views.push(name);
             f.eval.mesh_kept = Err("evaluated again to be asked what is written only for a reader");
             f.eval.run().map_err(|e| describe(&e))?;
-            return f.ask(query);
+            let mut a = f.ask(query)?;
+            // (the ticks before this one kept no such rows: they are not in the answer, and it says so)
+            a.partial |= self.eval.store.tick > 0;
+            return Ok(a);
         }
         let persp_opt = match lit.book {
             Book::Bare => None,
@@ -1134,6 +1137,7 @@ impl Session {
         let question = Question { query, rel, persp, persp_opt, args, b };
 
         let mut partial = self.eval.store.partial_eval;
+        let mut unknown = Vec::new();
         let found = if self.eval.is_view(rel) {
             // solved over the rows mesh derived
             let sols = self.view_by_rows(&question).ok_or_else(|| format!("{query}: a view mesh's rows cannot answer"))?;
@@ -1146,12 +1150,15 @@ impl Session {
                 self.wall_hole(wall);
                 partial = true;
             }
-            partial |= self.eval.unknown_answers_named(&el, &got.unknown);
+            let (n, rows) = self.unknown_answers(&got.unknown);
+            // (an unknown no shrug says the cause of leaves the answer short)
+            partial |= n > 0;
+            unknown = rows;
             self.found_of(&question, &got.subs)
         } else {
             self.scan_stored(&question)
         };
-        let shrugs = self.shrugs_for(&question)?;
+        let shrugs = self.shrugs_for(&question, unknown)?;
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
@@ -1200,6 +1207,40 @@ impl Session {
         let question = Question { query, rel, persp, persp_opt, args, b };
         let found = self.scan_stored(&question);
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
+    /// The answers of a call left unknown, as shrug rows that rest on the roots of what each read; and how many read
+    /// what no shrug names.
+    fn unknown_answers(&mut self, unknown: &[(reflect::Lit, reflect::Lit)]) -> (usize, Vec<crate::mesh::val::Val>) {
+        use crate::mesh::{val, wn};
+        let d = val::dict();
+        let mut by: std::collections::BTreeMap<String, (val::Val, Vec<val::Val>)> = Default::default();
+        let mut unnamed = 0;
+        for (u, read) in unknown {
+            let causes: Vec<val::Val> = self.eval.shrugs_of(read).into_iter().flat_map(|(f, _)| self.eval.store.args(f).iter().map(|t| wn::val_of(&self.eval.h, *t)).collect::<Vec<_>>()).collect();
+            if causes.is_empty() {
+                unnamed += 1;
+                continue;
+            }
+            let h = &self.eval.h;
+            let args: Vec<val::Val> = u.args.iter().map(|a| wn::asked_val(h, *a, &Default::default())).collect();
+            let (name, k) = (h.name(u.rel), args.iter().map(|a| crate::mesh::why::canon_text(*a)).collect::<Vec<_>>().join(","));
+            let atom = if args.is_empty() { d.atom(name) } else { d.func(d.atom(name), &args) };
+            let target = match u.persp.as_atom().map(|b| h.name(b)) {
+                Some(b) if b != "main" => d.func(d.atom("in"), &[d.atom(b), atom]),
+                _ => atom,
+            };
+            // (one a stored row names already is told by it)
+            if self.eval.shrugs_of(u).into_iter().any(|(f, _)| wn::may_be(target, wn::val_of(&self.eval.h, self.eval.store.args(f)[0]))) {
+                continue;
+            }
+            by.entry(k).or_insert_with(|| (target, Vec::new())).1.extend(causes.chunks(3).flat_map(crate::mesh::why::roots_of));
+        }
+        let rows = by.into_values().flat_map(|(target, roots)| {
+            let list = roots.into_iter().rev().fold(d.atom("$nil"), |t, r| d.func(d.atom("$cons"), &[r, t]));
+            [target, d.atom("inherited"), d.func(d.atom("from"), &[list])]
+        }).collect();
+        (unnamed, rows)
     }
 
     /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
@@ -1350,44 +1391,21 @@ impl Session {
 
     /// The shrugs of a question: one per reading and reason where the answer does not hold, and a line for a wall that
     /// cut the world.
-    fn shrugs_for(&mut self, question: &Question) -> Result<Vec<(Vec<String>, String)>, String> {
+    fn shrugs_for(&mut self, question: &Question, unknown: Vec<crate::mesh::val::Val>) -> Result<Vec<(Vec<String>, String)>, String> {
         let vars = &question.b.vars;
         let lit = self.one_lit(question.query)?;
-        let mut shrugs: Vec<(Vec<String>, String)> = Vec::new();
-        let mut order: Vec<String> = Vec::new();
-        for (f, s) in self.eval.shrugs_of(&lit) {
-            let row: Vec<String> = vars
-                .iter()
-                .map(|v| {
-                    let vt = self.eval.h.var(v);
-                    let t = crate::term::resolve(&mut self.eval.h, vt, &s);
-                    if matches!(t.kind(), TermK::Var(_)) { "_".to_string() } else { self.eval.shown(t) }
-                })
-                .collect();
-            let line = self.eval.shrug_line(f);
-            {
-                // one per reading and reason, the least line where several say it, ordered as the bindings read,
-                // then by the reason (`query`, src/api.ts)
-                let reason = self.eval.store.args(f)[1];
-                let mut key = if vars.is_empty() { "true".to_string() } else { vars.iter().zip(&row).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ") };
-                key.push('\u{0}');
-                match reason.kind() {
-                    TermK::Atom(s) => key.push_str(self.eval.h.name(s)),
-                    _ => self.eval.h.canon_term(reason, &mut key),
-                }
-                match order.iter().position(|k| *k == key) {
-                    Some(i) if crate::term::cmp_js(&line, &shrugs[i].1).is_lt() => shrugs[i] = (row, line),
-                    Some(_) => {}
-                    None => {
-                        order.push(key);
-                        shrugs.push((row, line));
-                    }
-                }
+        let mut rows = Vec::new();
+        for f in self.eval.store.rel_persp(&self.eval.h, self.eval.v.shrug, self.eval.v.kernel_persp) {
+            let row: Vec<_> = self.eval.store.args(f).iter().map(|t| crate::mesh::wn::val_of(&self.eval.h, *t)).collect();
+            // (one the evaluation's own calls stored is said by the unknown answer it is one of)
+            if !unknown.chunks(3).any(|u| u[1] == row[1] && crate::mesh::wn::may_be(row[0], u[0])) {
+                rows.extend(row);
             }
         }
-        let mut by: Vec<usize> = (0..shrugs.len()).collect();
-        by.sort_by(|a, b| crate::term::cmp_js(&order[*a], &order[*b]));
-        let mut shrugs: Vec<(Vec<String>, String)> = by.into_iter().map(|i| std::mem::take(&mut shrugs[i])).collect();
+        rows.extend(unknown);
+        let named: Vec<(String, Sym)> = vars.iter().map(|v| (v.clone(), self.eval.h.intern(v))).collect();
+        let h = &self.eval.h;
+        let mut shrugs = crate::mesh::why::shrugs_asked(&rows, h, (h.name(lit.rel), lit.persp.as_atom().map(|b| h.name(b)), &lit.args), &named);
         // A WALL CUT THE WORLD: every answer that does not hold is no answer
         if self.eval.store.partial_eval {
             let budget = self.eval.h.atom("budget");
@@ -1894,7 +1912,18 @@ impl Session {
         let asked = without_comment(query);
         let (t, holds) = h.why(self, asked, all)?;
         if holds {
+            // a proof that reads an answer open is told down to what the answer stands on, where a call finds it
+            if reads_open(&t) && self.eval.demand.answers_open(lit.rel) {
+                return Some(Ok(h.why_called(self, lit, all).unwrap_or(t)));
+            }
+            if reads_open(&t) {
+                return Some(Ok(self.closed(&t, |s, l| h.why_called(s, l, all))));
+            }
             return Some(Ok(t));
+        }
+        if !t.contains(" does not hold; try: whynot ") {
+            // a shrug is the answer, and to a world without aggregates the reason there is none
+            return Some(if self.eval.plain && !crate::mesh::why_partial(&t) { Err(t) } else { Ok(t) });
         }
         let called = self.eval.demand.answers_open(lit.rel);
         if called {
@@ -1910,16 +1939,31 @@ impl Session {
                 return Some(Err(std::iter::once(k).chain(read).collect::<Vec<_>>().join("\n")));
             }
         }
-        if !t.contains(" does not hold; try: whynot ") {
-            // a shrug is the answer, and to a world without aggregates the reason there is none
-            return Some(if self.eval.plain { Err(t) } else { Ok(t) });
-        }
         // the plain explainer's refusal names the question as it was asked
         if self.eval.plain || called {
             let k = t.split(" does not hold; try: whynot ").next().unwrap_or_default();
             return Some(Err(format!("{k} does not hold; try: whynot {query}")));
         }
         Some(Err(t))
+    }
+
+    /// `proof` with each answer it read open told by the call that finds it, where one does.
+    pub(crate) fn closed(&mut self, proof: &str, called: impl Fn(&mut Session, &reflect::Lit) -> Option<String>) -> String {
+        let mut out = Vec::new();
+        for line in proof.lines() {
+            let told = line.trim_start().strip_prefix("open ").and_then(|l| l.strip_suffix(" [builtin]")).and_then(|k| {
+                let lit = self.why_lit(k).ok()?;
+                called(self, &lit)
+            });
+            match told {
+                Some(t) => {
+                    let pad = &line[..line.len() - line.trim_start().len()];
+                    out.extend(t.lines().map(|l| format!("{pad}{l}")));
+                }
+                None => out.push(line.to_string()),
+            }
+        }
+        out.join("\n")
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
@@ -2222,7 +2266,7 @@ impl Session {
         self.one_lit(query).is_ok_and(|l| self.eval.demand.answers_open(l.rel))
     }
 
-    fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
+    pub fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         self.eval.parse_lit(query)
     }
 
@@ -2259,7 +2303,8 @@ impl Session {
 ///
 /// A scan run again for a kept world (`rescan`) is told its stale output in `ROFL_SCAN_PREVIOUS`, a protocol between
 /// the engine and a scanner, and may keep what it can of it (scanners/js_ast.ts keeps the ids of the nodes it
-/// matches); what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
+/// matches), and in `ROFL_SCAN_STALE` which of the paths it read have changed since, a line each, so that it need read
+/// no other; what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
 /// evaluated from its files is the same whatever ran before it.
 fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from)
@@ -2318,10 +2363,14 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
     let mut c = Command::new(beside_engine(prog));
-    match previous {
-        Some(p) => c.env("ROFL_SCAN_PREVIOUS", p),
-        None => c.env_remove("ROFL_SCAN_PREVIOUS"),
-    };
+    c.env_remove("ROFL_SCAN_PREVIOUS").env_remove("ROFL_SCAN_STALE");
+    if let Some(p) = previous {
+        c.env("ROFL_SCAN_PREVIOUS", p);
+        // (a list too long to hand over in the environment is not: the scanner reads every file)
+        if let Some(l) = scan_stale(p).filter(|l| l.len() < 1 << 16) {
+            c.env("ROFL_SCAN_STALE", l);
+        }
+    }
     c.args(argv).args(arg).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| format!("{prog}: {e}"))?;
     let feed = child.stdin.take().zip(input.map(str::to_string)).map(|(mut i, text)| std::thread::spawn(move || {
@@ -2391,6 +2440,20 @@ fn scan_fresh(kept: &std::path::Path, inherit: bool) -> Option<String> {
     Some(text)
 }
 
+/// The paths a kept scan read that are not as it read them, a line each.
+fn scan_stale(kept: &std::path::Path) -> Option<String> {
+    use std::io::BufRead;
+    let mut out = Vec::new();
+    for l in std::io::BufReader::new(std::fs::File::open(kept).ok()?).lines() {
+        let l = l.ok()?;
+        if l == "-- inherited" { continue }
+        let Some(r) = l.strip_prefix("-- kept: ") else { break };
+        let (stamp, p) = r.split_once(' ')?;
+        if scan_stamp(p) != stamp { out.push(p.to_string()); }
+    }
+    Some(out.join("\n"))
+}
+
 fn scan_keep(kept: &std::path::Path, out: &str, inherited: bool) {
     let reads: Vec<&str> = out.lines().filter_map(|l| l.strip_prefix("-- reads: ")).collect();
     if reads.is_empty() { return; }
@@ -2430,7 +2493,12 @@ fn joins(q: &str) -> bool {
     false
 }
 
-/// A question with the comment after it cut off, as the parser reads it.
+/// Whether a proof reads an answer open: a call it could not tell below.
+pub fn reads_open(proof: &str) -> bool {
+    proof.lines().any(|l| l.trim_start().starts_with("open "))
+}
+
+
 fn without_comment(q: &str) -> &str {
     let mut quoted = false;
     let b = q.as_bytes();

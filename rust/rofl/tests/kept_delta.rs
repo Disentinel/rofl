@@ -92,7 +92,7 @@ fn rules_come_and_gone_are_taken_by_delta_into_the_kept_world() {
             let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "facts.rofl", "rules.rofl"]);
             assert_eq!(got, want, "step {i}, {q}: {said}");
             if i > 0 && q == "lonely(N)" {
-                assert!(said.contains("took 1 file by delta: rules.rofl (") && said.contains("rule"), "step {i}: {said}");
+                assert!(said.contains("raised to stay live") && !said.contains("it could not be raised so"), "step {i}: {said}");
             }
         }
     }

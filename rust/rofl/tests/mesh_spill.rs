@@ -322,3 +322,38 @@ fn a_killed_spill_leaves_no_file() {
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A question over a world whose explanations fit neither the memory nor the disk, no file of its own kept elsewhere.
+fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Output {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+    c.args([verb, "q(n1)"]).arg(file).env("XDG_CACHE_HOME", dir).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY");
+    if small {
+        c.env("ROFL_MEMORY", "150M").env("ROFL_SPILL_RESERVE", "100T");
+    }
+    c.output().unwrap()
+}
+
+#[test]
+fn explanations_that_do_not_fit_are_left_out_and_said() {
+    let d = dir("unproved");
+    let file = d.join("w.rofl");
+    let mut text = String::from("edb(e).\nr(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\nq(X) :- r(X, X).\n");
+    for i in 0..900 {
+        (1..4).for_each(|k| text += &format!("e(n{i}, n{}).\n", (i + k * 7) % 900));
+    }
+    std::fs::write(&file, text).unwrap();
+    let said = |o: &std::process::Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    let left_out = "it is answered without them";
+    let (code, whole, err) = said(&asked("ask", &file, &d.join("roomy"), false));
+    assert!(code == Some(0) && !err.contains(left_out), "a world that fits: {err}");
+    let (code, out, err) = said(&asked("ask", &file, &d.join("small"), true));
+    assert!(code == Some(0) && err.contains(left_out), "a world that does not: {code:?} {err}");
+    assert_eq!(out, whole);
+    // kept so, it is asked again without an evaluation
+    let (code, out, err) = said(&asked("ask", &file, &d.join("small"), true));
+    assert!(code == Some(0) && err.contains("nothing evaluated") && out == whole, "{err}");
+    // a question that reads them is not answered as though it had them
+    let (code, out, _) = said(&asked("why", &file, &d.join("small"), true));
+    assert!(code == Some(5) && out.starts_with("[partial: "), "{code:?} {out}");
+    let _ = std::fs::remove_dir_all(&d);
+}

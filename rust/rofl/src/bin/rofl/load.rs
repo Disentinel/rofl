@@ -244,6 +244,12 @@ fn scan_units(s: &mut Session) -> Vec<crate::kept::ScanUnit> {
     recs.iter().map(|r| crate::kept::ScanUnit::of(s, r)).collect()
 }
 
+/// The same of a world mesh keeps, which takes its rows on whole: which of them a scan brought it does not say, and
+/// the scan's text is not read again to tell.
+fn scans_read(s: &Session) -> Vec<crate::kept::ScanUnit> {
+    s.eval.scans.iter().map(crate::kept::ScanUnit::read).collect()
+}
+
 /// The disk wall for a world its cache gives `most` bytes: room left for what a cut keeps beyond the wall.
 fn wall(most: u64) -> i64 {
     let m = most.min(i64::MAX as u64) as i64;
@@ -417,6 +423,7 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
     // it, said in one line. Never `rofl load`, `rofl serve` or a harness: a gate computes.
     if o.implicit && o.kept.is_none() && o.save.is_none() && !o.files.is_empty() {
         // (a world an earlier run left to be written behind its answer is waited for)
+        *rofl::engine::judged::KEPT_IN.lock().unwrap() = crate::kept::seen().map(|d| d.join("judged"));
         crate::kept::slot(world, files_of(o, world)).inspect(|p| crate::kept::wait(p))
     } else {
         None
@@ -502,10 +509,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                 RESUME_FROM.lock().unwrap().take();
             }
         }
-        // (a world whose files of facts were edited since it was kept stays live from now on: the next edit costs the
-        // edit, where one taken on from the kept state reads and writes the whole world again; rules edited, files
-        // come or gone, or a world live can not start, are taken on from the kept state)
-        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && took.iter().all(|t| rofl::mesh::facts_alone(t) || scanned(&image_path(p), t)));
+        // (a world whose files were edited since it was kept stays live from now on: the next edit costs the edit, where
+        // one taken on from the kept state reads and writes the whole world again; files come or gone, or a world live
+        // can not start, are taken on from the kept state)
+        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
         // (nor one that holds an unknown, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| rofl::mesh::ask::unknowns(&i.rows_for(&[])));
@@ -717,7 +724,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
             *IMAGE_DUE.lock().unwrap() = Some((k.clone(), String::new(), true));
             return;
         }
-        let note = crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
+        let note = crate::kept::record(world, files_of(o, world), &[], &read, &scans_read(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         *IMAGE_DUE.lock().unwrap() = Some((k.clone(), note, true));
         return;
     }
@@ -731,7 +738,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
             return;
         }
         if cut && !partly { return; }
-        match crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), partly.then_some(0)) {
+        match crate::kept::record(world, files_of(o, world), &[], &read, &scans_read(s), partly.then_some(0)) {
             Ok(note) => *IMAGE_DUE.lock().unwrap() = Some((image_path(p), note, false)),
             Err(e) => eprintln!("the world is not kept: {e}"),
         }
@@ -1191,11 +1198,6 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         // (nothing changed since it was kept: a why or a whynot walks it in place)
         let flag = if took.is_empty() { "--raise" } else if beside { "--resume-beside" } else { "--resume" };
         asked.extend([flag.into(), p.clone()]);
-        // (what its scans answered is given as files, as to a live world: without them its rules are other ones)
-        #[cfg(unix)]
-        if took.is_empty() {
-            asked.extend(scan_answers(p).into_iter().flat_map(|a| a.0));
-        }
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
     if (o.qs.is_empty() && !raise(o)) || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
@@ -1218,11 +1220,11 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             _ => {}
         }
     }
+    rofl::mesh::VERB.store(true, std::sync::atomic::Ordering::Relaxed);
     let mut s = rofl::mesh::evaluate(asked);
     // what is written only for a reader was written for these questions, at the tick the world went to
     if let Some(s) = &mut s {
-        let names = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { l.split(['(', '[']).next().map(|n| n.trim().to_string()) } else { None });
-        s.eval.asked_views.extend(names.filter(|n| rofl::mesh::LEDGERS.iter().any(|l| l.0 == n)));
+        s.eval.asked_views.extend(ledgers_asked(o));
     }
     let taken = rofl::mesh::TAKEN.lock().unwrap().take();
     let anew = match &taken {
@@ -1313,11 +1315,6 @@ fn kept_scans(img: &str) -> Vec<rofl::engine::ScanRec> {
     })
 }
 
-/// Whether a scan of the world kept at `img` read the file `f`.
-fn scanned(img: &str, f: &str) -> bool {
-    image_record(img).is_ok_and(|r| r.scans.iter().any(|x| x.read.iter().any(|p| crate::kept::shown(p) == f)))
-}
-
 /// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
 /// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
 /// since by delta. False where it can not answer them: the world is then evaluated as it would be.
@@ -1357,12 +1354,19 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 Ok(c) => c,
                 Err(_) => return false,
             };
-            eprintln!("the kept world is raised to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
+            let took = RESUME_FROM.lock().unwrap().as_ref().map(|r| r.1.clone()).unwrap_or_default();
+            let changed = match &took[..] {
+                [] => String::new(),
+                few if few.len() <= 5 => format!("{} changed since it was kept: ", few.join(", ")),
+                many => format!("{} and {} more changed since it was kept: ", many[..5].join(", "), many.len() - 5),
+            };
+            eprintln!("{changed}the kept world is raised to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
                     break c;
                 }
                 if !matches!(child.try_wait(), Ok(None)) {
+                    eprintln!("it could not be raised so");
                     return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
@@ -1381,7 +1385,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             Some(a) => a["error"].as_str().unwrap_or("no reason given").to_string(),
             None => format!("it ended, {sock}.err says why"),
         };
-        eprintln!("the live world {sock} {what} ({why}): computed anew");
+        eprintln!("the live world {sock} {what} ({why}): it ends, and the question goes to the world as it was kept");
         None
     };
     // (a world live at a slot may hold the files of another, near it: it takes this run's first)
@@ -1389,6 +1393,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         return false;
     }
     let Some(synced) = talk(serde_json::json!({ "op": "sync" }), "could not take the files as they are") else {
+        // (one of the files as they are is raised in its place, once its memory is given back)
+        for _ in 0..1500 {
+            if std::os::unix::net::UnixStream::connect(&sock).is_err() { break }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         return false;
     };
     // (a world whose edits ask for other scans than the ones answered here is evaluated as it would be)
@@ -1479,6 +1488,19 @@ pub fn cut_at<'a>(keys: impl IntoIterator<Item = &'a String>) -> Option<String> 
     keys.into_iter().find_map(|k| k.strip_prefix("shrug[$kernel]($adhoc,budget,").and_then(|r| r.strip_suffix(')')).map(str::to_string))
 }
 
+/// A why as the evaluation told it, and where a call is to be proved that no row keeps, as the world it left does.
+fn why_of(s: &mut Session, l: &str, all: bool) -> Result<String, String> {
+    let ask = |s: &mut Session| if all { s.why_all(l) } else { s.why(l) };
+    // (a question the parser refuses is refused by every verb)
+    s.one_lit(l)?;
+    let as_asked = s.eval.plain || s.on_demand(l);
+    match told(l, all, s.eval.plain, as_asked) {
+        Some(Ok(t)) if rofl::session::reads_open(&t) => ask(s).or(Ok(t)),
+        Some(t) => t,
+        None => ask(s),
+    }
+}
+
 /// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
 /// and gave.
 fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
@@ -1523,8 +1545,15 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
     Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect(), short)))
 }
 
+/// What the kernel writes only for a reader that the questions name.
+fn ledgers_asked(o: &Opts) -> impl Iterator<Item = String> + '_ {
+    let names = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { l.split(['(', '[']).next().map(|n| n.trim().to_string()) } else { None });
+    names.filter(|n| rofl::mesh::LEDGERS.iter().any(|l| l.0 == n))
+}
+
 fn evaluate_world(o: &Opts, s: &mut Session) {
     let json = o.json;
+    s.eval.asked_views.extend(ledgers_asked(o));
     if o.ticks == 0 || !o.retracts.is_empty() {
         if let Err(e) = s.evaluate() { refuse(s, json, rofl::describe(&e)); }
         for f in &o.retracts {
@@ -1800,7 +1829,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             refused = true;
             (e.clone(), serde_json::json!({ "ok": false, "error": e }))
         }
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) => match why_of(s, l, matches!(q, Q::WhyAll(_))) {
             // (a proof that stopped short says where and what goes on from there)
             Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
@@ -1818,7 +1847,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l).map(|(r, a)| (r, a, None))) {
+        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l).map(|(r, a)| (r, a, None))).map_err(|e| e.strip_prefix("no such fact: ").map(|k| format!("{k} is not a base fact")).unwrap_or(e)) {
             Ok((removed, added, short)) => {
                 partial = short.is_some();
                 let mut t: Vec<String> = removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect();
@@ -1850,7 +1879,7 @@ fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.
-fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
+fn told(l: &str, all: bool, plain: bool, as_asked: bool) -> Option<Result<String, String>> {
     let w = rofl::mesh::HANDED_WHY.lock().unwrap();
     let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
     let text = text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text);
@@ -1860,9 +1889,9 @@ fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     if text.trim_end() == rofl::mesh::UNGROUND {
         return Some(Err(text.trim_end().to_string()));
     }
-    // a fact that does not hold is refused; a world without aggregates names the question as it was typed
-    let Some((k, _)) = text.split_once(" does not hold; try: whynot ") else { return Some(if plain { Err(text.to_string()) } else { Ok(text.to_string()) }) };
-    Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
+    // a fact that does not hold is refused; a world without aggregates, and a relation answered on demand, name the question as it was typed
+    let Some((k, _)) = text.split_once(" does not hold; try: whynot ") else { return Some(if plain && !rofl::mesh::why_partial(text) { Err(text.to_string()) } else { Ok(text.to_string()) }) };
+    Some(Err(if as_asked { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 
 /// The text of a file that was read, or the run ends.

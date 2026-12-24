@@ -5034,11 +5034,12 @@ work(w_why_says_no_of_an_unknown,
 work_state(w_why_says_no_of_an_unknown, done).
 work_closed_by(w_why_says_no_of_an_unknown, "rust/rofl/src/mesh/shrug.rs").
 work(w_whycheck_answers_worded_otherwise,
-  "THE SAME ANSWER IN OTHER WORDS (2026-12-24). Answers of `why` and `whynot` that agree with src/api.ts on what holds and differ in how it is told: the label of an unknown (`_[le(c, _).1]` against `_`), its roots, the round an aggregate over data-ordered cells was sealed at (`value@1`, `value@0`), a member's height or which of equal members comes first, `x1 by a tick before`, an open answer told `open dw_d(2,?0) [builtin]` and not unfolded. By world and number in facts/checks.rofl, whycheck_owes. Next: the open answer first, it says an engine word to a person; for the others decide which text is better and make it the reference's.").
+  "WHERE why AND whynot STILL SAY LESS THAN THE REFERENCE (2026-12-24). Of 500 answers told otherwise than by src/api.ts 138 are left, by world and with the side that is right in facts/checks.rofl, whycheck_owes; most are the engine's to keep. Two are its debt: an aggregate decided over an unknown member (`or(..) = true`) does not say `the same under every value of _[..]`, because the evaluation keeps the value and not what it was decided over (agg_label_holes); and a fact held at a past tick by two rules names one of them (ds_tree_tick, dtt_in). Next: the regions a cell was decided over kept beside its value, in the kept world too.").
 work_state(w_whycheck_answers_worded_otherwise, open).
 work(w_excise_names_other_rows,
   "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24): rows of a shrug the kernel writes (agg_lattice_eval, agg_int_range, sealed_provenance), of a tag's count (agg_tagc_phrase names `ptcr_all@count`, the reference's own inner row), and three it refuses aloud where the reference answers: a fact of the kernel's `edb` of a world below (agg_cell_wfs, agg_threshold_wfs) and a fact a tick carried (aub_held, agg_unknown_beside_hole), which no file gives, so nothing can be evaluated without it. By world in facts/checks.rofl, whycheck_owes. Next: an excise of a carried fact, taken out of what the tick before staged.").
-work_state(w_excise_names_other_rows, open).
+work_state(w_excise_names_other_rows, done).
+work_closed_by(w_excise_names_other_rows, "rust/rofl/src/session.rs").
 work(w_sealed_derived_by_is_empty,
   "A SEALED WORLD ASKED FOR ITS DERIVATIONS SAYS (empty) (2026-12-24). Under `sealed(provenance)` no witness is kept, and `rofl ask 'derived_by(F, R, T)'` answers `(empty)`, exit 0, or beside another question `[partial: the step budget of 9223372036854775807 steps was spent`. Both are false: the answer is not kept. Next: the question refused as one outside the cone is, naming sealed(provenance).").
 work_state(w_sealed_derived_by_is_empty, done).
@@ -5058,13 +5059,13 @@ work_state(w_rust_cfg_twins, done).
 work_closed_by(w_rust_cfg_twins, "domains/cs/software/code/rust/cfg.rofl").
 
 work(w_cells_are_asked_with_other_heights,
-  "agg_cell AND agg_sealed ASKED ARE NOT THE REFERENCE'S ROWS (2026-12-24). Asked at last, not only read by a rule, they name more cells than src/api.ts does and give some another height (7 against 14); `npm run whycheck` does not ask them. Rules that read them agree on both engines (the worlds agg_cell_*). Next: ask both over agg_cell_holes and agg_cell_strata, and say which rows are cells of the world and which of the engine's plan.").
+  "agg_sealed ASKED LEAVES OUT FOUR CELLS (2026-12-24). The tables of the kernel (agg_cell, agg_sealed, agg_member, hole, shrug, unknown) were asked of both engines over the 466 small worlds of facts/checks.rofl. A cell a hole holds whose group nobody asked for was missing and is told now; of agg_precise_holes four are missing still (rules r8c09006d and r972d00cf over g3 and g7). Elsewhere the engine names more cells than src/api.ts, which leaves out those over the kernel's own relations. Next: which path of the aggregate holes those four without noting the group.").
 work_state(w_cells_are_asked_with_other_heights, open).
 work(w_derivations_asked_of_calls_and_ticks,
-  "derived_by ASKED SAYS A CALL OPEN AND A PAST TICK NOT AT ALL (2026-12-24). A relation answered on demand is told by the call the engine tabled, `dy_d(3, $any_value)`, where the reference names the answers it unfolded (`dy_d(3, 3)`), and after ticks only the derivations of the tick asked at are told, where the reference keeps those of a fact carried. 25 worlds, owed in facts/checks.rofl. Next: decide which a reader wants; the open call names nothing a `why` could be asked of.").
+  "derived_by ASKED OF rofl serve AFTER TICKS IS OF THE LAST TICK ONLY (2026-12-24). `rofl load --ticks` tells the derivations of every tick; a session told to tick keeps those of a past tick only where derived_by was asked before it, and marks the answer partial otherwise. 7 worlds, owed in facts/checks.rofl. Next: a session of a world with derivations asked for keeps each tick's, or the answer names the ticks it is missing.").
 work_state(w_derivations_asked_of_calls_and_ticks, open).
 work(w_shrugs_are_not_compared,
-  "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown, or an unknown, was green: whycheck found them by asking. Next: the census of shrugs by their first argument and reason in the golden, where both engines agree on them, and the worlds where they do not by name.").
+  "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown was green. Asked of both engines over 466 small worlds, no unknown fact is missing in the Rust engine; what differs is the label a place is named by (`_` against the call), and `hole($rule(R), support_withdrawn)`, the note that a firing of R was left out: 22 worlds have it more often, four less (agg_join_shrug, agg_lattice_shrug, agg_lattice_holes, agg_tag_holes). Next: one meaning of that note for both engines, then the census of shrugs in the golden.").
 work_state(w_shrugs_are_not_compared, open).
 work(w_a_notebook_run_failed_once_unsaid,
   "ONE RUN OF docs/rings/ring1-phrases.rofl.md UNDER THE TYPESCRIPT KERNEL ENDED WITH EXIT 2 AND 'nothing asked' IN CI (2026-12-24, job readers), among 252 run four at a time; 40 runs eight at a time and a whole nbcheck in the container were alike. The error went to stderr, which nbcheck threw away; it prints it now where the exit codes differ. Next: read it at the next such red.").
@@ -5094,8 +5095,14 @@ work(w_unknown_takes_no_delta,
   "A WORLD THAT HOLDS AN UNKNOWN TAKES NO EDIT BY DELTA (2026-12-24, f_one_unknown_costs_what_reads_it). Under sealed(provenance) the layers the edit does not reach are taken as they were (f_a_hole_costs_only_the_rule_that_met_it); a world that keeps its derivations keeps no state once it holds a hole, and is evaluated whole. It is said now, with the rule's place, and no live world is raised for it, but the edit still costs the evaluation. Next: a delta that says the unknowns again, where the change reaches the rule that holed or a row left unknown: they are rows of their own sets (`usets`), so what a fact taken out held unknown is to be taken out as its rows are.").
 work_state(w_unknown_takes_no_delta, open).
 work(w_many_facts_come_by_delta_dearer_than_anew,
-  "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes.").
-work_state(w_many_facts_come_by_delta_dearer_than_anew, open).
+  "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes. DONE the same day: more than 100 000 facts and more than a quarter of what the world holds are evaluated anew (f_many_new_facts_are_evaluated_anew).").
+work_state(w_many_facts_come_by_delta_dearer_than_anew, done).
+work(w_the_first_edit_of_a_large_world_fills_the_disk,
+  "THE FIRST EDIT OF ALL OF vscode SPILLS 11 GB BESIDE THE KEPT 8.6 (2026-12-24, f_an_edit_starts_where_the_fewest_rows_are): the world raised holds 2.5 GB, and by layer 99 of what the edit may take out it is at the 10 GB wall. The indexes over the kept rows (`placed`) are 8 bytes a row and 338 M rows, one relation of 10 M rows placed up to six ways, and none is let go when the last layer that reads it is past. Next: the bytes of each said in the census, and an index dropped once no layer left reads it.").
+work_state(w_the_first_edit_of_a_large_world_fills_the_disk, open).
+work(w_down_says_nothing_of_a_busy_world,
+  "`rofl down` SAYS `0 live worlds lowered` WHILE A LIVE WORLD THAT IS EVALUATING HOLDS 13 GB (2026-12-24): a world busy with a change does not answer in time and is not counted, so the memory stays taken and nothing names the process. Next: a busy world is named with its process and what it is at, and lowered at its next round.").
+work_state(w_down_says_nothing_of_a_busy_world, open).
 work(w_explain_goes_on_past_a_refused_file,
   "`rofl explain @LIB F` GOES ON WHERE A FILE OF THE LIBRARY WAS REFUSED (2026-12-24): stderr says `refused: line N`, the profile is of a world without that file's rules, and the exit code is 0. An agent reads a fast world where there is a broken one. Next: exit 2, as `rofl ask` does.").
 work_state(w_explain_goes_on_past_a_refused_file, open).
@@ -5122,6 +5129,10 @@ work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
 
+work(w_a_kept_why_reads_the_model_again,
+  "a why or a whynot over a kept world of 619 files answers in 2.7 s, of which the walk is 0.14: the rest reads the JS model again (the kernel's policy 1.0 s, the rules 0.8 s, the program 0.7 s), all of it the same as when the world was kept. Keep the program loaded beside the state, or the session as an image, so that the question is answered in about a second (the goal, CLAUDE.md)").
+work_state(w_a_kept_why_reads_the_model_again, done).
+-- DONE 2026-12-24 (f_the_kernel_judges_the_same_rules_once): 2.2 -> 1.0 s.
 work(w_rust_code_a_derive_of_serde_writes,
   "WHAT `#[derive(Serialize, Deserialize)]` WRITES IS NOT READ, NOR WHO CALLS A VISITOR (2026-12-24, `npm run rs:record`). A crate that is a format (ron) has its `deserialize_struct`, `next_element_seed`, `serialize_field` called from derived code and from serde's own impls for `Vec`, `Option`, a tuple: 129 of the 189 calls missed in four crates run with their tests are these. The derive says the struct and the kinds of its fields, so which method of the trait it calls is known; the impls of serde for the types of std are a table as rs_inward is.").
 work_state(w_rust_code_a_derive_of_serde_writes, done).
@@ -5134,3 +5145,6 @@ work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "examples/rust/runs/src/cha
 work(w_rust_what_an_impl_gives_by_the_trait_s_argument,
   "`impl<'a, T> Cut<'a, T> for usize { type Out = &'a T; }`: WHAT T IS THERE IS SAID ONLY BY THE BOUND `I: Cut<'a, T>` OF THE CALLER (2026-12-24, `npm run rs:record` on bitvec). `says(X, Name, Y)` is of the type alone, so a parameter of the trait and not of the type is unknown in Y, and `row.cut(1).green()` goes no further: of bitvec's 187 calls missed the largest single cause. Next: `says` asked with the trait's arguments where a bound of the called function gives them.").
 work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).
+work(w_a_phrase_speaks_for_every_book,
+  "A phrase names a relation and no book, so `lib_call[typed](C, R, P, Key)` is rendered and hovered in the words of `lib_call[code](C, P, Key, Rel)`: a wrong sentence (2026-12-24). It is the one of six such names in the JS rules, same arity in two books and one phrase, whose columns differ. Rename the relation, or let `sig` name its book.").
+work_state(w_a_phrase_speaks_for_every_book, open).

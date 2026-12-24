@@ -10,7 +10,8 @@
 // to stdout. A file oxc refuses is named on stderr and the exit code is 2. Then: `rofl why L @js FILE`.
 // A node's id is a hash of its path in the tree, so a file scanned again keeps the ids of what the edit did not touch;
 // for a kept world the engine names the previous output in ROFL_SCAN_PREVIOUS, and a node matched there keeps its id
-// (domains/cs/software/code/js/scanner/oxc_inherit.ts).
+// (domains/cs/software/code/js/scanner/oxc_inherit.ts); in ROFL_SCAN_STALE it names what of the paths read then has
+// changed, a line each, and the facts of every other file are taken from the previous output, the file not parsed.
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
 import { oxcScan } from './oxc_bin.ts';
 import { inherit } from './oxc_inherit.ts';
-import { COLUMNS, toColumns, countRows, blocks, blockOf } from './columns.ts';
+import { COLUMNS, toColumns, countRows, blocks, blockOf, fileOf } from './columns.ts';
 import { columnFacts } from '../../../../../../src/parser.ts';
 
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
@@ -87,28 +88,38 @@ const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.wr
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 await put(`${COLUMNS}\n`);
-await put([bin, ...sources(fileURLToPath(import.meta.url)), ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
+const own = [bin, ...sources(fileURLToPath(import.meta.url))];
+await put([...own, ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
 
 // the column form (docs/cli.md, Model libraries); a file whose facts are not those of the previous scan takes its ids
 const prev = process.env.ROFL_SCAN_PREVIOUS;
-const was = new Map<string, Buffer>();
+const was = new Map<string, Buffer>(), told = new Map<string, Buffer>();
 if (prev && fs.existsSync(prev)) {
-  const old = blocks((b) => { was.set(blockOf(b), b); });
+  const old = blocks((b) => { was.set(blockOf(b), b); const f = fileOf(b); if (f !== undefined) told.set(f, b); });
   await old.read(fs.readFileSync(prev));
   await old.end();
 }
-const child = spawn(bin, ['--no-start', '--columns', ...skips.flatMap((g) => ['--skip', g]), root, ...(one === undefined ? [] : [one])], { stdio: ['ignore', 'pipe', 'inherit'] });
-const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
+const stale = process.env.ROFL_SCAN_STALE === undefined ? undefined : new Set(process.env.ROFL_SCAN_STALE.split('\n'));
+const at0 = fs.realpathSync(root);
+const holds = (f: string) => told.has(f) && !stale!.has(path.join(at0, f));
+const kept = one === undefined && stale && !own.some((f) => stale.has(f)) ? files.filter(holds) : [];
+const parse = one !== undefined ? [one] : kept.length === 0 ? [] : files.filter((f) => !holds(f));
+// (named no file, oxc_scan parses them all)
+if (kept.length > 0 && parse.length === 0) parse.push(kept.pop()!);
 let facts = 0;
 const count = countRows((n) => { facts += n; });
-const told = blocks(async (b) => {
+await put(kept.map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
+const child = spawn(bin, ['--no-start', '--columns', ...skips.flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
+const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
+const found = blocks(async (b) => {
   const old = was.get(blockOf(b));
   const now = old === undefined || old.equals(b) ? b : Buffer.from(toColumns(inherit(columnFacts(b.toString('utf8')).filter(Boolean), columnFacts(old.toString('utf8')))));
   count(now.toString('utf8'));
   await put(now);
 }, put);
-for await (const chunk of child.stdout as AsyncIterable<Buffer>) await told.read(chunk);
-await told.end();
+for await (const chunk of child.stdout as AsyncIterable<Buffer>) await found.read(chunk);
+await found.end();
+for (const f of kept) { const b = told.get(f)!; count(b.toString('utf8')); await put(b); }
 const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
 const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files)];
 await put(toColumns(host));

@@ -39,6 +39,8 @@ check[checks]("rust/rofl/tests/cannot.rs", "a_notebook_reads_the_pictures_librar
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
 check[checks]("rust/rofl/tests/database.rs", "a_why_is_told_from_the_world_kept", test).
+check[checks]("rust/rofl/tests/database.rs", "a_why_walks_a_scanned_world_in_place", test).
+check[checks]("rust/rofl/tests/database.rs", "the_kernels_answer_is_kept_by_the_rules_it_judged", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_chain_of_sums_is_fired_once_per_sum", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_layer_that_fires_an_instance_again_spends_the_budget", test).
 check[checks]("rust/rofl/tests/demand_fixpoint.rs", "an_unbounded_fixpoint_meets_the_step_wall", test).
@@ -244,6 +246,7 @@ check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_a
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_its_text_and_spills", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on_its_own", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_killed_spill_leaves_no_file", test).
+check[checks]("rust/rofl/tests/mesh_spill.rs", "explanations_that_do_not_fit_are_left_out_and_said", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/openapi.rs", "a_regenerated_book_differs_by_exactly_the_changed_operation", test).
@@ -375,6 +378,11 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_writ
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_run_with_explain_keeps_the_derivations_of_the_ticks_before", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_the_first_tick_left_unknown_is_not_a_fact_of_the_ticks_after", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_call_of_a_proof_is_proved_and_no_engine_word_is_said", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_why_that_is_no_literal_is_refused", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_group_a_hole_holds_is_a_cell", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "a_recursion_on_demand_is_told_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).

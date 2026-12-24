@@ -1,6 +1,7 @@
 //! A worker's share of the world. Per relation the facts it owns by their hash, each once; per arrangement the
 //! facts whose key hashes to it, as batches sorted by the key and merged as they grow.
 
+use crate::mesh::HashMap;
 use crate::mesh::plan::Ver;
 use crate::mesh::val::Val;
 use hashbrown::HashTable;
@@ -51,6 +52,8 @@ pub struct Set {
     /// The rows a change took out, by their place: a bit each.
     dead: Words,
     pub dead_n: usize,
+    /// Per row, which derivation it stands on (eval::stand); 0 where it is not known. None where nothing asks.
+    pub first: Option<Vec<u16>>,
 }
 
 /// A set's words: its own, or read in place from a kept world's image, its own from the first change.
@@ -167,6 +170,22 @@ impl Set {
         Set { w, lat: Some(order), ..Default::default() }
     }
 
+    /// A set of rows that lie in a kept world's image, all of them held.
+    pub fn in_place(w: usize, rows: &'static [u64], first: Option<Vec<u16>>) -> Set {
+        let n = rows.len() / w;
+        Set { w, rows: Words::Kept(rows), dead: Words::Kept(&[]), n, late: Some(Default::default()), late_n: n, first, ..Default::default() }
+    }
+
+    /// Row `i` stands on the derivation `h` tells.
+    pub fn stand(&mut self, i: usize, h: u16) {
+        if let Some(f) = &mut self.first {
+            if f.len() <= i {
+                f.resize(i + 1, 0);
+            }
+            f[i] = h;
+        }
+    }
+
     pub fn contains(&self, row: &[Val]) -> bool {
         self.lookup(crate::mesh::val::hash_row(0, row), row).is_some()
     }
@@ -209,20 +228,20 @@ impl Set {
     /// The table's places put in a run on disk and the table let go (`spill::sets`); the runs merged while the
     /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
     pub fn freeze(&mut self) {
+        let w = self.w;
+        let place = |&i: &u32| [crate::mesh::val::hash_row(0, &self.rows[i as usize * w..(i as usize + 1) * w]), i as u64];
         if self.late.as_ref().and_then(|t| t.get()).is_some_and(|t| t.capacity() * 5 >= crate::engine::spill_min()) && self.lat.is_none() {
             let of = self.late.take().and_then(std::sync::OnceLock::into_inner).unwrap();
-            let w = self.w;
-            let rows = &self.rows;
-            for i in of.into_iter().filter(|&i| !bit(&self.dead, i as usize)) {
-                self.table.insert_unique(crate::mesh::val::hash_row(0, &rows[i as usize * w..(i as usize + 1) * w]), i, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-            }
+            let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(of.len()));
+            run.extend(of.iter().filter(|&&i| !bit(&self.dead, i as usize)).map(place));
+            run.sort_unstable();
+            self.frozen.insert(0, run);
         }
         if self.table.capacity() * 5 < crate::engine::spill_min() || self.lat.is_some() {
             return;
         }
-        let w = self.w;
         let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(self.table.len()));
-        run.extend(self.table.iter().map(|&i| [crate::mesh::val::hash_row(0, &self.rows[i as usize * w..(i as usize + 1) * w]), i as u64]));
+        run.extend(self.table.iter().map(place));
         run.sort_unstable();
         crate::mesh::spill::TABLE_MOVED.fetch_add(run.len() as u64, std::sync::atomic::Ordering::Relaxed);
         self.table = HashTable::new();
@@ -743,6 +762,7 @@ impl Keys {
     }
 }
 
+#[derive(Clone)]
 pub struct Batch {
     pub tag: u64,
     pub rows: Vec<Val>,
@@ -830,6 +850,23 @@ impl Batch {
         }
     }
 
+    /// The rows equal to `k` taken out by change `e`; whether it held one.
+    fn kill_row(&mut self, k: &[Val], w: usize, e: u64) -> bool {
+        if w == 0 {
+            (0..self.rows.len()).for_each(|i| self.kill(i, e));
+            return !self.rows.is_empty();
+        }
+        let n = self.rows.len() / w;
+        let mut i = bound(n, |i| &self.rows[i * w..(i + 1) * w] < k);
+        let mut held = false;
+        while i < n && same(&self.rows[i * w..(i + 1) * w], k) {
+            held |= !self.gone(i, None);
+            self.kill(i, e);
+            i += 1;
+        }
+        held
+    }
+
     fn kill(&mut self, i: usize, e: u64) {
         if self.dying_e != e {
             let d = std::mem::take(&mut self.dying);
@@ -873,25 +910,183 @@ impl Batch {
 /// The rows of one relation as a kept world's image holds them, for the arrangement of each worker to be made of when
 /// it is first read: a change joins few of the relations a world holds.
 pub struct Late {
+    pub name: String,
     pub tag: u64,
+    pub w: usize,
+    pub ks: Vec<usize>,
+    /// The arrangement's order of columns.
+    pub perm: Vec<usize>,
     /// Per worker's set, its rows and those of them taken out, in the image for the rest of the process.
     pub rows: Vec<(&'static [u64], &'static [u64])>,
-    /// Their rows, in the arrangement's order of columns, by the worker each is of.
-    pub cut: Box<dyn Fn(&Late) -> Vec<Vec<Val>> + Send + Sync>,
-    pub parts: std::sync::OnceLock<Vec<std::sync::Mutex<Vec<Val>>>>,
+    /// The rows of one of the sets, in the arrangement's order of columns, by the worker each is of.
+    pub cut: Box<dyn Fn(&Late, usize) -> Vec<Vec<Val>> + Send + Sync>,
+    pub parts: std::sync::OnceLock<Vec<std::sync::Mutex<Vec<Batch>>>>,
+    /// Per key length, where the rows of each key lie, made when the first is asked.
+    pub places: Vec<std::sync::OnceLock<Places>>,
+}
+
+/// The rows of a kept world by the hash of a key: the rows themselves stay in the image in the order they came, eight
+/// bytes each here where a sorted copy takes the whole row.
+#[derive(Default)]
+pub struct Places {
+    /// The upper half of a row's key's hash, then the row's number, sorted.
+    of: Vec<u64>,
+    /// Where the hashes of each leading `64 - shift` bits begin.
+    from: Vec<u32>,
+    shift: u32,
+}
+
+impl Places {
+    /// The numbers of the rows whose key has the hash `h`, or half of it.
+    #[inline]
+    fn at(&self, h: u64) -> impl Iterator<Item = usize> + '_ {
+        let b = (h >> self.shift) as usize;
+        let run = self.from.get(b).map_or(&[][..], |&lo| &self.of[lo as usize..self.from[b + 1] as usize]);
+        run.iter().skip_while(move |&&x| x >> 32 < h >> 32).take_while(move |&&x| x >> 32 == h >> 32).map(|&x| (x & 0xffff_ffff) as usize)
+    }
 }
 
 impl Late {
-    /// The rows held.
-    pub fn held(&self, w: usize) -> impl Iterator<Item = &'static [Val]> + '_ {
-        self.rows.iter().flat_map(move |&(rows, dead)| rows.chunks_exact(w).enumerate().filter(move |(i, _)| !bit(dead, *i)).map(|(_, r)| r))
+    /// Row `i` of all the sets' rows, None where it was taken out before the world was kept.
+    #[inline]
+    fn row(&self, mut i: usize) -> &'static [Val] {
+        for &(rows, _) in &self.rows {
+            let n = rows.len() / self.w;
+            if i < n {
+                return &rows[i * self.w..(i + 1) * self.w];
+            }
+            i -= n;
+        }
+        unreachable!("a row of the image by its number")
     }
 
-    fn part(&self, me: usize) -> Vec<Val> {
-        let parts = self.parts.get_or_init(|| (self.cut)(self).into_iter().map(std::sync::Mutex::new).collect());
+    /// How many rows there are.
+    fn all(&self) -> usize {
+        self.rows.iter().map(|r| r.0.len()).sum::<usize>() / self.w
+    }
+
+    fn places(&self, ki: usize) -> &Places {
+        self.places[ki].get_or_init(|| {
+            let t0 = std::time::Instant::now();
+            let (n, k, cores) = (self.all(), self.ks[ki], self.rows.len().max(1).next_power_of_two());
+            let cut = cores.trailing_zeros();
+            let starts: Vec<usize> = (0..self.rows.len()).map(|p| self.rows[..p].iter().map(|r| r.0.len() / self.w).sum()).collect();
+            // each set's rows on a thread, cut by the hash, then each piece of the hashes sorted on one
+            let pieces: Vec<Vec<Vec<u64>>> = std::thread::scope(|s| {
+                let of: Vec<_> = (0..self.rows.len())
+                    .map(|p| {
+                        let start = starts[p];
+                        s.spawn(move || {
+                            let ((rows, dead), mut key) = (self.rows[p], vec![0; k]);
+                            let mut out = vec![Vec::with_capacity(rows.len() / self.w / cores + 16); cores];
+                            for (i, r) in rows.chunks_exact(self.w).enumerate().filter(|(i, _)| !bit(dead, *i)) {
+                                key.iter_mut().zip(&self.perm).for_each(|(x, &c)| *x = r[c]);
+                                let h = crate::mesh::val::hash_row(1, &key);
+                                out[h.checked_shr(64 - cut).unwrap_or(0) as usize].push(h >> 32 << 32 | (start + i) as u64);
+                            }
+                            out
+                        })
+                    })
+                    .collect();
+                of.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            let pieces = &pieces;
+            let sorted: Vec<Vec<u64>> = std::thread::scope(|s| {
+                let of: Vec<_> = (0..cores)
+                    .map(|c| {
+                        s.spawn(move || {
+                            let mut v: Vec<u64> = pieces.iter().flat_map(|p| p[c].iter().copied()).collect();
+                            v.sort_unstable();
+                            v
+                        })
+                    })
+                    .collect();
+                of.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            let of: Vec<u64> = crate::mesh::spill::column(|| Vec::with_capacity(sorted.iter().map(Vec::len).sum()));
+            let of = sorted.iter().fold(of, |mut o, v| {
+                o.extend_from_slice(v);
+                o
+            });
+            // (a place for every eight rows, by the leading bits)
+            let bits = (n / 8 + 1).next_power_of_two().trailing_zeros().clamp(1, 31);
+            let shift = 64 - bits;
+            let mut from = vec![0u32; (1 << bits) + 1];
+            of.iter().for_each(|x| from[(x >> shift) as usize + 1] += 1);
+            for i in 1..from.len() {
+                from[i] += from[i - 1];
+            }
+            if crate::mesh::eval::trace() {
+                eprintln!("  placed {} by {k} of {:?}: {n} rows in {:?}, {} MB held", self.name, self.perm, t0.elapsed(), crate::mesh::rss_mb());
+            }
+            Places { of, from, shift }
+        })
+    }
+
+    /// The rows of the key `key`, in the arrangement's order of columns.
+    fn look(&self, ki: usize, key: &[Val], h: u64, mut f: impl FnMut(&[Val])) {
+        let mut buf = [0u64; WIDE];
+        let plain = self.perm.iter().enumerate().all(|(i, &c)| i == c);
+        for i in self.places(ki).at(h) {
+            let r = self.row(i);
+            if key.iter().zip(&self.perm).all(|(x, &c)| *x == r[c]) {
+                if plain {
+                    f(r);
+                } else {
+                    buf.iter_mut().zip(&self.perm).for_each(|(x, &c)| *x = r[c]);
+                    f(&buf[..self.w]);
+                }
+            }
+        }
+    }
+
+    /// The rows held of one of the sets.
+    pub fn held(&self, of: usize) -> impl Iterator<Item = &'static [Val]> + '_ {
+        let (rows, dead) = self.rows[of];
+        rows.chunks_exact(self.w).enumerate().filter(move |(i, _)| !bit(dead, *i)).map(|(_, r)| r)
+    }
+
+    /// What worker `me` holds of them, its batches: made for every worker by the first who asks, on a thread each, since
+    /// a change asks for one relation at a time and the rest wait for it.
+    fn part(&self, me: usize) -> Vec<Batch> {
+        let parts = self.parts.get_or_init(|| {
+            let t0 = std::time::Instant::now();
+            let cut: Vec<Vec<std::sync::Mutex<Vec<Val>>>> = std::thread::scope(|s| {
+                let of: Vec<_> = (0..self.rows.len()).map(|i| s.spawn(move || (self.cut)(self, i).into_iter().map(std::sync::Mutex::new).collect())).collect();
+                of.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            let cut = &cut;
+            let made = std::thread::scope(|s| {
+                let of: Vec<_> = (0..cut[0].len())
+                    .map(|me| {
+                        s.spawn(move || {
+                            let mut rows = Vec::new();
+                            for c in cut {
+                                let c = std::mem::take(&mut *c[me].lock().unwrap());
+                                if rows.is_empty() {
+                                    rows = c;
+                                } else {
+                                    crate::mesh::spill::room(&mut rows, c.len());
+                                    rows.extend_from_slice(&c);
+                                }
+                            }
+                            if rows.is_empty() { Vec::new() } else { vec![Batch::new(self.tag, sort_rows(rows, self.w), self.w, &self.ks)] }
+                        })
+                    })
+                    .collect();
+                of.into_iter().map(|h| std::sync::Mutex::new(h.join().unwrap())).collect()
+            });
+            if crate::mesh::eval::trace() {
+                eprintln!("  made {} by {:?}: {} rows in {:?}", self.name, self.ks, self.rows.iter().map(|r| r.0.len()).sum::<usize>() / self.w, t0.elapsed());
+            }
+            made
+        });
         std::mem::take(&mut *parts[me].lock().unwrap())
     }
 }
+
+/// The widest row read out of the image one by one.
+const WIDE: usize = 32;
 
 /// The rows of a relation in one order of its columns, sorted, read by each prefix of that order it is asked by.
 pub struct Arrangement {
@@ -901,6 +1096,12 @@ pub struct Arrangement {
     /// Its batches, the first of a kept world's rows made when they are first read (`late`).
     batches: std::sync::OnceLock<Vec<Batch>>,
     late: Option<(Arc<Late>, usize)>,
+    /// While its rows are read where the image holds them (`light`): those a change took out, by the change, and the
+    /// batches that came since.
+    out: HashMap<Vec<Val>, u64>,
+    beside: Vec<Batch>,
+    /// The rows read by a longer way where these would have found them, while they are not made (`eval::cheapest`).
+    pub rent: std::sync::atomic::AtomicUsize,
     pub pending: Vec<Val>,
     /// The rows a change takes out, as they are sealed.
     pub kills: Vec<Val>,
@@ -912,7 +1113,7 @@ pub struct Arrangement {
 
 impl Arrangement {
     pub fn new(w: usize, ks: Vec<usize>) -> Arrangement {
-        Arrangement { w, ks, batches: Vec::from([]).into(), late: None, pending: Vec::new(), kills: Vec::new(), far: Default::default(), keys: Vec::new() }
+        Arrangement { w, ks, batches: Vec::from([]).into(), late: None, out: HashMap::default(), beside: Vec::new(), rent: Default::default(), pending: Vec::new(), kills: Vec::new(), far: Default::default(), keys: Vec::new() }
     }
 
     /// Its rows to be made of `late` when first read, as worker `me` holds them: it holds none yet.
@@ -921,18 +1122,32 @@ impl Arrangement {
         self.late = Some((late, me));
     }
 
+    /// Its rows of a kept world, while they are read where the image holds them, by their places.
+    #[inline]
+    fn light(&self) -> Option<&Late> {
+        let (late, _) = self.late.as_ref().filter(|_| self.w <= WIDE && self.batches.get().is_none())?;
+        Some(late)
+    }
+
+    /// All its rows sorted, those of a kept world copied out of the image: for who reads them otherwise than by a key.
     #[inline]
     pub fn batches(&self) -> &Vec<Batch> {
         self.batches.get_or_init(|| {
             let Some((late, me)) = &self.late else { return Vec::new() };
-            let rows = late.part(*me);
-            if rows.is_empty() { Vec::new() } else { vec![Batch::new(late.tag, sort_rows(rows, self.w), self.w, &self.ks)] }
+            let mut made = late.part(*me);
+            let mut out: Vec<(&u64, &Vec<Val>)> = self.out.iter().map(|(r, e)| (e, r)).collect();
+            out.sort_unstable();
+            for (&e, row) in out {
+                made.iter_mut().for_each(|b| _ = b.kill_row(row, self.w, e));
+            }
+            made.extend(self.beside.iter().cloned());
+            made
         })
     }
 
-    fn batches_mut(&mut self) -> &mut Vec<Batch> {
-        self.batches();
-        self.batches.get_mut().unwrap()
+    /// The rows whose places are to be made for a key of the `ki`-th length, where no one has asked one yet.
+    pub fn unmade(&self, ki: usize) -> Option<usize> {
+        self.light().filter(|l| l.places.get(ki).is_some_and(|p| p.get().is_none())).map(Late::all)
     }
 
     fn made(&self) -> &[Batch] {
@@ -972,7 +1187,9 @@ impl Arrangement {
     pub fn changed(&self, e: u64) -> (Vec<&[Val]>, Vec<&[Val]>) {
         let w = self.w.max(1);
         let (mut out, mut add) = (Vec::new(), Vec::new());
-        for b in self.batches() {
+        let of = if self.light().is_some() { &self.beside } else { self.batches() };
+        out.extend(self.out.iter().filter(|(_, x)| self.light().is_some() && **x == e).map(|(r, _)| &r[..]));
+        for b in of {
             if b.tag >> 56 == e {
                 add.extend(b.rows.chunks(w).enumerate().filter(|(i, _)| !b.gone(*i, None)).map(|(_, r)| r));
             } else if b.dying_e == e {
@@ -993,27 +1210,18 @@ impl Arrangement {
     /// more than twice the newer.
     pub fn seal(&mut self, tag: u64) {
         let w = self.w;
-        for k in std::mem::take(&mut self.kills).chunks(w.max(1)) {
-            for b in self.batches_mut() {
-                let n = b.rows.len().checked_div(w).unwrap_or(b.rows.len());
-                if w == 0 {
-                    (0..n).for_each(|i| b.kill(i, tag >> 56));
-                    continue;
-                }
-                let (mut lo, mut hi) = (0, n);
-                while lo < hi {
-                    let m = (lo + hi) / 2;
-                    if &b.rows[m * w..(m + 1) * w] < k {
-                        lo = m + 1;
-                    } else {
-                        hi = m;
-                    }
-                }
-                let mut i = lo;
-                while i < n && same(&b.rows[i * w..(i + 1) * w], k) {
-                    b.kill(i, tag >> 56);
-                    i += 1;
-                }
+        let light = self.light().is_some();
+        let kills = std::mem::take(&mut self.kills);
+        if !light && self.batches.get().is_none() && (!kills.is_empty() || !self.pending.is_empty()) {
+            self.batches();
+        }
+        for k in kills.chunks(w.max(1)) {
+            let of = if light { &mut self.beside } else { self.batches.get_mut().unwrap() };
+            let mut found = false;
+            of.iter_mut().for_each(|b| found |= b.kill_row(k, w, tag >> 56));
+            // (a row of the image taken out once stays so, one like it come since is in a batch)
+            if light && !found {
+                self.out.entry(k.to_vec()).or_insert(tag >> 56);
             }
         }
         if self.pending.is_empty() {
@@ -1022,12 +1230,14 @@ impl Arrangement {
         let rows = std::mem::take(&mut self.pending);
         let rows = if w == 0 { rows } else { sort_rows(rows, w) };
         let mut hs = Vec::new();
-        let batch = Batch::made(tag, rows, w, &self.ks, Some(&mut hs));
-        self.note_keys(hs);
+        let batch = Batch::made(tag, rows, w, &self.ks, (!light).then_some(&mut hs));
+        if !light {
+            self.note_keys(hs);
+        }
+        let of = if light { &mut self.beside } else { self.batches.get_mut().unwrap() };
         // merge what is older than the batch being added; a world a wall stopped reads its batches as they are
-        while self.batches().len() >= 2 && !crate::mesh::eval::stopped() {
-            let n = self.batches().len();
-            let of = self.batches();
+        while of.len() >= 2 && !crate::mesh::eval::stopped() {
+            let n = of.len();
             // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
             // (nor is a batch merged whose rows the change took out: read as before it, they are still there)
             let now = |b: &Batch| b.tag >> 56 == tag >> 56;
@@ -1035,15 +1245,14 @@ impl Arrangement {
             if of[n - 2].rows.len() > merge_factor() * of[n - 1].rows.len() || now(&of[n - 2]) != now(&of[n - 1]) || dying(&of[n - 2]) || dying(&of[n - 1]) {
                 break;
             }
-            let b = self.batches_mut().pop().unwrap();
-            let a = self.batches_mut().pop().unwrap();
+            let b = of.pop().unwrap();
+            let a = of.pop().unwrap();
             let tag = a.tag.max(b.tag);
             let (ar, br) = (a.held(w), b.held(w));
             let rows = if w == 0 { crate::mesh::spill::column(|| [ar, br].concat()) } else { merge(&ar, &br, w) };
-            let merged = Batch::new(tag, rows, w, &self.ks);
-            self.batches_mut().push(merged);
+            of.push(Batch::new(tag, rows, w, &self.ks));
         }
-        self.batches_mut().push(batch);
+        of.push(batch);
     }
 
     /// The hashes of a new batch's keys, by key length, put in the filters, grown first where they would pass their
@@ -1107,10 +1316,18 @@ impl Arrangement {
             return;
         }
         let h = crate::mesh::val::hash_row(1, key);
+        let light = self.light();
+        if let Some(l) = light.filter(|l| ok(l.tag, ver, cur)) {
+            l.look(ki, key, h, |r| {
+                if self.out.is_empty() || self.out.get(r).is_none_or(|e| before == Some(*e)) {
+                    f(r);
+                }
+            });
+        }
         if self.keys.get(ki).is_some_and(|f| !f.may(h)) {
             return;
         }
-        for b in self.batches() {
+        for b in if light.is_some() { &self.beside } else { self.batches() } {
             if !ok(b.tag, ver, cur) {
                 continue;
             }
@@ -1124,6 +1341,33 @@ impl Arrangement {
                 }
                 i += 1;
             }
+        }
+    }
+
+    /// How many rows its batches hold at a key, those taken out among them.
+    pub fn width(&self, ki: usize, key: &[Val]) -> usize {
+        let (w, k) = (self.w, key.len());
+        if k == 0 {
+            return self.batches().iter().map(|b| b.rows.len().checked_div(w).unwrap_or(b.rows.len())).sum();
+        }
+        let h = crate::mesh::val::hash_row(1, key);
+        let at = |b: &Batch| {
+            let start = b.start(ki, key, h, w)?;
+            let (mut step, n) = (1, b.rows.len() / w);
+            let held = |i: usize| i < n && same(&b.rows[i * w..i * w + k], key);
+            while held(start + step) {
+                step *= 2;
+            }
+            let (mut lo, mut hi) = (start + step / 2, start + step);
+            while lo + 1 < hi {
+                let m = (lo + hi) / 2;
+                if held(m) { lo = m } else { hi = m }
+            }
+            Some(hi - start)
+        };
+        match self.light() {
+            Some(l) => l.places(ki).at(h).count() + self.beside.iter().filter_map(at).sum::<usize>(),
+            None => self.batches().iter().filter_map(at).sum(),
         }
     }
 

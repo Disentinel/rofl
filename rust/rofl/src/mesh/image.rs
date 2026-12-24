@@ -213,10 +213,19 @@ impl Image {
         &words.all()[self.state.0.clone()]
     }
 
-    /// Every value of the file defined in this process, not each when first asked for: for a world evaluated on from
-    /// the file, whose workers read values past the dictionary's `get`.
-    pub fn define_all(&self) {
-        if let Some(v) = &self.vals {
+    /// The rows of its `r`-th relation where the file holds them, for the rest of the process.
+    pub fn at_in_place(&self, r: usize) -> &'static [u64] {
+        self.at(r);
+        let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
+        &words.all()[self.rels[r].at.clone()]
+    }
+
+    /// The values of the file ready for a world evaluated on from it: each is read from the file when it is first asked
+    /// for (whole vscode: all of them were 7 GB of the heap, then as much of the disk), but where it holds labels,
+    /// which are told without a look at the value.
+    pub fn define_labelled(&self) {
+        if let Some(v) = self.vals.as_ref().filter(|_| val::dict().lazy_labels()) {
+            if super::eval::trace() { eprintln!("every value of the file defined: it holds labels"); }
             val::dict().define(&self.words.all()[v.clone()]);
         }
     }

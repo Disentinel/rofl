@@ -108,7 +108,9 @@ A variable may stand inside a term, `u(f(X))`, and in a question it is asked lik
 an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
-says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
+the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
 fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
@@ -283,10 +285,13 @@ answers with, and each part it reads is checked against the sum written with it
 file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
 reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
 the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
-excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s). A part read
+excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
+vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
+answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
+under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
-(`raised from the kept world ...: nothing evaluated`); a world kept without its state, `sealed(provenance)`, is
-evaluated again.
+(`raised from the kept world ...: nothing evaluated`); a `why` over a world kept without derivations,
+`sealed(provenance)`, evaluates it again.
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
@@ -494,8 +499,8 @@ unless it would lose more than an eighth of its facts.
 
 **Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
 carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
-The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule edited in
-a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
+The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule gone or
+changed in a world with a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
 says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
 has_k[walk]), every other taken from it as it was`. Where the world keeps no derivations, what stands above the edit
@@ -518,18 +523,30 @@ a change of how a world is kept or taken on.
 run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
 lattice is evaluated from the files first, so it says what a fresh run says.
 
-**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
-live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
+**An edit leaves the world live**, of facts, of rules or of a source a scan read, whatever the world holds,
+`sealed(provenance)` and `asks` too. The live world is raised from the kept state and takes that edit as its first change
+(stderr: `F changed since it was kept: the kept world is raised to stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
 A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
 kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
 `_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
-derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
-stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
-where no world beside is live, are taken on from the kept state, the world read and written whole again.
+derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,
+7166 files of JS and TypeScript, on 4 cores and 13 GB (`@js`, sealed, fast build): 526 s from the files, 2 s the question
+repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB, and the first
+edit spills 11 GB more. A world that holds unknowns can not stay live: its kept file says so, none is raised for it, and
+each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
+the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
+state, the world read and written whole again. Facts come in number are taken so only while it is the cheaper way: more
+than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
+
+**A world whose explanations fit neither the memory nor the disk is answered without them.** A world keeps its derivations
+unless it says `sealed(provenance)`; where they do not fit, the run evaluates again without them, answers whole, exit 0,
+and says so on stderr (`the explanations of this world fit neither the memory nor the disk: it is answered without them,
+and rofl why over it needs a larger machine`). A `why` or `whynot` over a world that stopped at a wall says of what it did
+not find `[partial: the world stopped before it was whole, so whether X holds is not known]`, exit 5, never that it does
+not hold.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -2540,7 +2557,8 @@ the scanner again when one does not. The world cannot tell the two apart. On
 being the model's evaluation.
 
 A file scanned again for a kept world (`rofl ask` after an edit) is handed
-its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS`, and
+its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS` (and in `ROFL_SCAN_STALE` what of the paths it read has
+changed, a line each: `rofl scan` parses those alone), and
 `domains/cs/software/code/js/scanner/cli.ts` gives a node it matches there its old id: a local renamed
 moves the facts that hold its name, not those of every statement naming it.
 What it prints then is kept marked `-- inherited` and answers only such a
@@ -2648,8 +2666,8 @@ refused.
 stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live --resume H.mesh` in the background
 (its stderr, `H.mesh.live.err`, says what raising it and the first change took), waits for it and asks it; the next `rofl ask` over the same files finds it
 running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
-as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta, after
-which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
+as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta: it
+ends then, and the question goes to the world as it was kept. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
 evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
 edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s). A file is read again only where its length
 or change time moved since the world last held its text.

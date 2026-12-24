@@ -206,7 +206,7 @@ fn read_above(prog: &Program, r: usize, from: u64) -> bool {
 
 /// The sets of the workers of a world kept with its derivations, each relation in the place it had.
 fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Result<(Vec<Vec<Set>>, Vec<Held>), String> {
-    img.define_all();
+    img.define_labelled();
     let ws = img.state().filter(|s| !s.is_empty()).ok_or("it was kept without its derivations")?;
     let resume::Kept { rels, rules, mut sets, mut held, .. } = resume::read(prog, ws, Some(img.state_in_place()))?;
     if sets.len() != workers || kept.iter().enumerate().any(|(r, &k)| k && rels.get(r).is_none_or(|x| x.0 != prog.rels[r].name || x.1 != prog.rels[r].arity)) {
@@ -283,7 +283,7 @@ fn standing(s: &Set, mut to: Set, lost: &std::sync::atomic::AtomicBool) -> Set {
 
 /// The sets of the workers of a world kept as rows alone: the rows of the relations the layers above read (a walked
 /// closure holds none, its tree is made again of its edges).
-fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], from: u64, whole: bool) -> (Vec<Vec<Set>>, Vec<Held>) {
+pub fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], from: u64, whole: bool) -> (Vec<Vec<Set>>, Vec<Held>) {
     let rows = img.rows_of(|_| true);
     let rows = &rows;
     let sets = std::thread::scope(|sc| {

@@ -3,43 +3,43 @@
 | file | clauses | heads | phrased | positional | absorbed guards | links | either | tables | not defined here | refused |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| [js-phrases](js-phrases.rofl.md) | 1063 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
+| [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
 | [js-answers](js-answers.rofl.md) | 40 | 22 | 8 | 14 | 0 | 77 | 11 | 0 | 2 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 151 | 48 | 0 | 42 | 0 | 209 | 21 | 3 | 15 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 151 | 48 | 4 | 38 | 0 | 209 | 21 | 3 | 15 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
-| [js-callgraph](js-callgraph.rofl.md) | 621 | 212 | 93 | 108 | 31 | 939 | 96 | 9 | 61 | 0 |
-| [js-concat](js-concat.rofl.md) | 190 | 64 | 0 | 53 | 2 | 316 | 24 | 7 | 10 | 0 |
+| [js-callgraph](js-callgraph.rofl.md) | 621 | 212 | 104 | 97 | 31 | 939 | 96 | 9 | 61 | 0 |
+| [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 99 | 36 | 1 | 30 | 0 | 134 | 17 | 2 | 12 | 0 |
-| [js-controlflow](js-controlflow.rofl.md) | 276 | 101 | 68 | 23 | 11 | 359 | 35 | 5 | 30 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1561 | 655 | 137 | 501 | 44 | 3031 | 286 | 13 | 78 | 0 |
+| [js-controlflow](js-controlflow.rofl.md) | 276 | 101 | 70 | 21 | 11 | 359 | 35 | 5 | 30 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1561 | 655 | 160 | 478 | 44 | 3031 | 286 | 13 | 78 | 0 |
 | [js-effects](js-effects.rofl.md) | 241 | 136 | 112 | 20 | 6 | 345 | 27 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
 | [js-errors](js-errors.rofl.md) | 88 | 36 | 0 | 30 | 1 | 137 | 16 | 2 | 9 | 0 |
-| [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 2 | 26 | 0 | 94 | 17 | 5 | 18 | 0 |
-| [js-fields](js-fields.rofl.md) | 52 | 22 | 0 | 19 | 0 | 93 | 10 | 1 | 5 | 0 |
-| [js-globals](js-globals.rofl.md) | 31 | 18 | 15 | 1 | 0 | 34 | 0 | 1 | 5 | 0 |
+| [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 3 | 25 | 0 | 94 | 17 | 5 | 18 | 0 |
+| [js-fields](js-fields.rofl.md) | 52 | 22 | 1 | 18 | 0 | 93 | 10 | 1 | 5 | 0 |
+| [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
 | [js-guards](js-guards.rofl.md) | 79 | 35 | 0 | 32 | 0 | 153 | 12 | 2 | 9 | 0 |
-| [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
+| [js-host](js-host.rofl.md) | 76 | 59 | 45 | 13 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 392 | 39 | 5 | 22 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 237 | 106 | 0 | 102 | 1 | 429 | 31 | 1 | 8 | 0 |
-| [js-prototypes](js-prototypes.rofl.md) | 74 | 41 | 0 | 40 | 0 | 167 | 14 | 0 | 7 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 237 | 106 | 13 | 89 | 1 | 429 | 31 | 1 | 8 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 74 | 41 | 8 | 32 | 0 | 167 | 14 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
-| [js-search](js-search.rofl.md) | 239 | 57 | 0 | 47 | 2 | 131 | 15 | 4 | 8 | 0 |
-| [js-structure](js-structure.rofl.md) | 96 | 26 | 4 | 19 | 2 | 43 | 17 | 4 | 26 | 0 |
-| [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
+| [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
+| [js-structure](js-structure.rofl.md) | 96 | 26 | 11 | 12 | 2 | 43 | 17 | 4 | 26 | 0 |
+| [js-surface](js-surface.rofl.md) | 66 | 28 | 8 | 19 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 222 | 104 | 2 | 95 | 2 | 335 | 28 | 2 | 21 | 0 |
-| [js-types](js-types.rofl.md) | 162 | 73 | 1 | 71 | 5 | 400 | 33 | 1 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 222 | 104 | 15 | 82 | 2 | 335 | 28 | 2 | 21 | 0 |
+| [js-types](js-types.rofl.md) | 162 | 73 | 6 | 66 | 5 | 400 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 56 | 22 | 0 | 22 | 0 | 111 | 9 | 0 | 1 | 0 |
-| [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 0 | 23 | 0 | 154 | 16 | 0 | 0 | 0 |
-| [js-walk-values](js-walk-values.rofl.md) | 71 | 34 | 2 | 31 | 0 | 123 | 17 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 982 | 337 | 5 | 329 | 0 | 2119 | 193 | 0 | 17 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 56 | 22 | 2 | 20 | 0 | 111 | 9 | 0 | 1 | 0 |
+| [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 2 | 21 | 0 | 154 | 16 | 0 | 0 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 71 | 34 | 6 | 27 | 0 | 123 | 17 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 982 | 337 | 45 | 289 | 0 | 2119 | 193 | 0 | 17 | 0 |
 
-1660 heads without a phrase across these files.
+1557 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -47,6 +47,8 @@ A signature whose name differs from the relation is a rename waiting to be appli
 
 | relation | reads as |
 |---|---|
+| `above` | `stands_on` |
+| `above_said` | `is_said_to_stand_on` |
 | `abrupt_at` | `is_abrupt` |
 | `accessor_as` | `the_accessor` |
 | `accessor_kind` | `is_an_accessor_kind` |
@@ -87,8 +89,15 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `answer_without_mechanism` | `is_answered_without_a_mechanism` |
 | `answer_without_trace` | `resolves_without_a_trace` |
 | `any_env_has` | `is_supported_somewhere` |
+| `api_at` | `goes_to_the_api` |
+| `arg` | `gets` |
 | `arg_at` | `passes` |
+| `arg_count` | `has_the_number_of_arguments` |
+| `arg_node` | `is_handed` |
+| `arg_type` | `has_the_type_argument` |
+| `argument_at` | `is_given` |
 | `arr_rest` | `holds_the_array_rest` |
+| `array_elem` | `has_the_element` |
 | `arrival` | `arrives` |
 | `arrived_by` | `has_received` |
 | `assign_binder` | `is_written_into` |
@@ -100,6 +109,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `assign_unscoped` | `has_no_decided_target` |
 | `assigned` | `is_written_by` |
 | `async_body` | `is_async` |
+| `at_obj` | `meets` |
 | `attr_blind_guard` | `is_a_blind_guard` |
 | `attr_deferred_read` | `is_deferred_yet_read` |
 | `attr_deferred_unseen` | `is_deferred_unseen` |
@@ -145,6 +155,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `base_pack` | `is_the_base_pack` |
 | `binder` | `binds` |
 | `binder_at_top` | `is_at_the_top` |
+| `binder_read` | `is_read_by_its_name` |
 | `binder_region` | `the_region` |
 | `binding` | `binds_the_name` |
 | `binds_name` | `introduces` |
@@ -153,15 +164,20 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `builtin_member` | `is_a_member_of_the_builtin` |
 | `builtin_ns` | `is_the_builtin_module` |
 | `builtin_prototype` | `is_a_builtin_prototype` |
+| `busy` | `is_asked_something` |
 | `call_arg` | `passes_the_argument` |
+| `call_effect` | `has_the_effect_of_its_api` |
 | `call_in_try` | `calls` |
+| `call_like` | `is_a_call` |
 | `call_line` | `the_line` |
+| `call_on` | `calls_on` |
 | `call_returns` | `returns_to_its_call` |
 | `call_site` | `is_a_call_site` |
 | `callback_key_unknown` | `names_an_unknown_callback_member` |
 | `callback_param` | `is_called_back_with` |
 | `callback_recv` | `calls_back_on` |
 | `callback_site` | `is_a_callback_site` |
+| `callee` | `calls_what_is_at` |
 | `callee_class` | `has_the_callee_class` |
 | `callee_obj` | `the_receiver` |
 | `callee_obj_class` | `has_the_receiver_class` |
@@ -202,8 +218,11 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `class_like` | `is_a_class` |
 | `class_member_proto` | `the_instance_member` |
 | `class_member_static` | `the_static_member` |
+| `class_method` | `has_the_open_method` |
 | `class_method_of` | `has_the_method` |
+| `class_of` | `is_made_of` |
 | `closer_s` | `is_outranked_for` |
+| `cls` | `stands_as_a_class` |
 | `coarse_of` | `has_a_shaped_cell` |
 | `coarser_claim` | `has_a_coarser_claim` |
 | `compared` | `is_compared` |
@@ -215,6 +234,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `completion_outer` | `carries_the_completion` |
 | `completion_unaccounted` | `has_an_unaccounted_completion` |
 | `completion_unreached` | `has_an_unreached_completion` |
+| `computed_key` | `has_the_computed_key` |
 | `computed_key_static` | `has_a_static_computed_key` |
 | `computed_key_template` | `has_a_template_computed_key` |
 | `computed_member` | `calls_through_a_computed_member` |
@@ -230,15 +250,21 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `constructible_form` | `is_constructible` |
 | `converges` | `has_two_verifiers` |
 | `corpus_file` | `is_in_the_corpus` |
+| `ctor` | `is_built_by` |
 | `ctor_method` | `is_a_constructor` |
 | `ctor_of` | `the_constructor` |
 | `dangling_import` | `is_a_dangling_import` |
+| `data_of` | `holds_the_data` |
 | `decl_at_top` | `is_declared_at_the_top` |
 | `decl_region` | `is_scoped_to` |
 | `decl_type_only` | `is_a_type_only_import` |
 | `decl_value` | `takes_its_value_from` |
+| `declarator_id` | `binds_the_pattern` |
+| `declared` | `is_declared_of_the_type` |
 | `declared_and_deferred` | `is_declared_yet_deferred` |
 | `declared_and_excluded` | `is_declared_yet_excluded` |
+| `declared_call` | `calls_a_declared_member` |
+| `declared_lib` | `is_declared_of_the_library` |
 | `decorated_by` | `is_replaced_by_its_decorator_with` |
 | `decorated_member` | `has_the_decorated_member` |
 | `decorates` | `is_decorated_by` |
@@ -258,6 +284,8 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `destructures_at` | `destructures` |
 | `dir_at` | `holds_the_directory` |
 | `direct_effect` | `the_direct_effect` |
+| `does` | `is_asked` |
+| `doors_in` | `holds_the_door` |
 | `double_cell` | `is_a_double_cell` |
 | `double_claimed` | `is_double_claimed` |
 | `double_claimed` | `is_double_claimed` |
@@ -371,6 +399,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `effect_of_module` | `the_module_effect` |
 | `effects_claimed` | `claims_its_effects` |
 | `elem_at` | `the_element` |
+| `elof` | `is_an_element_of` |
 | `enclosed` | `is_enclosed` |
 | `encloses_s` | `encloses` |
 | `entry_point` | `is_an_entry_point` |
@@ -436,6 +465,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `expr_class` | `is_of_the_class` |
 | `ext_call` | `is_an_external_call_of` |
 | `ext_member` | `is_an_external_member_of` |
+| `ext_site` | `is_an_outside_call` |
 | `external_call` | `calls_the_library` |
 | `external_import` | `imports_from_outside` |
 | `external_module` | `is_an_external_module` |
@@ -447,6 +477,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `feature_unexercised` | `is_unexercised` |
 | `feature_unreachable` | `is_unreachable` |
 | `feature_unscannable` | `is_unscannable` |
+| `field` | `holds_for_its_objects` |
 | `field_at` | `has_a_field_own_or_inherited` |
 | `field_init` | `has_the_field_initialiser` |
 | `field_of` | `has_the_field` |
@@ -459,18 +490,24 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `fn_file` | `is_defined_in` |
 | `fn_kind` | `is_a_function_kind` |
 | `fn_name` | `answers_to` |
+| `fn_value` | `is_a_function_value` |
+| `for_of` | `is_a_for_of` |
 | `for_of_iterates` | `iterates_through` |
 | `frame_deferred` | `is_deferred_to_the_frame` |
 | `frame_deferred_unseen` | `is_deferred_yet_unseen` |
+| `framed` | `is_asked_in_its_frame` |
 | `free_global` | `refers_to_the_free` |
+| `from_call` | `comes_from_the_call` |
 | `frontier_at` | `has_the_frontier` |
 | `frontier_line` | `shows_the_frontier` |
 | `frontier_named` | `has_the_frontier_by_name` |
 | `fslot` | `the_slot` |
+| `full` | `holds_work` |
 | `fwalk` | `the_arguments` |
 | `gate_feature` | `requires` |
 | `gen_fn` | `is_a_generator_function` |
 | `gen_of` | `makes_a_generator_of` |
+| `getter` | `is_a_getter` |
 | `gives_two` | `gives_two_operands` |
 | `global_unattributed` | `refers_to_an_unattributed_global` |
 | `guard_arm_seen` | `is_seen_guarding` |
@@ -482,6 +519,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `guarded_at` | `has_a_guarded_call_at` |
 | `guarded_call` | `is_a_guarded_call` |
 | `handed_fn` | `is_handed_the_function` |
+| `handed_out` | `is_handed_out` |
 | `handled` | `is_handled` |
 | `handled` | `is_handled` |
 | `has_api` | `reaches_the_api` |
@@ -518,6 +556,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `hidden_call_unsourced` | `has_an_unsourced_hidden_call` |
 | `hidden_call_untraced` | `has_an_untraced_hidden_call_from` |
 | `hidden_call_user` | `fires_the_hidden_call` |
+| `home_of` | `stands_in_the_function` |
 | `host` | `is_a_host` |
 | `host_atom_two_names` | `has_two_host_effects` |
 | `host_atom_unmapped` | `has_no_landmark` |
@@ -576,25 +615,38 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `imports_default` | `imports_the_default` |
 | `imports_name` | `imports` |
 | `imports_ns` | `imports_the_namespace` |
+| `in_class` | `is_the_this_of_the_class` |
 | `in_fn` | `is_inside_a_function` |
 | `in_own_decorator` | `has_its_decorator_at` |
 | `in_try_block` | `tries` |
 | `index_file` | `is_an_index_file` |
 | `inherited` | `inherits` |
 | `inherited_field` | `inherits_the_field` |
+| `inner` | `is_asked_within` |
+| `inner_call` | `runs_the_parameter` |
+| `inst` | `asks_of_the_object` |
 | `inst_of` | `stands_for_an_instance_of` |
 | `interpolated` | `is_interpolated` |
 | `invalid` | `is_invalid_in` |
 | `invented_cell` | `is_an_invented_cell` |
+| `invokes` | `runs_through` |
 | `irreducible_unknown` | `is_irreducibly_unknown` |
 | `irreducible_unknown` | `is_irreducibly_unknown` |
+| `is_fn` | `is_a_function` |
+| `is_param` | `is_the_parameter` |
 | `iter_elem` | `has_an_element` |
+| `j_at` | `asks_the_key` |
+| `j_full` | `holds_the_job` |
+| `jobs` | `hands_on` |
 | `join_ambiguous` | `has_two_joins` |
 | `join_missing` | `has_no_join_with` |
+| `kept` | `keeps` |
+| `kept_fn` | `is_kept` |
 | `keyed_private_reached` | `reaches_the_private` |
 | `keyed_put_after` | `is_put_after` |
 | `keyed_put_before` | `is_put_before` |
 | `keyed_read_ordered` | `reads_back` |
+| `keyed_read_site` | `reads_the_keyed_holder` |
 | `keyed_read_unordered` | `may_read_back` |
 | `keyed_taken_out` | `is_taken_out_before` |
 | `kind_absent_ok` | `is_excused_absent` |
@@ -612,6 +664,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `kind_undeclared` | `is_undeclared` |
 | `kind_unexercised` | `is_unexercised` |
 | `kind_ungoverned` | `is_ungoverned` |
+| `known` | `is_asked_for` |
 | `label_escaped` | `is_escaped` |
 | `label_ref` | `refers_to_the_label` |
 | `label_target` | `targets_the_label` |
@@ -620,6 +673,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `layer` | `is_a_layer` |
 | `layer_authorised` | `is_authorised` |
 | `layer_unauthorised` | `is_unauthorised` |
+| `leads` | `leads_to_the_key` |
 | `lexical_binder` | `is_lexical` |
 | `lexical_decl` | `is_let_or_const` |
 | `lib_call` | `calls_the_stdlib` |
@@ -635,12 +689,16 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `lib_unsupported` | `is_unsupported_in` |
 | `lit_arg` | `the_argument` |
 | `lit_at` | `is_found_to_be` |
+| `lit_of` | `holds_the_literal` |
 | `lit_rel` | `the_relation` |
 | `local_export_site` | `is_a_local_export_site` |
+| `logic_op` | `is_a_logical_operation` |
+| `loose` | `is_asked_with_no_call_at_hand` |
 | `lost` | `is_lost` |
 | `lost_at` | `loses_the_feature` |
 | `lost_cell` | `is_a_lost_cell` |
 | `lost_feature` | `is_lost_between` |
+| `made_loose` | `is_made_with_no_call_at_hand_by` |
 | `may_be_lit` | `may_be_the_literal` |
 | `may_be_node` | `points_to` |
 | `may_resolve` | `may_resolve_to` |
@@ -655,7 +713,10 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `mechanism_waived` | `is_waived` |
 | `meet_ambiguous` | `has_two_meets` |
 | `meet_missing` | `has_no_meet_with` |
+| `mem` | `reads_the_key` |
+| `member_call` | `calls_a_member` |
 | `member_effect` | `has_the_member_effect` |
+| `member_fn` | `is_a_member_of_a_class` |
 | `member_kind_expr` | `is_a_member_read` |
 | `member_kind_v` | `is_a_member_kind` |
 | `member_like` | `calls_through` |
@@ -682,16 +743,20 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `name_scope` | `finds_its_name_in` |
 | `named_decl` | `declares_the_name` |
 | `named_kind` | `declares_its_name` |
+| `names_type` | `names_the_type` |
 | `nearest_fn` | `is_the_nearest_function_of` |
 | `nearest_s` | `is_the_nearest_scope_of` |
 | `nearest_v` | `is_nearest_to` |
+| `new` | `makes_an_object_of` |
 | `next_send` | `is_sent` |
 | `no_entry_point` | `has_no_entry_point` |
+| `no_object` | `is_no_object` |
 | `no_reexport_specifiers` | `has_no_reexport_specifiers` |
 | `no_specifiers` | `has_no_specifiers` |
 | `node_at` | `is_found_to_point_to` |
 | `node_builtin_bare` | `is_the_bare_name` |
 | `node_kind` | `has_the_node_kind` |
+| `node_of` | `holds_the_node` |
 | `node_prefix_only` | `is_loaded_only_under_its_scheme` |
 | `not_a_construct` | `is_not_a_construct` |
 | `not_a_construct_unseen` | `is_excluded_yet_unseen` |
@@ -701,10 +766,16 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `obj_class` | `the_receiver_class` |
 | `obj_kind_known` | `is_a_classed_kind` |
 | `obj_like` | `is_object_like` |
+| `obj_lit` | `is_an_object_literal` |
 | `obj_member_fn` | `has_the_member_function` |
 | `obj_method_of` | `has_the_object_method` |
+| `obj_prop` | `has_the_property` |
 | `obj_rest` | `holds_the_object_rest` |
+| `object_of` | `reads_a_key_of` |
+| `of` | `is_asked_of_the_object` |
+| `of_scope` | `is_the_this_of_some_class` |
 | `only_written` | `is_only_written` |
+| `open` | `opens` |
 | `optional_member` | `calls_through_an_optional_member` |
 | `orphan` | `is_orphaned` |
 | `orphan` | `is_orphaned` |
@@ -716,17 +787,24 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `orphan_shape` | `is_an_orphan_shape` |
 | `our_unknown` | `is_our_unknown` |
 | `our_unknown` | `is_our_unknown` |
+| `out` | `hands_out` |
 | `own_ctor` | `has_its_own_constructor` |
 | `own_key` | `owns_the_key` |
+| `own_mem` | `reads_its_own_key` |
 | `own_name` | `carries_its_own_name` |
+| `own_read` | `is_read_by_its_own_function_at` |
+| `own_write` | `is_written_by_its_own_function_at` |
 | `pack_borrows` | `borrows_the_kind` |
 | `pack_declares` | `declares_the_kind` |
 | `pack_fact` | `asserts` |
 | `pack_speaks` | `speaks_of_the_kind` |
 | `param_of` | `takes` |
+| `param_read` | `reads_the_parameter` |
 | `param_rest` | `has_the_rest_parameter` |
 | `param_use` | `uses` |
 | `passes_function` | `passes_the_function` |
+| `pat_in` | `holds_in_its_pattern` |
+| `pat_local` | `binds_in_its_pattern` |
 | `pat_place` | `places` |
 | `pattern_accessor` | `destructures_through_the_accessor` |
 | `pattern_iterates` | `destructures_through` |
@@ -737,20 +815,25 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `performed_call` | `performs_the_call` |
 | `plain_assign` | `is_plain` |
 | `pos_prem` | `has_the_positive_premise` |
+| `prim_at` | `is_a_plain_value` |
 | `private_binds` | `binds_privately_to` |
 | `private_inner` | `has_an_inner_class_inside` |
 | `private_key` | `is_the_private_key` |
 | `private_member` | `has_the_private_member` |
 | `private_ref` | `refers_privately_to` |
 | `probe_ext` | `is_probed` |
+| `prop_name` | `names_the_key` |
 | `prototype_of` | `the_prototype` |
 | `provides` | `provides_the_feature` |
 | `provides_api` | `provides` |
 | `provides_release` | `ships_the_release` |
+| `rd_in` | `hands_on_under_its_key` |
+| `rd_t` | `waits_on_a_key` |
 | `reachable` | `is_reachable` |
 | `reached` | `reaches_the_step` |
 | `reached_unguarded` | `is_reached_unguarded` |
 | `reaches` | `reaches_the_release` |
+| `read_of` | `is_read_at` |
 | `reads_the_file_as` | `is_read_as_the` |
 | `reason` | `the_reason` |
 | `reason` | `the_reason` |
@@ -789,6 +872,8 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `resolves` | `resolves_to` |
 | `resolves_to` | `resolves_by_the_host_to` |
 | `rest_src` | `takes_apart` |
+| `result` | `is_asked_of_its_result` |
+| `ret` | `gives_back` |
 | `rule_opinion_unlisted` | `is_named_by_a_rule_yet_unlisted` |
 | `rule_prem` | `has_the_premise` |
 | `rules_answer` | `the_rules_answer` |
@@ -823,6 +908,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `sees_binder` | `sees` |
 | `sees_decl` | `sees_the_declaration` |
 | `self_referential_module` | `is_self_referential` |
+| `seq_at` | `runs_in_order` |
 | `shape` | `has_the_shape` |
 | `shape_bad_reason` | `has_a_bad_reason` |
 | `shape_conflict` | `has_two_site_shapes` |
@@ -847,6 +933,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `shaped_handled` | `is_handled_for_shape` |
 | `shaped_ignored` | `is_ignored_for_shape` |
 | `short_circuit_assign` | `short_circuits` |
+| `sig_param` | `takes_the_parameter` |
 | `site` | `is_a_site` |
 | `site_file` | `sits_in` |
 | `site_has_spec` | `has_specifiers` |
@@ -866,6 +953,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `slot_atom` | `has_the_atom` |
 | `slot_term` | `has_the_term` |
 | `slot_var` | `has_the_variable` |
+| `socket` | `is_asked_of_its_argument` |
 | `spec_external` | `exports_as` |
 | `spec_imported` | `imports_the_name` |
 | `spec_internal` | `exports_the_local` |
@@ -874,12 +962,14 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `spread_arg` | `has_a_spread` |
 | `spread_iterable_field` | `holds_iterated_spreads` |
 | `spread_iterated` | `is_iterated` |
+| `src` | `is_filled_from` |
 | `src_shape` | `the_shape` |
 | `stale_reason` | `has_a_stale_reason` |
 | `static_block_of` | `has_the_static_block` |
 | `static_member` | `calls_through_a_static_member` |
 | `stdlib_member` | `calls_the_stdlib_member` |
 | `stdlib_unattributed` | `calls_an_unattributed_stdlib_member` |
+| `step_in` | `runs_within_the_step` |
 | `stmt_seq_field` | `is_a_statement_sequence_field` |
 | `stmt_seq_unseen` | `is_an_unseen_statement_field` |
 | `str_char0` | `starts_with` |
@@ -889,17 +979,22 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `surface_two_origins` | `has_two_origins` |
 | `symbol_ref` | `is_the_well_known_symbol` |
 | `sync_body` | `runs_its_body_at_once` |
+| `takes` | `is_the_value_of` |
 | `tdz_at` | `is_in_the_dead_zone_of` |
 | `tdz_cand` | `is_a_dead_zone_candidate_of` |
 | `tdz_deferred` | `is_deferred_for` |
+| `then_call` | `calls_a_then` |
 | `this_binder` | `binds_this` |
 | `this_host` | `hosts` |
 | `this_nearer` | `is_outdone_for` |
+| `this_of` | `is_the_this_of` |
 | `this_over` | `is_over` |
 | `throw_in_fn` | `throws_inside_a_function` |
 | `throwing_call` | `is_a_throwing_call` |
 | `thrown_by` | `throws_out` |
 | `thrown_in` | `throws` |
+| `tok` | `is_a_job_of_its_own` |
+| `tok_b` | `is_a_door` |
 | `top_call` | `runs_at_the_top_of` |
 | `top_declares` | `is_declared_at_the_top_of` |
 | `top_read` | `is_read_at_the_top_of` |
@@ -910,11 +1005,15 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `try_block` | `the_block` |
 | `try_catches` | `has_a_handler` |
 | `try_stops` | `is_stopped_by` |
+| `try_walk` | `holds_within_its_try` |
 | `ts_candidate` | `may_name_under_typescript` |
 | `ts_ext` | `is_written_for` |
 | `ts_passed_over` | `passes_over_under_typescript` |
 | `ts_resolved` | `names_under_typescript` |
+| `type_base` | `stands_on_the_type` |
+| `type_decl` | `declares_the_type` |
 | `type_import` | `imports_types_only` |
+| `type_name_at` | `names_a_type` |
 | `type_only_site` | `is_type_only` |
 | `type_owner` | `owns_members_declared_as_types` |
 | `unaccounted` | `is_unaccounted` |
@@ -947,6 +1046,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `valid` | `is_valid_in` |
 | `value_binding` | `binds_a_value` |
 | `valued` | `is_valued` |
+| `var_decl` | `is_a_variable` |
 | `verdict` | `the_verdict` |
 | `verdict` | `the_verdict` |
 | `verified` | `is_verified` |
@@ -955,6 +1055,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `walk` | `walks` |
 | `well_known_symbol` | `names_the_well_known_symbol` |
 | `within_attr` | `contains_the_attribute` |
+| `write_of` | `is_written_at` |
 | `written_arg` | `is_written_as_the_argument` |
 | `written_member` | `is_written` |
 
@@ -964,7 +1065,9 @@ The sentences say the subject first; a question is asked in the order of the col
 
 | head |
 |---|
-| `abrupt_at(sequence, step)` |
+| `above(class, class)` |
+| `above_said(class, class)` |
+| `abrupt_at(sequence, index)` |
 | `accessor_as(node, key, node, kind)` |
 | `accessor_kind(kind)` |
 | `accessor_of(node, key, node)` |
@@ -1005,8 +1108,15 @@ The sentences say the subject first; a question is asked in the order of the col
 | `answer_without_mechanism(site, environment)` |
 | `answer_without_trace(site, environment, node)` |
 | `any_env_has(feature)` |
+| `api_at(invocation, api, key)` |
+| `arg(invocation, index, node)` |
 | `arg_at(invocation, index, node)` |
+| `arg_count(invocation, number)` |
+| `arg_node(invocation, index, node)` |
+| `arg_type(node, index, node)` |
+| `argument_at(invocation, index, node)` |
 | `arr_rest(index, node, node)` |
+| `array_elem(node, index, node)` |
 | `arrival(site, step, path)` |
 | `arrived_by(runtime, spec, key)` |
 | `assign_binder(assignment, declarator)` |
@@ -1026,6 +1136,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `ast_value(node, text)` |
 | `ast_within(node, node)` |
 | `async_body(function)` |
+| `at_obj(node, job)` |
 | `attr_blind_guard(attribute, field, kind)` |
 | `attr_deferred_read(key)` |
 | `attr_deferred_unseen(key)` |
@@ -1071,6 +1182,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `base_pack(pack)` |
 | `binder(declarator, name, node, file)` |
 | `binder_at_top(declarator)` |
+| `binder_read(node, name, file, node)` |
 | `binder_region(declarator, node)` |
 | `binding(site, specifier, name, name)` |
 | `binds_name(declarator, name, file)` |
@@ -1079,15 +1191,20 @@ The sentences say the subject first; a question is asked in the order of the col
 | `builtin_member(value, spec, key)` |
 | `builtin_ns(value, spec)` |
 | `builtin_prototype(name)` |
+| `busy(node)` |
 | `call_arg(call, index, node)` |
+| `call_effect(invocation, effect)` |
 | `call_in_try(try)` |
+| `call_like(invocation)` |
 | `call_line(call, line)` |
+| `call_on(invocation, node, key)` |
 | `call_returns(function, node)` |
 | `call_site(call, file)` |
 | `callback_key_unknown(prototype, key)` |
 | `callback_param(node, function, module)` |
 | `callback_recv(invocation, receiver)` |
 | `callback_site(call, origin, key)` |
+| `callee(invocation, node)` |
 | `callee_class(node, class)` |
 | `callee_obj(call, node)` |
 | `callee_obj_class(node, class)` |
@@ -1129,8 +1246,11 @@ The sentences say the subject first; a question is asked in the order of the col
 | `class_like(node)` |
 | `class_member_proto(class, key, node)` |
 | `class_member_static(class, key, node)` |
+| `class_method(class, function)` |
 | `class_method_of(class, method)` |
+| `class_of(object, class)` |
 | `closer_s(scope, declarator)` |
+| `cls(class)` |
 | `coarse_of(language, kind, layer)` |
 | `coarser_claim(language, kind, layer, reason)` |
 | `coerces(node, node)` |
@@ -1145,6 +1265,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `completion_outer(node, node)` |
 | `completion_unaccounted(kind)` |
 | `completion_unreached(kind)` |
+| `computed_key(node, node)` |
 | `computed_key_static(call)` |
 | `computed_key_template(call)` |
 | `computed_member(call, member access)` |
@@ -1161,15 +1282,21 @@ The sentences say the subject first; a question is asked in the order of the col
 | `converges(layer, rule, language, language)` |
 | `corpus_file(file)` |
 | `crossing(book, book)` |
+| `ctor(class, function)` |
 | `ctor_method(method)` |
 | `ctor_of(class, method)` |
 | `dangling_import(site, text)` |
+| `data_of(node, node)` |
 | `decl_at_top(declaration)` |
 | `decl_region(declaration, scope)` |
 | `decl_type_only(node)` |
 | `decl_value(declarator, node)` |
+| `declarator_id(declarator, node)` |
+| `declared(node, node)` |
 | `declared_and_deferred(kind)` |
 | `declared_and_excluded(kind)` |
+| `declared_call(invocation, node, key)` |
+| `declared_lib(node, prototype)` |
 | `decorated_by(node, node)` |
 | `decorated_member(class, key, method, node)` |
 | `decorates(node, node)` |
@@ -1190,6 +1317,8 @@ The sentences say the subject first; a question is asked in the order of the col
 | `destructures_at(declarator, name, index, file)` |
 | `dir_at(directory, text, directory)` |
 | `direct_effect(function, effect)` |
+| `does(node, job)` |
+| `doors_in(job, node)` |
 | `double_cell(language, kind, layer)` |
 | `double_claimed(language, kind, shape, layer)` |
 | `double_excluded(kind)` |
@@ -1302,8 +1431,10 @@ The sentences say the subject first; a question is asked in the order of the col
 | `effect_of_module(file, effect)` |
 | `effects_claimed(host)` |
 | `elem_at(node, index, node)` |
+| `elof(node, node)` |
 | `enclosed(node)` |
 | `encloses_s(scope, declarator)` |
+| `ends_at(node, job)` |
 | `entry_point(function)` |
 | `env_declared(environment)` |
 | `env_divergence(site, environment, verdict, environment, verdict)` |
@@ -1367,6 +1498,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `expr_class(node, class)` |
 | `ext_call(invocation, module)` |
 | `ext_member(member access, module)` |
+| `ext_site(invocation)` |
 | `external_call(invocation, module)` |
 | `external_import(node, name, module, file)` |
 | `external_module(module)` |
@@ -1378,6 +1510,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `feature_unexercised(feature)` |
 | `feature_unreachable(feature)` |
 | `feature_unscannable(feature, reason)` |
+| `field(class, key, node)` |
 | `field_at(class, key, node, static)` |
 | `field_init(node, node)` |
 | `field_of(class, key, node, node)` |
@@ -1391,18 +1524,24 @@ The sentences say the subject first; a question is asked in the order of the col
 | `fn_kind(kind)` |
 | `fn_name(function, name)` |
 | `fn_node(node)` |
+| `fn_value(function)` |
+| `for_of(node)` |
 | `for_of_iterates(for-of, function)` |
 | `frame_deferred(kind, reason)` |
 | `frame_deferred_unseen(kind)` |
+| `framed(function, frame, job)` |
 | `free_global(node, name, file)` |
+| `from_call(place, node)` |
 | `frontier_at(function, shape)` |
 | `frontier_line(file, line, shape)` |
 | `frontier_named(name, shape)` |
 | `fslot(pack, relation, index, term)` |
+| `full(job)` |
 | `fwalk(pack, relation, index, term)` |
 | `gate_feature(language, kind, feature)` |
 | `gen_fn(function)` |
 | `gen_of(call, function)` |
+| `getter(function)` |
 | `gives_two(node)` |
 | `global_unattributed(node, name)` |
 | `guard_arm(node, node)` |
@@ -1415,6 +1554,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `guarded_at(file, line)` |
 | `guarded_call(call)` |
 | `handed_fn(function, index, function)` |
+| `handed_out(node)` |
 | `handled(language, kind, shape, layer, reason)` |
 | `has_api(runtime, spec, key)` |
 | `has_class(node)` |
@@ -1450,6 +1590,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `hidden_call_unsourced(node)` |
 | `hidden_call_untraced(node, node)` |
 | `hidden_call_user(node, node)` |
+| `home_of(node, function)` |
 | `host(host)` |
 | `host_atom_two_names(host, effect, effect)` |
 | `host_atom_unmapped(effect)` |
@@ -1508,6 +1649,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `imports_default(name, site, file)` |
 | `imports_name(name, name, site, file)` |
 | `imports_ns(name, site, file)` |
+| `in_class(node, class)` |
 | `in_fn(node)` |
 | `in_own_decorator(function, node)` |
 | `in_try_block(try, node)` |
@@ -1515,19 +1657,31 @@ The sentences say the subject first; a question is asked in the order of the col
 | `index_file(name, rank)` |
 | `inherited(runtime, spec, key)` |
 | `inherited_field(class, key, node, static)` |
+| `inner(node, frame, job)` |
+| `inner_call(invocation, function, index)` |
+| `inst(object, job)` |
 | `inst_of(node, class)` |
 | `interpolated(template)` |
 | `invalid(environment, file)` |
 | `invented_cell(language, kind, layer)` |
+| `invokes(invocation, node, name)` |
 | `irreducible_unknown(language, kind, shape, layer)` |
+| `is_fn(function)` |
+| `is_param(node, function, index)` |
 | `iter_elem(node, node)` |
+| `j_at(job, key, job)` |
+| `j_full(job, job)` |
+| `jobs(job, job)` |
 | `join_ambiguous(effect, effect, effect, effect)` |
 | `join_missing(effect, effect)` |
+| `kept(class, key, node)` |
+| `kept_fn(function)` |
 | `key_name(node, key)` |
 | `keyed_private_reached(node, method)` |
 | `keyed_put_after(node, call)` |
 | `keyed_put_before(node, call)` |
 | `keyed_read_ordered(call, node)` |
+| `keyed_read_site(invocation, node, node, index)` |
 | `keyed_read_unordered(call, node)` |
 | `keyed_taken_out(node, call, call)` |
 | `kind_absent_ok(kind, reason)` |
@@ -1545,6 +1699,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `kind_undeclared(kind)` |
 | `kind_unexercised(language, kind)` |
 | `kind_ungoverned(kind)` |
+| `known(key)` |
 | `label_escaped(label)` |
 | `label_ref(node, name)` |
 | `label_target(node, label)` |
@@ -1553,6 +1708,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `layer(layer)` |
 | `layer_authorised(layer)` |
 | `layer_unauthorised(layer)` |
+| `leads(job, key)` |
 | `leak(book, book)` |
 | `lexical_binder(declarator)` |
 | `lexical_decl(declaration)` |
@@ -1569,12 +1725,17 @@ The sentences say the subject first; a question is asked in the order of the col
 | `lib_unsupported(environment, call, prototype, key)` |
 | `lit_arg(term, index, term)` |
 | `lit_at(node, value)` |
+| `lit_of(node, literal)` |
 | `lit_rel(term, relation)` |
 | `local_export_site(node)` |
+| `logic_op(node, operator, node, node)` |
+| `loose(function, job)` |
 | `lost(environment, environment, node, feature)` |
 | `lost_at(environment, environment, file, line, feature)` |
 | `lost_cell(language, kind, layer)` |
 | `lost_feature(environment, environment, feature)` |
+| `made_loose(node, function)` |
+| `may_be(node, kind, value)` |
 | `may_be_lit(node, text)` |
 | `may_be_node(node, node)` |
 | `may_call(function, function)` |
@@ -1594,7 +1755,10 @@ The sentences say the subject first; a question is asked in the order of the col
 | `mechanism_waived(mechanism, reason)` |
 | `meet_ambiguous(effect, effect, effect, effect)` |
 | `meet_missing(effect, effect)` |
+| `mem(node, node, key)` |
+| `member_call(invocation, node, key)` |
 | `member_effect(spec, key, effect)` |
+| `member_fn(function)` |
 | `member_kind_expr(node)` |
 | `member_kind_v(kind)` |
 | `member_like(call, member access)` |
@@ -1621,16 +1785,20 @@ The sentences say the subject first; a question is asked in the order of the col
 | `name_scope(node, name, file, scope)` |
 | `named_decl(declaration, name, file)` |
 | `named_kind(kind, where)` |
+| `names_type(node, node)` |
 | `nearest_fn(function, node)` |
 | `nearest_s(scope, declarator)` |
 | `nearest_v(function, node)` |
+| `new(node, class)` |
 | `next_send(function, node)` |
 | `no_entry_point(file)` |
+| `no_object(node)` |
 | `no_reexport_specifiers(node)` |
 | `no_specifiers(site)` |
 | `node_at(node, node)` |
 | `node_builtin_bare(text, spec)` |
 | `node_kind(language, kind)` |
+| `node_of(node, node)` |
 | `node_prefix_only(spec)` |
 | `not_a_construct(kind)` |
 | `not_a_construct_unseen(kind)` |
@@ -1640,10 +1808,16 @@ The sentences say the subject first; a question is asked in the order of the col
 | `obj_class(call, shape)` |
 | `obj_kind_known(kind)` |
 | `obj_like(node)` |
+| `obj_lit(node)` |
 | `obj_member_fn(object literal, key, function)` |
 | `obj_method_of(object literal, method)` |
+| `obj_prop(node, node, node)` |
 | `obj_rest(pattern, node, node)` |
+| `object_of(node, node)` |
+| `of(object, place, job)` |
+| `of_scope(node)` |
 | `only_written(member)` |
+| `open(node, job)` |
 | `optional_member(call)` |
 | `orphan(ledger, language, kind, shape, layer)` |
 | `orphan_axis(axis, layer)` |
@@ -1651,17 +1825,24 @@ The sentences say the subject first; a question is asked in the order of the col
 | `orphan_reason(language, kind, shape, layer)` |
 | `orphan_shape(language, kind, shape)` |
 | `our_unknown(language, kind, shape, layer)` |
+| `out(function, job)` |
 | `own_ctor(class, method)` |
 | `own_key(class, key)` |
+| `own_mem(class, node, key)` |
 | `own_name(node, name, file, where)` |
+| `own_read(node, node)` |
+| `own_write(node, node)` |
 | `pack_borrows(pack, kind)` |
 | `pack_declares(pack, kind)` |
 | `pack_fact(pack, relation, term)` |
 | `pack_speaks(pack, kind)` |
 | `param_of(function, index, name)` |
+| `param_read(function, index, node)` |
 | `param_rest(function, index, node, name)` |
 | `param_use(function, name, node)` |
 | `passes_function(call, index, function, name)` |
+| `pat_in(node, pattern, target)` |
+| `pat_local(declarator, name, node, file)` |
 | `pat_place(pattern, target)` |
 | `pattern_accessor(object pattern, node)` |
 | `pattern_iterates(node, node)` |
@@ -1673,20 +1854,25 @@ The sentences say the subject first; a question is asked in the order of the col
 | `perspective(book)` |
 | `plain_assign(assignment)` |
 | `pos_prem(rule, term)` |
+| `prim_at(node)` |
 | `private_binds(member access, node)` |
 | `private_inner(member access, class)` |
 | `private_key(node, name)` |
 | `private_member(class, name, node)` |
 | `private_ref(member access, name)` |
 | `probe_ext(text, rank)` |
+| `prop_name(node, node, key)` |
 | `prototype_of(node, name)` |
 | `provides(release, feature)` |
 | `provides_api(runtime, spec, key)` |
 | `provides_release(runtime, release)` |
+| `rd_in(job, job)` |
+| `rd_t(job)` |
 | `reachable(function)` |
 | `reached(site, step)` |
 | `reached_unguarded(function)` |
 | `reaches(release, release)` |
+| `read_of(node, node)` |
 | `reads_the_file_as(view)` |
 | `reason(language, kind, shape, layer, reason)` |
 | `reason_earned(kind, reason)` |
@@ -1724,6 +1910,8 @@ The sentences say the subject first; a question is asked in the order of the col
 | `resolves(call, function)` |
 | `resolves_to(site, path)` |
 | `rest_src(pattern, node)` |
+| `result(invocation, job)` |
+| `ret(function, node)` |
 | `returns(function, node)` |
 | `rule_opinion_unlisted(language, kind)` |
 | `rule_prem(rule, term)` |
@@ -1762,6 +1950,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `sees_decl(identifier, declaration)` |
 | `selects(member access, key)` |
 | `self_referential_module(file)` |
+| `seq_at(node, index, step)` |
 | `shape(call, shape)` |
 | `shape_bad_reason(shape, reason)` |
 | `shape_conflict(site, shape, shape)` |
@@ -1787,6 +1976,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `shaped_ignored(language, kind, shape, layer, reason)` |
 | `short_circuit_assign(operator)` |
 | `shrug(target, reason, meta)` |
+| `sig_param(node, index, node)` |
 | `site(node)` |
 | `site_file(site, file)` |
 | `site_has_spec(site)` |
@@ -1806,6 +1996,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `slot_atom(relation, index, term)` |
 | `slot_term(relation, index, term)` |
 | `slot_var(relation, index, term)` |
+| `socket(function, index, job)` |
 | `spec_external(node, name)` |
 | `spec_imported(node, name)` |
 | `spec_internal(node, name)` |
@@ -1814,12 +2005,14 @@ The sentences say the subject first; a question is asked in the order of the col
 | `spread_arg(invocation, index)` |
 | `spread_iterable_field(field)` |
 | `spread_iterated(spread)` |
+| `src(place, node)` |
 | `src_shape(text, shape)` |
 | `stale_reason(language, kind, layer, reason)` |
 | `static_block_of(class, static block)` |
 | `static_member(call, member access)` |
 | `stdlib_member(call, prototype, key)` |
 | `stdlib_unattributed(call, prototype, key)` |
+| `step_in(step, node)` |
 | `stmt_seq_field(field)` |
 | `stmt_seq_unseen(field)` |
 | `str_char0(text, text)` |
@@ -1827,21 +2020,26 @@ The sentences say the subject first; a question is asked in the order of the col
 | `super_of(class, class)` |
 | `surface_origin(surface, origin)` |
 | `surface_two_origins(surface, origin, origin)` |
-| `suspends(sequence, step)` |
+| `suspends(sequence, index)` |
 | `symbol_ref(node, key)` |
 | `sync_body(function)` |
+| `takes(node, node)` |
 | `tdz_at(node, declarator)` |
 | `tdz_cand(node, declarator)` |
 | `tdz_deferred(node, declarator)` |
+| `then_call(invocation, node, key)` |
 | `this_binder(node)` |
 | `this_host(node, this)` |
 | `this_nearer(this-binder, this)` |
+| `this_of(node, function)` |
 | `this_over(this-binder, this)` |
 | `throw_in_fn(statement)` |
 | `throwing_call(call)` |
 | `thrown_by(function, node)` |
 | `thrown_in(try, node)` |
 | `throws_outright(function)` |
+| `tok(job)` |
+| `tok_b(job)` |
 | `top_call(node, node)` |
 | `top_declares(name, file)` |
 | `top_read(node, name, file)` |
@@ -1852,11 +2050,15 @@ The sentences say the subject first; a question is asked in the order of the col
 | `try_block(try, node)` |
 | `try_catches(node)` |
 | `try_stops(call, try)` |
+| `try_walk(node, node)` |
 | `ts_candidate(site, file, rank)` |
 | `ts_ext(text, text, rank)` |
 | `ts_passed_over(site, rank)` |
 | `ts_resolved(site, file)` |
+| `type_base(node, node)` |
+| `type_decl(node, name, file)` |
 | `type_import(node)` |
+| `type_name_at(node, name, file)` |
 | `type_only_site(site)` |
 | `type_owner(type)` |
 | `unaccounted(language, kind, layer)` |
@@ -1888,6 +2090,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `valid(environment, file)` |
 | `value_binding(site, node)` |
 | `valued(node)` |
+| `var_decl(declarator)` |
 | `verdict(language, kind, shape, layer, verdict)` |
 | `verified(language, kind, layer, rule)` |
 | `vocabulary_gap(language, kind)` |
@@ -1895,6 +2098,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `walk(site, step, directory)` |
 | `well_known_symbol(name, key)` |
 | `within_attr(node, attribute, value)` |
+| `write_of(node, node)` |
 | `written_arg(call, index, node)` |
 | `written_member(member)` |
 | `yields(function, node)` |
