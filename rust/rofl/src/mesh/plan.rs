@@ -300,8 +300,8 @@ pub struct Program {
     /// What each relation is layered above: (reader, read, layers between), and those of them no rule reads by.
     pub reads: Vec<(usize, usize, u32)>,
     pub unread: std::ops::Range<usize>,
-    /// Of each relation, the hash of all its rows follow from (mesh/layers.rs); empty until they are taken.
-    pub sigs: Vec<u64>,
+    /// What each relation is told by (mesh/layers.rs), but for its rows; empty until they are taken.
+    pub sigs: Vec<super::ask::Told>,
     /// The names `fold_name` gave.
     folds: crate::mesh::HashSet<String>,
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
@@ -351,12 +351,13 @@ pub struct Program {
     pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
-    /// The unknowns only faults reached (by `fid`): what reads one positively withdraws no support.
-    pub plain: std::sync::Mutex<crate::mesh::HashSet<u64>>,
-    /// The unknowns concluded with their support withdrawn (by `fid`): what reads one is withdrawn too.
+    /// The unknowns only faults reached (by `fid`), each with the round that said so: what reads one positively after
+    /// that round withdraws no support. (A round reads what the rounds before it said, whichever worker is first.)
+    pub plain: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
     pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
-    pub wd_rows: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// The unknowns concluded with their support withdrawn, likewise: what reads one is withdrawn too.
+    pub wd_rows: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
     /// fault on a value since improved on leaves no hole.
     pub lat_faults: std::sync::Mutex<Vec<(Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>))>>,

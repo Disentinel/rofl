@@ -3,6 +3,15 @@
 use super::plan::Program;
 use super::val;
 
+/// What a relation of a kept world is told by: the hash of all its rows follow from, that of its own rules and facts
+/// alone (0 where they do not say what it holds), and the hash of the rows in no order.
+#[derive(Clone, Copy, Default)]
+pub struct Told {
+    pub all: u64,
+    pub own: u64,
+    pub sum: u64,
+}
+
 /// A relation as a question reads it: its name with its book, its arity, whether its rows are its answer as they
 /// stand (no lattice, closure, open answer or kernel book, inside the cone), how many it holds, and its rows.
 pub struct Rows<'a> {
@@ -13,17 +22,17 @@ pub struct Rows<'a> {
     pub outside: bool,
     pub n: usize,
     pub rows: &'a [u64],
-    /// The hash of all they follow from (mesh/layers.rs), 0 where none is said.
-    pub sig: u64,
+    /// How a later run tells whether it would derive them again (mesh/layers.rs).
+    pub told: Told,
 }
 
 /// The relations of a world mesh evaluated, as a question reads them.
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
-        let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
+        let (n, sum, ref rows) = results[r.fin.unwrap_or(i)];
         let outside = prog.coned.as_ref().is_some_and(|c| !c[i]);
         let plain = !outside && !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@');
-        Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, sig: prog.sigs.get(i).copied().unwrap_or(0) }
+        Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, told: Told { sum, ..prog.sigs.get(i).copied().unwrap_or_default() } }
     }).collect()
 }
 use crate::rofl_parse::{self, Book};
