@@ -307,7 +307,7 @@ rsub[rust](T, P, X, sub(T, P, X)) :- want_sub[rust](T, P, X), open_ty[rust](T), 
 -- a type of five hundred impls has a parameter for each, and one text speaks of its own
 want_env[rust](Rv, P) :- read_at[rust](_, T0, Rv), text_param[rust](T0, P).
 want_env[rust](Z, P)  :- path_ty[rust](C, Z), impl_gives[rust](C, _, P).
-want_env[rust](X, P)  :- said_param[rust](X, _, P).
+want_env[rust](X, P)  :- var_wanted[rust](X, _, P).
 want_env[rust](T, P)  :- head_of[rust](T, D), deref_param[rust](D, P).
 want_env[rust](T, P)  :- head_of[rust](T, D), dyn_param[rust](D, P).
 want_env[rust](T, P)  :- want_env[rust](T, Q), bound_binds[rust](P, _, p(Q)).
@@ -695,8 +695,8 @@ said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), assoc
 assoc_for[rust](S, N, I, T0) :- said_for[rust](I, S), impl_assoc[rust](I, N, T2), written[rust](T2, T0).
 said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), every_takes[rust](I, S), impl_assoc[rust](I, N, T2), impl_key[rust](I, K), not key_sort[rust](K, S), written[rust](T2, T0).
 impl_env[rust](I, X, P, X) :- said_by[rust](X, _, I, _), for_every[rust](I, P).
-impl_env[rust](I, X, P, Y) :- said_param[rust](X, I, P), env[rust](X, P, Y).
-said_param[rust](X, I, P) :- said_by[rust](X, _, I, T0), text_param[rust](T0, P), own_param[rust](I, P).
+impl_env[rust](I, X, P, Y) :- var_wanted[rust](X, I, P), env[rust](X, P, Y).
+var_wanted[rust](X, I, P) :- said_by[rust](X, _, I, T0), text_param[rust](T0, P), own_param[rust](I, P).
 wants_said[rust](X, N) :- want_sub[rust](pj(P, N), P, X).
 wants_said[rust](X, N) :- read_pj[rust](_, P, N, Rv), env[rust](Rv, P, X).
 wants_said[rust](Z, N) :- gives_self[rust](_, pj(S, N), S, Z).
