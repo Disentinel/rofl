@@ -57,7 +57,7 @@ const daemonSaid = ([cut, whole, tiny]: Out[]) => [
 
 const [whole, text, data, timed, model, said3, cut3] = await Promise.all([
   cli([runaway()]), cli([runaway()], TINY), cli([runaway(), '--json'], TINY), cli([runaway()], { ROFL_NB_LIMIT: '0' }),
-  cli([path.join(NB, 'small.rofl.md')], TINY), cli([english()]), cli([english()], TINY),
+  cli([path.join(NB, 'small.rofl.md')], { ...TINY, XDG_CACHE_HOME: path.join(tmp, 'no-worlds') })   /* a world kept by an earlier run would answer it */, cli([english()]), cli([english()], TINY),
 ]);
 check('the control: uncut, 30001 answers, never top(X) FAILS, nothing says cut short, exit 1',
   whole.code === 1 && has(whole, '? n(X)  ->  30001 answers') && has(whole, 'never top(X)  ->  FAILS · 2') && !/cut short/i.test(whole.out), whole);

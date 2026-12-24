@@ -84,16 +84,17 @@ const edges = !on('edges') ? undefined : (async () => {
   const climbed = await cli([runaway], env), after = await cli([REVIEW], env);
   const strip = (o: Out) => { try { const r = JSON.parse(o.stdout ?? ''); const ms = r.ms; delete r.ms; delete r.cost; return { r: `${o.code} ${JSON.stringify(r)}`, loaded: ms.loaded as boolean, model: ms.model as string }; } catch { return { r: o.out, loaded: undefined, model: undefined }; } };
   // in a daemon of its own with the default limit: under load the edges' 3 s cuts the first evaluation short, and a model cut short is not kept
-  const turns = { ...env, ROFL_NB_SOCKET: path.join(tmp, 'turns.sock'), ROFL_NB_LIMIT: '120' }, load = async (f: string) => strip(await cli([f, '--json'], turns));
+  const turns = { ...env, ROFL_NB_SOCKET: path.join(tmp, 'turns.sock'), ROFL_NB_LIMIT: '120', XDG_CACHE_HOME: path.join(tmp, 'turns-worlds') }, load = async (f: string) => strip(await cli([f, '--json'], turns));
   const inTurn = [await load(small), await load(other), await load(REVIEW), await load(small)], fresh = strip(await cli([other, '--json']));
   try { process.kill(Number(readFileSync(`${turns.ROFL_NB_SOCKET}.pid`, 'utf8'))); } catch { /* gone */ }
+  const log = (() => { try { return readFileSync(path.join(tmp, 'daemon.log'), 'utf8'); } catch { return ''; } })();
   const pid = Number(readFileSync(`${sock}.pid`, 'utf8'));
   const waited = await cli([runaway], { ...env, ROFL_NB_TIMEOUT: '1' });
   await new Promise((r) => setTimeout(r, 500));
   const alive = !/^(Z.*)?$/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim());   // a killed one nobody has reaped is dead
   const next = await cli([REVIEW], env);
   try { process.kill(Number(readFileSync(`${sock}.pid`, 'utf8'))); } catch { /* gone */ }
-  return { first, garbage, notNb, climbed, after, inTurn, fresh, waited, alive, next };
+  return { first, garbage, notNb, climbed, after, inTurn, log, fresh, waited, alive, next };
 })();
 // the socket's directory: made 0700 and the user's own; one others may enter, or a link, is refused and the run is in-process
 const sockDirs = !on('sockets') ? undefined : (async () => {
@@ -179,7 +180,7 @@ if (edges) {
   check('L3 the daemon refuses a file that is not a .rofl.md', e.notNb.includes('not a notebook') && !e.notNb.includes('result'), { code: 0, out: e.notNb.slice(0, 300) });
   check('H2 through the daemon a runaway stops at the limit, exit 3, and the next run is right and quick', is(e.first, 0) && is(e.climbed, 3) && has(e.climbed, 'the budget ran out') && e.climbed.ms! < 20_000 && is(e.after, 0) && has(e.after, '`c2` is blocked by `platform`') && e.after.ms! < 5_000, { code: e.after.code, out: `${e.climbed.ms} ms, then ${e.after.ms} ms\n${e.climbed.out}\n${e.after.out}` });
   check('M3 a second notebook of the same model loads no model and answers what a fresh process does; one that comes back is answered from its kept world, though another model came between', !!e.inTurn[0].loaded && e.inTurn[0].model === 'evaluated' && !e.inTurn[1].loaded && e.inTurn[1].r === e.fresh.r && !!e.inTurn[3].loaded && e.inTurn[3].model === 'kept' && e.inTurn[3].r === e.inTurn[0].r,
-    { code: 0, out: `loaded, model: ${e.inTurn.map((x) => `${x.loaded}, ${x.model}`).join(' · ')}; the same as fresh: ${e.inTurn[1].r === e.fresh.r}` });
+    { code: 0, out: `loaded, model: ${e.inTurn.map((x) => `${x.loaded}, ${x.model}`).join(' · ')}; the same as fresh: ${e.inTurn[1].r === e.fresh.r}\nthe daemon: ${e.log.slice(-1500)}` });
   check('H2 a daemon that outwaits ROFL_NB_TIMEOUT is killed and said, exit 2, and the next run starts another', is(e.waited, 2) && has(e.waited, 'gave no answer in 1 s and was stopped') && !e.alive && is(e.next, 0), { code: e.waited.code, out: `${e.alive ? 'still alive; ' : ''}${e.waited.out}\n${e.next.out}` });
 }
 if (sockDirs) {

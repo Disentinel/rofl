@@ -236,6 +236,7 @@ jobs:
           node-version: '22'
       - run: npm ci
       - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
