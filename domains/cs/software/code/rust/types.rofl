@@ -1290,7 +1290,15 @@ own_var[rust](F, p(P))     :- frame_var[rust](F, p(P)), param_of[rust](F, P).
 own_var[rust](F, pj(P, N)) :- frame_var[rust](F, pj(P, N)), param_of[rust](F, P).
 far_var[rust](F, p(P))     :- frame_var[rust](F, p(P)), not param_of[rust](F, P).
 far_var[rust](F, pj(P, N)) :- frame_var[rust](F, pj(P, N)), not param_of[rust](F, P).
-far_var[rust](F, as(T, N)) :- frame_var[rust](F, as(T, N)).
+far_var[rust](F, as(T, N)) :- frame_var[rust](F, as(T, N)), not has_params[rust](F).
+-- `<<T::Envelope as Envelope>::Point as Point>::Scalar` in a function of T: what is reached from the types that stand for T there
+own_var[rust](F, as(T, N)) :- frame_var[rust](F, as(T, N)), has_params[rust](F).
+has_params[rust](F) :- param_of[rust](F, _).
+stands[rust](F, as(T, N), X) :- own_var[rust](F, as(T, N)), reached[rust](F, Y), says[rust](Y, N, X0), solid_at[rust](X0, X).
+reached[rust](F, Y) :- follows[rust](F), stands[rust](F, p(_), Y).
+reached[rust](F, X) :- reached[rust](F, Y), says[rust](Y, _, X0), solid_at[rust](X0, X).
+follows[rust](F) :- own_var[rust](F, as(_, _)).
+wants_said[rust](Y, N) :- reached[rust](_, Y), sort_ty[rust](Y, S), said_for[rust](I, S), impl_assoc[rust](I, N, _).
 far_var[rust](F, t(T, G)) :- frame_var[rust](F, t(T, G)), is_trait[rust](T).
 far_var[rust](F, s(W, G))  :- frame_var[rust](F, s(W, G)), answers[rust](W, _).
 frame_var[rust](F, V) :- asks_tr[rust](C, V, _, _), fn_around[rust](F, C).
@@ -1305,6 +1313,14 @@ from_far[rust](G, V, U)    :- comes[rust](G, V, F, U), far_var[rust](F, U).
 stands_any[rust](V, X) :- stands[rust](_, V, X).
 comes[rust](G, p(P), F, X) :- binds_ty[rust](C, P, X), goes[rust](C, G), param_of[rust](G, P), fn_around[rust](F, C).
 comes[rust](G, p(P), F, X) :- fits[rust](G, F, p(P), X), param_of[rust](G, P).
+-- a generic function handed by its name, `self.component_wise(other, min_inline)`: what the one it is handed to says it gives it
+comes[rust](H, p(P), F, X) :- hands_named[rust](C, H, P, p(P1)), at_call[rust](C, P1, X), fn_around[rust](F, C).
+comes[rust](H, p(P), F, X) :- hands_named[rust](C, H, P, pj(P1, N)), at_call[rust](C, P1, Y), says[rust](Y, N, X), fn_around[rust](F, C).
+wants_said[rust](Y, N) :- hands_named[rust](C, _, _, pj(P1, N)), at_call[rust](C, P1, Y).
+at_call[rust](C, P, X) :- hands_named[rust](C, _, _, _), binds_ty[rust](C, P, X).
+at_call[rust](C, G, X) :- hands_named[rust](C, _, _, _), method_at[rust](C, N, _), at_ty[rust](N, X), call_arg[rust](C, G, _, _), trait_fn[rust](G).
+hands_named[rust](C, H, P, T) :- named_arg[rust](A, H), call_arg[rust](C, G, I, A), gen_hands[rust](G, I, J, T), gen_arg[rust](H, J, p(P)), fn_param[rust](H, P).
+named_arg[rust](A, H) :- ref[value](A, _), denotes[rust](A, H), fn_item[rust](H), nth[tree](_, _, A).
 comes[rust](dyn, t(Tr, G), F, X) :- fits[rust](_, F, t(Tr, G), X), is_trait[rust](Tr).
 trait_ty[rust](t(Tr, G)) :- has_ty[rust](t(Tr, G)), is_trait[rust](Tr).
 comes[rust](dyn, s(W, G), F, X) :- fits[rust](_, F, s(W, G), X), answers[rust](W, _).
@@ -1483,6 +1499,10 @@ stands[rust](G, p(P), X) :- dyn_fn[rust](D, P, G), dyn_has[rust](D, P, U), var_t
 dyn_has[rust](D, P, X) :- env[rust](T, P, X), head_of[rust](T, D), dyn_param[rust](D, P).
 dyn_param[rust](D, P) :- dyn_fn[rust](D, P, _).
 dyn_fn[rust](D, P, G) :- rs_k[ast_rs](N, dynamic_type), written[rust](N, t(Tr, _)), is_trait[rust](Tr), impl_key[rust](I, Tr), impl_type[rust](I, D), impl_fn[rust](I, _, G), own_param[rust](I, P).
+-- and what a heap, a sort or a map of the library asks: `impl Ord for Near<T>` runs for every T a Near was made of
+dyn_fn[rust](D, P, G) :- impl_type[rust](I, D), own_param[rust](I, P), trait_word[rust](I, W), library_asks(W), impl_fn[rust](I, _, G).
+edb(library_asks).
+library_asks("Ord"). library_asks("PartialOrd"). library_asks("PartialEq"). library_asks("Hash").
 -- what the type that came calls Name
 stands[rust](G, pj(P, As), X) :- stands[rust](G, p(P), Y), says[rust](Y, As, X0), solid_at[rust](X0, X), has_pj[rust](P, As).
 stands[rust](trait, as(Tr, As), X) :- impl_key[rust](I, Tr), impl_assoc[rust](I, As, T2), assoc_type[rust](Tr, As, _), written[rust](T2, X0), solid_at[rust](X0, X).

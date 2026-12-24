@@ -69,7 +69,7 @@ fn main() {
         generics::by_an_argument(), generics::through_a_second_generic(), generics::the_traits_and_not_its_own(), generics::in_a_field(),
         generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(),
     );
-    all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked_far::a_trait_out_of_sight());
+    all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked::one_behind_another(), asked::the_other_behind_another(), asked::a_generic_handed_by_its_name(), asked_far::a_trait_out_of_sight());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

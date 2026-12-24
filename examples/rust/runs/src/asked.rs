@@ -71,3 +71,96 @@ pub fn a_trait_in_sight() -> i64 {
     let _on = on("a_trait_in_sight");
     asked_far::Dot.rank(1)
 }
+
+/// One number behind another: `<T::Place as Place>::Unit` is what this T reaches, not every Unit of the crate.
+pub trait Unit {
+    fn say(self) -> i64;
+}
+pub struct Metre(i64);
+pub struct Mile(i64);
+impl Unit for Metre {
+    fn say(self) -> i64 {
+        let _on = on("Metre::say");
+        self.0
+    }
+}
+impl Unit for Mile {
+    fn say(self) -> i64 {
+        let _on = on("Mile::say");
+        self.0 * 1609
+    }
+}
+pub trait Place {
+    type Unit: Unit;
+    fn far(&self) -> Self::Unit;
+    fn turned(&self, f: impl Fn(Self::Unit) -> i64) -> i64 {
+        let _on = on("Place::turned");
+        f(self.far())
+    }
+    fn told(&self) -> i64 {
+        let _on = on("Place::told");
+        self.turned(told_by_name)
+    }
+}
+fn told_by_name<U: Unit>(u: U) -> i64 {
+    let _on = on("told_by_name");
+    u.say()
+}
+pub struct Town;
+impl Place for Town {
+    type Unit = Metre;
+    fn far(&self) -> Metre {
+        let _on = on("Town::far");
+        Metre(3)
+    }
+}
+pub struct Port;
+impl Place for Port {
+    type Unit = Mile;
+    fn far(&self) -> Mile {
+        let _on = on("Port::far");
+        Mile(1)
+    }
+}
+pub trait Has {
+    type Place: Place;
+    fn place(&self) -> Self::Place;
+}
+pub struct Shop;
+impl Has for Shop {
+    type Place = Town;
+    fn place(&self) -> Town {
+        let _on = on("Shop::place");
+        Town
+    }
+}
+pub struct Dock;
+impl Has for Dock {
+    type Place = Port;
+    fn place(&self) -> Port {
+        let _on = on("Dock::place");
+        Port
+    }
+}
+fn further<T: Has>(t: &T, u: <T::Place as Place>::Unit) -> i64 {
+    let _on = on("further");
+    let _ = t.place();
+    u.say()
+}
+fn nearer<T: Has>(t: &T, u: <T::Place as Place>::Unit) -> i64 {
+    let _on = on("nearer");
+    let _ = t.place();
+    u.say()
+}
+pub fn one_behind_another() -> i64 {
+    let _on = on("one_behind_another");
+    further(&Shop, Metre(1))
+}
+pub fn the_other_behind_another() -> i64 {
+    let _on = on("the_other_behind_another");
+    nearer(&Dock, Mile(1))
+}
+pub fn a_generic_handed_by_its_name() -> i64 {
+    let _on = on("a_generic_handed_by_its_name");
+    Town.told()
+}
