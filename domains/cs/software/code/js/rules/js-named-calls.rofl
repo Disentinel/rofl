@@ -296,9 +296,25 @@ member_called[walk](C, R, K)   :- callee[walk](C, N), mem[walk](N, R, K).
 copies[walk](C, T, S)      :- copying_package(P), node_of[flow](N, P), callee[value](C, N), arg_at[flow](C, 0, T), arg_at[flow](C, I, S), I > 0.
 edb(copying_package).
 copying_package("merge-descriptors"). copying_package("utils-merge"). copying_package("object-assign"). copying_package("lodash.assign").
-does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked[walk](O, K, J).
-does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), need[walk](O, K, J).
-does[walk](E, at(K, rd(T, K))) :- copied_on[walk](E), at_obj[walk](E, T), leads[walk](T, K).
+-- (a question that came whole goes on whole, as `ro(T)`; here is what was asked of the copy in place)
+does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked_in_place[walk](O, K, J).
+does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), asked_in_place[walk](O, K, J).
+at_copy[walk](O, K, J)     :- written[walk](O, copied, _), asked[walk](O, K, J).
+at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J).
+asked_in_place[walk](O, K, to(N)) :- at_copy[walk](O, K, to(N)).
+asked_in_place[walk](O, K, back(T)) :- at_copy[walk](O, K, back(T)).
+asked_in_place[walk](O, K, rs(C)) :- at_copy[walk](O, K, rs(C)).
+asked_in_place[walk](O, K, th(W, T)) :- at_copy[walk](O, K, th(W, T)).
+asked_in_place[walk](O, K, ea(T)) :- at_copy[walk](O, K, ea(T)).
+asked_in_place[walk](O, K, fr(C)) :- at_copy[walk](O, K, fr(C)).
+asked_in_place[walk](O, K, by(X)) :- at_copy[walk](O, K, by(X)).
+asked_in_place[walk](O, K, fm(A, B)) :- at_copy[walk](O, K, fm(A, B)).
+asked_in_place[walk](O, K, ob(A, B)) :- at_copy[walk](O, K, ob(A, B)).
+asked_in_place[walk](O, K, cp(A, B)) :- at_copy[walk](O, K, cp(A, B)).
+asked_in_place[walk](O, K, ks(A, B)) :- at_copy[walk](O, K, ks(A, B)).
+asked_in_place[walk](O, K, as(A, B)) :- at_copy[walk](O, K, as(A, B)).
+asked_in_place[walk](O, K, rt(A)) :- at_copy[walk](O, K, rt(A)).
+asked_in_place[walk](O, K, fd(A)) :- at_copy[walk](O, K, fd(A)).
 copied_on[walk](E)         :- does[walk](E, put(copied, _)), born[walk](E).
 all_at[walk](E, R)         :- copied_on[walk](E), ends_at[walk](E, R).
 
@@ -321,6 +337,10 @@ says_args[walk](B, F, S)   :- binds_fn[walk](B, F, N), N > 1, S is N - 1.
 does[walk](F, run(bd(C, B)))  :- bound_call[walk](C, B), says_args[walk](B, F, _).
 bound_call[walk](C, B)     :- does[walk](B, run(C)), says_args[walk](B, _, _), callee[walk](C, _).
 bound_call[walk](C, B)     :- inner[walk](B, _, run(C)), says_args[walk](B, _, _), callee[walk](C, _).
+bound_call[walk](C, B)     :- bind_asks[walk](B, T), jobs_in[walk](T, run(C)), callee[walk](C, _).
+bind_asks[walk](B, T)      :- does[walk](B, T), says_args[walk](B, _, _), tok[walk](T).
+bind_asks[walk](B, T)      :- inner[walk](B, _, T), says_args[walk](B, _, _), tok[walk](T).
+looked[walk](T)            :- bind_asks[walk](_, T).
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
 handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
@@ -346,6 +366,10 @@ gives_fn[walk](F, G)        :- ret[walk](F, E), node_of[flow](E, G), fn_node[cod
 wraps_fn[walk](S, A)           :- wrapper[walk](F, I), resolves[code](S, F), arg_at[flow](S, I, A).
 wrapped_call[walk](C, S)    :- does[walk](S, run(C)), wraps_fn[walk](S, _), callee[walk](C, _).
 wrapped_call[walk](C, S)    :- inner[walk](S, _, run(C)), wraps_fn[walk](S, _), callee[walk](C, _).
+wrapped_call[walk](C, S)    :- wrap_asks[walk](S, T), jobs_in[walk](T, run(C)), callee[walk](C, _).
+wrap_asks[walk](S, T)       :- does[walk](S, T), wraps_fn[walk](S, _), tok[walk](T).
+wrap_asks[walk](S, T)       :- inner[walk](S, _, T), wraps_fn[walk](S, _), tok[walk](T).
+looked[walk](T)             :- wrap_asks[walk](_, T).
 does[walk](A, run(wr(C)))   :- wrapped_call[walk](C, S), wraps_fn[walk](S, A), not within_wrapper[walk](A).
 does[walk](A, run(wr(C)))   :- does[walk](S, run(wr(C))), wraps_fn[walk](S, A), not within_wrapper[walk](A).
 lent[walk](wr(C), J, A)     :- wrapped_call[walk](C, _), arg_at[flow](C, J, A).

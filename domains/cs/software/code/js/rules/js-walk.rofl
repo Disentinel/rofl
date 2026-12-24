@@ -652,7 +652,26 @@ obj_key[walk](K) :- class_k[walk](_, K).
 leads[walk](T, K) :- j_at[walk](T, K, _), obj_key[walk](K).
 leads[walk](T, K) :- j_full[walk](T, U), leads[walk](U, K).
 puts_in[walk](T, K, V) :- j_put[walk](T, K, V).
-puts_in[walk](T, K, V) :- j_full[walk](T, U), puts_in[walk](U, K, V).
+puts_in[walk](T, K, V) :- j_full[walk](T, U), base_t[walk](T), puts_in[walk](U, K, V).
+-- WHAT IS COPIED FROM IS ASKED WHAT THE COPY IS ASKED, whole, as the one job `ro(T)`: T, but what T writes stays on the copy
+does[walk](S, R) :- written[walk](O, copied, S), at_obj[walk](O, T), ro_of[walk](T, R).
+does[walk](S, R) :- written[walk](O, copied, S), open_h[walk](O, T), ro_of[walk](T, R).
+does[walk](S, R) :- put_on[walk](O, copied, S), at_job[walk](O, T), ro_of[walk](T, R).
+at_job[walk](O, T) :- inst[walk](O, T), full[walk](T).
+ro_from[walk](T) :- written[walk](O, copied, _), at_obj[walk](O, T).
+ro_from[walk](T) :- written[walk](O, copied, _), open_h[walk](O, T).
+ro_from[walk](T) :- put_on[walk](O, copied, _), at_job[walk](O, T).
+ro_of[walk](T, ro(T)) :- ro_from[walk](T), base_t[walk](T).
+ro_of[walk](ro(T), ro(T)) :- ro_from[walk](ro(T)).
+jobs[walk](ro(T), T) :- ro_of[walk](T, ro(T)), base_t[walk](T).
+tok_b[walk](ro(T)) :- ro_of[walk](_, ro(T)).
+base_t[walk](gd(U)) :- tok_b[walk](gd(U)).
+base_t[walk](gu(U)) :- tok_b[walk](gu(U)).
+base_t[walk](lo(F)) :- tok_b[walk](lo(F)).
+base_t[walk](fd(P)) :- tok_b[walk](fd(P)).
+base_t[walk](rt(F)) :- tok_b[walk](rt(F)).
+base_t[walk](as(F, I)) :- tok_b[walk](as(F, I)).
+base_t[walk](ea(J)) :- tok_b[walk](ea(J)).
 rd_t[walk](rd(T, K)) :- does[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- inst[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- holds[walk](_, at(K, rd(T, K))).

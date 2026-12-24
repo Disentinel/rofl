@@ -2684,16 +2684,21 @@ external_package[code](Spec, C, node_builtin) :- external_site[code](I, Spec), s
 -- method's name: `runs_coroutine(Pkg, Key, I)` runs the generator function at
 -- argument I as a coroutine, so a `yield p` in it is p's value, as an `await`
 -- is, and the call is what the generator returns; `returns_argument(Pkg, Key,
--- I)` is the argument I itself. Key `call` is the package called as it is,
+-- I)` is the argument I itself; `copies_argument(Pkg, Key, I)` is a new object
+-- with what the argument I holds, of the same prototype. Key `call` is the package called as it is,
 -- another a member of it, read off it or imported by name. A package used on
 -- one site only (a company's runner) gets its rows there, in the world that
 -- loads it.
 edb(runs_coroutine).
 runs_coroutine("co", call, 0).
 edb(returns_argument).
+edb(copies_argument).
+copies_argument("@hapi/hoek", "clone", 0). copies_argument("lodash", "clone", 0). copies_argument("lodash", "cloneDeep", 0).
+copies_argument("lodash.clonedeep", call, 0). copies_argument("klona", "klona", 0).
 
 contract_key(Pkg, Key) :- runs_coroutine(Pkg, Key, _).
 contract_key(Pkg, Key) :- returns_argument(Pkg, Key, _).
+contract_key(Pkg, Key) :- copies_argument(Pkg, Key, _).
 contract_pkg[flow](Spec, Pkg) :- external_package[code](Spec, Pkg, _), contract_key(Pkg, _).
 
 contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), contract_key(Pkg, call),

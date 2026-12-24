@@ -115,6 +115,12 @@ grown[walk](C, F)          :- filled_with[walk](C, _, _), call[value](C), from_c
 does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).
 created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P), not twin_of[walk](C, _).
+-- a copy made by a package: where members are written on it, it is an object of its own that stands on what it is a copy of;
+-- where none are, it is read as the thing itself
+created_from[walk](C, P)   :- copy_made[walk](C, P), laid_over[walk](C).
+takes[walk](C, P)          :- copy_made[walk](C, P), not laid_over[walk](C).
+copy_made[walk](C, P)      :- contract_call[flow](C, Pkg, Key), copies_argument(Pkg, Key, I), arg_at[flow](C, I, P).
+laid_over[walk](C)         :- copy_made[walk](C, _), node_of[flow](X, C), object_of[code](L, X), assign[value](_, L, _).
 does[walk](P, T)           :- created_from[walk](C, P), does[walk](C, T), full[walk](T).
 does[walk](P, R)           :- created_from[walk](C, P), does[walk](C, R), rd_t[walk](R).
 -- it is a thing, as a literal is: what is asked of the function that gives it back, or of the field that keeps it, is asked of it
