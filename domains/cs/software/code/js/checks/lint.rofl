@@ -11,3 +11,10 @@ shape_ok(names, scoped_descent, "small_set: the nodes of one path argument").
 shape_ok(runs_in, instance_lost, "one_fact_of_the_class: which function goes on to which, whichever call").
 lint_no_instance(chained, "a call and the call it is chained on, both written at one place").
 lint_no_instance(taken_empty, "a read and the handler of its failure, both written at one place").
+lint_no_instance(over_empty, "a read, the handler of its failure and a write of the same file: three places, none of one call").
+lint_no_instance(mapped, "the call of `map` and the function written in it").
+shape_ok(written_of, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: one that is made of what was read is enough").
+shape_ok(written_of, scoped_descent, "small_set: the nodes of one written text").
+shape_ok(leaves, closure_wide_end, "small_set: the statement run where nothing was read").
+shape_ok(none_of, twin_bodies, "two_words: `!x` asks for nothing here, and is a test of a parameter in the call graph").
+shape_ok(param_test, twin_bodies, "two_words: `!x` asks for nothing in the checks, and is a test of a parameter here").
