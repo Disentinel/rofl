@@ -1,8 +1,8 @@
--- js-throws-check.rofl — where one `throw` ends (world js_throws), over examples/checks/throws/src: the word before
+-- js-throws-check.rofl — where one `throw` ends (world js_throws), over examples/checks/throws/src: the word after
 -- `_` in the name of the function that throws says what it owes: `caught` a try above it catches it and nothing lets
 -- it out, `out` it gets out and no try catches it, `both` one caller catches it and another lets it out, `none`
 -- neither is claimed (handed to a call the model does not see into).
-thr_owes(Fn, P) :- throw_fn[error](_, _, Fn), P is str_pre(Fn, "_").
+thr_owes(Fn, P) :- throw_fn[error](_, _, Fn), P is str_seg(Fn, "_", 1).
 thr_found(Fn, caught) :- throw_caught[error](Fn, _, _).
 thr_found(Fn, out) :- throw_out[error](Fn, _, _).
 thr_needs("caught", caught). thr_needs("out", out). thr_needs("both", caught). thr_needs("both", out).

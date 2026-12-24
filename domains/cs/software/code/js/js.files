@@ -34,11 +34,14 @@ rules/js-types.rofl
 rules/js-fields.rofl
 rules/js-search.rofl
 rules/js-text.rofl
+rules/js-jsx.rofl
 rules/js-prototypes.rofl
 rules/js-named-calls.rofl
 rules/js-walk.rofl
 rules/js-walk-throws.rofl
+rules/js-walk-forms.rofl
 rules/js-walk-effects.rofl
+rules/js-libraries.rofl
 rules/js-walk-values.rofl
 rules/js-answers.rofl
 oxc-roles.rofl

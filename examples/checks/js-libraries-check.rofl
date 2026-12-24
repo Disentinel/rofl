@@ -1,0 +1,14 @@
+-- js-libraries-check.rofl — what a function does through a library that runs what it is handed (world js_libraries), over
+-- examples/checks/libraries/src: the word after `_` in a function's name is the effect it must have, `none` none at all,
+-- `caught` a throw of its own that a try catches.
+lb_word("net", net_request). lb_word("stdout", stdout). lb_word("msg", msg_send).
+lb_owes(F, E) :- fn_name[code](F, N), 2 is str_segs(N, "_"), W is str_seg(N, "_", 1), lb_word(W, E).
+lb_bare(F)    :- fn_name[code](F, N), 2 is str_segs(N, "_"), W is str_seg(N, "_", 1), W = "none".
+-- all three must be empty
+lb_missing(N, E) :- lb_owes(F, E), not effect_of[effect](F, E), fn_name[code](F, N).
+lb_extra(N, E)   :- lb_bare(F), effect_of[effect](F, E), fn_name[code](F, N).
+lb_wrong(N, E)   :- lb_owes(F, _), effect_of[effect](F, E), not lb_owes(F, E), fn_name[code](F, N).
+lb_thrown(Fn) :- throw_fn[error](_, _, Fn).
+lb_caught(Fn) :- throw_caught[error](Fn, _, _).
+lb_missing(Fn, caught) :- lb_thrown(Fn), not lb_caught(Fn).
+lb_seen(N, E) :- lb_owes(F, _), effect_of[effect](F, E), fn_name[code](F, N).

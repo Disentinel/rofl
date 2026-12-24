@@ -59,6 +59,11 @@ reexport_site[code](E, reexport_all)   :- static_source[code](E, Src, _), spread
 require_site[code](C) :- free_global[code](N, "require", _),
                          callee[value](C, N), call[value](C),
                          argument_at[code](C, 0, _).
+-- ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
+require_site[code](C) :- makes_require[code](G), binder[code](D, Name, G, File), binder_read[code](D, Name, File, N),
+                         callee[value](C, N), call[value](C), argument_at[code](C, 0, _).
+makes_require[code](G) :- callee[value](G, N), ref[value](N, "createRequire").
+makes_require[code](G) :- callee[value](G, N), member[value](N, _, "createRequire").
 
 module_site[code](N, K) :- import_site[code](N, K).
 module_site[code](N, K) :- reexport_site[code](N, K).

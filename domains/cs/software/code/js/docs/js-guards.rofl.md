@@ -38,9 +38,9 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of)
 - from js-dataflow, in the main: [falsy_value](js-dataflow.rofl.md#falsy_value)
 - from js-host, in the flow: [env_read](js-host.rofl.md#env_read)
+- from js-jsx, in the walk: [has](js-jsx.rofl.md#has)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [seq_at](js-structure.rofl.md#seq_at)
 - from js-surface, in the flow: [param_read](js-surface.rofl.md#param_read)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -320,7 +320,7 @@ Declared as facts:
    - K differs from "";
    - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
    - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
-   - [`has`](js-text.rofl.md#has)(Y, P) in the value;
+   - [`has`](js-jsx.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
    - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node V;
@@ -331,7 +331,7 @@ Declared as facts:
    - K differs from "";
    - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
    - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
-   - [`has`](js-text.rofl.md#has)(Y, P) in the value;
+   - [`has`](js-jsx.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
    - [`member`](#member)(V, O, N);
@@ -358,7 +358,7 @@ Declared as facts:
   - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
   - X [runs before it returns](js-callgraph.rofl.md#runs_now) some function;
   - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
-  - [`has`](js-text.rofl.md#has)(Y, P) in the value;
+  - [`has`](js-jsx.rofl.md#has)(Y, P) in the value;
   - [`key`](#key)(P, K);
   - [`value`](#value)(P, V);
   - unless [`arg_known`](#arg_known)(V).
