@@ -346,6 +346,7 @@ lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
 lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
 lint_inside(T, X) :- cs_part(T), T = bd(X, _).
 lint_inside(T, X) :- cs_part(T), T = bd(_, X).
+lint_inside(T, X) :- cs_part(T), T = made(X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
@@ -531,5 +532,4 @@ shape_ok(hangs_this, instances_meet, "names_the_instance: one call in a method a
 -- a test of the class (js-walk.rofl, `if (x instanceof C)`)
 shape_ok(ref_within, closure_wide_end, "small_set: the places under one branch of a test of the class, a few each").
 shape_ok(leaves, twin_bodies, "alias_of_a_role: a branch that is left, an arm for the one statement and one for the block").
-shape_ok(handed_new, instance_lost, "names_the_instance: `made(E)` is the one `new` the function is handed to").
 shape_ok(assigned, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own").

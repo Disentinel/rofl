@@ -1,0 +1,237 @@
+-- domains/cs/software/code/rust/checks/checks.rofl — WHAT THE COMPILER LETS THROUGH, over @rust_std (docs/cli.md, *Checks of code*).
+-- check[check](What, At, With): At is where to look, With the other end of it.
+--
+--   read_as_empty    At drops the error of a read (`.unwrap_or_default()`, `.ok()`, `if let Ok(..)`, `Err(_) => {}`) and goes on
+--                    as if the file were empty or not there; With writes over the same file. One read that fails loses it
+--   rights_not_set   At drops the failure of `set_permissions` With: the file stays as open to others as it was made
+--   waits_in_async   the call At blocks its thread (a sleep, a child process, a connection) and the async function With comes to it
+--                    while other tasks share the thread. A program whose `main` only waits for an editor or a child is not one
+--   told_by_text     At tells an error by its text (`e.contains("..")`), and With is where this program writes that text: a reworded
+--                    message changes what the program does
+--
+-- Taken from korsai's rules (silent-error, blocking-in-async, stringly-matched-error) and kept where more findings were
+-- right than wrong on 42 crates of others (f_checks_kept_by_what_they_find): any lost write, any lost request and any
+-- file read in async were mostly noise, and are not said.
+
+imports(check, error). imports(check, rust). imports(check, value). imports(check, tree). imports(check, effect). imports(check, ast_rs).
+imports(check, code). imports(check, type). imports(check, main). imports(main, check).
+
+-- code that ships
+tested[check](N) :- in_test[rust](_, N).
+tested[check](N) :- test_item[rust](N).
+tested[check](N) :- test_file[check](R), program[tree](R, File), at[tree](N, File, _).
+-- `#[cfg(test)] mod tests;` and what is under it
+test_file[check](R) :- mod_file[rust](M, R), test_item[rust](M).
+test_file[check](R) :- mod_file[rust](M, R), in_module[rust](P, M), test_file[check](P).
+
+test_file[check](R) :- program[tree](R, File), N is str_segs(File, "/"), I is N - 1, Last is str_seg(File, "/", I), T is str_segs(Last, "tests.rs"), T > 1.
+test_file[check](R) :- program[tree](R, File), T is str_segs(File, "/tests/"), T > 1.
+
+-- 1. AN ERROR DROPPED: from_call[check](R, O), the value R may hold the error the outside call O gives
+from_call[check](C, C) :- lib_gives[error](C, err), call_effect[effect](C, _).
+from_call[check](C, C) :- ran[rust](C, G), bad_at[error](res(G), outside).
+from_call[check](C, O) :- passes_on[error](C, R), from_call[check](R, O), not told[check](C).
+-- eyre's own words for `context`
+rs_keeps_bad("wrap_err"). rs_keeps_bad("wrap_err_with").
+-- `.map_err(|e| warn!(..))`: said on the way
+told[check](C) :- std_call[rust](C, _, W), telling(W), nth[tree](C, 0, Cl), inside[tree](Cl, M), logs[check](M).
+logs[check](M) :- callee[value](M, F), ref[value](F, W), log_macro(W).
+logs[check](M) :- callee[value](M, F), member[value](F, _, W), log_macro(W).
+edb(telling). telling("map_err"). telling("inspect_err"). telling("or_else").
+edb(log_macro). log_macro("eprintln!"). log_macro("println!"). log_macro("warn!"). log_macro("error!"). log_macro("info!"). log_macro("debug!"). log_macro("trace!").
+from_call[check](N, O) :- rs_k[ast_rs](N, await_expression), child[ast_rs](N, c, 0, R), from_call[check](R, O).
+from_call[check](N, O) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), from_call[check](V, O).
+lost_effect[check](O, E) :- from_call[check](_, O), call_effect[effect](O, E).
+lost_effect[check](O, E) :- from_call[check](_, O), ran[rust](O, G), fails_by[check](G, E).
+-- the effect whose failure G gives back
+fails_by[check](G, E) :- is_try[error](N), passes[value](N, R), from_call[check](R, O), lost_effect[check](O, E), in_body[rust](G, N).
+fails_by[check](G, E) :- from_call[check](R, O), lost_effect[check](O, E), copy[rust](R, res(G)).
+drop_at[check](C, How, R) :- swallowed[error](C, How), std_call[rust](C, R, _), not hears[check](C).
+-- the closure given is handed the error and names it
+hearer[check](P) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), param[value](Cl, 0, P).
+hears[check](C) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), param[value](Cl, 0, P), binds[value](P, X), str_named[check](P, X).
+str_named[check](P, X) :- hearer[check](P), binds[value](P, X), string is type_of(X), L is str_len(X), L > 0, H is str_sub(X, 0, 1), H != "_".
+edb(hearing). hearing("unwrap_or_else"). hearing("map_or_else").
+drop_at[check](L, ignored, V) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, pattern, 0, P), rs_k[ast_rs](P, wildcard), assign[value](L, _, V).
+drop_at[check](L, ignored, V) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, value, 0, V), child[ast_rs](L, pattern, 0, P), rs_k[ast_rs](P, wildcard).
+drop_at[check](A, arm, V) :- err_arm[check](A, V), quiet[check](A).
+drop_at[check](I, no_else, V) :- assign[value](_, P, V), ctor[check](P, "Ok"), rs_k[ast_rs](I, if_expression), child[ast_rs](I, condition, 0, Cn), under[check](Cn, V), not child[ast_rs](I, alternative, 0, _), goes[check](I).
+-- `if let Ok(id) = read(..) { return id }`: what follows is what the failure does; a branch that only adds something loses nothing
+goes[check](I) :- leaves_fn[code](X), up_if[check](I, X).
+goes[check](I) :- callee[value](X, F), ref[value](F, W), giving_up(W), up_if[check](I, X).
+edb(giving_up). giving_up("bail!").
+nearest up_if[check](I, X) of parent[tree](I, X) where is_if[check](I).
+is_if[check](I) :- rs_k[ast_rs](I, if_expression).
+goes[check](I) :- goes[check](J), up_if[check](I, J).
+under[check](X, V) :- rs_k[ast_rs](X, let_condition), assign[value](X, _, V).
+ctor[check](P, W) :- destructs[value](P, C), ref[value](C, W).
+err_arm[check](A, V) :- assign[value](_, P, V), arm_of[check](A, P), blind[check](P).
+arm_of[check](A, P) :- rs_k[ast_rs](A, match_arm), child[ast_rs](A, pattern, 0, M), child[ast_rs](M, c, 0, P).
+blind[check](P) :- ctor[check](P, "Err"), pattern_elem[value](P, _, X), rs_k[ast_rs](X, wildcard).
+speaks[check](A) :- rs_k[ast_rs](A, match_arm), inside[tree](A, C), callee[value](C, _), not blank[check](C).
+-- a value made of nothing: `Vec::new()`, `Default::default()`
+blank[check](C) :- callee[value](C, F), member[value](F, _, W), blank_word(W), not has_arg[check](C).
+has_arg[check](C) :- callee[value](C, _), nth[tree](C, _, _).
+edb(blank_word). blank_word("new"). blank_word("default").
+quiet[check](A) :- rs_k[ast_rs](A, match_arm), not speaks[check](A).
+
+lost[check](N, How, O, E) :- drop_at[check](N, How, R), from_call[check](R, O), lost_effect[check](O, E), not tested[check](N).
+-- where a file is, by what its path is written with: a binding, a field, a function of the crate that gives it, and a text in it
+path_of[check](C, A) :- call_effect[effect](C, E), at_disk(E), nth[tree](C, 0, A), not second_path[check](C).
+path_of[check](C, A) :- second_path[check](C), nth[tree](C, 1, A).
+-- `OpenOptions::new().append(true).open(path)`
+opens[check](C, R) :- callee[value](C, F), member[value](F, R, "open"), rt(R, "OpenOptions").
+chain[check](C, R) :- opens[check](C, R).
+chain[check](C, R2) :- chain[check](C, R), callee[value](R, F), member[value](F, R2, _).
+to_write[check](C) :- chain[check](C, R), callee[value](R, F), member[value](F, _, W), write_word(W).
+edb(write_word). write_word("write"). write_word("append"). write_word("create"). write_word("truncate"). write_word("create_new").
+writes[check](C) :- to_write[check](C).
+writes[check](C) :- call_effect[effect](C, disk_write).
+path_of[check](C, A) :- to_write[check](C), nth[tree](C, 0, A).
+-- a function of the crate that writes, or reads, the file its parameter names: `fn write(path, bytes) { .. fs::write(path, ..) }`
+site_at[check](C, A, W) :- path_of[check](C, A), std_site_of[check](C, W).
+std_site_of[check](C, write) :- writes[check](C).
+std_site_of[check](C, read) :- call_effect[effect](C, disk_read), not writes[check](C).
+bare[check](A, A) :- site_at[check](_, A, _).
+bare[check](A, X) :- bare[check](A, Y), unary[value](Y, _, X).
+bare[check](A, X) :- bare[check](A, Y), std_call[rust](Y, X, W), same_path(W).
+bare[check](A, X) :- bare[check](A, Y), ref[value](Y, _), denotes[rust](Y, B), assign[value](_, B, X).
+edb(same_path). same_path("as_ref"). same_path("as_path"). same_path("into"). same_path("to_path_buf"). same_path("clone"). same_path("borrow"). same_path("to_owned").
+by_param[check](G, I, How) :- site_at[check](_, A, How), bare[check](A, X), ref[value](X, _), denotes[rust](X, B), param[value](G, I, B).
+site_at[check](C, A, How) :- ran[rust](C, G), by_param[check](G, I, How), nth[tree](C, I, A), not by_path_self[rust](C, G).
+path_of[check](C, A) :- site_at[check](C, A, _).
+edb(at_disk). at_disk(disk_read). at_disk(disk_write).
+second_path[check](C) :- call_effect[effect](C, disk_write), callee[value](C, F), member[value](F, _, W), to_second(W).
+edb(to_second). to_second("rename"). to_second("copy").
+part[check](A, A) :- path_of[check](_, A).
+part[check](A, X) :- path_of[check](_, A), inside[tree](A, X).
+part[check](A, Y) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), assign[value](_, B, Y), is_node[rust](Y).
+base[check](A, b(B)) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), local[rust](B).
+base[check](A, b(B)) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), assign[value](B, _, _), hoisted[value](B, _).
+base[check](A, g(G)) :- part[check](A, X), ran[rust](X, G).
+base[check](A, f(S, K)) :- part[check](A, X), member[value](X, O, K), holds[rust](O, S), has_field[rust](S, K).
+says[check](A, L) :- part[check](A, X), literal[value](X, L), string is type_of(L).
+worded[check](A) :- says[check](A, _).
+place[check](A, K, L) :- base[check](A, K), says[check](A, L).
+place[check](A, K, "") :- base[check](A, K), path_of[check](_, A), not worded[check](A).
+written[check](K, L, W) :- site_at[check](W, A, write), place[check](A, K, L), not tested[check](W).
+compared[check](N) :- binary[value](_, _, N, _).
+compared[check](N) :- binary[value](_, _, _, N).
+compared[check](N) :- compared[check](M), std_call[rust](M, N, _).
+compared[check](N) :- lost[check](N, _, _, _), assign[value](_, B, N), denotes[rust](X, B), ref[value](X, _), compared[check](X).
+-- asked for a yes or a no: `.unwrap_or(false)`
+yes_no[check](N) :- lost[check](N, _, _, _), asked[check](N).
+asked[check](N) :- std_call[rust](_, N, W), yes_word(W).
+asked[check](N) :- std_call[rust](M, N, _), asked[check](M).
+edb(yes_word). yes_word("is_some_and"). yes_word("is_some"). yes_word("is_none"). yes_word("is_none_or").
+yes_no[check](N) :- lost[check](N, default, _, _), nth[tree](N, _, A), literal[value](A, L), truth(L).
+edb(truth). truth(true). truth(false).
+-- `.ok()?` still says None to who asked
+handed_on[check](N) :- is_try[error](T), passes[value](T, N).
+-- another arm of the same match looks at the error
+looked_at[check](N) :- lost[check](N, _, _, _), in_arm[check](A, N), rs_arm(M, _, A), rs_arm(M, _, A2), arm_of[check](A2, P), ctor[check](P, "Err"), not blind[check](P), A2 != A.
+nearest in_arm[check](A, N) of parent[tree](A, N) where is_arm[check](A).
+is_arm[check](A) :- rs_k[ast_rs](A, match_arm).
+rewrites[check](N, W) :- lost[check](N, _, O, disk_read), not second_path[check](O), path_of[check](O, A), place[check](A, K, L), written[check](K, L, W), not compared[check](N), not yes_no[check](N), not handed_on[check](N), not looked_at[check](N).
+read_as_empty[check](N, W) :- rewrites[check](N, W), near[check](N, W).
+-- the write is what the reader goes on to, or what the function that called the reader does
+rereads[check](F, F) :- rewrites[check](N, _), fn_around[rust](F, N).
+rereads[check](F, G) :- rereads[check](F, H), fn_calls[rust](H, G).
+rereads[check](F, G) :- rewrites[check](N, _), fn_around[rust](F, N), fn_calls[rust](P, F), fn_calls[rust](P, G).
+near[check](N, W) :- rewrites[check](N, W), fn_around[rust](F, N), rereads[check](F, G), fn_around[rust](G, W).
+-- rights set on a file, and a failure to set them dropped: the file stays open to others
+rights_not_set[check](N, O) :- lost[check](N, _, O, disk_write), callee[value](O, F), member[value](F, _, "set_permissions"), not handed_on[check](N).
+
+-- 2. TOLD APART BY TEXT
+edb(text_test).
+text_test("contains"). text_test("starts_with"). text_test("ends_with").
+err_bind[check](B) :- ctor[check](P, "Err"), pattern_elem[value](P, _, B), binds[value](B, _).
+err_bind[check](B) :- std_call[rust](C, _, "map_err"), nth[tree](C, 0, Cl), param[value](Cl, 0, B).
+err_text[check](N) :- ref[value](N, _), denotes[rust](N, B), err_bind[check](B).
+err_text[check](N) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), err_text[check](V).
+err_text[check](C) :- std_call[rust](C, R, W), as_text(W), err_text[check](R).
+edb(as_text).
+as_text("to_string"). as_text("as_str"). as_text("as_ref"). as_text("to_owned"). as_text("clone"). as_text("trim"). as_text("to_lowercase"). as_text("to_ascii_lowercase").
+by_text[check](C) :- callee[value](C, M), member[value](M, R, W), text_test(W), err_text[check](R), not tested[check](C).
+-- ...and the text is one the program itself writes
+needle[check](C, L) :- by_text[check](C), nth[tree](C, 0, A), literal[value](A, L), string is type_of(L), N is str_len(L), N > 3.
+is_needle[check](L) :- needle[check](_, L).
+is_needle_at[check](A) :- by_text[check](C), nth[tree](C, _, A).
+own_text[check](X, T) :- literal[value](X, T), string is type_of(T), M is str_len(T), M > 3, not is_needle_at[check](X), not tested[check](X).
+says_so[check](L, X) :- is_needle[check](L), own_text[check](X, T), K is str_segs(T, L), K > 1.
+by_own_text[check](C, X) :- needle[check](C, L), says_so[check](L, X), tests_err[check](C, B), err_from[check](B, G), reaches[check](G, H), fn_around[rust](H, X).
+-- the functions the error may come from: what the matched value calls, and what those call
+tests_err[check](C, B) :- by_text[check](C), callee[value](C, M), member[value](M, R, _), text_of[check](R, B).
+text_of[check](N, B) :- err_text[check](N), ref[value](N, _), denotes[rust](N, B), err_bind[check](B).
+text_of[check](N, B) :- err_text[check](N), ref[value](N, _), denotes[rust](N, B0), assign[value](_, B0, V), text_of[check](V, B).
+text_of[check](C, B) :- err_text[check](C), std_call[rust](C, R, W), as_text(W), text_of[check](R, B).
+made_by[check](V, V) :- assign[value](_, P, V), ctor[check](P, "Err").
+made_by[check](V, X) :- made_by[check](V, Y), rs_k[ast_rs](Y, await_expression), child[ast_rs](Y, c, 0, X).
+made_by[check](V, X) :- made_by[check](V, Y), std_call[rust](Y, X, _).
+made_by[check](V, X) :- made_by[check](V, Y), unary[value](Y, _, X).
+made_by[check](V, X) :- made_by[check](V, Y), ref[value](Y, _), denotes[rust](Y, B), assign[value](_, B, X).
+err_from[check](B, G) :- pattern_elem[value](P, _, B), ctor[check](P, "Err"), assign[value](_, P, V), made_by[check](V, X), ran[rust](X, G).
+err_from[check](B, G) :- err_bind[check](B), param[value](Cl, 0, B), nth[tree](C, 0, Cl), std_call[rust](C, R, "map_err"), made_of[check](R, X), ran[rust](X, G).
+made_of[check](R, R) :- std_call[rust](_, R, "map_err").
+made_of[check](R, X) :- made_of[check](R, Y), rs_k[ast_rs](Y, await_expression), child[ast_rs](Y, c, 0, X).
+made_of[check](R, X) :- made_of[check](R, Y), std_call[rust](Y, X, _).
+reaches[check](G, G) :- err_from[check](_, G).
+reaches[check](G, H) :- reaches[check](G, F), fn_calls[rust](F, H).
+
+-- 3. BLOCKING IN ASYNC
+is_async[check](F) :- child[ast_rs](F, c, _, M), rs_k[ast_rs](M, function_modifiers), rs_text[ast_rs](M, T), I is str_segs(T, "async"), I > 1.
+is_async[check](B) :- rs_k[ast_rs](B, async_block).
+runner[check](F) :- fn_item[rust](F).
+runner[check](F) :- rs_k[ast_rs](F, closure_expression).
+runner[check](F) :- is_async[check](F).
+nearest run_by[check](R, N) of parent[tree](R, N) where runner[check](R).
+edb(blocks). blocks(net_connect). blocks(net_request). blocks(sleep). blocks(dns).
+awaited[check](C) :- rs_k[ast_rs](N, await_expression), child[ast_rs](N, c, 0, C).
+-- handed to a call that is awaited: `timeout(d, command.output()).await`
+awaited[check](C) :- awaited[check](W), nth[tree](W, _, C).
+awaited[check](C) :- awaited[check](W), callee[value](W, M), member[value](M, C, _), call_effect[effect](C, _).
+stalling[check](C, E) :- call_effect[effect](C, E), blocks(E).
+stalling[check](C, proc_wait) :- call_effect[effect](C, proc_spawn), callee[value](C, F), member[value](F, _, W), waits_word(W).
+edb(waits_word). waits_word("output"). waits_word("status").
+-- a file that names tokio's own Command or streams
+other_kind[check](R) :- path_text[rust](N, T), async_type(T), in_file[check](R, N).
+in_file[check](R, N) :- path_text[rust](N, T), async_type(T), at[tree](N, File, _), program[tree](R, File).
+edb(async_type). async_type("tokio::process::Command"). async_type("tokio::process"). async_type("tokio::net::TcpStream"). async_type("tokio::net").
+async_type("tokio::net::UnixStream"). async_type("async_std::net"). async_type("tokio::net::UdpSocket"). async_type("smol::process::Command").
+elsewhere[check](C) :- stalling[check](C, _), at[tree](C, File, _), program[tree](R, File), other_kind[check](R).
+blk_site[check](C, sleep) :- stalling[check](C, sleep), not awaited[check](C), not foreign_call(C).
+blk_site[check](C, E) :- stalling[check](C, E), not awaited[check](C), not foreign_call(C), not elsewhere[check](C).
+-- a closure handed to a method of std's containers runs where it is written
+inline[check](Cl, F) :- rs_k[ast_rs](Cl, closure_expression), nth[tree](C, _, Cl), std_call[rust](C, _, Name), std_method(Name, _), run_by[check](F, C).
+runs_at[check](F, C) :- run_by[check](F, C).
+runs_at[check](F, C) :- runs_at[check](Cl, C), inline[check](Cl, F).
+sync_fn[check](F) :- fn_item[rust](F), not is_async[check](F).
+holds[check](F, C, E) :- sync_fn[check](F), runs_at[check](F, C), blk_site[check](C, E).
+holds[check](F, C, E) :- sync_fn[check](F), runs_at[check](F, W), sure_call[rust](W, G), holds[check](G, C, E).
+stalls[check](A, C, C, E) :- is_async[check](A), runs_at[check](A, C), blk_site[check](C, E), not tested[check](C).
+stalls[check](A, W, C, E) :- is_async[check](A), runs_at[check](A, W), sure_call[rust](W, G), not awaited[check](W), holds[check](G, C, E), not tested[check](W).
+-- a wait hurts where other tasks share the thread: in a task spawned beside others and what it calls, and in an async
+-- function no code here calls. A program whose `main` waits for an editor or a child stops nobody
+handed[check](X) :- spawns[check](C), nth[tree](C, _, X).
+spawns[check](C) :- callee[value](C, F), member[value](F, _, W), spawn_word(W).
+edb(spawn_word). spawn_word("spawn"). spawn_word("spawn_local"). spawn_word("spawn_on").
+shares[check](X) :- handed[check](X), is_async[check](X).
+shares[check](G) :- handed[check](X), ran[rust](X, G), is_async[check](G).
+shares[check](G) :- shares[check](A), runs_at[check](A, W), ran[rust](W, G), is_async[check](G).
+shares[check](B) :- shares[check](A), inside[tree](A, B), is_async[check](B).
+of_main[check](F) :- fn_item[rust](F), target[value](F, N), binds[value](N, "main").
+of_main[check](G) :- of_main[check](F), fn_calls[rust](F, G).
+-- a call no object came to may run any of these: silent where it is not known
+of_main[check](G) :- of_main[check](F), fn_around[rust](F, C), unsure[rust](C, G).
+of_main[check](G) :- of_main[check](F), fn_around[rust](F, C), unknown_call[rust](C, _), callee[value](C, M), member[value](M, _, N), fn_name[rust](G, N).
+-- `#[tokio::main]`: a runtime of its own, on a thread of its own
+of_main[check](F) :- is_async[check](F), decorated[value](A, F), inside[tree](A, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, "tokio").
+beside[check](A) :- shares[check](A).
+beside[check](A) :- is_async[check](A), fn_around[rust](F, A), not of_main[check](F).
+beside[check](A) :- is_async[check](A), fn_item[rust](A), not of_main[check](A).
+waits_in_async[check](C, A) :- stalls[check](A, _, C, _), beside[check](A).
+
+check[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
+check[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
+check[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
+check[check](told_by_text, C, X)   :- by_own_text[check](C, X).

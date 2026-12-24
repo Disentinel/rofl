@@ -37,9 +37,9 @@
 | [js-walk-effects](js-walk-effects.rofl.md) | 52 | 21 | 0 | 21 | 0 | 105 | 8 | 0 | 1 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 57 | 19 | 0 | 19 | 0 | 135 | 15 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 54 | 27 | 2 | 24 | 0 | 82 | 11 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 652 | 231 | 3 | 226 | 0 | 1411 | 132 | 0 | 5 | 0 |
+| [js-walk](js-walk.rofl.md) | 721 | 259 | 5 | 252 | 0 | 1569 | 146 | 0 | 13 | 0 |
 
-1538 heads without a phrase across these files.
+1563 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1927,6 +1927,9 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
 - `whole` in the fixpointplan and in the walk
+- `guard` in the race and in the walk
+- `assigned` in the code and in the walk
+- `guarded` in the code and in the walk
 - `outside` in the task and in the walk
 - `passes` in the field and in the walk
 - `runs` in the code and in the walk

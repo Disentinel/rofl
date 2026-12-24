@@ -49,6 +49,13 @@ ob_line("maps.ts", 48).
 ob_expected("maps.ts", 60, "A.hit").       ob_expected("maps.ts", 61, "B.hit").
 ob_expected("maps.ts", 64, "B.hit").       ob_expected("maps.ts", 64, "Keyed.each").
 ob_expected("maps.ts", 65, "A.hit").       ob_expected("maps.ts", 65, "Keyed.each").
+-- after a test of the class, or of being a list, only what passes it goes on (guards.ts): an early return, both branches, `&&`, `!`,
+-- a field, and `Array.isArray(raw) ? raw : [raw]`, where no list lies in a list
+ob_expected("guards.ts", 3, "B.hit").      ob_expected("guards.ts", 5, "A.hit").      ob_expected("guards.ts", 5, "A2.hit").
+ob_expected("guards.ts", 6, "B.hit").      ob_expected("guards.ts", 8, "B.hit").      ob_expected("guards.ts", 10, "A.hit").
+ob_expected("guards.ts", 10, "A2.hit").    ob_expected("guards.ts", 13, "A.hit").     ob_expected("guards.ts", 13, "B.hit").
+ob_expected("guards.ts", 17, "B.hit").     ob_line("guards.ts", 21).
+ob_expected("guards.ts", 22, "A.hit").     ob_expected("guards.ts", 22, "B.hit").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

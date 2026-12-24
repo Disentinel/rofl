@@ -168,12 +168,19 @@ fn node_key() -> Result<Ed25519KeyPair, String> {
         .or_else(|| std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(|h| std::path::PathBuf::from(h).join(".config")))
         .ok_or("ROFL_STORE=lan: no HOME to keep the node's key in")?
         .join("rofl");
+    key_in(&dir)
+}
+
+fn key_in(dir: &std::path::Path) -> Result<Ed25519KeyPair, String> {
     let f = dir.join("node.key");
-    if let Ok(b) = std::fs::read(&f) {
-        return Ed25519KeyPair::from_pkcs8(&b).map_err(|_| format!("{}: not a node key; delete it to make another", f.display()));
+    match std::fs::read(&f) {
+        Ok(b) => return Ed25519KeyPair::from_pkcs8(&b).map_err(|_| format!("{}: not a node key; delete it to make another", f.display())),
+        // a key that is there and does not read stays: the nodes that know this one know it by that key
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", f.display())),
+        Err(_) => {}
     }
     let b = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).map_err(|_| "no randomness for a node key")?;
-    std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&f, b.as_ref())).map_err(|e| format!("{}: {e}", f.display()))?;
+    std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&f, b.as_ref())).map_err(|e| format!("{}: {e}", f.display()))?;
     Ed25519KeyPair::from_pkcs8(b.as_ref()).map_err(|_| "a node key just made does not read".into())
 }
 
@@ -183,4 +190,21 @@ fn hex(b: &[u8]) -> String {
 
 fn unhex(s: &str) -> Option<Vec<u8>> {
     (0..s.len()).step_by(2).map(|i| s.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    /// A key that is there and does not read is an error, and stays: a directory in its place reads as no file does.
+    #[test]
+    fn an_unread_node_key_is_not_made_anew() {
+        let d = std::env::temp_dir().join(format!("rofl_node_key_{}", std::process::id()));
+        super::key_in(&d).unwrap();
+        let made = std::fs::read(d.join("node.key")).unwrap();
+        super::key_in(&d).unwrap();
+        assert_eq!(std::fs::read(d.join("node.key")).unwrap(), made);
+        std::fs::remove_file(d.join("node.key")).unwrap();
+        std::fs::create_dir(d.join("node.key")).unwrap();
+        assert!(super::key_in(&d).unwrap_err().contains("node.key"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }
