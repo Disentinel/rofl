@@ -224,12 +224,16 @@ member[value](N, O, Key) :- rs_k[ast_rs](N, field_expression), rs_c[ast_rs](N, v
                             rs_k[ast_rs](F, field_identifier), rs_text[ast_rs](F, Key).
 member[value](N, O, Key) :- rs_k[ast_rs](N, field_expression), rs_c[ast_rs](N, value, 0, O), child[ast_rs](N, field, 0, F),
                             rs_k[ast_rs](F, integer_literal), attr[ast_rs](F, value, Key).
-member[value](N, P, Key) :- rs_k[ast_rs](N, scoped_identifier), child[ast_rs](N, path, 0, P), child[ast_rs](N, name, 0, K),
+-- `<A>::new()` is `A::new()`; `<A as T>::new()` says more, and is read by types.rofl
+rs_path(N, P) :- child[ast_rs](N, path, 0, P), not rs_angle(P).
+rs_path(N, T) :- child[ast_rs](N, path, 0, B), rs_angle(B), child[ast_rs](B, c, 0, T).
+rs_angle(B) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, T), not rs_k[ast_rs](T, qualified_type).
+member[value](N, P, Key) :- rs_k[ast_rs](N, scoped_identifier), rs_path(N, P), child[ast_rs](N, name, 0, K),
                             rs_text[ast_rs](K, Key), not rs_macro_name(N).
 member[value](N, P, Key) :- rs_macro_name(N), child[ast_rs](N, path, 0, P), child[ast_rs](N, name, 0, K),
                             rs_text[ast_rs](K, T), Key is concat(T, "!").
 rs_macro_name(N) :- rs_k[ast_rs](N, scoped_identifier), child[ast_rs](M, macro, 0, N).
-member[type](N, P, Key)  :- rs_k[ast_rs](N, scoped_type_identifier), child[ast_rs](N, path, 0, P), child[ast_rs](N, name, 0, K),
+member[type](N, P, Key)  :- rs_k[ast_rs](N, scoped_type_identifier), rs_path(N, P), child[ast_rs](N, name, 0, K),
                             rs_text[ast_rs](K, Key).
 member_expr[value](N, O, E) :- rs_k[ast_rs](N, index_expression), rs_c[ast_rs](N, c, 0, O), rs_c[ast_rs](N, c, 1, E).
 

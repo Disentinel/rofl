@@ -32,7 +32,7 @@ const at = (f: string) => path.join(out, f);
 
 if (!again) {
   if (spawnSync('valgrind', ['--version']).status !== 0) { console.error('rs:record runs the tests under valgrind (callgrind), which is not installed'); process.exit(3); }
-  for (const d of ['run', 'log', 'log.txt']) fs.rmSync(at(d), { recursive: true, force: true });
+  for (const d of ['run', 'log', 'log.txt', 'asm']) fs.rmSync(at(d), { recursive: true, force: true });
   fs.mkdirSync(at('log'), { recursive: true });
   execFileSync('cp', ['-a', dir, at('run')]);
   fs.rmSync(at('run/target'), { recursive: true, force: true });

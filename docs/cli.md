@@ -1633,13 +1633,15 @@ and nothing is guessed by the method's name. A call on a type parameter `T: Shap
 runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
-and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
+and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
+`domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
 (`expanded[ast_rs]`), functions, impls, methods inside an impl, statements, a macro in a macro, only the arm the call takes,
 and each node stands at the line of the call, with its lines in the macro's body as `written[ast_rs](N, File, From, To)`; a
 macro of another package (`tokio::select!`) keeps its arguments only. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of thirteen crates of other people, 97 to 100 %,
-21 195 of 21 487 calls in all, and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 729
+of 27 145, 95 to 100 % each and 79 % for one whose tests are written by the macros of another package (f_rust_blind_on_crates_never_opened), and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
 against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate

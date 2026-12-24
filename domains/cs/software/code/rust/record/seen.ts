@@ -18,7 +18,7 @@ export function seen(log: string, dir: string, tree: string) {
   }
   const fns = new Map<string, Fn[]>(), byId = new Map<string, Fn>();
   for (const [id, f] of file) {
-    const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!) ?? '?' };
+    const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!)?.replace("r#", "") ?? '?' };
     byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
   }
   // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
@@ -59,6 +59,11 @@ export function seen(log: string, dir: string, tree: string) {
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
   const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : f.startsWith('/') ? undefined : f);
+  const code = new Map<string, string[]>();
+  const source = (f: string, l: number) => {
+    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
+    return code.get(f)![l - 1]?.trim() ?? '';
+  };
   const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>();
   for (const p of fs.readdirSync(log)) {
     const ids = { f: new Map<string, string>(), n: new Map<string, string>() }, lines = new Map<string, Set<number>>(), calls: [string, number, string, number, string][] = [], goes = new Map<string, Set<string>>();
@@ -85,11 +90,12 @@ export function seen(log: string, dir: string, tree: string) {
     const which = new Map<string, Fn | undefined>();
     const own = (key: string) => {
       if (!which.has(key)) {
-        // a line of it may be another's, written into it by the compiler: the function is the one of its name
-        const [at, path] = key.split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
+        // a line of it may be another's, written into it by the compiler: the function is the one of its name;
+        // what a derive wrote for a type declared in a function stands at that function's lines and is code of no source
+        const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
         const some = all.filter((x) => x.name === name);
-        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? all[0]);
+        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? (all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, '')) ? undefined : all[0]));
       }
       return which.get(key);
     };
@@ -113,7 +119,8 @@ export function seen(log: string, dir: string, tree: string) {
       if (f) for (const g of glue(b)) dropped.add(`"${f.id}", "${g}"`);
     }
     for (const [a, l, b, n, at] of calls) {
-      const file = local(at), f = (file && inner(file, l, a)) ?? own(a), g = own(b);
+      const file = local(at), f = own(a) && ((file && inner(file, l, a.split('\0')[1])) ?? (inMacro(file, l) && !source(file!, l).startsWith('#[') ? own(a) : undefined)), g = own(b);
+      // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
       if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
       if (f === g && l === f.from) continue;                    // the shim `#[test]` starts its function by
@@ -125,7 +132,14 @@ export function seen(log: string, dir: string, tree: string) {
   const built = new Set<string>();
   for (const bin of bins(log)) {
     const calls: [Fn, string, number, string][] = [], start = new Map<string, Fn | undefined>();
-    const text = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n');
+    // read once and kept: a binary with its dependencies takes objdump minutes
+    const kept = path.join(log, '../asm', path.basename(bin));
+    if (!fs.existsSync(kept)) {
+      const all = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 });
+      fs.mkdirSync(path.dirname(kept), { recursive: true });
+      fs.writeFileSync(kept, all.split('\n').filter((l) => /^\/|^[0-9a-f]+ <|\tcall\s/.test(l)).join('\n'), 'latin1');
+    }
+    const text = fs.readFileSync(kept, 'latin1').split('\n');
     // demangled apart: in place the names of a crate full of generics are more than one string holds
     const syms = [...new Set(text.flatMap((s) => /^[0-9a-f]+ <(.+)>:$/.exec(s)?.[1] ?? []))];
     const plain = new Map(execFileSync('c++filt', { input: syms.join('\n'), encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n').map((n, i) => [syms[i], n]));
@@ -142,12 +156,10 @@ export function seen(log: string, dir: string, tree: string) {
     for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
   }
   const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
-  const code = new Map<string, string[]>();
   const show = (id: string, l?: number) => {
     const f = byId.get(id); if (!f) return id;
     if (!l) return `${f.file}:${f.from} ${f.name}`;
-    if (!code.has(f.file)) code.set(f.file, fs.readFileSync(path.join(dir, f.file), 'utf8').split('\n'));
-    return l === undefined ? `${f.file}:${f.from} ${f.name}` : `${f.file}:${l} ${f.name}: ${code.get(f.file)![l - 1]?.trim().slice(0, 140)}`;
+    return `${f.file}:${l} ${f.name}: ${source(f.file, l).slice(0, 140)}`;
   };
   return { facts, show };
 }

@@ -4849,6 +4849,12 @@ work_state(w_rust_macro_of_another_package, open).
 work(w_rust_two_types_for_an_untyped_list,
   "A LIST BUILT BY `vec![]` AND LENT TO A FUNCTION THAT TAKES A SLICE IS OF BOTH TYPES (2026-12-23, `npm run rs:record` over regex-automata). Where the crate gives an `Index` to `Vec<T>` and another to `[T]`, both are named: 15 calls. The type a use asks for fills a place that has none, and does not see that the place has one. Next: a type by use is asked for only where the value itself says none.").
 work_state(w_rust_two_types_for_an_untyped_list, open).
+work(w_rust_derived_code_calls_the_fields,
+  "`#[derive(Debug, Clone, PartialEq, Hash)]` on a type writes a call of the same trait for each field, and @rust names none: `{:?}` of a derived type whose field has an impl of its own by hand (petgraph's Graph holds IndexType, tera's Spanned) reaches that impl unseen. The scanner says the derive and the fields, so a rule can ask each field as shown.rofl asks what a list holds. Seen by the `fmt` functions a run entered and no rule names: petgraph 5 of 14, tera 1 of 35, sqlparser 0 of 35 (2026-12-24).").
+work_state(w_rust_derived_code_calls_the_fields, open).
+work(w_rust_closure_of_another_crates_parser,
+  "A closure handed to a function of another crate that hands it values of types only that crate knows (`winnow`'s `move |input: &mut Input| ..`, `.map(|(a, b)| ..)` over a parser): the parameters come untyped, so the method called on them is a row of untyped[audit]. In kdl 8 of the 16 missed calls (2026-12-24). The way is the model of a crate as @rust_axum has one.").
+work_state(w_rust_closure_of_another_crates_parser, open).
 work(w_mesh_promise_by_bare_name_panics,
   "A `function` DECLARED FOR ONE BOOK IS HELD OVER EVERY BOOK'S RELATION OF THAT BARE NAME, AND PANICS WHERE ITS ARITY IS LESS (2026-12-23). mesh/world.rs, the check of promises: `function binder(..)` of @js met binder[rust](B) of one column in a world that reads both models, and the engine died with `index out of bounds: the len is 1 but the index is 1`; of the same arity it would refuse a true world. Next: a promise is of the relation in the book it is declared for, and a world of two models with one bare name in both is a test.").
 work_state(w_mesh_promise_by_bare_name_panics, open).

@@ -31,6 +31,7 @@ built_pair[seen](F, G)     :- built[ran](F, _, G).
 n[seen](compiled, F, L, G) :- n[seen](unseen, F, L, G), built_pair[seen](F, G).
 -- a call the compiler cannot write by name: through `dyn`, and by the library of a function handed to it
 n[seen](indirect, F, L, G) :- n[seen](unseen, F, L, G), not built_pair[seen](F, G), by_table[seen](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
+by_table[seen](C, G) :- shown_at[rust](C), sent[rust](C, G).
 by_table[seen](C, G) :- given_run[rust](C, G), not crun_at[rust](C).
 by_table[seen](C, G) :- asks_tr[rust](C, t(Tr, none), _, _), is_trait[rust](Tr), sent[rust](C, G).
 by_table[seen](C, G) :- asks_tr[rust](C, s(W, _), w(W), _), sent[rust](C, G).
