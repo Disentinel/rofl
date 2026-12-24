@@ -2057,6 +2057,7 @@ selects_c[flow](N, Key)     :- symbol_ref[code](P, Key), computed_key[code](N, P
 own_symbol[code](S, S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
 -- (`Symbol.for('rec')` is the same symbol wherever the program says that name)
 own_symbol[code](S, symbol_for(N)) :- call[value](S), callee[value](S, G), prop_name[code](G, O, "for"), free_global[code](O, "Symbol", _), nth[tree](S, 0, A), literal[value](A, N).
+symbol_key[code](P, S) :- own_symbol[code](P, S), computed_key[code](_, P).
 symbol_key[code](P, S) :- sees_binder[code](P, D), symbol_decl[code](D, S).
 symbol_decl[code](D, K) :- assign[value](D, _, S), own_symbol[code](S, K).
 symbol_decl[code](D, S) :- assign[value](D, _, X), symbol_key[code](X, S).
