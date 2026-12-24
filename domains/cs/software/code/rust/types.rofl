@@ -1830,7 +1830,13 @@ given[rust](P, own) :- call_arg[rust](_, G, I, A), lends_param[rust](G, I, P), n
 given[rust](P, own) :- call_arg[rust](_, G, I, A), lends_param[rust](G, I, P), is_lent[rust](A), not is_param_lent[rust](A).
 -- the `&` of one lent parameter handed to another
 given[rust](P, K) :- call_arg[rust](_, G, I, A), lends_param[rust](G, I, P), param_lent[rust](A, P1), given[rust](P1, K).
-given[rust](P, K) :- built_of[rust](_, _, P, A), comes_as[rust](A, K).
+given[rust](P, K) :- built_of[rust](_, _, P, A), comes_as[rust](A, K), not in_lent_field[rust](P, A).
+-- `struct Patience<'d, D> { d: &'d mut D }`: the `&` is the field's, and D is what stands behind it
+in_lent_field[rust](P, A) :- built_of[rust](C, S, P, A), field_type[rust](S, _, N), lent_value[rust](N, P), field_given[rust](C, N, A).
+lent_value[rust](N, P) :- value[type](_, N), unary[type](N, _, T), written[rust](T, p(P)).
+field_given[rust](C, N, A) :- has[value](C, F0), key[value](F0, Key), value[value](F0, A), mark[value](C, object), declared[value](C, T), denotes[rust](T, S), field_type[rust](S, Key, N), lent_value[rust](N, _).
+given[rust](P, K) :- in_lent_field[rust](P, A), param_lent[rust](A, P1), given[rust](P1, K).
+given[rust](P, own) :- in_lent_field[rust](P, A), is_ref[rust](A), not is_param_lent[rust](A).
 given[rust](P, K) :- given[rust](P1, K), dparam[rust](D, P1, J), dparam[rust](D, P, J).
 -- of a parameter written only inside another type, `st: &mut State<G>`: what the parameter that fills it came as
 given[rust](P, K) :- binds_ty[rust](_, P, p(P1)), given[rust](P1, K), not at_top[rust](P).
