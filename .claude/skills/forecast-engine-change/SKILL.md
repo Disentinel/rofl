@@ -21,7 +21,6 @@ the change; it judges the forecast. A forecast that the measurement contradicts 
 
    `rofl load --json --ask 'refine_profile(Rel, A)' @js <facts> meter.rofl`, then write each row back as
    `Rel[profile](args).` The second rule matters: without a rule that reads a profile relation the engine writes none.
-   scripts/refine.ts does the same for the plan loop.
 
 2. **The model.** Write the quantity as rules over the profile in `models/engine/` (one pack per subject, loaded beside
    `models/engine/profile.rofl`, the rule files and the dumped profile, in a world of its own; seconds to evaluate):

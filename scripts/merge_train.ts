@@ -34,7 +34,7 @@ const QUEUE = 'queue', RED = 'train-red';
 // the jobs of ci.yml a pull request must have green on its head before the train takes it
 const FAST = ['model', 'clippy', 'node'];
 // and those a branch older than they are has not got: green where they ran
-const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks'];
+const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks', 'readers', 'hosts', 'vscode'];
 // generated files: on a conflict the stack's side is kept and the file made again, in this order, the goldens last
 const MADE: [string, string[]][] = [
   ['examples/checks/agg-breaks-census.rofl', ['node', '--experimental-strip-types', 'scripts/agg_breaks.ts', '--census', '--write']],

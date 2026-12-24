@@ -1173,8 +1173,6 @@ check[checks]("facts/goldens.rofl", "php_flow", world).
 check[checks]("facts/goldens.rofl", "php_oracle", world).
 check[checks]("facts/goldens.rofl", "php_summaries", world).
 check[checks]("facts/goldens.rofl", "php_taint", world).
-check[checks]("facts/goldens.rofl", "plan_dp", world).
-check[checks]("facts/goldens.rofl", "plan_given", world).
 check[checks]("facts/goldens.rofl", "premise_arity", world).
 check[checks]("facts/goldens.rofl", "product_rofl", world).
 check[checks]("facts/goldens.rofl", "profile_model", world).
@@ -1230,6 +1228,7 @@ check[checks]("facts/goldens.rofl", "strata_unranked_negation", world).
 check[checks]("facts/goldens.rofl", "sub_history_beside_lattice", world).
 check[checks]("facts/goldens.rofl", "swift_oracle", world).
 check[checks]("facts/goldens.rofl", "techtree", world).
+check[checks]("facts/goldens.rofl", "two_arities", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
@@ -1243,7 +1242,6 @@ check[checks]("facts/goldens.rofl", "why_forest", world).
 check[checks]("facts/goldens.rofl", "why_height", world).
 check[checks]("facts/goldens.rofl", "whynot_near", world).
 check[checks]("facts/goldens.rofl", "whynot_unloaded", world).
-check[checks]("scripts/measurement_check.ts", "npm run measurecheck", gate).
 check[checks]("scripts/goldens.ts", "npm run test", gate).
 check[checks]("scripts/goldens.ts", "npm run test:bun", gate).
 check[checks]("scripts/text_check.ts", "npm run textcheck", gate).

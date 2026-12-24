@@ -65,8 +65,9 @@ never X is sent by mistake
 >     npm run nb -- translate examples/tutorial/6-in-your-words.rofl.md
 >
 > which writes a `rofl` cell under yours (it takes a minute), read what
-> Claude wrote, and run the level as usual. Until then the referee says
-> that nothing defines *goes to its customer*: nothing has said what it means.
+> Claude wrote, and run the level as usual. Until then no car
+> goes to its customer, and the referee counts every car that must go as
+> kept by mistake.
 
 ```natural
 A car goes to its customer when it is painted the colour it was ordered in.

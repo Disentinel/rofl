@@ -10,8 +10,10 @@ import { render } from '../vscode/render.ts';
 import { said, state } from '../workbench/bench.ts';
 
 const t0 = performance.now();
-const nb = path.join(tmp, 'cut/cut.rofl.md');
-put(nb, '# Cut short\n\n```datalog\nn(0).\nn(Y) :- n(X), X < 30000, Y is X + 1.\ntop(X) :- n(X), X >= 29999.\nlow(X) :- n(X), X < 0.\nearly(X) :- n(X), X < 3.\n\n? n(X)\nnever top(X)\nnever low(X)\nnever early(X)\n```\n');
+// a world is kept by its notebook's path and a kept one evaluates nothing, so no wall stops it: each run has a notebook of its own
+let copies = 0;
+const own = (text: string): string => { const f = path.join(tmp, `cut/${copies++}.rofl.md`); put(f, text); return f; };
+const runaway = () => own('# Cut short\n\n```datalog\nn(0).\nn(Y) :- n(X), X < 30000, Y is X + 1.\ntop(X) :- n(X), X >= 29999.\nlow(X) :- n(X), X < 0.\nearly(0).\n\n? n(X)\nnever top(X)\nnever low(X)\nnever early(X)\n```\n');
 const TINY = { ROFL_NB_MEMORY: '0.001' };
 const last = (o: Out) => o.stdout?.trim().split('\n').pop() ?? '';
 const json = (o: Out): (NbResult & { paths: Record<string, string> }) | undefined => { try { return JSON.parse(o.stdout ?? ''); } catch { return undefined; } };
@@ -38,13 +40,12 @@ function cutSaid(text: Out, data: Out): string[] {
 }
 
 // a no over a cut run is not known either: the tutorial's truck level, with the runaway beside it and three English questions
-const english = path.join(tmp, 'cut/english.rofl.md');
-put(english, `${readFileSync(path.join(NB, '../tutorial/3-missing-part.rofl.md'), 'utf8')}\n\`\`\`datalog\nn(0).\nn(Y) :- n(X), X < 30000, Y is X + 1.\n\`\`\`\n\n\`\`\`rofl\nIs \`car\` late?\nIs \`truck\` late?\nWhich products are late?\n\`\`\`\n`);
+const english = () => own(`${readFileSync(path.join(NB, '../tutorial/3-missing-part.rofl.md'), 'utf8')}\n\`\`\`datalog\nn(0).\nn(Y) :- n(X), X < 30000, Y is X + 1.\n\`\`\`\n\n\`\`\`rofl\nIs \`car\` late?\nIs \`truck\` late?\nWhich products are late?\n\`\`\`\n`);
 /** Three runs through one kept kernel, each with its own limits: the first starts it under a limit of 0 seconds. */
 async function daemon(name: string, root?: string): Promise<Out[]> {
   const dir = path.join(tmp, `sock-${name}`); mkdirSync(dir, { mode: 0o700 });
   const via = { ROFL_NB_DAEMON: '1', ROFL_NB_SOCKET: path.join(dir, 's.sock'), ROFL_NB_IDLE: '30' }, outs: Out[] = [];
-  for (const env of [{ ROFL_NB_LIMIT: '0' }, {}, TINY] as Record<string, string>[]) outs.push(await cli([nb], { ...via, ...env }, root));
+  for (const env of [{ ROFL_NB_LIMIT: '0' }, {}, TINY] as Record<string, string>[]) outs.push(await cli([runaway()], { ...via, ...env }, root));
   try { process.kill(Number(readFileSync(path.join(dir, 's.sock.pid'), 'utf8')), 'SIGKILL'); } catch { /* gone */ }
   return outs;
 }
@@ -55,8 +56,8 @@ const daemonSaid = ([cut, whole, tiny]: Out[]) => [
 ];
 
 const [whole, text, data, timed, model, said3, cut3] = await Promise.all([
-  cli([nb]), cli([nb], TINY), cli([nb, '--json'], TINY), cli([nb], { ROFL_NB_LIMIT: '0' }),
-  cli([path.join(NB, 'small.rofl.md')], TINY), cli([english]), cli([english], TINY),
+  cli([runaway()]), cli([runaway()], TINY), cli([runaway(), '--json'], TINY), cli([runaway()], { ROFL_NB_LIMIT: '0' }),
+  cli([path.join(NB, 'small.rofl.md')], TINY), cli([english()]), cli([english()], TINY),
 ]);
 check('the control: uncut, 30001 answers, never top(X) FAILS, nothing says cut short, exit 1',
   whole.code === 1 && has(whole, '? n(X)  ->  30001 answers') && has(whole, 'never top(X)  ->  FAILS · 2') && !/cut short/i.test(whole.out), whole);
@@ -78,7 +79,7 @@ const PLANTS: [string, RegExp, string, RegExp][] = [
 ];
 for (const [name, at, plant, reason] of PLANTS) {
   const root = linked(`plant-${name}`, 'notebook/kernel.ts', mutate('notebook/kernel.ts', at, () => plant));
-  const [t, d] = await Promise.all([cli([nb], TINY, root), cli([nb, '--json'], TINY, root)]);
+  const [t, d] = await Promise.all([cli([runaway()], TINY, root), cli([runaway(), '--json'], TINY, root)]);
   const said = cutSaid(t, d).join('\n');
   check(`  planted ${name}: red for its own reason`, reason.test(said), { ...t, out: said || t.out });
 }

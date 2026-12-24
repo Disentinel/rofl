@@ -25,7 +25,7 @@ pub struct Row { pub sentence: String, pub literal: String }
 #[derive(Clone, Debug, Default)]
 struct HUnsure { text: String, rows: Vec<Row>, total: usize }
 #[derive(Clone, Debug, Default)]
-struct HLine { kind: String, text: String, rows: Vec<Row>, total: usize, ok: bool, note: Option<String>, why: Option<String>, chain: Vec<String>, unsure: Option<HUnsure>,
+struct HLine { files: Vec<crate::engine::WhynotFile>, kind: String, text: String, rows: Vec<Row>, total: usize, ok: bool, note: Option<String>, why: Option<String>, chain: Vec<String>, unsure: Option<HUnsure>,
     unasked: Option<String>, english: Option<(String, Option<String>, Option<String>)> }
 
 #[derive(Clone, Debug, Default)]
@@ -34,7 +34,10 @@ pub struct NbUnsure { pub text: String, pub total: usize, pub answers: Vec<Row> 
 #[derive(Clone, Debug, Default)]
 pub struct NbLine { pub line: usize, pub kind: String, pub text: String, pub verdict: String, pub total: usize, pub answers: Vec<Row>, pub unsure: Option<NbUnsure>,
     pub note: Option<String>, pub why: Option<String>, pub unasked: Option<String>, pub chain: Option<Vec<String>>, pub brief: Option<String>,
-    pub read_as: Option<String>, pub headline: Option<String>, pub cut: bool }
+    pub read_as: Option<String>, pub headline: Option<String>, pub cut: bool, pub by_file: Vec<ByFile> }
+/// A whynot in the files that stopped at the same premises, or in one that has answers.
+#[derive(Clone, Debug, Default)]
+pub struct ByFile { pub files: Vec<String>, pub found: usize, pub stops: Vec<String>, pub why: String }
 pub struct NbCell { pub index: usize, pub kind: &'static str, pub line: usize, pub errors: Vec<String>, pub notes: Vec<String>, pub lines: Vec<NbLine> }
 pub struct NbResult { pub status: &'static str, pub cut: Option<String>, pub cells: Vec<NbCell>, pub errors: Vec<String>, pub unresolved: Vec<String> }
 
@@ -594,7 +597,7 @@ pub fn run(file: &Path, all_rows: bool, evaluate: Option<Evaluate>) -> Result<Nb
     let declared: HashSet<String> = query(&mut f, "edb(R)").rows.into_iter().filter_map(|r| r.into_iter().next()).collect();
     let rests = |rel: &str| undefined_base(rel, &deps, &a, &k.model_rels, &declared);
     let model_and_cells = format!("{}\n{all}", a.model);
-    arity_notes(&mut f, &rd.texts, &model_and_cells, coded, &mut rd.outs);
+    arity_notes(&mut f, &rd.texts, &model_and_cells, &mut rd.outs);
     let nodes = std::cell::RefCell::new(Nodes::default());
     let cx = Cx { a: &a, vocab: &rd.vocab, names: &rd.names, model_and_cells: &model_and_cells, rows_kept: if all_rows { usize::MAX } else { 50 }, rests_on: &rests, foreign: &k.foreign, nodes: &nodes, coded: code.as_ref().is_some_and(|c| !c.files.is_empty()) };
     let mut atoms: Option<HashSet<crate::term::Sym>> = None;
@@ -689,7 +692,7 @@ fn load_model(a: &Assembled) -> Result<Session, NbResult> {
 
 fn kernel_names(a: &Assembled) -> Kernel {
     let said: HashSet<String> = rx::each(r"(?m)^phrase\((\w+),", &a.phrases).iter().map(|m| g(m, 1).to_string()).collect();
-    let written: HashSet<String> = reserved_names().filter(|r| !kernel_book_names().any(|k| k == *r)).chain(["phrase", "sig", "fun_phrase"]).map(|s| s.to_string()).collect();
+    let written: HashSet<String> = reserved_names().filter(|r| !kernel_book_names().any(|k| k == *r)).chain(["phrase", "sig", "fun_phrase", "asks", "adapter", "capability", "arg", "answers", "component", "query"]).map(|s| s.to_string()).collect();
     let boot = a.parts[0].1.clone();
     let mut boot_rels = Vec::new();
     if let Ok(p) = program(&boot) { p.rels(&mut boot_rels); }
@@ -699,7 +702,7 @@ fn kernel_names(a: &Assembled) -> Kernel {
     let mut shell = Session::fresh(BUDGET);
     let _ = shell.load(&boot, None);
     let _ = shell.evaluate();
-    let kernel_rels: HashSet<String> = boot_rels.iter().cloned().chain(shell.fact_keys(None).iter().map(|k| rel_of_key(k))).collect();
+    let kernel_rels: HashSet<String> = boot_rels.iter().cloned().chain(shell.fact_keys(None).iter().map(|k| rel_of_key(k))).chain(["asks".to_string()]).collect();
     let model_rels: HashSet<String> = world.into_iter().chain(kernel_rels).collect();
     Kernel { said, written, foreign, world_rels, model_rels }
 }
@@ -738,7 +741,7 @@ fn own_relations(parts: &[PartC], book: &super::Book, k: &Kernel) -> HashSet<Str
         if let Ok(pr) = program(&p.clauses) {
             for cl in &pr.clauses {
                 let rel = pr.h.name(cl.head.rel).to_string();
-                if cl.head.book == Book::Bare && !k.said.contains(&rel) && !k.written.contains(&rel) && !drawn(&rel) && (k.foreign.contains(&rel) || !k.world_rels.contains(&rel)) { own.insert(rel); }
+                if !cl.want && cl.head.book == Book::Bare && !k.said.contains(&rel) && !k.written.contains(&rel) && !drawn(&rel) && (k.foreign.contains(&rel) || !k.world_rels.contains(&rel)) { own.insert(rel); }
             }
         }
     }
@@ -899,16 +902,18 @@ fn viewed(f: &mut Session, rel: &str, book: Option<&str>, arity: usize) -> bool 
 }
 
 /// A rule reading a relation at an arity or in a book nothing writes is empty for no reason in the code: said where the rule is.
-fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, coned: bool, outs: &mut [Out]) {
+fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, outs: &mut [Out]) {
     for (i, x) in texts.iter().enumerate() {
         let Ok(pr) = program(x) else { continue };
         let mut warned: Vec<String> = Vec::new();
         for cl in &pr.clauses {
             for l in cl.body.iter().flat_map(|b| b.lits()) {
+                // (a book a variable names may be any, and what the kernel reads of `asks` is no table)
+                if matches!(l.book, Book::Var(_)) || pr.h.name(l.rel) == "asks" { continue; }
                 let book = match l.book { Book::Named(b) => format!("[{}]", pr.h.name(b)), _ => String::new() };
                 let name = format!("{}{book}", pr.h.name(l.rel));
                 let lit = format!("{name}({})", vec!["_"; l.args.len()].join(", "));
-                if warned.contains(&lit) || coned && viewed(f, pr.h.name(l.rel), match l.book { Book::Named(b) => Some(pr.h.name(b)), _ => None }, l.args.len()) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
+                if warned.contains(&lit) || viewed(f, pr.h.name(l.rel), match l.book { Book::Named(b) => Some(pr.h.name(b)), _ => None }, l.args.len()) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
                 let n = l.args.len();
                 outs[i].notes.push(format!("the rule for {} reads {} with {n} argument{}, and nothing in the model can put a row there: {}",
                     spaced(pr.h.name(cl.head.rel)), plain(&name), if n == 1 { "" } else { "s" }, elsewhere(&format!("{name}("), model_and_cells).unwrap_or_else(|| "check the name, the book and the number of arguments".into())));
@@ -996,11 +1001,36 @@ fn why_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: 
     }
 }
 
+/// The files of a whynot, those that stopped at the same premises in one row (notebook/kernel.ts `grouped`).
+fn grouped(rows: Vec<ByFile>) -> Vec<ByFile> {
+    let mut by: Vec<ByFile> = Vec::new();
+    for r in rows {
+        match by.iter_mut().find(|g| r.found == 0 && g.found == 0 && g.stops == r.stops) { Some(g) => g.files.extend(r.files), None => by.push(r) }
+    }
+    for g in by.iter_mut().filter(|g| g.files.len() > 1) { g.why = re_sub(r"^(.*) in [^\n]*:(\n|$)", &g.why, false, |c| format!("{} in each of these files:{}", &c[1], &c[2])); }
+    by.sort_by(|a, b| a.files.len().cmp(&b.files.len()).then_with(|| crate::term::cmp_js(&a.files[0], &b.files[0])));
+    by
+}
+
+/// A whynot over more than one file of code is also a table of the files: a file is the key prefix of its nodes (playground/host.ts `byFile`).
+fn by_file(f: &mut Session, cx: &Cx, lit: &str, b: &WhynotBounds) -> Vec<crate::engine::WhynotFile> {
+    let vols: Vec<(String, String)> = query(f, "node[ast_oxc](N, program, F)").rows.iter().filter_map(|r| Some((r[0].rsplit_once('_')?.0.to_string(), super::code::unquote(&r[1])))).collect();
+    if vols.len() < 2 { return Vec::new(); }
+    let mut rows = f.whynot_files(lit, b, &vols).unwrap_or_default();
+    rows.retain(|r| r.found > 0 || !r.stops.is_empty());
+    if rows.len() < 2 { return Vec::new(); }
+    let said = |t: &str| plain(&cx.vocab.say_all(t));
+    for r in &mut rows { r.stops = r.stops.iter().map(|x| said(x)).collect(); r.text = said(&r.text); }
+    rows
+}
+
 fn whynot_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
-    match f.whynot(&x.lit, &WhynotBounds { all: cx.rows_kept == usize::MAX, ..WhynotBounds::default() }) {
+    let bounds = WhynotBounds { all: cx.rows_kept == usize::MAX, ..WhynotBounds::default() };
+    match f.whynot(&x.lit, &bounds) {
         Ok((holds, t)) => {
             let note = nameless(f, atoms, cx, &x.lit, &x.text);
-            out.lines.push(HLine { kind: "whynot".into(), text: x.text.clone(), ok: !holds, why: Some(plain(&cx.vocab.say_all(&t))), unasked: unread.clone(), note, english: english_of(x), ..Default::default() });
+            let files = by_file(f, cx, &x.lit, &bounds);
+            out.lines.push(HLine { files, kind: "whynot".into(), text: x.text.clone(), ok: !holds, why: Some(plain(&cx.vocab.say_all(&t))), unasked: unread.clone(), note, english: english_of(x), ..Default::default() });
         }
         Err(e) => out.errors.push(format!("{}: {e}", x.text)),
     }
@@ -1133,6 +1163,7 @@ fn result_cells(cells: &[super::Cell], runs: &[&super::Cell], outs: Vec<Out>, a:
             if let (false, Some(w)) = (l.chain.is_empty(), &why) { line.chain = Some(l.chain.clone()); line.brief = Some(lab(&folded(w))); }
             if let Some(lost) = lost.as_ref().filter(|_| line.verdict == "holds") { line.verdict = "blind".into(); line.note = Some(lost.clone()); }
             if let Some((rl, note, headline)) = &l.english { line.read_as = Some(format!("{rl}{}", note.as_ref().map(|n| format!(" ({n})")).unwrap_or_default())); line.headline = headline.clone(); }
+            line.by_file = grouped(l.files.iter().map(|r| ByFile { files: vec![r.file.clone()], found: r.found, stops: uniq(&r.stops.iter().map(|s| lab(&legible(s))).collect::<Vec<_>>()), why: lab(&legible(&r.text)) }).collect());
             if partial {
                 line.cut = true;
                 if matches!(line.verdict.as_str(), "holds" | "blind") || matches!(line.headline.as_deref(), Some("no") | Some("none")) { line.verdict = "unknown".into(); }
@@ -1254,6 +1285,17 @@ pub fn print(file: &str, r: &NbResult, only: Option<usize>, all: bool) -> String
             if let Some(u) = l.unsure.as_ref().filter(|u| u.total > 0) {
                 out.push(format!("    out of sight ({}):", u.text));
                 for a in &u.answers { out.push(format!("    - {}", a.sentence)); }
+            }
+            if !l.by_file.is_empty() {
+                out.push("    by file:".into());
+                for g in &l.by_file {
+                    let more = (g.stops.len() > 2).then(|| format!("{} more", g.stops.len() - 2));
+                    let stops: Vec<String> = g.stops.iter().take(2).cloned().chain(more).collect();
+                    let found = if g.found > 0 { plural_n(g.found, "answer", "answers") } else { "none".into() };
+                    out.push(format!("      {}: {found}{}", g.files.join(", "), if stops.is_empty() { String::new() } else { format!("; it stops at: {}", stops.join("; ")) }));
+                    out.extend(g.why.split('\n').map(|x| format!("        {x}")));
+                }
+                continue;
             }
             let why = if !all && l.brief.is_some() { Some(short(l.chain.as_deref().unwrap_or(&[]), l.brief.as_deref().unwrap_or(""))) } else { l.why.clone() };
             if let Some(w) = &why { for x in w.split('\n') { out.push(format!("    {x}")); } }

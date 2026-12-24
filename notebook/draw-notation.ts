@@ -1,9 +1,9 @@
 // A notation: the domain's own standard, for its own engine to draw. GEDCOM 7: a person an INDI with its NAME and BIRT, a family a FAM
 // with its partners (HUSB, WIFE: GEDCOM's two partner roles) and its children (CHIL).
-import { unquote, type Backend, type View } from './draw.ts';
+import { unquote, type Backend, type View, type Word } from './draw.ts';
 
 function gedcom(v: View): string {
-  const of = (rel: string) => v.facts.filter((f) => f.rel === rel);
+  const of = (rel: Word) => v.facts.filter((f) => f.rel === rel);
   const people = [...new Set([...of('named'), ...of('born')].map((f) => f.args[0]).concat([...of('partner'), ...of('child')].map((f) => f.args[1])))].sort();
   const families = [...new Set([...of('partner'), ...of('child')].map((f) => f.args[0]))].sort();
   const id = (m: string, p: string, xs: string[]) => `@${p}${xs.indexOf(m) + 1}@`;

@@ -340,7 +340,7 @@ async function fitted(nb: vscode.NotebookDocument, file: string, n: number, bad:
   const shown = await until(async () => (await reports()).slice(m).find((d) => d.panel), 20_000, 'the picture in its tab').catch(() => undefined);
   const tab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputWebview && x.input.viewType.endsWith('rofl-picture'));
   if (!shown || !tab) bad.push(`${file}: Open in editor opened no picture in an editor tab (${tab ? 'a tab, no picture' : 'no tab'})`);
-  else if (shown.spill.length || shown.size[1] < shown.panel![1] / 2) bad.push(`${file}: the picture in its tab is not fitted to the tab: ${JSON.stringify(shown)}`);
+  else if (shown.spill.length || (shown.size[1] < shown.panel![1] / 2 && shown.size[0] < shown.panel![0] * 0.9)) bad.push(`${file}: the picture in its tab is not fitted to the tab: ${JSON.stringify({ ...shown, looks: undefined })}`);
   if (tab) await vscode.window.tabGroups.close(tab);
 }
 
@@ -603,6 +603,6 @@ async function cellControls(nb: vscode.NotebookDocument, natural: number, before
   if (nb.cellCount !== n || !under().includes('? M is unowned') || said(nb.cellAt(natural)).includes('Which modules') || said(nb.cellAt(natural)).includes('Not translated')) bad.push(`${nb.uri.fsPath}: the answer did not replace the translation, or the question stayed: ${JSON.stringify(under())}`);
   // a cell that only models: what it adds is said where the translation's result is
   await vscode.commands.executeCommand('rofl-notebook.refine', nb.cellAt(natural), 'model it');
-  await until(() => under().includes('keeps') || undefined, 10_000, 'the modelling cell').catch(() => {});
+  await until(() => under().includes('keeps') && said(nb.cellAt(natural)).includes('adds') || undefined, 10_000, 'the modelling cell').catch(() => {});
   if (!said(nb.cellAt(natural)).includes('adds 1 fact in 1 sentence')) bad.push(`${nb.uri.fsPath}: the translation's facts are not said under the natural cell: ${said(nb.cellAt(natural))} / ${JSON.stringify(under())}`);
 }

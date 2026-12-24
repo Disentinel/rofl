@@ -41,10 +41,17 @@ fn hash_bytes(tag: u64, s: &str) -> u64 {
     fin(mix(h, s.len() as u64))
 }
 
-/// A hash with the home of what it names in it: the top of the value marks it, and 16 bits under the mark say it.
+/// The homes there are. Two values of one home differ in what a value has beside its home alone, so a home more is a bit
+/// less there: with 65536 of them 44 bits were left, and the nodes and terms of one bundle of 3.7 MB met in them
+/// (yarnpkg/berry, `two values share the hash`). Of these 52 are left, 0.1 % for the 3 M values of such a file.
+pub const HOMES: usize = 1 << HOME_BITS;
+const HOME_BITS: u32 = 8;
+const REST: u32 = 60 - HOME_BITS;
+
+/// A hash with the home of what it names in it: the top of the value marks it, and `HOME_BITS` under the mark say it.
 fn homed(h: u64, home: Option<u64>) -> u64 {
     match home {
-        Some(m) => (h & ((1 << 44) - 1)) | (m & 0xffff) << 44 | 1 << 60,
+        Some(m) => (h & ((1 << REST) - 1)) | (m & (HOMES as u64 - 1)) << REST | 1 << 60,
         None => h & !(1 << 60),
     }
 }
@@ -53,7 +60,7 @@ fn homed(h: u64, home: Option<u64>) -> u64 {
 /// processes keeps what one home names together.
 #[inline]
 pub fn home(v: Val) -> Option<u64> {
-    (matches!(v & 7, ATOM | FUNC) && v >> 63 == 1).then_some((v >> 47) & 0xffff)
+    (matches!(v & 7, ATOM | FUNC) && v >> 63 == 1).then_some((v >> (REST + 3)) & (HOMES as u64 - 1))
 }
 
 #[inline]
@@ -471,4 +478,16 @@ pub fn is_str(v: Val) -> bool {
 }
 pub fn is_atom(v: Val) -> bool {
     v & 7 == ATOM
+}
+
+#[cfg(test)]
+mod tests {
+    /// Two nodes of the 914 000 of one bundle, whose hashes agree in 44 bits: a value holds more of a node than that.
+    #[test]
+    fn two_nodes_of_one_large_file_are_two_values() {
+        let (a, b) = ("n7b6fbd8e7003f227_3olke9gc482ic", "n7b6fbd8e7003f227_h0gq14qunsrt3");
+        let (x, y) = (super::dict().atom(a), super::dict().atom(b));
+        assert_ne!(x, y);
+        assert!(super::home(x).is_some() && super::home(x) == super::home(y));
+    }
 }

@@ -234,7 +234,9 @@ pub fn evaluated_named(front: Session, texts: Vec<String>, name: String) -> Resu
     let mut w = World::of(front, Some(Texts { texts, ..Texts::default() }));
     w.name = Some(name);
     w.settle()?;
-    Ok(w.seen.take().expect("a world settled holds its session"))
+    let mut s = w.seen.take().expect("a world settled holds its session");
+    s.eval.held = w.held.take().map(std::sync::Arc::new);
+    Ok(s)
 }
 
 /// A session's world: what it was given, its program and base facts as the front end reads them and never evaluated,

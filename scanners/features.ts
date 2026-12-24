@@ -3,7 +3,7 @@
 // There was no enumeration of the language's or the engine's features. The
 // three things that came closest are each about something else: facts/spec.rofl
 // lists 122 OBLIGATIONS with citations, README's tables list the kernel's
-// VOCABULARY, and scripts/flag_census.ts lists the API's optional FLAGS. None
+// VOCABULARY, and `declaredFlags` below lists the API's optional FLAGS. None
 // of them says what the system can do.
 //
 // So this derives it, from three places that cannot go stale behind a list:
@@ -16,7 +16,7 @@
 //   host       the public methods of `src/api.ts`, read off the class, and
 //              their use in each demo's TypeScript — PARSED, because a mention
 //              in a comment and a call are opposites here, which is the lesson
-//              scripts/flag_census.ts already paid for.
+//              a census of the flags already paid for.
 //   flags      an optional property of an options object taken by a public
 //              method, same source, same parse.
 //
@@ -30,7 +30,6 @@ import { parse } from '@babel/parser';
 import { ARITH_OPS } from '../src/unify.ts';
 import { CMP_OPS } from '../src/parser.ts';
 import { STR_ARITY } from '../src/reflect.ts';
-import { declaredFlags } from '../scripts/flag_census.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const unq = (t: unknown): string => String(t).replace(/^"|"$/g, '');
@@ -85,8 +84,8 @@ function apiSurface(): string[] {
 export function langFeatures(src: string): Set<string> {
   const f = new Set<string>();
   const r = new Rofl();
-  if (!r.load(src, { who: 's', budget: 40_000_000 }).ok) return f;
-  try { r.evaluate(40_000_000); } catch { return f; }
+  // the reflection is there once the text is loaded: nothing here needs the world evaluated
+  if (!r.load(src, { who: 's' }).ok) return f;
   for (const x of r.query('premise_lit(Rr, K, $builtin(Op, Args))').rows) {
     f.add('op:' + unq(x.bindings.Op));
     const a = String(x.bindings.Args);
@@ -130,12 +129,91 @@ export function hostFeatures(file: string, surface: Set<string>): Set<string> {
   return f;
 }
 
-/** The optional properties of the options objects the public methods take —
- *  the same definition scripts/flag_census.ts uses, read off the same file. */
+type Node = Record<string, any>;
+
+/** Every node of the tree, parents before children. Babel's AST is plain
+ *  objects; anything with a string `type` is a node and anything else is
+ *  either an array of nodes or a leaf. */
+function* walk(n: any): Generator<Node> {
+  if (n === null || typeof n !== 'object') return;
+  if (Array.isArray(n)) { for (const x of n) yield* walk(x); return; }
+  if (typeof n.type === 'string') yield n as Node;
+  for (const k of Object.keys(n)) {
+    if (k === 'loc' || k === 'leadingComments' || k === 'trailingComments' ||
+        k === 'innerComments' || k === 'extra') continue;
+    yield* walk(n[k]);
+  }
+}
+
+function parseTs(src: string, file: string): Node {
+  try {
+    return parse(src, { sourceType: 'module', plugins: ['typescript'], ranges: false }) as unknown as Node;
+  } catch (e) {
+    throw new Error(`flag census: cannot parse ${file}: ${(e as Error).message}`);
+  }
+}
+
+interface Flag {
+  name: string;
+  /** The methods that take it, for the report. */
+  where: string[];
+}
+
+/** A public method's options object is a type literal of optional members, or
+ *  a named interface of them (`WhynotOpts`). Both forms are read; a member
+ *  that is NOT optional is a required argument rather than a flag, and a
+ *  private method is not the public API. */
+function declaredFlags(src: string, file = 'src/api.ts'): Flag[] {
+  const ast = parseTs(src, file);
+
+  const ifaces = new Map<string, Node>();
+  for (const n of walk(ast)) {
+    if (n.type === 'TSInterfaceDeclaration' && n.id?.name) ifaces.set(n.id.name, n);
+  }
+
+  const found = new Map<string, Set<string>>();
+  const note = (name: string, where: string) => {
+    if (!found.has(name)) found.set(name, new Set());
+    found.get(name)!.add(where);
+  };
+
+  const members = (ann: any): Node[] => {
+    const t = ann?.typeAnnotation;
+    if (!t) return [];
+    if (t.type === 'TSTypeLiteral') return t.members ?? [];
+    if (t.type === 'TSTypeReference' && t.typeName?.type === 'Identifier') {
+      const iface = ifaces.get(t.typeName.name);
+      return iface ? (iface.body?.body ?? []) : [];
+    }
+    return [];
+  };
+
+  for (const n of walk(ast)) {
+    const isMethod = n.type === 'ClassMethod' || n.type === 'TSDeclareMethod';
+    const isFn = n.type === 'FunctionDeclaration';
+    if (!isMethod && !isFn) continue;
+    if (isMethod && (n.accessibility === 'private' || n.accessibility === 'protected')) continue;
+    const owner = n.type === 'ClassMethod' && n.kind === 'constructor'
+      ? 'constructor'
+      : (n.key?.name ?? n.id?.name ?? '(anonymous)');
+    for (const p of n.params ?? []) {
+      // `opts: {...} = {}` parses as an AssignmentPattern around the identifier.
+      const id = p.type === 'AssignmentPattern' ? p.left : p;
+      for (const m of members(id?.typeAnnotation)) {
+        if (m.type !== 'TSPropertySignature' || !m.optional) continue;
+        if (m.key?.type !== 'Identifier') continue;
+        note(m.key.name, owner);
+      }
+    }
+  }
+
+  return [...found.entries()]
+    .map(([name, where]) => ({ name, where: [...where].sort() }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** A FLAG IS AN OPTIONAL PROPERTY OF AN OPTIONS OBJECT A PUBLIC METHOD TAKES,
- *  and that definition is already written and already parsed — in
- *  scripts/flag_census.ts, which exists to keep every flag exercised by a demo.
- *  Re-deriving it here with a regex produced `error` and `unpopulatable` as
+ *  read off the types. Deriving it with a regex produced `error` and `unpopulatable` as
  *  flags: they are fields of `QueryResult`, OUTPUTS, and the regex matched any
  *  optional property of any interface in the file. Both then read as orphan
  *  capabilities, which is a defect wearing a finding's clothes. A second

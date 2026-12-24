@@ -195,6 +195,88 @@ jobs:
       # the demos by their stdout: a change of what an explanation says is blessed with `npm run bless -- --hosts`
       - { run: npm run test:hosts, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
 
+  # ONE NOTEBOOK, TWO READERS. Every .rofl.md read and run by the TypeScript kernel and by the Rust binary, byte for byte; the
+  # guide's pages against what their notebooks answer now; a run cut short, and English said in a notebook.
+  readers:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - { run: npm run mdcheck, env: { ROFL_JOBS: 4 } }
+      - { run: npm run nbcheck, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+      - { run: npm run guide -- --check, if: '!cancelled()' }
+      - { run: npm run test:cut, if: '!cancelled()' }
+      - { run: npm run test:english, if: '!cancelled()' }
+
+  # WHERE A PERSON MEETS THE NOTEBOOK. The command line (test:nb:product) and the page in Chrome (test:workbench); beside them
+  # an evaluation stopped at a layer and taken on from its checkpoint, against the one that never stopped.
+  hosts:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - run: npm run test:nb:product
+      - { run: npm run test:workbench, if: '!cancelled()' }
+      - { run: npm run check:checkpoint, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+
+  # THE EXTENSION IN VS CODE ITSELF, on a screen nobody sees: what a cell answers, every picture as the renderer drew it, and
+  # one defect planted. The rest of the planted defects (test:vscode:mutants) run on main and on a tag.
+  vscode:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: cd vscode && npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - run: |
+          curl -fsSL https://update.code.visualstudio.com/latest/linux-x64/stable | tar xz -C "$RUNNER_TEMP"
+          printf '#!/bin/sh\nexec "%s/VSCode-linux-x64/code" --no-sandbox "$@"\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/code"
+          chmod +x "$RUNNER_TEMP/code"
+          echo "ROFL_VSCODE=$RUNNER_TEMP/code" >> "$GITHUB_ENV"
+      - run: xvfb-run -a npm run test:vscode
+      - { run: 'xvfb-run -a npm run test:vscode:mutants', if: "!cancelled() && github.event_name != 'pull_request'" }
+
   # THE ENGINE'S CODE READS AS RUST. Every target of the crate clean under clippy, a warning a red; the lints the
   # style overrules are in rust/rofl/Cargo.toml, [lints.clippy], each with its reason. The toolchain is pinned so
   # that the lint set moves only when it is bumped here, not with each stable release. The planted-fault build is

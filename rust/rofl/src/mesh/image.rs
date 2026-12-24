@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg3");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg4");
 
 enum Words {
     Own(Vec<u64>),
