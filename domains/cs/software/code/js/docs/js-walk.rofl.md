@@ -301,7 +301,8 @@ Declared as facts:
 2. if all of:
    - [`met`](#met)(B, T);
    - [`jobs`](js-named-calls.rofl.md#jobs)(T, run_on(O, C));
-   - unless [`getter`](js-named-calls.rofl.md#getter)(B).
+   - unless [`getter`](js-named-calls.rofl.md#getter)(B);
+   - unless [`setter`](js-text.rofl.md#setter)(B).
 
 `runs`(C, B), in the walk if [`ran_on`](#ran_on)(something, C, B).
 
@@ -1096,22 +1097,29 @@ Declared as facts:
 
 <a id="member_or_fn"></a>`member_or_fn`(M) if [`field`](js-prototypes.rofl.md#field)(something, something, M) and [`is_fn`](js-text.rofl.md#is_fn)(M).
 
+> (`o.k` with a `set k` of the class is no read of the function that sets it: only a write of `o.k` runs that)
+
 `runs_plain`(C, M) if all of:
   - [`met`](#met)(M, T);
   - [`jobs`](js-named-calls.rofl.md#jobs)(T, run(C));
-  - unless [`getter`](js-named-calls.rofl.md#getter)(M).
+  - unless [`getter`](js-named-calls.rofl.md#getter)(M);
+  - unless [`setter`](js-text.rofl.md#setter)(M).
 
 <a id="met"></a>`met`(M, T) if [`meets`](#meets)(something, M, T).
 
 <a id="gives"></a>`gives`(O, M, J) either:
 
 1. if [`meets`](#meets)(O, M, J) and [`getter`](js-named-calls.rofl.md#getter)(M);
-2. if [`meets`](#meets)(O, M, back(J)), unless [`getter`](js-named-calls.rofl.md#getter)(M);
+2. if all of:
+   - [`meets`](#meets)(O, M, back(J));
+   - unless [`getter`](js-named-calls.rofl.md#getter)(M);
+   - unless [`setter`](js-text.rofl.md#setter)(M);
 3. if all of:
    - [`meets`](#meets)(O, M, T);
    - [`jobs`](js-named-calls.rofl.md#jobs)(T, back(J));
    - [`plain_t`](js-walk-values.rofl.md#plain_t)(T);
-   - unless [`getter`](js-named-calls.rofl.md#getter)(M).
+   - unless [`getter`](js-named-calls.rofl.md#getter)(M);
+   - unless [`setter`](js-text.rofl.md#setter)(M).
 
 `plain_t`(J) either:
 
@@ -2435,7 +2443,8 @@ Declared as facts:
 2. if all of:
    - [`met`](#met)(F, T);
    - [`jobs`](js-named-calls.rofl.md#jobs)(T, hrun(M, I));
-   - unless [`getter`](js-named-calls.rofl.md#getter)(F).
+   - unless [`getter`](js-named-calls.rofl.md#getter)(F);
+   - unless [`setter`](js-text.rofl.md#setter)(F).
 
 > a parameter kept in a field may come from its default
 

@@ -4,8 +4,13 @@
 //! the one kept, layers those below the rest, and evaluates the rest over them. It asks nothing of how the world was
 //! kept, so it serves where a delta (mesh/resume.rs) does not: no derivation kept, rules come that read a lattice,
 //! a world a wall stopped (its last layers are not whole and carry no hash).
+//!
+//! What a change reaches is more than what it moves: a number edited in one file reaches most of a model and moves a
+//! handful of its relations. So where a layer of those evaluated again starts, the rows it reads are set against the
+//! kept ones (`Again`), and where they are the same, and its rules and facts too, its rows are the kept ones.
 
 use super::eval::{self, broken_key, fact_owner, fid, group_owner};
+use super::ask::Told;
 use super::image::Image;
 use super::plan::{components, Program, B};
 use super::resume::{self, Facts, Held};
@@ -29,8 +34,26 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     None
 }
 
-/// Of each relation, the hash of what its rows follow from; 0 where that is not its rules and facts alone.
-pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<u64> {
+/// The relations that read each other, together, in the order they are derived: of each relation its component, of
+/// each component its relations and those of others they read.
+fn layout(prog: &Program) -> (Vec<usize>, Vec<Vec<usize>>, Vec<Vec<usize>>) {
+    let edges: Vec<(usize, usize, u32)> = prog.reads.iter().enumerate().filter(|(i, _)| !prog.unread.contains(i)).map(|(_, e)| *e).collect();
+    // (a component is numbered after every one it reads)
+    let comp = components(prog.rels.len(), &edges);
+    let mut of: Vec<Vec<usize>> = vec![Vec::new(); comp.iter().max().map_or(0, |c| c + 1)];
+    for (r, &c) in comp.iter().enumerate() {
+        of[c].push(r);
+    }
+    let mut below: Vec<Vec<usize>> = vec![Vec::new(); of.len()];
+    for &(h, b, _) in edges.iter().filter(|e| comp[e.0] != comp[e.1]) {
+        below[comp[h]].push(b);
+    }
+    (comp, of, below)
+}
+
+/// Of each relation, the hash of what its rows follow from and that of its own rules and facts; 0 where that is not
+/// its rules and facts alone.
+pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<Told> {
     let n = prog.rels.len();
     let name = |r: usize| prog.rels[r].name.as_str();
     let mut own: Vec<Vec<String>> = prog.rels.iter().map(|r| vec![format!("{}/{} {:?} {:?}", r.name, r.arity, r.lat, r.own)]).collect();
@@ -77,72 +100,70 @@ pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<u64> {
             g.1 = rows.chunks((*a).max(1)).fold(g.1, |h, row| h.wrapping_add(val::hash_row(13, row)));
         }
     }
-    let edges: Vec<(usize, usize, u32)> = prog.reads.iter().enumerate().filter(|(i, _)| !prog.unread.contains(i)).map(|(_, e)| *e).collect();
-    // (a component is numbered after every one it reads)
-    let comp = components(n, &edges);
-    let mut of: Vec<Vec<usize>> = vec![Vec::new(); comp.iter().max().map_or(0, |c| c + 1)];
-    for (r, &c) in comp.iter().enumerate() {
-        of[c].push(r);
-    }
-    let mut below: Vec<Vec<usize>> = vec![Vec::new(); of.len()];
-    for &(h, b, _) in &edges {
-        if comp[h] != comp[b] {
-            below[comp[h]].push(comp[b]);
-        }
-    }
-    let mut sum = vec![0u64; of.len()];
+    let (comp, of, below) = layout(prog);
+    let mut sum = vec![[0u64; 2]; of.len()];
     for c in 0..of.len() {
-        let mut reads: Vec<u64> = below[c].iter().map(|&b| sum[b]).collect();
-        if reads.contains(&0) || of[c].iter().any(|&r| !told[r]) {
+        if of[c].iter().any(|&r| !told[r]) {
             continue;
         }
-        reads.sort_unstable();
-        reads.dedup();
         let mut said: Vec<String> = of[c].iter().flat_map(|&r| {
             own[r].sort_unstable();
             std::iter::once(format!("{:?}", given[r])).chain(own[r].drain(..)).collect::<Vec<_>>()
         }).collect();
         // (a component's relations are in no order of their own: each one's lines go together, by its name)
         said.sort_unstable();
-        said.iter().for_each(|t| resume::text(&mut reads, t));
-        sum[c] = val::hash_row(17, &reads).max(1);
+        let mut words = Vec::new();
+        said.iter().for_each(|t| resume::text(&mut words, t));
+        sum[c][1] = val::hash_row(23, &words).max(1);
+        let mut reads: Vec<u64> = below[c].iter().map(|&b| sum[comp[b]][0]).collect();
+        if reads.contains(&0) {
+            continue;
+        }
+        reads.sort_unstable();
+        reads.dedup();
+        reads.push(sum[c][1]);
+        sum[c][0] = val::hash_row(17, &reads).max(1);
     }
     // (two relations of one component hold different rows: each is told by its name too)
-    (0..n).map(|r| match sum[comp[r]] {
-        0 => 0,
-        s => {
-            let mut w = vec![s];
-            resume::text(&mut w, name(r));
-            val::hash_row(19, &w).max(1)
-        }
+    (0..n).map(|r| {
+        let [all, own] = sum[comp[r]].map(|s| match s {
+            0 => 0,
+            s => {
+                let mut w = vec![s];
+                resume::text(&mut w, name(r));
+                val::hash_row(19, &w).max(1)
+            }
+        });
+        Told { all, own, sum: 0 }
     }).collect()
 }
 
 /// A world's layers taken from a kept one: its workers' sets, the relations left in the file, the layer the
-/// evaluation goes on from, how many relations it evaluates and those among them that moved by themselves.
+/// evaluation goes on from, the relations it evaluates that rules conclude, and those that moved by themselves.
 pub struct Taken {
     pub sets: Vec<Vec<Set>>,
     pub held: Vec<Held>,
     pub left: Vec<bool>,
     pub from: u64,
-    pub again: usize,
+    pub again: Option<std::sync::Arc<Again>>,
+    pub heads: Vec<usize>,
     pub roots: Vec<String>,
 }
 
 /// The relations of `img` this world would only derive again, layered below the rest of `prog` and placed in the
 /// workers' sets; `whole`: something reads the sets after, so every relation is placed.
-pub fn take(prog: &mut Program, img: &Image, workers: usize, whole: bool) -> Result<Taken, String> {
+pub fn take(prog: &mut Program, img: &std::sync::Arc<Image>, workers: usize, whole: bool) -> Result<Taken, String> {
     if let Some(why) = refused(prog) {
         return Err(why.into());
     }
     let n = prog.rels.len();
-    let mut kept: Vec<bool> = (0..n).map(|r| prog.sigs[r] != 0 && img.sig(r, &prog.rels[r].name, prog.rels[r].arity) == prog.sigs[r]).collect();
+    let mut kept: Vec<bool> = (0..n).map(|r| prog.sigs[r].all != 0 && img.told_by(r, &prog.rels[r].name, prog.rels[r].arity).all == prog.sigs[r].all).collect();
     // (where it began: what is not as kept over nothing else that is not)
     let over: crate::mesh::HashSet<usize> = prog.reads.iter().filter(|e| !kept[e.1] && e.0 != e.1).map(|e| e.0).collect();
     let began: Vec<usize> = (0..n).filter(|r| !kept[*r] && !over.contains(r)).collect();
     if eval::trace() {
         for &r in &began {
-            eprintln!("not as kept: {} ({:x}, kept {:x})", prog.rels[r].name, prog.sigs[r], img.sig(r, &prog.rels[r].name, prog.rels[r].arity));
+            eprintln!("not as kept: {} ({:x}, kept {:x})", prog.rels[r].name, prog.sigs[r].all, img.told_by(r, &prog.rels[r].name, prog.rels[r].arity).all);
         }
     }
     // what is evaluated again takes everything layered above it along
@@ -162,8 +183,8 @@ pub fn take(prog: &mut Program, img: &Image, workers: usize, whole: bool) -> Res
     let mut heads: Vec<usize> = prog.rules.iter().map(|r| r.head.rel).filter(|&r| !prog.rels[r].name.starts_with('$')).collect();
     heads.sort_unstable();
     heads.dedup();
-    let again = heads.iter().filter(|&&r| !kept[r]).count();
-    if !(0..n).any(|r| kept[r] && ruled(&r)) {
+    heads.retain(|&r| !kept[r]);
+    if prog.wit && !(0..n).any(|r| kept[r] && ruled(&r)) {
         return Err("no relation its rules derive is as it was".into());
     }
     let roots = began.iter().map(|&r| prog.rels[r].name.clone()).filter(|x| !x.starts_with('$') && !x.ends_with("[$kernel]")).collect();
@@ -171,7 +192,8 @@ pub fn take(prog: &mut Program, img: &Image, workers: usize, whole: bool) -> Res
     let prog = &*prog;
     let (sets, held) = if prog.wit { from_state(prog, img, workers, &kept)? } else { from_rows(prog, img, workers, &kept, from, whole) };
     let left = (0..n).map(|r| !prog.wit && !whole && kept[r] && prog.rels[r].tree.is_none() && !read_above(prog, r, from)).collect();
-    Ok(Taken { sets, held, left, from, again, roots })
+    let again = (!prog.wit).then(|| Again::new(prog, img, workers, &kept, whole)).flatten().map(std::sync::Arc::new);
+    Ok(Taken { sets, held, left, from, again, heads, roots })
 }
 
 /// Whether a layer above `from` reads the rows of `r`.
@@ -286,4 +308,128 @@ fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], from: u
 /// The facts of `facts` the relations evaluated again are given.
 pub fn given(prog: &Program, facts: &mut Facts, from: u64) {
     facts.retain(|(n, a, _)| prog.rel_ix.get(&(n.trim_start_matches('?').to_string(), *a)).is_some_and(|&r| prog.rels[r].stratum as u64 > from));
+}
+
+/// THE LAYERS A CHANGE REACHES AND DOES NOT MOVE. Every relation is in a layer above all it reads, so as a layer starts
+/// the rows it reads are whole: each worker adds the hash of its share of them, and the layer's relations are taken
+/// from the kept world where those rows, its rules and its given facts are the kept ones. Kept without derivations
+/// only: one names the rows it was made of by their places.
+pub struct Again {
+    pub img: std::sync::Arc<Image>,
+    of: Vec<Vec<usize>>,
+    below: Vec<Vec<usize>>,
+    /// By layer: the components whose rules and facts are the kept ones, and the relations they read of the layer below.
+    comps: Vec<Vec<usize>>,
+    due: Vec<Vec<usize>>,
+    /// Whether a component is taken: a lattice, a closure and a count are evaluated, for what is kept of them is less
+    /// than an evaluation holds.
+    taken: Vec<bool>,
+    /// Whether the rows of a relation are read after its layer.
+    read: Vec<bool>,
+    board: std::sync::Mutex<Board>,
+    met: std::sync::Barrier,
+}
+
+#[derive(Default)]
+struct Board {
+    /// The relations that hold what the kept world does, and of those the ones taken from it.
+    same: Vec<bool>,
+    from: Vec<bool>,
+    /// The rows of a relation, their hash, and whether a hole left one of it unknown.
+    sums: crate::mesh::HashMap<usize, (usize, u64, bool)>,
+}
+
+impl Again {
+    fn new(prog: &Program, img: &std::sync::Arc<Image>, workers: usize, kept: &[bool], whole: bool) -> Option<Again> {
+        let n = prog.rels.len();
+        let (_, of, below) = layout(prog);
+        let rows = |r: usize| {
+            let x = &prog.rels[r];
+            x.lat.is_none() && x.tree.is_none() && x.thr.is_none() && !x.open && !prog.thrs.iter().any(|t| t.cnt == r)
+        };
+        let own = |r: usize| prog.sigs[r].own != 0 && prog.sigs[r].own == img.told_by(r, &prog.rels[r].name, prog.rels[r].arity).own;
+        let told = |r: usize| prog.sigs[r].own != 0 && img.told_by(r, &prog.rels[r].name, prog.rels[r].arity).own != 0;
+        let (mut comps, mut due) = (vec![Vec::new(); prog.strata as usize + 1], vec![Vec::new(); prog.strata as usize + 1]);
+        let mut asked = vec![false; n];
+        if eval::trace() {
+            of.iter().filter(|rs| !kept[rs[0]] && !rs.iter().all(|&r| own(r))).for_each(|rs| eprintln!("its own moved: {} {}", rs.len(), prog.rels[rs[0]].name));
+        }
+        for (c, rs) in of.iter().enumerate().filter(|(_, rs)| !kept[rs[0]] && rs.iter().all(|&r| own(r))) {
+            let at = prog.rels[rs[0]].stratum;
+            if !below[c].iter().all(|&b| kept[b] || told(b) && prog.rels[b].stratum < at) {
+                if eval::trace() {
+                    eprintln!("never as kept: {} for {:?}", prog.rels[rs[0]].name, below[c].iter().filter(|&&b| !(kept[b] || told(b) && prog.rels[b].stratum < at)).map(|&b| prog.rels[b].name.as_str()).collect::<Vec<_>>());
+                }
+                continue;
+            }
+            comps[at as usize].push(c);
+            for &b in below[c].iter().filter(|&&b| !kept[b] && rows(b)) {
+                if !std::mem::replace(&mut asked[b], true) {
+                    due[prog.rels[b].stratum as usize + 1].push(b);
+                }
+            }
+        }
+        if comps.iter().all(|c| c.is_empty()) {
+            return None;
+        }
+        Some(Again {
+            img: std::sync::Arc::clone(img),
+            taken: of.iter().map(|rs| rs.iter().all(|&r| rows(r))).collect(),
+            read: (0..n).map(|r| whole || read_above(prog, r, prog.rels[r].stratum as u64)).collect(),
+            of,
+            below,
+            comps,
+            due,
+            board: std::sync::Mutex::new(Board { same: kept.to_vec(), from: vec![false; n], sums: Default::default() }),
+            met: std::sync::Barrier::new(workers),
+        })
+    }
+
+    /// Layer `s` starts: the relations of it taken from the kept world. Every worker comes here, all that is below
+    /// the layer done.
+    pub fn layer(&self, s: u64, cx: &mut eval::Cx) -> Vec<usize> {
+        let s = s as usize;
+        if self.comps[s].is_empty() && self.due[s].is_empty() {
+            return Vec::new();
+        }
+        for &r in &self.due[s] {
+            let (n, h) = cx.sets[r].census();
+            let mut b = self.board.lock().unwrap();
+            let e = b.sums.entry(r).or_default();
+            *e = (if cx.sets[r].w == 0 { e.0 | n } else { e.0 + n }, e.1.wrapping_add(h), e.2 || cx.usets[r].n > 0);
+        }
+        if self.met.wait().is_leader() {
+            let mut b = self.board.lock().unwrap();
+            let b = &mut *b;
+            for &r in &self.due[s] {
+                b.same[r] |= b.sums[&r] == (self.img.rows_at(r), self.img.told_at(r).sum, false);
+            }
+            for &c in &self.comps[s] {
+                if eval::trace() {
+                    let moved: Vec<&str> = self.below[c].iter().filter(|&&r| !b.same[r]).map(|&r| self.img.name_at(r)).collect();
+                    eprintln!("layer {s} {}: {}", self.img.name_at(self.of[c][0]), if moved.is_empty() { (if self.taken[c] { "taken" } else { "as kept, evaluated" }).into() } else { format!("moved by {}", moved.join(", ")) });
+                }
+                if self.below[c].iter().all(|&r| b.same[r]) {
+                    self.of[c].iter().for_each(|&r| (b.same[r], b.from[r]) = (true, self.taken[c]));
+                }
+            }
+        }
+        self.met.wait();
+        let b = self.board.lock().unwrap();
+        self.comps[s].iter().flat_map(|&c| &self.of[c]).copied().filter(|&r| b.from[r]).inspect(|&r| {
+            if !self.read[r] {
+                cx.gone[r] = Some(if cx.me == 0 { (self.img.rows_at(r), self.img.told_at(r).sum) } else { (0, 0) });
+            }
+        }).collect()
+    }
+
+    /// Whether the rows of `r`, taken, are read by a layer above.
+    pub fn read(&self, r: usize) -> bool {
+        self.read[r]
+    }
+
+    /// The relations taken from the kept world as their layers started.
+    pub fn from(&self) -> Vec<bool> {
+        self.board.lock().unwrap().from.clone()
+    }
 }

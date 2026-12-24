@@ -1228,7 +1228,8 @@ and `src/aggeval.ts`:
   closed, the set is a function of the program and not of the firing order.
 - A positive rule solved over an unknown (its other premises over the facts
   and the unknowns; a builtin reading an unknown or an unbound variable passes,
-  what it binds unknown) concludes an unknown, silently: its rule is not holed.
+  what it binds unknown) concludes an unknown, silently: its rule is not holed. One that read a cell of
+  a holed lattice, or what rests on one, is: its rule is `support_withdrawn`.
 - A negation whose literal matches no fact but could match an unknown, or whose
   own call to a relation answered on demand faulted, is undecided: the solution
   is not concluded, the rule is holed `support_withdrawn` where its conclusion

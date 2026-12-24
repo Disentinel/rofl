@@ -43,6 +43,8 @@ ob_expected("maps.ts", 23, "KeyMap.values"). ob_expected("maps.ts", 31, "B.hit")
 -- `get() { return this.v }`: each Val gives back its own
 ob_expected("maps.ts", 43, "A.hit").       ob_expected("maps.ts", 43, "Val.get").
 ob_expected("maps.ts", 44, "B.hit").       ob_expected("maps.ts", 44, "Val.get").
+-- `const run = slot.val`: what the slot holds is read, the function of `set val` is not
+ob_line("maps.ts", 48).
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
