@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
+import { MARKED } from "./patterns";
 
 const STATE = path.join("data", "state.json");
 
@@ -147,4 +148,12 @@ export async function copyAll(names: string[]) {
 
 export function copyInTheBackground(names: string[]) {
   names.forEach(async (n) => { await writeFile(n + ".old", await readFile(n)); });
+}
+
+export function mentions(text: string) {
+  return MARKED.test(text); // !pattern_remembers
+}
+
+export async function ages(names: string[]) {
+  return Promise.all(names.map(async (n) => (await known(n)) ? 1 : 0) || []);
 }

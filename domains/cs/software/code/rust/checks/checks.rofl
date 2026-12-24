@@ -55,6 +55,8 @@ drop_at[check](C, How, R) :- swallowed[error](C, How), std_call[rust](C, R, _), 
 hearer[check](P) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), param[value](Cl, 0, P).
 hears[check](C) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), param[value](Cl, 0, P), binds[value](P, X), str_named[check](P, X).
 str_named[check](P, X) :- hearer[check](P), binds[value](P, X), string is type_of(X), L is str_len(X), L > 0, H is str_sub(X, 0, 1), H != "_".
+-- `.unwrap_or_else(|_| panic!(..))`: nothing goes on
+hears[check](C) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), inside[tree](Cl, M), diverges[code](M).
 edb(hearing). hearing("unwrap_or_else"). hearing("map_or_else").
 drop_at[check](L, ignored, V) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, pattern, 0, P), rs_k[ast_rs](P, wildcard), assign[value](L, _, V).
 drop_at[check](L, ignored, V) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, value, 0, V), child[ast_rs](L, pattern, 0, P), rs_k[ast_rs](P, wildcard).

@@ -6,3 +6,4 @@ must(told_by_text, "lib.rs", 78).
 must(locked_twice, "lib.rs", 112).
 must(locked_twice, "lib.rs", 124).
 must(not_flushed, "lib.rs", 141).
+must(waits_in_async, "lib.rs", 156).

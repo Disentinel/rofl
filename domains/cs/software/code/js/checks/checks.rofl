@@ -23,7 +23,7 @@
 -- are not said.
 
 imports(check, value). imports(check, code). imports(check, flow). imports(check, tree). imports(check, effect). imports(check, error).
-imports(check, type). imports(check, execution). imports(check, ast_oxc). imports(check, main). imports(main, check).
+imports(check, type). imports(check, typed). imports(check, execution). imports(check, ast_oxc). imports(check, main). imports(main, check).
 
 -- 1. READ AS EMPTY, THEN WRITTEN OVER
 edb(reads_file). edb(writes_file).
@@ -130,7 +130,9 @@ prop_dropped[check](F, K, A) :- gives_prop[check](F, K, A), apart[check](F, _), 
 
 -- 4. A PROMISE TAKEN FOR ITS VALUE: At calls the async function With, does not wait, and asks the promise itself: `if (isAllowed(u))`,
 -- `isAllowed(u) === true`, `load(u).length`. A promise is always there and has none of its value's fields
-runs_async[check](C, F) :- may_run[code](C, F), async_body[code](F), not runs_other[check](C).
+runs_async[check](C, F) :- may_run[code](C, F), async_body[code](F), not runs_other[check](C), not handed_over[check](C, F).
+-- `xs.map(async x => ..)` runs it and gives a list
+handed_over[check](C, F) :- may_run[code](C, F), async_body[code](F), arg_at[flow](C, _, A), node_of[flow](A, F).
 runs_other[check](C) :- may_run[code](C, F), fn_value[flow](F), not async_body[code](F).
 tested_as[check](X, X) :- executes_if[value](_, X, How), yes_or_no[check](How).
 tested_as[check](G, Y) :- tested_as[check](G, X), unary[value](X, "!", Y).
@@ -172,16 +174,17 @@ edb(gives_promises). gives_promises[check]("fs/promises"). gives_promises[check]
 
 -- where the name D is read
 reads_name[check](X, D) :- named_place[check](D), sees_binder[code](X, D).
+reads_name[check](X, D) :- named_place[check](D), imported_const[typed](X, D).
 named_place[check](D) :- kept_pattern[check](D, _).
 
 -- 7. A PATTERN THAT REMEMBERS: a /g pattern kept for many calls starts the next test where the last one ended
 kept_pattern[check](D, R) :- oxc_k[ast_oxc](R, reg_exp_literal), oxc_a[ast_oxc](R, regex_flags, Fl), N is str_segs(Fl, "G"), N > 1, binder[code](D, _, R, _), not nearest_v[flow](_, D).
 kept_pattern[check](D, R) :- callee[value](R, N), ref[value](N, "RegExp"), nth[tree](R, 1, A), literal[value](A, Fl), string is type_of(Fl), N2 is str_segs(Fl, "g"), N2 > 1, binder[code](D, _, R, _), not nearest_v[flow](_, D).
 pattern_use[check](C, D) :- kept_pattern[check](D, _), reads_name[check](X, D), object_of[code](M, X), selects[flow](M, "test"), callee_of[code](C, M), nearest_v[flow](_, C).
-reset[check](D) :- kept_pattern[check](D, _), reads_name[check](X, D), member[value](_, X, "lastIndex").
--- `s.replace(P, ..)`, `s.match(P)` start from 0 and leave 0
-reset[check](D) :- kept_pattern[check](D, _), reads_name[check](X, D), arg_at[flow](_, 0, X).
-remembers[check](C, R) :- pattern_use[check](C, D), kept_pattern[check](D, R), not reset[check](D).
+reset[check](D, File) :- kept_pattern[check](D, _), reads_name[check](X, D), member[value](_, X, "lastIndex"), at[tree](X, File, _).
+-- `s.replace(P, ..)`, `s.match(P)` start from 0 and leave 0: beside a test of the same file they come between two of them
+reset[check](D, File) :- kept_pattern[check](D, _), reads_name[check](X, D), arg_at[flow](_, 0, X), at[tree](X, File, _).
+remembers[check](C, R) :- pattern_use[check](C, D), at[tree](C, File, _), kept_pattern[check](D, R), not reset[check](D, File).
 
 -- 8. A LISTENER NEVER TAKEN OFF: what is taken off was made for the call: `off("x", this.f.bind(this))`
 takes_off[check](C, A) :- callee_of[code](C, N), selects[flow](N, K), off_word[check](K), arg_at[flow](C, 1, A).

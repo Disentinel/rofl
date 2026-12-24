@@ -151,3 +151,22 @@ pub async fn download_well(p: &Path, part: &[u8]) -> io::Result<()> {
     file.write_all(part).await?;
     file.flush().await
 }
+
+fn settle() {
+    std::thread::sleep(Duration::from_millis(50)); // !waits_in_async
+}
+
+// what a branch of `select!` waits for is code of the function
+pub async fn first_of() {
+    tokio::select! {
+        _ = async { settle() } => {}
+        _ = tokio::time::sleep(Duration::from_millis(50)) => {}
+    }
+}
+
+// nothing goes on where it does not read
+pub fn rewrite(p: &Path, line: &str) -> io::Result<()> {
+    let mut all = fs::read_to_string(p).unwrap_or_else(|_| panic!("cannot read {}", p.display()));
+    all.push_str(line);
+    fs::write(p, all)
+}
