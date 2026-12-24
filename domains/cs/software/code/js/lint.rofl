@@ -428,7 +428,6 @@ shape_ok(in_place, instances_meet, "names_the_instance: the object in the middle
 shape_ok(keeps_param, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(open_lit, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(own_field, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(pkg_job, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(ret_lit, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(api_row, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(applies, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").

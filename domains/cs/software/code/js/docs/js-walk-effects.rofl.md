@@ -167,19 +167,15 @@ Reads:
 
 <a id="pkg"></a>`pkg`(E, S) if [`pkg_here`](#pkg_here)(E, S) and [`asked_of`](#asked_of)(E, something).
 
-<a id="pkg_job"></a>`pkg_job`(E, T) if all of:
-  - [`pkg`](#pkg)(E, something);
-  - [`asked_of`](#asked_of)(E, T);
-  - [`full`](js-named-calls.rofl.md#full)(T).
+> its jobs are said of the package and not of each thing of it: the things of one package share nearly all of them
 
-`pkg_job`(E, U) if [`pkg_job`](#pkg_job)(E, T) and [`j_full`](js-walk.rofl.md#j_full)(T, U).
+<a id="pkg_job"></a>`pkg_job`(S, T) if [`pkg`](#pkg)(E, S), [`asked_of`](#asked_of)(E, T), and [`full`](js-named-calls.rofl.md#full)(T).
 
-<a id="pkg_does"></a>`pkg_does`(E, T) either:
+`pkg_job`(S, U) if [`pkg_job`](#pkg_job)(S, T) and [`j_full`](js-walk.rofl.md#j_full)(T, U).
 
-1. if [`pkg`](#pkg)(E, something) and [`asked_of`](#asked_of)(E, at(something, T));
-2. if [`pkg_job`](#pkg_job)(E, U) and [`j_at`](js-walk.rofl.md#j_at)(U, something, T).
+<a id="pkg_of"></a>`pkg_of`(N, S) if [`pkg`](#pkg)(E, S) and [`asked_of`](#asked_of)(E, at(something, to(N))).
 
-<a id="pkg_of"></a>`pkg_of`(N, S) if [`pkg`](#pkg)(E, S) and [`pkg_does`](#pkg_does)(E, to(N)).
+`pkg_of`(N, S) if [`pkg_job`](#pkg_job)(S, U) and [`j_at`](js-walk.rofl.md#j_at)(U, something, to(N)).
 
 `pkg_of`(C, S) if [`pkg_of`](#pkg_of)(N, S) and [`callee`](js-named-calls.rofl.md#callee)(C, N).
 
