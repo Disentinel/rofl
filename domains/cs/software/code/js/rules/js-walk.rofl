@@ -727,7 +727,10 @@ at_obj[walk](E, T) :- does[walk](E, T), full[walk](T), born[walk](E), not is_fn[
 obj_key[walk](K) :- has_k[walk](_, K).
 obj_key[walk](K) :- class_k[walk](_, K).
 leads[walk](T, K) :- j_at[walk](T, K, _), obj_key[walk](K).
-leads[walk](T, K) :- j_full[walk](T, U), base_t[walk](T), leads[walk](U, K).
+leads[walk](T, K) :- handed_to[walk](T, U), leads[walk](U, K).
+-- (a copy of a copy: what it is handed as, `ro(U)`, asks what U asks)
+handed_to[walk](T, U) :- j_full[walk](T, U), base_t[walk](T), base_t[walk](U).
+handed_to[walk](T, U) :- j_full[walk](T, ro(U)), base_t[walk](T).
 -- the question asked by a job under a key; a copy asks it as the thing itself does
 asks_by[walk](T, K, rd(T, K)) :- base_t[walk](T), leads[walk](T, K).
 asks_by[walk](ro(T), K, rd(T, K)) :- ro_from[walk](T), leads[walk](T, K).
@@ -784,7 +787,7 @@ read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
 read_open[walk](R) :- comes_in[walk](R).
 read_open[walk](R) :- at_this[walk](_, R).
 stood[walk](T, K) :- read_open[walk](rd(T, K)).
-step_k[walk](T, K, U) :- j_full[walk](T, U), leads[walk](U, K), stood[walk](T, K).
+step_k[walk](T, K, U) :- handed_to[walk](T, U), leads[walk](U, K), stood[walk](T, K).
 rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, J).
 rd_in[walk](rd(T, K), back(X)) :- stood[walk](T, K), j_at[walk](T, K, back(X)).
 -- which reads ask it: only where that is looked at

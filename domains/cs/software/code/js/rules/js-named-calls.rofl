@@ -417,7 +417,7 @@ rd_t[walk](rd(U, named))   :- goes_to_rd[walk](_, rd(U, named)).
 by_name[walk](T, X)        :- stood[walk](T, named), j_at[walk](T, K, X), string is type_of(K).
 rd_in[walk](rd(T, named), J) :- by_name[walk](T, X), jobs[walk](X, J).
 rd_in[walk](rd(T, named), back(X)) :- by_name[walk](T, back(X)).
-goes_to_rd[walk](rd(T, named), rd(U, named)) :- stood[walk](T, named), j_full[walk](T, U), base_t[walk](U).
+goes_to_rd[walk](rd(T, named), rd(U, named)) :- stood[walk](T, named), handed_to[walk](T, U).
 goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, U), rd_t[walk](U).
 goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, X), hands_rd[walk](X, U).
 -- (a table's names are written nowhere: any name the program reads may be one)
