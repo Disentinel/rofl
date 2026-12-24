@@ -3,6 +3,7 @@
 walked[code](C, F) :- runs[walk](C, F), callee[walk](C, _), not dead_site[code](C).
 walked[code](C, F) :- runs[walk](bd(C, _), F), not dead_site[code](C).
 walked[code](C, F) :- runs[walk](C, F), new[walk](C, _), not dead_site[code](C).
+walked[code](C, F) :- reflects[walk](C, F), not dead_site[code](C).
 -- `x.size` where size is a getter runs it
 walked[code](N, G) :- read_runs[walk](N, G), not dead_site[code](N).
 read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), not only_written[code](N).
