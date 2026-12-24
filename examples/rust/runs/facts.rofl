@@ -19709,6 +19709,7 @@ child[ast_rs]("n032a2e8eec37604e_2051a081f360", c, 1, "n032a2e8eec37604e_1d2a5bf
 node[ast_rs]("n032a2e8eec37604e_1d2a5bf4c3c3", range_expression, "holders.rs").
 line[ast_rs]("n032a2e8eec37604e_1d2a5bf4c3c3", 255).
 attr[ast_rs]("n032a2e8eec37604e_1d2a5bf4c3c3", text, "..").
+attr[ast_rs]("n032a2e8eec37604e_1d2a5bf4c3c3", open, "start").
 attr[ast_rs]("n032a2e8eec37604e_1d2a5bf4c3c3", token, "..").
 file[ast_rs]("n260be813d5b95d26_root", "lib.rs").
 has_manifest[ast_rs]("n260be813d5b95d26_root").

@@ -323,10 +323,11 @@ has_ty[rust](T) :- ty[rust](_, T).
 -- A TYPE MADE OF TYPES ENDS. A map handed to itself (`m.insert(m2)`, where the text leaves both open) would be a map of maps of
 -- maps for ever, so a type goes into another only while it is itself fewer than six deep
 fits_in[rust](X) :- layers[rust](X, N), N < 6.
-layers[rust](gs(D, J, X), N) :- has_ty[rust](gs(D, J, X)), layers[rust](X, M), N is M + 1.
-layers[rust](m(W, X), N)     :- has_ty[rust](m(W, X)), layers[rust](X, M), N is M + 1.
-layers[rust](sub(T, P, X), N) :- has_ty[rust](sub(T, P, X)), layers[rust](X, M), N is M + 1.
-layers[rust](m2(W, X, Y), N) :- has_ty[rust](m2(W, X, Y)), layers[rust](X, M), N is M + 1.
+layers[rust](T, N) :- made_of_ty[rust](X, T), layers[rust](X, M), N is M + 1.
+made_of_ty[rust](X, gs(D, J, X))  :- has_ty[rust](gs(D, J, X)).
+made_of_ty[rust](X, m(W, X))      :- has_ty[rust](m(W, X)).
+made_of_ty[rust](X, sub(T, P, X)) :- has_ty[rust](sub(T, P, X)).
+made_of_ty[rust](X, m2(W, X, Y))  :- has_ty[rust](m2(W, X, Y)).
 layers[rust](unk, 0).
 layers[rust](none, 0).
 layers[rust](t(D, G), 0) :- has_ty[rust](t(D, G)).

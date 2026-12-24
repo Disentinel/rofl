@@ -17307,3 +17307,24 @@ addressed_by(f_checks_read_against_a_hundred_projects, "domains/cs/software/code
 addressed_by(f_checks_read_against_a_hundred_projects, "domains/cs/software/code/js/checks/checks.rofl").
 addressed_by(f_checks_read_against_a_hundred_projects, "examples/checks/code/js/state.ts").
 finding_note(f_checks_read_against_a_hundred_projects, "THE CHECKS OF CODE, READ AGAINST 103 PROJECTS OF OTHERS (51 Rust, 52 JS and TypeScript). 210 findings, each read in the code by one reader: 61 real (a maintainer would mend it), 142 true and harmless or meant, 7 wrong; the real ones are in 21 projects. Nine checks are new. THE BEST ASKS WHAT A WORD LEFT OUT DOES: `return load(u)` in a `try` with no `await` (past_the_handler, 37 real of 54), and most of its real findings are a prepared message or a retry that never runs: a function named for trying again asks once. Nine findings were proved by running the project's own code. WHAT MADE THE CHECKS QUIET: read_as_empty must see that what is written is made of what was read, and that the failure does not leave the function before the write; a finding is said once a cause, not once a place (one prop of one component was 117 rows); told_by_text wants a phrase, not a word. told_by_text and prop_ignored are true and were never a bug here: they are for tidying. DROPPED AS NOISE: a text cut inside a letter, a child's output nobody reads, a read cut off by `select!`. ASKED WHOLE, a project of over two thousand files takes minutes or does not end; folder by folder it takes seconds and loses what one folder calls in another. The noisy rules were mended on these same projects, so on new ones more than 7 of 210 will be wrong. How many real errors the checks do not name is not measured.").
+
+finding(f_rust_what_the_library_runs_of_the_crate, measure).
+recorded(f_rust_what_the_library_runs_of_the_crate, "2026-12-24").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/asked.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/cfg.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/parsers.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/boxed.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "examples/rust/runs/src/holders.rs").
+finding_note(f_rust_what_the_library_runs_of_the_crate, "MOST CALLS THE RUST MODEL MISSED ARE MADE BY THE LIBRARY OR BY A DERIVE, NOT WRITTEN IN THE CRATE. `map.insert(k, v)` runs the crate's `hash` and `eq`, `it.collect()` its `next`, `#[derive(PartialEq)]` the `eq` of each field, `Box<T>` with an impl of its own that impl and not T's. asked.rofl says them (lib_asks, lib_inside) by the type that stands there, and by none where no type is known. Over the tests of 28 crates of others 32 266 of 32 343 calls are named (99.76 %), of 865 names the run does not bear out 617 are of functions no test ran anywhere.").
+
+finding(f_rust_a_package_with_its_tests, defect).
+recorded(f_rust_a_package_with_its_tests, "2026-12-24").
+addressed_by(f_rust_a_package_with_its_tests, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
+addressed_by(f_rust_a_package_with_its_tests, "domains/cs/software/code/rust/names.rofl").
+addressed_by(f_rust_a_package_with_its_tests, "examples/rust/whole/src/lib.rs").
+finding_note(f_rust_a_package_with_its_tests, "A PACKAGE SCANNED WITH ITS tests/ LOST THE CALLS FROM THEM: half of those of bytes. A test is a crate of its own that names the library by the name Cargo.toml gives it, through a glob, another name, or a macro with `$crate`, which there is the library and not the test; and a version of a function under a `cfg` the build has not is of another build and no second answer. After: bytes 50 to 99.2 %, and ten crates with their tests 25 849 of 26 085 together (99.1 %). World rust_package.").
+
+finding(f_rust_types_made_of_types_never_ended, defect).
+recorded(f_rust_types_made_of_types_never_ended, "2026-12-24").
+addressed_by(f_rust_types_made_of_types_never_ended, "domains/cs/software/code/rust/types.rofl").
+finding_note(f_rust_types_made_of_types_never_ended, "indexmap WITH ITS TESTS NEVER ENDED: `IndexMap<IndexMap<..>>` came back to its own parameter one layer deeper each round. A type that comes to a parameter is let go past six layers (`fits_in`); indexmap answers in 16 s, and no call of any crate was lost.").

@@ -153,7 +153,6 @@ attr[ast_rs]("n923afdb5ab2cda4c_c9903d2bfd4c", token, ";").
 file[ast_rs]("n45b7c47fa827dcbf_root", "src/lib.rs").
 has_manifest[ast_rs]("n45b7c47fa827dcbf_root").
 feature_on[ast_rs]("n45b7c47fa827dcbf_root", "default").
-crate_lib[ast_rs]("n45b7c47fa827dcbf_root", "my_lib").
 node[ast_rs]("n45b7c47fa827dcbf_root", source_file, "src/lib.rs").
 line[ast_rs]("n45b7c47fa827dcbf_root", 1).
 last[ast_rs]("n45b7c47fa827dcbf_root", 20).
@@ -1032,3 +1031,4 @@ node[ast_rs]("na05167a65d4c7b62_9ed6adabbab8", integer_literal, "tests/util/mod.
 line[ast_rs]("na05167a65d4c7b62_9ed6adabbab8", 6).
 attr[ast_rs]("na05167a65d4c7b62_9ed6adabbab8", value, 1).
 attr[ast_rs]("na05167a65d4c7b62_9ed6adabbab8", text, "1").
+extern_crate("my_lib", "src/lib.rs").

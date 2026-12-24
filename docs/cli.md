@@ -1679,7 +1679,15 @@ and nothing is guessed by the method's name. A call on a type parameter `T: Shap
 runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
-and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. What the library
+runs of the crate is said too (`domains/cs/software/code/rust/asked.rofl`): the `next` under `it.collect()`, the `hash` and
+`eq` of a map's key, the `from` behind `x.into()`, the `clone` of each field of a `#[derive(Clone)]`, by the type that is
+there; `lib_asks[rust](N, T, W, Name)` says it before an impl is chosen. A `Box`, an `Rc` or an `Arc` the crate gives an
+impl of its own runs that one (`boxed.rofl`), and what a parser of winnow or nom hands its closure is typed from the
+parser (`parsers.rofl`). Of two versions of a function under `#[cfg]` the one of this build is named: the features are the
+default ones of the Cargo.toml, and where its text does not decide (`windows`, `unix`, `test`) both stay
+(`cfg.rofl`). A package may be scanned whole, `rs_tree DIR ""` with its tests/, examples/ and src/bin/: each is a crate of its own that calls
+the library by its name (example: `examples/rust/whole`). A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
 and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
 `domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
@@ -1689,8 +1697,8 @@ macro of another package (`parses_to!`, `bitflags!`) is written out the same way
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
-of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 28 crates of other people 32 266
+of 32 343 (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
@@ -2293,7 +2301,9 @@ model gives as candidates (`callers_unsure`); the same for `Drop::drop` at the e
 scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs-record/NAME`), the tests' own output in
 `OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
 `--model TREE/domains/cs/software/code/rust` asks the model of another checkout. A crate of a workspace is given whole:
-the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`.
+the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`. With `--src src --src tests` the calls written in
+tests/ are judged too. `OUT/pairs.txt` also says what the library ran of the crate: `led` where the model
+names the function at that caller, `behind` where it does not, `unled` a function entered that no call of the model runs.
 
 ### The second parser: oxc, in Rust
 
