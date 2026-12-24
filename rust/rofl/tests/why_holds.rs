@@ -202,3 +202,37 @@ fn a_variable_inside_a_term_is_asked_like_any_other() {
     rofl(&["load", "--out", &v, "--ask", "u(f(X), Y)", &f]);
     assert_eq!(std::fs::read_to_string(&v).unwrap().lines().filter(|l| l.contains("u[main]")).count(), 2);
 }
+
+#[test]
+fn what_is_written_only_for_a_reader_is_written_for_a_question() {
+    let text = "e(a, b). e(b, c). w(a, 1). w(a, 2).\np(X, Y) :- e(X, Y).\np(X, Z) :- e(X, Y), p(Y, Z).\ns(X, N) :- e(X, _), N is sum(W ; W : w(X, W)).\n";
+    let f = write("ledgers.rofl", text);
+    let asks = [("derived_by($fact(p, B, L), R, T)", 3), ("agg_cell(C, V, H)", 2), ("agg_sealed(C, R, T)", 2)];
+    for (q, n) in asks {
+        for _ in 0..2 {
+            let (_, t) = rofl(&["ask", q, &f]);
+            assert_eq!(t.trim().lines().count(), n, "{q}: {t}");
+        }
+        let s = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": q})]);
+        assert_eq!(s[3]["rows"].as_array().map(Vec::len), Some(n), "{q}: {s:?}");
+    }
+    // a world that says it keeps none answers that, not that there are none
+    let f = write("sealed-ledger.rofl", &format!("sealed(provenance).\n{text}"));
+    for _ in 0..2 {
+        let (code, t) = rofl(&["ask", "derived_by(F, R, T)", &f]);
+        assert_eq!(code, 5, "{t}");
+        assert!(t.contains("[partial: the world says sealed(provenance), so it keeps no rows of this relation"), "{t}");
+    }
+}
+
+#[test]
+fn an_excise_a_budget_cut_short_says_so() {
+    let text = "n(0). gate(on).\nn(Y) :- n(X), X < 200, not off(X), Y is X + 1.\noff(3) :- gate(on).\n";
+    let f = write("cut-excise.rofl", text);
+    let (code, t) = rofl(&["load", "--budget", "60", "--excise", "gate(on)", &f]);
+    assert_eq!(code, 5, "{t}");
+    assert!(t.contains("[partial: a world stopped at its budget, spent("), "{t}");
+    let (code, t) = rofl(&["load", "--excise", "gate(on)", &f]);
+    assert_eq!(code, 0, "{t}");
+    assert!(!t.contains("[partial"), "{t}");
+}

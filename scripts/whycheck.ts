@@ -193,7 +193,7 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
   const inner = facts.filter((k) => !k.includes('"')).map((k) => k.replace(/([(,][\w$]+\()[a-z0-9_]\w*(?=[,)])/, '$1Inner')).filter((k) => k.includes('Inner'));
   for (const k of new Set(spread([...new Set(inner)], 2))) qs.push({ op: 'ask', query: k });
   // what is written of an evaluation only where a rule or a question reads it (LEDGERS, rust/rofl/src/mesh/world.rs)
-  if (facts.length < 400) for (const k of agg ? ['agg_cell(A,B,C)', 'agg_sealed(A,B,C)'] : ['derived_by(A,B,C)']) qs.push({ op: 'ask', query: k });
+  if (facts.length < 400 && !agg) qs.push({ op: 'ask', query: 'derived_by(A,B,C)' });
   for (const k of digested) qs.push({ op: 'whyall', query: k });
   for (const k of shrugs) qs.push({ op: 'why', query: k }, { op: 'whynot', query: k });
   if (failing) {
