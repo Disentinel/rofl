@@ -3,7 +3,7 @@
 
 use super::store::Shard;
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Words};
 use super::{ask, image, why, wn};
 use std::sync::{Arc, Mutex};
 
@@ -37,7 +37,7 @@ impl Held {
 
     /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
     /// (`--resume`); false where no wall-free rows were kept.
-    pub fn keep(&self, path: &str, state: &[u64]) -> bool {
+    pub fn keep(&self, path: &str, state: &[Words]) -> bool {
         self.words(state).is_some_and(|w| image::write_words(path, &w).is_ok())
     }
 
@@ -70,7 +70,7 @@ impl Held {
         Some(image::encode(note, img.coned, self.aged, &img.rows(), &[]))
     }
 
-    pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
+    pub fn words(&self, state: &[Words]) -> Option<Vec<u64>> {
         let img = self.rows.as_ref()?;
         Some(image::encode("", img.coned, self.aged, &img.rows(), state))
     }

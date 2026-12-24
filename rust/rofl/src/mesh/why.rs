@@ -1143,7 +1143,7 @@ impl<'a> Why<'a> {
     /// terms, and the facts it read.
     fn member(&mut self, wt: &[u64]) -> Member {
         let d = val::dict();
-        let ps = self.prem_terms(0, wt);
+        let ps = self.prem_terms(self.lead(wt), wt);
         let mut sig: Vec<String> = ps.iter().map(|&p| {
             let mut s = String::new();
             d.show(p, &mut s);
@@ -1724,7 +1724,7 @@ impl<'a> Why<'a> {
                 }
                 .unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                    call!(me, wp, Why::body(wp, 0, wit.to_vec(), depth + 2, all));
+                    call!(me, wp, Why::body(wp, me.prog.thrs[t].skip, wit.to_vec(), depth + 2, all));
                 }
             }
         }
@@ -1869,7 +1869,7 @@ impl<'a> Why<'a> {
         if wits.is_empty() || wits.iter().any(|wt| (wt[0] & 0xffff_ffff) >= FOLDED) {
             return vec![Der::given()];
         }
-        wits.into_iter().filter_map(|wt| of(Fold::Rule, self.pairs_height(wt), Self::prems(wt))).collect()
+        wits.into_iter().filter_map(|wt| of(Fold::Rule, self.pairs_height(wt), Self::prems(&wt[self.begins(wt, 0) - 1..]))).collect()
     }
 
     /// The height of the tree's pairs a derivation reads: they stand on its edges, given.
@@ -2344,9 +2344,15 @@ impl<'a> Why<'a> {
         self.fold_height(wt, skip)
     }
 
+    /// How many body elements of a threshold's member are the rule's before it: no premise of the member.
+    fn lead(&self, wt: &[u64]) -> usize {
+        let head = self.prog.rules[(wt[0] & 0xffff_ffff) as usize].head.rel;
+        self.prog.thrs.iter().find(|t| t.of == head).map_or(0, |t| t.skip)
+    }
+
     /// Where the premises of a derivation begin, the first `skip` body elements left out.
     fn begins(&self, wt: &[u64], skip: usize) -> usize {
-        1 + self.prog.rules[(wt[0] & 0xffff_ffff) as usize].body.iter().take(skip).filter(|b| matches!(b, B::Pos(_))).count()
+        1 + self.prog.rules[(wt[0] & 0xffff_ffff) as usize].body.iter().take(skip.max(self.lead(wt))).filter(|b| matches!(b, B::Pos(_))).count()
     }
 
     /// Whether a premise stands at no height: an open answer read is said as a builtin, a call is no premise.
@@ -3496,6 +3502,11 @@ impl At {
         // SAFETY: two words make a pair, laid out as the words are and aligned as they are
         let pairs = unsafe { std::slice::from_raw_parts(pairs.as_ptr().cast::<[u64; 2]>(), pairs.len() / 2) };
         std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())) })
+    }
+
+    /// The pairs of an index made here.
+    pub fn into_pairs(self) -> Vec<[u64; 2]> {
+        self.own
     }
 
     pub fn pairs(&self) -> &[[u64; 2]] {

@@ -666,7 +666,7 @@ fn asks_of_kernel(ask: &[String]) -> bool {
     let mut h = crate::term::Heap::default();
     let v = crate::reflect::Vocab::new(&mut h);
     ask.iter().filter(|a| !["scan_request", "want_of", "permit"].contains(&a.as_str())).any(|a| {
-        let s = h.intern(a);
+        let s = h.intern(a.split(['[', '/']).next().unwrap_or(a));
         v.is_reserved(s) || a.starts_with('$')
     })
 }
@@ -1330,7 +1330,12 @@ impl Program {
         p.lattices(&lattices);
         if !ask.is_empty() {
             let of_kernel = asks_of_kernel(ask);
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
+                let r = &p.rels[i];
+                // (`name[book]/N`: of that many arguments alone)
+                let sized = format!("{}/{}", r.name, r.arity);
+                ask.iter().any(|a| *a == r.name || *a == sized || r.name.split('[').next() == Some(a.as_str()))
+            }).collect();
             // a relation the engine writes itself, which no rule here speaks of, keeps every rule; a name the world
             // does not have keeps none, and is said at once
             if !ask.is_empty() || !of_kernel {

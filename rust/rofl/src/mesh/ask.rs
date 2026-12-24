@@ -115,6 +115,13 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
 }
 
+/// Whether the world holds an unknown: a shrug of anything but its own sealed witnesses.
+pub fn unknowns(rels: &[Rows]) -> bool {
+    let d = val::dict();
+    let sealed = d.atom("$sealed");
+    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| d.name_of(row[0]) != Some(sealed)))
+}
+
 /// The variables of a question in order of first appearance, and each of its arguments as a row's value is fitted to it.
 fn asked_of(h: &Heap, args: &[Term]) -> (Vec<Sym>, Vec<Pat>) {
     let mut syms = Vec::new();
