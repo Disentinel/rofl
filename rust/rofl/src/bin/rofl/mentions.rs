@@ -30,10 +30,11 @@ fn word(name: &str) -> &str {
 /// What is asked beside a question by a name, for the reading of its answer: which functions have the name, and which of
 /// them each call runs.
 pub fn beside(q: &str, files: &[String]) -> Vec<String> {
-    let Some((_, persp, name)) = asked(q) else { return Vec::new() };
+    let Some((rel, persp, name)) = asked(q) else { return Vec::new() };
     let has = |f: &str| files.iter().any(|p| p.ends_with(f));
     // (a long name leaves out the calls of the others so named: they are known, and said so)
-    let others = (word(name) != name).then(|| format!("runs_named[{persp}](\"{}\", C, D)", word(name)));
+    // (and callers_unsure leaves out the calls that are sure)
+    let others = (word(name) != name || rel == "callers_unsure").then(|| format!("runs_named[{persp}](\"{}\", C, D)", word(name)));
     let defined = format!("defined[{persp}](\"{}\", D)", word(name));
     match persp {
         "code" if has("js-callgraph.rofl") => vec![defined, format!("runs_named[code](\"{name}\", C, D)")].into_iter().chain(others).collect(),
@@ -136,7 +137,7 @@ fn grep(at: &Path, word: &str) -> Option<(PathBuf, Vec<(String, usize, String)>)
 
 /// The answer to `q`, whose nodes stand at `places`, set against the text; `beside`, the answers of what was asked beside it, with their places.
 pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMap<String, Place>)], sources: &mut Sources) -> Option<Checked> {
-    let (_, persp, name) = asked(q)?;
+    let (rel, persp, name) = asked(q)?;
     let word = word(name);
     let line_of = |p: &Place| Some((p.at.first()?.clone(), p.at.get(1)?.parse::<usize>().ok()?));
     // the definitions, and which one each call runs where the name has several
@@ -196,14 +197,14 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
         let out = !scanned.is_empty() && !scanned.contains(&f);
         left.entry((k, out)).or_default().push((f, l, text));
     }
-    Some(Checked { runs, said: tell(word, total, files.len(), in_rows, in_defs, &left), json: as_json(total, in_rows, in_defs, &left) })
+    Some(Checked { runs, said: tell(rel, word, total, files.len(), in_rows, in_defs, &left), json: as_json(total, in_rows, in_defs, &left) })
 }
 
 fn lines(n: usize) -> String { format!("{n} line{}", if n == 1 { "" } else { "s" }) }
 
 /// What is left beside the rows, code first and the files the scan left out before the rest: a call or a value at its line,
 /// what is no code by its files alone.
-fn tell(word: &str, total: usize, files: usize, in_rows: usize, in_defs: usize, left: &BTreeMap<(Kind, bool), Vec<(String, usize, String)>>) -> String {
+fn tell(rel: &str, word: &str, total: usize, files: usize, in_rows: usize, in_defs: usize, left: &BTreeMap<(Kind, bool), Vec<(String, usize, String)>>) -> String {
     let mut own = Vec::new();
     if in_rows > 0 { own.push(format!("{in_rows} in the rows above")); }
     if in_defs > 0 { own.push(format!("{in_defs} of its definition")); }
@@ -216,7 +217,7 @@ fn tell(word: &str, total: usize, files: usize, in_rows: usize, in_defs: usize, 
     for ((k, unscanned), ms) in left {
         let place = if *unscanned { ", in files the scan left out" } else { "" };
         let tests = if *unscanned { ms.iter().filter(|m| is_test(&m.0)).count() } else { 0 };
-        out.push_str(&format!("\n  {} {}{place}{}", ms.len(), if *unscanned && *k == Kind::Call { "called" } else { said(*k) }, if tests > 0 { format!(" ({tests} in tests)") } else { String::new() }));
+        out.push_str(&format!("\n  {} {}{place}{}", ms.len(), match k { Kind::Call if *unscanned => "called", Kind::Other if rel == "callers_unsure" => "called there, and what runs is known (`callers` says it)", _ => said(*k) }, if tests > 0 { format!(" ({tests} in tests)") } else { String::new() }));
         // (the code a person ships before its tests)
         let mut ms: Vec<_> = ms.clone();
         ms.sort_by_key(|m| is_test(&m.0));

@@ -175,5 +175,5 @@ function askFirst(file: string, world: string | undefined, root: string, lib: st
   const rel = path.relative(process.cwd(), path.resolve(file)) || file;
   // a world found by itself needs no path; facts kept anywhere else are named on every question
   const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
-  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}`)}\n`);
+  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}${skips.map((g) => ` --skip '${g}'`).join('')}`)}\n`);
 }
