@@ -912,7 +912,7 @@ golden_state("two_arities", "715de28aa0b7c929", 719).
 golden_state("unify_occurs", "b03b042b1d6a162b", 928).
 golden_state("unstratifiable", "43c82d555e410e5a", 664).
 golden_state("ux_talk", "a899dcab47e9182c", 2501).
-golden_state("ux_vadim", "4e83bd61b337eb3e", 3144).
+golden_state("ux_vadim", "ceb9c03428c0a663", 3206).
 golden_state("vscode_side_effects", "1b6d7a4696a6c485", 150791).
 golden_state("vscode_surface_split", "fcf172f478c2b308", 166160).
 golden_state("want_checks", "5f12171344b6eb5d", 785).
@@ -923,27 +923,27 @@ golden_state("why_height", "ec7d91012b5b90a8", 860).
 golden_state("whynot_near", "33ad23c0a48f1718", 1201).
 golden_state("whynot_unloaded", "8f6d5b234ced0464", 706).
 
-golden_host("wtf", "0d8c7ae67af692ed", 0, 465).
-golden_host("jopa", "19870d160db6b0c6", 0, 305).
-golden_host("ditto", "238834a0d5eadf01", 0, 243).
-golden_host("reach", "4efe2126d4fbf26d", 0, 37).
-golden_host("blam", "51964b9f755a690d", 0, 224).
-golden_host("iffy", "53ab22f4427c4206", 0, 251).
-golden_host("nope", "63d3be32cb31f722", 0, 175).
-golden_host("cram", "64e9263ce562cac7", 0, 212).
-golden_host("sus", "7985ca259c9538f9", 0, 332).
 golden_host("aka", "7d485b8a51f09a63", 0, 339).
-golden_host("huh", "8984290442322369", 0, 119).
-golden_host("goof", "8bd487b092d51539", 0, 302).
+golden_host("blam", "51964b9f755a690d", 0, 224).
 golden_host("bleep", "8f1390b32668292a", 0, 183).
-golden_host("loot", "928f065d5413a9cf", 0, 454).
-golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("cram", "64e9263ce562cac7", 0, 212).
+golden_host("ditto", "238834a0d5eadf01", 0, 243).
 golden_host("drip", "b68a25b7bb158157", 0, 304).
-golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
-golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
-golden_host("yak", "e4b3d822090ded0c", 0, 209).
+golden_host("goof", "8bd487b092d51539", 0, 302).
 golden_host("heck", "ea6f6f09b829784e", 0, 217).
+golden_host("huh", "8984290442322369", 0, 119).
+golden_host("iffy", "53ab22f4427c4206", 0, 251).
+golden_host("jopa", "19870d160db6b0c6", 0, 305).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
 golden_host("moot", "b917cef6052efe04", 1, 361).
+golden_host("nope", "63d3be32cb31f722", 0, 175).
+golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
+golden_host("reach", "4efe2126d4fbf26d", 0, 37).
+golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
+golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("sus", "7985ca259c9538f9", 0, 332).
+golden_host("wtf", "0d8c7ae67af692ed", 0, 465).
+golden_host("yak", "e4b3d822090ded0c", 0, 209).
 
 golden_cost("aka", 892, 2156).
 golden_cost("atlas-launch", 129, 646).
@@ -1842,7 +1842,7 @@ golden_cost("two_arities", 136, 631).
 golden_cost("unify_occurs", 213, 796).
 golden_cost("unstratifiable", 126, 586).
 golden_cost("ux_talk", 713, 1790).
-golden_cost("ux_vadim", 976, 2177).
+golden_cost("ux_vadim", 1002, 2217).
 golden_cost("vscode_side_effects", 74704, 156346).
 golden_cost("vscode_surface_split", 96476, 177687).
 golden_cost("want_checks", 148, 682).
@@ -101256,16 +101256,16 @@ golden_rel("ux_talk", "warned[main]", 1).
 golden_rel("ux_talk", "whose[main]", 25).
 golden_rel("ux_talk", "writes_to[$kernel]", 73).
 golden_rel("ux_vadim", "@cell", 4).
-golden_rel("ux_vadim", "@mem", 40).
+golden_rel("ux_vadim", "@mem", 44).
 golden_rel("ux_vadim", "@other", 1).
-golden_rel("ux_vadim", "@wit", 743).
+golden_rel("ux_vadim", "@wit", 760).
 golden_rel("ux_vadim", "act[main]", 7).
 golden_rel("ux_vadim", "acted[main]", 23).
 golden_rel("ux_vadim", "agg_cell[$kernel]", 4).
 golden_rel("ux_vadim", "agg_sealed[$kernel]", 4).
 golden_rel("ux_vadim", "agg_tail[main]", 5).
-golden_rel("ux_vadim", "answers[main]", 1).
-golden_rel("ux_vadim", "asserted_by[$kernel]", 288).
+golden_rel("ux_vadim", "answers[main]", 6).
+golden_rel("ux_vadim", "asserted_by[$kernel]", 297).
 golden_rel("ux_vadim", "authority[main]", 5).
 golden_rel("ux_vadim", "avoid[main]", 4).
 golden_rel("ux_vadim", "backed[main]", 14).
@@ -101273,25 +101273,26 @@ golden_rel("ux_vadim", "boot_rank[main]", 10).
 golden_rel("ux_vadim", "broken[main]", 1).
 golden_rel("ux_vadim", "by_row[main]", 24).
 golden_rel("ux_vadim", "closes[main]", 2).
-golden_rel("ux_vadim", "concern[main]", 1).
-golden_rel("ux_vadim", "concludes[$kernel]", 75).
-golden_rel("ux_vadim", "conclusion_lit[$kernel]", 75).
-golden_rel("ux_vadim", "conclusion_tense[$kernel]", 75).
+golden_rel("ux_vadim", "concern[main]", 5).
+golden_rel("ux_vadim", "concludes[$kernel]", 76).
+golden_rel("ux_vadim", "conclusion_lit[$kernel]", 76).
+golden_rel("ux_vadim", "conclusion_tense[$kernel]", 76).
 golden_rel("ux_vadim", "covers[main]", 14).
-golden_rel("ux_vadim", "derived_by[$kernel]", 750).
+golden_rel("ux_vadim", "derived_by[$kernel]", 767).
 golden_rel("ux_vadim", "did[main]", 54).
 golden_rel("ux_vadim", "driven[main]", 2).
-golden_rel("ux_vadim", "edb[main]", 66).
-golden_rel("ux_vadim", "error[main]", 1).
+golden_rel("ux_vadim", "edb[main]", 68).
+golden_rel("ux_vadim", "error[main]", 5).
 golden_rel("ux_vadim", "errors[main]", 1).
 golden_rel("ux_vadim", "failed[main]", 5).
 golden_rel("ux_vadim", "flow[main]", 4).
 golden_rel("ux_vadim", "flows_to[main]", 4).
+golden_rel("ux_vadim", "form_ok[main]", 1).
 golden_rel("ux_vadim", "good_turn[main]", 15).
 golden_rel("ux_vadim", "good_turns[main]", 1).
 golden_rel("ux_vadim", "got[main]", 23).
-golden_rel("ux_vadim", "has_conclusion[$kernel]", 75).
-golden_rel("ux_vadim", "has_premise[$kernel]", 143).
+golden_rel("ux_vadim", "has_conclusion[$kernel]", 76).
+golden_rel("ux_vadim", "has_premise[$kernel]", 144).
 golden_rel("ux_vadim", "heard[main]", 23).
 golden_rel("ux_vadim", "held[main]", 8).
 golden_rel("ux_vadim", "imports[main]", 3).
@@ -101315,16 +101316,17 @@ golden_rel("ux_vadim", "person[main]", 1).
 golden_rel("ux_vadim", "persons[main]", 5).
 golden_rel("ux_vadim", "perspective[main]", 3).
 golden_rel("ux_vadim", "premise_agg[$kernel]", 4).
-golden_rel("ux_vadim", "premise_lit[$kernel]", 143).
+golden_rel("ux_vadim", "premise_lit[$kernel]", 144).
 golden_rel("ux_vadim", "premise_neg[$kernel]", 22).
-golden_rel("ux_vadim", "premise_pos[$kernel]", 112).
+golden_rel("ux_vadim", "premise_pos[$kernel]", 113).
 golden_rel("ux_vadim", "quiet[main]", 1).
-golden_rel("ux_vadim", "reads_from[$kernel]", 80).
+golden_rel("ux_vadim", "reads_from[$kernel]", 81).
+golden_rel("ux_vadim", "refused[main]", 1).
 golden_rel("ux_vadim", "remedy[main]", 2).
 golden_rel("ux_vadim", "reserved[main]", 37).
 golden_rel("ux_vadim", "row[main]", 200).
-golden_rel("ux_vadim", "rule[$kernel]", 75).
-golden_rel("ux_vadim", "rule_known[main]", 75).
+golden_rel("ux_vadim", "rule[$kernel]", 76).
+golden_rel("ux_vadim", "rule_known[main]", 76).
 golden_rel("ux_vadim", "score[main]", 1).
 golden_rel("ux_vadim", "sees[main]", 6).
 golden_rel("ux_vadim", "sensed[main]", 8).
@@ -101334,18 +101336,18 @@ golden_rel("ux_vadim", "state[main]", 9).
 golden_rel("ux_vadim", "step[main]", 5).
 golden_rel("ux_vadim", "stratum[main]", 10).
 golden_rel("ux_vadim", "talk[main]", 1).
-golden_rel("ux_vadim", "task[main]", 1).
+golden_rel("ux_vadim", "task[main]", 5).
 golden_rel("ux_vadim", "turn[main]", 23).
 golden_rel("ux_vadim", "unbacked[main]", 8).
 golden_rel("ux_vadim", "undefined_premise[audit]", 3).
 golden_rel("ux_vadim", "under[main]", 22).
 golden_rel("ux_vadim", "used[main]", 54).
 golden_rel("ux_vadim", "uses_builtin[$kernel]", 4).
-golden_rel("ux_vadim", "wanted[main]", 9).
+golden_rel("ux_vadim", "wanted[main]", 13).
 golden_rel("ux_vadim", "warned[main]", 9).
 golden_rel("ux_vadim", "whose[main]", 25).
 golden_rel("ux_vadim", "word[main]", 8).
-golden_rel("ux_vadim", "writes_to[$kernel]", 75).
+golden_rel("ux_vadim", "writes_to[$kernel]", 76).
 golden_rel("vscode_side_effects", "@other", 1857).
 golden_rel("vscode_side_effects", "a_ctor[walk]", 1).
 golden_rel("vscode_side_effects", "a_mem[walk]", 19).
