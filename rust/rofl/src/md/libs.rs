@@ -285,16 +285,24 @@ fn order_and_check(libs: &[(usize, Lib)], chosen: &HashMap<String, usize>, top: 
     Ok(out.iter().map(|d| libs[chosen[d]].1.clone()).collect())
 }
 
-/// The files of the libraries, in order, each once.
+/// The files of the libraries, in order, each once. Libraries chosen from two trees share files by their path in the
+/// tree (boot.rofl): such a file is one, the installed tree's, whose engine reads it.
 pub fn files_of(chosen: &[Lib]) -> Result<Vec<PathBuf>, String> {
+    let ours = super::installed_tree().map(|t| t.canonicalize().unwrap_or(t));
     let mut out: Vec<PathBuf> = Vec::new();
-    let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut seen: HashMap<PathBuf, usize> = HashMap::new();
     for l in chosen {
         let Some(list) = &l.files else { continue };
+        let tree = l.dir.ancestors().nth(Path::new("domains").join(&l.domain).components().count());
         let text = super::read_file(&l.dir.join(list))?;
         for f in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("--")) {
             let p = super::normal(&l.dir.join(f));
-            if seen.insert(p.clone()) { out.push(p); }
+            let of_tree = tree.and_then(|t| p.strip_prefix(t).ok()).map_or_else(|| p.clone(), Path::to_path_buf);
+            match seen.get(&of_tree) {
+                None => { seen.insert(of_tree, out.len()); out.push(p); }
+                Some(&at) if out[at] != p && ours.as_deref().is_some_and(|o| p.starts_with(o)) => out[at] = p,
+                Some(_) => {}
+            }
         }
     }
     Ok(out)

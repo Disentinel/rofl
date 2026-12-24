@@ -57,6 +57,7 @@ struct Count(i64);
 impl Iterator for Count {
     type Item = (Item, i64);
     fn next(&mut self) -> Option<(Item, i64)> {
+        let _on = on("Count::next");
         self.0 += 1;
         (self.0 < 3).then(|| (Item(self.0), self.0))
     }

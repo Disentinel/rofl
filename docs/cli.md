@@ -300,7 +300,8 @@ in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
 a 5 GB floor. The scans kept beside them (`rofl/scans`) are under the same cap,
 pushed out with the worlds and run again when asked; what a live world said on
-stderr (`<slot>.mesh.live.err`) goes once that world has ended.
+stderr (`<slot>.mesh.live.err`), and the answers of the scans it was given
+(`<slot>.mesh.live.scanN.rofl`), go once that world has ended.
 
 **What a run leaves in the temporary directory.** A process keeps its
 temporary files (a world `rofl serve` holds, the rounds of a scanning world,
@@ -515,10 +516,14 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 
 **An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*):
+stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
+(`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
+edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
+A live world holds what the questions so far needed; one that needs more is evaluated by the run that asks, and the next
+live world holds that too:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
-stay live: that is said once and not tried again until it is kept with none. Rules edited, and a file come or gone
+stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
@@ -905,7 +910,11 @@ asks a premise or a row a premise reads, as mesh counted them, and a rule's new 
 Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
 the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
-unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
+unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. Such a rule is
+listed whether or not a wall cut the world, and `rofl ask`, `why` and `whynot` say it on stderr when they evaluate:
+`unknown: FILE:LINE: a string builtin read a value that is not a string`. A question of a relation the unknown does not
+reach is answered from the rows as in any world; one it reaches says `? ... is a shrug` beside its answers. Mend it with a
+guard (`string is type_of(X)`): while it stands, every edit evaluates the world anew instead of taking a delta. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
 holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
 whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
@@ -1152,8 +1161,11 @@ column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
 comment). `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
-16.7 MB against 65.9 MB of text, the same facts) unless it is asked to keep the
-ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
+16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
+ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
+wrote then goes through as it is, and only the others are matched node by node.
+On eslint's 387 files an edit is answered in 1.1 s from the live world, the first
+in 5 s, where evaluating anew takes 12 s (f_a_js_edit_rescanned_as_text).
 
 ## A code graph of any language
 
@@ -1667,7 +1679,23 @@ and nothing is guessed by the method's name. A call on a type parameter `T: Shap
 runs what the types that come to T answer: a type is led from each call of the generic function, by instance, through the
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
-and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
+and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. What the library
+runs of the crate is said too (`domains/cs/software/code/rust/asked.rofl`): the `next` under `it.collect()`, the `hash` and
+`eq` of a map's key, the `from` behind `x.into()`, the `clone` of each field of a `#[derive(Clone)]`, by the type that is
+there; `lib_asks[rust](N, T, W, Name)` says it before an impl is chosen. A `Box`, an `Rc` or an `Arc` the crate gives an
+impl of its own runs that one (`boxed.rofl`), and what a parser of winnow or nom hands its closure is typed from the
+parser (`parsers.rofl`). Of two versions of a function under `#[cfg]` the one of this build is named: the features are the
+default ones of the Cargo.toml, and where its text does not decide (`windows`, `unix`, `test`) both stay
+(`cfg.rofl`). What is sent into a
+channel is what its `recv` gives, a `thread_local!` is the value its `with` lends, a closure given to `thread::scope` or
+`catch_unwind` is run there, and a `let` a macro writes is seen by the lines after it (example:
+`examples/rust/runs/src/ways.rs`). Between a format and a type stand serde's own
+impls and what `#[derive(Serialize, Deserialize)]` writes (`domains/cs/software/code/rust/serde.rofl`): from
+`value.serialize(&mut ser)` the model names the `serialize_struct`, `serialize_field` and `end` the type comes to, from
+`T::deserialize(d)` the `deserialize_struct`, the `next_key_seed` of its reader and so on down, and of
+`serde_json::from_str::<Config>(text)` each `deserialize` the crate wrote for a part of it (example:
+`examples/rust/runs/src/format.rs`). A package may be scanned whole, `rs_tree DIR ""` with its tests/, examples/ and src/bin/: each is a crate of its own that calls
+the library by its name (example: `examples/rust/whole`). A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
 and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
 `domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
@@ -1676,13 +1704,16 @@ and each node stands at the line of the call, with its lines in the macro's body
 macro of another package (`parses_to!`, `bitflags!`) is written out the same way where its arguments are no plain
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
-its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
-of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
+its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 305
+of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 279
+of 32 343 (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
-3.6 million facts, is evaluated in 22 s; thirteen crates, 1974 files and 10.3 million facts, answer their first question
-in 105 s at 10 GB and the next in 0.1 s. After an edit a question is answered in 0.2 to 0.6 s from the live world where the
-edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
+3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
+60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
+edited file's facts are a `.rofl` of their own. A folder that `scan_root` scans is scanned again at each edit, on all cores: tokio's
+381 files in 1.3 s, and an edit or a file added is answered in 1.9 to 2.9 s, the first edit in 3.6 s (its world is raised), a question of another
+kind than those before in 2.6 to 4.3 s, where evaluating anew takes 13 s (f_a_world_that_scans_stays_live,
+f_a_live_world_is_raised_with_its_cone).
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
@@ -2278,7 +2309,9 @@ model gives as candidates (`callers_unsure`); the same for `Drop::drop` at the e
 scope. Every pair with its line of code is in `OUT/pairs.txt` (OUT is `.cache/rs-record/NAME`), the tests' own output in
 `OUT/log.txt`. After a change of the rules `npm run rs:record -- DIR --again` asks the same record again in seconds;
 `--model TREE/domains/cs/software/code/rust` asks the model of another checkout. A crate of a workspace is given whole:
-the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`.
+the directory with the workspace's Cargo.toml, and `--src crates/NAME/src`. With `--src src --src tests` the calls written in
+tests/ are judged too. `OUT/pairs.txt` also says what the library ran of the crate: `led` where the model
+names the function at that caller, `behind` where it does not, `unled` a function entered that no call of the model runs.
 
 ### The second parser: oxc, in Rust
 
@@ -2346,8 +2379,13 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `fallback[execution](F, Name, Init)`, `coerces[execution](N, X)`,
 `narrows[type](O)`; ask them with `@js` alone.
 
-**Rust code, and a JS client of a Rust server.** The Rust model has no command of its own yet: `domains/cs/software/code/rust/scanner/rs_tree DIR
-PREFIX > rs.rofl` scans a crate into `[ast_rs]` (scripts/features.sh drives it), and domains/cs/software/code/rust/*.rofl read it into
+**Rust code, and a JS client of a Rust server.** A `world.rofl` of `uses(rust).` and `scan_root(rust, "src").` scans
+the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl`, on
+the PATH, or where cargo built it in this tree. A folder of several crates is one world: the scanner reads each
+`Cargo.toml` for the name the others call its library by (`extern_crate(Name, File)`), so a call from one to another is
+named. This tree's own is models/engine/code.world.rofl. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
+`--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
 one world may hold both: a JS client's `fetch` meets an axum route through @net and @web, and the edge
 is in `calls[code]` from the JS function to the Rust handler. The files and the network of such a world are those of
@@ -2385,7 +2423,7 @@ not exist (held-out bench, 2026-12-19).
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
 name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
-the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc) and `ts_tree` (@graph) take `--skip GLOB`
+the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc), `ts_tree` (@graph) and `rs_tree` (@rust) take `--skip GLOB`
 on their own command line too. A glob is one word; a `skip` whose library the world scans nothing of is refused. What it
 saves is the facts of the files left out and the work over them, which grows faster than they do: hono's `src` is 268
 files and 1.68 M facts, its tests 111 files and 74 % of the facts; `calls[code]` over @js on 2 cores in a cgroup of 2 GB
