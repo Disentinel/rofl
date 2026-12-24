@@ -8,7 +8,9 @@ edb(crate_name).
 -- the first of them
 tree mod_under(P, C).
 mod_under[rust](P, C) :- mod_parent[rust](C, P), not mod_later[rust](P, C).
-mod_later[rust](P, C) :- mod_parent[rust](C, P), mod_parent[rust](C, Q), Q < P.
+mod_put[rust](P, C, L) :- mod_file[rust](M, C), in_module[rust](P, M), at[tree](M, _, L).
+mod_put[rust](P, C, L) :- included[rust](M, C), mod_parent[rust](M, P), at[tree](M, _, L).
+mod_later[rust](P, C) :- mod_put[rust](P, C, L), mod_put[rust](Q, C, K), P != Q, K <= L.
 mod_word[rust](C, Name) :- mod_file[rust](M, C), module_ref[value](M, Name).
 mod_word[rust](M, Name) :- namespace[value](M, B), M != B, target[value](M, N), binds[value](N, Name).
 mod_q[rust](R, Q) :- program[tree](R, File), crate_name(File, Q).
