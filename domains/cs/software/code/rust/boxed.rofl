@@ -1,0 +1,31 @@
+-- boxed.rofl — A HOLDER WITH AN ANSWER OF ITS OWN. A Box, an Rc and an Arc are what they hold everywhere in the types, and
+-- `impl<T: Buf> Buf for Box<T>` is the one place where they are not: a method asked of the box runs the box's, and that one
+-- asks the thing within.
+--
+--   boxed[rust](X, W)    the text says X is a W ("Box", "Rc", "Arc") itself: made there, declared so, or given back by a function
+--   box_runs[rust](C, G) the method asked at C is the box's own
+
+box_impl[rust](Tr, W, I) :- impl_trait[rust](I, Tr), declared[value](I, N), callee[type](N, _), ty_head[rust](N, W), rs_box(W), arg_of[rust](N, _, A), written[rust](A, p(_)).
+box_method[rust](W, Name, G) :- box_impl[rust](_, W, I), impl_fn[rust](I, Name, G).
+box_method[rust](W, Name, G) :- box_impl[rust](Tr, W, I), has[value](Tr, G), key[value](G, Name), body[value](G, _), not has_impl_fn[rust](I, Name).
+has_impl_fn[rust](I, Name) :- impl_fn[rust](I, Name, _).
+box_word[rust](W) :- box_impl[rust](_, W, _).
+
+box_type[rust](N, W) :- callee[type](N, _), ty_head[rust](N, W), box_word[rust](W).
+box_type[rust](N, W) :- unary[type](N, _, T), box_type[rust](T, W).
+boxed[rust](X, W) :- path_call[rust](X, B, "new"), rs_path_end[rust](B, W), box_word[rust](W).
+boxed[rust](X, W) :- rs_k[ast_rs](X, type_cast_expression), declared[value](X, N), box_type[rust](N, W).
+boxed[rust](X, W) :- ref[value](X, _), denotes[rust](X, Q), boxed_at[rust](Q, W).
+boxed[rust](X, W) :- gives[value](X, Y), boxed[rust](Y, W).
+boxed[rust](X, W) :- unary[value](X, "&", Y), boxed[rust](Y, W).
+boxed[rust](X, W) :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), gives_box[rust](G, W).
+boxed_at[rust](Q, W) :- declared[value](Q, N), box_type[rust](N, W).
+boxed_at[rust](Q, W) :- assign[value](_, Q, V), not says_type[rust](Q), boxed[rust](V, W).
+gives_box[rust](G, W) :- fn_item[rust](G), declared[value](G, N), box_type[rust](N, W).
+gives_box[rust](G, W) :- opaque_fn[rust](G), given_back[rust](G, V), boxed[rust](V, W).
+
+box_runs[rust](C, G) :- callee[value](C, M), member[value](M, X, Name), boxed[rust](X, W), box_method[rust](W, Name, G).
+by_box[rust](C) :- box_runs[rust](C, _).
+-- the T of `impl<T: Buf> Buf for Box<T>` is what is in the box the method was asked of
+comes[rust](G, p(P), F, X) :- box_runs[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
+box_holds[rust](G, P) :- box_impl[rust](_, _, I), declared[value](I, N), arg_of[rust](N, _, A), written[rust](A, p(P)), impl_fn[rust](I, _, G).

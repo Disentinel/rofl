@@ -583,6 +583,11 @@ held[rust](X, own) :- makes_variant[rust](X, _, _).
 held[rust](X, own) :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), declared[value](G, R), not lent_type[rust](R).
 held[rust](X, K)   :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), declared[value](G, R), unary[type](R, K, _), rs_lent_op(K).
 held[rust](X, own) :- method_at[rust](X, _, Name), rs_gives_own(Name).
+-- `src.copy_to_bytes(4)`: every function of the crate so named gives a value, and the library has none
+held[rust](X, own) :- method_at[rust](X, _, Name), names_own[rust](Name).
+names_own[rust](Name) :- method_name[rust](Name, G), says_type[rust](G), not names_lent[rust](Name), not std_method(Name, _), not said_std[rust](Name).
+names_lent[rust](Name) :- method_name[rust](Name, G), declared[value](G, R), lent_type[rust](R).
+says_type[rust](G) :- declared[value](G, _).
 held[rust](X, K)   :- unary[value](X, "&", _), lent_op[rust](X, K).
 held[rust](X, K)   :- gives[value](X, Y), held[rust](Y, K).
 lent_op[rust](X, "&mut") :- unary[value](X, "&", _), attr[ast_rs](X, token, "mut").

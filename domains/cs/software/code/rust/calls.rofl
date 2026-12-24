@@ -115,9 +115,10 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
-calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
+calls[rust](C, G, typed) :- box_runs[rust](C, G).
 calls[rust](C, G, path)  :- pcall[rust](C, G), not unseen_trait[rust](C, G).
-calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
 
 -- A CALL THE MODEL DOES NOT KNOW, and where the type was lost: `param` no call in sight gives the parameter it stands on a type,
