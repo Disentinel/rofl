@@ -665,19 +665,25 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     }
     let workers = c.word()? as usize;
     let nr = c.word()? as usize;
-    let mut same = nr == prog.rels.len();
-    for r in 0..nr {
-        let (n, a, lat) = (c.text()?, c.word()? as usize, c.text()?);
-        same &= prog.rels.get(r).is_some_and(|x| x.name == n && x.arity == a && x.lat.as_deref().unwrap_or("") == lat);
+    // (the first word that is not the one it was kept with is said)
+    let mut other: Option<String> = None;
+    for r in 0..nr.max(prog.rels.len()) {
+        let was = if r < nr { Some((c.text()?, c.word()? as usize, c.text()?)) } else { None };
+        let now = prog.rels.get(r).map(|x| (x.name.clone(), x.arity, kind(prog, x)));
+        if was != now {
+            other.get_or_insert_with(|| format!("relation {r} is {now:?} and was {was:?}"));
+        }
     }
     let nu = c.word()? as usize;
-    same &= nu == prog.rules.len();
-    for k in 0..nu {
-        let t = c.text()?;
-        same &= prog.rules.get(k).is_some_and(|r| r.text == t);
+    for k in 0..nu.max(prog.rules.len()) {
+        let was = if k < nu { Some(c.text()?) } else { None };
+        let now = prog.rules.get(k).map(|r| r.text.to_string());
+        if was != now {
+            other.get_or_insert_with(|| format!("rule {k} is {now:?} and was {was:?}"));
+        }
     }
-    if !same {
-        return Err("it was kept by other rules".into());
+    if let Some(what) = other {
+        return Err(format!("it was kept by other rules: {what}"));
     }
     // (the values the sets name, found when the dictionary is asked for one it does not hold)
     let n = c.word()? as usize;
