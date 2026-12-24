@@ -91,7 +91,7 @@ small_to[walk](S, K, 1)    :- small_key[walk](S, N, L, Z), known_as[walk](N, L, 
 small_to[walk](S, K, J)    :- small_to[walk](S, K, I), N is str_len(S), I < N, H is str_char(S, I), L is str_char(K, I), small[walk](H, L), J is I + 1.
 small_key[walk](S, N, L, Z) :- capital_in[walk](S), N is str_len(S), H is str_char(S, 0), small[walk](H, L), E is N - 1, G is str_char(S, E), small[walk](G, Z).
 capital_in[walk](S)        :- to_small[walk](S), small_letter(H, _), N is str_segs(S, H), N > 1.
-known_as[walk](N, L, Z, K) :- known[walk](K), K != "", N is str_len(K), L is str_char(K, 0), E is N - 1, Z is str_char(K, E).
+known_as[walk](N, L, Z, K) :- known[walk](K), string is type_of(K), K != "", N is str_len(K), L is str_char(K, 0), E is N - 1, Z is str_char(K, E).
 small[walk](H, L)          :- small_letter(H, L).
 small[walk](L, L)          :- small_letter(_, L).
 small[walk](D, D)          :- digit_char(D).
