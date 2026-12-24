@@ -90,26 +90,26 @@ Declared as facts:
   - [`un_op`](js-dataflow.rofl.md#un_op)(T, "!", X);
   - [`gate_flip`](#gate_flip)(How, H2).
 
-`gate_root`(T0, H0, X, `truthy`) if [`gate_root`](#gate_root)(T0, H0, T, `truthy`) and [`logic_op`](js-dataflow.rofl.md#logic_op)(T, "&&", X, something).
+`gate_root`(T0, H0, X, `truthy`) if [`gate_root`](#gate_root)(T0, H0, T, `truthy`), and a node T [is a logical operation](js-dataflow.rofl.md#logic_op) by "&&" of a node X and some node.
 
-`gate_root`(T0, H0, X, `truthy`) if [`gate_root`](#gate_root)(T0, H0, T, `truthy`) and [`logic_op`](js-dataflow.rofl.md#logic_op)(T, "&&", something, X).
+`gate_root`(T0, H0, X, `truthy`) if [`gate_root`](#gate_root)(T0, H0, T, `truthy`), and a node T [is a logical operation](js-dataflow.rofl.md#logic_op) by "&&" of some node and X.
 
-`gate_root`(T0, H0, X, `falsy`) if [`gate_root`](#gate_root)(T0, H0, T, `falsy`) and [`logic_op`](js-dataflow.rofl.md#logic_op)(T, "||", X, something).
+`gate_root`(T0, H0, X, `falsy`) if [`gate_root`](#gate_root)(T0, H0, T, `falsy`), and a node T [is a logical operation](js-dataflow.rofl.md#logic_op) by "||" of a node X and some node.
 
-`gate_root`(T0, H0, X, `falsy`) if [`gate_root`](#gate_root)(T0, H0, T, `falsy`) and [`logic_op`](js-dataflow.rofl.md#logic_op)(T, "||", something, X).
+`gate_root`(T0, H0, X, `falsy`) if [`gate_root`](#gate_root)(T0, H0, T, `falsy`), and a node T [is a logical operation](js-dataflow.rofl.md#logic_op) by "||" of some node and X.
 
 <a id="gate_on"></a>`gate_on`(T0, H0, F, E, I, X, How) either:
 
 1. if all of:
    - [`gate_root`](#gate_root)(T0, H0, T, How);
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, T);
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node T;
    - F [is nearest to](#nearest_v) a node T0;
    - E is `param`;
    - X is "";
 2. if all of:
    - [`gate_root`](#gate_root)(T0, H0, T, How);
    - [`member`](#member)(T, O, X);
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, O);
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node O;
    - F [is nearest to](#nearest_v) a node T0;
    - E is `param`;
 3. if all of:
@@ -122,12 +122,12 @@ Declared as facts:
 > the statements after `if (T) return` (or throw, break, continue) run only when T is falsy
 
 <a id="after_return"></a>`after_return`(S, T, `falsy`) if all of:
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S1);
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S1;
   - [`executes_if`](#executes_if)(X, T, `truthy`);
   - [`parent`](#parent)(S1, X);
   - [`parent`](#parent)(S1, T);
   - a node X [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, S);
+  - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
   - I < J;
   - unless [`falls_on`](#falls_on)(S1, T).
 
@@ -165,7 +165,7 @@ Declared as facts:
 
 <a id="gate_src"></a>`gate_src`(X, F) either:
 
-1. if [`call_effect`](js-api-effects.rofl.md#call_effect)(X, something) and F [is nearest to](#nearest_v) a node X;
+1. if an invocation X [has the effect of its api](js-api-effects.rofl.md#call_effect) some effect and F [is nearest to](#nearest_v) X;
 2. if all of:
    - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
    - [`has_effect`](#has_effect)(H);
@@ -199,9 +199,9 @@ Declared as facts:
 
 <a id="site_free"></a>`site_free`(X, E) either:
 
-1. if [`call_effect`](js-api-effects.rofl.md#call_effect)(X, E), unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
+1. if an invocation X [has the effect of its api](js-api-effects.rofl.md#call_effect) E, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 2. if all of:
-   - X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
+   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
    - [`effect_when`](#effect_when)(H, E, `always`, something, something, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 3. if [`site_asks`](#site_asks)(X, E, J, K, How) and [`arg_on`](#arg_on)(X, J, K, How).
@@ -269,20 +269,20 @@ Declared as facts:
 1. if all of:
    - [`gate_arg`](#gate_arg)(X, J, "");
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(Y, V);
+   - Y [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - E is "";
 2. if all of:
    - [`gate_arg`](#gate_arg)(X, J, E);
    - E differs from "";
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
-   - [the member](js-dataflow.rofl.md#member_value) E of a node O holds a node N;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(N, V);
+   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - [the member](js-dataflow.rofl.md#member_value) E of O holds a node N;
+   - N [holds the literal](js-dataflow.rofl.md#lit_of) V;
 3. if all of:
    - [`gate_arg`](#gate_arg)(X, J, "");
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - E is "";
    - V is `true`;
 4. if all of:
@@ -294,10 +294,10 @@ Declared as facts:
    - [`gate_arg`](#gate_arg)(X, J, E);
    - E differs from "";
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - V is `undefined`;
-   - unless [the member](js-dataflow.rofl.md#member_value) E of a node O holds some node;
+   - unless [the member](js-dataflow.rofl.md#member_value) E of O holds some node;
    - unless [`spread_props`](#spread_props)(O, something, something).
 
 <a id="arg_from"></a>`arg_from`(X, J, K, I, N) either:
@@ -305,38 +305,38 @@ Declared as facts:
 1. if all of:
    - [`gate_arg`](#gate_arg)(X, J, K);
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, Y);
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I Y;
    - F [is nearest to](#nearest_v) X;
    - N is K;
 2. if all of:
    - [`gate_arg`](#gate_arg)(X, J, "");
    - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
    - [`member`](#member)(Y, O, N);
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, O);
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node O;
    - F [is nearest to](#nearest_v) X;
    - K is "";
 3. if all of:
    - [`gate_arg`](#gate_arg)(X, J, K);
    - K differs from "";
-   - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
+   - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
+   - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [`has`](js-text.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, V);
-   - F [is nearest to](#nearest_v) a node X;
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node V;
+   - F [is nearest to](#nearest_v) X;
    - N is "";
 4. if all of:
    - [`gate_arg`](#gate_arg)(X, J, K);
    - K differs from "";
-   - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
+   - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
+   - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [`has`](js-text.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
    - [`member`](#member)(V, O, N);
-   - [`param_read`](js-surface.rofl.md#param_read)(F, I, O);
-   - F [is nearest to](#nearest_v) a node X.
+   - F [reads the parameter](js-surface.rofl.md#param_read) at an index I a node O;
+   - F [is nearest to](#nearest_v) X.
 
 > what the model cannot read, said of every argument and field and not only of the ones a condition asks (the
 > condition is the conclusion the reading feeds): an argument that is no literal, no object written in place and no
@@ -344,10 +344,10 @@ Declared as facts:
 
 <a id="arg_known"></a>`arg_known`(X) either:
 
-1. if [`lit_of`](js-dataflow.rofl.md#lit_of)(X, something);
-2. if [`node_of`](js-dataflow.rofl.md#node_of)(X, O) and [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-3. if [`param_read`](js-surface.rofl.md#param_read)(something, something, X);
-4. if [`member`](#member)(X, O, something) and [`param_read`](js-surface.rofl.md#param_read)(something, something, O).
+1. if a node X [holds the literal](js-dataflow.rofl.md#lit_of) some literal;
+2. if a node X [holds the node](js-dataflow.rofl.md#node_of) O and O [is an object literal](js-dataflow.rofl.md#obj_lit);
+3. if some function [reads the parameter](js-surface.rofl.md#param_read) at some index a node X;
+4. if [`member`](#member)(X, O, something) and some function [reads the parameter](js-surface.rofl.md#param_read) at some index a node O.
 
 <a id="arg_opaque"></a>`arg_opaque`(X, J) if all of:
   - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
@@ -355,9 +355,9 @@ Declared as facts:
   - unless [`arg_known`](#arg_known)(Y).
 
 <a id="field_opaque"></a>`field_opaque`(X, J, K) if all of:
-  - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
-  - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) some function;
-  - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
+  - an invocation X [is given](js-structure.rofl.md#argument_at) at an index J a node Y;
+  - X [runs before it returns](js-callgraph.rofl.md#runs_now) some function;
+  - Y [is an object literal](js-dataflow.rofl.md#obj_lit);
   - [`has`](js-text.rofl.md#has)(Y, P) in the value;
   - [`key`](#key)(P, K);
   - [`value`](#value)(P, V);
@@ -403,7 +403,7 @@ Declared as facts:
   - unless [`effect_at`](#effect_at)(S, E);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(S).
 
-<a id="effect_dead"></a>`effect_dead`(C, E) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, E) and [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+<a id="effect_dead"></a>`effect_dead`(C, E) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 > an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
 
