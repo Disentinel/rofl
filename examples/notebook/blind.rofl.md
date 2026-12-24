@@ -40,5 +40,5 @@ Today:
 A product X is held up if X is owned by `payments` and X is late.
 
 ```rofl
-Which product is held up?
+whynot X is held up
 ```
