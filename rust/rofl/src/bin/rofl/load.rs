@@ -1190,7 +1190,12 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             _ => {}
         }
     }
-    let s = rofl::mesh::evaluate(asked);
+    let mut s = rofl::mesh::evaluate(asked);
+    // what is written only for a reader was written for these questions, at the tick the world went to
+    if let Some(s) = &mut s {
+        let names = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { l.split(['(', '[']).next().map(|n| n.trim().to_string()) } else { None });
+        s.eval.asked_views.extend(names.filter(|n| rofl::mesh::LEDGERS.iter().any(|l| l.0 == n)));
+    }
     let taken = rofl::mesh::TAKEN.lock().unwrap().take();
     let anew = match &taken {
         Some(Ok((n, from))) => {
@@ -1386,8 +1391,24 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
     }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
-    rofl::mesh::evaluate(args);
-    let after = rofl::mesh::HANDED_KEYS.lock().unwrap().take()?;
+    // (a world refused without the fact is what this question is told, not the end of the others)
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rofl::mesh::scoped(|| {
+            rofl::mesh::evaluate(args);
+            rofl::mesh::HANDED_KEYS.lock().unwrap().take()
+        })
+    }));
+    let after = match run {
+        Ok(keys) => keys?,
+        Err(p) => match p.downcast::<rofl::mesh::Quit>() {
+            Ok(q) if q.1.starts_with("refused: ") => return Some(Err(q.1.trim_start_matches("refused: ").trim_start_matches(&format!("retract {l}: ")).to_string())),
+            Ok(q) => {
+                eprintln!("{}", q.1);
+                std::process::exit(q.0)
+            }
+            Err(p) => std::panic::resume_unwind(p),
+        },
+    };
     let short = cut_at(after.iter().chain(&before));
     Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect(), short)))
 }

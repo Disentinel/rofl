@@ -830,8 +830,10 @@ pub fn declined(why: &str) -> ! {
 pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
     AGAIN.lock().unwrap().clear();
-    // (one evaluation after another in this process, an excise's: each begins at the first tick)
+    // (one evaluation after another in this process, an excise's: each begins at the first tick, with no tick before it)
     eval::TICK.store(0, std::sync::atomic::Ordering::Relaxed);
+    shrug::PAST_HOLES.swap(None);
+    why::PAST.swap(None);
     // (a file read alone to see what it says, an edited one, set the promises to its own)
     world::PROMISES.swap(None);
     main(args);

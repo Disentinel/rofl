@@ -115,7 +115,7 @@ fn serve_goes_on_after_a_retraction_that_leaves_an_unknown() {
 
 #[test]
 fn an_excise_after_ticks_names_only_what_rested_on_the_fact() {
-    let f = write("ticks.rofl", "p(a). q(a).\np(X)@next :- p(X).\nq(X)@next :- q(X).\nr(X) :- p(X).\ns(X)@next :- p(X).\ns(X)@next :- s(X).\nt(X)@next :- q(X).\n");
+    let f = write("ticks-excise.rofl", "p(a). q(a).\np(X)@next :- p(X).\nq(X)@next :- q(X).\nr(X) :- p(X).\ns(X)@next :- p(X).\ns(X)@next :- s(X).\nt(X)@next :- q(X).\n");
     for q in [&[][..], &["--ask", "r(X)"][..]] {
         let (_, t) = rofl(&[&["load", "--ticks", "2"][..], q, &["--excise", "p(a)", &f][..]].concat());
         let said: Vec<&str> = t.lines().filter(|l| l.starts_with(['-', '+'])).collect();
@@ -235,4 +235,46 @@ fn an_excise_a_budget_cut_short_says_so() {
     let (code, t) = rofl(&["load", "--excise", "gate(on)", &f]);
     assert_eq!(code, 0, "{t}");
     assert!(!t.contains("[partial"), "{t}");
+}
+
+#[test]
+fn a_set_is_asked_however_it_is_written() {
+    let text = "h(set(a, b)).\n";
+    let f = write("sets.rofl", text);
+    for _ in 0..2 {
+        assert_eq!(rofl(&["ask", "h(set(b, a))", &f]).1.trim(), "true");
+        // which spelling a set with a variable has is not known before the variable is
+        let (code, t) = rofl(&["ask", "h(set(X, a))", &f]);
+        assert_eq!(code, 4, "{t}");
+        assert!(t.contains("is a set written with a variable"), "{t}");
+    }
+}
+
+#[test]
+fn an_excise_of_a_world_with_ticks_begins_at_its_first() {
+    // what the last tick held as unknown is read by the next one: left to the excise's own first tick, it refused it
+    let text = "edb(k). edb(v). edb(spare).\nk(a). v(a, oops). spare(x).\nn(K, N) :- k(K), N is sum(X ; K2 : v(K, X), K2 = K).\nwas(A)@next :- shrug(A, _, _).\nwas(A)@next :- was(A).\nk(X)@next :- k(X).\nv(X, Y)@next :- v(X, Y).\n";
+    let f = write("tick-excise.rofl", text);
+    let (code, t) = rofl(&["load", "--ticks", "2", "--excise", "spare(x)", "--ask", "k(X)", &f]);
+    assert_eq!(code, 0, "{t}");
+    assert!(t.ends_with("X = a\n\n"), "{t}");
+}
+
+#[test]
+fn an_excise_refused_leaves_the_other_questions_their_answers() {
+    // a row of the world's own profile: the evaluation without it has another
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fs = ["examples/checks/plan-world.rofl", "models/engine/plan.rofl", "models/engine/profile.rofl"].map(|f| root.join(f).to_string_lossy().into_owned());
+    let (_, t) = rofl(&["load", "--ask", "read[profile](R, 2, 0)", &fs[0], &fs[1], &fs[2]]);
+    let r = t.lines().find_map(|l| l.strip_prefix("R = ")).expect(&t);
+    let (code, t) = rofl(&["load", "--excise", &format!("read[profile]({r},2,0)"), "--ask", "a(9)", &fs[0], &fs[1], &fs[2]]);
+    assert_eq!(code, 4, "{t}");
+    assert!(t.starts_with("error: no such fact: ") && t.ends_with("true\n\n"), "{t}");
+}
+
+#[test]
+fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
+    let f = write("ledger-tick.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
+    assert!(t.trim().ends_with("T = 2"), "{t}");
 }

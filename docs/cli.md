@@ -104,6 +104,12 @@ and in any book by `ask`: write the book, `calls[code](A, B)`.
 sentences off: `V = x, W = y` a row, sorted, `(empty)` for none, `? row  line`
 a shrug, and when the rows may be short of an answer a first line
 `[partial answer: ...]` and a last `[partial: why]` (*A partial answer reads as one*, below).
+A variable may stand inside a term, `u(f(X))`, and in a question it is asked like any other. What the kernel writes of
+an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
+`lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
+an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
+says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
 concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
@@ -209,7 +215,7 @@ byte over every world `npm test` loads, refusals included; what still differs is
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,
 `{"ok":true,"text","partial"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
-`{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
+`{"ok":true,"removed","added","partial"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
 

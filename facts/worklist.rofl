@@ -5014,19 +5014,22 @@ work_state(w_rust_generics_by_instance, done).
 work_closed_by(w_rust_generics_by_instance, "domains/cs/software/code/rust/types.rofl").
 work(w_why_says_no_of_an_unknown,
   "AN UNKNOWN IS TOLD AS WHAT DOES NOT HOLD (2026-12-24). A rule that reads `shrug` or `unknown` and is itself left without an answer: `why pw_wrong(pwr_loop)` (agg_widen_phrase), `why lknown_shrug(b,b)` (ds_tree_unknown_edge), `why unknown(wth_two_won)` (agg_threshold_wfs), `why sb_r(n2,zz)` (demand_scc) say `does not hold`, where src/api.ts says a shrug and what it rests on. The dozen answers are in facts/checks.rofl, whycheck_owes. Next: such a head is given its own shrug row by mesh/shrug.rs, which why::shrug_text then finds.").
-work_state(w_why_says_no_of_an_unknown, open).
+work_state(w_why_says_no_of_an_unknown, done).
+work_closed_by(w_why_says_no_of_an_unknown, "rust/rofl/src/mesh/shrug.rs").
 work(w_whycheck_answers_worded_otherwise,
-  "THE SAME ANSWER IN OTHER WORDS (2026-12-24). About 440 answers of `why` and `whynot` over 906 worlds agree on what holds and differ from src/api.ts in how it is told: the label of an unknown (`_[le(c, _).1]` against `_`), its roots, the stratum an aggregate was sealed at (`under@1`, `under@0`), a member's height or which of equal members comes first, `x1 by a tick before`, a quorum of 0 told as `$thr(s4,s4,0) <=thr 3`, an open answer told `open dw_d(2,?0) [builtin]` and not unfolded. By world and number in facts/checks.rofl, whycheck_owes. Next: the last two first, they say engine words to a person; for the others decide which text is better and make it the reference's.").
+  "THE SAME ANSWER IN OTHER WORDS (2026-12-24). Answers of `why` and `whynot` that agree with src/api.ts on what holds and differ in how it is told: the label of an unknown (`_[le(c, _).1]` against `_`), its roots, the round an aggregate over data-ordered cells was sealed at (`value@1`, `value@0`), a member's height or which of equal members comes first, `x1 by a tick before`, an open answer told `open dw_d(2,?0) [builtin]` and not unfolded. By world and number in facts/checks.rofl, whycheck_owes. Next: the open answer first, it says an engine word to a person; for the others decide which text is better and make it the reference's.").
 work_state(w_whycheck_answers_worded_otherwise, open).
 work(w_excise_names_other_rows,
-  "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24), in ten worlds: rows of a shrug (agg_lattice_eval, agg_int_range, agg_precise_holes), of a tag's count (agg_tagc_phrase), of who dominates (agg_threshold_witness), a kernel row it calls no base fact (`edb(wd_p)`, agg_cell_wfs) and a fact carried by a tick (aub_held, agg_unknown_beside_hole). By world in facts/checks.rofl, whycheck_owes. Next: read each, one is likely the reference's defect.").
+  "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24): rows of a shrug the kernel writes (agg_lattice_eval, agg_int_range, sealed_provenance), of a tag's count (agg_tagc_phrase names `ptcr_all@count`, the reference's own inner row), and three it refuses aloud where the reference answers: a fact of the kernel's `edb` of a world below (agg_cell_wfs, agg_threshold_wfs) and a fact a tick carried (aub_held, agg_unknown_beside_hole), which no file gives, so nothing can be evaluated without it. By world in facts/checks.rofl, whycheck_owes. Next: an excise of a carried fact, taken out of what the tick before staged.").
 work_state(w_excise_names_other_rows, open).
 work(w_sealed_derived_by_is_empty,
   "A SEALED WORLD ASKED FOR ITS DERIVATIONS SAYS (empty) (2026-12-24). Under `sealed(provenance)` no witness is kept, and `rofl ask 'derived_by(F, R, T)'` answers `(empty)`, exit 0, or beside another question `[partial: the step budget of 9223372036854775807 steps was spent`. Both are false: the answer is not kept. Next: the question refused as one outside the cone is, naming sealed(provenance).").
-work_state(w_sealed_derived_by_is_empty, open).
+work_state(w_sealed_derived_by_is_empty, done).
+work_closed_by(w_sealed_derived_by_is_empty, "rust/rofl/src/session.rs").
 work(w_whycheck_worlds_refused,
   "FOUR WORLDS THE RUST ENGINE REFUSES AND THE REFERENCE ANSWERS (2026-12-24): rules_layering (`nothing on the cycle harness_side -> side -> engine_side -/-> harness_side can be settled first`), agg_cell_shrug_ticks and agg_unknown_beside_hole(_strata) (`shrug is read of a rule that reads shrug`), and profile_model and plan_dp, whose whycheck run retracts a read[profile] row the rules of today do not have. None is red in npm test, which gives the engine the same files otherwise. Next: what whycheck passes that npm test does not.").
-work_state(w_whycheck_worlds_refused, open).
+work_state(w_whycheck_worlds_refused, done).
+work_closed_by(w_whycheck_worlds_refused, "rust/rofl/src/bin/rofl/load.rs").
 
 work(w_rust_types_that_come_to_the_crate_only,
   "A PUBLIC GENERIC FUNCTION NOBODY IN SIGHT CALLS WITH A TYPE IS ANSWERED BY EVERY TYPE THAT COMES TO THE CRATE (2026-12-24, `npm run rs:record`). rstar keeps 70 false names (9.7 %): `ord` in methods of `AABB<P>` for a P that came by another method, the selection functions of iterators.rs. The path `T::Envelope::Point::Scalar` goes by T now. Next: a method of an impl answers for the types its own callers hold, and where none came to this function say `unsure`.").
@@ -5034,3 +5037,13 @@ work_state(w_rust_types_that_come_to_the_crate_only, open).
 work(w_rust_cfg_twins,
   "TWO VERSIONS OF ONE FUNCTION UNDER `#[cfg(X)]` AND `#[cfg(not(X))]` ARE BOTH NAMED AT EVERY CALL (2026-12-24): `check_free_lists` of petgraph, seven calls. The two are one function in two builds; the answer should say which build each is of, not count two.").
 work_state(w_rust_cfg_twins, open).
+
+work(w_cells_are_asked_with_other_heights,
+  "agg_cell AND agg_sealed ASKED ARE NOT THE REFERENCE'S ROWS (2026-12-24). Asked at last, not only read by a rule, they name more cells than src/api.ts does and give some another height (7 against 14); `npm run whycheck` does not ask them. Rules that read them agree on both engines (the worlds agg_cell_*). Next: ask both over agg_cell_holes and agg_cell_strata, and say which rows are cells of the world and which of the engine's plan.").
+work_state(w_cells_are_asked_with_other_heights, open).
+work(w_derivations_asked_of_calls_and_ticks,
+  "derived_by ASKED SAYS A CALL OPEN AND A PAST TICK NOT AT ALL (2026-12-24). A relation answered on demand is told by the call the engine tabled, `dy_d(3, $any_value)`, where the reference names the answers it unfolded (`dy_d(3, 3)`), and after ticks only the derivations of the tick asked at are told, where the reference keeps those of a fact carried. 25 worlds, owed in facts/checks.rofl. Next: decide which a reader wants; the open call names nothing a `why` could be asked of.").
+work_state(w_derivations_asked_of_calls_and_ticks, open).
+work(w_shrugs_are_not_compared,
+  "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown, or an unknown, was green: whycheck found them by asking. Next: the census of shrugs by their first argument and reason in the golden, where both engines agree on them, and the worlds where they do not by name.").
+work_state(w_shrugs_are_not_compared, open).

@@ -42,7 +42,8 @@ use crate::term::{Heap, Sym, Term};
 /// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).
 pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if q.contains('{') {
+    // (a set is one value however it is written, and one written with a variable is refused: the session knows both)
+    if q.contains('{') || q.contains("set(") {
         return None;
     }
     let mut h = Heap::default();

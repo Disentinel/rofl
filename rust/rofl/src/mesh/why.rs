@@ -548,11 +548,11 @@ impl<'a> Why<'a> {
         for _ in 0..depth {
             self.out.push_str("  ");
         }
-        // a firing of this tick is said at it
+        // a firing of this tick is said at it, where the line ends (a string of the fact may hold the same words)
         let t = crate::mesh::eval::TICK.load(std::sync::atomic::Ordering::Relaxed);
-        if t > 0 && s.contains(" @tick 0") && !s.contains("[past tick]") {
-            self.out.push_str(&s.replacen(" @tick 0", &format!(" @tick {t}"), 1));
-            self.out.push('\n');
+        let (said, more) = s.strip_suffix(" [another derivation]").map_or((s, ""), |h| (h, " [another derivation]"));
+        if let Some(h) = said.strip_suffix(" @tick 0").filter(|_| t > 0) {
+            self.out.push_str(&format!("{h} @tick {t}{more}\n"));
             return;
         }
         self.out.push_str(s);
@@ -561,13 +561,16 @@ impl<'a> Why<'a> {
 
     /// A negated premise that held, and the whynot of what it negates.
     fn fails(&mut self, depth: usize, fact: &str) {
-        self.line(depth, &format!("not {fact} [finite failure]"));
         let (prog, sets) = (self.prog, self.sets);
-        if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past && !fact.contains('?')) {
-            let t = neg_demo(&mut s.eval, fact, prog, sets, &mut self.made).unwrap_or_default();
-            for l in t.lines().filter(|l| !l.is_empty()) {
-                self.line(depth + 1, l);
-            }
+        let t = match self.session.as_deref_mut().filter(|_| !self.past && !fact.contains('?')) {
+            Some(s) => neg_demo(&mut s.eval, fact, prog, sets, &mut self.made).unwrap_or_default(),
+            None => String::new(),
+        };
+        // (a rule may say that a fact is not known where no derivation of it was found: that is no failure)
+        let how = if t.lines().next().is_some_and(|l| l.ends_with(": no answer, a shrug")) { "undefined" } else { "finite failure" };
+        self.line(depth, &format!("not {fact} [{how}]"));
+        for l in t.lines().filter(|l| !l.is_empty()) {
+            self.line(depth + 1, l);
         }
     }
 
@@ -1600,6 +1603,14 @@ impl<'a> Why<'a> {
                 B::Neg(a) => {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
                     me.fails(depth, &fact);
+                }
+                // a threshold that asks for none holds with no member (plan.rs writes it as a test of its need)
+                B::Op(op, _, T::Const(nth)) if op == "<=thr" => {
+                    let id = crate::mesh::plan::rule_id(&rule.text);
+                    if let Some(t) = prog.thrs.iter().find(|t| t.cell.0 == id && Some(t.cell.1) == val::as_int(*nth)) {
+                        let text = books(prog, rule, &subst(&t.text, &rule.names, &slots, &bound));
+                        me.line(depth, &format!("{text} [quorum: the first 0 members]"));
+                    }
                 }
                 B::Op(op, l, r) => {
                     if op == "is" || op == "=" {
