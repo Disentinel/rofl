@@ -354,6 +354,25 @@ check[checks]("rust/rofl/tests/why_bins.rs", "sarif_writes_the_rows_of_the_asks_
 check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "whynot_of_a_bare_name_held_in_another_book_names_the_book", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "why_summary_says_the_source_lines_the_proof_touches", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_trees_closure_is_answered_anew_and_from_the_kept_world", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "the_last_tick_is_asked_with_its_rules_run", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "serve_tells_of_the_tick_it_is_at", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_question_outside_the_cone_is_refused_and_one_a_rule_asks_is_in_it", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_call_answered_on_demand_holds_what_it_unfolds_to", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_why_of_an_undefined_atom_walks_the_circle_that_left_it_so", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_sealed_world_names_what_rested_on_the_fact", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "serve_goes_on_after_a_retraction_that_leaves_an_unknown", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_after_ticks_names_only_what_rested_on_the_fact", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_edge_with_an_unknown_end_leaves_unknown_what_it_may_reach_and_no_more", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_a_rule_that_reads_shrugs_leaves_unknown_is_a_shrug", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_answer_for_any_value_is_one_however_the_world_is_asked", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_variable_inside_a_term_is_asked_like_any_other", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_only_for_a_reader_is_written_for_a_question", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_a_budget_cut_short_says_so", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_written", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
@@ -1350,6 +1369,7 @@ test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").
 test_file[checks]("rust/rofl/tests/watch.rs").
 test_file[checks]("rust/rofl/tests/why_bins.rs").
+test_file[checks]("rust/rofl/tests/why_holds.rs").
 test_file[checks]("rust/rofl/tests/why_scale.rs").
 test_file[checks]("rust/rofl/tests/whynot_rows.rs").
 test_file[checks]("rust/rofl/tests/world_file.rs").
