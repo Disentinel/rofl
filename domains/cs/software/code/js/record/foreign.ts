@@ -60,7 +60,7 @@ export function foreign(args: string[]): void {
   const text = new Map<string, string[]>(), said: string[] = [], n = new Map<string, Set<string>>();
   for (const m of w.stdout.matchAll(/^v8_(\w+)(?:\[main\])?\("(.*?)", "(\d+)"(?:, (.*))?\)\.?$/gm)) {
     const p = places[+m[3]];
-    if (!text.has(p.file)) text.set(p.file, fs.readFileSync(at('src/' + p.file), 'utf8').split('\n'));
+    if (!text.has(p.file)) text.set(p.file, fs.readFileSync(at('src/' + p.file), 'utf8').split(/\r\n|[\n\r\u2028\u2029]/));
     const line = text.get(p.file)![p.line - 1];
     said.push(`${m[1]}\t${p.kind}\t${p.file}:${p.line}:${p.col}\t${m[4] ?? ''}\t${line.slice(p.col - 1, p.col + 60)}\t| ${line.trim().slice(0, 100)}`);
     n.set(m[1], (n.get(m[1]) ?? new Set()).add(m[3]));
