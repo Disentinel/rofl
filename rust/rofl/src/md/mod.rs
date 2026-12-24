@@ -5,6 +5,7 @@
 //! The vocabulary and the model files are the tree's: the nearest directory above the `.rofl.md` that holds
 //! `boot.rofl` and `facts/phrases.rofl`, else the one above the binary (`rust/target/<profile>/rofl`). The JS model
 //! (`model: js`) is the list `domains/cs/software/code/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
+mod blind;
 mod blocks;
 mod omap;
 #[macro_use]

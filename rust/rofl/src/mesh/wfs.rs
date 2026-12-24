@@ -153,7 +153,11 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
                 args.next();
             }
             // (the cells are read off the folds of an evaluation: a world taken on folds only the groups a change moved)
-            "--resume" if flag == "--cells-round" => {
+            "--resume" | "--resume-beside" if flag == "--cells-round" => {
+                args.next();
+            }
+            // (a world raised in place evaluates nothing, and a round is asked for what an evaluation says)
+            "--raise" => {
                 args.next();
             }
             _ => argv.push(x),
