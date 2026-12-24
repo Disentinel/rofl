@@ -25,3 +25,5 @@ concern(c_line_stale, vadim, wrong, line, "ты говоришь устарев�
 concern(c_line_no_progress, vadim, unknown, line, "нет какого то измеримого прогресса к цели, сколько шагов сделано и сколько осталось (сколько новых добавилось)").
 answers(C, day_report) :- concern(C, _, _, line, _).
 answers(c_no_goal_line, day_report).
+edb(form_ok).  -- (what was shown, his words, yyyymmdd): the form suits him; it closes no concern
+form_ok(day_report, "Годится!", 20261224).

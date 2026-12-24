@@ -912,7 +912,7 @@ golden_state("two_arities", "715de28aa0b7c929", 719).
 golden_state("unify_occurs", "b03b042b1d6a162b", 928).
 golden_state("unstratifiable", "43c82d555e410e5a", 664).
 golden_state("ux_talk", "a899dcab47e9182c", 2501).
-golden_state("ux_vadim", "6602fba238de9cd8", 3202).
+golden_state("ux_vadim", "ceb9c03428c0a663", 3206).
 golden_state("vscode_side_effects", "1b6d7a4696a6c485", 150791).
 golden_state("vscode_surface_split", "fcf172f478c2b308", 166160).
 golden_state("want_checks", "5f12171344b6eb5d", 785).
@@ -1842,7 +1842,7 @@ golden_cost("two_arities", 136, 631).
 golden_cost("unify_occurs", 213, 796).
 golden_cost("unstratifiable", 126, 586).
 golden_cost("ux_talk", 713, 1790).
-golden_cost("ux_vadim", 1002, 2215).
+golden_cost("ux_vadim", 1002, 2217).
 golden_cost("vscode_side_effects", 74704, 156346).
 golden_cost("vscode_surface_split", 96476, 177687).
 golden_cost("want_checks", 148, 682).
@@ -101071,7 +101071,7 @@ golden_rel("ux_vadim", "agg_cell[$kernel]", 4).
 golden_rel("ux_vadim", "agg_sealed[$kernel]", 4).
 golden_rel("ux_vadim", "agg_tail[main]", 5).
 golden_rel("ux_vadim", "answers[main]", 6).
-golden_rel("ux_vadim", "asserted_by[$kernel]", 295).
+golden_rel("ux_vadim", "asserted_by[$kernel]", 297).
 golden_rel("ux_vadim", "authority[main]", 5).
 golden_rel("ux_vadim", "avoid[main]", 4).
 golden_rel("ux_vadim", "backed[main]", 14).
@@ -101087,12 +101087,13 @@ golden_rel("ux_vadim", "covers[main]", 14).
 golden_rel("ux_vadim", "derived_by[$kernel]", 767).
 golden_rel("ux_vadim", "did[main]", 54).
 golden_rel("ux_vadim", "driven[main]", 2).
-golden_rel("ux_vadim", "edb[main]", 67).
+golden_rel("ux_vadim", "edb[main]", 68).
 golden_rel("ux_vadim", "error[main]", 5).
 golden_rel("ux_vadim", "errors[main]", 1).
 golden_rel("ux_vadim", "failed[main]", 5).
 golden_rel("ux_vadim", "flow[main]", 4).
 golden_rel("ux_vadim", "flows_to[main]", 4).
+golden_rel("ux_vadim", "form_ok[main]", 1).
 golden_rel("ux_vadim", "good_turn[main]", 15).
 golden_rel("ux_vadim", "good_turns[main]", 1).
 golden_rel("ux_vadim", "got[main]", 23).
