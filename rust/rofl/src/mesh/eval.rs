@@ -3152,10 +3152,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
             let perm = &prog.stores[st].perm;
             let mut holed = false;
+            let mut open = false;
             let mut np = 0;
             let mut member: Option<Vec<Val>> = None;
             us.look(0, &[], Ver::All, 0, |row| {
-                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i])) {
+                let own = (0..n).all(|i| row[perm[i]] == kb[i]);
+                // a member of no known group leaves a group unknown only where the fold gave it no value
+                if holed && !(open && own) || !own && (found.is_some() || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i]))) {
                     return;
                 }
                 // a member both unknown and known is known
@@ -3169,11 +3172,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 np = !plain(prog, rel, row, cur) as u32;
                 holed = true;
-                let mut r = row.to_vec();
-                for (j, &c) in perm.iter().enumerate() {
-                    r[c] = row[j];
-                }
-                member = Some(r);
+                open = !own;
+                member = Some(row.to_vec());
             });
             let ag = &prog.aggs[*agg];
             if let (None, false, Some(pt)) = (found, holed, &ag.pct) {
@@ -3222,6 +3222,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     let whys = prog.cell_holes.lock().unwrap().get(&at).cloned().unwrap_or_default();
                     for why in whys {
                         cx.hole_fact(prog, cell, &why, cur);
+                    }
+                    if let (true, false, Some(r)) = (open, ag.share.is_some(), &member) {
+                        cx.hole_fact(prog, cell, "support_withdrawn", cur);
+                        if prog.edges_on {
+                            prog.edges.lock().unwrap().push((cell, crate::mesh::shrug::node(prog, rel, r)));
+                        }
                     }
                 }
                 cx.usrc.extend(src);
@@ -5237,7 +5243,7 @@ impl Worker {
                         }
                         return;
                     }
-                    if !any && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
+                    if (open || !any) && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
                         if open {
                             holes.push((ai, uk.to_vec(), "support_withdrawn"));
                         } else {
