@@ -59,7 +59,7 @@ takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"),
 weak_call[walk](C, D, K) :- decl_value[flow](D, X), new_of[code](X, "WeakMap", _), sees_binder[code](R, D), member_call[flow](C, R, K).
 imp[walk](M, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V).
 -- `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
-folded[walk](C, F)  :- member_call[flow](C, _, "reduce"), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
+folded[walk](C, F)  :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
 fold_of[walk](C, A) :- folded[walk](C, _), arg_at[flow](C, 1, A).
 fold_of[walk](C, R) :- folded[walk](C, F), returns[flow](F, R).
 takes[walk](C, X)   :- fold_of[walk](C, X).

@@ -1142,7 +1142,7 @@ el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), elof[walk](U, X), not by_k
 -- `for (const [k, v] of this.map)`: v
 el_mem[walk](U, O, el(K)) :- list_call[walk](_, "set", _, K), list_use[walk](X, O, K), loop_decl[walk](D, X), destructures_at[code](D, L, 1, File),
                              binder_read[code](D, L, File, U).
-el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), arg_at[flow](C, 0, F), listed_cb[walk](G, 0, _), param[walk](U, F, 0).
+el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), given_el[walk](C, G, U).
 -- A LIST, A MAP OR A DICTIONARY WRITTEN IN A FUNCTION (`const r = []; r.push(x); return r`, `d[key] = v`): what is put in it
 -- where it is in sight lies in it under `each`, and whoever takes an element out, there or far from there, asks it so.
 bag[walk](B)            :- host_list[walk](B), not passed_on[walk](B).
@@ -1171,7 +1171,10 @@ copied_again[walk](C, A, F, I) :- part_of[walk](A, F, I), arg_at[flow](C, I, A),
 copy_of[walk](V, F, I)  :- part_of[walk](V, F, I).
 copy_of[walk](C, F, I)  :- copied_again[walk](C, _, F, I).
 copy_of[walk](V, F, I)  :- takes[walk](V, X), copy_of[walk](X, F, I).
-copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), copy_of[walk](V, F, I).
+copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), copy_of[walk](V, F, I), not renamed[walk](X, V).
+-- (`r[name_of(x)] = x` puts them under other names than they had: a table made of `o`, and no copy)
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), call[value](N).
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), mem[walk](N, _, _).
 copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), object_of[code](L, X), entry_write[code](L, A), is_param[walk](A, F, I).
 gives_back[walk](F, I)  :- copies[walk](F, I).
 part_out[walk](X, V)    :- copies[walk](F, I), part_of[walk](V, F, I), put_in[walk](X, V).
@@ -1190,7 +1193,13 @@ far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G
 -- `observable.get()`: a map is never read without a key
 keyless[walk](C, "get") :- member_call[flow](C, _, "get"), not arg_at[flow](C, 0, _).
 far_el[walk](U, X)      :- loop_use[walk](U, X), not list_use[walk](X, _, _).
-far_el[walk](U, X)      :- list_op[walk](C, X, G), listed_cb[walk](G, 0, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+far_el[walk](U, X)      :- list_op[walk](C, X, G), given_el[walk](C, G, U).
+-- the parameter an element comes to: the first, and in `xs.reduce((all, x) => .., from)` the second (the first too where no `from` is)
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), listed_cb[walk](G, 0, _), not folds(G), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, F), param[walk](U, F, 1).
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), folds(G), not arg_at[flow](C, 1, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+edb(folds).
+folds("reduce"). folds("reduceRight").
 far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
 -- `[...xs]` holds what xs holds
 does[walk](X, at(each, J)) :- asked[walk](B, each, J), spread_elems[value](B, _, X).
