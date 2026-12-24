@@ -31,6 +31,7 @@ pub use why::UNGROUND;
 mod whynot;
 mod wn;
 mod world;
+pub use world::LEDGERS;
 
 use store::Shard;
 use eval::{epoch_of, round_of, stratum_of, time, Msg, Worker};
@@ -869,6 +870,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             walls.push("--strata".into());
         }
     }
+    walls.extend(e.asked_views.iter().filter(|n| LEDGERS.iter().any(|l| l.0 == n.as_str())).flat_map(|n| ["--asks".to_string(), n.clone()]));
     let (s, mut held, rows, at, (state, taken), cone) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
@@ -1275,9 +1277,14 @@ pub fn main(args: Vec<String>) {
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         *world::ASKED.lock().unwrap() = asks_given.clone();
-        let w = world::load(&files, &retract, staged.is_some().then_some(false));
-        if let Ok(w) = &w {
+        let mut w = world::load(&files, &retract, staged.is_some().then_some(false));
+        if let Ok(w) = &mut w {
             called = w.session.eval.view_names();
+            // (and those a declaration keeps no rows of: that there are none is no answer)
+            let sealed = crate::program::sealed_rels(&mut w.session.eval);
+            called.extend(sealed.iter().map(|r| w.session.eval.h.name(*r).to_string()));
+            // (nor of what is written of the evaluation only where something reads it: the session writes it to be asked)
+            called.extend(LEDGERS.map(|l| l.0.to_string()));
         }
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
@@ -1541,6 +1548,17 @@ pub fn main(args: Vec<String>) {
     }
     // the cells as facts, for the rules that read them: written from an evaluation of the world before them; the
     // cells of the rules that conclude `@next` are the next tick's
+    // (a question of what is written only where a rule reads it is such a reader)
+    let names = |q: &String| q.split(['(', '[']).next().unwrap_or("").trim().to_string();
+    let asked: std::collections::BTreeSet<String> = asks_given.iter().chain(&questions).map(names).collect();
+    rules.extend(LEDGERS.into_iter().filter(|(n, _)| asked.contains(*n)).map(|(n, a)| plan::RRule {
+        text: format!("{n} is asked"),
+        head: plan::RawLit { rel: "$asked[$kernel]".into(), args: Vec::new() },
+        body: vec![plan::RB::Pos(plan::RawLit { rel: plan::rel_name(n, "$kernel"), args: (0..a).map(plan::T::Var).collect() })],
+        nvars: a as usize,
+        names: (0..a).map(|i| format!("V{i}")).collect(),
+        added: 0,
+    }));
     let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..wfs::NOW].iter().any(|c| c.0 == l.rel))));
     let mut next_cells: Vec<(String, usize, Vec<u64>)> = Vec::new();
     if reads_cells {

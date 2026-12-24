@@ -1123,6 +1123,15 @@ impl Session {
         if rel == self.eval.v.derived_by || rel == self.eval.v.asserted_by {
             self.eval.settle_provenance();
         }
+        // what is written of an evaluation only where something reads it: evaluated again with the question for a reader
+        let name = self.eval.h.name(rel).to_string();
+        if rel != self.eval.v.asserted_by && crate::mesh::LEDGERS.iter().any(|l| l.0 == name) && !self.eval.asked_views.contains(&name) {
+            let mut f = self.fork();
+            f.eval.asked_views.push(name);
+            f.eval.mesh_kept = Err("evaluated again to be asked what is written only for a reader");
+            f.eval.run().map_err(|e| describe(&e))?;
+            return f.ask(query);
+        }
         let persp_opt = match lit.book {
             Book::Bare => None,
             _ => Some(persp),
@@ -1183,6 +1192,13 @@ impl Session {
             self.eval.held = f.eval.held.clone();
         }
         self.eval.held.clone()
+    }
+
+    /// The declaration that keeps no rows of the relation a question names (`sealed(provenance)`), where one does.
+    pub fn sealed_by(&mut self, query: &str) -> Option<String> {
+        let rel = self.eval.h.intern(query.trim().split(['(', '[']).next().unwrap_or("").trim());
+        let bodies = crate::reflect::sealed_bodies(&mut self.eval.h, &self.eval.v, &mut self.eval.store);
+        bodies.into_iter().find(|b| self.eval.v.sealed_body_rels(*b).contains(&rel)).map(|b| format!("sealed({})", self.eval.h.name(b)))
     }
 
     /// A question over a sealed body: a hole named for it, and a partial answer with no rows.

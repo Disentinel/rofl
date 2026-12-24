@@ -1304,6 +1304,7 @@ impl Server {
         }
         // as `rofl load --excise` has it: by mesh's delta where its witnesses say what goes, else the world again
         let ran = w.run(&["--keys".into(), "--excise".into(), q.clone()])?;
+        let mut partial = false;
         let (removed, added) = match ran.excised.into_iter().find(|(l, _)| *l == q).and_then(|(_, d)| d) {
             Some(d) => d,
             None => {
@@ -1311,12 +1312,13 @@ impl Server {
                 let mut without = World::of(w.front.fork(), w.texts.clone());
                 without.fact_out(&q)?;
                 let after = without.run(&["--keys".into()])?.keys.ok_or("mesh kept no keys of the world")?;
+                partial = crate::load::cut_at(after.iter().chain(&before)).is_some();
                 (before.difference(&after).cloned().collect(), after.difference(&before).cloned().collect())
             }
         };
         let removed: Vec<String> = removed.into_iter().filter(shown).collect();
         let added: Vec<String> = added.into_iter().filter(shown).collect();
-        Ok(json!({ "removed": removed, "added": added }))
+        Ok(json!({ "removed": removed, "added": added, "partial": partial }))
     }
 
     fn op_state(&mut self, r: &Value) -> Result<Value, String> {

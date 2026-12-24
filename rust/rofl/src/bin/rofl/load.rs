@@ -1313,9 +1313,17 @@ fn move_live(_: &Opts, _: &str, _: &str) -> bool {
     false
 }
 
+/// What an excise took away and gave, and, where a wall cut one of the two worlds compared, what it spent.
+type Went = (Vec<String>, Vec<String>, Option<String>);
+
+/// What a world spent on the wall that cut it, as its keys name it (`shrug[$kernel]($adhoc,budget,spent(..))`).
+pub fn cut_at<'a>(keys: impl IntoIterator<Item = &'a String>) -> Option<String> {
+    keys.into_iter().find_map(|k| k.strip_prefix("shrug[$kernel]($adhoc,budget,").and_then(|r| r.strip_suffix(')')).map(str::to_string))
+}
+
 /// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
 /// and gave.
-fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<String>), String>> {
+fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
     let mut args = MESH_ARGS.lock().unwrap().clone()?;
     let before = KEYS.lock().unwrap().clone()?;
     if let Err(e) = s.excisable(l) {
@@ -1324,20 +1332,21 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     // what the kernel gives, it gives again
     let k: String = l.chars().filter(|c| !c.is_whitespace()).collect();
     if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
-        return Some(Ok((Vec::new(), Vec::new())));
+        return Some(Ok((Vec::new(), Vec::new(), None)));
     }
     let hide = s.ledgers();
     let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
     let told = rofl::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
     if let Some((removed, added)) = told {
         let sorted = |ks: &[String]| ks.iter().filter(shown).cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
-        return Some(Ok((sorted(&removed), sorted(&added))));
+        return Some(Ok((sorted(&removed), sorted(&added), None)));
     }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
     rofl::mesh::evaluate(args);
     let after = rofl::mesh::HANDED_KEYS.lock().unwrap().take()?;
-    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
+    let short = cut_at(after.iter().chain(&before));
+    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect(), short)))
 }
 
 fn evaluate_world(o: &Opts, s: &mut Session) {
@@ -1602,7 +1611,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
-                let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
+                let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| cut_why(s), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
                 let places = match at {
                     Some(at) => sources().placed(at),
                     None => sources().places(s, &a),
@@ -1635,12 +1644,15 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l)) {
-            Ok((removed, added)) => {
-                let t = if removed.is_empty() && added.is_empty() { "(no change)".into() } else {
-                    removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect::<Vec<_>>().join("\n")
-                };
-                (t, serde_json::json!({ "ok": true, "removed": removed, "added": added }))
+        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l).map(|(r, a)| (r, a, None))) {
+            Ok((removed, added, short)) => {
+                partial = short.is_some();
+                let mut t: Vec<String> = removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect();
+                if t.is_empty() {
+                    t.push("(no change)".into());
+                }
+                t.extend(short.map(|w| format!("[partial: a world stopped at its budget, {w}: what is said to go may still hold]")));
+                (t.join("\n"), serde_json::json!({ "ok": true, "removed": removed, "added": added, "partial": partial }))
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },

@@ -380,6 +380,11 @@ fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usi
     rows.len() < before
 }
 
+/// What the kernel writes of an evaluation only where a rule or a question reads it, each with its arity.
+pub const LEDGERS: [(&str, u16); 9] = [
+    ("derived_by", 3), ("asserted_by", 3), ("dominated_by", 3), ("agg_cell", 3), ("agg_member", 4), ("agg_member_prem", 3), ("agg_sealed", 3), ("lattice_member", 4), ("lattice_member_prem", 3),
+];
+
 /// The relations this run's question asks (`--asks`), so that a view among them has rows (engine/view.rs).
 pub static ASKED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
