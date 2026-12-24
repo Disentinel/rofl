@@ -4,9 +4,11 @@
 --
 --   needs[rust](Name, G)        the function Name needs G: calls it, or calls what does, any number of calls deep
 --   needed_by[rust](Name, F)    F leads to the function Name, any number of calls deep: what a change of it may touch
+--   reaches[rust](A, B)         A leads to B, both given: `why` of it is the calls from the one to the other
 --   crosses[rust](From, To, F, G)  F, of a file whose path starts with From, itself runs G, of a file whose path starts with
 --                               To: "rust/rofl/src/session.rs", "rust/rofl/src/mesh/"
---   Name is what `callers[rust]` takes, or the place of its `fn`, for one of many so named: at("rust/rofl/src/store.rs", 2340)
+--   Name is what `callers[rust]` takes, or the place of its `fn`, for one of many so named: at("rust/rofl/src/store.rs", 2340);
+--   callers and callees take the place too.
 --
 -- What the end of a scope runs (`drop`) is run and written nowhere, so needs and needed_by follow it and crosses leaves it out.
 
@@ -17,6 +19,10 @@ needs[rust](Name, G) :- _ is type_of(Name), fn_asked[rust](F, Name), fn_calls[ru
 needs[rust](Name, G) :- _ is type_of(Name), needs[rust](Name, F), fn_calls[rust](F, G).
 needed_by[rust](Name, F) :- _ is type_of(Name), fn_asked[rust](G, Name), fn_calls[rust](F, G).
 needed_by[rust](Name, F) :- _ is type_of(Name), needed_by[rust](Name, G), fn_calls[rust](F, G).
+reaches[rust](A, B) :- _ is type_of(A), _ is type_of(B), fn_asked[rust](F, A), needed_by[rust](B, F).
+
+callers[rust](at(File, L), C, F) :- fn_item[rust](G), at[tree](G, File, L), runs[rust](C, G), fn_around[rust](F, C).
+callees[rust](at(File, L), C, G) :- fn_item[rust](F), at[tree](F, File, L), fn_around[rust](F, C), runs[rust](C, G).
 
 fn_writes[rust](F, G) :- calls[rust](C, G, _), fn_item[rust](G), fn_around[rust](F, C).
 fn_writes[rust](F, G) :- given_run[rust](C, G), fn_around[rust](F, C).

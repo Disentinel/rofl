@@ -504,6 +504,27 @@ fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard
     native
 }
 
+/// The whys told from the rows, a fact of a relation answered on demand by what its call unfolds to, which no row keeps;
+/// an error names the one the rows cannot tell.
+fn tell_whys(s: &mut crate::session::Session, prog: &Program, shards: &[Shard], at: &Arc<why::At>, whys: &[(String, bool)]) -> Result<Vec<ToldWhy>, String> {
+    let mut told = Vec::new();
+    for (q, all) in whys {
+        let mut said = why::Why::with(prog, shards, at.clone(), Some(&mut *s)).ask(q, *all);
+        if !said.1 && s.on_demand(q) {
+            let lit = s.eval.parse_lit(q)?;
+            let held = wn::unfold(&mut s.eval, prog, shards, &lit).ok_or_else(|| q.clone())?;
+            if !held.subs.is_empty() || !held.unknown.is_empty() || held.wall.is_some() {
+                said = (held::why_called(prog, shards, &[], at, s, &lit, *all, 0, &mut Default::default()).ok_or_else(|| q.clone())?, true);
+            }
+        }
+        told.push(((q.clone(), *all), said));
+    }
+    Ok(told)
+}
+
+/// A why asked, with whether every member is; its text and whether it holds.
+type ToldWhy = ((String, bool), (String, bool));
+
 /// A WORLD KEPT, WALKED IN PLACE: the whys and whynots of a world kept with its state, nothing changed since it was
 /// kept, told from the sets as the file holds them (resume::View), each read when the walk first reads it; the
 /// engine is not run. An error where it cannot be: the world is then taken on as any world kept.
@@ -532,19 +553,7 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     let native = walk_whynots(s, prog, &shards, &[], &Default::default(), whynots, bounds);
     whynot::vias(s, prog, &shards);
     whynot::marks(s, prog);
-    let mut told = Vec::new();
-    for (q, all) in whys {
-        let mut said = why::Why::with(prog, &shards, view.at.clone(), Some(&mut *s)).ask(q, *all);
-        // (a relation answered on demand holds what its call unfolds to, which no row keeps)
-        if !said.1 && s.on_demand(q) {
-            let lit = s.eval.parse_lit(q)?;
-            let held = wn::unfold(&mut s.eval, prog, &shards, &lit).ok_or_else(|| format!("{q} is not in its rows"))?;
-            if !held.subs.is_empty() || !held.unknown.is_empty() || held.wall.is_some() {
-                said = (held::why_called(prog, &shards, &[], &view.at, s, &lit, *all, 0, &mut Default::default()).ok_or_else(|| format!("why of {q} is not told in place"))?, true);
-            }
-        }
-        told.push(((q.clone(), *all), said));
-    }
+    let told = tell_whys(s, prog, &shards, &view.at, whys).map_err(|q| format!("why of {q} is not told in place"))?;
     drop(shards);
     drop(workers);
     if !view.whole() {
@@ -3759,7 +3768,14 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
             let shards = Shard::of(&sets);
-            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all))).collect();
+            let whole = !cut && ticks == 0 && !left.contains(&true) && unk_rows.lock().unwrap().is_empty();
+            let whys_whole = session.as_mut().filter(|_| whole).and_then(|s| tell_whys(s, &prog, &shards, &at, &whys).ok());
+            // (one answered on demand that the rows do not tell is the session's to tell)
+            let told = whys_whole.unwrap_or_else(|| {
+                let one = |(f, all): &(String, bool)| ((f.clone(), *all), why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all));
+                let told: Vec<ToldWhy> = whys.iter().map(one).collect();
+                told.into_iter().filter(|x| x.1.1 || !session.as_mut().is_some_and(|s| s.on_demand(&x.0.0))).collect()
+            });
             *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();

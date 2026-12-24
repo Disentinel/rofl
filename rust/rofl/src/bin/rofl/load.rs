@@ -1800,7 +1800,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             refused = true;
             (e.clone(), serde_json::json!({ "ok": false, "error": e }))
         }
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).filter(|t| t.is_ok() || !s.on_demand(l)).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             // (a proof that stopped short says where and what goes on from there)
             Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
