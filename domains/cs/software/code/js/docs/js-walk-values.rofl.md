@@ -27,7 +27,7 @@ Reads:
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [one_name](js-prototypes.rofl.md#one_name)
 - from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
-- from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root)
+- from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [used_as](js-text.rofl.md#used_as)
 - from js-walk: [behind](js-walk.rofl.md#behind), [holds](js-walk.rofl.md#holds), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [no_object](js-walk.rofl.md#no_object), [out](js-walk.rofl.md#out), [rd_in](js-walk.rofl.md#rd_in), [src](js-walk.rofl.md#src), [tok_b](js-walk.rofl.md#tok_b)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
@@ -35,6 +35,7 @@ Reads:
   - <a id="key_asked"></a>`key_asked`
   - <a id="this_asked"></a>`this_asked`
 - from outside these files, in the value:
+  - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="rest_elems"></a>`rest_elems`
   - <a id="rest_props"></a>`rest_props`
 
@@ -286,6 +287,14 @@ In the walk:
 
 1. if [`this_read`](js-dataflow.rofl.md#this_read)(Y, M, K);
 2. if [`takes`](js-named-calls.rofl.md#takes)(Y, X) and [`own_field`](#own_field)(X, M, K).
+
+> a name of a list pattern only handed on, `([head]) => use(head)`, is no place of the list to the walk (mem of js-text.rofl);
+> which value it is may be asked all the same, and is asked of the list
+
+`does`(P, at(nth(I), what(A))) if all of:
+  - [`pattern_elem`](#pattern_elem)(P, I, T);
+  - [`does`](js-libraries.rofl.md#does)(T, what(A));
+  - unless [`used_as`](js-text.rofl.md#used_as)(T).
 
 > WHAT A PATTERN LEAVES: `({ size, ...rest }) => inner(rest)`. The rest is asked for a key: that is the thing taken apart asked
 > for it, unless the pattern has named the key itself; `[first, ...others]` has at the place N what the list has N places on
