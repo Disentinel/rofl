@@ -25,7 +25,7 @@ export function serve(bin: string) {
   return engine = (req) => {
     Atomics.store(flag, 0, 0);
     port1.postMessage(req);
-    Atomics.wait(flag, 0, 0);
+    while (!Atomics.load(flag, 0)) Atomics.wait(flag, 0, 0);   // the notify of the answer before may come only now
     const r = receiveMessageOnPort(port1)!.message;
     if (!r.ok) throw new Error(`the Rust engine refused ${req.op}: ${r.error}`);
     return r;

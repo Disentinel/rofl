@@ -40,7 +40,7 @@ does[walk](X, J) :- takes[walk](E, X), does[walk](E, J), not guarded[walk](E).
 does[walk](X, J) :- takes[walk](E, X), past_guard[walk](E, J).
 does[walk](X, J) :- brings[walk](E, X), does[walk](E, J).
 brings[walk](E, X) :- imp[walk](E, X), whole[walk](X).
-does[walk](R, J) :- same[walk](C, R), does[walk](C, J).
+does[walk](R, J) :- same[walk](C, R), does[walk](C, J), not k_catch[walk](C).
 whole[walk](X) :- is_fn[walk](X).
 whole[walk](X) :- cls[walk](X).
 whole[walk](X) :- modm[walk](X, _, _).

@@ -22,12 +22,22 @@ handed_run[effect](C, G) :- handed_run[walk](C, G).
 -- a call that runs code of a package the corpus does not hold
 external_call[code](C, S) :- external_value[flow](C, S), call_site[code](C, _).
 external_call[code](C, S) :- pkg_of[walk](C, S), callee[walk](C, _).
--- the way of a throw, from where it stands up to the try that takes it, walked for the throw that is asked
-ends[walk](S, N) :- starts[walk](S, N).
-ends[walk](S, G) :- ends[walk](S, F), up[walk](G, F).
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
+-- THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
+-- program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
+-- keeps it once, `from_hub`, and a way that comes to it stops there. `ends(S, N)`: the throw at S comes to N.
+n_throws[walk](N)   :- N is count(S : starts[walk](S, _)).
+ways_on[walk](F, N) :- up[walk](_, F), N is count(G : up[walk](G, F)).
+comes_by[walk](F, N) :- up[walk](F, _), N is count(G : up[walk](F, G)).
+hub[walk](F)        :- ways_on[walk](F, A), comes_by[walk](F, B), W is A * B, n_throws[walk](N), W > N.
+from[walk](A, A)    :- starts[walk](_, A).
+from[walk](A, G)    :- from[walk](A, F), not hub[walk](F), up[walk](G, F).
+from_hub[walk](H, G) :- hub[walk](H), up[walk](G, H).
+from_hub[walk](H, G) :- from_hub[walk](H, F), up[walk](G, F).
+view ends(S, N).
+ends[walk](S, N)    :- starts[walk](S, A), from[walk](A, N).
+ends[walk](S, N)    :- starts[walk](S, A), from[walk](A, H), hub[walk](H), from_hub[walk](H, N).
+view thrown_by(F, V).
 thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F).
-called_in_corpus[error](F) :- runs[walk](_, F).
 -- A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
 -- step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
 unknown_call[code](C, Why) :- unknown_at[walk](C, R), lost_at[walk](R, Why).
