@@ -524,6 +524,9 @@ ty[rust](X, s(W, none)) :- member[value](X, P, Name), rs_const_of(W, Name), ref[
 ty[rust](X, s(W, none)) :- member[value](X, P, Name), rs_const_of(W, Name), member[value](P, _, W), not denoted[rust](P).
 ty[rust](X, s("SystemTime", none)) :- ref[value](X, "UNIX_EPOCH"), not denoted[rust](X).
 ty[rust](X, s("SystemTime", none)) :- member[value](X, _, "UNIX_EPOCH"), not denoted[rust](X).
+ty[rust](X, s("fmt::Error", none)) :- member[value](X, P, "Error"), rs_word_end[rust](P, "fmt"), not denoted[rust](X).      -- `fmt::Error`
+rs_word_end[rust](P, W) :- ref[value](P, W).
+rs_word_end[rust](P, W) :- member[value](P, _, W).
 edb(rs_const_of).
 rs_const_of("Duration", "ZERO"). rs_const_of("Duration", "MAX"). rs_const_of("SystemTime", "UNIX_EPOCH").
 rs_const_of("Ipv4Addr", "LOCALHOST"). rs_const_of("Ipv4Addr", "UNSPECIFIED"). rs_const_of("Ipv4Addr", "BROADCAST").
@@ -541,7 +544,7 @@ ty[rust](M, s("String", none)) :- macro_word[rust](M, "format!").
 ty[rust](M, s("Value", none)) :- macro_word[rust](M, "json!"), not expanded[ast_rs](M).
 ty[rust](M, s("bool", none)) :- macro_word[rust](M, "matches!").
 macro_word[rust](M, W) :- callee[value](M, N), ref[value](N, W), rs_k[ast_rs](M, macro_invocation).
-macro_word[rust](M, W) :- rs_k[ast_rs](M, macro_invocation), callee[value](M, N), member[value](N, _, Name), W is concat(Name, "!").      -- `alloc::vec![]`
+macro_word[rust](M, W) :- rs_k[ast_rs](M, macro_invocation), callee[value](M, N), child[ast_rs](N, name, 0, X), rs_text[ast_rs](X, Name), W is concat(Name, "!").      -- `alloc::vec![]`
 edb(rs_ctor_of).
 rs_ctor_of("Some", "Option"). rs_ctor_of("Ok", "Result").
 ty[rust](C, m(W, T)) :- callee[value](C, F), ref[value](F, N), rs_ctor_of(N, W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
@@ -984,7 +987,7 @@ put_in[rust](B, K, V) :- method_at[rust](C, N, "insert"), asks_of[rust](N, R, _)
 edb(rs_gives).
 rs_gives(any, "clone", same). rs_gives(any, "to_owned", same). rs_gives(any, "as_ref", same). rs_gives(any, "as_mut", same).
 rs_gives(any, "borrow", same). rs_gives(any, "borrow_mut", same). rs_gives(any, "to_string", word("String")). rs_gives(any, "by_ref", same).
-rs_gives(nonnull, "as_ref", elem). rs_gives(nonnull, "as_mut", elem). rs_gives(nonnull, "as_ptr", ptr). rs_gives(nonnull, "add", same). rs_gives(nonnull, "sub", same). rs_gives(nonnull, "offset", same).
+rs_gives(nonnull, "as_ref", elem). rs_gives(nonnull, "as_mut", elem). rs_gives(nonnull, "as_ptr", ptr).
 rs_gives(any, "as_ptr", same). rs_gives(any, "as_mut_ptr", same). rs_gives(seq, "as_ptr", ptr). rs_gives(seq, "as_mut_ptr", ptr).
 rs_gives(ptr, "add", same). rs_gives(ptr, "sub", same). rs_gives(ptr, "offset", same). rs_gives(ptr, "wrapping_add", same). rs_gives(ptr, "wrapping_sub", same).
 rs_gives(ptr, "cast_mut", same). rs_gives(ptr, "cast_const", same). rs_gives(ptr, "read", elem). rs_gives(ptr, "as_ref", opt_elem). rs_gives(ptr, "as_mut", opt_elem).
@@ -1418,6 +1421,11 @@ key_at[rust](U, w(W)) :- callee[type](U, T), key_at[rust](T, w(W)).             
 impl_key[rust](I, K)  :- implements[value](I, Tn), key_at[rust](Tn, K).
 above[rust](K, K)     :- key_at[rust](_, K).
 above[rust](K, K2)    :- above[rust](K, K1), extends[type](K1, U), key_at[rust](U, K2).
+above[rust](K, w(W2)) :- above[rust](K, w(W)), rs_above(W, W2).
+edb(rs_above).
+rs_above("Ord", "PartialOrd"). rs_above("Ord", "Eq"). rs_above("Eq", "PartialEq"). rs_above("PartialOrd", "PartialEq"). rs_above("Copy", "Clone").
+rs_above("DoubleEndedIterator", "Iterator"). rs_above("ExactSizeIterator", "Iterator"). rs_above("FusedIterator", "Iterator").
+rs_above("BufRead", "Read"). rs_above("DerefMut", "Deref"). rs_above("IndexMut", "Index"). rs_above("DeserializeOwned", "Deserialize").
 key_says[rust](Tr, Name) :- member_of[rust](Tr, _, Name).
 key_says[rust](w(W), Name) :- word_has[rust](W, Name).
 declares[rust](K0, Name, K) :- above[rust](K0, K), key_says[rust](K, Name).
@@ -1560,7 +1568,7 @@ over_own[rust](G) :- over_takes[rust](G, d(_)), not over_ref[rust](G).
 says_lent[rust](A) :- lends[rust](A).
 says_lent[rust](A) :- literal[value](A, V), string is type_of(V), not says_own[rust](A).
 says_own[rust](A) :- num_lit[rust](A).
-says_own[rust](A) :- is_array[rust](A).
+says_own[rust](A) :- is_array[rust](A), not byte_text[rust](A).
 says_own[rust](A) :- rs_k[ast_rs](A, K), rs_own_kind(K).
 says_own[rust](A) :- macro_word[rust](A, W), rs_makes_own(W).
 says_own[rust](A) :- num_const[rust](A, _).
@@ -1602,6 +1610,8 @@ arg_sort[rust](A, w("[N]")) :- over_arg[rust](_, _, A), ty[rust](A, a(N)), sized
 arg_sort[rust](A, w("[N]")) :- is_array[rust](A).
 over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), arg_sort[rust](A, w("[N]")), over_takes[rust](G, w("[]")), not kin_takes[rust](G, w("[N]")).
 is_array[rust](A) :- rs_k[ast_rs](A, array_expression).
+is_array[rust](A) :- byte_text[rust](A).
+byte_text[rust](A) :- attr[ast_rs](A, of, "b"), not rs_k[ast_rs](A, char_literal).      -- `b"xy"` is a `&[u8; 2]`
 is_array[rust](A) :- ref[value](A, _), denotes[rust](A, Q), declared[value](Q, N), rs_k[ast_rs](N, array_type), sized[rust](N).
 is_array[rust](A) :- ref[value](A, _), denotes[rust](A, Q), assign[value](_, Q, V), rs_k[ast_rs](V, array_expression), not declared[value](Q, _).
 arg_sort[rust](A, S) :- arg_var[rust](A, F, V), stands[rust](F, V, X), sort_ty[rust](X, S).
@@ -1897,7 +1907,7 @@ has_own[rust](D, Name) :- own_fn[rust](D, Name, _).
 -- `const fn year(&self)` private to its module beside `Datelike::year`: elsewhere `date.year()` is the trait's
 own_private[rust](D, Name, G, M) :- own_fn[rust](D, Name, G), of_trait_fn[rust](D, Name, _), not access[value](G, _), in_module[rust](M, G).
 own_private[rust](D, Name, G, M) :- own_fn[rust](D, Name, G), of_trait_fn[rust](D, Name, _), access[value](G, family), in_module[rust](M0, G), to_super[rust](G), mod_parent[rust](M0, M).
-to_super[rust](G) :- child[ast_rs](G, c, _, V), rs_k[ast_rs](V, visibility_modifier), child[ast_rs](V, c, 0, S), denotes[rust](S, _), rs_text[ast_rs](S, "super").
+to_super[rust](G) :- child[ast_rs](G, c, _, V), rs_k[ast_rs](V, visibility_modifier), child[ast_rs](V, c, 0, S), rs_k[ast_rs](S, super).
 module_under[rust](M, M) :- own_private[rust](_, _, _, M).
 module_under[rust](M, C) :- module_under[rust](M, P), mod_parent[rust](C, P).
 unseen_at[rust](C, G) :- own_private[rust](_, Name, G, M), method_at[rust](C, _, Name), in_module[rust](Mc, C), not module_under[rust](M, Mc).
