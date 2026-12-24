@@ -1941,6 +1941,7 @@ is_lent[rust](X) :- mark[value](X, this), denotes[rust](X, F), for_ref_fn[rust](
 is_lent[rust](X) :- self_of_any[rust](X).
 self_of_any[rust](X) :- mark[value](X, this), denotes[rust](X, F), trait_fn[rust](F), not by_ref_self[rust](F).
 comes_as[rust](X, own) :- self_of_any[rust](X), built_of[rust](_, _, _, X).
+comes_as[rust](X, own) :- self_of_any[rust](X), call_arg[rust](_, _, _, X).
 by_ref_self[rust](G) :- fn_item[rust](G), rs_self_lent[ast_rs](G, _).
 is_lent[rust](X) :- ref[value](X, _), denotes[rust](X, Q), declared[value](Q, N), unary[type](N, _, _).
 -- a type made into a `dyn Tr` has the function of every type its parameters were given
