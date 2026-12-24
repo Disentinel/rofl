@@ -514,22 +514,37 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
         return Err("a lattice keeps the history of its changes, which the question goes through".into());
     }
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
-    let mut asked = Vec::new();
-    for q in questions {
-        let a = ask::answer(&rels, img.coned, false, q).or_else(|| ask::unheld(prog, q)).ok_or_else(|| format!("{q} is not in its rows"))?;
-        let at = ask::places(&rels, &a, q);
-        asked.push((q.clone(), a, at));
-    }
     let view = resume::view(prog, img.state_in_place())?;
     let workers = view.workers();
     let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
     if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
         return Err("it holds unknowns".into());
     }
+    let mut asked = Vec::new();
+    for q in questions {
+        let a = ask::answer(&rels, img.coned, false, q)
+            .or_else(|| s.ask_called(q, |e, l| wn::unfold(e, prog, &shards, l)))
+            .or_else(|| ask::unheld(prog, q))
+            .ok_or_else(|| format!("{q} is not in its rows"))?;
+        let at = ask::places(&rels, &a, q);
+        asked.push((q.clone(), a, at));
+    }
     let native = walk_whynots(s, prog, &shards, &[], &Default::default(), whynots, bounds);
     whynot::vias(s, prog, &shards);
     whynot::marks(s, prog);
-    let told: Vec<_> = whys.iter().map(|(q, all)| ((q.clone(), *all), why::Why::with(prog, &shards, view.at.clone(), Some(&mut *s)).ask(q, *all))).collect();
+    let mut told = Vec::new();
+    for (q, all) in whys {
+        let mut said = why::Why::with(prog, &shards, view.at.clone(), Some(&mut *s)).ask(q, *all);
+        // (a relation answered on demand holds what its call unfolds to, which no row keeps)
+        if !said.1 && s.on_demand(q) {
+            let lit = s.eval.parse_lit(q)?;
+            let held = wn::unfold(&mut s.eval, prog, &shards, &lit).ok_or_else(|| format!("{q} is not in its rows"))?;
+            if !held.subs.is_empty() || !held.unknown.is_empty() || held.wall.is_some() {
+                said = (held::why_called(prog, &shards, &[], &view.at, s, &lit, *all, 0, &mut Default::default()).ok_or_else(|| format!("why of {q} is not told in place"))?, true);
+            }
+        }
+        told.push(((q.clone(), *all), said));
+    }
     drop(shards);
     drop(workers);
     if !view.whole() {
@@ -1309,7 +1324,8 @@ pub fn main(args: Vec<String>) {
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
     // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
-    let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty());
+    // (an ask comes here where the rows do not answer it: of a relation answered on demand)
+    let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty() || questions.iter().any(|q| !q.starts_with("scan_failed")));
     world::SKIM.store(in_place_tried, std::sync::atomic::Ordering::Relaxed);
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
@@ -1714,6 +1730,14 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // a relation answered on demand is unfolded over a cone's rows where the cone was asked for all its rules read
+    let mut unfolds: std::collections::HashSet<String> = on_demand.keys().map(|(n, _)| n.clone()).collect();
+    if !ask.is_empty() {
+        let held = |r: &String| ask.iter().any(|a| a == r || r.split('[').next() == Some(a.as_str()));
+        while let Some(n) = on_demand.iter().find(|((n, _), reads)| unfolds.contains(n) && !held(n) && reads.iter().any(|r| !held(r) && !unfolds.contains(r))).map(|x| x.0.0.clone()) {
+            unfolds.remove(&n);
+        }
+    }
     // the stock evaluator over a stratum table the program gives: a negation inside its own recursion is cut, its
     // answer undecided, and what rests on it unknown
     if strata && knob("MESH_CUT_NEG").is_some() {
@@ -1831,6 +1855,7 @@ pub fn main(args: Vec<String>) {
             p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
             p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
             p.called = std::mem::take(&mut called);
+            p.unfolds = std::mem::take(&mut unfolds);
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
@@ -2991,7 +3016,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new() };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new(), session };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add) {
@@ -3597,10 +3622,17 @@ pub fn main(args: Vec<String>) {
     if hand {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
-        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        // (one answered on demand is unfolded over the rows as they lie, where they hold all it reads)
+        let sets = kept_sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        let whole = !cut && ticks == 0 && !left.contains(&true) && unk_rows.lock().unwrap().is_empty();
+        let mut unfolded = |q: &str| session.as_mut().filter(|_| whole)?.ask_called(q, |e, l| wn::unfold(e, &prog, &shards, l));
+        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| unfolded(q)).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
+        drop(shards);
+        drop(sets);
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
         // (a question its rows do not answer is asked of the session, which is given what the workers hold: what was
