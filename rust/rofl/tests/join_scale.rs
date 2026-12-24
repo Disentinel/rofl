@@ -205,8 +205,8 @@ fn a_hull_and_a_bitset_are_the_fold_over_what_reaches() {
 /// fixpoint's sweep and was merged again on every read, and ordering two
 /// facts rendered both argument lists whole although the first differing
 /// byte decides (facts/findings.rofl, join scale). The counters are the
-/// deterministic guard -- the ids merged across every absorb, and the rule
-/// firings -- and the clock a coarse one, in an optimised build only.
+/// guard: the ids merged across every absorb, and the rule firings. A clock
+/// here measured the runner and what else ran on it.
 #[test]
 fn a_long_chain_as_one_set_stays_within_its_history() {
     let n = 400usize;
@@ -221,9 +221,7 @@ fn a_long_chain_as_one_set_stays_within_its_history() {
     let mut s = Session::fresh(500_000_000);
     s.load(&boot(), None).expect("boot");
     s.load(&src, None).unwrap_or_else(|d| panic!("{d:?}"));
-    let t = std::time::Instant::now();
     s.evaluate().unwrap_or_else(|e| panic!("{e:?}"));
-    let secs = t.elapsed().as_secs_f64();
     let got = cells(&mut s, "comp(X, S)");
     assert_eq!(got.len(), n);
     for k in [0, 1, n / 2, n - 2, n - 1] {
@@ -234,9 +232,6 @@ fn a_long_chain_as_one_set_stays_within_its_history() {
     // 159 862 and 98 926 when written; the run held 15 057 357 before
     assert!(canon <= 2 * (n * n) as u64, "absorb merged {canon} standing ids: superseded values are kept in the runs again");
     assert!(steps <= (n * n) as i64, "{steps} rule firings for a {n}-node chain");
-    if !cfg!(debug_assertions) {
-        assert!(secs < 12.0, "a {n}-node chain as one set took {secs:.2} s (2.5 s when written)");
-    }
 }
 
 /// A SET IS ASKED BY ITS VALUE at every door a caller has: a question, a
