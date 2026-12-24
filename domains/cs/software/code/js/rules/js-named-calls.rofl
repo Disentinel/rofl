@@ -30,7 +30,10 @@ does[walk](O, at(el(K), T))   :- mem[walk](X, O, K), not of_scope[walk](O), does
 need[walk](any(CD), el(K), T) :- own_mem[walk](CD, X, K), does[walk](X, els(T)).
 els_at[walk](L, T)         :- does[walk](L, els(T)).
 els_at[walk](L, T)         :- open[walk](L, U), j_els[walk](U, T).
-j_els[walk](U, T)          :- tok[walk](U), jobs[walk](U, els(T)).
+els_at[walk](L, X)         :- at_obj[walk](L, T), els_in[walk](T, X).
+els_in[walk](T, X)         :- j_els[walk](T, X).
+els_in[walk](T, X)         :- j_full[walk](T, U), els_in[walk](U, X).
+j_els[walk](U, T)          :- tok_b[walk](U), jobs[walk](U, els(T)).
 full[walk](U)              :- j_els[walk](U, _).
 free[walk](els(T))         :- does[walk](_, els(T)).
 lands[walk](V, T)          :- els_at[walk](L, T), elem[walk](L, V).
@@ -48,6 +51,7 @@ picks_elements[walk]("filter"). picks_elements[walk]("slice"). picks_elements[wa
 does[walk](L, els(kt(K, By, T))) :- grouped_by[walk](C, L, By), given_back[walk](C, at(K, U)), jobs[walk](U, els(T)).
 does[walk](L, els(T))      :- grouped_freely[walk](C, L), given_back[walk](C, at(_, U)), jobs[walk](U, els(T)).
 jobs[walk](kt(K, By, T), kept(K, By, T)) :- does[walk](_, els(kt(K, By, T))).
+looked[walk](R)            :- grouped[walk](C, _), given_back[walk](C, at(_, R)).
 grouped_by[walk](C, L, By) :- grouped[walk](C, L), arg_at[flow](C, 1, B), lit_of[flow](B, By).
 grouped_freely[walk](C, L) :- grouped[walk](C, L), not grouped_by[walk](C, L, _).
 does[walk](E, J)           :- sorted[walk](E, K, By, T), kind_is[walk](E, By, K), jobs[walk](T, J).
@@ -55,7 +59,10 @@ does[walk](E, J)           :- sorted[walk](E, _, By, T), has[walk](E, By, V), no
 sorted[walk](E, K, By, T)  :- does[walk](E, kept(K, By, T)), has[walk](E, By, _).
 sorted[walk](E, K, By, T)  :- open[walk](E, U), j_kept[walk](U, K, By, T), has[walk](E, By, _).
 free[walk](kept(K, By, T)) :- does[walk](_, els(kt(K, By, T))).
-j_kept[walk](U, K, By, T)  :- jobs[walk](U, kept(K, By, T)), tok[walk](U).
+sorted[walk](E, K, By, X)  :- has[walk](E, By, _), at_obj[walk](E, T), kept_in[walk](T, K, By, X).
+kept_in[walk](T, K, By, X) :- j_kept[walk](T, K, By, X).
+kept_in[walk](T, K, By, X) :- j_full[walk](T, U), kept_in[walk](U, K, By, X).
+j_kept[walk](U, K, By, T)  :- jobs[walk](U, kept(K, By, T)), tok_b[walk](U).
 full[walk](U)              :- j_kept[walk](U, _, _, _).
 kind_is[walk](E, By, K)    :- has[walk](E, By, V), lit_of[flow](V, K).
 grouped[walk](C, L)        :- call[value](C), groups_a_list[walk](C), arg_at[flow](C, 0, L).
@@ -73,6 +80,9 @@ for_a_call[walk](S)        :- small_of[walk](C, S), does[walk](C, what(A)), for_
 names_a[walk](T)           :- names_a[walk](U), asks_at[walk](T, _, U).
 names_a[walk](T)           :- names_a[walk](U), jobs[walk](T, U).
 names_a[walk](T)           :- jobs[walk](T, els(_)).
+names_a[walk](rd(T, K))    :- rd_t[walk](rd(T, K)), names_k[walk](T, K).
+names_k[walk](T, K)        :- names_a[walk](U), asks_at[walk](T, K, U).
+names_k[walk](T, K)        :- j_full[walk](T, U), names_k[walk](U, K).
 asks_at[walk](T, K, U)     :- jobs[walk](T, at(K, U)).
 
 -- `kind.toLowerCase()` of a name is the name in small letters
@@ -194,8 +204,7 @@ stands_as[walk](any(B), B, CD) :- above[walk](CD, B).
 -- read off it as off any object
 thing[walk](F)             :- filled_fn[walk](F).
 filled_fn[walk](F)         :- does[walk](F, put(_, _)), is_fn[walk](F).
-open[walk](F, T)           :- filled_fn[walk](F), does[walk](F, T), full[walk](T).
-open[walk](F, U)           :- filled_fn[walk](F), open[walk](F, T), j_full[walk](T, U).
+at_obj[walk](F, T)         :- filled_fn[walk](F), does[walk](F, T), full[walk](T).
 
 -- MEMBERS COPIED FROM ONE OBJECT ONTO ANOTHER: `Object.assign(api.util, { reset }, more)`. A member asked of the first is asked of
 -- each of the others. A function of the program that only copies what it is handed is, at each call of it, that copy
@@ -209,8 +218,9 @@ copier_of[walk](M, F, I, J)  :- merge_to_arg[flow](T, M), param[walk](T, F, I), 
 copier_one[walk](M, F, I, J) :- merge_to_arg[flow](T, M), param[walk](T, F, I), merge_from_arg[flow](A, M), param[walk](A, F, J).
 does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked[walk](O, K, J).
 does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), need[walk](O, K, J).
-does[walk](E, at(K, J))    :- copied_on[walk](E), open[walk](E, T), j_at[walk](T, K, J).
+does[walk](E, at(K, rd(T, K))) :- copied_on[walk](E), at_obj[walk](E, T), leads[walk](T, K).
 copied_on[walk](E)         :- does[walk](E, put(copied, _)), born[walk](E).
+all_at[walk](E, R)         :- copied_on[walk](E), ends_at[walk](E, R).
 
 -- A LIST GIVEN BACK AND TAKEN APART BY PLACE: `const [map, extra] = build(cb)`, where build ends in `return [map, extra]`
 mem[walk](U, C, nth(I))    :- apart[walk](D, C), destructures_at[code](D, L, I, File), binder_read[code](D, L, File, U).

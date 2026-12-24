@@ -346,6 +346,13 @@ lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
 lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
 lint_inside(T, X) :- cs_part(T), T = bd(X, _).
 lint_inside(T, X) :- cs_part(T), T = bd(_, X).
+lint_inside(T, X) :- cs_part(T), T = made(X).
+lint_inside(T, X) :- cs_part(T), T = rd(X, _).
+lint_inside(T, X) :- cs_part(T), T = rd(_, X).
+lint_inside(T, X) :- cs_part(T), T = lo(X).
+lint_inside(T, X) :- cs_part(T), T = gd(X).
+lint_inside(T, X) :- cs_part(T), T = gu(X).
+lint_inside(T, X) :- cs_part(T), T = ea(X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
@@ -360,10 +367,8 @@ shape_ok(out, instance_lost, "names_the_instance: a function is asked once for a
 shape_ok(up, instance_lost, "one_fact_of_the_class: an error goes from a function to the function around any call of it. Read from the text of the rule, rows not measured").
 shape_ok(does, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(ends, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(in_job, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(loose, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(open, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(open_h, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(open_o, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(lands, project_then_negate, "one_row_per_key: an argument a class was made with and that is no function. Read from the text of the rule, rows not measured").
 shape_ok(in_field_fn, scoped_descent, "small_set: the places inside the first value of a class field that stand in a function there. Read from the text of the rule, rows not measured").
@@ -399,7 +404,6 @@ shape_ok(takes, twin_bodies, "alias_of_a_role: the walk names what the text says
 shape_ok(thing, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(type_base, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(typed_call, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(waits, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(whole, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(x_gen, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(captures, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
@@ -427,7 +431,6 @@ shape_ok(comes_to, instances_meet, "names_the_instance: one expression and what 
 shape_ok(in_place, instances_meet, "names_the_instance: the object in the middle is one literal, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(keeps_param, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(said, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. 2405 vscode files: 137 K rows where open_lit held 243 K").
-shape_ok(open_lit, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(own_field, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(ret_lit, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(api_row, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
@@ -518,3 +521,31 @@ shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the func
 shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+-- a list cut from the list of a field (js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD)
+shape_ok(el_mem, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
+shape_ok(list_use, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
+shape_ok(asked_lit, instances_meet, "names_the_instance: a function is asked once for all its calls, the job says who asks, and only for the literal it gives back").
+-- a function handed to `new` and run by a method of what was made (js-walk.rofl, A FUNCTION HANDED TO `new`)
+shape_ok(filled_by, instance_lost, "one_fact_of_the_class: which parameter of the constructor a field keeps is said by the class, at no object").
+shape_ok(made_run, instances_meet, "names_the_instance: a call in a body and the field it calls; the object is told by `made(E)`, which every reader joins").
+shape_ok(hangs_this, instances_meet, "names_the_instance: one call in a method and what lies in a field of the same `this`").
+-- a test of the class (js-walk.rofl, `if (x instanceof C)`)
+shape_ok(ref_within, closure_wide_end, "small_set: the places under one branch of a test of the class, a few each").
+shape_ok(leaves, twin_bodies, "alias_of_a_role: a branch that is left, an arm for the one statement and one for the block").
+shape_ok(assigned, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own").
+shape_ok(jobs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(owns_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(runs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(class_door, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(sorted, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(kept_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(doors_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(goes_from, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(tok, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(runs_out, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(tok_b, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(plain_t, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(unknown_string, instance_lost, "one_fact_of_the_class: the argument and the call are of one place, and what the parameter is declared is one for all calls").
+shape_ok(inst, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(open_h, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(of_host_class, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").

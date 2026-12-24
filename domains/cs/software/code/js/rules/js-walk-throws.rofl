@@ -52,18 +52,29 @@ on_reject[walk](M, X, 1) :- x_then[walk](M, X, K), K = "then".
 does[walk](X, wait(A)) :- waited[walk](C, A), says[walk](_, C, E), param[walk](E, H, 0), hruns[walk](M, I, H), on_reject[walk](M, X, I).
 does[walk](X, wait(A)) :- waited[walk](C, A), settler[walk](N, C, 1), does[walk](N, hrun(M, I)), on_reject[walk](M, X, I).
 -- a wait that goes through a function asked once: `w(T)` stands for all who wait there
-waits[walk](T) :- tok[walk](T), jobs[walk](T, wait(_)).
-waits[walk](T) :- tok[walk](T), jobs[walk](T, U), waits[walk](U).
+waits[walk](T) :- w_in[walk](T, _).
+w_in[walk](T, wait(A)) :- tok_b[walk](T), jobs[walk](T, wait(A)).
+w_in[walk](T, U) :- tok_b[walk](T), jobs[walk](T, U), waits[walk](U).
+w_in[walk](rd(T, K), wait(A)) :- wait_at[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, wait(A)).
+w_in[walk](rd(T, K), U) :- wait_at[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, U), waits[walk](U).
+w_in[walk](rd(T, K), rd(U, K)) :- wait_step[walk](T, K, U).
+wait_at[walk](T, K) :- rd_t[walk](rd(T, K)), wait_k[walk](T, K).
+wait_at[walk](U, K) :- wait_step[walk](_, K, U).
+wait_step[walk](T, K, U) :- j_full[walk](T, U), wait_k[walk](U, K), wait_at[walk](T, K).
+waits[walk](rd(T, K)) :- wait_at[walk](T, K).
+wait_k[walk](T, K) :- j_at[walk](T, K, X), jobs[walk](X, wait(_)).
+wait_k[walk](T, K) :- j_at[walk](T, K, X), jobs[walk](X, U), waits[walk](U).
+wait_k[walk](T, K) :- j_full[walk](T, U), wait_k[walk](U, K).
 waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), callee[walk](C, _).
 waited[walk](C, w(T)) :- inner[walk](C, _, T), waits[walk](T).
 waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), x_exec[walk](C, _).
 born_of[walk](F, w(T)) :- out[walk](F, T), waits[walk](T), x_async[walk](F).
 -- `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
 does[walk](E, wait(w(T))) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).
-up[walk](N, w(T)) :- tok[walk](T), jobs[walk](T, wait(A)), x_try[walk](A, N).
-up[walk](G, w(T)) :- tok[walk](T), jobs[walk](T, wait(A)), not tried[walk](A), x_fn[walk](A, G).
-up[walk](w(U), w(T)) :- tok[walk](T), jobs[walk](T, U), waits[walk](U).
-up[walk](w(U), w(T)) :- tok[walk](T), jobs[walk](T, wait(w(U))).
+up[walk](N, w(T)) :- w_in[walk](T, wait(A)), x_try[walk](A, N).
+up[walk](G, w(T)) :- w_in[walk](T, wait(A)), not tried[walk](A), x_fn[walk](A, G).
+up[walk](w(U), w(T)) :- w_in[walk](T, U), waits[walk](U).
+up[walk](w(U), w(T)) :- w_in[walk](T, wait(w(U))).
 up[walk](w(T), F) :- born_of[walk](F, w(T)).
 up[walk](w(T), P) :- passed[walk](P, w(T)).
 born[walk](N) :- settler[walk](N, _, _).
