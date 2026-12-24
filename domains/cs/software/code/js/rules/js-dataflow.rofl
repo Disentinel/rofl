@@ -732,13 +732,22 @@ decl_value[flow](D, X) :- var_decl[code](D), assign[value](D, _, X).
 destructures_at[code](D, Local, Index, File) :- declarator_id[code](D, R), pattern_elem[value](R, Index, T),
                                                 binds[value](T, Local), at[tree](D, File, _).
 
-array_elem[flow](A, I, E) :- array[value](A), nth[tree](A, I, E), parent[tree](A, E).
+array_elem[flow](A, I, E) :- array[value](A), nth[tree](A, I, E), parent[tree](A, E), not past_spread[code](A, I).
+-- after a spread the place of an element is not known: it is somewhere in the list
+past_spread[code](A, I)   :- array[value](A), spread_elems[value](A, J, _), nth[tree](A, I, _), J < I.
+after_spread[flow](A, E)   :- past_spread[code](A, I), nth[tree](A, I, E), parent[tree](A, E), not spread_elems[value](A, I, _).
+elem_somewhere[flow](A, E) :- after_spread[flow](A, E).
 array_elem[flow](A, I, X) :- spread_elems[value](A, I, X).
 -- the element of the array an expression holds, read where a rule asks: both readers know the expression
 view elem_at(X, I, E).
 elem_at[flow](X, I, E)    :- data_of[flow](X, A), array_elem[flow](A, I, E).
 -- `list[0]`: a read by an index the layer knows is the element at that index
-from_value[flow](N, E) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), not mem_misses[flow](E, N).
+from_value[flow](N, E) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), not mem_misses[flow](E, N), not reordered[code](A).
+from_value[flow](N, E) :- member_cp[flow](N, A, I), int is type_of(I), reordered[code](A), elem_any[flow](A, E).
+elem_somewhere[flow](A, E) :- member_call[flow](C, X, "splice"), data_of[flow](X, A), reordered[code](A), arg_at[flow](C, I, E), I > 1.
+-- `const xs = [..]; xs.sort()`: its places are no longer those it was written with
+reordered[code](A)       :- var_decl[code](D), assign[value](D, _, A), array[value](A), sees_binder[code](O, D), prop_name[code](_, O, K), reorders(K).
+edb(reorders). reorders("sort"). reorders("reverse"). reorders("splice"). reorders("shift"). reorders("unshift"). reorders("copyWithin").
 
 -- WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 -- elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
@@ -747,7 +756,10 @@ from_value[flow](N, E) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), n
 host_call_on[flow](C, O, Key, R) :- callback_site[code](C, O, Key), callee_of[code](C, M), object_of[code](M, R).
 host_call_on[flow](C, Name, Key, R) :- callee_of[code](C, M), object_of[code](M, G), free_global[code](G, Name, _),
                                        lib_global(Name, _, _), selects[flow](M, Key), arg_at[flow](C, 0, R).
-host_src[flow](C, What, R) :- host_call_on[flow](C, O, Key, R), host_returns(O, Key, What).
+host_src[flow](C, What, R) :- host_call_on[flow](C, O, Key, R), host_returns(O, Key, What), not from_mapped[code](C).
+-- `Array.from(xs, f)` is a list of what f gives back
+host_src[flow](C, results, R) :- host_call_on[flow](C, "Array", "from", R), from_mapped[code](C).
+from_mapped[code](C)       :- prop_name[code](N, O, "from"), free_global[code](O, "Array", _), callee[value](C, N), argument_at[code](C, 1, _).
 elem_any[flow](A, E) :- array_elem[flow](A, _, E).
 elem_any[flow](A, E) :- elem_somewhere[flow](A, E).
 host_on[flow](C, What, A) :- host_src[flow](C, What, R), data_of[flow](R, A).
@@ -1107,11 +1119,8 @@ recv_call[code](C, R) :- call[value](C), callee[value](C, N), member[value](N, _
 -- the callee IS, found through the value layer (`const assign = Object.assign`,
 -- `const assign = require('object-assign')`) and never by the method's name.
 --
--- A conversion keeps its argument's value as written: `parseInt("8080", 10)` and
--- `Number("8080")` are the literal "8080", which is what a reader asking which
--- port reaches a call wants and not the number V8 holds; the digits are the same.
--- A string that is no number is also kept, where V8 has NaN: a may-set that is
--- wrong only for a value the program does not use as a number.
+-- A conversion of a number written in digits is that number: `parseInt("8080", 10)` and `Number("8080")` are 8080. Of any
+-- other text (`"0x1f"`, `"12px"`, `"x"`) the model does not say.
 edb(keeps_argument).
 keeps_argument("parseInt").
 keeps_argument("parseFloat").
@@ -1124,7 +1133,8 @@ converts[flow](C) :- keeps_argument(Name), free_global[code](G, Name, _),
                      callee[value](C, G), call[value](C).
 converts[flow](C) :- keeps_argument_static(Owner, Key), es_static_call[code](C, Owner, Key, _),
                      call[value](C).
-may_be[flow](C, lit, V) :- converts[flow](C), arg_at[flow](C, 0, A), lit_of[flow](A, V).
+may_be[flow](C, lit, V) :- converts[flow](C), arg_at[flow](C, 0, A), lit_of[flow](A, V), int is type_of(V).
+may_be[flow](C, lit, V) :- converts[flow](C), arg_at[flow](C, 0, A), lit_of[flow](A, S), string is type_of(S), key_index[code](S, V).
 
 -- `Object.assign(target, ...sources)` copies the sources' members onto the target
 -- and evaluates to the target itself. Its function value is the member read

@@ -2261,6 +2261,24 @@ repository with one file for each way of writing the model misses (facts/worklis
 npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
 ```
 
+### The JS model against V8: `npm run js:v8`
+
+What the language itself does, by small programs. A program says `use('tag', x)` where a value is read and `hit('tag')`
+where a function runs; each file of the directory is run in V8, and what it showed is set beside what @js names there:
+
+```
+npm run js:v8                   # examples/checks/v8/src, the programs of the world js_v8
+npm run js:v8 -- ~/probes       # any directory of such files
+npm run js:v8 -- --write        # keep what V8 showed and the scan, for `npm test`
+npm run js:v8 -- --check        # does this Node still show what is kept
+```
+
+It prints `v8_missed`, a value V8 has that the model neither names nor says it does not know (exit 1: the model is
+wrong there); `v8_open`, one the model does not name and says so; `v8_more`, one it names and V8 did not show (the other
+branch, or a set wider than it need be); `v8_unrun` and `v8_idle`, a function run by one of the two alone. The model says
+it does not know by `value_unknown[flow](E)`: with no such row the values `lit_at[flow]` and `node_at[flow]` name for E
+are all there are. It answers for what is asked: conclude `value_asked[flow](E)`.
+
 ### The Rust model against a run: `npm run rs:record`
 
 What @rust says of a crate, set against what its own tests do. It needs `valgrind`, `objdump` and `cargo`:

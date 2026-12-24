@@ -6,6 +6,8 @@ is_host[walk](X, T) :- e_root[walk](X, T).
 is_host[walk](X, T) :- e_made[walk](X, T).
 is_host[walk](C, T2) :- o_site[walk](C, T, K), cat[walk](T, K, T2).
 o_site[walk](C, T, K) :- is_host[walk](X, T), does[walk](X, at(K, to(N))), callee[walk](C, N).
+o_site[walk](C, T, K) :- is_host[walk](X, T), result[walk](X, at(K, to(N))), callee[walk](C, N).
+o_site[walk](C, T, K) :- is_host[walk](X, T), inner[walk](X, _, U), j_at[walk](U, K, to(N)), callee[walk](C, N).
 o_site[walk](C, T, "") :- is_host[walk](X, T), does[walk](X, run(C)).
 o_site[walk](C, T, K) :- is_host[walk](X, T), mem[walk](N, X, K), does[walk](N, run(C)).
 o_site[walk](C, R, K) :- is_host[walk](X, T), does[walk](X, run(C)), cat[walk](R, K, T).

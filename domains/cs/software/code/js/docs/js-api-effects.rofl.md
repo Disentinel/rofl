@@ -27,10 +27,10 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
 - from js-answers: [effect_of](js-answers.rofl.md#effect_of), [handed_run](js-answers.rofl.md#handed_run)
-- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of), [super_of](js-dataflow.rofl.md#super_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
@@ -39,6 +39,7 @@ Reads:
 - from js-walk-effects, in the walk: [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the main:
+  - <a id="api_itself"></a>`api_itself`
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
   - <a id="fn_invoker"></a>`fn_invoker`
@@ -162,7 +163,23 @@ Declared as facts:
 
 > a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
 
-<a id="ext_site"></a>`ext_site`(C) if [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value, unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function or C [means the file](js-modules.rofl.md#module_target) some file.
+<a id="ext_site"></a>`ext_site`(C) if all of:
+  - [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value;
+  - unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function;
+  - unless C [means the file](js-modules.rofl.md#module_target) some file;
+  - unless [`own_new`](#own_new)(C).
+
+> `new B()` of a class of the program that writes no constructor runs nothing outside, unless it stands on a class of the outside
+
+<a id="own_new"></a>`own_new`(E) if all of:
+  - [`new_of`](js-callgraph.rofl.md#new_of)(E, CD) in the flow;
+  - a node CD [is a class](js-dataflow.rofl.md#class_like);
+  - unless [`stands_out`](#stands_out)(CD).
+
+<a id="stands_out"></a>`stands_out`(CD) either:
+
+1. if [`extends`](#extends)(CD, something), unless [the super](js-dataflow.rofl.md#super_of) of a class CD is some class;
+2. if [the super](js-dataflow.rofl.md#super_of) of a class CD is a class S and [`stands_out`](#stands_out)(S).
 
 <a id="api_call"></a>`api_call`(C, R, K) if all of:
   - [`ext_site`](#ext_site)(C);
@@ -265,6 +282,16 @@ In the effect:
   - [`made_as`](#made_as)(V, T);
   - unless [`api_call`](#api_call)(C, something, something).
 
+> what a method that gives its own object back hands on (`createHash(a).update(b).digest()`)
+
+`api_mcall`(C, T, M) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`member`](#member)(F, X, M);
+  - [`api_mcall`](#api_mcall)(X, T, K);
+  - [`api_itself`](#api_itself)(T, K);
+  - unless [`api_call`](#api_call)(C, something, something).
+
 > a value the program declares to be a runtime type the table has rows for (`ws: WebSocket`, a field `ws: WebSocket |
 > null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
 
@@ -333,7 +360,8 @@ In the effect:
 <a id="api_row"></a>`api_row`(R, K) either:
 
 1. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, something);
-2. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", something) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K).
+2. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", something) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K);
+3. if [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K).
 
 <a id="api_here"></a>`api_here`(C) either:
 

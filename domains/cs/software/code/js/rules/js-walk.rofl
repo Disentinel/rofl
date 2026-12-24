@@ -152,7 +152,13 @@ src[walk](key(A, K), V) :- kept[walk](A, K, V).
 src[walk](P, X) :- src[walk](P, E), takes[walk](E, X).
 src[walk](P, A) :- src[walk](P, E), back_to[walk](E, A).
 -- a method called on `this`, or `super(..)`: its parameter is what that call hands
-src[walk](key(K, L), A) :- src[walk](key(K, L), E), param[walk](E, M, I), member_fn[walk](M), hands_inside[walk](M, I, A).
+src[walk](key(K, L), A) :- src[walk](key(K, L), E), param[walk](E, M, I), member_fn[walk](M), hands_self[walk](M, I, A).
+-- (what `super(a)` of one class below hands is of that class: the field is its own, and no brother's and not the base's)
+src[walk](key(B, L), A) :- field_up[walk](B, L, A).
+place[walk](B, L) :- field_up[walk](B, L, _).
+field_up[walk](B, L, A) :- hands_up[walk](B, M, I, A), param[walk](E, M, I), src[walk](key(_, L), E).
+hands_up[walk](B, M, I, A) :- sup[walk](S), runs[walk](S, M), arg[walk](S, I, A), inside[tree](G, S), ctor[walk](B, G).
+hands_self[walk](M, I, A) :- callee[walk](S, N), own_key[walk](_, N, _), runs[walk](S, M), arg[walk](S, I, A).
 hands_inside[walk](M, I, A) :- on_this[walk](S), runs[walk](S, M), arg[walk](S, I, A).
 on_this[walk](S) :- sup[walk](S).
 on_this[walk](S) :- callee[walk](S, N), own_key[walk](_, N, _).
@@ -179,6 +185,8 @@ from_param[walk](key(A, K), M, I) :- src[walk](key(A, K), E), param[walk](E, M, 
 from_param[walk](key(A, K), M, I) :- ctorp[walk](A, K, I), ctor[walk](A, M).
 from_call[walk](key(A, K), E) :- src[walk](key(A, K), E), callee[walk](E, N), not of_own[walk](N).
 from_call[walk](ret(F), E) :- src[walk](ret(F), E), callee[walk](E, N), not of_own[walk](N), not of_own[walk](E), not by_param[walk](E, _), not thru[walk](E).
+-- (`return xs.reduce((a, f) => f(a), v)`: the parameter is that of a function written inside)
+from_call[walk](ret(F), E) :- src[walk](ret(F), E), by_param[walk](E, G), inside[tree](F, G), not by_param[walk](E, F).
 -- what a function gives back may hang on its parameter: `return p.x`, `return p()`, `return p.k()`, straight or through a call
 is_param[walk](X, F, I) :- param[walk](X, F, I).
 is_param[walk](X, F, I) :- takes[walk](X, Y), is_param[walk](Y, F, I).
@@ -736,15 +744,15 @@ does[walk](E, at(each, J))   :- open[walk](E, T), bag[walk](E), j_at[walk](T, ea
 -- `xs.pop()`, `for (const x of xs)`, `xs.forEach(x => ..)`, `m.get(k)` take one out; `xs.slice()`, `xs.filter(f)`, `Object.values(d)`
 -- give a list of the same; what `xs.map(f)` holds is what f gives back
 list_op[walk](C, X, G)  :- member_call[flow](C, X, G), not list_use[walk](X, _, _).
+far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G), not keyless[walk](C, G), not other_key[walk](C).
 -- `Array.prototype.slice.call(arguments, 1)`, `Array.from(arguments)`
 list_op[walk](C, X, G)  :- invokes[walk](C, M, "call"), prop_name[code](M, _, G), gives_list(G), arg_at[flow](C, 0, X).
 list_op[walk](C, X, "slice") :- callback_site[code](C, "Array", "from"), arg_at[flow](C, 0, X).
-far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G), not keyless[walk](C, G).
 -- `observable.get()`: a map is never read without a key
 keyless[walk](C, "get") :- member_call[flow](C, _, "get"), not arg_at[flow](C, 0, _).
 far_el[walk](U, X)      :- loop_use[walk](U, X), not list_use[walk](X, _, _).
 far_el[walk](U, X)      :- list_op[walk](C, X, G), listed_cb[walk](G, 0, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
-far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
+far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U), not walked_list[walk](X, _, _).
 -- `[...xs]` holds what xs holds
 does[walk](X, at(each, J)) :- asked[walk](B, each, J), spread_elems[value](B, _, X).
 does[walk](X, at(each, J)) :- asked[walk](B, nth(_), J), spread_elems[value](B, _, X).
@@ -759,6 +767,7 @@ used_here[walk](U) :- elof[walk](_, U).
 used_here[walk](U) :- ret[walk](_, U).
 used_here[walk](U) :- loop_use[walk](_, U).
 used_here[walk](U) :- list_op[walk](_, U, _).
+same[walk](C, X)        :- list_op[walk](C, X, G), gives_list(G), not spelled[walk](X).
 -- `const done = args.pop(); done(v)`: used by its name
 used_here[walk](U) :- takes[walk](N, U), used_here[walk](N), far_el[walk](U, X), given_list[walk](X).
 -- what a call was handed is few: `const done = args.pop(); after(p, done)` is asked as a parameter is, where the text says
@@ -769,7 +778,6 @@ named_taker[walk](U) :- takes[walk](N, U), named_taker[walk](N).
 given_list[walk](X) :- rest[walk](X, _, _).
 given_list[walk](X) :- takes[walk](X, Y), given_list[walk](Y).
 given_list[walk](C) :- list_op[walk](C, X, G), gives_list(G), given_list[walk](X).
-same[walk](C, X)        :- list_op[walk](C, X, G), gives_list(G).
 -- (`args.slice(-1)[0]`: what is first there need not be first in args)
 does[walk](X, at(each, J)) :- list_op[walk](C, X, G), gives_list(G), does[walk](C, at(nth(_), J)).
 same[walk](C, X)        :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).

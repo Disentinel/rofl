@@ -1,0 +1,608 @@
+-- js-walk-language.rofl — WHAT THE LANGUAGE AND ITS HOST DO WITH A VALUE, one step each, for the walk of values (js-walk.rofl): what a promise
+-- settles to, what a handler is given of a rejection, what an error holds, what `this` is in a function the host runs, the
+-- place of an element, what a generator is sent. Checked against V8 by the world js_v8 (examples/checks/v8).
+--
+--   fulfils(C, X)        the promise made at C is settled with X
+--   rejects_at(U, X, V)  U, in a handler or a catch, is the V thrown, by way of the call or promise X
+--   worth(E, V)          E is the literal V by what the language does there, though no expression writes it
+--   lists(X, A)          X is the list written at A, by the names alone
+--   lv(V)                a value of the host that no expression writes: the literal V
+
+-- A PROMISE MADE BY HAND. `new Promise((ok) => setTimeout(() => ok(v)))` is worth v, for the call that made it
+fulfils[walk](C, X)  :- x_exec[walk](C, E), param_of[flow](E, 0, Name), param_use[flow](E, Name, N), callee[value](S, N), arg_at[flow](S, 0, X).
+-- `const { promise, resolve } = Promise.withResolvers()`, `const d = Promise.withResolvers()`
+fulfils[walk](T, X)  :- pair_of[walk](P, _), pattern_prop[value](P, "promise", T), pattern_prop[value](P, "resolve", R), names_a_use[walk](R, N),
+                        callee[value](S, N), arg_at[flow](S, 0, X).
+fulfils[walk](N, X)  :- pair_held[walk](D, N, "promise"), pair_held[walk](D, M, "resolve"), callee[value](S, M), arg_at[flow](S, 0, X).
+pair_of[walk](P, C)  :- callback_site[code](C, "Promise", "withResolvers"), pattern_source[code](P, C).
+pair_held[walk](D, N, K) :- callback_site[code](C, "Promise", "withResolvers"), decl_value[flow](D, C), sees_binder[code](O, D), prop_name[code](N, O, K).
+names_a_use[walk](T, N) :- pat_local[code](D, L, T, File), binder_read[code](D, L, File, N).
+does[walk](X, J)     :- fulfils[walk](C, X), does[walk](C, J), not given_back_by[walk](C, _).
+given_back_by[walk](C, F) :- fulfils[walk](C, _), ret_lit[walk](F, C).
+src[walk](P, X)      :- src[walk](P, C), fulfils[walk](C, X).
+-- `await Promise.all(xs)` is xs with every element waited for; `race` and `any` are one of them
+same[walk](C, X)     :- x_comb[walk](C, "all"), arg_at[flow](C, 0, X).
+does[walk](X, at(each, to(C))) :- one_settles[walk](C, X), busy[walk](C).
+asker[walk](C)       :- one_settles[walk](C, _).
+one_settles[walk](C, X) :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
+one_settles[walk](C, X) :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
+
+-- WHAT A HANDLER IS GIVEN, `p.catch((e) => ..)`, `p.then(f, (e) => ..)`, and what a `catch (e)` around a call catches: the value rejected or
+-- thrown. Where that value is a parameter of the function called, it is the argument of this call
+need_rejected[flow](X)  :- handler_use[walk](_, X).
+handler_use[walk](U, X) :- takes_rejection[flow](M, X), on_reject[walk](M, X, I), arg_node[code](M, I, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
+handler_use[walk](U, X) :- takes_rejection[flow](M, X), on_reject[walk](M, X, I), arg_node[code](M, I, H), param[value](H, 0, U), pat_in[code](U, _, _).
+rejects_at[walk](U, X, V) :- handler_use[walk](U, X), rejected_need[flow](X, V).
+rejects_at[walk](U, V, V) :- handler_use[walk](U, X), callback_site[code](X, "Promise", "reject"), arg_at[flow](X, 0, V).
+rejects_at[walk](P, X, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).
+rejects_at[walk](P, C, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_walk[code](T, C), runs[code](C, G), sync_body[code](G), thrown_need[flow](G, V).
+rejects_at[walk](P, V, V) :- catch_of[flow](T, H), catch_param[flow](H, P), thrown_in[flow](T, V).
+takes[walk](U, P)          :- catch_param[flow](H, P), binds[value](P, Name), at[tree](P, F, _), ident_in[code](U, Name, F), U != P, inside[tree](H, U), rejects_at[walk](P, _, _).
+handed_there[walk](X, V, A) :- rejects_at[walk](_, X, V), resolves[code](X, F), param_of[flow](F, I, Name), param_use[flow](F, Name, V), arg_at[flow](X, I, A).
+by_this_call[walk](X, V) :- handed_there[walk](X, V, _).
+takes[walk](U, V)    :- rejects_at[walk](U, X, V), not by_this_call[walk](X, V).
+takes[walk](U, A)    :- rejects_at[walk](U, X, V), handed_there[walk](X, V, A).
+
+-- AN ERROR OF THE LANGUAGE holds its message, its cause and its name
+edb(error_name).
+error_name("Error"). error_name("TypeError"). error_name("RangeError"). error_name("SyntaxError"). error_name("ReferenceError").
+error_name("EvalError"). error_name("URIError").
+error_made[walk](E, Name)  :- construct[value](E), callee[value](E, N), free_global[code](N, Name, _), error_name(Name).
+error_made[walk](E, Name)  :- call[value](E), callee[value](E, N), free_global[code](N, Name, _), error_name(Name).
+has[walk](E, "message", M) :- error_made[walk](E, _), arg_at[flow](E, 0, M).
+has[walk](E, "name", lv(Name)) :- error_made[walk](E, Name).
+has[walk](E, "cause", V)   :- error_made[walk](E, _), arg_at[flow](E, 1, O), node_of[flow](O, L), has[walk](L, "cause", V).
+may_be[flow](lv(Name), lit, Name) :- error_name(Name).
+-- of a class that stands on one, `class Lost extends Error { constructor(m) { super(m) } }`
+error_class[walk](CD)      :- extends[value](CD, S), free_global[code](S, Name, _), error_name(Name).
+kept[walk](CD, "message", M) :- error_class[walk](CD), own_ctor[flow](CD, F), super_call[walk](F, S), arg_at[flow](S, 0, M).
+super_call[walk](F, S)     :- callee[value](S, N), super[value](N), nearest_v[flow](F, S).
+has[walk](E, "message", M) :- new_of[flow](E, CD), error_class[walk](CD), not has_ctor[walk](CD), arg_at[flow](E, 0, M).
+
+-- `this` SAID BY HAND, beside js-named-calls.rofl: a call of `f.bind(o)` hands o, as `f.call(o)` does; `xs.map(f, o)` runs f with it; and
+-- `Reflect.apply(f, o, xs)` is `f.apply(o, xs)`
+hangs[walk](C, O, W)       :- via[walk](F, -1, W), runs[walk](C, F), does[walk](B, run(C)), binds_fn[walk](B, X, _), not bound_before[walk](X), arg_at[flow](B, 0, O).
+bound_before[walk](F)      :- binds_fn[walk](F, _, _).
+bound_before[walk](F)      :- takes[walk](F, X), bound_before[walk](X).
+put_at[walk](F, O)         :- hruns[walk](C, 0, F), given_this[walk](F), member_call[flow](C, _, K), hands_this(K), arg_at[flow](C, 1, O).
+edb(hands_this).
+hands_this("forEach"). hands_this("map"). hands_this("filter"). hands_this("some"). hands_this("every"). hands_this("find"). hands_this("findIndex").
+hands_this("findLast"). hands_this("findLastIndex"). hands_this("flatMap").
+callee[walk](C, F)         :- reflected[walk](C, F).
+reflected[walk](C, F)      :- es_static_call[code](C, "Reflect", "apply", _), arg_at[flow](C, 0, F).
+arg[walk](C, -1, O)        :- reflected[walk](C, _), arg_at[flow](C, 1, O).
+arg[walk](C, K, A)         :- reflected[walk](C, _), arg_at[flow](C, 2, L), node_of[flow](L, R), elem_at[walk](R, K, A).
+
+-- THE PLACE OF AN ELEMENT, `xs.map((x, i) => ..)`: of a list written in sight, its places; of any other, a number no text says
+worth[walk](U, I)          :- place_used[walk](U, X), lists[walk](X, A), elem_at[walk](A, I, _).
+unsaid[walk](U)            :- place_used[walk](U, X), not in_sight_whole[walk](X).
+place_used[walk](U, X)     :- member_call[flow](C, X, K), host_passes(array, K, I, index), arg_at[flow](C, 0, H), node_of[flow](H, F), param_of[flow](F, I, Name),
+                              param_use[flow](F, Name, U).
+in_sight_whole[walk](X)    :- lists[walk](X, A), not grows[walk](A).
+grows[walk](A)             :- spread_elems[value](A, _, _).
+grows[walk](A)             :- lists[walk](X, A), member_call[flow](_, X, P), adds(P, _).
+lists[walk](X, A)          :- node_of[flow](X, A), array[value](A).
+
+-- A GENERATOR IS SENT what the next `next` is handed: `const got = yield x`
+takes[walk](Y, V)          :- next_send[flow](G, V), nearest_v[flow](G, Y), yield_back[code](Y).
+
+-- WHAT IS WALKED BY A LOOP, a spread or a pattern: an object with `[Symbol.iterator]` gives what its generator yields, or the `value` of each
+-- step its `next` gives back. `ei(J)`: J of each thing it gives; `nx(J)`: of the `value` of a step
+-- (`yield* inner()`: a loop over the outer one gets what the inner one yields)
+elof[walk](U, E)           :- loop_decl[walk](D, _), decl_value[flow](D, E), delegates[value](_, E), bare_binder[code](D, N, File), binder_read[code](D, N, File, U).
+lands[walk](V, J)          :- does[walk](C, at(each, J)), gen_of[flow](C, F), yields[flow](F, V), not delegates[value](_, V).
+does[walk](X, at(each, J)) :- does[walk](C, at(each, J)), gen_of[flow](C, F), yields[flow](F, X), delegates[value](_, X).
+elof[walk](T, X)           :- pattern_elem[value](P, _, T), pattern_source[code](P, X), gen_of[flow](X, _).
+has[walk](O, symbol_iterator, M)    :- obj_method[code](O, M), of_iterator[walk](M).
+has[walk](O, symbol_iterator, V)    :- obj_prop[code](O, P, V), of_iterator[walk](P).
+field[walk](CD, symbol_iterator, M) :- class_method[code](CD, M), of_iterator[walk](M).
+of_iterator[walk](M)       :- key_expr[value](M, E), symbol_ref[code](E, symbol_iterator).
+does[walk](M, back(ei(J))) :- asked[walk](O, each, J), has[walk](O, symbol_iterator, M).
+need[walk](O, symbol_iterator, back(ei(J))) :- need[walk](O, each, J), walks_itself[walk](O).
+walks_itself[walk](O)      :- obj_k[walk](O, symbol_iterator).
+class_k[walk](CD, each)    :- class_k[walk](CD, symbol_iterator).
+ei_of[walk](J)             :- asked[walk](O, each, J), has[walk](O, symbol_iterator, _).
+ei_of[walk](J)             :- need[walk](O, each, J), walks_itself[walk](O).
+jobs[walk](ei(J), at(each, J))      :- ei_of[walk](J).
+plain_t[walk](ei(J))       :- ei_of[walk](J).
+direct[walk](ei(J))        :- ei_of[walk](J).
+does[walk](L, at("next", back(nx(J)))) :- asked[walk](L, each, J), has[walk](L, "next", _).
+jobs[walk](nx(J), at("value", J))   :- asked[walk](L, each, J), has[walk](L, "next", _).
+plain_t[walk](nx(J))       :- asked[walk](L, each, J), has[walk](L, "next", _).
+
+-- `p.then(f)` is worth what f gives back; `p.catch(h)` that, or p
+takes[walk](M, E)          :- then_call[flow](M, _, K), K != "finally", arg_node[code](M, _, H), ret[walk](H, E).
+takes[walk](M, X)          :- then_call[flow](M, X, K), K != "then".
+
+-- `super.k` read in a method, or `super.m()` given back: the base's own, on the same object
+of[walk](O, ret(M2), J)    :- of[walk](O, ret(M), J), gives_super[walk](M, M2).
+gives_super[walk](M, M2)   :- src[walk](ret(M), N), super_at[walk](N, M2), getter[walk](M2).
+gives_super[walk](M, M2)   :- src[walk](ret(M), C), callee[walk](C, N), super_at[walk](N, M2), not getter[walk](M2).
+super_at[walk](N, M2)      :- supm[walk](N, K), super_in[walk](N, CD), stands_on[walk](CD, S), look[walk](S, K, M2), is_fn[walk](M2).
+returns_own[walk](M)       :- gives_super[walk](M, M2), returns_own[walk](M2).
+bound[walk](M)             :- gives_super[walk](M, M2), bound[walk](M2).
+
+-- A VALUE NO EXPRESSION WRITES
+said[walk](T, lit, V)      :- asked_lit[walk](E, T), worth[walk](E, V).
+value_of[walk](A, lit, V)  :- does[walk](E, what(A)), worth[walk](E, V).
+value_end[walk](E)         :- worth[walk](E, _).
+-- a call of a function that gives nothing back is undefined; so is a member after a `delete` of it
+gives_none[walk](F)        :- fn_node[code](F), not call_returns[flow](F, _), not generator[value](F).
+said[walk](T, lit, undefined) :- out[walk](F, T), lit_tok[walk](T), gives_none[walk](F).
+worth[walk](N, undefined)  :- deleted_at[walk](N).
+deleted_at[walk](N)        :- unary[value](_, "delete", M), object_of[code](M, O), selects[flow](M, K), sees_binder[code](O, D), sees_binder[code](O2, D),
+                              object_of[code](N, O2), selects[flow](N, K), N != M.
+-- `f.name`
+worth[walk](N, Name)       :- mem[walk](N, X, "name"), node_of[flow](X, F), fn_node[code](F), named_fn[walk](F, Name).
+named_fn[walk](F, Name)    :- binds[value](F, Name), Name != "this", Name != "arguments".
+named_fn[walk](F, Name)    :- assign[value](D, _, F), decl[value](D, _), binds[value](D, Name), not own_name[walk](F).
+own_name[walk](F)          :- binds[value](F, Name), Name != "this", Name != "arguments".
+named_fn[walk](F, Name)    :- key_name[code](F, Name).
+
+-- MAPS AND SETS TAKEN WHOLE: `m.values()`, `m.keys()`, `m.entries()` are lists of what was put in; `m.set(k, v)` is m again
+map_view[flow](C, X, K)    :- keyed_on[flow](C, X, map, K), views(K).
+edb(views).
+views("values"). views("keys"). views("entries").
+may_be[flow](C, node, C)   :- map_view[flow](C, _, _).
+elem_somewhere[flow](C, V) :- map_view[flow](C, X, "values"), keyed_put[flow](X, _, V).
+elem_somewhere[flow](C, lv(K)) :- map_view[flow](C, X, "keys"), keyed_put[flow](X, K, _).
+may_be[flow](lv(K), lit, K) :- map_view[flow](_, X, "keys"), keyed_put[flow](X, K, _).
+entry_of[flow](C, K, V)    :- map_view[flow](C, X, "entries"), keyed_put[flow](X, K, V).
+from_value[flow](C, R)     :- keyed_on[flow](C, _, _, "set"), member_call[flow](C, R, "set").
+-- `m.get(k)` under a key nobody put anything under, of a map that is only read and filled in sight: nothing in it is the answer
+other_key[walk](C)         :- keyed_by[walk](C, X, get, A), certain_key[walk](A, _), not shares_key[walk](C), not vague_map[walk](X).
+keyed_by[walk](C, X, get, A) :- keyed_on[flow](C, X, P, Get), keyed_store(P, _, Get), arg_at[flow](C, 0, A).
+keyed_by[walk](C, X, put, A) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), arg_at[flow](C, 0, A).
+certain_key[walk](A, V)    :- keyed_by[walk](_, _, _, A), lit_of[flow](A, V), not loose_key[walk](A).
+certain_key[walk](A, N)    :- keyed_by[walk](_, _, _, A), node_of[flow](A, N), not loose_key[walk](A).
+sure_key[walk](A)          :- certain_key[walk](A, _).
+shares_key[walk](C)        :- keyed_by[walk](C, X, get, A), certain_key[walk](A, K), keyed_by[walk](_, X, put, B), certain_key[walk](B, K).
+vague_map[walk](X)         :- keyed_by[walk](_, X, put, A), not sure_key[walk](A).
+vague_map[walk](X)         :- keyed_on[flow](_, X, _, _), arg_at[flow](X, 0, _).
+vague_map[walk](X)         :- keyed_on[flow](_, X, _, _), node_of[flow](U, X), ref[value](U, _), not received[walk](U).
+received[walk](U)          :- object_of[code](_, U).
+loose_key[walk](A)         :- keyed_by[walk](_, _, _, A), may_be[flow](A, K, _), loose_kind(K).
+edb(loose_kind). loose_kind(open). loose_kind(input). loose_kind(global).
+-- what a loop, `forEach` or a callback of a list is handed is asked for where its value is asked
+used_here[walk](U)         :- value_asked[flow](U), not member_call[flow](U, _, "get").
+does[walk](L, at(each, J)) :- asked[walk](B, each, J), es_instance[flow](B, "Set", _), arg_at[flow](B, 0, L).
+
+-- A PARAMETER WRITTEN AS A PATTERN: each name is a place of what the call hands. `([head, ...tail])`, `({ a: [, b] })`, `({ a, ...rest })`
+par_pat[walk](R)           :- param[value](_, _, R), pat_in[code](R, _, _).
+mem[walk](T, P, nth(I))    :- par_pat[walk](R), pat_in[code](R, P, T), pattern_elem[value](P, I, T).
+mem[walk](T, P, K)         :- par_pat[walk](R), pat_in[code](R, P, T), pat_computed[code](P, T, E), lit_of[flow](E, K).
+known[walk](nth(I))        :- par_pat[walk](R), pat_in[code](R, P, T), pattern_elem[value](P, I, T).
+par_rest[walk](P, R)       :- par_pat[walk](Q), pat_in[code](Q, P, R), rest_at[code](P, R).
+born[walk](R)              :- par_rest[walk](_, R).
+rest_asks[walk](R, K, J)   :- par_rest[walk](_, R), does[walk](R, at(K, J)).
+rest_asks[walk](R, K, J)   :- par_rest[walk](_, R), open[walk](R, T), j_at[walk](T, K, J).
+does[walk](P, at(K, J))    :- rest_asks[walk](R, K, J), rest_props[value](P, R), not pattern_takes[code](P, K).
+does[walk](P, at(nth(N), J)) :- rest_asks[walk](R, nth(K), J), rest_elems[value](P, I, R), N is I + K.
+does[walk](P, at(each, J)) :- rest_asks[walk](R, each, J), rest_elems[value](P, _, R).
+-- the pair a list of entries holds
+elem[walk](entry(C, K), E) :- entry_of[flow](C, K, _), array_elem[flow](entry(C, K), _, E).
+elem_at[walk](entry(C, K), I, E) :- entry_of[flow](C, K, _), array_elem[flow](entry(C, K), I, E).
+
+-- WHAT IS WORKED OUT of literals in sight: `60 * 1000`. Only where the value is asked, and only from what the text gives the
+-- operands: the arguments of a call are many, and their sums would be of one call and another
+calc[walk](E)              :- asked_what[walk](E), calc_kind[walk](E).
+calc[walk](X)              :- calc[walk](E), operand[walk](E, X).
+calc[walk](Y)              :- calc[walk](X), calc_as[walk](X, Y).
+calc_kind[walk](E)         :- bin_op[code](E, _, _, _).
+calc_kind[walk](E)         :- un_op[code](E, _, _).
+calc_as[walk](X, Y)        :- passes[value](X, Y).
+calc_as[walk](X, Y)        :- fixed_read[code](X, Y), not inside[tree](Y, X).
+operand[walk](E, X)        :- bin_op[code](E, _, X, _).
+operand[walk](E, X)        :- bin_op[code](E, _, _, X).
+operand[walk](E, X)        :- un_op[code](E, _, X).
+of_parts[walk](X)          :- calc_as[walk](X, _).
+of_parts[walk](X)          :- calc_kind[walk](X).
+-- num(E, V, D): E is the number V, worked out in D steps
+num[walk](X, V, 0)         :- calc[walk](X), not of_parts[walk](X), lit_of[flow](X, V), int is type_of(V).
+num[walk](X, V, D)         :- calc[walk](X), calc_as[walk](X, Y), num[walk](Y, V, D).
+num[walk](E, V, D)         :- calc[walk](E), bin_op[code](E, "+", L, R), num[walk](L, A, D1), num[walk](R, B, D2), D is D1 + D2 + 1, D < 20, V is A + B.
+num[walk](E, V, D)         :- calc[walk](E), bin_op[code](E, "-", L, R), num[walk](L, A, D1), num[walk](R, B, D2), D is D1 + D2 + 1, D < 20, V is A - B.
+num[walk](E, V, D)         :- calc[walk](E), bin_op[code](E, "*", L, R), num[walk](L, A, D1), num[walk](R, B, D2), D is D1 + D2 + 1, D < 20, V is A * B.
+num[walk](E, V, D)         :- calc[walk](E), un_op[code](E, "-", X), num[walk](X, A, D), V is 0 - A.
+num[walk](E, V, D)         :- calc[walk](E), un_op[code](E, "+", X), num[walk](X, V, D).
+worth[walk](E, V)          :- calc_kind[walk](E), num[walk](E, V, _).
+
+-- WHERE THE ANSWER STOPS SHORT, `value_unknown[flow](A)`: beside the values found for A there is a place no rule says the value of: a sum, a
+-- parameter nobody hands anything, a call of what the host keeps to itself. With no such row the values named are all there are
+value_unknown[flow](A)        :- stops[walk](E), does[walk](E, what(A)), value_asked[flow](A).
+value_unknown[flow](A)        :- unsure[walk](T), j_what[walk](T, A).
+value_unknown[flow](A)        :- value_asked[flow](A), not valued_at[walk](A).
+valued_at[walk](A)         :- value_of[walk](A, _, _).
+unsure[walk](T)            :- stops[walk](E), does[walk](E, T), lit_tok[walk](T).
+unsure[walk](T)            :- stops[walk](E), does[walk](E, at(_, T)), lit_tok[walk](T).
+unsure[walk](U)            :- unsure[walk](T), j_tok[walk](T, U), lit_tok[walk](U).
+asked_what[walk](E)        :- does[walk](E, what(_)).
+asked_what[walk](E)        :- does[walk](E, T), lit_tok[walk](T).
+asked_far[walk](E)         :- asked_what[walk](E).
+asked_far[walk](E)         :- does[walk](E, at(_, T)), lit_tok[walk](T).
+stops[walk](E)             :- asked_far[walk](E), not value_end[walk](E), not leads_on[walk](E), not answered[walk](E).
+stops[walk](E)             :- asked_what[walk](E), value_end[walk](E), not worth[walk](E, _), may_be[flow](E, open, _), not leads_on[walk](E), not answered[walk](E).
+stops[walk](E)             :- asked_what[walk](E), unsaid[walk](E).
+leads_on[walk](E)          :- takes[walk](E, _).
+leads_on[walk](E)          :- same[walk](E, _).
+leads_on[walk](E)          :- fulfils[walk](E, _).
+leads_on[walk](E)          :- brings[walk](E, _).
+says_some[walk](T)         :- said[walk](T, _, _).
+answered[walk](E)          :- says_some[walk](to(E)), asker[walk](E).
+answered[walk](E)          :- says_some[walk](rs(E)), returns[walk](E).
+answered[walk](E)          :- param[walk](E, F, I), says_some[walk](as(F, I)).
+answered[walk](E)          :- runs[walk](E, F), says_some[walk](rt(F)).
+
+-- A FUNCTION MADE BY A CALL, `const g = once(f); g()`: what g gives back of f is asked of the f of the call that made g
+framed[walk](B, C, J)      :- made_fn[walk](X, C, B), result[walk](X, J).
+made_fn[walk](X, C, B)     :- does[walk](C, run(X)), runs[walk](C, F), born_fn[walk](F, B), runs[walk](X, B).
+born_fn[walk](F, B)        :- src[walk](ret(F), B), captures[walk](B, F, _, _, _).
+leads_on[walk](E)          :- callee[walk](E, _), runs[walk](E, G), src[walk](ret(G), _).
+leads_on[walk](E)          :- callee[walk](E, _), runs[walk](E, G), gives_none[walk](G).
+-- a name also changed by a sum, `n++`, `s += x`: what it held at first is not all it may hold
+stops[walk](E)             :- asked_what[walk](E), summed[code](E), not worth[walk](E, _).
+summed[code](E)            :- open_write[code](A, L), ref[value](L, Name), sees_binder[code](L, D), binds_name[code](D, Name, File),
+                              binder_read[code](D, Name, File, E), not write_misses[flow](A, E).
+summed[code](U)            :- open_write[code](A, L), ref[value](L, Name), param_use[flow](F, Name, L), param_use[flow](F, Name, U),
+                              not write_misses[flow](A, U).
+stops[walk](S)             :- asked_what[walk](S), begins_sum[flow](S).
+begins_sum[flow](S)        :- summed[code](E), sees_binder[code](E, D), decl_value[flow](D, S), not written_there[code](E).
+written_there[code](L)     :- open_write[code](_, L).
+
+-- WORKED OUT FROM KNOWN VALUES. An operation whose answers are finitely many (a comparison, `typeof`, a piece of a string, a place in it) is
+-- worked out from the values of its operands, wherever they come from: operand E's I-th is X, and `lit_operand(E, Op, I, V)` a value of it. A sum
+-- of numbers has no such end (`n + 1` in a loop) and is worked out by the text alone, above; a string built from parts is js-concat.rofl's
+operates[walk](E, Op, 0, L)      :- bin_op[code](E, Op, L, _), compares(Op, _).
+operates[walk](E, Op, 1, R)      :- bin_op[code](E, Op, _, R), compares(Op, _).
+operates[walk](E, Op, 0, X)      :- un_op[code](E, Op, X), one_sided(Op).
+operates[walk](C, F, 0, A)       :- callee[value](C, G), free_global[code](G, F, _), to_type(F), arg_at[flow](C, 0, A).
+operates[walk](C, K, 0, X)       :- member_call[flow](C, X, K), cuts(K).
+operates[walk](C, K, J, A)       :- member_call[flow](C, _, K), cuts(K), arg_at[flow](C, I, A), J is I + 1.
+operates[walk](E, "length", 0, X) :- mem[walk](E, X, "length").
+operates[walk](E, "charAt", 0, X) :- computed_key[code](E, Q), object_of[code](E, X), lit_of[flow](Q, I), int is type_of(I).
+operates[walk](E, "charAt", 1, Q) :- computed_key[code](E, Q), lit_of[flow](Q, I), int is type_of(I).
+operates[walk](C, K, I, A)       :- es_static_call[code](C, "Math", K, _), of_ints(K), arg_at[flow](C, I, A).
+edb(compares). compares("===", true). compares("==", true). compares("!==", false). compares("!=", false).
+compares("<", order). compares(">", order). compares("<=", order). compares(">=", order). compares("instanceof", kind).
+edb(one_sided). one_sided("!"). one_sided("typeof").
+edb(to_type). to_type("Boolean").
+edb(cuts). cuts("slice"). cuts("substring"). cuts("charAt"). cuts("indexOf"). cuts("includes"). cuts("startsWith"). cuts("endsWith"). cuts("trim").
+cuts("split").
+edb(of_ints). of_ints("max"). of_ints("min"). of_ints("abs"). of_ints("floor"). of_ints("ceil"). of_ints("round"). of_ints("trunc").
+work_on[walk](E, Op)       :- asked_what[walk](E), operates[walk](E, Op, 0, _).
+value_asked[flow](X)       :- work_on[walk](E, Op), operates[walk](E, Op, _, X).
+lit_operand[walk](E, Op, I, V)   :- work_on[walk](E, Op), operates[walk](E, Op, I, X), lit_at[flow](X, V).
+node_operand[walk](E, Op, I, N) :- work_on[walk](E, Op), operates[walk](E, Op, I, X), node_at[flow](X, N).
+stops[walk](E)             :- work_on[walk](E, Op), operates[walk](E, Op, _, X), value_unknown[flow](X).
+leads_on[walk](E)          :- work_on[walk](E, _), worth[walk](E, _).
+opposite(true, false). opposite(false, true). edb(opposite).
+worth[walk](E, B)          :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, V), compares(Op, B), opposite(B, _).
+worth[walk](E, NB)         :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), V != W, compares(Op, B), opposite(B, NB), same_kind[walk](E, Op, V, W).
+same_kind[walk](E, Op, V, W) :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), strict(Op).
+same_kind[walk](E, Op, V, W) :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), T is type_of(V), T is type_of(W), T != atom.
+edb(strict). strict("==="). strict("!==").
+worth[walk](E, B)          :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), int is type_of(A), int is type_of(C), ordered[walk](Op, A, C, B).
+ordered[walk](Op, A, C, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A < C, goes(Op, less).
+ordered[walk](Op, A, C, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A > C, goes(Op, more).
+ordered[walk](Op, A, A, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, A), goes(Op, even).
+ordered[walk](Op, A, C, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A < C, goes(Op, more).
+ordered[walk](Op, A, C, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A > C, goes(Op, less).
+ordered[walk](Op, A, A, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, A), goes(Op, _), not goes(Op, even).
+edb(goes). goes("<", less). goes(">", more). goes("<=", less). goes("<=", even). goes(">=", more). goes(">=", even).
+edb(falsy). falsy(false). falsy(0). falsy(""). falsy(null). falsy(undefined).
+worth[walk](E, true)       :- lit_operand[walk](E, "!", 0, V), falsy(V).
+worth[walk](E, false)      :- lit_operand[walk](E, "!", 0, V), not falsy(V).
+worth[walk](E, false)      :- node_operand[walk](E, "!", 0, _).
+worth[walk](E, false)      :- lit_operand[walk](E, "Boolean", 0, V), falsy(V).
+worth[walk](E, true)       :- lit_operand[walk](E, "Boolean", 0, V), not falsy(V).
+worth[walk](E, true)       :- node_operand[walk](E, "Boolean", 0, _).
+worth[walk](E, T)          :- lit_operand[walk](E, "typeof", 0, V), K is type_of(V), K != atom, type_word(K, T).
+worth[walk](E, T)          :- lit_operand[walk](E, "typeof", 0, V), type_word(V, T).
+worth[walk](E, "function") :- node_operand[walk](E, "typeof", 0, N), is_fn[walk](N).
+worth[walk](E, "function") :- node_operand[walk](E, "typeof", 0, N), cls[walk](N).
+worth[walk](E, "object")   :- node_operand[walk](E, "typeof", 0, N), thing[walk](N), not is_fn[walk](N), not cls[walk](N), not glued[walk](N).
+worth[walk](E, "string")   :- node_operand[walk](E, "typeof", 0, N), glued[walk](N).
+glued[walk](N)             :- interpolated[code](N).
+glued[walk](N)             :- plus_operand[code](N, X), lit_of[flow](X, V), string is type_of(V).
+edb(type_word). type_word(string, "string"). type_word(int, "number"). type_word(true, "boolean"). type_word(false, "boolean").
+type_word(undefined, "undefined"). type_word(null, "object").
+-- of a string
+text_in[walk](E, Op, S)    :- lit_operand[walk](E, Op, 0, S), string is type_of(S).
+worth[walk](E, N)          :- text_in[walk](E, "length", S), N is str_len(S).
+worth[walk](E, T)          :- text_in[walk](E, "charAt", S), lit_operand[walk](E, "charAt", 1, I), int is type_of(I), I >= 0, N is str_len(S), I < N, T is str_char(S, I).
+piece_from[walk](E, S, I)    :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 1, I), int is type_of(I), I >= 0, N is str_len(S), I <= N.
+piece_from[walk](E, S, J)    :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 1, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0.
+piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), not operates[walk](E, Op, 2, _), N is str_len(S).
+piece_to[walk](E, S, I)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), I >= 0, N is str_len(S), I <= N.
+piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), N is str_len(S), I > N.
+piece_to[walk](E, S, J)      :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0.
+worth[walk](E, T)          :- piece_from[walk](E, S, I), piece_to[walk](E, S, J), I <= J, L is J - I, T is str_sub(S, I, L).
+edb(cut_op). cut_op("slice"). cut_op("substring").
+pair_in[walk](E, Op, S, P) :- text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _).
+worth[walk](E, true)       :- pair_in[walk](E, "includes", S, P), N is str_segs(S, P), N > 1.
+worth[walk](E, false)      :- pair_in[walk](E, "includes", S, P), 1 is str_segs(S, P).
+worth[walk](E, N)          :- pair_in[walk](E, "indexOf", S, P), K is str_segs(S, P), K > 1, T is str_pre(S, P), N is str_len(T).
+worth[walk](E, -1)         :- pair_in[walk](E, "indexOf", S, P), 1 is str_segs(S, P).
+worth[walk](E, true)       :- pair_in[walk](E, "startsWith", S, P), N is str_len(P), M is str_len(S), N <= M, P is str_sub(S, 0, N).
+worth[walk](E, false)      :- pair_in[walk](E, "startsWith", S, P), N is str_len(P), M is str_len(S), N <= M, T is str_sub(S, 0, N), T != P.
+worth[walk](E, true)       :- pair_in[walk](E, "endsWith", S, P), N is str_len(P), M is str_len(S), N <= M, I is M - N, P is str_sub(S, I, N).
+worth[walk](E, false)      :- pair_in[walk](E, "endsWith", S, P), N is str_len(P), M is str_len(S), N <= M, I is M - N, T is str_sub(S, I, N), T != P.
+worth[walk](E, false)      :- pair_in[walk](E, Op, S, P), at_an_end(Op), N is str_len(P), M is str_len(S), N > M.
+edb(at_an_end). at_an_end("startsWith"). at_an_end("endsWith").
+trims[walk](E, S)          :- text_in[walk](E, "trim", S).
+trims[walk](E, T)          :- trims[walk](E, S), N is str_len(S), N > 0, " " is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M).
+trims[walk](E, T)          :- trims[walk](E, S), N is str_len(S), N > 1, M is N - 1, " " is str_char(S, M), T is str_sub(S, 0, M).
+worth[walk](E, S)          :- trims[walk](E, S), N is str_len(S), N > 0, A is str_char(S, 0), A != " ", M is N - 1, Z is str_char(S, M), Z != " ".
+worth[walk](E, "")         :- trims[walk](E, "").
+-- of whole numbers
+worth[walk](E, V)          :- lit_operand[walk](E, K, 0, V), int_kept(K), int is type_of(V).
+edb(int_kept). int_kept("floor"). int_kept("ceil"). int_kept("round"). int_kept("trunc").
+worth[walk](E, V)          :- lit_operand[walk](E, "abs", 0, V), int is type_of(V), V >= 0.
+worth[walk](E, W)          :- lit_operand[walk](E, "abs", 0, V), int is type_of(V), V < 0, W is 0 - V.
+-- a text written in sight is no list: `'hello'.slice(1)`
+spelled[walk](X)           :- literal[value](X, S), string is type_of(S).
+spelled[walk](X)           :- template[value](X).
+spelled[walk](X)           :- fixed_read[code](X, Y), literal[value](Y, S), string is type_of(S).
+
+-- MORE PLACES WHERE THE ANSWER STOPS SHORT: what a function gives back out of a map or a list, whose elements it was not asked for;
+-- a key that something was put under by a name nobody knows; a `var` read above the line that gives it a value
+unsure[walk](T)            :- asked_lit[walk](E, T), far_el[walk](E, _).
+unsure[walk](J)            :- key_hidden[walk](J), lit_tok[walk](J).
+stops[walk](N)             :- asked_what[walk](N), key_hidden[walk](to(N)).
+key_hidden[walk](J)        :- asked[walk](O, K, J), written[walk](O, each, _), string is type_of(K).
+stops[walk](E)             :- asked_what[walk](E), read_early[code](E).
+read_early[code](E)        :- sees_binder[code](E, D), decl_value[flow](D, _), at[tree](E, F, L), at[tree](D, F, M), L < M, not fn_node[code](D).
+-- what a generator is sent is nothing where it is walked by a loop, or by a `next()`
+worth[walk](Y, undefined)  :- yield_back[code](Y).
+
+-- A LIST MADE BY A MEMBER: `Array.of(a, b)`, `xs.fill(v)`, `xs.entries()`, `xs.keys()` hold what the call says; `xs.with(i, v)` and
+-- `xs.splice(i, n)` hold what xs holds too; `xs.flat()` what its lists hold; `Object.groupBy(xs, f)` lists of xs under every key
+makes_list[walk](C)        :- es_static_call[code](C, "Array", "of", _).
+makes_list[walk](C)        :- member_call[flow](C, _, "fill").
+makes_list[walk](C)        :- walked_list[walk](C, _, _).
+walked_list[walk](C, A, K) :- member_call[flow](C, X, K), views(K), K != "values", lists[walk](X, A).
+may_be[flow](C, node, C)   :- makes_list[walk](C).
+elem_at[walk](C, I, E)     :- es_static_call[code](C, "Array", "of", _), arg_at[flow](C, I, E).
+elem[walk](C, E)           :- es_static_call[code](C, "Array", "of", _), arg_at[flow](C, _, E).
+elem[walk](C, E)           :- member_call[flow](C, _, "fill"), arg_at[flow](C, 0, E).
+lands[walk](V, J)          :- member_call[flow](C, _, "with"), arg_at[flow](C, 1, V), does[walk](C, at(nth(_), J)).
+lands[walk](V, J)          :- asked[walk](C, nth(_), J), member_call[flow](C, _, "fill"), elem[walk](C, V).
+gives_list("splice"). gives_list("with").
+elem[walk](C, lv(I))       :- walked_list[walk](C, A, "keys"), elem_at[walk](A, I, _).
+elem_at[walk](C, I, lv(I)) :- walked_list[walk](C, A, "keys"), elem_at[walk](A, I, _).
+may_be[flow](lv(I), lit, I) :- walked_list[walk](_, A, _), array_elem[flow](A, I, _).
+elem[walk](C, pair(C, I))  :- walked_list[walk](C, A, "entries"), elem_at[walk](A, I, _).
+elem_at[walk](C, I, pair(C, I)) :- walked_list[walk](C, A, "entries"), elem_at[walk](A, I, _).
+elem_at[walk](pair(C, I), 0, lv(I)) :- walked_list[walk](C, A, "entries"), elem_at[walk](A, I, _).
+elem_at[walk](pair(C, I), 1, V) :- walked_list[walk](C, A, "entries"), elem_at[walk](A, I, V).
+elem[walk](pair(C, I), V)  :- elem_at[walk](pair(C, I), _, V).
+may_be[flow](pair(C, I), node, pair(C, I)) :- walked_list[walk](C, A, "entries"), array_elem[flow](A, I, _).
+-- `ee(J)`: J of each thing a list of lists holds
+does[walk](X, at(each, ee(J))) :- of_lists[walk](C, X), does[walk](C, at(each, J)).
+does[walk](X, at(each, ee(J))) :- of_lists[walk](C, X), does[walk](C, at(nth(_), J)).
+of_lists[walk](C, X)       :- member_call[flow](C, X, "flat").
+does[walk](E, ee(J))       :- mapped_flat[walk](C, E), does[walk](C, at(each, J)).
+does[walk](E, ee(J))       :- mapped_flat[walk](C, E), does[walk](C, at(nth(_), J)).
+mapped_flat[walk](C, E)    :- member_call[flow](C, _, "flatMap"), arg_at[flow](C, 0, F), ret[walk](F, E).
+ee_of[walk](J)             :- does[walk](C, at(each, J)), of_lists[walk](C, _).
+ee_of[walk](J)             :- does[walk](C, at(nth(_), J)), of_lists[walk](C, _).
+ee_of[walk](J)             :- does[walk](C, at(each, J)), mapped_flat[walk](C, _).
+ee_of[walk](J)             :- does[walk](C, at(nth(_), J)), mapped_flat[walk](C, _).
+jobs[walk](ee(J), at(each, J)) :- ee_of[walk](J).
+plain_t[walk](ee(J))       :- ee_of[walk](J).
+direct[walk](ee(J))        :- ee_of[walk](J).
+does[walk](X, J)           :- es_static_call[code](C, "Object", "groupBy", _), arg_at[flow](C, 0, X), does[walk](C, at(K, J)), string is type_of(K).
+elof[walk](U, A)           :- pair_loop[walk](D, A), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
+worth[walk](U, I)          :- pair_loop[walk](D, A), destructures_at[code](D, L, 0, File), binder_read[code](D, L, File, U), elem_at[walk](A, I, _).
+pair_loop[walk](D, A)      :- loop_decl[walk](D, C), walked_list[walk](C, A, "entries").
+-- a list that was cut, sorted or filtered holds its things at other places: `xs.slice(1)[0]` is any of xs
+moves_list[walk](C, X)     :- same[walk](C, X), member_call[flow](C, _, G), gives_list(G).
+born[walk](C)              :- moves_list[walk](C, _).
+does[walk](X, at(each, J)) :- moves_list[walk](C, X), does[walk](C, at(nth(_), J)).
+does[walk](X, at(each, J)) :- moves_list[walk](C, X), open[walk](C, T), j_at[walk](T, nth(_), J).
+-- the place of a thing in a list written in sight, whether it is there, and how many there are
+operates[walk](C, "placeOf", 0, V) :- member_call[flow](C, X, K), finds_place(K, _), lists[walk](X, _), arg_at[flow](C, 0, V).
+edb(finds_place). finds_place("indexOf", place). finds_place("includes", there).
+listed_text[walk](A, I, V) :- elem_at[walk](A, I, E), lit_of[flow](E, V).
+held_text[walk](A, V)      :- listed_text[walk](A, _, V).
+worth[walk](C, I)          :- in_list[walk](C, A, place, V), listed_text[walk](A, I, V).
+worth[walk](C, true)       :- in_list[walk](C, A, there, V), held_text[walk](A, V).
+worth[walk](C, -1)         :- in_list[walk](C, A, place, V), all_text[walk](A), not held_text[walk](A, V).
+worth[walk](C, false)      :- in_list[walk](C, A, there, V), all_text[walk](A), not held_text[walk](A, V).
+in_list[walk](C, A, W, V)  :- lit_operand[walk](C, "placeOf", 0, V), member_call[flow](C, X, K), finds_place(K, W), lists[walk](X, A).
+all_text[walk](A)          :- array[value](A), not grows[walk](A), not has_other[walk](A).
+has_other[walk](A)         :- elem_at[walk](A, I, _), not listed_text[walk](A, I, _).
+worth[walk](E, N)          :- mem[walk](E, X, "length"), lists[walk](X, A), not grows[walk](A), N is count(I : elem_at[walk](A, I, _)).
+operates[walk](C, "isArray", 0, X) :- es_static_call[code](C, "Array", "isArray", _), arg_at[flow](C, 0, X).
+worth[walk](C, true)       :- node_operand[walk](C, "isArray", 0, N), array[value](N).
+worth[walk](C, false)      :- lit_operand[walk](C, "isArray", 0, _).
+worth[walk](C, false)      :- node_operand[walk](C, "isArray", 0, N), literal_obj[walk](N).
+-- `Array.from({ length: 3 }, (_, i) => ..)`
+worth[walk](U, I)          :- from_length[walk](C, N), arg_at[flow](C, 1, H), node_of[flow](H, F), param_of[flow](F, 1, Name), param_use[flow](F, Name, U), small_place(I), I < N.
+from_length[walk](C, N)    :- es_static_call[code](C, "Array", "from", _), arg_at[flow](C, 0, O), has[walk](O, "length", L), lit_of[flow](L, N), int is type_of(N).
+edb(small_place). small_place(0). small_place(1). small_place(2). small_place(3). small_place(4). small_place(5). small_place(6). small_place(7).
+
+-- AN OBJECT THAT STANDS ON ANOTHER, `Object.create(p)`, `Object.setPrototypeOf(o, p)`, `{ __proto__: p }`: what it does not hold is p's, and
+-- `this` in a method of p is the object the method is run on
+heir_of[walk](H, P)        :- es_static_call[code](H, "Object", "create", _), arg_at[flow](H, 0, X), node_of[flow](X, P), literal_obj[walk](P).
+heir_of[walk](H, P)        :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), node_of[flow](X, H), arg_at[flow](C, 1, Y),
+                              node_of[flow](Y, P), literal_obj[walk](P), H != P.
+heir_of[walk](H, P)        :- has[walk](H, "__proto__", X), node_of[flow](X, P), literal_obj[walk](P).
+holds_own[walk](H, K)      :- has[walk](H, K, _).
+does[walk](P, at(K, J))    :- heir_of[walk](H, P), asked[walk](H, K, J), not holds_own[walk](H, K).
+arg[walk](C, -1, X)        :- member_call[flow](C, X, _), node_of[flow](X, H), heir_of[walk](H, _).
+is_param[walk](T, M, -1)   :- this_of[walk](T, M), has[walk](P, _, M), heir_of[walk](_, P).
+has[walk](H, K, V)         :- es_static_call[code](H, "Object", "create", _), arg_at[flow](H, 1, L), has[walk](L, K, D), has[walk](D, "value", V).
+takes[walk](N, M)          :- super_of_literal[walk](N, H, K), heir_of[walk](H, P), has[walk](P, K, M).
+super_of_literal[walk](N, H, K) :- supm[walk](N, K), object_of[code](N, S), inside[tree](M, S), obj_method[code](H, M).
+
+-- A CONVERSION RUNS THE OBJECT'S OWN METHOD: `${o}` its toString, `+o` and `'' + o` its valueOf or, with none, its toString, `x instanceof o`
+-- its Symbol.hasInstance; a template of nothing else is what that gives back. An object is asked one thing, `as_text` or `as_number`
+converts_by[walk](N, X, as_text)   :- coerces[execution](N, X), template[value](N), not_text[walk](X).
+converts_by[walk](N, X, as_number) :- coerces[execution](N, X), bin_op[code](N, "+", _, _), not_text[walk](X).
+converts_by[walk](N, X, as_number) :- coerces[execution](N, X), un_op[code](N, Op, X), signs(Op), not_text[walk](X).
+converts_by[walk](N, X, symbol_has_instance) :- bin_op[code](N, "instanceof", _, X).
+edb(signs). signs("+"). signs("-"). signs("~").
+not_text[walk](X)          :- coerces[execution](_, X), not plain_text[walk](X).
+plain_text[walk](X)        :- literal[value](X, _).
+plain_text[walk](X)        :- template[value](X).
+plain_text[walk](X)        :- bin_op[code](X, _, _, _).
+plain_text[walk](X)        :- un_op[code](X, _, _).
+plain_text[walk](X)        :- fixed_read[code](X, Y), plain_text[walk](Y).
+plain_text[walk](X)        :- mem[walk](X, _, "length").
+has[walk](O, Q, V)         :- obj_prop[code](O, P, V), key_name[code](P, K), for_text(K, Q).
+has[walk](O, Q, M)         :- obj_method[code](O, M), key_name[code](M, K), for_text(K, Q).
+has[walk](O, as_number, V) :- obj_prop[code](O, P, V), key_name[code](P, "toString"), not own_value[walk](O).
+has[walk](O, as_number, M) :- obj_method[code](O, M), key_name[code](M, "toString"), not own_value[walk](O).
+own_value[walk](O)         :- key_name[code](P, "valueOf"), obj_prop[code](O, P, _).
+own_value[walk](O)         :- key_name[code](M, "valueOf"), obj_method[code](O, M).
+field[walk](CD, Q, M)      :- class_method[code](CD, M), key_name[code](M, K), for_text(K, Q).
+field[walk](CD, as_number, M) :- class_method[code](CD, M), key_name[code](M, "toString").
+edb(for_text). for_text("toString", as_text). for_text("valueOf", as_number). for_text(symbol_to_primitive, as_text). for_text(symbol_to_primitive, as_number).
+does[walk](X, at(K, cv(N))) :- converts_by[walk](N, X, K), known[walk](K).
+does[walk](X, at(K, back(to(N)))) :- converts_by[walk](N, X, K), known[walk](K), all_of_it[walk](N), busy[walk](N).
+asker[walk](N)             :- all_of_it[walk](N).
+all_of_it[walk](T)         :- template[value](T), coerces[execution](T, X), not literal[value](X, _), not has_words[walk](T).
+has_words[walk](T)         :- template_part[value](T, _, E), literal[value](E, V), V != "".
+all_of_it[walk](N)         :- bin_op[code](N, "+", L, _), literal[value](L, "").
+all_of_it[walk](N)         :- bin_op[code](N, "+", _, L), literal[value](L, "").
+
+-- `new C()` of a class a parameter brought
+does[walk](X, run(E))      :- construct[value](E), callee[value](E, X), param[walk](X, _, _).
+runs[walk](E, M)           :- construct[value](E), does[walk](CD, run(E)), cls[walk](CD), builds[walk](CD, M).
+
+-- a bound function handed to the host is the function
+does[walk](X, hrun(M, I))  :- binds_fn[walk](B, X, _), does[walk](B, hrun(M, I)).
+-- `pipe = (...fs) => (v) => fs.reduce((a, f) => f(a), v)`: of a list the call was handed, or one written in sight. What a function run so
+-- gives back is handed to the next, and over a list filled from everywhere (the middleware of yargs) each meets each: 72 055 calls that
+-- no test makes, against 1 027 without it
+far_el[walk](U, X)         :- list_op[walk](C, X, "reduce"), few_in[walk](X), arg_at[flow](C, 0, F), param[walk](U, F, 1).
+few_in[walk](X)            :- given_list[walk](X).
+few_in[walk](X)            :- array[value](X).
+few_in[walk](X)            :- takes[walk](X, Y), few_in[walk](Y).
+
+-- WHAT STANDS BEFORE AN OBJECT, `new Proxy(target, handler)`: the target's own, and the handler's traps run where it is read
+proxied[walk](P, T, H)     :- construct[value](P), callee[value](P, N), free_global[code](N, "Proxy", _), arg_at[flow](P, 0, T), arg_at[flow](P, 1, H).
+does[walk](T, J)           :- proxied[walk](P, T, _), does[walk](P, J).
+does[walk](H, at("get", cv(N))) :- proxied[walk](P, _, H), asked_by[walk](P, N).
+jobs[walk](cv(N), run(N))  :- converts_by[walk](N, _, _).
+jobs[walk](cv(N), run(N))  :- proxied[walk](P, _, _), asked_by[walk](P, N).
+plain_t[walk](cv(N))       :- converts_by[walk](N, _, _).
+asked_by[walk](P, N)       :- does[walk](P, at(_, to(N))).
+asked_by[walk](P, N)       :- mem[walk](N, X, _), node_of[flow](X, P), proxied[walk](P, _, _).
+
+-- A STRING BUILT FROM PARTS is known where its text is asked (`concat_wanted`, js-concat.rofl) and every part of it is
+leads_on[walk](E)          :- concat_wanted[flow](E), may_be_text[flow](E, _).
+stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), may_be_form[flow](E, _).
+stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), value_unknown[flow](P).
+
+-- what `p.then((v) => ..)` hands on is what p is worth; `Promise.allSettled(xs)` hands a record of each
+takes[walk](U, X)          :- then_call[flow](M, X, "then"), arg_node[code](M, 0, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
+
+-- `const [a, b] = xs` BY PLACE, where the list is written in sight, at the end of a function called there, or waited for by `Promise.all`:
+-- a list out of a field or a parameter is filled by strangers, and its places by place did not end on vscode
+elof[walk](T, X)           :- pattern_elem[value](P, _, T), pattern_source[code](P, X), near_list[walk](X).
+elof_at[walk](T, I)        :- pattern_elem[value](P, I, T), pattern_source[code](P, X), near_list[walk](X).
+near_list[walk](X)         :- array[value](X).
+near_list[walk](X)         :- rest_elems[value](_, _, X).
+near_list[walk](X)         :- from_pattern[walk](X), takes[walk](X, Y), near_list[walk](Y).
+near_list[walk](X)         :- from_pattern[walk](X), near_copy[walk](X, Y), near_list[walk](Y).
+near_list[walk](X)         :- from_pattern[walk](X), resolves[code](X, F), call_returns[flow](F, E), array[value](E).
+from_pattern[walk](X)      :- pattern_elem[value](P, _, _), pattern_source[code](P, X).
+from_pattern[walk](Y)      :- from_pattern[walk](X), takes[walk](X, Y).
+from_pattern[walk](Y)      :- from_pattern[walk](X), near_copy[walk](X, Y).
+near_copy[walk](X, Y)      :- host_src[flow](X, same, Y).
+near_copy[walk](X, Y)      :- x_comb[walk](X, "all"), arg_at[flow](X, 0, Y).
+near_copy[walk](X, Y)      :- member_call[flow](X, Y, G), gives_list(G).
+
+-- an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it
+framed[walk](B, top, J)    :- result[walk](C, J), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
+-- `Old.call(this, v)` in a class written as a function is its `super(v)`
+sup[walk](C)               :- invokes[walk](C, _, "call"), arg_at[flow](C, 0, T), this_of[walk](T, F), fn_class[walk](F).
+
+-- `x instanceof C`, by the text of what C stands on
+stands_by_text[walk](CD, CD) :- class_like[flow](CD).
+stands_by_text[walk](CD, B) :- stands_by_text[walk](CD, A), extends[value](A, S), node_of[flow](S, B), class_like[flow](B).
+made_of[walk](E, CD)       :- node_operand[walk](E, "instanceof", 0, N), new_of[flow](N, CD).
+worth[walk](E, true)       :- made_of[walk](E, CD), node_operand[walk](E, "instanceof", 1, B), stands_by_text[walk](CD, B).
+worth[walk](E, false)      :- made_of[walk](E, CD), node_operand[walk](E, "instanceof", 1, B), class_like[flow](B), not stands_by_text[walk](CD, B).
+worth[walk](E, false)      :- lit_operand[walk](E, "instanceof", 0, _).
+
+-- numbers read from digits, wherever the digits come from: `parseInt(raw, 10)`, `+raw`
+operates[walk](C, "toNumber", 0, A) :- converts[flow](C), arg_at[flow](C, 0, A), not argument_at[code](C, 1, _).
+operates[walk](C, "toNumber", 0, A) :- converts[flow](C), arg_at[flow](C, 0, A), argument_at[code](C, 1, R), literal[value](R, 10).
+operates[walk](E, "toNumber", 0, X) :- un_op[code](E, "+", X).
+worth[walk](E, V)          :- lit_operand[walk](E, "toNumber", 0, V), int is type_of(V).
+worth[walk](E, V)          :- lit_operand[walk](E, "toNumber", 0, S), string is type_of(S), key_index[code](S, V).
+stops[walk](E)             :- lit_operand[walk](E, "toNumber", 0, S), string is type_of(S), not key_number[code](S).
+key_number[code](S)        :- key_index[code](S, _).
+num[walk](E, V, D)         :- calc[walk](E), bin_op[code](E, "/", L, R), num[walk](L, A, D1), num[walk](R, B, D2), D is D1 + D2 + 1, D < 20, B > 0, V is A / B, A is V * B.
+num[walk](E, V, D)         :- calc[walk](E), bin_op[code](E, "%", L, R), num[walk](L, A, D1), num[walk](R, B, D2), D is D1 + D2 + 1, D < 20, B > 0, A >= 0, Q is A / B, P is Q * B, V is A - P.
+
+-- a class or a function written as an expression knows itself by its own name
+takes[walk](U, F)          :- names_itself[walk](F, Name), ident_in[code](U, Name, File), at[tree](F, File, _), inside[tree](F, U).
+names_itself[walk](F, Name) :- class_like[flow](F), binds[value](F, Name), not decl[value](F, _), Name != "this", Name != "arguments".
+-- a constructor that gives back an object of its own
+takes[walk](E, X)          :- new_of[flow](E, CD), own_ctor[flow](CD, M), call_returns[flow](M, X), obj_lit[code](X).
+
+-- A LIST PUT IN ANOTHER ORDER, `xs.sort()`, or cut in place, `xs.splice(1, 2, v)`: what is read at a place of it is any of its things
+stirred[walk](A)           :- lists[walk](X, A), member_call[flow](_, X, K), reorders(K).
+does[walk](E, J)           :- asked[walk](A, nth(_), J), stirred[walk](A), elem[walk](A, E).
+elem[walk](A, E)           :- lists[walk](X, A), member_call[flow](C, X, "splice"), arg_at[flow](C, I, E), I > 1.
+grows[walk](A)             :- lists[walk](X, A), member_call[flow](_, X, K), cuts_off(K).
+edb(cuts_off). cuts_off("splice"). cuts_off("shift"). cuts_off("pop").
+
+-- `await o` of an object with a `then` of its own is what that hands its first parameter
+takes[walk](E, V)          :- awaits[value](E, X), node_of[flow](X, O), has[walk](O, "then", M), param_of[flow](M, 0, Name), param_use[flow](M, Name, N),
+                              callee[value](S, N), arg_at[flow](S, 0, V).
+
+-- `return f()` of a parameter with a default, at a call that hands nothing there
+hangs[walk](C, D, W)       :- via[walk](F, I, W), x_pdef[walk](F, I, D), runs[walk](C, F), not arg_at[flow](C, I, _).
+
+-- `a?.b` of nothing is undefined, and so is `a?.()`
+operates[walk](E, "opt", 0, X)   :- optional[value](E), object_of[code](E, X).
+operates[walk](E, "opt", 0, X)   :- optional[value](E), callee[value](E, X).
+worth[walk](E, undefined)  :- lit_operand[walk](E, "opt", 0, V), nothing(V).
+edb(nothing). nothing(undefined). nothing(null).
+
+-- two things made at two places are two, and a thing is no text
+worth[walk](E, NB)         :- node_operand[walk](E, Op, 0, N), node_operand[walk](E, Op, 1, M), N != M, compares(Op, B), opposite(B, NB).
+worth[walk](E, B)          :- node_operand[walk](E, Op, 0, N), node_operand[walk](E, Op, 1, N), compares(Op, B), opposite(B, _).
+worth[walk](E, NB)         :- node_operand[walk](E, Op, 0, _), lit_operand[walk](E, Op, 1, _), strict(Op), compares(Op, B), opposite(B, NB).
+worth[walk](E, NB)         :- lit_operand[walk](E, Op, 0, _), node_operand[walk](E, Op, 1, _), strict(Op), compares(Op, B), opposite(B, NB).
+
+-- an error is one of its own name, of the class it stands on, and of `Error`
+worth[walk](E, true)       :- node_operand[walk](E, "instanceof", 0, N), error_kind[walk](N, Name), instance_of_global[walk](E, Name).
+instance_of_global[walk](E, Name) :- bin_op[code](E, "instanceof", _, R), free_global[code](R, Name, _), error_name(Name).
+error_kind[walk](N, Name)  :- error_made[walk](N, Name).
+error_kind[walk](N, "Error") :- error_made[walk](N, _).
+error_kind[walk](N, Name)  :- new_of[flow](N, CD), stands_by_text[walk](CD, A), extends[value](A, S), free_global[code](S, Name, _), error_name(Name).
+error_kind[walk](N, "Error") :- new_of[flow](N, CD), stands_by_text[walk](CD, A), error_class[walk](A).
+
+-- `'a/b'.split('/')[0]`, `const [h, t] = s.split(':')`
+operates[walk](E, "piece", 0, X)  :- piece_of[walk](E, C, _), member_call[flow](C, X, _).
+operates[walk](E, "piece", 1, P)  :- piece_of[walk](E, C, _), arg_at[flow](C, 0, P).
+piece_of[walk](E, C, I)    :- computed_key[code](E, Q), object_of[code](E, C), member_call[flow](C, _, "split"), lit_of[flow](Q, I), int is type_of(I).
+piece_of[walk](U, C, I)    :- pattern_elem[value](P, I, T), pattern_source[code](P, C), member_call[flow](C, _, "split"), names_a_use[walk](T, U).
+worth[walk](E, T)          :- piece_of[walk](E, _, I), text_in[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
+                              N is str_segs(S, P), I < N, T is str_seg(S, P, I).
+worth[walk](E, undefined)  :- piece_of[walk](E, _, I), text_in[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
+                              N is str_segs(S, P), I >= N.
+
+-- `k in o`, `Object.hasOwn(o, k)`, `o.hasOwnProperty(k)` of a literal that holds it
+operates[walk](E, "holds", 0, K)  :- bin_op[code](E, "in", K, _).
+operates[walk](E, "holds", 1, O)  :- bin_op[code](E, "in", _, O).
+operates[walk](C, "holds", 0, K)  :- es_static_call[code](C, "Object", "hasOwn", _), arg_at[flow](C, 1, K).
+operates[walk](C, "holds", 1, O)  :- es_static_call[code](C, "Object", "hasOwn", _), arg_at[flow](C, 0, O).
+operates[walk](C, "holds", 0, K)  :- member_call[flow](C, _, "hasOwnProperty"), arg_at[flow](C, 0, K).
+operates[walk](C, "holds", 1, O)  :- member_call[flow](C, O, "hasOwnProperty").
+worth[walk](E, true)       :- lit_operand[walk](E, "holds", 0, K), node_operand[walk](E, "holds", 1, O), has[walk](O, K, _).
+stops[walk](E)             :- lit_operand[walk](E, "holds", 0, K), node_operand[walk](E, "holds", 1, O), not holds_own[walk](O, K).
+
+-- `Reflect.get(o, k)` is `o[k]`, and `Reflect.set(o, k, v)` puts it there
+mem[walk](C, O, K)         :- es_static_call[code](C, "Reflect", "get", _), arg_at[flow](C, 0, O), arg_at[flow](C, 1, Q), lit_of[flow](Q, K).
+has[walk](O, K, V)         :- es_static_call[code](C, "Reflect", "set", _), arg_at[flow](C, 0, X), node_of[flow](X, O), literal_obj[walk](O),
+                              arg_at[flow](C, 1, Q), lit_of[flow](Q, K), arg_at[flow](C, 2, V).
+
+-- a text joined from a part nobody asked for before
+value_asked[flow](P)       :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P).

@@ -33,8 +33,14 @@ Reads:
 `is_host`(C, T2) if [`o_site`](#o_site)(C, T, K) and [`cat`](js-text.rofl.md#cat)(T, K, T2).
 
 <a id="o_site"></a>`o_site`(C, T, K) if all of:
+ - [`is_host`](#is_host)(X, T);
+ - [`does`/`result`](js-named-calls.rofl.md#does)(X, at(K, to(N)));
+ - [`callee`](js-named-calls.rofl.md#callee)(C, N).
+
+`o_site`(C, T, K) if all of:
   - [`is_host`](#is_host)(X, T);
-  - [`does`](js-named-calls.rofl.md#does)(X, at(K, to(N)));
+  - [`inner`](js-walk.rofl.md#inner)(X, something, U);
+  - [`j_at`](js-walk.rofl.md#j_at)(U, K, to(N));
   - [`callee`](js-named-calls.rofl.md#callee)(C, N).
 
 `o_site`(C, T, "") if [`is_host`](#is_host)(X, T) and [`does`](js-named-calls.rofl.md#does)(X, run(C)).

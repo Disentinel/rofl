@@ -526,6 +526,61 @@ shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the func
 shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+
+-- js-walk-language.rofl
+lint_no_instance(arg_node, "a call and what its argument is written as, not what it runs").
+lint_no_instance(member_call, "a call, what it is written on and by which name").
+lint_no_instance(then_call, "a call, the promise it is written on and by which name").
+lint_no_instance(moves_list, "a call and the list it is written on").
+lint_no_instance(piece_of, "a read and the call it is written on").
+lint_no_instance(super_call, "a constructor and the call of its base written in it").
+shape_ok(elem, cross_product, "small_set: the premise after it is keyed by the whole entry(C, K), of the entries a map or `Object.entries` gives").
+shape_ok(elem_at, cross_product, "small_set: the premise after it is keyed by the whole entry(C, K), of the entries a map or `Object.entries` gives").
+shape_ok(framed, instance_lost, "names_the_instance: the second column is the call that made the function").
+shape_ok(hands_self, instance_lost, "one_fact_of_the_class: what a constructor or a method hands its own base or its own method is one for all its calls: it is written there").
+shape_ok(hands_up, instance_lost, "one_fact_of_the_class: what a constructor or a method hands its own base or its own method is one for all its calls: it is written there").
+shape_ok(own_via, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
+shape_ok(via, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
+shape_ok(made_with, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
+shape_ok(deep, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
+shape_ok(class_k, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
+shape_ok(gives_super, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
+shape_ok(look, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
+shape_ok(fed, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
+shape_ok(inner, instances_meet, "names_the_instance: the call it is given back at is in the head").
+shape_ok(onward, instances_meet, "names_the_instance: the call it is given back at is in the head").
+shape_ok(via, instances_meet, "names_the_instance: the call it is given back at is in the head").
+shape_ok(made_with, instances_meet, "names_the_instance: the call it is given back at is in the head").
+shape_ok(el_mem, instances_meet, "one_to_one: a list a field keeps and the loop over it, both of the object in the head").
+shape_ok(piece, instances_meet, "one_to_one: a text and the part of it written at one place").
+shape_ok(not_text, project_then_negate, "one_row_per_key: a key is put by one call, a conversion has one operand; asked of the maps and conversions of the program").
+shape_ok(vague_map, project_then_negate, "one_row_per_key: a key is put by one call, a conversion has one operand; asked of the maps and conversions of the program").
+shape_ok(calc_as, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(calc_kind, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(caught_value, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(direct, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(elem, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(elem_somewhere, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(elof, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(elof_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(grows, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(has_k, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(holds_own, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(keyed_by, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(keyed_key_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(leads_on, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(mem, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(near_list, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(plain_t, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(plain_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(rejects_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(spelled, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(stands_by_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(summed, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(hangs, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
+shape_ok(host_result, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
+shape_ok(member_plain, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
+shape_ok(on_to, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
 shape_ok(described_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(comes_in, twin_bodies, "alias_of_a_role: a key a call or a loop brought, an arm for each way one is written. Read from the text of the rule, rows not measured").
 shape_ok(said_by_call, instance_lost, "one_fact_of_the_class: the object, the name and the function all three of one call; what it says is said of that object from then on").
@@ -556,3 +611,15 @@ shape_ok(of_member, twin_bodies, "alias_of_a_role: the read itself, and a name f
 shape_ok(one_table, twin_bodies, "alias_of_a_role: a table held in a field, or one the text shows, a premise an arm").
 shape_ok(valued, twin_bodies, "alias_of_a_role: a node the text shows is one arm of it; one_table of the walk has the same arm under a word of its own").
 lint_no_instance(member_call, "a written call, its receiver and its key: three places of one line, it runs nothing").
+-- a name a call says, read together with the rules of js-walk-language.rofl
+shape_ok(key_put, instance_lost, "names_the_instance: the name and the thing are two arguments of one call").
+shape_ok(stores_key, instance_lost, "one_fact_of_the_class: that a function puts its parameter under its parameter is said of its text; whose name it is, each call says at key_put").
+shape_ok(reads_key, instance_lost, "one_fact_of_the_class: that a function gives back what lies under its parameter is said of its text; whose name it is, each call says at reads_by").
+shape_ok(reads_key, instances_meet, "names_the_instance: one call, and the parameter of its caller it hands on").
+shape_ok(key_put, word_first, "small_set: the functions that put a parameter under a parameter are few, and so are the places of an argument").
+shape_ok(reads_by, word_first, "small_set: the functions that read by a parameter are few, and so are the places of an argument").
+shape_ok(reads_key, word_first, "small_set: the functions that read by a parameter are few, and so are the places of an argument").
+shape_ok(stores_key, word_first, "small_set: the functions that put a parameter under a parameter are few, and so are the places of an argument").
+shape_ok(near_copy, twin_bodies, "alias_of_a_role: what is a copy of what by the text, a premise an arm; same of the walk hangs on what the walk finds, and this is read before it").
+shape_ok(few_in, twin_bodies, "alias_of_a_role: a list handed to the call or written in sight, a premise an arm").
+shape_ok(asked_lit, instances_meet, "names_the_instance: a function is asked once for all its calls, the job says who asks, and only for the literal it gives back").

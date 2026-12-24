@@ -87,6 +87,7 @@ carries[taint](M, L) :- carries[taint](O, L), object_of[code](M, O), not number_
 carries[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
 carries[taint](O, L) :- carries[taint](X, L), obj_prop[code](O, _, X).
 carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
+carries[taint](A, L) :- carries[taint](X, L), after_spread[flow](A, X).
 carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
                         not taint_cut(R, K), not taint_cut_root(R).
 number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).

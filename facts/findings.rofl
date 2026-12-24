@@ -17262,6 +17262,15 @@ finding_note(f_rust_model_at_two_thousand_files, "@rust WAS ASKED WHAT IT DOES A
 addressed_by(f_rust_model_at_two_thousand_files, "domains/cs/software/code/rust/types.rofl").
 addressed_by(f_rust_model_at_two_thousand_files, "domains/cs/software/code/rust/qname.rofl").
 
+finding(f_js_model_against_v8, measure).
+recorded(f_js_model_against_v8, "2026-12-24").
+finding_note(f_js_model_against_v8, "WHAT THE LANGUAGE DOES WAS NOWHERE ASKED OF THE MODEL AS A WHOLE. Eighteen small programs, 721 values read, V8 beside @js (`npm run js:v8`). Over the first ten @js named 177 of 392 tags, was wrong at 18 and SILENT at 47: no value and no word that it had none. Now 290, and 102 it says it does not know; over eight programs written after that, blind, 178 of 336, wrong at 7 and silent at 1, then 196 and none. THE WORD FOR NOT KNOWING IS WORTH MORE THAN THE VALUES: `value_unknown[flow](E)` holds where a value came to a place no rule speaks of, so an empty or a short answer is told from a whole one. WHAT IT GAVE REAL CODE: 65 calls more of the 32 424 the tests of vscode make and none lost, 7 in mocha, 6 in undici, 4 in got, for 5 % more firings. Small programs are the cheap way to find a hole, the records of real tests the way to see that a rule for it does not cost: `const [a, b] = xs` by place, right in every toy, did not end on vscode.").
+addressed_by(f_js_model_against_v8, "domains/cs/software/code/js/rules/js-walk-language.rofl").
+addressed_by(f_js_model_against_v8, "examples/checks/js-v8-check.rofl").
+finding(f_a_text_relation_that_asks_the_walk_moves_the_whole_model_below, defect).
+recorded(f_a_text_relation_that_asks_the_walk_moves_the_whole_model_below, "2026-12-24").
+finding_note(f_a_text_relation_that_asks_the_walk_moves_the_whole_model_below, "ONE PREMISE, `may_run[code]` in a rule of held[flow], PUT THE WALK INTO THE LOWER STAGE of `cut[fixpointplan](ast_oxc)`: held is read by what the stage concludes, and the stage takes everything below it. Every answer stayed right and no check of answers saw it; 63 relations left the printed state (framy, edge[tree], busy), since the stage lets go of what is read there alone, and that is all a golden showed: `R 1->0` in every world of @js at once. With `runs[code]`, which reads the text, the stage is what it was and V8 says the same of the model. Look for this first where a change of a rule empties relations it does not touch.").
+addressed_by(f_a_text_relation_that_asks_the_walk_moves_the_whole_model_below, "domains/cs/software/code/js/rules/js-callgraph.rofl").
 finding(f_a_library_is_measured_with_the_code_that_calls_it, measure).
 recorded(f_a_library_is_measured_with_the_code_that_calls_it, "2026-12-24").
 addressed_by(f_a_library_is_measured_with_the_code_that_calls_it, "domains/cs/software/code/js/rules/js-prototypes.rofl").
@@ -17286,6 +17295,14 @@ recorded(f_one_write_said_by_two_rules_feeds_itself, "2026-12-24").
 addressed_by(f_one_write_said_by_two_rules_feeds_itself, "domains/cs/software/code/js/rules/js-named-calls.rofl").
 addressed_by(f_one_write_said_by_two_rules_feeds_itself, "domains/cs/software/code/js/rules/js-text.rofl").
 finding_note(f_one_write_said_by_two_rules_feeds_itself, "`const v = from[k]; to[k] = v` WAS READ TWICE, as a copy of the object and as a write under a name that came, and each answer was news for the other: 103 s on 952 files, 23 s once a copied row is said once. The rest of the same trouble was a table read where there is no table: `xs[i + 1]` is a place in a list and no name, `current = current[part]` and `merge(to[k], from[k])` inside merge go into any object whatever, `x['name']` is that member. And one relation the rules read, `lit_of[code]`, was concluded by nobody: under a negation that is silent, the condition simply always held. A lint for it is owed: w_rule_reads_what_nobody_concludes.").
+finding(f_two_sets_of_rules_right_apart_explode_together, measure).
+recorded(f_two_sets_of_rules_right_apart_explode_together, "2026-12-24").
+finding_note(f_two_sets_of_rules_right_apart_explode_together, "TWO BRANCHES OF @js, EACH MEASURED ON REAL CODE, GAVE 72 055 CALLS NO TEST MAKES WHEN MERGED, over yargs with its tests; apart 756 and 16. One rule did it: the element `xs.reduce((a, f) => f(a), v)` hands its function, true of the text, met the other branch's lists filled from everywhere, and what each middleware gives back was handed to every other. Held to a list the call was handed or one in sight it costs nothing (1 027, and 4 985 of 5 070 real calls against 4 969). vscode, V8's programs and every notebook were green with the fault in: ASK THE RECORDS OF FOREIGN CODE AGAIN AFTER A MERGE OF RULES (`npm run js:record -- DIR --again`), not only after a rule.").
+addressed_by(f_two_sets_of_rules_right_apart_explode_together, "domains/cs/software/code/js/rules/js-walk-language.rofl").
+finding(f_a_refusal_named_an_innocent_rule, defect).
+recorded(f_a_refusal_named_an_innocent_rule, "2026-12-24").
+finding_note(f_a_refusal_named_an_innocent_rule, "A PROGRAM WITH NO LAYERS WAS REFUSED BY THE NAMES OF ITS RELATIONS WITHOUT THEIR BOOKS: `same[walk]` and `same[flow]` were one, so of @js it always named `count in rule r93edbfb3 reads join_recv`, a rule that is fine, for whatever cycle was there; twice in a day an hour went to it. A name two books share is now said with its book and followed as two relations, and the cycle named is the one there is.").
+addressed_by(f_a_refusal_named_an_innocent_rule, "rust/rofl/src/mesh/plan.rs").
 finding(f_checks_read_against_a_hundred_projects, measure).
 recorded(f_checks_read_against_a_hundred_projects, "2026-12-24").
 addressed_by(f_checks_read_against_a_hundred_projects, "domains/cs/software/code/rust/checks/checks.rofl").

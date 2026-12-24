@@ -37,11 +37,12 @@ Reads:
 - from js-model, in the main: [unknown_type](js-model.rofl.md#unknown_type)
 - from js-modules: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
-- from js-structure: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [value_expr](js-structure.rofl.md#value_expr)
+- from js-structure: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-walk-language, in the walk: [keyed_by](js-walk-language.rofl.md#keyed_by)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="node"></a>`node`
@@ -61,8 +62,6 @@ Reads:
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
   - <a id="program"></a>`program`
-- from outside these files, in the type:
-  - <a id="keyed_by"></a>`keyed_by`
 - from outside these files, in the value:
   - <a id="ambient"></a>`ambient`
   - <a id="array"></a>`array`
@@ -1290,7 +1289,38 @@ Declared as facts:
    - unless [`spread_args`](#spread_args)(C, something, X);
 5. if [`placed`](#placed)(X) and [`stored_in`](#stored_in)(X, something).
 
+> `() => m.set(k, v)` gives the Map to whoever calls it, and a caller that is a statement of its own drops it
+
+`held`(X) either:
+
+1. if all of:
+   - [`placed`](#placed)(X);
+   - a node F [returns](js-dataflow.rofl.md#returns) a node X;
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) F at an index I;
+   - C [runs the function](#runs) G;
+   - [`param`](js-named-calls.rofl.md#param)(G, I, something) in the value;
+   - unless [`result_kept`](#result_kept)(G, I);
+2. if all of:
+   - [`placed`](#placed)(X);
+   - a node F [returns](js-dataflow.rofl.md#returns) a node X;
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) F at 0;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+   - [`prop_name`](js-structure.rofl.md#prop_name)(N, something, "forEach").
+
+In the code:
+
+<a id="result_kept"></a>`result_kept`(G, I) if all of:
+  - [`param`](js-named-calls.rofl.md#param)(G, I, P) in the value;
+  - [`binds`](js-walk.rofl.md#binds)(P, N) in the value;
+  - G [uses](js-dataflow.rofl.md#param_use) N at a node U;
+  - U differs from P;
+  - unless [`dropped_call`](#dropped_call)(U).
+
+<a id="dropped_call"></a>`dropped_call`(U) if [`callee`](js-named-calls.rofl.md#callee)(C, U) in the value and [`discards`](#discards)(something, C).
+
 > a member of an object literal holds the value as long as the literal is not open
+
+In the flow:
 
 <a id="literal_part"></a>`literal_part`(O, P) if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O) and [`parent`](#parent)(O, P).
 
@@ -2043,7 +2073,7 @@ In the flow:
 <a id="any_key"></a>`any_key`(T, S) if all of:
   - a type T [owns members declared as types](#type_owner);
   - [`has`](js-text.rofl.md#has)(T, S) in the type;
-  - [`keyed_by`](#keyed_by)(S, something).
+  - [`keyed_by`](js-walk-language.rofl.md#keyed_by)(S, something) in the type.
 
 `type_open`(T) either:
 

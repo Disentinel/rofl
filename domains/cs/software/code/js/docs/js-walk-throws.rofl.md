@@ -16,7 +16,8 @@ Reads:
 - from js-named-calls: [arg](js-named-calls.rofl.md#arg), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [takes](js-named-calls.rofl.md#takes)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
+- from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [tok](js-walk.rofl.md#tok)
+- from js-walk-language: [src](js-walk-language.rofl.md#src)
 
 `does`(X, wait(Y)) if [`x_await`](js-text.rofl.md#x_await)(Y, X).
 
@@ -77,7 +78,7 @@ Reads:
 
 `does`(E, wait(A)) if all of:
   - [`out`](js-walk.rofl.md#out)(F, wait(A));
-  - [`src`](js-walk.rofl.md#src)(ret(F), E);
+  - [`src`](js-walk-language.rofl.md#src)(ret(F), E);
   - [`callee`](js-named-calls.rofl.md#callee)(E, N);
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 
@@ -228,7 +229,7 @@ Reads:
 `does`(E, wait(w(T))) if all of:
   - [`out`](js-walk.rofl.md#out)(F, T);
   - [`waits`](#waits)(T);
-  - [`src`](js-walk.rofl.md#src)(ret(F), E);
+  - [`src`](js-walk-language.rofl.md#src)(ret(F), E);
   - [`callee`](js-named-calls.rofl.md#callee)(E, N);
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 
