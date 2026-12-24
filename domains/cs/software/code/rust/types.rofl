@@ -1514,11 +1514,11 @@ derefs_into[rust](D, D, T0) :- gives_sort[rust](D, S), derefs_to_sort[rust](T0, 
 gives_sort[rust](D, S) :- deref_to[rust](D, _, Tn), written[rust](Tn, T), std_kind[rust](T, K), rs_lent_as(K, S).
 edb(rs_lent_as).
 rs_lent_as(seq, list). rs_lent_as(iter, list). rs_lent_as(str, text).
-derefs_into[rust](D, D, T0) :- hops[rust](D, D0), head_of[rust](T0, D0), written[rust](_, T0).      -- `run(&unit_ref)` of a `&Unit`
-derefs_into[rust](D, E, T0) :- hop[rust](D, D1), derefs_into[rust](D1, E, T0).
-hop[rust](D, D0) :- deref_to[rust](D, _, Tn), written[rust](Tn, T1), head_of[rust](T1, D0), D0 != D.
-hops[rust](D, D0) :- hop[rust](D, D0).
-hops[rust](D, D0) :- hop[rust](D, D1), hops[rust](D1, D0), D0 != D.
+derefs_into[rust](D, D, T0) :- derefs_far[rust](D, D0), head_of[rust](T0, D0), written[rust](_, T0).      -- `run(&unit_ref)` of a `&Unit`
+derefs_into[rust](D, E, T0) :- derefs_once[rust](D, D1), derefs_into[rust](D1, E, T0).
+derefs_once[rust](D, D0) :- deref_to[rust](D, _, Tn), written[rust](Tn, T1), head_of[rust](T1, D0), D0 != D.
+derefs_far[rust](D, D0) :- derefs_once[rust](D, D0).
+derefs_far[rust](D, D0) :- derefs_once[rust](D, D1), derefs_far[rust](D1, D0), D0 != D.
 derefs_to_sort[rust](a(N), list) :- written[rust](N, a(N)).
 derefs_to_sort[rust](s("str", none), text) :- written[rust](_, s("str", none)).
 deref_at[rust](N, G) :- unary[value](N, "*", X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _), not star_off[rust](N).
