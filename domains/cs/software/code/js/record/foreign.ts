@@ -56,7 +56,7 @@ export function foreign(args: string[]): void {
   if (lost.size) console.error(`not in the tree: ${[...lost].map((x) => x.join(' ')).join(', ')}`);
   fs.writeFileSync(at('saw.rofl'), [...rows].sort().join('\n') + '\n');
   const w = spawnSync(rofl, ['mesh', '--world', ...['missed', 'open', 'whole', 'sure', 'more'].flatMap((r) => ['--print', `v8_${r}[main]`]), '@js', at('src.rofl'), at('saw.rofl'), path.join(root, 'examples/checks/js-v8-check.rofl')], { encoding: 'utf8', maxBuffer: 1 << 30 });
-  if (w.status !== 0) { process.stderr.write(w.stderr ?? String(w.error)); process.exit(w.status ?? 1); }
+  if (w.status !== 0 || /^\S+ refused/m.test(w.stderr)) { process.stderr.write(w.stderr ?? String(w.error)); process.exit(w.status ?? 1); }
   const text = new Map<string, string[]>(), said: string[] = [], n = new Map<string, Set<string>>();
   for (const m of w.stdout.matchAll(/^v8_(\w+)(?:\[main\])?\("(.*?)", "(\d+)"(?:, (.*))?\)\.?$/gm)) {
     const p = places[+m[3]];

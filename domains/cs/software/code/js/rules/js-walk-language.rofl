@@ -220,12 +220,32 @@ worth[walk](E, V)          :- calc_kind[walk](E), num[walk](E, V, _).
 
 -- WHERE THE ANSWER STOPS SHORT, `value_unknown[flow](A)`: beside the values found for A there is a place no rule says the value of: a sum, a
 -- parameter nobody hands anything, a call of what the host keeps to itself. With no such row the values named are all there are
-value_unknown[flow](A)        :- stops[walk](E), does[walk](E, what(A)), value_asked[flow](A).
+value_unknown[flow](A)        :- stops[walk](E), not yes_no[walk](E), does[walk](E, what(A)), value_asked[flow](A).
+-- a comparison of what nobody knows is still `true` or `false`: `two_ways[flow](A)`, beside the values named
+two_ways[flow](A)          :- stops[walk](E), yes_no[walk](E), does[walk](E, what(A)), value_asked[flow](A).
+two_ways[flow](A)          :- either[walk](T), j_what[walk](T, A).
+two_ways[flow](A)          :- either[walk](R), rd_in[walk](R, what(A)).
+either[walk](T)            :- stops[walk](E), yes_no[walk](E), does[walk](E, T), lit_tok[walk](T).
+either[walk](T)            :- stops[walk](E), yes_no[walk](E), does[walk](E, at(_, T)), lit_tok[walk](T).
+either[walk](T)            :- stops[walk](E), yes_no[walk](E), asked_lit[walk](E, T).
+either[walk](U)            :- either[walk](T), j_tok[walk](T, U), lit_tok[walk](U).
+either[walk](U)            :- either[walk](R), rd_in[walk](R, U), lit_tok[walk](U).
+says_some[walk](T)         :- yes_no[walk](E), does[walk](E, T), lit_tok[walk](T).
+says_some[walk](T)         :- yes_no[walk](E), asked_lit[walk](E, T).
+yes_no[walk](E)            :- bin_op[code](E, Op, _, _), compares(Op, _).
+yes_no[walk](E)            :- bin_op[code](E, "in", _, _).
+yes_no[walk](E)            :- un_op[code](E, "!", _).
+yes_no[walk](E)            :- es_static_call[code](E, "Array", "isArray", _).
+yes_no[walk](E)            :- es_static_call[code](E, "Object", "hasOwn", _).
+yes_no[walk](E)            :- member_call[flow](E, _, "hasOwnProperty").
+yes_no[walk](E)            :- member_call[flow](E, X, "test"), node_of[flow](X, R), regexp[value](R).
+stops[walk](E)             :- work_on[walk](E, Op), operates[walk](E, Op, _, X), two_ways[flow](X).
+stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), two_ways[flow](P).
 value_unknown[flow](A)        :- unsure[walk](T), j_what[walk](T, A).
 value_unknown[flow](A)        :- value_asked[flow](A), not valued_at[walk](A).
 valued_at[walk](A)         :- value_of[walk](A, _, _).
-unsure[walk](T)            :- stops[walk](E), does[walk](E, T), lit_tok[walk](T).
-unsure[walk](T)            :- stops[walk](E), does[walk](E, at(_, T)), lit_tok[walk](T).
+unsure[walk](T)            :- stops[walk](E), not yes_no[walk](E), does[walk](E, T), lit_tok[walk](T).
+unsure[walk](T)            :- stops[walk](E), not yes_no[walk](E), does[walk](E, at(_, T)), lit_tok[walk](T).
 unsure[walk](U)            :- unsure[walk](T), j_tok[walk](T, U), lit_tok[walk](U).
 unsure[walk](U)            :- unsure[walk](R), rd_in[walk](R, U), lit_tok[walk](U).
 value_unknown[flow](A)        :- unsure[walk](R), rd_in[walk](R, what(A)).
@@ -261,7 +281,7 @@ summed[code](E)            :- open_write[code](A, L), ref[value](L, Name), sees_
 summed[code](U)            :- open_write[code](A, L), ref[value](L, Name), param_use[flow](F, Name, L), param_use[flow](F, Name, U),
                               not write_misses[flow](A, U).
 stops[walk](S)             :- asked_what[walk](S), begins_sum[flow](S).
-begins_sum[flow](S)        :- summed[code](E), sees_binder[code](E, D), decl_value[flow](D, S), not written_there[code](E).
+begins_sum[flow](S)        :- summed[code](E), sees_binder[code](E, D), decl_value[flow](D, S), not written_there[code](E), not counts_up[walk](D).
 written_there[code](L)     :- open_write[code](_, L).
 
 -- WORKED OUT FROM KNOWN VALUES. An operation whose answers are finitely many (a comparison, `typeof`, a piece of a string, a place in it) is
@@ -627,15 +647,6 @@ value_asked[flow](P)       :- asked_what[walk](E), concat_wanted[flow](E), parts
 -- what a function makes and gives back, beside the literals it may give back
 said[walk](T, node, E)     :- inst[walk](o(_, _, E), T), lit_tok[walk](T).
 value_of[walk](A, node, E) :- inst[walk](o(_, _, E), what(A)).
--- a sum is worked out by the text: with an operand that is also changed, handed in or no number, it may be more
-frail[walk](X)             :- calc[walk](X), summed[code](X).
-frail[walk](X)             :- calc[walk](X), not of_parts[walk](X), not lit_known[walk](X).
-frail[walk](X)             :- calc[walk](X), may_be[flow](X, open, _).
-frail[walk](X)             :- calc[walk](X), lit_of[flow](X, V), T is type_of(V), T != int.
-frail[walk](X)             :- calc[walk](X), calc_as[walk](X, Y), frail[walk](Y).
-frail[walk](E)             :- calc[walk](E), operand[walk](E, X), frail[walk](X).
-lit_known[walk](X)         :- calc[walk](X), lit_of[flow](X, _).
-stops[walk](E)             :- asked_what[walk](E), calc_kind[walk](E), frail[walk](E).
 -- `o.k += v`: what is put there no text says
 puts[walk](O, K, A)        :- mwrite_sum[flow](O, K, A).
 -- a parameter written as a pattern takes its default where the call hands nothing
@@ -655,7 +666,7 @@ from_value[flow](N, R)     :- private_binds[code](N, M), private_binds[code](L, 
 -- `xs.reduce((a, x) => { .. })` whose function gives nothing back
 worth[walk](C, undefined)  :- member_call[flow](C, _, K), host_returns(array, K, result), arg_at[flow](C, 0, H), node_of[flow](H, F), gives_none[walk](F).
 asked_what[walk](E)        :- asked_lit[walk](E, _).
-unsure[walk](T)            :- stops[walk](E), asked_lit[walk](E, T).
+unsure[walk](T)            :- stops[walk](E), not yes_no[walk](E), asked_lit[walk](E, T).
 -- what the outside gives back may be anything, nothing too: `/a/.exec(s)`, `const { join } = require('path')`
 value_unknown[flow](A)     :- node_at[flow](A, N), from_outside[walk](N).
 unsure[walk](T)            :- said[walk](T, node, N), from_outside[walk](N).
@@ -711,3 +722,55 @@ grows[walk](A)             :- lists[walk](X, A), ref[value](X, _), not received[
 only_walked[walk](X)       :- loop_decl[walk](_, X).
 only_walked[walk](X)       :- iterates[value](_, _, X).
 only_walked[walk](X)       :- pattern_source[code](_, X).
+
+-- ANSWERS THAT ARE FEW, by what the model fell silent at most often (`npm run js:v8` over random programs and foreign code).
+-- a counter of a loop, `for (let i = 0; i < 3; i++)`, changed nowhere else: every number it goes through
+count_loop[walk](L, D, A, M) :- repeats[value](L, B), nth[tree](L, 0, Ds), nth[tree](Ds, _, D), binder[code](D, _, Init, _), literal[value](Init, A), int is type_of(A),
+                              nth[tree](L, 1, G), bin_op[code](G, Op, T, R), sees_binder[code](T, D), literal[value](R, N), int is type_of(N), past(Op, P), M is N + P,
+                              executes_if[value](B, G, truthy), executes_if[value](U, G, truthy), unary[value](U, "++", X), sees_binder[code](X, D), not also_written[walk](D, U).
+edb(past). past("<", 0). past("<=", 1).
+also_written[walk](D, U)   :- unary[value](U, "++", X), sees_binder[code](X, D), write_of[flow](D, W), W != U, W != D.
+counts_up[walk](D)         :- count_loop[walk](_, D, A, M), S is M - A, S <= 50.
+goes_by[walk](D, A)        :- count_loop[walk](_, D, A, _), counts_up[walk](D).
+goes_by[walk](D, V)        :- goes_by[walk](D, U), count_loop[walk](_, D, _, M), U < M, V is U + 1.
+worth[walk](E, V)          :- asked_what[walk](E), sees_binder[code](E, D), counts_up[walk](D), count_loop[walk](L, D, _, M), goes_by[walk](D, V), V < M,
+                              repeats[value](L, B), inside[tree](B, E).
+worth[walk](E, V)          :- asked_what[walk](E), sees_binder[code](E, D), counts_up[walk](D), goes_by[walk](D, V), not in_turn[walk](E).
+in_turn[walk](E)           :- sees_binder[code](E, D), counts_up[walk](D), count_loop[walk](L, D, _, _), repeats[value](L, B), inside[tree](B, E).
+-- sums and products of values from anywhere, while they stay small: a loop that adds goes on for ever, and there the answer stops
+operates[walk](E, Op, 0, L) :- bin_op[code](E, Op, L, _), reckons(Op).
+operates[walk](E, Op, 1, R) :- bin_op[code](E, Op, _, R), reckons(Op).
+edb(reckons). reckons("+"). reckons("-"). reckons("*"). reckons("/"). reckons("%").
+pair[walk](E, Op, A, B)    :- lit_operand[walk](E, Op, 0, A), reckons(Op), lit_operand[walk](E, Op, 1, B).
+two_ints[walk](E, Op, A, B) :- pair[walk](E, Op, A, B), int is type_of(A), int is type_of(B).
+comes_to[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "+", V is A + B, V < 200, V > -200.
+comes_to[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "-", V is A - B, V < 200, V > -200.
+comes_to[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "*", V is A * B, V < 200, V > -200.
+comes_to[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "/", B != 0, V is A / B, A is V * B, V < 200, V > -200.
+comes_to[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "%", B > 0, A >= 0, Q is A / B, P is Q * B, V is A - P.
+worth[walk](E, V)          :- comes_to[walk](E, _, _, _, V).
+came_out[walk](E, A, B)    :- comes_to[walk](E, _, A, B, _).
+-- (a text joined to a text is js-concat.rofl's: a rule that joins may not read what it made)
+stops[walk](E)             :- pair[walk](E, _, A, B), not came_out[walk](E, A, B), not num[walk](E, _, _), not composed[flow](E).
+stops[walk](E)             :- node_operand[walk](E, Op, _, N), reckons(Op), not glued[walk](N).
+-- `String(s)` of a text is that text
+operates[walk](C, "String", 0, A) :- callee[value](C, G), free_global[code](G, "String", _), arg_at[flow](C, 0, A).
+worth[walk](C, S)          :- lit_operand[walk](C, "String", 0, S), string is type_of(S).
+stops[walk](C)             :- lit_operand[walk](C, "String", 0, S), T is type_of(S), T != string.
+stops[walk](C)             :- node_operand[walk](C, "String", 0, N), not glued[walk](N).
+-- a text put together is no other thing beside a text: what is read of it stops where its letters are not known
+stops[walk](E)             :- node_operand[walk](E, Op, _, N), glued[walk](N), by_letters[walk](Op).
+by_letters[walk](Op)       :- compares(Op, _).
+by_letters[walk](Op)       :- cuts(Op).
+by_letters[walk]("length"). by_letters[walk]("piece"). by_letters[walk]("toNumber").
+-- `k in o` where the text also deletes it
+stops[walk](E)             :- lit_operand[walk](E, "holds", 0, K), node_operand[walk](E, "holds", 1, O), taken_out[walk](O, K).
+taken_out[walk](O, K)      :- unary[value](_, "delete", M), object_of[code](M, X), selects[flow](M, K), node_of[flow](X, O).
+-- what a function gives back by a name that stands for another thing is asked of that thing too, for the values asked for alone
+goes_from[walk](E)         :- asked_lit[walk](E, _), value_end[walk](E), takes[walk](E, _).
+-- `this` in a method or a constructor is each object made of the class, or of one that stands on it
+self_is[walk](E, N)        :- asked_what[walk](E), in_class[walk](E, A), above_said[walk](CD, A), new_of[flow](N, CD).
+value_of[walk](A, node, N) :- self_is[walk](E, N), does[walk](E, what(A)).
+said[walk](T, node, N)     :- self_is[walk](E, N), does[walk](E, T), lit_tok[walk](T).
+said[walk](T, node, N)     :- self_is[walk](E, N), asked_lit[walk](E, T).
+leads_on[walk](E)          :- self_is[walk](E, _).

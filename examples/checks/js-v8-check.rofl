@@ -18,6 +18,7 @@ value_asked[flow](A)  :- read_at[v8](_, _, A).
 concat_wanted[flow](N) :- composed[flow](N).
 
 names[v8](F, T, V)      :- read_at[v8](F, T, A), lit_at[flow](A, V).
+names[v8](F, T, B)      :- read_at[v8](F, T, A), two_ways[flow](A), opposite(B, _).
 names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), is_fn[walk](N).
 names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), class[value](N).
 names[v8](F, T, object) :- read_at[v8](F, T, A), node_at[flow](A, N), not is_fn[walk](N), not class[value](N), not made_text[v8](N), not a_symbol[v8](N).
