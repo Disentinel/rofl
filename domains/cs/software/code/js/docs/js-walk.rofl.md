@@ -37,7 +37,7 @@ Reads:
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
 - from js-walk-effects: [is_host](js-walk-effects.rofl.md#is_host), [pkg](js-walk-effects.rofl.md#pkg)
 - from js-walk-throws: [settler](js-walk-throws.rofl.md#settler)
-- from js-walk-values: [busy](js-walk-values.rofl.md#busy), [opened](js-walk-values.rofl.md#opened), [plain_t](js-walk-values.rofl.md#plain_t), [what_in](js-walk-values.rofl.md#what_in)
+- from js-walk-values: [busy](js-walk-values.rofl.md#busy), [plain_t](js-walk-values.rofl.md#plain_t), [read_open](js-walk-values.rofl.md#read_open), [what_in](js-walk-values.rofl.md#what_in)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -2334,7 +2334,7 @@ Declared as facts:
 
 <a id="in_tok"></a>`in_tok`(T, R) if [`jobs`](js-named-calls.rofl.md#jobs)(T, R), [`tok_b`](#tok_b)(T), and [`rd_t`](#rd_t)(R).
 
-`opened`(R) either:
+`read_open`(R) either:
 
 1. if [`ends_at`](#ends_at)(something, R);
 2. if [`looked`](js-named-calls.rofl.md#looked)(R) and [`rd_t`](#rd_t)(R);
@@ -2343,7 +2343,7 @@ Declared as facts:
 5. if [`comes_in`](#comes_in)(R);
 6. if [`at_this`](#at_this)(something, R).
 
-<a id="behind"></a>`behind`(T, K, T) if [`opened`](js-walk-values.rofl.md#opened)(rd(T, K)).
+<a id="behind"></a>`behind`(T, K, T) if [`read_open`](js-walk-values.rofl.md#read_open)(rd(T, K)).
 
 <a id="stood"></a>`stood`(T, K) if [`behind`](#behind)(something, K, T).
 
@@ -3084,7 +3084,7 @@ Declared as facts:
 
 `el_rd`(U) if [`el_rd`](#el_rd)(R), [`rd_un`](#rd_un)(R, U), and [`rd_t`](#rd_t)(U).
 
-`opened`(R) if [`el_rd`](#el_rd)(R).
+`read_open`(R) if [`el_rd`](#el_rd)(R).
 
 <a id="ask_el"></a>`ask_el`(R, T) either:
 
