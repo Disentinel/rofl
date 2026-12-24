@@ -261,12 +261,33 @@ pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)
         .map(|(_, _, std::cmp::Reverse(j), at)| (j, at))
 }
 
-/// Whether a change of `rels` reaches an order lattice a rule of its own recursion reads, in a world that keeps its
-/// derivations: what reads such a cell reads the values it held on the way to its value now, and a cell's height is
-/// told by them; a world evaluated afresh makes that history in its own order and a delta in the order of its
-/// changes, so what is explained through it would differ. (Its `$lat` rows, read after it, hold the values now.)
-pub fn history_read(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
+/// The order lattices a rule of their own recursion reads, in a world that keeps its derivations: what reads such a
+/// cell reads the values it held on the way to its value now, and a cell's height is told by them. A world evaluated
+/// afresh makes that history in its own order and a delta in the order of its changes: the rows are the same, and
+/// what is explained through the cell is not. (Its `$lat` rows, read after it, hold the values now.)
+fn histories(prog: &Program) -> impl Iterator<Item = usize> + '_ {
+    let read = |r: usize| prog.reads.iter().any(|&(h, b, _)| b == r && !prog.rels[h].name.starts_with("$lat"));
+    (0..prog.rels.len()).filter(move |&r| prog.wit && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()) && read(r))
+}
+
+/// Whether a change of `rels` makes such a history: the world is aged, and explains nothing through the cell.
+pub fn ages(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
     let reached = gate.reach(rels);
-    let read = |r: usize| gate.next[r].iter().any(|&(h, _)| !prog.rels[h].name.starts_with("$lat"));
-    prog.wit && (0..prog.rels.len()).any(|r| reached[r] && read(r) && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()))
+    histories(prog).any(|r| reached[r])
+}
+
+/// Whether the explanation of `asked`, a literal, may go through such a history.
+pub fn told_by_history(prog: &Program, asked: &str) -> bool {
+    let name = asked.trim().split('(').next().unwrap_or("").trim();
+    let mut seen: Vec<bool> = prog.rels.iter().map(|r| r.name == name || r.name.split('[').next() == Some(name)).collect();
+    let mut todo: Vec<usize> = (0..seen.len()).filter(|&r| seen[r]).collect();
+    while let Some(r) = todo.pop() {
+        for &(_, b, _) in prog.reads.iter().filter(|e| e.0 == r) {
+            if !std::mem::replace(&mut seen[b], true) {
+                todo.push(b);
+            }
+        }
+    }
+    let told = histories(prog).any(|r| seen[r]);
+    told
 }

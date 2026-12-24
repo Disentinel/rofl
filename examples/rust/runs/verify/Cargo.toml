@@ -12,4 +12,7 @@ path = "../src/lib.rs"
 name = "verify"
 path = "verify.rs"
 
+[dependencies]
+defmac = "0.2.1"
+
 [workspace]

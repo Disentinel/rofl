@@ -147,6 +147,15 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
                 args.next();
                 args.next();
             }
+            // (a round answers this run, which is the one that stays)
+            "--live" => {}
+            "--socket" => {
+                args.next();
+            }
+            // (the cells are read off the folds of an evaluation: a world taken on folds only the groups a change moved)
+            "--resume" if flag == "--cells-round" => {
+                args.next();
+            }
             _ => argv.push(x),
         }
     }

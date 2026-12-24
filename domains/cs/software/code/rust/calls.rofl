@@ -115,9 +115,9 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
-calls[rust](C, G, typed) :- tcall[rust](C, G).
-calls[rust](C, G, path)  :- pcall[rust](C, G).
-calls[rust](C, G, typed) :- sent[rust](C, G).
+calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, path)  :- pcall[rust](C, G), not unseen_trait[rust](C, G).
+calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
 
 -- A CALL THE MODEL DOES NOT KNOW, and where the type was lost: `param` no call in sight gives the parameter it stands on a type,
@@ -150,7 +150,7 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 
 -- a function handed on by its name (`xs.iter().map(Term::int)`): the call of another crate it is given to runs it, and a
 -- function of the crate runs it where it calls the parameter
-given_run[rust](C, G)  :- given_fn[rust](C, _, G), not crun_at[rust](C).
+given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).

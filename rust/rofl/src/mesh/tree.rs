@@ -81,7 +81,7 @@ fn refuse(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize]
     let mut rows: Vec<Val> = Vec::new();
     let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
     for sh in shards {
-        for b in &sh[store].batches {
+        for b in sh[store].batches() {
             for e in b.rows.chunks(2) {
                 rows.extend([e[pc], e[cc]]);
             }

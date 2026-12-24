@@ -239,7 +239,7 @@ pub fn read(path: &str, prog: &Program, of: u64, workers: usize) -> Result<Optio
             return Err(bad());
         }
         let gone = rest[..3 * ng as usize].chunks(3).map(|g| (g[0] == 1).then_some((g[1] as usize, g[2]))).collect();
-        let st = resume::decode(prog, 1, &rest[3 * ng as usize..])?;
+        let st = resume::decode(prog, 1, &rest[3 * ng as usize..], None)?;
         if st.rules != (0, 0) {
             return Err("its rules are not these".into());
         }
