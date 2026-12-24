@@ -107,12 +107,9 @@ mod large {
             None
         };
         let dir = rofl::engine::spill_dir();
-        // (a kill between a file made and its unlink left it on the disk: Linux makes one that never has a name)
+        // a file that never has a name: a kill between a file's making and its unlinking would leave it
         #[cfg(target_os = "linux")]
-        let mut fd = {
-            let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
-            libc::open(c.as_ptr(), libc::O_RDWR | libc::O_TMPFILE | libc::O_CLOEXEC, 0o600)
-        };
+        let mut fd = libc::open(std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?.as_ptr(), libc::O_RDWR | libc::O_TMPFILE | libc::O_CLOEXEC, 0o600);
         #[cfg(not(target_os = "linux"))]
         let mut fd = -1;
         if fd < 0 {

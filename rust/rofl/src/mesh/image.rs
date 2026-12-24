@@ -71,17 +71,19 @@ impl Image {
         let plain: Vec<(bool, bool, Told)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.outside, r.told)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
-        let rels = prog.rels.iter().enumerate().map(|(i, r)| {
+        let mut rels: Vec<Rel> = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let own = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, outside: plain[i].1, n, at: 0..0, own, sum: None, told: plain[i].2, whole: OnceLock::new() }
         }).collect();
+        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, outside: prog.coned.is_some(), n: 0, at: 0..0, own: Vec::new(), sum: None, told: Told::default(), whole: OnceLock::new() }));
         Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), vals: None }
     }
 
     /// Its relations by name and arity, in the order the world held them.
     pub fn names(&self) -> impl Iterator<Item = (&str, usize)> {
-        self.rels.iter().map(|r| (r.name.as_str(), r.arity))
+        // (a call no rule makes is kept by its bare name, no relation of the program: `ask::unheld_calls`)
+        self.rels.iter().filter(|r| r.name.contains(['[', '$', '@'])).map(|r| (r.name.as_str(), r.arity))
     }
 
     /// Whether it holds the relation `name` whole, in every book of it that it knows.

@@ -613,7 +613,26 @@ impl View {
     }
 }
 
-/// The relations the rules of the state `ws` conclude, each with its book: a world kept under the
+/// How many arguments stand before the parenthesis that closes `args`.
+fn arity(args: &str) -> usize {
+    let (mut depth, mut said, mut skip, mut n) = (0, false, false, 1);
+    for (i, c) in args.char_indices() {
+        match c {
+            _ if skip => skip = false,
+            '\\' if said => skip = true,
+            '"' => said = !said,
+            _ if said => {}
+            ')' if depth == 0 => return if args[..i].trim().is_empty() { 0 } else { n },
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            ',' if depth == 0 => n += 1,
+            _ => {}
+        }
+    }
+    n
+}
+
+/// The relations the rules of the state `ws` conclude, each with its book and how many arguments it takes: a world kept under the
 /// cone of one question is the cone of these.
 pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
     let mut c = Cursor(ws, 0);
@@ -626,8 +645,12 @@ pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
         c.word()?;
         c.text()?;
     }
-    let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.iter()
-        .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split('(').next()).map(str::to_string)).collect();
+    let head = |t: String| {
+        let (_, h) = t.split_once(' ')?;
+        let i = h.find(['(', ' ', '@'])?;
+        Some(format!("{}/{}", &h[..i], if h[i..].starts_with('(') { arity(&h[i + 1..]) } else { 0 }))
+    };
+    let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.into_iter().filter_map(head).collect();
     out.sort();
     out.dedup();
     Ok(out)

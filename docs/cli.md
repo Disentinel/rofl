@@ -56,8 +56,10 @@ passed through.
 **A why over a corpus answers, or says where it stopped.** It walks the proof with a stack of its own, as deep as the
 derivations go, and reads what the proof goes through, from the kept world in place. Each fact is told by its lowest
 derivation where at most a million facts are read to rank them; past that by the first one found, which read only what
-was derived before it, so the proof is whole and not the shortest, and its last line says so: `[not the shortest: a
-limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached (exit 0). One
+was derived before it, so the proof is whole and perhaps not the shortest, and its last line says so: `[perhaps not the
+shortest: a limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached
+(exit 0). It is close: of 30 facts of the value walk over 399 files of vscode told both ways, 22 proofs are as deep and
+the others at most 29 % deeper (2026-12-24). One
 answer tells 64 MB of text; a longer proof ends in `[partial: the proof is longer than the 64 MB one answer tells; it
 goes on with: why F]` with the question that goes on from there, exit 5. Over 2405 files of vscode with `@js`
 (2026-12-23, 19 GB kept) a `why` through the value walk takes 26 s, a `whynot` 15 s; before, the first overflowed the
@@ -102,6 +104,12 @@ and in any book by `ask`: write the book, `calls[code](A, B)`.
 sentences off: `V = x, W = y` a row, sorted, `(empty)` for none, `? row  line`
 a shrug, and when the rows may be short of an answer a first line
 `[partial answer: ...]` and a last `[partial: why]` (*A partial answer reads as one*, below).
+A variable may stand inside a term, `u(f(X))`, and in a question it is asked like any other. What the kernel writes of
+an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
+`lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
+an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
+says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
 concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
@@ -201,12 +209,13 @@ leaves out, a call of a function that may end without a value, a get that may
 find no entry (domains/cs/software/code/js/rules/js-dataflow.rofl, section 1). A value of
 `side_effect_value` that is `undefined` is that: the argument may be undefined at the site.
 `npm run whycheck` holds every one of them to the TypeScript engine byte for
-byte over every world `npm test` loads, refusals included.
+byte over every world `npm test` loads, refusals included; what still differs is owed by name in facts/checks.rofl
+(`whycheck_owes`).
 
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,
 `{"ok":true,"text","partial"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
-`{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
+`{"ok":true,"removed","added","partial"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
 
@@ -291,7 +300,8 @@ in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
 a 5 GB floor. The scans kept beside them (`rofl/scans`) are under the same cap,
 pushed out with the worlds and run again when asked; what a live world said on
-stderr (`<slot>.mesh.live.err`) goes once that world has ended.
+stderr (`<slot>.mesh.live.err`), and the answers of the scans it was given
+(`<slot>.mesh.live.scanN.rofl`), go once that world has ended.
 
 **What a run leaves in the temporary directory.** A process keeps its
 temporary files (a world `rofl serve` holds, the rounds of a scanning world,
@@ -510,7 +520,11 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 
 **An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*):
+stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
+(`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
+edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
+A live world holds what the questions so far needed; one that needs more is evaluated by the run that asks, and the next
+live world holds that too:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
 stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
@@ -1053,6 +1067,8 @@ of its own and a manifest, `library.rofl`:
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
+| `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
+| `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
@@ -1150,8 +1166,11 @@ column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
 comment). `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
-16.7 MB against 65.9 MB of text, the same facts) unless it is asked to keep the
-ids of a previous scan (`ROFL_SCAN_PREVIOUS`), when it writes text.
+16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
+ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
+wrote then goes through as it is, and only the others are matched node by node.
+On eslint's 387 files an edit is answered in 1.1 s from the live world, the first
+in 5 s, where evaluating anew takes 12 s (f_a_js_edit_rescanned_as_text).
 
 ## A code graph of any language
 
@@ -1680,7 +1699,10 @@ of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
-edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
+edited file's facts are a `.rofl` of their own. A folder that `scan_root` scans is scanned again at each edit, on all cores: tokio's
+381 files in 1.3 s, and an edit or a file added is answered in 1.9 to 2.9 s, the first edit in 3.6 s (its world is raised), a question of another
+kind than those before in 2.6 to 4.3 s, where evaluating anew takes 13 s (f_a_world_that_scans_stays_live,
+f_a_live_world_is_raised_with_its_cone).
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
@@ -2159,6 +2181,28 @@ whys, a whynot and two asks: every answer the same text as the TypeScript
 engine's. The TypeScript engine took 12.4 s for the world and the five; the
 Rust release build 1.5 s for the world and the five in one `rofl load` run,
 and as much for each `rofl why` run alone, since each builds the world.
+
+### Checks of code: `@js_checks`, `@rust_checks`
+
+One question names the places where a program loses data or stands still and no compiler says so; `At` is where to look, `With` the
+other end of it:
+
+```
+rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
+rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
+```
+
+| What | in | what is wrong | right of those read |
+|---|---|---|---|
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 8 of 13, JS 5 of 5 |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 of 2 |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 19 of 25 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | all of 19, fragile rather than wrong |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 21 of 22 |
+
+They are libraries of their own, so a world that does not name them pays nothing; asked, they take 0.6 % (JS) to 7 % (Rust) of the steps of the
+model below them. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
+`npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
 ### The side-effect question: which value reaches a call that changes the world
 

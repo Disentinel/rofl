@@ -175,13 +175,14 @@ tot(Y, S) :- g(Y), S is count(X : it(X)).
 tot2(Y) :- tot(Y, _).
 `);
     assert.equal(r.store.cells.size, 1);
-    const t0 = performance.now(), f = count(r), ms = performance.now() - t0;
+    let steps = 0;
+    const f = evaluateSemiring(r.store, { ...countingSemiring, times: (a, b) => { steps++; return countingSemiring.times(a, b); } });
     assert.equal(f.value.get('tot2[main](y7)'), 1n);
-    return ms;
+    return steps;
   };
-  // eight times the facts: about 8 times the time where it is linear, 64 where each fact folds the cell again
-  const small = Math.min(...[1, 2, 3].map(() => fold(500))), large = Math.min(...[1, 2, 3, 4].map(() => fold(4000)));
-  assert.ok(large / small < 24, `500 facts ${small.toFixed(0)} ms, 4000 facts ${large.toFixed(0)} ms`);
+  // eight times the facts: 8 times the products where it is linear, 64 where each fact folds the cell again
+  const small = fold(500), large = fold(4000);
+  assert.ok(large / small < 9, `500 facts ${small} products, 4000 facts ${large}`);
 });
 
 test('thousands of cells fold once each', () => {

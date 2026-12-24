@@ -1,0 +1,5 @@
+must(read_as_empty, "lib.rs", 8).
+must(read_as_empty, "lib.rs", 14).
+must(rights_not_set, "lib.rs", 54).
+must(waits_in_async, "lib.rs", 59).
+must(told_by_text, "lib.rs", 78).

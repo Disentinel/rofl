@@ -117,38 +117,5 @@ export function inherit(facts: string[], previous: string[]): string[] {
     for (let s = 1; used.has(id); s++) id = n.id.slice(0, n.id.indexOf('_') + 1) + hash(n.id + '#' + s).slice(0, 13);
     used.add(id); to.set(n.id, id);
   }
-  return facts.map((f) => /^(node|line|start|child|attr|file)\[ast_oxc\]/.test(f) ? f.replace(ID, (x) => to.get(x) ?? x) : f);
-}
-
-/** The previous output of a scanner, its [ast_oxc] facts by the id prefix of the file they are of. A line that starts
- *  no fact goes on the one before: a string value may hold a newline. */
-export function previousByPrefix(text: string): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  let last: string[] | undefined;
-  for (const l of text.split('\n')) {
-    const m = /^(?:node|line|start|child|attr|file)\[ast_oxc\]\((n[0-9a-f]{16}_)/.exec(l);
-    if (m) { last = out.get(m[1]) ?? out.set(m[1], []).get(m[1])!; last.push(l); }
-    else if (last && !/^(--|\w+(\[\w+\])?\()/.test(l)) last[last.length - 1] += '\n' + l;
-    else last = undefined;
-  }
-  return out;
-}
-
-/** A whole scan's text with every file's facts inheriting from that file's facts in the previous text. */
-export function inheritText(text: string, previous: string): string {
-  const prev = previousByPrefix(previous), now = previousByPrefix(text);
-  const to = new Map<string, string[]>();
-  for (const [p, facts] of now) { const o = prev.get(p); if (o) to.set(p, inherit(facts, o)); }
-  if (!to.size) return text;
-  const out: string[] = [], done = new Set<string>();
-  let skip = false;
-  const end = text.endsWith('\n') ? '\n' : '';
-  for (const l of (end ? text.slice(0, -1) : text).split('\n')) {
-    const m = /^(?:node|line|start|child|attr|file)\[ast_oxc\]\((n[0-9a-f]{16}_)/.exec(l);
-    if (m && to.has(m[1])) { skip = true; if (!done.has(m[1])) { done.add(m[1]); for (const f of to.get(m[1])!) out.push(f); } continue; }
-    if (skip && !m && !/^(--|\w+(\[\w+\])?\()/.test(l)) continue;
-    skip = false;
-    out.push(l);
-  }
-  return out.join('\n') + end;
+  return facts.map((f) => /^(node|line|start|end|child|attr|file)\[ast_oxc\]/.test(f) ? f.replace(ID, (x) => to.get(x) ?? x) : f);
 }
