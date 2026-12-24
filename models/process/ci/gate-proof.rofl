@@ -34,3 +34,14 @@ break_reads("b_new", "w_big").
 
 -- a world no run on main priced
 world_in_tree("w_new").
+
+-- a check no workflow runs and nobody says why, one that waits, one that is said to wait and runs, one that is gone
+check_script("test:lost").
+check_script("test:waits").
+check_waits("test:waits", w_x, "red").
+check_script("test:back").
+check_waits("test:back", w_x, "red").
+ci_runs("test:back", "ci.yml").
+check_is_no_gate("test:gone", "rewrites a file").
+check_script("test:fine").
+ci_runs("test:fine", "ci.yml").

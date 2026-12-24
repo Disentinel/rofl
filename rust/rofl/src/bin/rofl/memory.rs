@@ -147,7 +147,7 @@ type Resource = libc::c_int;
 /// data (RLIMIT_DATA), the lower. Past it an allocation fails and the process aborts. Against it counts what is mapped
 /// or what is held; a file mapped, a column put on disk among them, counts against the first and not the second. What
 /// the allocator has mapped and not touched it gives out before it maps more, so it counts only where
-/// half the address space is held and all but a tenth of it mapped. On macOS, which keeps the limit and does not enforce it, the footprint.
+/// half the limit is held and all but a tenth of it mapped. On macOS, which keeps the limit and does not enforce it, the footprint.
 #[cfg(unix)]
 fn started_under(than: i64) -> Option<Measure> {
     let (limit, space) = [(limit(libc::RLIMIT_AS), true), (limit(libc::RLIMIT_DATA), false)].into_iter().filter_map(|(l, s)| Some((l?, s))).min_by_key(|x| x.0)?;
@@ -160,11 +160,12 @@ fn started_under(than: i64) -> Option<Measure> {
             let text = read("/proc/self/status")?;
             let kb = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok());
             let anon = kb("RssAnon:")? << 10;
+            let data = kb("VmData:")? << 10;
             if !space {
-                return Some(anon);
+                return Some(if anon > limit / 2 && data > limit / 10 * 9 { data } else { anon });
             }
             let mapped = kb("VmSize:")? << 10;
-            let held = mapped - ((kb("VmData:")? << 10) - anon).max(0);
+            let held = mapped - (data - anon).max(0);
             Some(if held > limit / 2 && mapped > limit / 10 * 9 { mapped } else { held })
         }
     };

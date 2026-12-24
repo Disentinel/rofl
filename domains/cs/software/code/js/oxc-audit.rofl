@@ -40,7 +40,6 @@ no_role[ast_oxc](private_identifier, "dissolved: the name is key or member, the 
 no_role[ast_oxc](elision, "dissolved: a hole keeps the index of the elements after it").
 no_role[ast_oxc](label_identifier, "dissolved: the name of a label is label_name of its statement").
 no_role[ast_oxc](tsindex_signature_name, "dissolved: the key type is keyed_by").
-no_role[ast_oxc](tsinterface_heritage, "dissolved: its expression is extends of the interface").
 no_role[ast_oxc](directive, "no role yet: the model does not read directives").
 no_role[ast_oxc](tsmapped_type, "no role yet").
 no_role[ast_oxc](tstype_predicate, "no role yet: a type predicate is an operation (narrows)").

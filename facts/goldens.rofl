@@ -99,7 +99,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "da62cf6a1dad0c26", 39721).
+golden_state("notebook_ledger", "e42fc87d5bc47bff", 39743).
 golden_state("notebook_mcp", "ffbbada7fb2f22d5", 1141).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -207,7 +207,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "f608bfd58b106038", 31785).
+golden_state("rules_findings", "243991d7555b8ee7", 31799).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -234,7 +234,7 @@ golden_state("rules_stage-plan", "4ea7dbc095e24e89", 954).
 golden_state("rules_strata", "f434c33b241d1c3f", 1903).
 golden_state("rules_swarm", "f5d428a93521a712", 772).
 golden_state("rules_untyped", "13b0f271b37fa618", 1035).
-golden_state("rules_worklist", "82b3ca92c14ed086", 5953).
+golden_state("rules_worklist", "51962c569252afba", 6017).
 golden_state("rules_worlds", "950917ae32fb8e1f", 1329).
 golden_state("rules_net_net-access", "f198e335eda3c3d0", 934).
 golden_state("rules_net_net-addr", "42373cf39274e1fb", 2647).
@@ -519,7 +519,7 @@ golden_state("agg_narrow_why", "38bf85382f1a010f", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "dd1c16050041ccaf", 50475).
+golden_state("agg_proofs", "0a1458b540598c15", 50487).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "1bbe4c1a2b86f4e0", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -662,7 +662,7 @@ golden_state("async_refused", "a58410d78f0f28d5", 664).
 golden_state("budget_wall", "3f907704b830bdb6", 566).
 golden_state("c_oracle", "e186dbcdaba75c3c", 135911).
 golden_state("ci_cost", "768a6f7fc86ba144", 26093).
-golden_state("ci_gate", "93a0c5a059f08bdf", 2821).
+golden_state("ci_gate", "c0b1bf74e8f83215", 2943).
 golden_state("ci_train", "d5927a4720a5177b", 1001).
 golden_state("ci_waste", "e5cba9c19889929a", 3080).
 golden_state("closure_base_fact", "bbc2476d9d5f4800", 710).
@@ -834,7 +834,7 @@ golden_state("net", "df3da8cf77bdaefe", 8675).
 golden_state("not_as_a_name", "dc54f02505688a1e", 664).
 golden_state("nuget_derive", "9620d2b491800cf0", 4435022).
 golden_state("operators", "0a4483979ddbea49", 757).
-golden_state("oxc_roles", "28571290b087c34b", 17742).
+golden_state("oxc_roles", "91b0267db1870808", 17742).
 golden_state("packagist_derive", "e80c5fc810a5172d", 163421).
 golden_state("parity_matrix", "0104ca297f588b49", 1121).
 golden_state("parity_polyglot", "433d6dc5b29c8b6f", 196310).
@@ -852,7 +852,7 @@ golden_state("php_taint", "317a33e41828d227", 196507).
 golden_state("plan_dp", "e37a83b921d19237", 33398).
 golden_state("plan_given", "23ad7fb32cb9c897", 7030).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
-golden_state("product_rofl", "de8b8bb0c34dc533", 8992).
+golden_state("product_rofl", "3adfff9469708aa9", 9038).
 golden_state("profile_model", "ad95a4c6fb321744", 16624).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
@@ -873,12 +873,12 @@ golden_state("react_deps", "4f51ff21dc828837", 771486).
 golden_state("react_oracle", "ddbd8cde4b96b691", 460680).
 golden_state("readiness_atlas", "1309005100b386dc", 1995).
 golden_state("readiness_rofl", "ffd5b05d9b78d008", 2352).
-golden_state("refactoring_queue", "cb0d7dc1cbd9c6dc", 6025).
+golden_state("refactoring_queue", "b92a3a36d6fd6839", 6089).
 golden_state("refused", "a6b0fb000465ef2b", 664).
 golden_state("retract_again", "1dcf62b77bcbb9ef", 532).
 golden_state("retract_last", "ab9799b26928c8c0", 683).
 golden_state("retract_last_read", "c0e39b99126cff68", 711).
-golden_state("roles_oxc", "9ef301dc86818f48", 16373).
+golden_state("roles_oxc", "5c69c916105a8134", 16372).
 golden_state("ruby_oracle", "c967b8ad3e3fac2f", 89566).
 golden_state("rust_oracle", "ddc5a7c86467269f", 124131).
 golden_state("rust_runs", "026b234973b2d7dd", 168038).
@@ -894,7 +894,7 @@ golden_state("shapes", "f5634ab1a14c1773", 132707).
 golden_state("shell_flow", "8b89d896a2add10a", 40255).
 golden_state("shell_inline", "3f2fb979db829b5e", 45205).
 golden_state("shell_oracle", "e0a8a8e770cbf422", 51206).
-golden_state("spec_coverage", "f97c6d5b439e7805", 5854).
+golden_state("spec_coverage", "012dfcc63d1c69f6", 5854).
 golden_state("staged_neg_why", "4b078fc21a5145e7", 999).
 golden_state("staged_neg_why_agg", "f74ef870dae0ff12", 1023).
 golden_state("staged_neg_why_nocarry", "968a1e46a549c8ca", 1023).
@@ -920,27 +920,27 @@ golden_state("why_height", "ec7d91012b5b90a8", 860).
 golden_state("whynot_near", "33ad23c0a48f1718", 1201).
 golden_state("whynot_unloaded", "8f6d5b234ced0464", 706).
 
-golden_host("nope", "01a3cc5e8d9555dd", 0, 175).
-golden_host("sus", "1f5b4a224e269910", 0, 332).
-golden_host("blam", "240bc0d48075cb61", 0, 251).
-golden_host("rip", "42c4b13d8fbb0606", 0, 377).
-golden_host("drip", "51ae2e7dde431d61", 0, 332).
-golden_host("iffy", "53f36aeb798f50f9", 0, 254).
-golden_host("reach", "67f591a06ea87bf2", 0, 37).
-golden_host("jopa", "716b303ba1114dd4", 0, 311).
-golden_host("wtf", "76edda3e8f9ba025", 0, 495).
-golden_host("ditto", "7dc3a60c505003b6", 0, 255).
-golden_host("goof", "8439f0d4d166274b", 0, 314).
-golden_host("loot", "846ec5f9e63c04fa", 0, 456).
+golden_host("wtf", "0d8c7ae67af692ed", 0, 465).
+golden_host("jopa", "19870d160db6b0c6", 0, 305).
+golden_host("ditto", "238834a0d5eadf01", 0, 243).
+golden_host("reach", "4efe2126d4fbf26d", 0, 37).
+golden_host("blam", "51964b9f755a690d", 0, 224).
+golden_host("iffy", "53ab22f4427c4206", 0, 251).
+golden_host("nope", "63d3be32cb31f722", 0, 175).
+golden_host("cram", "64e9263ce562cac7", 0, 212).
+golden_host("sus", "7985ca259c9538f9", 0, 332).
+golden_host("aka", "7d485b8a51f09a63", 0, 339).
 golden_host("huh", "8984290442322369", 0, 119).
+golden_host("goof", "8bd487b092d51539", 0, 302).
+golden_host("bleep", "8f1390b32668292a", 0, 183).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
+golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("drip", "b68a25b7bb158157", 0, 304).
 golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
-golden_host("aka", "e275011221c7ba30", 0, 340).
 golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
 golden_host("yak", "e4b3d822090ded0c", 0, 209).
 golden_host("heck", "ea6f6f09b829784e", 0, 217).
-golden_host("cram", "ed47f572f00a9b4a", 0, 212).
-golden_host("bleep", "f1aa2d0607f5688f", 0, 183).
-golden_host("moot", "7461f8e091dcbeba", 1, 363).
+golden_host("moot", "b917cef6052efe04", 1, 361).
 
 golden_cost("aka", 892, 2156).
 golden_cost("atlas-launch", 129, 646).
@@ -1028,7 +1028,7 @@ golden_cost("notebook_guard", 170, 676).
 golden_cost("notebook_handed", 180, 708).
 golden_cost("notebook_imports", 177, 700).
 golden_cost("notebook_keyed", 187, 704).
-golden_cost("notebook_ledger", 8379, 20237).
+golden_cost("notebook_ledger", 8386, 20248).
 golden_cost("notebook_mcp", 245, 969).
 golden_cost("notebook_missing", 177, 700).
 golden_cost("notebook_opened", 186, 730).
@@ -1136,7 +1136,7 @@ golden_cost("rules_depends", 14635, 17001).
 golden_cost("rules_engine-split", 165, 763).
 golden_cost("rules_eval-cost", 1400, 3348).
 golden_cost("rules_features", 212, 896).
-golden_cost("rules_findings", 5329, 16199).
+golden_cost("rules_findings", 5332, 16206).
 golden_cost("rules_floor-census", 336, 1494).
 golden_cost("rules_ingest", 204, 855).
 golden_cost("rules_inquiry_epistemic", 226, 850).
@@ -1163,7 +1163,7 @@ golden_cost("rules_stage-plan", 180, 808).
 golden_cost("rules_strata", 713, 1403).
 golden_cost("rules_swarm", 149, 679).
 golden_cost("rules_untyped", 176, 922).
-golden_cost("rules_worklist", 1458, 3347).
+golden_cost("rules_worklist", 1474, 3379).
 golden_cost("rules_worlds", 222, 1018).
 golden_cost("rules_net_net-access", 176, 823).
 golden_cost("rules_net_net-addr", 707, 2027).
@@ -1447,7 +1447,7 @@ golden_cost("agg_narrow_why", 279, 1340).
 golden_cost("agg_precise_holes", 814, 2178).
 golden_cost("agg_precise_oracle", 380096, 310348).
 golden_cost("agg_precise_scale", 2145, 1475).
-golden_cost("agg_proofs", 9579, 26205).
+golden_cost("agg_proofs", 9579, 26211).
 golden_cost("agg_prose", 261, 883).
 golden_cost("agg_quorum_demo", 879, 2951).
 golden_cost("agg_rank_tuple_eval", 641, 1691).
@@ -1589,7 +1589,7 @@ golden_cost("ast_within_readers", 692, 1521).
 golden_cost("async_refused", 126, 586).
 golden_cost("c_oracle", 108980, 154219).
 golden_cost("ci_cost", 9507, 17448).
-golden_cost("ci_gate", 516, 2445).
+golden_cost("ci_gate", 538, 2537).
 golden_cost("ci_train", 227, 833).
 golden_cost("ci_waste", 630, 2529).
 golden_cost("closure_base_fact", 135, 621).
@@ -1761,7 +1761,7 @@ golden_cost("net", 3583, 8688).
 golden_cost("not_as_a_name", 126, 586).
 golden_cost("nuget_derive", 5246417, 4439519).
 golden_cost("operators", 141, 663).
-golden_cost("oxc_roles", 10285, 20301).
+golden_cost("oxc_roles", 10283, 20301).
 golden_cost("packagist_derive", 377182, 442007).
 golden_cost("parity_matrix", 251, 893).
 golden_cost("parity_polyglot", 98202, 208499).
@@ -1779,7 +1779,7 @@ golden_cost("php_taint", 402631, 473306).
 golden_cost("plan_dp", 31011, 42487).
 golden_cost("plan_given", 1468, 7934).
 golden_cost("premise_arity", 126, 586).
-golden_cost("product_rofl", 2068, 5231).
+golden_cost("product_rofl", 2075, 5254).
 golden_cost("profile_model", 11245, 19109).
 golden_cost("prov_lazy", 139, 664).
 golden_cost("prov_lazy_lattice", 134, 626).
@@ -1800,12 +1800,12 @@ golden_cost("react_deps", 790626, 987367).
 golden_cost("react_oracle", 270643, 480102).
 golden_cost("readiness_atlas", 438, 1651).
 golden_cost("readiness_rofl", 509, 1843).
-golden_cost("refactoring_queue", 1476, 3383).
+golden_cost("refactoring_queue", 1492, 3415).
 golden_cost("refused", 126, 586).
 golden_cost("retract_again", 1, 532).
 golden_cost("retract_last", 129, 601).
 golden_cost("retract_last_read", 136, 621).
-golden_cost("roles_oxc", 10725, 19576).
+golden_cost("roles_oxc", 10722, 19574).
 golden_cost("ruby_oracle", 80973, 98373).
 golden_cost("rust_oracle", 147620, 134552).
 golden_cost("rust_runs", 257611, 239754).
@@ -5778,11 +5778,11 @@ golden_rel("notebook_keyed", "undefined_premise[audit]", 14).
 golden_rel("notebook_keyed", "uses_builtin[$kernel]", 3).
 golden_rel("notebook_keyed", "writes_to[$kernel]", 35).
 golden_rel("notebook_ledger", "@other", 1).
-golden_rel("notebook_ledger", "@wit", 5847).
-golden_rel("notebook_ledger", "addressed_by[main]", 3068).
+golden_rel("notebook_ledger", "@wit", 5852).
+golden_rel("notebook_ledger", "addressed_by[main]", 3071).
 golden_rel("notebook_ledger", "alarm[main]", 2).
 golden_rel("notebook_ledger", "artifact_removed[main]", 424).
-golden_rel("notebook_ledger", "asserted_by[$kernel]", 13452).
+golden_rel("notebook_ledger", "asserted_by[$kernel]", 13458).
 golden_rel("notebook_ledger", "authority[main]", 5).
 golden_rel("notebook_ledger", "blocks[main]", 13).
 golden_rel("notebook_ledger", "blocks_cycle[audit]", 2).
@@ -5794,14 +5794,14 @@ golden_rel("notebook_ledger", "conclusion_tense[$kernel]", 66).
 golden_rel("notebook_ledger", "corrected[main]", 144).
 golden_rel("notebook_ledger", "corrected_unsettled[audit]", 2).
 golden_rel("notebook_ledger", "demands[main]", 1328).
-golden_rel("notebook_ledger", "derived_by[$kernel]", 6045).
+golden_rel("notebook_ledger", "derived_by[$kernel]", 6050).
 golden_rel("notebook_ledger", "dismissed[main]", 337).
 golden_rel("notebook_ledger", "documented_demand[main]", 4).
 golden_rel("notebook_ledger", "documented_kind[main]", 4).
 golden_rel("notebook_ledger", "edb[main]", 63).
-golden_rel("notebook_ledger", "finding[main]", 2294).
+golden_rel("notebook_ledger", "finding[main]", 2295).
 golden_rel("notebook_ledger", "finding_action[main]", 21).
-golden_rel("notebook_ledger", "finding_note[main]", 2520).
+golden_rel("notebook_ledger", "finding_note[main]", 2521).
 golden_rel("notebook_ledger", "flow[main]", 4).
 golden_rel("notebook_ledger", "flows_to[main]", 4).
 golden_rel("notebook_ledger", "guardrail[main]", 16).
@@ -5824,20 +5824,20 @@ golden_rel("notebook_ledger", "ready[main]", 89).
 golden_rel("notebook_ledger", "ready_proven[main]", 82).
 golden_rel("notebook_ledger", "reason_len[main]", 63).
 golden_rel("notebook_ledger", "reason_shape[main]", 63).
-golden_rel("notebook_ledger", "recorded[main]", 2293).
+golden_rel("notebook_ledger", "recorded[main]", 2294).
 golden_rel("notebook_ledger", "removed_but_present[main]", 92).
 golden_rel("notebook_ledger", "removed_in[main]", 182).
 golden_rel("notebook_ledger", "reserved[main]", 37).
 golden_rel("notebook_ledger", "rule[$kernel]", 66).
 golden_rel("notebook_ledger", "rule_known[main]", 66).
 golden_rel("notebook_ledger", "sees[main]", 6).
-golden_rel("notebook_ledger", "settled[main]", 2205).
-golden_rel("notebook_ledger", "stale_repair[main]", 277).
+golden_rel("notebook_ledger", "settled[main]", 2206).
+golden_rel("notebook_ledger", "stale_repair[main]", 279).
 golden_rel("notebook_ledger", "stratum[main]", 10).
 golden_rel("notebook_ledger", "two_minds_extra[main]", 3).
-golden_rel("notebook_ledger", "undecided[main]", 966).
+golden_rel("notebook_ledger", "undecided[main]", 967).
 golden_rel("notebook_ledger", "undocumented_demand[main]", 392).
-golden_rel("notebook_ledger", "undocumented_kind[main]", 1219).
+golden_rel("notebook_ledger", "undocumented_kind[main]", 1220).
 golden_rel("notebook_ledger", "unproven[main]", 7).
 golden_rel("notebook_ledger", "uses_builtin[$kernel]", 5).
 golden_rel("notebook_ledger", "witness[main]", 31).
@@ -10792,11 +10792,11 @@ golden_rel("rules_features", "stratum[main]", 10).
 golden_rel("rules_features", "uses_builtin[$kernel]", 13).
 golden_rel("rules_features", "writes_to[$kernel]", 49).
 golden_rel("rules_findings", "@other", 1).
-golden_rel("rules_findings", "@wit", 2810).
-golden_rel("rules_findings", "addressed_by[main]", 3068).
+golden_rel("rules_findings", "@wit", 2811).
+golden_rel("rules_findings", "addressed_by[main]", 3071).
 golden_rel("rules_findings", "alarm[main]", 2).
 golden_rel("rules_findings", "artifact_removed[main]", 424).
-golden_rel("rules_findings", "asserted_by[$kernel]", 12593).
+golden_rel("rules_findings", "asserted_by[$kernel]", 12599).
 golden_rel("rules_findings", "authority[main]", 5).
 golden_rel("rules_findings", "blocks[main]", 11).
 golden_rel("rules_findings", "blocks_reach[main]", 15).
@@ -10807,12 +10807,12 @@ golden_rel("rules_findings", "conclusion_tense[$kernel]", 56).
 golden_rel("rules_findings", "corrected[main]", 144).
 golden_rel("rules_findings", "corrected_unsettled[audit]", 2).
 golden_rel("rules_findings", "demands[main]", 1328).
-golden_rel("rules_findings", "derived_by[$kernel]", 3006).
+golden_rel("rules_findings", "derived_by[$kernel]", 3007).
 golden_rel("rules_findings", "dismissed[main]", 337).
 golden_rel("rules_findings", "edb[main]", 58).
-golden_rel("rules_findings", "finding[main]", 2294).
+golden_rel("rules_findings", "finding[main]", 2295).
 golden_rel("rules_findings", "finding_action[main]", 21).
-golden_rel("rules_findings", "finding_note[main]", 2520).
+golden_rel("rules_findings", "finding_note[main]", 2521).
 golden_rel("rules_findings", "flow[main]", 4).
 golden_rel("rules_findings", "flows_to[main]", 4).
 golden_rel("rules_findings", "guardrail[main]", 16).
@@ -10831,13 +10831,13 @@ golden_rel("rules_findings", "proven[main]", 59).
 golden_rel("rules_findings", "reads_from[$kernel]", 61).
 golden_rel("rules_findings", "ready[main]", 89).
 golden_rel("rules_findings", "ready_proven[main]", 82).
-golden_rel("rules_findings", "recorded[main]", 2293).
+golden_rel("rules_findings", "recorded[main]", 2294).
 golden_rel("rules_findings", "removed_in[main]", 182).
 golden_rel("rules_findings", "reserved[main]", 37).
 golden_rel("rules_findings", "rule[$kernel]", 56).
 golden_rel("rules_findings", "rule_known[main]", 56).
 golden_rel("rules_findings", "sees[main]", 6).
-golden_rel("rules_findings", "settled[main]", 2205).
+golden_rel("rules_findings", "settled[main]", 2206).
 golden_rel("rules_findings", "stratum[main]", 10).
 golden_rel("rules_findings", "unproven[main]", 7).
 golden_rel("rules_findings", "uses_builtin[$kernel]", 4).
@@ -11860,9 +11860,9 @@ golden_rel("rules_untyped", "stratum[main]", 10).
 golden_rel("rules_untyped", "uses_builtin[$kernel]", 13).
 golden_rel("rules_untyped", "writes_to[$kernel]", 51).
 golden_rel("rules_worklist", "@other", 1).
-golden_rel("rules_worklist", "@wit", 1295).
+golden_rel("rules_worklist", "@wit", 1311).
 golden_rel("rules_worklist", "anything_unblocks[main]", 1).
-golden_rel("rules_worklist", "asserted_by[$kernel]", 1309).
+golden_rel("rules_worklist", "asserted_by[$kernel]", 1325).
 golden_rel("rules_worklist", "authority[main]", 5).
 golden_rel("rules_worklist", "blocked[audit]", 15).
 golden_rel("rules_worklist", "boot_rank[main]", 10).
@@ -11871,7 +11871,7 @@ golden_rel("rules_worklist", "concludes[$kernel]", 52).
 golden_rel("rules_worklist", "conclusion_lit[$kernel]", 52).
 golden_rel("rules_worklist", "conclusion_tense[$kernel]", 52).
 golden_rel("rules_worklist", "crossing[main]", 1).
-golden_rel("rules_worklist", "derived_by[$kernel]", 1310).
+golden_rel("rules_worklist", "derived_by[$kernel]", 1326).
 golden_rel("rules_worklist", "edb[main]", 51).
 golden_rel("rules_worklist", "flow[main]", 5).
 golden_rel("rules_worklist", "flows_to[main]", 6).
@@ -11896,9 +11896,9 @@ golden_rel("rules_worklist", "rule[$kernel]", 52).
 golden_rel("rules_worklist", "rule_known[main]", 52).
 golden_rel("rules_worklist", "sees[main]", 6).
 golden_rel("rules_worklist", "spawn_orphan[audit]", 268).
-golden_rel("rules_worklist", "stated_state[main]", 439).
+golden_rel("rules_worklist", "stated_state[main]", 447).
 golden_rel("rules_worklist", "stratum[main]", 10).
-golden_rel("rules_worklist", "takeable[main]", 156).
+golden_rel("rules_worklist", "takeable[main]", 164).
 golden_rel("rules_worklist", "unblocking_work[main]", 7).
 golden_rel("rules_worklist", "unblocks[main]", 76).
 golden_rel("rules_worklist", "undefined_premise[audit]", 1).
@@ -11906,11 +11906,11 @@ golden_rel("rules_worklist", "uses_builtin[$kernel]", 3).
 golden_rel("rules_worklist", "waits_on[main]", 219).
 golden_rel("rules_worklist", "witness_absent[main]", 4).
 golden_rel("rules_worklist", "witness_in_atleast[main]", 8).
-golden_rel("rules_worklist", "work[main]", 441).
+golden_rel("rules_worklist", "work[main]", 449).
 golden_rel("rules_worklist", "work_closed_by[main]", 1).
 golden_rel("rules_worklist", "work_needs[main]", 118).
 golden_rel("rules_worklist", "work_spawned[main]", 268).
-golden_rel("rules_worklist", "work_state[main]", 440).
+golden_rel("rules_worklist", "work_state[main]", 448).
 golden_rel("rules_worklist", "work_state_kind[main]", 3).
 golden_rel("rules_worklist", "work_stateless[audit]", 1).
 golden_rel("rules_worklist", "writes_to[$kernel]", 52).
@@ -31585,7 +31585,7 @@ golden_rel("agg_precise_scale", "uses_builtin[$kernel]", 7).
 golden_rel("agg_precise_scale", "writes_to[$kernel]", 37).
 golden_rel("agg_proofs", "@other", 1).
 golden_rel("agg_proofs", "@wit", 3793).
-golden_rel("agg_proofs", "addressed_by[main]", 3068).
+golden_rel("agg_proofs", "addressed_by[main]", 3071).
 golden_rel("agg_proofs", "agg_check_file[main]", 307).
 golden_rel("agg_proofs", "agg_kind[main]", 14).
 golden_rel("agg_proofs", "agg_kind_note[main]", 14).
@@ -31596,7 +31596,7 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 424).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 20452).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 20458).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
@@ -31619,8 +31619,8 @@ golden_rel("agg_proofs", "demo_unhashable[main]", 2).
 golden_rel("agg_proofs", "derived_by[$kernel]", 3832).
 golden_rel("agg_proofs", "dismissed[main]", 337).
 golden_rel("agg_proofs", "edb[main]", 107).
-golden_rel("agg_proofs", "finding[main]", 2294).
-golden_rel("agg_proofs", "finding_note[main]", 2520).
+golden_rel("agg_proofs", "finding[main]", 2295).
+golden_rel("agg_proofs", "finding_note[main]", 2521).
 golden_rel("agg_proofs", "flow[main]", 6).
 golden_rel("agg_proofs", "flows_to[main]", 6).
 golden_rel("agg_proofs", "guardrail[main]", 16).
@@ -31655,7 +31655,7 @@ golden_rel("agg_proofs", "proves_work[main]", 73).
 golden_rel("agg_proofs", "reads_from[$kernel]", 192).
 golden_rel("agg_proofs", "reason_is_work[main]", 1).
 golden_rel("agg_proofs", "reason_not_work[main]", 2).
-golden_rel("agg_proofs", "recorded[main]", 2293).
+golden_rel("agg_proofs", "recorded[main]", 2294).
 golden_rel("agg_proofs", "recursion_proved[main]", 6).
 golden_rel("agg_proofs", "recursive_class[main]", 5).
 golden_rel("agg_proofs", "refusal_proved[main]", 5).
@@ -39752,13 +39752,13 @@ golden_rel("ci_cost", "writes_to[$kernel]", 109).
 golden_rel("ci_gate", "@cell", 19).
 golden_rel("ci_gate", "@mem", 21).
 golden_rel("ci_gate", "@other", 3).
-golden_rel("ci_gate", "@wit", 294).
+golden_rel("ci_gate", "@wit", 311).
 golden_rel("ci_gate", "added[main]", 1).
 golden_rel("ci_gate", "added_ms[main]", 1).
 golden_rel("ci_gate", "agg_cell[$kernel]", 18).
 golden_rel("ci_gate", "agg_sealed[$kernel]", 24).
 golden_rel("ci_gate", "agg_tail[main]", 37).
-golden_rel("ci_gate", "asserted_by[$kernel]", 75).
+golden_rel("ci_gate", "asserted_by[$kernel]", 88).
 golden_rel("ci_gate", "authority[main]", 5).
 golden_rel("ci_gate", "boot_rank[main]", 10).
 golden_rel("ci_gate", "branch_kind[main]", 1).
@@ -39770,26 +39770,31 @@ golden_rel("ci_gate", "breaks_before[main]", 1).
 golden_rel("ci_gate", "breaks_cpu_main[main]", 1).
 golden_rel("ci_gate", "breaks_cpu_now[main]", 1).
 golden_rel("ci_gate", "breaks_growth[main]", 1).
-golden_rel("ci_gate", "broken[main]", 5).
+golden_rel("ci_gate", "broken[main]", 8).
+golden_rel("ci_gate", "check_is_no_gate[main]", 1).
+golden_rel("ci_gate", "check_said[main]", 3).
+golden_rel("ci_gate", "check_script[main]", 4).
+golden_rel("ci_gate", "check_waits[main]", 2).
 golden_rel("ci_gate", "ci_accepted[main]", 1).
 golden_rel("ci_gate", "ci_on[main]", 2).
-golden_rel("ci_gate", "concludes[$kernel]", 139).
-golden_rel("ci_gate", "conclusion_lit[$kernel]", 139).
-golden_rel("ci_gate", "conclusion_tense[$kernel]", 139).
+golden_rel("ci_gate", "ci_runs[main]", 2).
+golden_rel("ci_gate", "concludes[$kernel]", 144).
+golden_rel("ci_gate", "conclusion_lit[$kernel]", 144).
+golden_rel("ci_gate", "conclusion_tense[$kernel]", 144).
 golden_rel("ci_gate", "control_cost[main]", 2).
 golden_rel("ci_gate", "control_ms[main]", 1).
 golden_rel("ci_gate", "control_of[main]", 2).
-golden_rel("ci_gate", "derived_by[$kernel]", 302).
+golden_rel("ci_gate", "derived_by[$kernel]", 319).
 golden_rel("ci_gate", "doubled[main]", 1).
-golden_rel("ci_gate", "edb[main]", 74).
+golden_rel("ci_gate", "edb[main]", 78).
 golden_rel("ci_gate", "flow[main]", 4).
 golden_rel("ci_gate", "flows_to[main]", 4).
 golden_rel("ci_gate", "forecast_cut_min[main]", 1).
 golden_rel("ci_gate", "golden_cpu[main]", 2).
 golden_rel("ci_gate", "golden_forecast[main]", 1).
 golden_rel("ci_gate", "growth_allowed[main]", 1).
-golden_rel("ci_gate", "has_conclusion[$kernel]", 139).
-golden_rel("ci_gate", "has_premise[$kernel]", 318).
+golden_rel("ci_gate", "has_conclusion[$kernel]", 144).
+golden_rel("ci_gate", "has_premise[$kernel]", 327).
 golden_rel("ci_gate", "held_accepted[main]", 1).
 golden_rel("ci_gate", "imports[main]", 3).
 golden_rel("ci_gate", "lattice_decl[$kernel]", 2).
@@ -39799,7 +39804,7 @@ golden_rel("ci_gate", "main_cut_total[main]", 1).
 golden_rel("ci_gate", "main_proofs[main]", 1).
 golden_rel("ci_gate", "main_ran[main]", 3).
 golden_rel("ci_gate", "mode[main]", 19).
-golden_rel("ci_gate", "negated_under[main]", 23).
+golden_rel("ci_gate", "negated_under[main]", 26).
 golden_rel("ci_gate", "not_priced[main]", 1).
 golden_rel("ci_gate", "now_controls[main]", 1).
 golden_rel("ci_gate", "now_proofs[main]", 1).
@@ -39808,19 +39813,19 @@ golden_rel("ci_gate", "perspective[main]", 3).
 golden_rel("ci_gate", "pool_cost[main]", 1).
 golden_rel("ci_gate", "pool_width[main]", 1).
 golden_rel("ci_gate", "premise_agg[$kernel]", 36).
-golden_rel("ci_gate", "premise_lit[$kernel]", 318).
-golden_rel("ci_gate", "premise_neg[$kernel]", 32).
-golden_rel("ci_gate", "premise_pos[$kernel]", 205).
+golden_rel("ci_gate", "premise_lit[$kernel]", 327).
+golden_rel("ci_gate", "premise_neg[$kernel]", 35).
+golden_rel("ci_gate", "premise_pos[$kernel]", 211).
 golden_rel("ci_gate", "priced[main]", 4).
 golden_rel("ci_gate", "proof_control[main]", 3).
 golden_rel("ci_gate", "proof_cost[main]", 4).
 golden_rel("ci_gate", "proof_ms[main]", 4).
 golden_rel("ci_gate", "read_world[main]", 2).
-golden_rel("ci_gate", "reads_from[$kernel]", 144).
-golden_rel("ci_gate", "red[main]", 4).
+golden_rel("ci_gate", "reads_from[$kernel]", 149).
+golden_rel("ci_gate", "red[main]", 7).
 golden_rel("ci_gate", "reserved[main]", 37).
-golden_rel("ci_gate", "rule[$kernel]", 139).
-golden_rel("ci_gate", "rule_known[main]", 139).
+golden_rel("ci_gate", "rule[$kernel]", 144).
+golden_rel("ci_gate", "rule_known[main]", 144).
 golden_rel("ci_gate", "runaway[main]", 2).
 golden_rel("ci_gate", "sees[main]", 6).
 golden_rel("ci_gate", "stratum[main]", 10).
@@ -39838,7 +39843,7 @@ golden_rel("ci_gate", "world_control_cost[main]", 1).
 golden_rel("ci_gate", "world_in_tree[main]", 4).
 golden_rel("ci_gate", "world_ms[main]", 4).
 golden_rel("ci_gate", "world_rust_only[main]", 2).
-golden_rel("ci_gate", "writes_to[$kernel]", 139).
+golden_rel("ci_gate", "writes_to[$kernel]", 144).
 golden_rel("ci_train", "@other", 1).
 golden_rel("ci_train", "@wit", 114).
 golden_rel("ci_train", "asserted_by[$kernel]", 60).
@@ -82584,8 +82589,7 @@ golden_rel("oxc_roles", "rest_elems[value]", 1).
 golden_rel("oxc_roles", "rest_params[value]", 2).
 golden_rel("oxc_roles", "rest_props[value]", 1).
 golden_rel("oxc_roles", "returns[value]", 7).
-golden_rel("oxc_roles", "role[main]", 73).
-golden_rel("oxc_roles", "role_undeclared[audit]", 1).
+golden_rel("oxc_roles", "role[main]", 74).
 golden_rel("oxc_roles", "roled[tree]", 123).
 golden_rel("oxc_roles", "roled[type]", 33).
 golden_rel("oxc_roles", "roled[value]", 308).
@@ -87283,11 +87287,11 @@ golden_rel("premise_arity", "stratum[main]", 10).
 golden_rel("premise_arity", "uses_builtin[$kernel]", 3).
 golden_rel("premise_arity", "writes_to[$kernel]", 32).
 golden_rel("product_rofl", "@other", 1).
-golden_rel("product_rofl", "@wit", 1488).
+golden_rel("product_rofl", "@wit", 1493).
 golden_rel("product_rofl", "agg_tail[main]", 2).
 golden_rel("product_rofl", "aims[main]", 2).
 golden_rel("product_rofl", "aims_explode[main]", 1).
-golden_rel("product_rofl", "asserted_by[$kernel]", 2285).
+golden_rel("product_rofl", "asserted_by[$kernel]", 2303).
 golden_rel("product_rofl", "at_least[main]", 12).
 golden_rel("product_rofl", "at_scale[main]", 6).
 golden_rel("product_rofl", "authority[main]", 5).
@@ -87299,20 +87303,20 @@ golden_rel("product_rofl", "channel[main]", 5).
 golden_rel("product_rofl", "cli_kind[main]", 3).
 golden_rel("product_rofl", "closes_invariant[main]", 2).
 golden_rel("product_rofl", "codepath_effect[main]", 20).
-golden_rel("product_rofl", "command_note[main]", 40).
-golden_rel("product_rofl", "command_shown[main]", 40).
+golden_rel("product_rofl", "command_note[main]", 41).
+golden_rel("product_rofl", "command_shown[main]", 41).
 golden_rel("product_rofl", "concludes[$kernel]", 96).
 golden_rel("product_rofl", "conclusion_lit[$kernel]", 96).
 golden_rel("product_rofl", "conclusion_tense[$kernel]", 96).
 golden_rel("product_rofl", "contract[main]", 3).
 golden_rel("product_rofl", "corpus[main]", 7).
 golden_rel("product_rofl", "delivers[main]", 8).
-golden_rel("product_rofl", "derived_by[$kernel]", 1524).
+golden_rel("product_rofl", "derived_by[$kernel]", 1529).
 golden_rel("product_rofl", "edb[main]", 93).
 golden_rel("product_rofl", "engine_entry[main]", 237).
 golden_rel("product_rofl", "engine_explodes[main]", 1).
 golden_rel("product_rofl", "entered[main]", 9).
-golden_rel("product_rofl", "entry[main]", 214).
+golden_rel("product_rofl", "entry[main]", 215).
 golden_rel("product_rofl", "explode[main]", 18).
 golden_rel("product_rofl", "extension_entry[main]", 11).
 golden_rel("product_rofl", "facts[main]", 7).
@@ -87344,11 +87348,11 @@ golden_rel("product_rofl", "negated_under[main]", 26).
 golden_rel("product_rofl", "no_target[main]", 2).
 golden_rel("product_rofl", "not_for[main]", 5).
 golden_rel("product_rofl", "notebooks[main]", 3).
-golden_rel("product_rofl", "offers[main]", 143).
+golden_rel("product_rofl", "offers[main]", 144).
 golden_rel("product_rofl", "order[main]", 6).
 golden_rel("product_rofl", "perspective[main]", 3).
 golden_rel("product_rofl", "piece[main]", 12).
-golden_rel("product_rofl", "placed[main]", 175).
+golden_rel("product_rofl", "placed[main]", 176).
 golden_rel("product_rofl", "premise_agg[$kernel]", 1).
 golden_rel("product_rofl", "premise_lit[$kernel]", 208).
 golden_rel("product_rofl", "premise_neg[$kernel]", 31).
@@ -87374,7 +87378,7 @@ golden_rel("product_rofl", "stratum[main]", 10).
 golden_rel("product_rofl", "took[main]", 18).
 golden_rel("product_rofl", "unbacked[main]", 3).
 golden_rel("product_rofl", "undefined_premise[audit]", 8).
-golden_rel("product_rofl", "unfound[main]", 39).
+golden_rel("product_rofl", "unfound[main]", 40).
 golden_rel("product_rofl", "unknown[main]", 4).
 golden_rel("product_rofl", "unplaced[main]", 39).
 golden_rel("product_rofl", "unsourced_gate[main]", 27).
@@ -87383,13 +87387,13 @@ golden_rel("product_rofl", "user[main]", 3).
 golden_rel("product_rofl", "uses_builtin[$kernel]", 28).
 golden_rel("product_rofl", "witness_absent[main]", 4).
 golden_rel("product_rofl", "witness_in_atleast[main]", 8).
-golden_rel("product_rofl", "word_of[main]", 205).
-golden_rel("product_rofl", "work[main]", 441).
+golden_rel("product_rofl", "word_of[main]", 206).
+golden_rel("product_rofl", "work[main]", 449).
 golden_rel("product_rofl", "work_closed_by[main]", 1).
 golden_rel("product_rofl", "work_needs[main]", 118).
 golden_rel("product_rofl", "work_scale[main]", 3).
 golden_rel("product_rofl", "work_spawned[main]", 268).
-golden_rel("product_rofl", "work_state[main]", 440).
+golden_rel("product_rofl", "work_state[main]", 448).
 golden_rel("product_rofl", "worked[main]", 2).
 golden_rel("product_rofl", "world_scale[main]", 7).
 golden_rel("product_rofl", "writes_to[$kernel]", 96).
@@ -92738,9 +92742,9 @@ golden_rel("readiness_rofl", "unknown[epistemic]", 2).
 golden_rel("readiness_rofl", "uses_builtin[$kernel]", 6).
 golden_rel("readiness_rofl", "writes_to[$kernel]", 85).
 golden_rel("refactoring_queue", "@other", 1).
-golden_rel("refactoring_queue", "@wit", 1313).
+golden_rel("refactoring_queue", "@wit", 1329).
 golden_rel("refactoring_queue", "anything_unblocks[main]", 1).
-golden_rel("refactoring_queue", "asserted_by[$kernel]", 1327).
+golden_rel("refactoring_queue", "asserted_by[$kernel]", 1343).
 golden_rel("refactoring_queue", "authority[main]", 5).
 golden_rel("refactoring_queue", "blocked[audit]", 15).
 golden_rel("refactoring_queue", "boot_rank[main]", 10).
@@ -92749,7 +92753,7 @@ golden_rel("refactoring_queue", "concludes[$kernel]", 52).
 golden_rel("refactoring_queue", "conclusion_lit[$kernel]", 52).
 golden_rel("refactoring_queue", "conclusion_tense[$kernel]", 52).
 golden_rel("refactoring_queue", "crossing[main]", 1).
-golden_rel("refactoring_queue", "derived_by[$kernel]", 1328).
+golden_rel("refactoring_queue", "derived_by[$kernel]", 1344).
 golden_rel("refactoring_queue", "edb[main]", 51).
 golden_rel("refactoring_queue", "flow[main]", 5).
 golden_rel("refactoring_queue", "flows_to[main]", 6).
@@ -92774,9 +92778,9 @@ golden_rel("refactoring_queue", "rule[$kernel]", 52).
 golden_rel("refactoring_queue", "rule_known[main]", 52).
 golden_rel("refactoring_queue", "sees[main]", 6).
 golden_rel("refactoring_queue", "spawn_orphan[audit]", 274).
-golden_rel("refactoring_queue", "stated_state[main]", 445).
+golden_rel("refactoring_queue", "stated_state[main]", 453).
 golden_rel("refactoring_queue", "stratum[main]", 10).
-golden_rel("refactoring_queue", "takeable[main]", 162).
+golden_rel("refactoring_queue", "takeable[main]", 170).
 golden_rel("refactoring_queue", "unblocking_work[main]", 7).
 golden_rel("refactoring_queue", "unblocks[main]", 76).
 golden_rel("refactoring_queue", "undefined_premise[audit]", 1).
@@ -92784,11 +92788,11 @@ golden_rel("refactoring_queue", "uses_builtin[$kernel]", 3).
 golden_rel("refactoring_queue", "waits_on[main]", 219).
 golden_rel("refactoring_queue", "witness_absent[main]", 4).
 golden_rel("refactoring_queue", "witness_in_atleast[main]", 8).
-golden_rel("refactoring_queue", "work[main]", 447).
+golden_rel("refactoring_queue", "work[main]", 455).
 golden_rel("refactoring_queue", "work_closed_by[main]", 1).
 golden_rel("refactoring_queue", "work_needs[main]", 118).
 golden_rel("refactoring_queue", "work_spawned[main]", 274).
-golden_rel("refactoring_queue", "work_state[main]", 446).
+golden_rel("refactoring_queue", "work_state[main]", 454).
 golden_rel("refactoring_queue", "work_state_kind[main]", 3).
 golden_rel("refactoring_queue", "work_stateless[audit]", 1).
 golden_rel("refactoring_queue", "writes_to[$kernel]", 52).
@@ -92912,7 +92916,7 @@ golden_rel("retract_last_read", "stratum[main]", 10).
 golden_rel("retract_last_read", "undefined_premise[audit]", 1).
 golden_rel("retract_last_read", "uses_builtin[$kernel]", 3).
 golden_rel("retract_last_read", "writes_to[$kernel]", 34).
-golden_rel("roles_oxc", "@other", 1844).
+golden_rel("roles_oxc", "@other", 1843).
 golden_rel("roles_oxc", "agg_tail[main]", 4).
 golden_rel("roles_oxc", "ambient[value]", 2).
 golden_rel("roles_oxc", "array[value]", 1).
@@ -92983,8 +92987,7 @@ golden_rel("roles_oxc", "private[value]", 2).
 golden_rel("roles_oxc", "reads_from[$kernel]", 941).
 golden_rel("roles_oxc", "regexp[value]", 1).
 golden_rel("roles_oxc", "reserved[main]", 37).
-golden_rel("roles_oxc", "role[main]", 73).
-golden_rel("roles_oxc", "role_undeclared[audit]", 1).
+golden_rel("roles_oxc", "role[main]", 74).
 golden_rel("roles_oxc", "roled[tree]", 115).
 golden_rel("roles_oxc", "roled[type]", 65).
 golden_rel("roles_oxc", "roled[value]", 292).
