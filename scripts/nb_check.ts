@@ -120,6 +120,22 @@ put(doubling, '```datalog\nn(1).\nn(Y) :- n(X), Y is 2 * X.\nn(Y) :- n(X), Y is 
 const before = (f: string) => readFileSync(f, 'utf8');
 const reviewText = before(REVIEW), selfText = before(path.join(NB, 'self.rofl.md')), naturalText = before(natural), badText = before(translateBad);
 
+/** What V8 observes in an example (`run` calls the example with the `__seen` it is given) against what its notebook's
+ *  model says of the same places, `seen(Tag, Value)`. */
+async function againstV8(notebook: string, run: (seen: (tag: string, v: unknown) => void) => void | Promise<void>): Promise<Out> {
+  const ran = await cli([path.join(NB, notebook), '--json', '--all']);
+  const model = new Set<string>();
+  for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
+    const m = /^seen\("([^"]+)", (.+)\)$/.exec(a.literal);
+    if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
+  }
+  const observed = new Set<string>();
+  await run((tag, v) => { observed.add(`${tag}:${String(v)}`); });
+  await new Promise((r) => setImmediate(r));
+  const missing = [...observed].filter((o) => !model.has(o));
+  return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
+}
+
 // what an outside user met on unfamiliar code
 const kept2 = smallJs + "\nexport async function keep() {\n  const p = load('c');\n  return p;\n}\n\nclass Cache {\n  async #fetch(k) { return k; }\n  get(k) { this.#fetch(k); }\n}\n";
 const outsider = planted('outsider', 'small.rofl.md', (t) => withCell('A function F is risky if F contains a throw T.\n\n? F is risky')(t.replace('  - small.js', '  - small.js\n  - broken.js')),
@@ -206,44 +222,13 @@ const RUNS: Record<string, () => Promise<Out>> = {
     const missing = [...new Set(observed)].filter((o) => !model[o.slice(0, o.indexOf(':'))]?.has(o.slice(o.indexOf(':') + 1)));
     return { code: 0, out: `V8 observed ${new Set(observed).size} values over ${Object.keys(model).length} functions the model answers for; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
   },
-  destructureV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'destructure.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
+  destructureV8: () => againstV8('destructure.rofl.md', (__seen) => {
     const dir = path.join(NB, 'destructure');
     const required = () => { const module = { exports: {} }; vm.runInNewContext(readFileSync(path.join(dir, 'config.js'), 'utf8'), { module }); return module.exports; };
-    vm.runInNewContext(readFileSync(path.join(dir, 'shapes.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`), require: required });
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
-  restV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'rest.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(readFileSync(path.join(NB, 'rest/rest.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
-  assignedV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'assigned.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(readFileSync(path.join(NB, 'assigned/patterns.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+    vm.runInNewContext(readFileSync(path.join(dir, 'shapes.js'), 'utf8'), { __seen, require: required });
+  }),
+  restV8: () => againstV8('rest.rofl.md', (__seen) => { vm.runInNewContext(readFileSync(path.join(NB, 'rest/rest.js'), 'utf8'), { __seen }); }),
+  assignedV8: () => againstV8('assigned.rofl.md', (__seen) => { vm.runInNewContext(readFileSync(path.join(NB, 'assigned/patterns.js'), 'utf8'), { __seen }); }),
   runs: () => cli([path.join(NB, 'runs.rofl.md')]),
   runsV8: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'runs.rofl.md'), '--json', '--all']);
@@ -274,38 +259,17 @@ const RUNS: Record<string, () => Promise<Out>> = {
     return { code: 0, out: `V8 ran ${probes.length} probes, observed ${observed.size}; missing from the model: ${JSON.stringify(missing)}; said and not run: ${JSON.stringify(extra)}`, stdout: '' };
   },
   handed: () => cli([path.join(NB, 'handed.rofl.md')]),
-  handedV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'handed.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
+  handedV8: () => againstV8('handed.rofl.md', async (__seen) => {
     const later: (() => void)[] = [];
     vm.runInNewContext(readFileSync(path.join(NB, 'handed/handed.js'), 'utf8'), {
-      __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`),
+      __seen,
       setTimeout: (f: (...a: unknown[]) => void, _ms: number, ...a: unknown[]) => later.push(() => f(...a)),
     });
     await new Promise((r) => setImmediate(r));
     for (const f of later.splice(0)) f();
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+  }),
   returns: () => cli([path.join(NB, 'returns.rofl.md')]),
-  returnsV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'returns.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.\[\]]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(readFileSync(path.join(NB, 'returns/returns.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    await new Promise((r) => setImmediate(r));
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+  returnsV8: () => againstV8('returns.rofl.md', (__seen) => { vm.runInNewContext(readFileSync(path.join(NB, 'returns/returns.js'), 'utf8'), { __seen }); }),
   opened: () => cli([path.join(NB, 'opened.rofl.md')]),
   openedV8: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'opened.rofl.md'), '--json', '--all']);
@@ -324,19 +288,7 @@ const RUNS: Record<string, () => Promise<Out>> = {
     return { code: 0, out: `V8 observed ${observed.length} values: ${named} named by the model, ${byOpen} at a read it says is open; missing: ${JSON.stringify(missing)}`, stdout: '' };
   },
   puts: () => cli([path.join(NB, 'puts.rofl.md')]),
-  putsV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'puts.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.\[\]]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(readFileSync(path.join(NB, 'puts/puts.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    await new Promise((r) => setImmediate(r));
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+  putsV8: () => againstV8('puts.rofl.md', (__seen) => { vm.runInNewContext(readFileSync(path.join(NB, 'puts/puts.js'), 'utf8'), { __seen }); }),
   reached: () => cli([path.join(NB, 'reached.rofl.md')]),
   reachedV8: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'reached.rofl.md'), '--json', '--all']);
@@ -377,33 +329,9 @@ const RUNS: Record<string, () => Promise<Out>> = {
     return { code: 0, out: `node observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
   },
   settles: () => cli([path.join(NB, 'settles.rofl.md')]),
-  settlesV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'settles.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.\[\]]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(readFileSync(path.join(NB, 'settles/settles.js'), 'utf8'), { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    await new Promise((r) => setImmediate(r));
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+  settlesV8: () => againstV8('settles.rofl.md', (__seen) => { vm.runInNewContext(readFileSync(path.join(NB, 'settles/settles.js'), 'utf8'), { __seen }); }),
   typed: () => cli([path.join(NB, 'typed.rofl.md')]),
-  typedV8: async (): Promise<Out> => {
-    const ran = await cli([path.join(NB, 'typed.rofl.md'), '--json', '--all']);
-    const model = new Set<string>();
-    for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^seen\("([\w.\[\]]+)", (.+)\)$/.exec(a.literal);
-      if (m) model.add(`${m[1]}:${m[2].replace(/^"(.*)"$/, '$1')}`);
-    }
-    const observed = new Set<string>();
-    vm.runInNewContext(ts.transpileModule(readFileSync(path.join(NB, 'typed/typed.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { __seen: (tag: string, v: unknown) => observed.add(`${tag}:${String(v)}`) });
-    await new Promise((r) => setImmediate(r));
-    const missing = [...observed].filter((o) => !model.has(o));
-    return { code: 0, out: `V8 observed ${observed.size} values; missing from the model: ${JSON.stringify(missing)}`, stdout: '' };
-  },
+  typedV8: () => againstV8('typed.rofl.md', (__seen) => { vm.runInNewContext(ts.transpileModule(readFileSync(path.join(NB, 'typed/typed.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { __seen }); }),
   missing: () => cli([path.join(NB, 'missing.rofl.md')]),
   missingV8: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'missing.rofl.md'), '--json', '--all']);
