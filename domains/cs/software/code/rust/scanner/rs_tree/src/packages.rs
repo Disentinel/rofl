@@ -64,6 +64,14 @@ pub fn library(toml: &str) -> Option<(String, String)> {
     Some((name.replace('-', "_"), said("[lib]", "path").unwrap_or("src/lib.rs".into())))
 }
 
+/// The library of the package of `toml` that `file` is a part of: what lies beside its root, but for the programs
+pub fn of_library(file: &Path, toml: &Path, libs: &HashMap<PathBuf, String>) -> Option<String> {
+    let (root, name) = libs.iter().find(|(root, _)| toml.parent().is_some_and(|d| root.starts_with(d)) && root.parent().is_some_and(|d| file.starts_with(d)))?;
+    let within = file.strip_prefix(root.parent()?).ok()?;
+    let apart = ["bin", "tests", "benches", "examples", "main.rs", "build.rs"];
+    (!apart.iter().any(|a| within.starts_with(a) && !root.ends_with(a))).then(|| name.clone())
+}
+
 /// The conditions a build script may set, `cargo:rustc-cfg=NAME`; `*` where it writes the name by a rule of its own.
 pub fn build_cfgs(script: &str) -> Vec<String> {
     let word = |t: &str| t.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect::<String>();

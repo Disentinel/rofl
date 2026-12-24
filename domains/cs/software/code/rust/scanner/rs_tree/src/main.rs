@@ -240,6 +240,8 @@ struct Sources {
 struct Source {
     name: String,
     package: usize,
+    /// the library of the tree it is a file of; a test, an example or a program is of none
+    lib: Option<String>,
     text: String,
     /// where each line starts, to say the line of a byte
     starts: Vec<usize>,
@@ -248,7 +250,7 @@ struct Source {
 impl Source {
     fn new(name: String, package: usize, text: String) -> Source {
         let starts = std::iter::once(0).chain(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1)).collect();
-        Source { name, package, text, starts }
+        Source { name, package, lib: None, text, starts }
     }
 
     fn line_of(&self, byte: usize) -> usize {
@@ -388,7 +390,11 @@ impl Sources {
         // `$crate` is the crate the macro is of: this one, or the one its call names
         let home = name.split("::").next().filter(|h| name.contains("::") && !matches!(h.trim(), "self" | "super")).unwrap_or("crate").trim();
         Some(expand::homed(out, &|a| match self.files[a.0].package {
-            0 => home,
+            0 => match &self.files[a.0].lib {
+                Some(lib) if self.files[f].lib.as_ref() != Some(lib) => lib,
+                Some(_) => "crate",
+                None => home,
+            },
             p => &self.packages[p].name,
         }))
     }
@@ -428,6 +434,8 @@ impl Sources {
                     gated |= text.contains("cfg(feature");
                     exported |= text.contains("macro_export");
                 }
+                // a doc between `#[macro_export]` and its macro
+                "line_comment" | "block_comment" => {}
                 "macro_definition" => {
                     let name = c.child_by_field_name("name").map(|x| self.files[f].text[x.byte_range()].to_string());
                     let rules = expand::lex(text, f, c.start_byte()).and_then(|ts| ts.into_iter().find_map(|t| if let expand::T::Group(_, g, ..) = t { Some(g) } else { None }));
@@ -987,7 +995,9 @@ fn scan() {
     });
     let mut trees = Vec::new();
     for (i, (text, tree)) in read.into_iter().enumerate() {
-        sources.files.push(Source::new(format!("{prefix}{}", files[i]), 0, text));
+        let mut file = Source::new(format!("{prefix}{}", files[i]), 0, text);
+        file.lib = built[i].as_ref().and_then(|(toml, _)| packages::of_library(&top.join(&files[i]), toml, &libs));
+        sources.files.push(file);
         sources.collect(tree.root_node(), i);
         trees.push(tree);
     }
