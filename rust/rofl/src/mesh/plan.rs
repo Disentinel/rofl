@@ -284,6 +284,8 @@ pub struct Program {
     pub rel_ix: HashMap<(String, usize), usize>,
     /// Under a cone, the relations it holds: a question of another is the session's to refuse.
     pub coned: Option<Vec<bool>>,
+    /// The relations whose rows are not their answer: a question of one unfolds its rules.
+    pub unfolded: Vec<bool>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -295,6 +297,13 @@ pub struct Program {
     pub trees: Vec<TreeDef>,
     pub thrs: Vec<ThrDef>,
     pub strata: u32,
+    /// What each relation is layered above: (reader, read, layers between), and those of them no rule reads by.
+    pub reads: Vec<(usize, usize, u32)>,
+    pub unread: std::ops::Range<usize>,
+    /// Of each relation, the hash of all its rows follow from (mesh/layers.rs); empty until they are taken.
+    pub sigs: Vec<u64>,
+    /// The names `fold_name` gave.
+    folds: crate::mesh::HashSet<String>,
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
     pub budget: u64,
     pub spent: std::sync::atomic::AtomicU64,
@@ -370,7 +379,7 @@ pub struct Program {
     reads_holes: bool,
 }
 
-fn rb_rels(b: &[RB], out: &mut Vec<String>) {
+pub fn rb_rels(b: &[RB], out: &mut Vec<String>) {
     for x in b {
         match x {
             RB::Pos(l) | RB::Neg(l) => {
@@ -881,6 +890,14 @@ impl Program {
         Ok(Atom { rel: self.rel(&l.rel, l.args.len()), args: l.args.clone() })
     }
 
+    /// The name of what premise `k` of rule `r` folds, by the rule and the place, never by a count of them: a world
+    /// kept is taken on by its relations' names, and a rule gone would give another's fold its name.
+    fn fold_name(&mut self, prefix: &str, r: &RRule, k: usize) -> String {
+        let id = format!("{}x{k}h{}", val::dict().text(rule_id(&r.text)).unwrap_or_default(), crate::store::fnv64(&format!("{:?}{:?}", r.head, r.body)));
+        // (a name this build gave, not one a kept world brought: that one is the same fold, found again)
+        (0..).map(|n| if n == 0 { id.clone() } else { format!("{id}n{n}") }).find(|t| self.folds.insert(format!("{prefix}{t}"))).unwrap_or(id)
+    }
+
     /// A rule with its aggregates taken out into relations of their own.
     fn add_rule(&mut self, r: &RRule) -> Result<(), String> {
         // `at_least(N, ...)` with N at most 0 holds with no member: a rule of its own without the threshold
@@ -961,10 +978,7 @@ impl Program {
                     if a.op == "atleast" {
                         // a threshold: its members by group, each group's count raised by each new one, read as
                         // `count >= N`; monotone, so it may recurse
-                        // (named by its rule and place, not by its count among the thresholds: a cone that drops a rule names
-                        // the others alike)
-                        let rid = format!("{}x{k}", val::dict().text(rule_id(&r.text)).unwrap_or_default());
-                        let tk = (0..).map(|n| if n == 0 { rid.clone() } else { format!("{rid}n{n}") }).find(|t| !self.rel_ix.keys().any(|(x, _)| *x == format!("$thr{t}"))).unwrap_or(rid);
+                        let tk = self.fold_name("$thr", r, k);
                         let of_name = format!("$thr{tk}");
                         let mut of_args = by.clone();
                         of_args.extend(a.vals.iter().cloned());
@@ -1000,8 +1014,9 @@ impl Program {
                         continue;
                     }
                     let n = self.aggs.len();
-                    let of_name = format!("$agg{n}");
-                    let into_name = format!("$aggv{n}");
+                    let ak = self.fold_name("$agg|", r, k);
+                    let of_name = format!("$agg|{ak}");
+                    let into_name = format!("$aggv|{ak}");
                     let mut of_args = by.clone();
                     match a.op.as_str() {
                         "count" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
@@ -1419,7 +1434,7 @@ impl Program {
                     }
                 }
             }
-            let fin = self.rel(&format!("$lat{}", self.aggs.len()), *ar);
+            let fin = self.rel(&format!("$lat|{}", name.replace(['[', ']'], ".")), *ar);
             let key = op.strip_prefix("dom:").and_then(|k| k.parse().ok()).unwrap_or(ar - 1);
             let op = if op.starts_with("dom:") { "dom".to_string() } else { op.clone() };
             self.rels[l].lat = Some(op.clone());
@@ -1704,7 +1719,40 @@ impl Program {
         }
         self.strata = s.iter().copied().max().unwrap_or(0) + 1;
         self.naive = vec![Vec::new(); self.strata as usize];
+        (self.reads, self.unread) = (edges, hole_from..hole_to);
         Ok(())
+    }
+
+    /// The relations `kept` layered below every other, each in the order it was; the layer between, which no
+    /// relation is in: the facts of the others are given there, and the evaluation goes on from it.
+    pub fn below(&mut self, kept: &[bool]) -> u64 {
+        let place = |k: bool| -> Vec<u32> {
+            let mut v: Vec<u32> = self.rels.iter().zip(kept).filter(|x| *x.1 == k).map(|x| x.0.stratum).collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        };
+        let (low, high) = (place(true), place(false));
+        let at = low.len() as u32;
+        let now: Vec<u32> = self.rels.iter().zip(kept).map(|(r, &k)| if k { low.partition_point(|&x| x < r.stratum) as u32 } else { at + 1 + high.partition_point(|&x| x < r.stratum) as u32 }).collect();
+        for (r, &s) in self.rels.iter_mut().zip(&now) {
+            (r.stratum, r.last_read) = (s, s);
+        }
+        for (_, &(h, b, _)) in self.reads.iter().enumerate().filter(|(i, _)| !self.unread.contains(i)) {
+            self.rels[b].last_read = self.rels[b].last_read.max(now[h]);
+        }
+        for t in &self.trees {
+            self.rels[t.of].last_read = self.rels[t.of].last_read.max(self.rels[t.rel].last_read);
+        }
+        for r in &mut self.rules {
+            r.stratum = now[r.head.rel];
+        }
+        self.strata = at + 1 + high.len() as u32;
+        let plans = std::mem::replace(&mut self.naive, vec![Vec::new(); self.strata as usize]);
+        for p in plans.into_iter().flatten() {
+            self.naive[self.rules[self.plans[p].rule].stratum as usize].push(p);
+        }
+        at as u64
     }
 
     /// The rules of one cycle that leaves the program no layers, by their ids, each with whether every such cycle goes
@@ -2192,12 +2240,12 @@ impl Program {
     }
 }
 
-/// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.
 /// What `blame` found of the program last refused for having no layers: the rules on a cycle, and whether every such
 /// cycle goes through each.
 pub static BLAMED: std::sync::Mutex<Vec<(String, bool)>> = std::sync::Mutex::new(Vec::new());
 
-fn components(n: usize, edges: &[(usize, usize, u32)]) -> Vec<usize> {
+/// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.
+pub fn components(n: usize, edges: &[(usize, usize, u32)]) -> Vec<usize> {
     let mut adj = vec![Vec::new(); n];
     for &(h, b, _) in edges {
         adj[h].push(b);

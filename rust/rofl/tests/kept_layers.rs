@@ -1,0 +1,100 @@
+//! THE LAYERS OF A KEPT WORLD NOTHING MOVED ARE TAKEN AS THEY ARE (mesh/layers.rs), where a delta does not take the
+//! change: a world kept without derivations, a rule come beside a lattice, a world a wall stopped. Each step's
+//! answer is the one of the world evaluated anew from the files as they are.
+use std::path::Path;
+use std::process::Command;
+
+fn rofl(dir: &Path, cache: &str, args: &[&str]) -> (Option<i32>, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", dir.join(cache)).output().unwrap();
+    (o.status.code(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+}
+
+const TAKEN: &str = "every other taken from it as it was";
+
+/// Each of `steps` written as the world's file and asked `ask`; what each run said of the kept world.
+fn steps(name: &str, steps: &[String], ask: &[&str]) -> Vec<String> {
+    let dir = std::env::temp_dir().join(format!("rofl-layers-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let args: Vec<&str> = ["ask"].iter().chain(ask).chain(&["w.rofl"]).copied().collect();
+    let said = steps.iter().enumerate().map(|(i, text)| {
+        std::fs::write(dir.join("w.rofl"), text).unwrap();
+        let (code, got, said) = rofl(&dir, "cache", &args);
+        let (want_code, want, _) = rofl(&dir, &format!("fresh-{i}"), &args);
+        assert_eq!((code, &got), (want_code, &want), "{name}, step {i}: {said}");
+        let (_, again, _) = rofl(&dir, "cache", &args);
+        assert_eq!(again, want, "{name}, step {i}, asked again");
+        said
+    }).collect();
+    let _ = std::fs::remove_dir_all(&dir);
+    said
+}
+
+/// A term a rule above takes apart is one only the kept file holds.
+#[test]
+fn a_world_kept_without_derivations_gives_its_terms_to_the_layers_above() {
+    let w = |m: &str| format!("edb(e).\nedb(g).\nsealed(provenance).\ne(a, b).\ne(b, c).\ng(b).\nj(k(X), Y) :- e(X, Y).\n{m}\no(Y) :- m(Y).\no(X) :- o(Y), j(k(X), Y).\n");
+    let said = steps("terms", &[w("m(X) :- g(X)."), w("m(X) :- g(X), X != c."), w("m(X) :- g(X).")], &["o(X)"]);
+    assert!(said[1..].iter().all(|s| s.contains(TAKEN)), "{said:?}");
+}
+
+/// A closure walked as a tree holds no rows: it is walked again over its edges, not taken beside them.
+#[test]
+fn a_walked_closure_is_taken_as_its_edges() {
+    let w = |r: &str| format!("edb(par).\nsealed(provenance).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\npar(b, d).\ntop(X) :- anc(a, X).\n{r}\n");
+    let said = steps("tree", &[w("low(X) :- top(X)."), w("low(X) :- top(X), X != b.")], &["low(X)", "--state"]);
+    assert!(said[1].contains(TAKEN), "{said:?}");
+}
+
+/// A rule come beside a lattice, after an edit of facts whose rows a delta took out.
+#[test]
+fn a_rule_come_beside_a_lattice_is_evaluated_alone() {
+    let w = |c: &str, r: &str| format!("edb(cost).\nlattice best(A, min C).\n{c}\nbest(A, C) :- cost(A, C).\nlow(A) :- best(A, C), C < 3.\n{r}\n");
+    let said = steps("lattice", &[w("cost(a, 1). cost(a, 5). cost(b, 2).", ""), w("cost(a, 5). cost(b, 2).", ""), w("cost(a, 5). cost(b, 2).", "high(A) :- best(A, _), not low(A).")], &["low(A)", "--state"]);
+    assert!(said[2].contains(TAKEN), "{said:?}");
+}
+
+/// A rule come that reads a walked closure alone has no row to start from: a delta left it saying nothing.
+#[test]
+fn a_rule_come_over_a_walked_closure_says_its_pairs() {
+    let w = |r: &str| format!("edb(par).\nedb(p).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n{r}\n");
+    steps("closure-rule", &[w(""), w("p(X, Y) :- anc(X, Y).")], &["p(X, Y)"]);
+}
+
+/// `--state` prints every relation of the world, though the question before it kept only those it reads.
+#[test]
+fn the_state_after_a_question_is_whole() {
+    let dir = std::env::temp_dir().join(format!("rofl-layers-state-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("w.rofl"), "edb(e).\ne(a, b).\nmine(X) :- e(X, _).\nother(X) :- e(_, X).\n").unwrap();
+    rofl(&dir, "cache", &["ask", "mine(X)", "w.rofl"]);
+    let (_, got, _) = rofl(&dir, "cache", &["ask", "mine(X)", "--state", "w.rofl"]);
+    let (_, want, _) = rofl(&dir, "fresh", &["ask", "mine(X)", "--state", "w.rofl"]);
+    assert!(want.contains("other[main](b)"), "{want}");
+    assert_eq!(got, want);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A declared function an edit breaks refuses the world, taken on or evaluated anew.
+#[test]
+fn a_promise_an_edit_breaks_is_refused() {
+    let w = |f: &str| format!("edb(own).\nfunction own(X, Y).\nown(a, b).\n{f}\nsees(X) :- own(X, _).\n");
+    steps("promise", &[w(""), w("own(a, c).")], &["sees(X)"]);
+}
+
+/// A world the clock stopped is kept with its whole layers, and the next question goes on from them.
+#[test]
+fn a_world_the_clock_stopped_is_gone_on_with() {
+    let dir = std::env::temp_dir().join(format!("rofl-layers-clock-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let chain: String = (0..3500).map(|i| format!("c({i}, {}).\n", i + 1)).collect();
+    std::fs::write(dir.join("w.rofl"), format!("edb(c).\nsealed(provenance).\n{chain}from(X) :- c(X, _).\nt(X, Y) :- from(X), c(X, Y).\nt(X, Z) :- t(X, Y), c(Y, Z).\nn(N) :- N is count(Y : t(0, Y)).\n")).unwrap();
+    let (code, _, cut) = rofl(&dir, "cache", &["ask", "n(N)", "--budget", "1s", "w.rofl"]);
+    let (_, got, said) = rofl(&dir, "cache", &["ask", "n(N)", "w.rofl"]);
+    assert_eq!(got.trim(), "N = 3500", "{cut}\n{said}");
+    // (a machine that is done within the second has nothing left to go on with)
+    assert!(code == Some(0) || said.contains(TAKEN), "{code:?} {cut}\n{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

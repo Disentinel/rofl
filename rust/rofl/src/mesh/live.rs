@@ -50,6 +50,54 @@ fn rows(fs: &Facts) -> impl Iterator<Item = (&str, usize, &[u64])> {
     })
 }
 
+/// What the facts of one file `now` state more often than `was` did, and less: each fact as often as it moved. A
+/// relation's rows are compared from both ends first, so a file edited in one place costs the place.
+fn moved(was: &Facts, now: &Facts) -> Vec<(String, usize, Vec<u64>, i64)> {
+    let mut rels: std::collections::BTreeMap<(&str, usize), [Vec<&[u64]>; 2]> = Default::default();
+    for (k, fs) in [was, now].into_iter().enumerate() {
+        for (n, a, rows) in fs {
+            rels.entry((n.as_str(), *a)).or_default()[k].push(rows);
+        }
+    }
+    let mut out = Vec::new();
+    for ((n, a), [w, x]) in rels {
+        if a == 0 {
+            if w.len() != x.len() {
+                out.push((n.to_string(), 0, Vec::new(), x.len() as i64 - w.len() as i64));
+            }
+            continue;
+        }
+        let (w, x) = (whole(&w), whole(&x));
+        let least = w.len().min(x.len()) / a;
+        let head = (0..least).position(|i| w[i * a..(i + 1) * a] != x[i * a..(i + 1) * a]).unwrap_or(least);
+        let tail = (0..least - head).position(|i| w[w.len() - (i + 1) * a..w.len() - i * a] != x[x.len() - (i + 1) * a..x.len() - i * a]).unwrap_or(least - head);
+        let mut by: crate::mesh::HashMap<&[u64], i64> = Default::default();
+        for (rows, d) in [(&w, -1), (&x, 1)] {
+            for r in rows[head * a..rows.len() - tail * a].chunks(a) {
+                *by.entry(r).or_default() += d;
+            }
+        }
+        out.extend(by.into_iter().filter(|m| m.1 != 0).map(|(r, d)| (n.to_string(), a, r.to_vec(), d)));
+    }
+    out
+}
+
+/// The rows of a relation given in parts, in one piece.
+fn whole<'a>(parts: &[&'a [u64]]) -> std::borrow::Cow<'a, [u64]> {
+    match parts {
+        [one] => (*one).into(),
+        _ => parts.concat().into(),
+    }
+}
+
+/// A row more in a relation of `to`.
+fn put(to: &mut Facts, n: &str, a: usize, r: &[u64]) {
+    match to.iter_mut().find(|l| l.0 == n && l.1 == a) {
+        Some(l) => l.2.extend_from_slice(r),
+        None => to.push((n.to_string(), a, r.to_vec())),
+    }
+}
+
 /// A file read alone: its facts, and what besides facts it says (rules, trees, lattices), which an edit must leave.
 fn alone(f: &str) -> Result<(Facts, String), String> {
     let w = world::load(&[f.to_string()], &[], None)?;
@@ -89,6 +137,14 @@ impl Vols {
             }
         }
         Ok(Vols { by_file, count })
+    }
+
+    /// How many files state each fact, moved by `by`.
+    fn recount(&mut self, by: impl IntoIterator<Item = (u64, i64)>) {
+        for (k, d) in by {
+            let c = self.count.get(&k).copied().unwrap_or(0) as i64 + d;
+            if c > 0 { self.count.insert(k, c as u32); } else { self.count.remove(&k); }
+        }
     }
 
     /// Whether the files read alone state together what the world's base facts are.
@@ -354,22 +410,21 @@ impl Live {
         files[at] = tmp.to_string_lossy().into_owned();
         self.ready();
         // by the edited file alone, where it says no more than facts the edit changes
-        let mut by_vol: Option<(Facts, String)> = None;
+        let mut by_vol: Option<((Facts, String), Vec<(u64, i64)>)> = None;
         let (out, add) = match (&self.vols, alone(&files[at])) {
             (Reading::Done(v), Ok(new)) if new.1 == v.by_file[at].1 => {
-                let was = &v.by_file[at].0;
-                let only = |fs: Facts, n: u32| -> Facts {
-                    let mut kept: Facts = Vec::new();
-                    for (name, a, r) in rows(&fs).filter(|(name, a, r)| v.count.get(&key(name, *a, r)).copied().unwrap_or(0) == n) {
-                        match kept.iter_mut().find(|l| l.0 == name && l.1 == a) {
-                            Some(l) => l.2.extend_from_slice(r),
-                            None => kept.push((name.to_string(), a, r.to_vec())),
-                        }
+                let (mut out, mut add, mut counts): (Facts, Facts, _) = (Vec::new(), Vec::new(), Vec::new());
+                for (n, a, r, d) in moved(&v.by_file[at].0, &new.0) {
+                    let k = key(&n, a, &r);
+                    let held = v.count.get(&k).copied().unwrap_or(0) as i64;
+                    match (held > 0, held + d > 0) {
+                        (true, false) => put(&mut out, &n, a, &r),
+                        (false, true) => put(&mut add, &n, a, &r),
+                        _ => {}
                     }
-                    kept
-                };
-                let (out, add) = (only(super::added(&new.0, was), 1), only(super::added(was, &new.0), 0));
-                by_vol = Some(new);
+                    counts.push((k, d));
+                }
+                by_vol = Some((new, counts));
                 (out, add)
             }
             _ => {
@@ -380,10 +435,15 @@ impl Live {
                 if !after.rules.iter().map(|r| &r.text).eq(self.rules.iter()) {
                     return serde_json::json!({ "ok": false, "error": "the edit changes the rules: not by delta" });
                 }
-                (super::added(&after.facts, &self.base), super::added(&self.base, &after.facts))
+                let base = self.base_now();
+                (super::added(&after.facts, &base), super::added(&base, &after.facts))
             }
         };
         let read_ms = t0.elapsed().as_millis() as u64;
+        // (the facts now are the files' while each is held alone, and the base's from here on)
+        if by_vol.is_none() {
+            self.base = self.base_now().into_owned();
+        }
         if let Err(e) = self.give_change(&out, &add) {
             return e;
         }
@@ -391,14 +451,8 @@ impl Live {
         self.texts[at] = text_hash(text.as_bytes());
         self.seen[at] = None;
         match (&mut self.vols, by_vol) {
-            (Reading::Done(v), Some(new)) => {
-                for (n, a, r) in rows(&v.by_file[at].0) {
-                    *v.count.entry(key(n, a, r)).or_default() -= 1;
-                }
-                for (n, a, r) in rows(&new.0) {
-                    *v.count.entry(key(n, a, r)).or_default() += 1;
-                }
-                v.count.retain(|_, c| *c > 0);
+            (Reading::Done(v), Some((new, counts))) => {
+                v.recount(counts);
                 v.by_file[at] = new;
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
@@ -417,6 +471,9 @@ impl Live {
             Ok(f) => f,
             Err(e) => return no(e),
         };
+        if files.iter().all(|f| self.files.contains(f)) && self.files.iter().all(|f| files.contains(f)) {
+            return serde_json::json!({ "ok": true, "out": 0, "added": 0, "ms": t0.elapsed().as_millis() as u64 });
+        }
         self.ready();
         let Reading::Done(v) = &self.vols else { return no("the files are not read alone: not by delta".into()) };
         let gone: Vec<usize> = (0..self.files.len()).filter(|&i| !files.contains(&self.files[i])).collect();
@@ -429,9 +486,6 @@ impl Live {
         if let Some(&i) = gone.iter().find(|&&i| v.by_file[i].1 != FACTS_ALONE) {
             return no(format!("{} says more than facts: not by delta", self.files[i]));
         }
-        if away == 0 {
-            return serde_json::json!({ "ok": true, "out": 0, "added": 0, "ms": t0.elapsed().as_millis() as u64 });
-        }
         let mut news = Vec::new();
         for f in &come {
             match alone(f) {
@@ -443,10 +497,6 @@ impl Live {
         // a fact goes where every file that states it went, and comes where no file stated it
         let mut moved: crate::mesh::HashMap<u64, i64> = Default::default();
         let (mut out, mut add): (Facts, Facts) = Default::default();
-        let put = |to: &mut Facts, n: &str, a: usize, r: &[u64]| match to.iter_mut().find(|l| l.0 == n && l.1 == a) {
-            Some(l) => l.2.extend_from_slice(r),
-            None => to.push((n.to_string(), a, r.to_vec())),
-        };
         for &i in &gone {
             for (n, a, r) in rows(&v.by_file[i].0) {
                 let k = key(n, a, r);
@@ -482,11 +532,7 @@ impl Live {
             return e;
         }
         let Reading::Done(v) = &mut self.vols else { unreachable!() };
-        for (k, m) in moved {
-            let c = v.count.entry(k).or_default();
-            *c = (*c as i64 + m) as u32;
-        }
-        v.count.retain(|_, c| *c > 0);
+        v.recount(moved);
         for &i in gone.iter().rev() {
             v.by_file.remove(i);
             for l in [&mut self.files, &mut self.paths] {
@@ -515,12 +561,26 @@ impl Live {
         serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "steps": steps_since(s0), "reads": reads_now() - r0 })
     }
 
+    /// The base facts now: what the files read alone state together, or the ones held where they are not held alone.
+    fn base_now(&self) -> std::borrow::Cow<'_, Facts> {
+        let Reading::Done(v) = &self.vols else { return std::borrow::Cow::Borrowed(&self.base) };
+        std::borrow::Cow::Owned(v.by_file.iter().fold(Vec::new(), |mut all: Facts, (fs, _)| {
+            let new = super::added(&all, fs);
+            all.extend(new);
+            all
+        }))
+    }
+
     /// The files read alone, once the reading begun beside the first evaluation is done.
     fn ready(&mut self) {
         if let Reading::Now(_) = self.vols {
             let Reading::Now(h) = std::mem::replace(&mut self.vols, Reading::No(String::new())) else { unreachable!() };
             self.vols = match h.join() {
-                Ok(Ok(v)) if v.holds(&self.base) => Reading::Done(v),
+                Ok(Ok(v)) if v.holds(&self.base) => {
+                    // (said by the files from now on)
+                    self.base = Vec::new();
+                    Reading::Done(v)
+                }
                 Ok(Ok(_)) => Reading::No("the files read alone are not the world".into()),
                 Ok(Err(e)) => Reading::No(e),
                 Err(_) => Reading::No("the files could not be read alone".into()),
@@ -531,8 +591,14 @@ impl Live {
         }
     }
 
-    /// The world now this many facts fewer and more, evaluated by delta, or why it can not be.
     fn give_change(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
+        self.evaluate(out, add)?;
+        self.rebase(out, add);
+        Ok(())
+    }
+
+    /// The world now this many facts fewer and more, evaluated by delta, or why it can not be.
+    pub fn evaluate(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
         if self.evals > super::eval::epoch_of(u64::MAX) {
             return Err(serde_json::json!({ "ok": false, "error": format!("the live world took {} changes, the most its clock counts: start it again", self.evals - 1) }));
         }
@@ -543,11 +609,12 @@ impl Live {
                 _ => return Err(serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") })),
             }
         }
-        if !delta::can_add(&self.prog, &rels[1], &rels[0], false) {
-            return Err(serde_json::json!({ "ok": false, "error": "what it changes reaches what a delta cannot change" }));
+        let gate = delta::Gate::new(&self.prog, false);
+        if let Some(why) = gate.blocked(&rels[1], &rels[0]) {
+            return Err(serde_json::json!({ "ok": false, "error": format!("what it changes reaches {why}") }));
         }
-        if delta::history_read(&self.prog, &delta::Gate::new(&self.prog, false), &[rels[0].as_slice(), rels[1].as_slice()].concat()) {
-            return Err(serde_json::json!({ "ok": false, "error": "a lattice keeps the history of a superseded value: not by delta" }));
+        if self.prog.derived_by.is_some() && gate.takes_out(&rels[1], &rels[0]) {
+            return Err(serde_json::json!({ "ok": false, "error": "the world reads its derivations as facts" }));
         }
         let w = self.res.workers;
         let mut by: Vec<Change> = vec![Default::default(); w];
@@ -567,6 +634,14 @@ impl Live {
         self.res.give(by);
         self.evals += 1;
         self.res.wait(self.evals);
+        Ok(())
+    }
+
+    /// What `evaluate` gave, in the base facts of a world whose files are not read alone yet.
+    fn rebase(&mut self, out: &Facts, add: &Facts) {
+        if let Reading::Done(_) = self.vols {
+            return;
+        }
         for (n, a, rows) in out {
             let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
             for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
@@ -575,7 +650,6 @@ impl Live {
             self.base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
         }
         self.base.extend(add.iter().cloned());
-        Ok(())
     }
 
     /// The rows relation `r` holds: in the workers' sets, or a closure walked off its tree.
@@ -620,9 +694,9 @@ impl Live {
         }).collect::<Vec<_>>()).collect();
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q) {
+        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) }),
-            None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
+            None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
     }
 
@@ -664,7 +738,7 @@ impl Live {
             if r.name.split('[').next().is_some_and(|n| self.let_go.contains(n)) {
                 let mut seen = std::collections::HashSet::new();
                 let (mut n, mut h) = (0usize, 0u64);
-                for (_, a, rows) in self.base.iter().filter(|(n, a, _)| *n == r.name && *a == r.arity) {
+                for (_, a, rows) in self.base_now().iter().filter(|(n, a, _)| *n == r.name && *a == r.arity) {
                     for row in rows.chunks((*a).max(1)).filter(|row| seen.insert(row.to_vec())) {
                         n += 1;
                         h = h.wrapping_add(val::hash_row(7, if *a == 0 { &[] } else { row }));

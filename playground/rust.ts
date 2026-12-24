@@ -145,7 +145,7 @@ function answered(world: Rofl, ask: (req: Record<string, unknown>) => Record<str
   return Object.assign(world, {
     query,
     holds: (text: Ask) => query(text).rows.length > 0,
-    unpopulatable: (text: Ask) => !!query(text).unpopulatable,
+    unpopulatable: (text: Ask) => { try { return !!ask({ op: 'unpopulatable', query: textOf(text) }).unpopulatable; } catch { return false; } },
     why: (text: Ask, opts: { all?: boolean } = {}) => { try { return { ok: true, text: ask({ op: 'why', query: textOf(text), all: !!opts.all }).text as string }; } catch (e) { return { ok: false, text: refused(e) }; } },
     whynot: (text: Ask, opts: WhynotOpts = {}) => {
       // a refusal is no demonstration: a line that does not parse is an error of its cell, not an answer

@@ -148,7 +148,8 @@ fn a_row_derived_again_is_no_change() {
     assert_eq!(rows_of(&v, "edge").1, vec!["a,c".to_string()], "{v}");
     // (the set's pass keeps reach(a, c) standing on its other firing; what it does take out and derive again is an
     // order lattice the change reaches, whole: of its seven rows four come back, and only the three that went are told;
-    // on mesh a lattice its own recursion reads is evaluated whole, its history being the evaluation's order)
+    // on mesh a lattice its own recursion reads goes by delta too, and only what is explained through it is evaluated
+    // afresh)
     let mut s = Serve::new();
     let id = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
     let lattice = "lattice d(A, B, min W).\nd(A, B, W) :- e(A, B, W).\nd(A, C, W) :- d(A, B, W1), e(B, C, W2), W is W1 + W2.\ne(a, b, 1). e(b, c, 1). e(a, c, 5). e(c, d, 1). e(x, y, 2).\n";
@@ -158,7 +159,7 @@ fn a_row_derived_again_is_no_change() {
     let before = read(&mut s, id, &[("d", None)]);
     let v = s.ask(json!({ "op": "retract", "session": id, "query": "e(c, d, 1)" }));
     let after = read(&mut s, id, &[("d", None)]);
-    assert_eq!(v["full"], json!("mesh evaluated the world whole again: not by delta: a lattice keeps the history of a superseded value"), "{v}");
+    assert_eq!(v["full"], Value::Null, "{v}");
     let key = ("d".to_string(), "main".to_string());
     let gone: BTreeSet<String> = before[&key].difference(&after[&key]).cloned().collect();
     assert_eq!((before[&key].len(), gone.len()), (7, 3), "{v}");
