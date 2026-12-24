@@ -7,6 +7,16 @@
 --                   it: a reworded message changes what the program does
 --   prop_ignored    the attribute At gives a component a prop its type names, and the component With never takes it: what
 --                   was given is shown and used nowhere
+--   promise_as_value    At calls the async function With without waiting and asks the promise itself: `if (!allowed(u))` is never so
+--   waits_for_nothing   At waits for a list the callback With puts no promise in (`Promise.all(xs.map(x => { save(x) }))`), or for
+--                       a list of promises as if it were one, or an async function goes on past `forEach(async ..)`
+--   past_the_handler    `return load(u)` in a `try`, not awaited: the promise At fails after the try is over, and its handler With
+--                       never runs
+--   pattern_remembers   At tests a text by the /g pattern With kept between calls: it starts where the last match ended, so every
+--                       second answer is a no
+--   never_taken_off     At takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays
+--   sorted_by_yes_no    the order With given to the sort At says yes or no and never "less"
+--   new_value_dropped   At makes a new text or list and drops it: `s.trim();` changes nothing
 --
 -- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on eight projects of others
 -- (f_checks_kept_by_what_they_find): a field nobody reads and an optional parameter nobody gives were mostly noise, and
@@ -65,13 +75,32 @@ goes_on[check](F, G) :- goes_on[check](F, X), runs_in[check](X, G).
 goes_on[check](F, G) :- reader[check](F), runs_in[check](P, F), runs_in[check](P, G).
 goes_on[check](F, P) :- reader[check](F), runs_in[check](P, F).
 runs_in[check](F, G) :- runs_now[code](C, G), nearest_v[flow](F, C).
-read_as_empty[check](H, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, C), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
-read_as_empty[check](H, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, H), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, C), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+over_empty[check](H, C, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, H), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+-- what is written is made of what was read, so an empty one drops the rest; or it is made anew at random (a key, an id), and
+-- the old one is gone. A file written whole from elsewhere (`if (old !== text) write(text)`) loses nothing
+written_of[check](W, A) :- over_empty[check](_, _, W), arg_at[flow](W, 1, A).
+written_of[check](W, Y) :- written_of[check](W, X), inside[tree](X, Y).
+written_of[check](W, V) :- written_of[check](W, X), sees_binder[code](X, D), binder[code](D, _, V, _).
+written_of[check](W, V) :- written_of[check](W, X), sees_binder[code](X, D), sees_binder[code](T, D), assign[value](_, T, V).
+written_of[check](W, A) :- written_of[check](W, X), ref[value](X, Name), nearest_v[flow](F, X), param[value](F, I, P), names_in[check](P, Name), runs_now[code](C, F), arg_at[flow](C, I, A).
+written_of[check](W, E) :- written_of[check](W, X), runs_now[code](X, F), returns[flow](F, E).
+names_in[check](P, Name) :- param[value](_, _, P), binds[value](P, Name).
+loses[check](C, W) :- over_empty[check](_, C, W), written_of[check](W, C).
+loses[check](C, W) :- over_empty[check](_, C, W), written_of[check](W, X), call_effect[effect](X, random).
+-- `const t = await read(p).catch(() => null); if (t === null) return`
+told_none[check](C) :- over_empty[check](_, C, _), inside[tree](V, C), binder[code](D, _, V, _), sees_binder[code](X, D), none_of[check](G, X), executes_if[value](N, G, truthy), leaves[check](N).
+none_of[check](G, X) :- binary[value](G, _, X, Z), literal[value](Z, null).
+none_of[check](G, X) :- unary[value](G, "!", X).
+when_none[check](N) :- none_of[check](G, _), executes_if[value](N, G, truthy).
+leaves[check](N) :- when_none[check](N), exits[value](N, return).
+leaves[check](N) :- when_none[check](N), inside[tree](N, X), exits[value](X, return).
+read_as_empty[check](H, W) :- over_empty[check](H, C, W), loses[check](C, W), not told_none[check](C).
 
 -- 2. TOLD APART BY ITS OWN TEXT
 edb(text_test). text_test("includes"). text_test("startsWith"). text_test("endsWith"). text_test("indexOf"). text_test("match").
-needle[check](C, L) :- callee_of[code](C, N), selects[flow](N, K), text_test(K), object_of[code](N, O), selects[flow](O, "message"), arg_at[flow](C, 0, A), literal[value](A, L), string is type_of(L), M is str_len(L), M > 3.
-needle[check](C, L) :- binary[value](C, _, O, A), selects[flow](O, "message"), literal[value](A, L), string is type_of(L).
+needle[check](C, L) :- callee_of[code](C, N), selects[flow](N, K), text_test(K), object_of[code](N, O), selects[flow](O, "message"), arg_at[flow](C, 0, A), literal[value](A, L), string is type_of(L), M is str_len(L), M > 3, S is str_segs(L, " "), S > 1.
+needle[check](C, L) :- binary[value](C, _, O, A), selects[flow](O, "message"), literal[value](A, L), string is type_of(L), S is str_segs(L, " "), S > 1.
 own_text[check](S, L) :- throws[value](S, V), inside[tree](V, X), literal[value](X, L), string is type_of(L).
 own_text[check](S, L) :- throws[value](S, V), inside[tree](V, X), oxc_a[ast_oxc](X, value_cooked, L), L != "".
 by_own_text[check](C, S) :- needle[check](C, L), inside[tree](H, C), catch_of[flow](T, H), throw_caught[error](_, S, T), own_text[check](S, M), K is str_segs(M, L), K > 1.
@@ -99,6 +128,86 @@ takes_prop[check](F, K) :- apart[check](F, P), oxc_c[ast_oxc](P, properties, _, 
 prop_dropped[check](F, K, A) :- gives_prop[check](F, K, A), apart[check](F, _), props_type[check](F, T), has[type](T, M), key[type](M, K),
                                 not takes_rest[check](F), not takes_prop[check](F, K).
 
+-- 4. A PROMISE TAKEN FOR ITS VALUE: At calls the async function With, does not wait, and asks the promise itself: `if (isAllowed(u))`,
+-- `isAllowed(u) === true`, `load(u).length`. A promise is always there and has none of its value's fields
+runs_async[check](C, F) :- may_run[code](C, F), async_body[code](F), not runs_other[check](C).
+runs_other[check](C) :- may_run[code](C, F), fn_value[flow](F), not async_body[code](F).
+tested_as[check](X, X) :- executes_if[value](_, X, How), yes_or_no[check](How).
+tested_as[check](G, Y) :- tested_as[check](G, X), unary[value](X, "!", Y).
+tested_as[check](G, Y) :- tested_as[check](G, X), logical[value](X, _, Y, _).
+tested_as[check](G, Y) :- tested_as[check](G, X), logical[value](X, _, _, Y).
+tested_as[check](G, Y) :- tested_as[check](G, X), passes[value](X, Y).
+edb(yes_or_no). yes_or_no[check](truthy). yes_or_no[check](falsy).
+promise_asked[check](C, F) :- tested_as[check](_, C), runs_async[check](C, F).
+promise_asked[check](C, F) :- unary[value](_, "!", C), runs_async[check](C, F).
+promise_asked[check](C, F) :- binary[value](_, _, C, _), runs_async[check](C, F).
+promise_asked[check](C, F) :- binary[value](_, _, _, C), runs_async[check](C, F).
+promise_asked[check](C, F) :- member[value](_, C, K), runs_async[check](C, F), not of_promise[check](K).
+edb(of_promise). of_promise[check]("constructor"). of_promise[check]("then"). of_promise[check]("catch"). of_promise[check]("finally").
+-- `xs.filter(async x => ..)`: every promise is a yes
+promise_asked[check](C, F) :- asks_yes[check](C, K), arg_at[flow](C, 0, A), node_of[flow](A, F), async_body[code](F).
+asks_yes[check](C, K) :- callee_of[code](C, N), selects[flow](N, K), predicate_of[check](K).
+edb(predicate_of). predicate_of[check]("filter"). predicate_of[check]("some"). predicate_of[check]("every"). predicate_of[check]("find"). predicate_of[check]("findIndex"). predicate_of[check]("findLast").
+
+-- 5. WAITED FOR NOTHING: `await Promise.all(xs.map(x => { save(x) }))` waits for a list of undefined, `await xs.map(async ..)` for a list
+mapped[check](M, F) :- callee_of[code](M, N), selects[flow](N, "map"), arg_at[flow](M, 0, A), node_of[flow](A, F), fn_node[code](F).
+waits_nothing[check](A, F) :- awaits[value](A, M), mapped[check](M, F), async_body[code](F).
+waits_nothing[check](P, F) :- all_of[check](P), arg_at[flow](P, 0, M), mapped[check](M, F), not async_body[code](F), not gives_back[check](F).
+all_of[check](P) :- callee_of[code](P, N), selects[flow](N, K), waits_all[check](K), object_of[code](N, O), ref[value](O, "Promise").
+-- `files.forEach(async f => { await copy(f) })` in an async function: it goes on, and says it is done, before a file is copied; a
+-- failure there comes to no handler. Silent where the callback handles its own
+waits_nothing[check](C, F) :- callee_of[code](C, N), selects[flow](N, "forEach"), arg_at[flow](C, 0, A), node_of[flow](A, F), async_body[code](F), nearest_v[flow](G, C), async_body[code](G), left_alone[check](F).
+left_alone[check](F) :- each_waits[check](F, W), not handled_in[check](F, W).
+each_waits[check](F, W) :- callee_of[code](C, N), selects[flow](N, "forEach"), arg_at[flow](C, 0, A), node_of[flow](A, F), nearest_v[flow](F, W), awaits[value](W, _).
+handled_in[check](F, W) :- each_waits[check](F, W), try_walk[code](T, W), nearest_v[flow](F, T).
+edb(waits_all). waits_all[check]("all"). waits_all[check]("allSettled").
+gives_back[check](F) :- mapped[check](_, F), returns[flow](F, _).
+
+-- 6. A FAILURE THAT PASSES THE HANDLER BY: `try { return load(u) } catch { .. }` with no await: the promise fails after the try is over
+past_handler[check](E, H) :- returns[value](_, E), try_walk[code](T, E), catch_of[flow](T, H), fails_later[check](E), not same_fn_not[check](E, T).
+same_fn_not[check](E, T) :- returns[value](_, E), try_walk[code](T, E), nearest_v[flow](F, E), nearest_v[flow](G, T), F != G.
+fails_later[check](E) :- may_run[code](E, G), async_body[code](G), may_fail[error](G).
+fails_later[check](E) :- io_promise[error](E), api_at[effect](E, M, _), gives_promises[check](M).
+edb(gives_promises). gives_promises[check]("fs/promises"). gives_promises[check]("node:fs/promises"). gives_promises[check]("fetch"). gives_promises[check]("fs.promises").
+
+-- where the name D is read
+reads_name[check](X, D) :- named_place[check](D), sees_binder[code](X, D).
+named_place[check](D) :- kept_pattern[check](D, _).
+
+-- 7. A PATTERN THAT REMEMBERS: a /g pattern kept for many calls starts the next test where the last one ended
+kept_pattern[check](D, R) :- oxc_k[ast_oxc](R, reg_exp_literal), oxc_a[ast_oxc](R, regex_flags, Fl), N is str_segs(Fl, "G"), N > 1, binder[code](D, _, R, _), not nearest_v[flow](_, D).
+kept_pattern[check](D, R) :- callee[value](R, N), ref[value](N, "RegExp"), nth[tree](R, 1, A), literal[value](A, Fl), string is type_of(Fl), N2 is str_segs(Fl, "g"), N2 > 1, binder[code](D, _, R, _), not nearest_v[flow](_, D).
+pattern_use[check](C, D) :- kept_pattern[check](D, _), reads_name[check](X, D), object_of[code](M, X), selects[flow](M, "test"), callee_of[code](C, M), nearest_v[flow](_, C).
+reset[check](D) :- kept_pattern[check](D, _), reads_name[check](X, D), member[value](_, X, "lastIndex").
+-- `s.replace(P, ..)`, `s.match(P)` start from 0 and leave 0
+reset[check](D) :- kept_pattern[check](D, _), reads_name[check](X, D), arg_at[flow](_, 0, X).
+remembers[check](C, R) :- pattern_use[check](C, D), kept_pattern[check](D, R), not reset[check](D).
+
+-- 8. A LISTENER NEVER TAKEN OFF: what is taken off was made for the call: `off("x", this.f.bind(this))`
+takes_off[check](C, A) :- callee_of[code](C, N), selects[flow](N, K), off_word[check](K), arg_at[flow](C, 1, A).
+edb(off_word). off_word[check]("removeEventListener"). off_word[check]("removeListener"). off_word[check]("off").
+never_off[check](C, A) :- takes_off[check](C, A), fn_node[code](A).
+never_off[check](C, A) :- takes_off[check](C, A), callee_of[code](A, N), selects[flow](N, "bind").
+
+-- 9. SORTED BY A YES OR A NO: `sort((a, b) => a.n > b.n)` says 1 or 0 and never -1
+yes_no_sort[check](C, F) :- callee_of[code](C, N), selects[flow](N, K), sorts[check](K), arg_at[flow](C, 0, A), node_of[flow](A, F), returns[flow](F, X), binary[value](X, Op, _, _), compares[check](Op), not says_less[check](F).
+edb(sorts). sorts[check]("sort"). sorts[check]("toSorted").
+edb(compares). compares[check](">"). compares[check]("<"). compares[check](">="). compares[check]("<=").
+says_less[check](F) :- returns[flow](F, X), sort_fn[check](F), not binary[value](X, _, _, _).
+sort_fn[check](F) :- callee_of[code](C, N), selects[flow](N, K), sorts[check](K), arg_at[flow](C, 0, A), node_of[flow](A, F).
+
+-- 10. A NEW VALUE DROPPED: `s.trim();` changes nothing
+dropped[check](C, N) :- discards[value](_, C), callee_of[code](C, N), selects[flow](N, K), makes_new[check](K), not may_run[code](C, _), not external_call[code](C, _).
+edb(makes_new). makes_new[check]("trim"). makes_new[check]("toLowerCase"). makes_new[check]("toUpperCase"). makes_new[check]("concat"). makes_new[check]("replaceAll").
+makes_new[check]("padStart"). makes_new[check]("padEnd"). makes_new[check]("trimEnd"). makes_new[check]("trimStart"). makes_new[check]("toSorted"). makes_new[check]("filter"). makes_new[check]("slice").
+
 check[check](read_as_empty, H, W) :- read_as_empty[check](H, W).
 check[check](told_by_text, C, S)  :- by_own_text[check](C, S).
 check[check](prop_ignored, A, F)  :- prop_dropped[check](F, _, A).
+check[check](promise_as_value, C, F) :- promise_asked[check](C, F).
+check[check](waits_for_nothing, A, F) :- waits_nothing[check](A, F).
+check[check](past_the_handler, E, H) :- past_handler[check](E, H).
+check[check](pattern_remembers, C, R) :- remembers[check](C, R).
+check[check](never_taken_off, C, A) :- never_off[check](C, A).
+check[check](sorted_by_yes_no, C, F) :- yes_no_sort[check](C, F).
+check[check](new_value_dropped, C, N) :- dropped[check](C, N).

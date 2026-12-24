@@ -84,3 +84,70 @@ pub fn ask(id: u32) -> Option<u32> {
 pub fn locked(out: Result<u32, String>) -> bool {
     matches!(out, Err(e) if e.contains("database is locked"))
 }
+
+// a list made whole from elsewhere: what the old one held is not in it, and nothing is lost
+pub fn index(p: &Path, names: &[String]) -> io::Result<()> {
+    let old = fs::read_to_string(p).unwrap_or_default();
+    let new = names.join("\n");
+    if old.len() != new.len() {
+        fs::write(p, new)?;
+    }
+    Ok(())
+}
+
+pub struct Queue {
+    order: std::sync::RwLock<Vec<usize>>,
+    words: std::cell::RefCell<String>,
+}
+
+impl Queue {
+    fn play(&self, _at: usize, shuffle: bool) {
+        if shuffle {
+            self.order.write().unwrap().reverse();
+        }
+    }
+
+    pub fn next(&self) {
+        let order = self.order.read().unwrap();
+        self.play(order[0], true); // !locked_twice
+    }
+
+    // the lock is taken only where the caller says so
+    pub fn again(&self) {
+        let order = self.order.read().unwrap();
+        self.play(order[0], false);
+    }
+
+    pub fn end_of_words(&self) -> usize {
+        let words = self.words.borrow();
+        let n = words.len();
+        self.words.borrow_mut().clear(); // !locked_twice
+        n
+    }
+
+    pub fn end_of_words_well(&self) -> usize {
+        let words = self.words.borrow();
+        let n = words.len();
+        drop(words);
+        self.words.borrow_mut().clear();
+        n
+    }
+}
+
+pub async fn download(p: &Path, parts: Vec<Vec<u8>>) -> io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut file = tokio::fs::File::create(p).await?;
+    for part in &parts {
+        file.write_all(part).await?; // !not_flushed
+    }
+    Ok(())
+}
+
+pub async fn download_well(p: &Path, part: &[u8]) -> io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut options = tokio::fs::OpenOptions::new();
+    options.write(true).create(true);
+    let mut file = options.open(p).await?;
+    file.write_all(part).await?;
+    file.flush().await
+}
