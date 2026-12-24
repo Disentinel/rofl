@@ -24,22 +24,22 @@
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 392 | 39 | 5 | 22 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 227 | 101 | 0 | 97 | 1 | 411 | 30 | 1 | 8 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 237 | 106 | 0 | 102 | 1 | 429 | 31 | 1 | 8 | 0 |
 | [js-prototypes](js-prototypes.rofl.md) | 74 | 41 | 0 | 40 | 0 | 167 | 14 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 0 | 47 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 96 | 26 | 4 | 19 | 2 | 43 | 17 | 4 | 26 | 0 |
 | [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 219 | 102 | 2 | 93 | 2 | 325 | 27 | 2 | 21 | 0 |
-| [js-types](js-types.rofl.md) | 143 | 65 | 1 | 63 | 5 | 350 | 27 | 1 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 222 | 104 | 2 | 95 | 2 | 335 | 28 | 2 | 21 | 0 |
+| [js-types](js-types.rofl.md) | 149 | 67 | 1 | 65 | 5 | 367 | 29 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 52 | 21 | 0 | 21 | 0 | 105 | 8 | 0 | 1 | 0 |
-| [js-walk-throws](js-walk-throws.rofl.md) | 57 | 19 | 0 | 19 | 0 | 135 | 15 | 0 | 0 | 0 |
-| [js-walk-values](js-walk-values.rofl.md) | 53 | 26 | 2 | 23 | 0 | 85 | 11 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 622 | 219 | 3 | 214 | 0 | 1339 | 126 | 0 | 5 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 56 | 22 | 0 | 22 | 0 | 111 | 9 | 0 | 1 | 0 |
+| [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 0 | 23 | 0 | 154 | 16 | 0 | 0 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 71 | 34 | 2 | 31 | 0 | 123 | 17 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 932 | 313 | 5 | 305 | 0 | 1985 | 186 | 0 | 17 | 0 |
 
-1523 heads without a phrase across these files.
+1630 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1921,12 +1921,16 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `field_site` in the field and in the walk
 - `lib_call` in the code and in the typed
 - `unknown_call` in the code and in the typed
+- `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
 - `handed_run` in the effect and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
 - `whole` in the fixpointplan and in the walk
+- `guard` in the race and in the walk
+- `assigned` in the code and in the walk
+- `guarded` in the code and in the walk
 - `outside` in the task and in the walk
 - `passes` in the field and in the walk
 - `runs` in the code and in the walk
@@ -1934,7 +1938,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `rest_at` in the code and in the walk
 - `is_param` in the flow and in the walk
 - `own_key` in the flow and in the walk
-- `given` in the typed and in the walk
 - `place` in the typed and in the walk
+- `given` in the typed and in the walk
 - `open_key` in the flow and in the walk
 
