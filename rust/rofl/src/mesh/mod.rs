@@ -16,7 +16,7 @@ pub mod held;
 mod plan;
 mod resume;
 pub mod checkpoint;
-mod prof;
+pub mod prof;
 mod shrug;
 mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};

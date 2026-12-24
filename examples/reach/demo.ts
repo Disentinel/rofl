@@ -26,7 +26,7 @@ const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const BUDGET = 4_000_000_000;
 
 /** Sixteen services a layer, thirty layers. Chosen because it is the smallest
- *  round pair whose closure crosses the kernel's default wall — 111 360 pairs
+ *  round pair whose closure crosses the first wall — 111 360 pairs
  *  against 500 000 rows of intermediate — so the example is honest about being
  *  sized for the point it makes. */
 const W = 16;
@@ -49,8 +49,8 @@ function topology(): string {
 
 interface Run { pairs: number; ms: number; holes: string[]; peakRows: number; space: number }
 
-function run(space?: number): Run {
-  const r = space === undefined ? new Rofl() : new Rofl({ space });
+function run(space: number): Run {
+  const r = new Rofl({ space });
   must(r.load(read('boot.rofl'), { budget: BUDGET }), 'boot.rofl');
   // THE CLOCK STARTS BEFORE THE LOAD, and the first draft of this file started
   // it after. `load` EVALUATES, so by the time `evaluate()` is called the store
@@ -83,8 +83,8 @@ function main(): void {
   console.log(`REACH — ${W * L} services in ${L} layers, ${edges} calls between them.`);
   console.log(`The closure is quadratic by construction: W*W*L*(L-1)/2 = ${expected} pairs.\n`);
 
-  console.log('1. THE DEFAULT WALL, 500 000 rows of intermediate.');
-  const tight = run();
+  console.log('1. A WALL OF 500 000 rows of intermediate.');
+  const tight = run(500_000);
   console.log(`   reaches: ${tight.pairs} of ${expected} — the run stopped inside the answer.`);
   console.log(`   peak rows: ${tight.peakRows} against a wall of ${tight.space}`);
   for (const h of tight.holes) console.log(`   hole: ${h}`);
@@ -103,7 +103,7 @@ function main(): void {
   console.log('   world 0.614, so a fact count read against this wall is a category error.\n');
 
   console.log('3. WHAT IT COST, and why this is a decision rather than a retry.');
-  console.log(`   refused at the default: ${tight.ms} ms`);
+  console.log(`   refused at 500 000: ${tight.ms} ms`);
   console.log(`   completed at 2 000 000: ${roomy.ms} ms`);
   console.log('   (both timed across the load, because `load` is where the work happens)');
   console.log('   The wall is not protecting you from a slow rule here. Both premises of');
@@ -113,9 +113,9 @@ function main(): void {
   console.log('   answer for a call graph of four hundred and eighty services is yes.\n');
 
   const oracles: [string, boolean, string][] = [
-    ['the default wall REFUSES this world',
+    ['a wall of 500 000 REFUSES this world',
       tight.holes.some((h) => h.includes('space_exhausted')),
-      'no space_exhausted hole at the default'],
+      'no space_exhausted hole at 500 000'],
     ['the refusal is partial and not empty — the answer is cut, not lost',
       tight.pairs > 0 && tight.pairs < expected,
       `expected 0 < ${tight.pairs} < ${expected}`],
