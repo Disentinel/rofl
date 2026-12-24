@@ -46,8 +46,8 @@ lit_k[walk](T, K)       :- j_at[walk](T, K, X), jobs[walk](X, U), lit_tok[walk](
 lit_k[walk](T, K)       :- j_full[walk](T, U), lit_k[walk](U, K).
 lit_end[walk](E, R)     :- does[walk](E, R), rd_t[walk](R), lit_tok[walk](R), goes_from[walk](E).
 read_open[walk](R)         :- lit_end[walk](_, R).
-does[walk](E, what(A))  :- lit_end[walk](E, R), rd_in[walk](R, what(A)).
-does[walk](E, U)        :- lit_end[walk](E, R), rd_in[walk](R, U), lit_tok[walk](U).
+does[walk](E, what(A))  :- lit_end[walk](E, R), rd_un[walk](R, what(A)).
+does[walk](E, U)        :- lit_end[walk](E, R), rd_un[walk](R, U), lit_tok[walk](U).
 lit_tok[walk](T)        :- j_tok[walk](T, U), lit_tok[walk](U).
 value_end[walk](E)      :- no_object[walk](E).
 -- the value goes along the searches, once for all the places that write it: `said[walk](T, lit | node, V)`
@@ -59,7 +59,6 @@ said[walk](T, VK, X)    :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_
 said[walk](T, lit, K)   :- asked_lit[walk](E, T), one_name[walk](E, K).
 value_of[walk](A, VK, X) :- said[walk](T, VK, X), what_in[walk](T, A).
 read_open[walk](R)         :- said[walk](R, _, _), rd_t[walk](R).
-read_open[walk](R)         :- read_open[walk](S), rd_in[walk](S, R), lit_tok[walk](R), rd_t[walk](R).
 -- where the question goes on from the place itself, the place is kept: a name that is no object, `x.toLowerCase()`
 goes_from[walk](E)      :- no_object[walk](E).
 goes_from[walk](E)      :- by_table[walk](E), value_end[walk](E).
@@ -68,8 +67,8 @@ open_lit[walk](E, T)    :- asked_lit[walk](E, T), tok_b[walk](T), goes_from[walk
 own_text[walk](E, rt(F)) :- param[walk](E, F, _), no_object[walk](E).
 what_in[walk](T, A)     :- j_what[walk](T, A).
 what_in[walk](T, A)     :- j_tok[walk](T, U), what_in[walk](U, A).
-what_in[walk](R, A)     :- rd_in[walk](R, what(A)).
-what_in[walk](R, A)     :- rd_in[walk](R, U), lit_tok[walk](U), what_in[walk](U, A).
+what_in[walk](R, A)     :- rd_un[walk](R, what(A)).
+what_in[walk](R, A)     :- rd_un[walk](R, U), lit_tok[walk](U), what_in[walk](U, A).
 does[walk](E, what(A))  :- open_lit[walk](E, T), what_in[walk](T, A).
 
 -- the class a class stands on, where the text does not say
