@@ -198,7 +198,8 @@ steps on 12 tasks, 2026-12-24). Up to 40 rows, `callers`, `uses` and `callers_un
 over several lines `whole` (280 letters), and what it stands `under` in its function, outermost first: an `if`, a loop, a
 `case`, a `match` arm, a callback, the condition or the arguments it is written in, and a `try` with what its `catch` does.
 An early `return` above is not said, nor what the caller itself stands under. It is read from the text, by its brackets.
-`throw_caught[error]` says each `catch` too, and throws that come to the same places stand one under another:
+A call under `text:` that has no row (its file is outside the scan) says the function it stands `in` and the same lines, tests
+aside. `throw_caught[error]` says each `catch` too, and throws that come to the same places stand one under another:
 
 ```
 Site: packages/excalidraw/components/App.tsx:10865  return await this.initializeImage(

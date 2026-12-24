@@ -212,7 +212,7 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
         let out = !scanned.is_empty() && !scanned.contains(&f);
         left.entry((k, out)).or_default().push((f, l, text));
     }
-    Some(Checked { runs, said: which + &tell(rel, word, total, files.len(), in_rows, in_defs, &left) + &said_whole, json: as_json(total, in_rows, in_defs, &left) })
+    Some(Checked { runs, said: which + &tell(&root, rel, word, total, files.len(), in_rows, in_defs, &left) + &said_whole, json: as_json(total, in_rows, in_defs, &left) })
 }
 
 /// Where the module of the definition is read whole: a name built there at run time is one no search finds.
@@ -228,7 +228,7 @@ fn lines(n: usize) -> String { format!("{n} line{}", if n == 1 { "" } else { "s"
 
 /// What is left beside the rows, code first and the files the scan left out before the rest: a call or a value at its line,
 /// what is no code by its files alone.
-fn tell(rel: &str, word: &str, total: usize, files: usize, in_rows: usize, in_defs: usize, left: &BTreeMap<(Kind, bool), Vec<(String, usize, String)>>) -> String {
+fn tell(root: &Path, rel: &str, word: &str, total: usize, files: usize, in_rows: usize, in_defs: usize, left: &BTreeMap<(Kind, bool), Vec<(String, usize, String)>>) -> String {
     let mut own = Vec::new();
     if in_rows > 0 { own.push(format!("{in_rows} in the rows above")); }
     if in_defs > 0 { own.push(format!("{in_defs} of its definition")); }
@@ -252,6 +252,10 @@ fn tell(rel: &str, word: &str, total: usize, files: usize, in_rows: usize, in_de
             for (f, l, t) in &ms[..n] {
                 let t = t.trim();
                 out.push_str(&format!("\n    {f}:{l}  {}{}", t.chars().take(100).collect::<String>(), if t.chars().count() > 100 { "…" } else { "" }));
+                // (a call with no row says what a row would: the function it is in, and what it stands under there)
+                if *k == Kind::Call && !is_test(f) && matches!(code_of(f), Some("code" | "rust")) {
+                    for h in std::fs::read_to_string(root.join(f)).map(|t| crate::around::held(&t, *l, f.ends_with(".rs"))).unwrap_or_default() { out.push_str(&format!("\n      {}", h.replace("\n", "\n      "))); }
+                }
             }
             room -= n;
             if n < ms.len() { out.push_str(&format!("\n    … and {} more in {}", ms.len() - n, by_file(&ms[n..]))); }

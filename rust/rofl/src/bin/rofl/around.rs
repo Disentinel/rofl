@@ -143,7 +143,7 @@ fn around(text: &str, of: usize, site: usize, rust: bool) -> Vec<String> {
     if last > site { out.push(format!("whole, to line {last}: {}", flat(&text[at..end_of(last)], LONG))); }
     // what it stands under, the outermost first; the function's own body is none of them
     let (mut under, mut inner) = (Vec::new(), from);
-    let own = ps.iter().find(|p| p.brace && !ps.iter().any(|q| !q.brace && q.open < p.open && q.close > p.open) && !text[from..p.open].trim_end().ends_with([':', '='])).map(|p| p.open);
+    let own = ps.iter().find(|p| p.brace && !ps.iter().any(|q| !q.brace && q.open < p.open && q.close > p.open) && !text[from..p.open].trim_end().ends_with([':', '=', '<', '&', '|'])).map(|p| p.open);
     for p in ps.iter().filter(|p| p.brace && p.open < at && p.close > at && Some(p.open) != own) {
         let Some((h, said)) = header(&text[from..p.open]) else { continue };
         let line = line_of(from + h);
@@ -188,6 +188,28 @@ fn which(text: &str, ps: &[Pair], p: &Pair, word: &str, at: usize, line_of: &imp
         _ => None,
     };
     said.unwrap_or_default()
+}
+
+/// The function line `site` stands in, where the model has no row to say it, and what is around the site there: the
+/// innermost block whose brace follows the brackets of parameters or an arrow, and is none of control.
+pub fn held(text: &str, site: usize, rust: bool) -> Vec<String> {
+    let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
+    let Some(&at) = starts.get(site.wrapping_sub(1)) else { return Vec::new() };
+    let line_of = |p: usize| starts.partition_point(|s| *s <= p);
+    let line = |l: usize| &text[starts[l - 1]..starts.get(l).map_or(text.len(), |s| s - 1)];
+    let ps = pairs(text.as_bytes(), 0, rust);
+    let of = ps.iter().filter(|p| p.brace && p.open < at && p.close > at).filter_map(|p| {
+        // (the parameters: the last round pair before the brace that a type, an arrow or nothing stands between; a round
+        // pair of the type itself is followed by the rest of the type)
+        let args = ps.iter().filter(|q| !q.brace && text.as_bytes()[q.open] == b'(' && q.close < p.open && {
+            let between = text[q.close + 1..p.open].trim();
+            (!between.contains(';') || between.starts_with(':') && between.ends_with("> =>")) && if rust { between.is_empty() || between.starts_with("->") || between.starts_with("where") } else { matches!(between, "" | "=>") || between.starts_with(':') }
+        }).max_by_key(|q| q.close)?;
+        let l = line_of(args.open);
+        (if rust { line(l).contains("fn ") } else { !CONTROL.contains(&first_word(line(l))) }).then_some(l)
+    }).next_back();
+    let Some(of) = of else { return Vec::new() };
+    std::iter::once(format!("in {of} {}", flat(line(of), HEAD))).chain(around(text, of, site, rust)).collect()
 }
 
 /// What follows the block of a `try` that closes at `close`.
@@ -293,6 +315,17 @@ mod tests {
     fn an_else_says_its_if_and_a_switch_its_case() {
         let t = "function f(x) {\n  switch (x.op) {\n    case 'is':\n      return 1;\n    case 'gt': {\n      if (x.a) {\n        h();\n      } else {\n        g(x);\n      }\n    }\n  }\n}\n";
         assert_eq!(around(t, 1, 9, false), ["under: 2 switch (x.op), case 'gt':\n         8 else of 6 if (x.a)"]);
+    }
+
+    #[test]
+    fn a_line_with_no_row_says_the_function_it_is_in() {
+        let t = "import x from 'x';\nexport const f = (\n  a: A,\n): B => {\n  if (a) {\n    g(a);\n  }\n};\nclass C {\n  m(b) {\n    g(b);\n  }\n}\ng(1);\n";
+        assert_eq!(super::held(t, 6, false), ["in 2 export const f = (", "under: 5 if (a)"]);
+        assert_eq!(super::held(t, 11, false), ["in 10 m(b) {"]);
+        let typed = "const init = async (\n  o: O,\n): Promise<{ s: S | null } & ({ a: 1 } | { b: 2 })> => {\n  g(1);\n};\n";
+        assert_eq!(super::held(typed, 4, false), ["in 1 const init = async ("]);
+        assert_eq!(super::held(t, 14, false), Vec::<String>::new());
+        assert_eq!(super::held("impl A {\n    fn m(&self) -> Option<B> {\n        g(1)\n    }\n}\n", 3, true), ["in 2 fn m(&self) -> Option<B> {"]);
     }
 
     #[test]
