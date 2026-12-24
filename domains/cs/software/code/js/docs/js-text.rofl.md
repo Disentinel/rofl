@@ -566,10 +566,11 @@ Declared as facts:
 `x_fn`(S, CD) if [`field_site`](js-fields.rofl.md#field_site)(CD, P, S) in the walk, unless [`in_field_fn`](#in_field_fn)(S, P).
 
 > OF THE OUTSIDE: the names that are a value of the host, the calls that touch it in plain sight, the table of effects
+> `undefined` is a name of the host and no object: nothing is asked of it
 
 <a id="e_root"></a>`e_root`(X, T) either:
 
-1. if [`api_root`](js-api-effects.rofl.md#api_root)(X, T, "");
+1. if [`api_root`](js-api-effects.rofl.md#api_root)(X, T, "") and T differs from "undefined";
 2. if all of:
    - [`api_root`](js-api-effects.rofl.md#api_root)(X, R, K);
    - K differs from "";

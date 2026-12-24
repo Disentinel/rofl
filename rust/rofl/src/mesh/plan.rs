@@ -286,8 +286,9 @@ pub struct Program {
     pub coned: Option<Vec<bool>>,
     /// Under a cone, the relations that hold the rows their readers can match and not all of the world's (`cut_from`).
     pub short: Vec<bool>,
-    /// The relations whose rows are not their answer: a question of one unfolds its rules.
-    pub unfolded: Vec<bool>,
+    /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
+    /// not all that hold.
+    pub called: std::collections::HashSet<String>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -1415,6 +1416,13 @@ impl Program {
         let d = &self.trees[t];
         let st = self.arrs[d.arr].store;
         d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))
+    }
+
+    /// The walk of tree `t` in a world evaluated, made of the edges its sets hold where the run made none (a world
+    /// kept, read in place).
+    pub fn closure(&self, t: usize, sets: &[crate::mesh::store::Shard]) -> &crate::mesh::tree::Tree {
+        let d = &self.trees[t];
+        d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::of_edges(sets.iter().flat_map(|sh| sh[d.of].held())))).get()
     }
 
     /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.

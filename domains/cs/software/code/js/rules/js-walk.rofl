@@ -462,6 +462,8 @@ out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F).
 out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F).
 free[walk](T) :- tok[walk](T).
 free[walk](at(K, T)) :- does[walk](_, at(K, T)).
+free[walk](at(K, T)) :- socket[walk](_, _, at(K, T)).
+free[walk](back(T)) :- socket[walk](_, _, back(T)).
 free[walk](back(T)) :- does[walk](_, back(T)).
 free[walk](put(K, V)) :- does[walk](_, put(K, V)).
 free[walk](hrun(M, I)) :- does[walk](_, hrun(M, I)).

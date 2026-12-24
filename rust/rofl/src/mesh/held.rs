@@ -19,6 +19,9 @@ pub struct Held {
     pub(super) tags: std::collections::BTreeMap<String, String>,
     /// what its tick began with, staged by the one before
     pub(super) staged: std::collections::BTreeMap<String, Vec<u64>>,
+    /// why each of those holds, as the tick before said it, and the tick this is
+    pub(super) past: Option<Arc<crate::mesh::HashMap<String, String>>>,
+    pub(super) at: i64,
 }
 
 impl Held {
@@ -107,9 +110,8 @@ impl Held {
             if let Some(t) = bare_name_in_other_books(&self.prog, &name) { return Some((false, t)); }
         }
         let sets = self.sets.lock().unwrap();
-        let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let shards = Shard::of(&sets);
-        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, open, &self.unk);
+        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, &self.unk).staged(&self.staged);
         let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
     }
@@ -117,9 +119,8 @@ impl Held {
     /// `whynot` by file over the rows (`wn::whynot_files`); None where the rows cannot say it.
     pub fn whynot_files(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit, b: &crate::engine::WhynotBounds, vols: &[(String, String)], only: Option<&str>) -> Option<Vec<crate::engine::WhynotFile>> {
         let sets = self.sets.lock().unwrap();
-        let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let shards = Shard::of(&sets);
-        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, &self.unk).staged(&self.staged);
         self.tagged(|| crate::wn::whynot_files(&mut rows, lit, b, vols, only)).ok()
     }
 }
@@ -132,9 +133,8 @@ impl Held {
         use crate::reflect::BodyElem;
         let (rid, body) = {
             let sets = self.sets.lock().unwrap();
-            let open = !self.prog.conflicts.lock().unwrap().is_empty();
             let shards = Shard::of(&sets);
-            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, open, &self.unk);
+            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, &self.unk);
             let mut counter = rows.e.rename_counter;
             let p = self.tagged(|| crate::wn::proof(&mut rows, lit, &mut counter)).ok()??;
             rows.e.rename_counter = counter;
@@ -184,29 +184,32 @@ impl Held {
     /// rows cannot say them (a call past the depth wall, a world with conflicts).
     pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<crate::wn::Answers> {
         let sets = self.sets.lock().unwrap();
-        let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let shards = Shard::of(&sets);
-        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, &self.unk);
         self.tagged(|| crate::wn::answers(&mut rows, lit)).ok()
     }
 
     /// Every solution of a body under `s0` over the rows; None where the rows cannot say them.
     pub fn solutions(&self, e: &mut crate::engine::Eval, c: &crate::reflect::Clause, s0: crate::term::Subst) -> Option<Vec<crate::term::Subst>> {
         let sets = self.sets.lock().unwrap();
-        let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let shards = Shard::of(&sets);
-        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, &self.unk);
         self.tagged(|| crate::wn::solutions(&mut rows, c, s0)).ok()
     }
 }
 
 impl Held {
-    /// `f` run with this world's tags the ones its explanations read, one run at a time in the process.
+    /// `f` run with this world's tags, its tick and what it staged before the ones its explanations read, one run at
+    /// a time in the process.
     fn tagged<R>(&self, f: impl FnOnce() -> R) -> R {
         let _one = super::alone();
         let was = std::mem::replace(&mut *why::TAGS.lock().unwrap(), self.tags.clone());
+        let past = why::PAST.swap(self.past.clone());
+        let at = super::eval::TICK.swap(self.at, std::sync::atomic::Ordering::Relaxed);
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
         *why::TAGS.lock().unwrap() = was;
+        why::PAST.swap(past);
+        super::eval::TICK.store(at, std::sync::atomic::Ordering::Relaxed);
         r.unwrap_or_else(|p| std::panic::resume_unwind(p))
     }
 }

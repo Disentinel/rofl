@@ -499,4 +499,17 @@ mod tests {
         assert_ne!(x, y);
         assert!(super::home(x).is_some() && super::home(x) == super::home(y));
     }
+
+    /// Chains `f(f(...a))` of many leaves: the dictionary stops the run where two of its terms share a hash.
+    #[test]
+    fn terms_nested_deep_are_values_of_their_own() {
+        let d = super::dict();
+        let f = d.atom("nested");
+        for leaf in 0..64 {
+            let mut v = d.atom(&format!("leaf{leaf}"));
+            for _ in 0..10_000 {
+                v = d.func(f, &[v]);
+            }
+        }
+    }
 }

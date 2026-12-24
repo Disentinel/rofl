@@ -390,6 +390,10 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         }
         // a node no edge reached (an atom the alternating fixpoint left unknown): the nearest faults its relation rests on
         if !by.contains_key(&n) && !cell_of.contains_key(&n) {
+            // (one a tick before, or the world below, left unknown: the hole that names it there)
+            if let Some(r) = staged_of.get(&n).or(below_of.get(&n)) {
+                return d.func(d.atom("from"), &[list(&[*r])]);
+            }
             let name = match d.get(n) {
                 Some(val::Entry::Func(f, _)) => d.text(f),
                 _ => d.text(n),
