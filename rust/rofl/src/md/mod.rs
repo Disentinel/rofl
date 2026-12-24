@@ -426,7 +426,10 @@ fn home_of(model: &str) -> HashMap<String, String> {
 /// A library a front matter reads as `@NAME` (a library of pictures, domains/cs/hci/visual/NAME): its notebook. What it reads in
 /// turn its own front matter says.
 fn library_notebook(root: &Path, ask: &str) -> Result<PathBuf, String> {
-    let (name, req) = libs::parse_ask(ask)?;
+    let (mut name, req) = libs::parse_ask(ask)?;
+    // (another domain may have a library of the name: cs/software/code/graph beside cs/hci/visual/graph)
+    let picture = format!("cs/hci/visual/{}", name.rsplit('/').next().unwrap_or(&name));
+    if (!name.contains('/') || picture.ends_with(&name)) && root.join("domains").join(&picture).join("library.rofl").is_file() { name = picture; }
     let chosen = libs::resolve(&[(name.clone(), req)], &[root.to_path_buf()], engine_version())?;
     let lib = chosen.into_iter().find(|l| l.name == name || l.domain == name || l.domain.ends_with(&format!("/{name}"))).ok_or_else(|| format!("@{ask}: no such library"))?;
     libs::files_of(std::slice::from_ref(&lib))?.into_iter().find(|f| f.to_string_lossy().ends_with(".rofl.md")).ok_or_else(|| format!("@{ask}: the library holds no notebook"))
