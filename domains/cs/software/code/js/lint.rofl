@@ -313,6 +313,8 @@ lint_inside(T, X) :- cs_part(T), T = sl(X).
 lint_inside(T, X) :- cs_part(T), T = fd(X).
 lint_inside(T, X) :- cs_part(T), T = cp(X, _).
 lint_inside(T, X) :- cs_part(T), T = cp(_, X).
+lint_inside(T, X) :- cs_part(T), T = dp(X, _).
+lint_inside(T, X) :- cs_part(T), T = dp(_, X).
 lint_inside(T, X) :- cs_part(T), T = fr(X).
 lint_inside(T, X) :- cs_part(T), T = fm(X, _).
 lint_inside(T, X) :- cs_part(T), T = fm(_, X).
@@ -492,6 +494,8 @@ shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
 shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
 lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").
+shape_ok(on_to, instances_meet, "names_the_instance: one call and the parameters of the function it stands in, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(elem_of_param, instances_meet, "names_the_instance: one expression and the parameter it is an element of, in one body. Read from the text of the rule, rows not measured").
 shape_ok(handed_class, instance_lost, "one_fact_of_the_class: a mixin runs whole for each class it is handed, and what it puts there it puts on each").
 -- a prototype is an object, one for each class
 lint_instance(proto, 1, 2).
