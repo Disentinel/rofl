@@ -45,3 +45,21 @@ class Two extends mix(Tool) {
 
 function none_method() { return run.method; }
 function none_list(xs) { return xs.map((x) => x + 1); }
+
+// a function handed beside a value runs on that value, not on what another call hands
+const change = (x, fn) => changeIn(x, fn);
+function changeIn(x, fn) {
+  const changed = fn(x);
+  if (changed) return changed;
+  const out = [];
+  for (const e of x) out.push(changeIn(e, fn));
+  return out;
+}
+class Idle { go() {} }
+change([[new Tool()]], function by_handed_beside(t) { return t.go(); });
+change(new Idle(), function none_handed_beside(t) { return t.go(); });
+const firstTwo = (xs, fn) => { const i = 0; const a = xs[i]; return fn(a, xs[i + 1]); };
+firstTwo([new Tool(), new Tool()], function by_element_beside(a, b) { return a.go(); });
+const on = (x, fn) => fn(x);
+on(new Tool(), function by_beside(t) { return t.go(); });
+on(new Idle(), function none_beside(t) { return t.go(); });
