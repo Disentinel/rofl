@@ -45,3 +45,23 @@ fn a_view_asked_again_is_answered_from_the_kept_world() {
     assert_eq!(answers.each_ref().map(|a| a.0.as_str()), ["X = 1, Y = 2", "X = 1, Y = 2", "X = 1, Y = 2", "X = 1"], "{answers:?}");
     assert!(answers[1].1.contains("answered from the kept world"), "{}", answers[1].1);
 }
+
+/// A view's rule edited under a kept world: the view is unfolded into its readers, whose own text the edit leaves as it
+/// was, and the kept world went on answering by the rule as it had been.
+#[test]
+fn a_views_rule_edited_changes_what_its_readers_kept() {
+    let dir = std::env::temp_dir().join(format!("rofl-view-edit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let world = dir.join("w.rofl");
+    let run = |body: &str| {
+        std::fs::write(&world, format!("e(1). e(2). v(2).\nview g(E).\nview h(E).\nh(E) :- {body}.\ng(E) :- h(E).\ns(E) :- g(E), e(E).\n")).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", dir.join("cache")).args(["ask", "s(X)"]).arg(&world).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).trim().to_string(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    assert_eq!(run("e(E)").0, "X = 1\nX = 2");
+    let (said, how) = run("e(E), not v(E)");
+    assert!(how.contains("by delta"), "{how}");
+    assert_eq!(said, "X = 1");
+    assert_eq!(run("e(E)").0, "X = 1\nX = 2");
+    let _ = std::fs::remove_dir_all(&dir);
+}

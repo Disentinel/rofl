@@ -8,7 +8,7 @@ use super::plan::Program;
 use super::store::Set;
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt6");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt7");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands

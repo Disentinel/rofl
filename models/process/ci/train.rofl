@@ -6,11 +6,19 @@
 --   golden("base", P, W, H)    main where pull request P branched off
 --   golden("pr", P, W, H)      what P blessed
 --   golden("new", "", W, H)    what the stack answers, blessed by the train
--- A world moved by one party alone must answer as that party blessed it; a world nobody moved, as on main. A world
--- two parties moved has an answer neither of them saw, and the train's blessing is the decision (the ledger's worlds,
--- which every pull request moves). Any other answer is two changes meeting where neither looked: the train stops.
+-- A demo is a world too, named "demo NAME": its answer is what it prints. Of a world two parties moved,
+-- rows(Side, P, World, Rel, N) says how many rows each side counts in a relation the sides differ in, 0 where it has none,
+-- and uncounted(W) that no side counts any (a demo). The kernel's own bookkeeping is not counted.
+-- A world moved by one party alone must answer as that party blessed it; a world nobody moved, as on main. A world two
+-- parties moved may answer as neither saw, when their changes lie side by side: each relation then holds main's rows and
+-- what each request added or took away (the ledger's worlds, which every request moves). Where the rows do not add up the
+-- two changes meet, and the train does not bless it. What it cannot see: other rows in the same number.
+-- Over the 177 trains before 2026-12-24, 165 such worlds, one train had any that did not add up: its requests held each
+-- other's commits.
 
 edb(golden).
+edb(rows).
+edb(uncounted).
 
 world(W) :- golden(_, _, W, _).
 moved(P, W) :- golden("pr", P, W, H), golden("base", P, W, B), H != B.
@@ -23,6 +31,20 @@ expect(W, H) :- world(W), not touched(W), golden("main", _, W, H).
 expect(W, H) :- party(W, "main"), not shared(W), golden("main", _, W, H).
 expect(W, H) :- moved(P, W), not shared(W), golden("pr", P, W, H).
 
+-- of a world two parties moved: an answer one of them blessed is seen
+seen(W) :- shared(W), golden("new", _, W, H), golden("main", _, W, H).
+seen(W) :- moved(P, W), golden("new", _, W, H), golden("pr", P, W, H).
+unseen(W) :- shared(W), not seen(W).
+-- what a request that moved the world did to a relation, and what all of them make of main's rows
+did(W, R, P, D) :- unseen(W), moved(P, W), rows("pr", P, W, R, A), rows("base", P, W, R, B), D is A - B.
+due(W, R, N) :- unseen(W), rows("main", _, W, R, M), D is sum(X ; P : did(W, R, P, X)), N is M + D.
+
 -- THE VERDICT: a world the stack answers otherwise than the one party that moved it, or than main when none did
 met(W, Got, Want) :- expect(W, Want), golden("new", _, W, Got), Got != Want.
-reblessed(W) :- shared(W), golden("new", _, W, H), golden("main", _, W, M), H != M.
+-- and one that two moved, whose rows are not theirs put together
+odd(W, R, Got, Want) :- due(W, R, Want), rows("new", _, W, R, Got), Got != Want.
+strange(W) :- odd(W, _, _, _).
+strange(W) :- unseen(W), uncounted(W).
+stops(W) :- met(W, _, _).
+stops(W) :- strange(W).
+reblessed(W) :- shared(W), not strange(W), golden("new", _, W, H), golden("main", _, W, M), H != M.

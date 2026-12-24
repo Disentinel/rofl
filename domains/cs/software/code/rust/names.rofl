@@ -132,8 +132,12 @@ macro_seen[rust](R, Name, B) :- decorated[value](A, M), key[value](A, "macro_exp
                                 in_module[rust](Mod, M), crate_root[rust](Mod, R).
 macro_seen[rust](R, Name, B) :- decorated[value](A, D), key[value](A, "macro_use"), mod_file[rust](D, F), in_module[rust](F, M), decl[value](M, macro), not gated[rust](M),
                                 target[value](M, B), named[rust](B, Name), crate_root[rust](F, R).
-scope_bind[rust](before(L), Name, B) :- cond_scope[rust](S, L), scope_bind[rust](S, Name, B), not bound_by[rust](B, L).
+-- before(L) has the names of the scope around L, looked up there and never copied: only a name the pattern of L hides is
+-- its own, with what else that scope calls so
 cond_scope[rust](S, L) :- cond_value[rust](_, L), near_scope[rust](S, L).
+hides[rust](L, Name) :- cond_value[rust](_, L), bound_by[rust](B, L), named[rust](B, Name).
+hidden_in[rust](S, Name, L) :- hides[rust](L, Name), cond_scope[rust](S, L).
+scope_bind[rust](before(L), Name, B) :- hidden_in[rust](S, Name, L), scope_bind[rust](S, Name, B), not bound_by[rust](B, L).
 -- a scope that introduces a name introduces it within itself: a method its `self`
 scope_bind[rust](S, Name, S) :- named[rust](S, Name), scope[rust](S).
 -- `Self` is the type an impl is of, and a trait itself
@@ -158,7 +162,12 @@ item_or_type[rust](T) :- scope_bind[rust](_, "Self", T).
 read_in[rust](S, Name, N) :- ref[type](N, Name), in_scope[rust](S, N).
 need[rust](P, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), up_from[rust](P, S).
 -- from a scope to the one around it, and from no other node, so that a name is looked up along scopes alone
-up_from[rust](P, S) :- sees_scope[rust](S), in_scope[rust](P, S), not module[rust](S).
+up_from[rust](P, S) :- sees_scope[rust](S), in_scope[rust](P, S), not module[rust](S), not is_before[rust](S).
+is_before[rust](before(L)) :- cond_scope[rust](_, L).
+sent_on[rust](P, Name, L) :- need[rust](before(L), Name), hides[rust](L, Name), not scope_has[rust](before(L), Name), in_scope[rust](P, before(L)).
+sent_on[rust](S, Name, L) :- need[rust](before(L), Name), not hides[rust](L, Name), cond_scope[rust](S, L).
+need[rust](P, Name) :- sent_on[rust](P, Name, _).
+found[rust](before(L), Name, B) :- sent_on[rust](P, Name, L), found[rust](P, Name, B).
 sees_scope[rust](S) :- in_scope[rust](S, _).
 need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, M), module[rust](M).
 need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[rust](M).

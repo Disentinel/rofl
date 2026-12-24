@@ -65,7 +65,7 @@ export function own(dir?: string): () => void {
 export const watchers: ChildProcess[] = [];
 export function watched(): void {
   const run = process.ppid, me = process.pid;
-  const w = spawn('sh', ['-c', `while kill -0 ${run} 2>/dev/null; do kill -0 ${me} 2>/dev/null || exit 0; sleep 0.5; done; kill -9 -- -${me}`], { stdio: 'ignore' });
+  const w = spawn('sh', ['-c', `while kill -0 ${run} 2>/dev/null; do kill -0 ${me} 2>/dev/null || exit 0; sleep 0.5; done; kill -9 -${me}`], { stdio: 'ignore' });
   w.unref();
   watchers.push(w);
 }

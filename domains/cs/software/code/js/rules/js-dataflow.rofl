@@ -1153,6 +1153,11 @@ keyed_obj[flow](X, P) :- es_instance[flow](X, Name, _), lib_global_prototype(Nam
 keyed_on[flow](C, X, P, Key) :- keyed_obj[flow](X, P), node_of[flow](O, X), object_of[code](N, O),
                                 callee[value](C, N), call[value](C),
                                 selects[flow](N, Key).
+-- the Map a class makes in its field, at a read of the field in any of its methods: `keyed_ref`, where nothing else writes it
+keyed_on[flow](C, X, P, Key) :- keyed_ref[code](O, H), keyed_field[code](H, P, _, _), keyed_field_makes[code](H, X), object_of[code](N, O),
+                                callee[value](C, N), call[value](C), selects[flow](N, Key).
+keyed_field_makes[code](H, X) :- keyed_field[code](H, _, _, _), assign[value](H, _, X), X != H.
+keyed_field_makes[code](H, X) :- keyed_field[code](H, _, _, _), value[value](H, X).
 keyed_put[flow](X, K, V) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), arg_at[flow](C, 0, A),
                              lit_of[flow](A, K), arg_at[flow](C, 1, V).
 -- `new Map([[k, v], ...])` puts each pair it is made with
@@ -1767,6 +1772,9 @@ read_holds_node[flow](E, N) :- node_of[flow](E, N), not keyed_viewed[flow](E).
 read_holds_node[flow](E, N) :- keyed_holds[flow](E, V), node_of[flow](V, N).
 read_holds_lit[flow](E, L)  :- lit_of[flow](E, L), not keyed_viewed[flow](E), not member_viewed[flow](E).
 read_holds_lit[flow](N, L)  :- member_viewed[flow](N), lit_of[flow](N, L), L != undefined.
+-- and what the walk brings there from another function; a read of a Map goes by the order alone
+read_holds_lit[flow](E, L)  :- value_asked[flow](E), lit_at[flow](E, L), L != undefined, not keyed_viewed[flow](E), not keyed_call_at[flow](E).
+keyed_call_at[flow](C) :- keyed_on[flow](C, _, _, _).
 read_holds_lit[flow](N, undefined) :- member_may_lack[flow](N).
 read_holds_lit[flow](N, undefined) :- member_unset[flow](N, O, Key), member_value[flow](O, Key, V), lit_of[flow](V, undefined).
 read_holds_lit[flow](E, L)  :- keyed_holds[flow](E, V), lit_of[flow](V, L).
@@ -2069,6 +2077,11 @@ class_unset_field[flow](CD, Key) :- class_like[flow](CD), has[value](CD, Q), not
                                     not static[value](Q), not private[value](Q), not assign[value](Q, Q, _), key[value](Q, Key).
 member_unset[flow](N, I, Key) :- isa[flow](I, CD), class_unset_field[flow](CD, Key), member_any[flow](N, _, I, Key),
                                  not written_target[code](N).
+-- `this.k` in a method of the class: every object of the class, said by the class itself
+member_unset[flow](N, CD, Key) :- class_unset_field[flow](CD, Key), this_member_of[code](N, CD, Key), not written_target[code](N).
+this_member_of[code](N, CD, Key) :- keyed_this_member[code](N, T, Key), this_host[flow](M, T), has[value](CD, M), fn_node[code](M), not static[value](M).
+object_of_class[flow](I, CD) :- isa[flow](I, CD).
+object_of_class[flow](CD, CD) :- class_unset_field[flow](CD, _).
 may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
 -- a target with a default takes the default where the member is missing
 pat_default[code](W) :- pat_place[code](_, W), assign[value](W, _, _).
@@ -2088,6 +2101,7 @@ member_unset_written[flow](N) :- member_unset[flow](N, O, Key), member_value[flo
 --   (a nested function may run anywhere, a declaration even before it).
 member_assign[code](A, T, Key) :- assign[value](A, L, R), gives[value](A, R), prop_name[code](L, T, Key).
 member_dropped[flow](O, Key) :- unary[value](U, "delete", N), member_any[flow](N, _, O, Key).
+member_dropped[flow](CD, Key) :- unary[value](U, "delete", N), this_member_of[code](N, CD, Key).
 member_ctor_set[code](Body, Key, J) :- class_unset_field[flow](CD, Key), keyed_ctor[code](CD, Body), nth[tree](Body, J, A),
                                       member_assign[code](A, T, Key), this[value](T).
 member_ctor_early[code](Body, J) :- member_ctor_set[code](Body, _, J), body[value](Ct, Body), nearest_v[flow](Ct, R),
@@ -2111,7 +2125,7 @@ member_ctor_inside[flow](CD, Key, J, N) :- member_field_sure[flow](CD, Key, J), 
                                            member_ctor_before[code](Body, J, N).
 -- the reader: after the write unless it is constructor code before it, or a
 -- function that runs before it reaches the read's function
-member_ctor_read[flow](N, I, Key, CD, J) :- member_unset[flow](N, I, Key), isa[flow](I, CD), member_field_sure[flow](CD, Key, J).
+member_ctor_read[flow](N, I, Key, CD, J) :- member_unset[flow](N, I, Key), object_of_class[flow](I, CD), member_field_sure[flow](CD, Key, J).
 member_read_fn[flow](N, F) :- member_ctor_read[flow](N, _, _, _, _), nearest_v[flow](F, N).
 keyed_target[code](F) :- member_read_fn[flow](_, F).
 member_ctor_late[flow](N, CD, J) :- member_ctor_read[flow](N, _, Key, CD, J), member_ctor_inside[flow](CD, Key, J, N).

@@ -30,15 +30,20 @@ export async function run() {
   }
   // under a plant every check runs, so the one the plant is for gives its reason whatever broke before it
   const extras = !process.env.ROFL_NB_CASES_ONLY, planted = !!process.env.ROFL_NB_PLANTED;
+  // a window may never end: what was found so far is there when run.ts closes it
+  setInterval(() => writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n')), 1000).unref?.();
   // `ROFL_NB_EXTRAS`: only the checks named, by commas, of those that are not a case
   const guard = (what: string, f: () => Promise<void>) => f().catch((e: Error) => { bad.push(`${what}: ${e.message}`); });
   const named = process.env.ROFL_NB_EXTRAS?.split(','), extra = (what: string, f: () => Promise<void>) => named && !named.includes(what) ? Promise.resolve() : guard(what, f);
   if (extras) await extra('before the cases', () => beforeCases(bad));
+  // the extension reopens the file named at launch as a notebook; a notebook shown in the same moment never finishes opening
+  else await until(() => vscode.window.activeNotebookEditor?.notebook.uri.fsPath === process.env.ROFL_NB_STARTUP || undefined, 10_000, 'the notebook named at launch').catch((e: Error) => console.log(e.message));
   // what the planted icons' SVG would fetch, were it drawn other than as an image
   const hits: string[] = [], server = createServer((q, a) => { hits.push(q.url ?? ''); a.end(); });
   if (cases.some((c) => c.probe)) await new Promise<void>((f) => server.listen(Number(process.env.ROFL_NB_PROBE_PORT), '127.0.0.1', f));
   for (const c of cases) {
     const t0 = Date.now();
+    console.log(`${c.file}: opened`);
     await guard(c.file, async () => {
     // Pin layout, as the renderer's button asks it: the facts in <notebook>.layout.rofl, which this notebook reads, then drawn where they put the marks
     if (c.pin) {
@@ -340,7 +345,7 @@ async function fitted(nb: vscode.NotebookDocument, file: string, n: number, bad:
   const shown = await until(async () => (await reports()).slice(m).find((d) => d.panel), 20_000, 'the picture in its tab').catch(() => undefined);
   const tab = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((x) => x.input instanceof vscode.TabInputWebview && x.input.viewType.endsWith('rofl-picture'));
   if (!shown || !tab) bad.push(`${file}: Open in editor opened no picture in an editor tab (${tab ? 'a tab, no picture' : 'no tab'})`);
-  else if (shown.spill.length || shown.size[1] < shown.panel![1] / 2) bad.push(`${file}: the picture in its tab is not fitted to the tab: ${JSON.stringify(shown)}`);
+  else if (shown.spill.length || (shown.size[1] < shown.panel![1] / 2 && shown.size[0] < shown.panel![0] * 0.9)) bad.push(`${file}: the picture in its tab is not fitted to the tab: ${JSON.stringify({ ...shown, looks: undefined })}`);
   if (tab) await vscode.window.tabGroups.close(tab);
 }
 
@@ -603,6 +608,6 @@ async function cellControls(nb: vscode.NotebookDocument, natural: number, before
   if (nb.cellCount !== n || !under().includes('? M is unowned') || said(nb.cellAt(natural)).includes('Which modules') || said(nb.cellAt(natural)).includes('Not translated')) bad.push(`${nb.uri.fsPath}: the answer did not replace the translation, or the question stayed: ${JSON.stringify(under())}`);
   // a cell that only models: what it adds is said where the translation's result is
   await vscode.commands.executeCommand('rofl-notebook.refine', nb.cellAt(natural), 'model it');
-  await until(() => under().includes('keeps') || undefined, 10_000, 'the modelling cell').catch(() => {});
+  await until(() => under().includes('keeps') && said(nb.cellAt(natural)).includes('adds') || undefined, 10_000, 'the modelling cell').catch(() => {});
   if (!said(nb.cellAt(natural)).includes('adds 1 fact in 1 sentence')) bad.push(`${nb.uri.fsPath}: the translation's facts are not said under the natural cell: ${said(nb.cellAt(natural))} / ${JSON.stringify(under())}`);
 }

@@ -2,7 +2,7 @@
 //
 // This is the half of reading that the language cannot do for itself and the
 // half a port cannot skip. The GRAMMAR above it (parser.ts) is optional by
-// measurement — `npm run necessity`, 2026-09-07: the dense task enters 8 of
+// measurement, 2026-09-07: the dense task enters 8 of
 // its 174 code lines and every one of the 8 is a DECLARATION reached by
 // evaluating the module, not a line of grammar; ring 1 then shows the grammar
 // can be written in ROFL itself. The lexis is not optional the same way,

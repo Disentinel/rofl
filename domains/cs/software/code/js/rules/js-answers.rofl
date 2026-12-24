@@ -36,6 +36,8 @@ unknown_at[walk](C, R) :- member_call[flow](C, R, _), not may_run[code](C, _), n
                          not call_effect[effect](C, _), not dead_site[code](C).
 host_receiver[walk](R) :- declared_lib[flow](R, _).
 host_receiver[walk](R) :- host_list[walk](R).
+-- `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
+host_receiver[walk](R) :- free_global[code](R, _, _).
 lost_at[walk](R, param)     :- is_param[walk](R, _, _).
 lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
 lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.

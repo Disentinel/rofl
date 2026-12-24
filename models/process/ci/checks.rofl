@@ -13,16 +13,3 @@ check_is_no_gate("test:dist", "scripts/npm_check.ts holds the packages, and test
 check_is_no_gate("test:dist:vscode", "a person's, before a release: it needs VS Code").
 
 check_waits("whycheck", w_check_whycheck_does_not_end, "does not end in 25 minutes").
-check_waits("refine", w_check_refine_measures_nothing, "red: measures nothing on mesh").
-check_waits("test:cut", w_check_notebook_hosts_drifted, "red: 4 of 10").
-check_waits("test:english", w_check_notebook_hosts_drifted, "red: 2 of 40").
-check_waits("test:nb:product", w_check_notebook_hosts_drifted, "red: 6 of 70").
-check_waits("test:workbench", w_check_notebook_hosts_drifted, "red").
-check_waits("mdcheck", w_check_readers_part_on_seven_notebooks, "red: 7 of 250").
-check_waits("nbcheck", w_check_readers_part_on_seven_notebooks, "does not end in 500 s").
-check_waits("guide", w_check_guide_is_stale, "red: stale, and crashes").
-check_waits("check:checkpoint", w_check_checkpoint_does_not_end, "does not end in 500 s").
-check_waits("test:vscode", w_check_vscode_in_ci, "needs VS Code").
-check_waits("test:vscode:mutants", w_check_vscode_in_ci, "needs VS Code").
-check_waits("flagcheck", w_check_reports_on_src_are_dead, "crashes").
-check_waits("measurecheck", w_check_reports_on_src_are_dead, "red: 18 notes").

@@ -164,3 +164,31 @@ impl<S: Shape> Shape for &S {
 pub fn nobody_calls<S: Shape>(s: S) -> i64 {
     s.area()
 }
+
+/// `Weigh<T>` beside `Weigh<Held<T>>`: a Held goes to the impl for a Held, and no T is one.
+pub trait Weigh<T> {
+    fn weigh(&self, t: T) -> i64;
+}
+pub struct Held<T>(T);
+impl<T: Shape> Shape for Held<T> {
+    fn area(&self) -> i64 {
+        let _on = on("Held::area");
+        7
+    }
+}
+impl<T: Shape> Weigh<T> for Held<T> {
+    fn weigh(&self, t: T) -> i64 {
+        let _on = on("Held::weigh");
+        t.area()
+    }
+}
+impl<T: Shape> Weigh<Held<T>> for Held<T> {
+    fn weigh(&self, t: Held<T>) -> i64 {
+        let _on = on("Held::weigh");
+        self.0.area() + t.0.area()
+    }
+}
+pub fn by_an_impl_for_any() -> i64 {
+    let _on = on("by_an_impl_for_any");
+    Held(Square(2)).weigh(Held(Square(3)))
+}

@@ -15,7 +15,7 @@ Reads:
 - from js-callgraph: [call_site](js-callgraph.rofl.md#call_site), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow: [only_written](js-controlflow.rofl.md#only_written)
-- from js-dataflow: [dead_site](js-dataflow.rofl.md#dead_site)
+- from js-dataflow: [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
 - from js-errors, in the error: [throw_fn](js-errors.rofl.md#throw_fn)
 - from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new)
@@ -164,6 +164,10 @@ In the walk:
 
 1. if [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, something);
 2. if [`host_list`](js-walk.rofl.md#host_list)(R).
+
+> `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
+
+`host_receiver`(R) if a node R [refers to the free](js-dataflow.rofl.md#free_global) some name in some file.
 
 <a id="lost_at"></a>`lost_at`(R, N) either:
 
