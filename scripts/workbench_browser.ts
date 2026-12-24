@@ -52,12 +52,19 @@ export async function opened<T>(dir: string, script: string, fn: (js: Js, send: 
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   reap();
   const port = (server.address() as { port: number }).port, profile = mkdtempSync(path.join(os.tmpdir(), 'wb-chrome-')), release = owning(profile);
-  const cdp = 9200 + Math.floor(Math.random() * 700);
-  const proc = spawn(bin, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${cdp}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', detached: true });   // a group of its own: its helpers go with it
+  const proc = spawn(bin, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', detached: true });   // a group of its own: its helpers go with it
   try {
-    let targets: { type: string; webSocketDebuggerUrl: string }[] = [];
-    for (let i = 0; i < 60 && !targets.length; i++) { try { targets = await (await fetch(`http://127.0.0.1:${cdp}/json`)).json(); } catch { await sleep(200); } }
-    const ws = new WebSocket(targets.find((t) => t.type === 'page')!.webSocketDebuggerUrl);
+    // Chrome writes the port it took into its profile, and answers with no page yet while it starts
+    let page: { type: string; webSocketDebuggerUrl: string } | undefined;
+    for (let i = 0; i < 150 && !page; i++) {
+      try {
+        const cdp = readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+        page = (await (await fetch(`http://127.0.0.1:${cdp}/json`)).json()).find((t: { type: string }) => t.type === 'page');
+      } catch { /* not up yet */ }
+      if (!page) await sleep(200);
+    }
+    if (!page) throw new Error('Chrome opened no page in 30 s');
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((r) => { ws.onopen = r; });
     let id = 0; const wait = new Map<number, (m: any) => void>();
     ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); wait.get(m.id)?.(m); wait.delete(m.id); };
