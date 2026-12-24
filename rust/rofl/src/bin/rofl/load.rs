@@ -505,14 +505,13 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a world whose files of facts were edited since it was kept stays live from now on: the next edit costs the
         // edit, where one taken on from the kept state reads and writes the whole world again; rules edited, files
         // come or gone, or a world live can not start, are taken on from the kept state)
-        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && took.iter().all(|t| rofl::mesh::facts_alone(t)));
-        // (a live world reads its files and runs no scan: a world that scans is not started live)
-        let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
+        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && took.iter().all(|t| rofl::mesh::facts_alone(t) || scanned(&image_path(p), t)));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
         // (nor one that holds an unknown, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| rofl::mesh::ask::unknowns(&i.rows_for(&[])));
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && !unknowns() && from_live(&o, p, true)) {
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
+            s.eval.scans = kept_scans(&image_path(p));
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
             if refused { std::process::exit(QUESTION_REFUSED); }
@@ -725,6 +724,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     if let (true, Some(p)) = (mesh_keeps(o, slot), slot) {
         if RAISED.load(std::sync::atomic::Ordering::Relaxed) {
             crate::kept::touch(&image_path(p));
+            s.eval.scans = kept_scans(&image_path(p));
             return;
         }
         if cut && !partly { return; }
@@ -1255,6 +1255,48 @@ static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(
 /// Every fact of the world mesh evaluated, where an excise was asked.
 static KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
 
+/// The answers of the scans the world kept at `img` asked, each as a file of its own beside it: a live world runs no
+/// scan, and takes a source edited as an edit of the answer it moved. Each scan runs again where what it read moved.
+/// None where one can not be told again so.
+#[cfg(unix)]
+fn scan_answers(img: &str) -> Option<(Vec<String>, crate::kept::Record)> {
+    let r = image_record(img).ok()?;
+    let here = || std::env::current_dir().is_ok_and(|d| r.scanned_in().is_none_or(|c| d.to_string_lossy() == c));
+    if r.scans.iter().any(|x| x.cmd.is_none() || x.failed) || !here() { return None }
+    let (mut files, mut recs) = (Vec::new(), Vec::new());
+    for (k, x) in r.scans.iter().enumerate() {
+        let rec = Session::rescan(&x.kind, &x.path, &x.text, x.cmd.clone());
+        if rec.unit.starts_with("scan_failed(") { return None }
+        let head = if rofl::rofl_parse::is_columns(&rec.unit) { format!("{}\n", rofl::rofl_parse::COLUMNS) } else { String::new() };
+        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + &rec.unit);
+        if std::fs::read(&f).map_or(true, |was| was != text.as_bytes()) {
+            let tmp = format!("{f}.{}", std::process::id());
+            std::fs::write(&tmp, &text).and_then(|_| std::fs::rename(&tmp, &f)).ok()?;
+        }
+        files.push(f);
+        recs.push(rofl::engine::ScanRec { unit: String::new(), ..rec });
+    }
+    *LIVE_SCANS.lock().unwrap() = Some(recs);
+    Some((files, r))
+}
+
+/// The scans a live world was given the answers of, as they read now.
+static LIVE_SCANS: std::sync::Mutex<Option<Vec<rofl::engine::ScanRec>>> = std::sync::Mutex::new(None);
+
+/// The scans of the world kept at `img` and what each read, as the live world has them, else as its record says: where
+/// an answer's lines are found.
+fn kept_scans(img: &str) -> Vec<rofl::engine::ScanRec> {
+    LIVE_SCANS.lock().unwrap().take().unwrap_or_else(|| {
+        let of = |x: crate::kept::ScanUnit| rofl::engine::ScanRec { kind: x.kind, path: x.path, text: x.text, cmd: x.cmd, read: x.read, unit: String::new() };
+        image_record(img).map_or_else(|_| Vec::new(), |r| r.scans.into_iter().map(of).collect())
+    })
+}
+
+/// Whether a scan of the world kept at `img` read the file `f`.
+fn scanned(img: &str, f: &str) -> bool {
+    image_record(img).is_ok_and(|r| r.scans.iter().any(|x| x.read.iter().any(|p| crate::kept::shown(p) == f)))
+}
+
 /// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
 /// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
 /// since by delta. False where it can not answer them: the world is then evaluated as it would be.
@@ -1264,6 +1306,9 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     use std::os::unix::process::CommandExt;
     let img = image_path(slot);
     let sock = format!("{img}.live");
+    if !start && !std::path::Path::new(&sock).exists() { return false }
+    let Some((answers, kept)) = scan_answers(&img) else { return false };
+    let files: Vec<String> = o.files.iter().chain(&answers).cloned().collect();
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
         Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
@@ -1276,7 +1321,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
             args.extend(["--resume".into(), img.clone()]);
-            args.extend(o.files.iter().cloned());
+            args.extend(files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
             let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).process_group(0).spawn() {
                 Ok(c) => c,
@@ -1310,14 +1355,28 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         None
     };
     // (a world live at a slot may hold the files of another, near it: it takes this run's first)
-    if talk(serde_json::json!({ "op": "files", "files": o.files }), "could not take this run's files").is_none() {
+    if talk(serde_json::json!({ "op": "files", "files": files }), "could not take this run's files").is_none() {
         return false;
     }
     let Some(synced) = talk(serde_json::json!({ "op": "sync" }), "could not take the files as they are") else {
         return false;
     };
-    if synced["edited"].as_array().is_some_and(|e| !e.is_empty()) {
-        eprintln!("the live world took {} by delta in {} ms", synced["edited"], synced["ms"]);
+    // (a world whose edits ask for other scans than the ones answered here is evaluated as it would be)
+    if !kept.scans.is_empty() {
+        let asked = talk(serde_json::json!({ "op": "ask", "q": "scan_request(K, P)" }), "could not say its scans");
+        let mut now: Vec<(String, String)> = asked.as_ref().and_then(|a| a["rows"].as_array()).into_iter().flatten().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect();
+        let mut was: Vec<(String, String)> = kept.scans.iter().map(|x| (x.kind.clone(), x.path.clone())).collect();
+        now.sort();
+        was.sort();
+        if now != was {
+            talk(serde_json::json!({ "op": "close" }), "could not end");
+            return false;
+        }
+    }
+    // (an answer of a scan is said by what was scanned)
+    let took: Vec<&str> = synced["edited"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| answers.iter().position(|a| a == f).map_or(f, |k| kept.scans[k].path.trim_matches('"'))).collect();
+    if !took.is_empty() {
+        eprintln!("the live world took {took:?} by delta in {} ms", synced["ms"]);
     }
     let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
     let mut told = Vec::new();
@@ -1350,6 +1409,8 @@ fn from_live(_: &Opts, _: &str, _: bool) -> bool {
 #[cfg(unix)]
 fn move_live(o: &Opts, from: &str, slot: &str) -> bool {
     use std::io::{BufRead, Write};
+    // (the answers of its scans are kept beside `from`)
+    if image_record(from).is_ok_and(|r| !r.scans.is_empty()) { return false }
     let Ok(conn) = std::os::unix::net::UnixStream::connect(format!("{from}.live")) else { return false };
     let Ok(r) = conn.try_clone() else { return false };
     let (mut r, mut w) = (std::io::BufReader::new(r), conn);

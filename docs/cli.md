@@ -291,7 +291,8 @@ in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
 a 5 GB floor. The scans kept beside them (`rofl/scans`) are under the same cap,
 pushed out with the worlds and run again when asked; what a live world said on
-stderr (`<slot>.mesh.live.err`) goes once that world has ended.
+stderr (`<slot>.mesh.live.err`), and the answers of the scans it was given
+(`<slot>.mesh.live.scanN.rofl`), go once that world has ended.
 
 **What a run leaves in the temporary directory.** A process keeps its
 temporary files (a world `rofl serve` holds, the rounds of a scanning world,
@@ -506,7 +507,9 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 
 **An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*):
+stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
+(`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
+edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
 stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
@@ -1675,7 +1678,9 @@ of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
-edited file's facts are a `.rofl` of their own, and in the time that `.rofl` takes to read (4 s for all of tokio) where they are not.
+edited file's facts are a `.rofl` of their own. A folder that `scan_root` scans is scanned again at each edit, on all cores: tokio's
+381 files in 1.3 s, and an edit or a file added is answered in 1.9 to 2.3 s, the first edit in 9 s (its world is raised), where
+evaluating anew takes 13 s (f_a_world_that_scans_stays_live).
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.

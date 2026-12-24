@@ -488,6 +488,14 @@ fn sweep_orphans(dir: &Path) {
             }
             continue;
         }
+        // an answer of a scan a live world read, the world gone (one just written is of a world being raised)
+        if let Some((sock, _)) = name.split_once(".live.scan") {
+            let old = || e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d.as_secs() > 600);
+            if !dir.join(format!("{sock}.live")).exists() && old() {
+                let _ = std::fs::remove_file(e.path());
+            }
+            continue;
+        }
         let Some((_, rest)) = name.split_once(".vol.").or_else(|| name.split_once(".mesh.")) else { continue };
         let Some(pid) = rest.split('.').next().and_then(|p| p.parse::<u32>().ok()) else { continue };
         if !(name.ends_with(".new") || name.ends_with(".part")) || pid == std::process::id() {

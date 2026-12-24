@@ -97,3 +97,40 @@ fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A world that scans stays live like one of files: each scan's answer is a file of it, told again when a source
+/// moved. Edited, added to, a scan asked anew by what an edit said, a scan that fails: every answer as from nothing.
+#[test]
+fn a_world_that_scans_takes_its_edits_live() {
+    let dir = std::env::temp_dir().join(format!("rofl-world-live-{}", std::process::id()));
+    let (cache, src) = (dir.join("cache"), dir.join("src"));
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(dir.join("scan.sh"), "[ -f \"$1/broken\" ] && exit 1\necho \"-- reads: $1\"\nfor f in \"$1\"/*.txt; do echo \"-- reads: $f\"; echo \"word(\\\"$(cat \"$f\")\\\").\"; done\n").unwrap();
+    std::fs::write(dir.join("rules.rofl"), "seen(X) :- word(X), not hushed(X).\nhushed(\"hush\").\nscan_request(toy, \"more\") :- word(\"more\").\n").unwrap();
+    std::fs::write(dir.join("world.rofl"), format!("loads(\"rules.rofl\").\nscanner(toy, \"sh {}\").\nscan_root(toy, \"src\").\n", dir.join("scan.sh").display())).unwrap();
+    std::fs::create_dir_all(dir.join("more")).unwrap();
+    std::fs::write(dir.join("more/z.txt"), "deep").unwrap();
+    std::fs::write(src.join("a.txt"), "alpha").unwrap();
+    let ask = |cache: &std::path::Path| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", cache).args(["ask", "seen(X)", "world.rofl"]).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).into_owned(), o.status.code(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let mut live = Vec::new();
+    let mut wrong = Vec::new();
+    ask(&cache);
+    for (i, (file, text)) in [("a.txt", "beta"), ("a.txt", "gamma"), ("b.txt", "delta"), ("a.txt", "hush"), ("b.txt", "more"), ("a.txt", "omega"), ("b.txt", "less"), ("broken", ""), ("a.txt", "last")].iter().enumerate() {
+        std::fs::write(src.join(file), text).unwrap();
+        let (got, code, said) = ask(&cache);
+        let (want, code_new, _) = ask(&dir.join(format!("fresh-{i}")));
+        if (&got, code) != (&want, code_new) {
+            wrong.push(format!("{i} {file}={text}: {got:?} {code:?}, from nothing {want:?} {code_new:?}; {said}"));
+        }
+        if said.contains("the live world took") && said.contains("src\"] by delta") {
+            live.push(i);
+        }
+    }
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", &cache).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!([1, 2, 3].iter().all(|i| live.contains(i)), "taken live: {live:?}");
+}
