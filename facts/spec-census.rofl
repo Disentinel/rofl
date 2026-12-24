@@ -245,6 +245,7 @@ check[checks]("rust/rofl/tests/post.rs", "a_world_that_does_not_wait_goes_on_and
 check[checks]("rust/rofl/tests/profile.rs", "a_world_that_reads_no_profile_holds_none", test).
 check[checks]("rust/rofl/tests/profile.rs", "the_profile_is_the_same_on_every_run", test).
 check[checks]("rust/rofl/tests/profile.rs", "the_kernels_own_program_is_profiled_beside_the_worlds", test).
+check[checks]("rust/rofl/tests/profile.rs", "explain_names_the_rule_that_concludes_a_fact_again", test).
 check[checks]("rust/rofl/tests/profile_model.rs", "two_sizes_judge_the_forecasts_and_the_growth_class", test).
 check[checks]("rust/rofl/tests/retract_set.rs", "a_base_fact_a_rule_still_makes_stands", test).
 check[checks]("rust/rofl/tests/retract_set.rs", "a_fact_kept_by_a_longer_proof_stands_higher_in_its_cell", test).
@@ -351,6 +352,16 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_why_of_an_undefined_atom_walks_
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_sealed_world_names_what_rested_on_the_fact", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "serve_goes_on_after_a_retraction_that_leaves_an_unknown", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_after_ticks_names_only_what_rested_on_the_fact", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_edge_with_an_unknown_end_leaves_unknown_what_it_may_reach_and_no_more", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_a_rule_that_reads_shrugs_leaves_unknown_is_a_shrug", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_answer_for_any_value_is_one_however_the_world_is_asked", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_variable_inside_a_term_is_asked_like_any_other", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_only_for_a_reader_is_written_for_a_question", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_a_budget_cut_short_says_so", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_written", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).

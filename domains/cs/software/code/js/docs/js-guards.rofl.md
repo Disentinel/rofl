@@ -168,8 +168,10 @@ Declared as facts:
 1. if [`call_effect`](js-api-effects.rofl.md#call_effect)(X, something) and F [is nearest to](#nearest_v) a node X;
 2. if all of:
    - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [the effect](js-answers.rofl.md#effect_of) of H is some effect;
+   - [`has_effect`](#has_effect)(H);
    - F [is nearest to](#nearest_v) X.
+
+<a id="has_effect"></a>`has_effect`(H) if [the effect](js-answers.rofl.md#effect_of) of H is some effect.
 
 > A WAY OF AN EFFECT AT A SITE: its own conditions, or `always`; where the site calls a function of the program, the
 > callee's ways through it: one under the callee's parameter is decided by the argument the site gives there
@@ -190,9 +192,10 @@ Declared as facts:
 1. if [`site_free`](#site_free)(X, E);
 2. if all of:
    - X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [`effect_when`](#effect_when)(H, E, Kind, something, something, something);
-   - [`gate_kept`](#gate_kept)(Kind);
+   - [`fn_kept`](#fn_kept)(H, E);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X).
+
+<a id="fn_kept"></a>`fn_kept`(H, E) if [`effect_when`](#effect_when)(H, E, Kind, something, something, something) and [`gate_kept`](#gate_kept)(Kind).
 
 <a id="site_free"></a>`site_free`(X, E) either:
 
@@ -360,7 +363,11 @@ Declared as facts:
   - [`value`](#value)(P, V);
   - unless [`arg_known`](#arg_known)(V).
 
-<a id="gate_arg"></a>`gate_arg`(X, J, K) if an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H and [`effect_when`](#effect_when)(H, something, `param`, J, K, something).
+> a function's conditions on its arguments once each, and not once for each effect they stand over
+
+<a id="fn_asks"></a>`fn_asks`(H, J, K) if [`effect_when`](#effect_when)(H, something, `param`, J, K, something).
+
+<a id="gate_arg"></a>`gate_arg`(X, J, K) if an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H and [`fn_asks`](#fn_asks)(H, J, K).
 
 > the argument lets the way through: a literal of the truth the condition asks
 
@@ -388,7 +395,7 @@ Declared as facts:
 
 <a id="effect_at"></a>`effect_at`(S, E) if [`effect_site`](#effect_site)(S) and [`way_at`](#way_at)(S, E, something, something, something, something).
 
-<a id="effect_site"></a>`effect_site`(S) if an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H and [the effect](js-answers.rofl.md#effect_of) of H is some effect.
+<a id="effect_site"></a>`effect_site`(S) if an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H and [`has_effect`](#has_effect)(H).
 
 <a id="effect_off"></a>`effect_off`(S, E) if all of:
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
