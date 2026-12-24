@@ -2177,16 +2177,29 @@ rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
 rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
 ```
 
-| What | in | what is wrong | right of those read |
+| What | in | what is wrong | real / true and harmless / wrong |
 |---|---|---|---|
-| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 8 of 13, JS 5 of 5 |
-| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 of 2 |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 19 of 25 |
-| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | all of 19, fragile rather than wrong |
-| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 21 of 22 |
+| `past_the_handler` | JS | `return load(u)` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs | 37 / 17 / 0 |
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 2 / 3 / 1, JS 5 / 6 / 5 |
+| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 |
+| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer: `if (!allowed(u))` is never so | 2 / 2 / 0 |
+| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 |
+| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 |
+| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 |
+| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met |
+| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 |
+| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 (the run before) |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | Rust 0 / 3 / 0, JS 0 / 28 / 0 |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 |
 
-They are libraries of their own, so a world that does not name them pays nothing; asked, they take 0.6 % (JS) to 7 % (Rust) of the steps of the
-model below them. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
+The numbers are findings read in the code of 103 open projects (51 Rust, 52 JS and TypeScript; one reader, 2026-12-24;
+the rules were mended on the same projects), in the order to look at them; the last two rows are for tidying, not for bugs. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
+takes seconds where the whole takes minutes, and what one folder calls in another is not seen.
+
+They are libraries of their own, so a world that does not name them pays nothing; asked, the Rust ones take a tenth of the steps of the
+model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
 ### The side-effect question: which value reaches a call that changes the world
