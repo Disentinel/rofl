@@ -724,18 +724,22 @@ read_open[walk](R) :- in_tok[walk](_, R).
 read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
 read_open[walk](R) :- comes_in[walk](R).
 read_open[walk](R) :- at_this[walk](_, R).
-behind[walk](T, K, T) :- read_open[walk](rd(T, K)).
-stood[walk](T, K) :- behind[walk](_, K, T).
+stood[walk](T, K) :- read_open[walk](rd(T, K)).
 step_k[walk](T, K, U) :- j_full[walk](T, U), leads[walk](U, K), stood[walk](T, K).
-behind[walk](S, K, U) :- behind[walk](S, K, T), step_k[walk](T, K, U).
-rd_in[walk](rd(S, K), J) :- behind[walk](S, K, T), j_at[walk](T, K, X), jobs[walk](X, J).
-rd_in[walk](rd(S, K), back(X)) :- behind[walk](S, K, T), j_at[walk](T, K, back(X)).
-reader[walk](rd(S, K), N) :- looked[walk](rd(S, K)), rd_t[walk](rd(S, K)), behind[walk](S, K, T), j_at[walk](T, K, to(N)).
+rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, J).
+rd_in[walk](rd(T, K), back(X)) :- stood[walk](T, K), j_at[walk](T, K, back(X)).
+-- which reads ask it: only where that is looked at
+read_by[walk](R) :- looked[walk](R), rd_t[walk](R).
+read_by[walk](rd(U, K)) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U).
+reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), j_at[walk](T, K, to(N)).
+reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U), reader[walk](rd(U, K), N).
 rd_at[walk](R, K, J) :- rd_in[walk](R, at(K, J)).
 -- A QUESTION THAT LEADS TO ANOTHER ONE HOLDS THE ANSWERS OF BOTH, so what is given it is given the answers, and never the other
 -- question to open again: in a ring of questions each would open all the others
-goes_to_rd[walk](rd(S, K), U) :- behind[walk](S, K, T), j_at[walk](T, K, U), rd_t[walk](U).
-goes_to_rd[walk](rd(S, K), U) :- behind[walk](S, K, T), j_at[walk](T, K, X), hands_rd[walk](X, U).
+-- (and a job that holds another whole asks what that one is asked: one step, so that a ring of jobs keeps its list once)
+goes_to_rd[walk](rd(T, K), rd(U, K)) :- step_k[walk](T, K, U).
+goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, U), rd_t[walk](U).
+goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X), hands_rd[walk](X, U).
 -- (what is not opened where the job is told: `tok_b` has the answers already)
 hands_rd[walk](to(A), U) :- jobs[walk](to(A), U), rd_t[walk](U).
 hands_rd[walk](rs(A), U) :- jobs[walk](rs(A), U), rd_t[walk](U).
