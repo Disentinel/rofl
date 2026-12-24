@@ -46,7 +46,17 @@ nearest in_impl[rust](I, N) of parent[tree](I, N) where impl[rust](I).
 impl_assoc[rust](I, Name, T) :- has_item[rust](I, A), assign[type](A, B, T), binds[type](B, Name).
 has_item[rust](I, A) :- in_impl[rust](I, A), decl[type](A, alias).
 
-raw[rust](N, T) :- unary[type](N, _, X), raw[rust](X, T).
+raw[rust](N, T) :- unary[type](N, _, X), raw[rust](X, T), not is_anon[rust](N), not beside_anon[rust](X).
+-- `width: impl Into<Options>`: a type parameter that has no name, the type written stands for it
+raw[rust](N, p(N)) :- anon[rust](_, N).
+is_anon[rust](N)   :- anon[rust](_, N).
+anon[rust](G, N)   :- param_in[rust](G, N), rs_k[ast_rs](N, abstract_type).
+param_in[rust](G, N) :- param[value](G, _, Q), fn_item[rust](G), declared[value](Q, N).
+param_in[rust](G, X) :- param_in[rust](G, N), unary[type](N, _, X), not rs_k[ast_rs](N, abstract_type), not rs_k[ast_rs](N, dynamic_type).
+param_in[rust](G, X) :- param_in[rust](G, N), mark[type](N, array), nth[tree](N, _, X).
+param_in[rust](G, X) :- param_in[rust](G, N), mark[type](N, call), nth[tree](N, _, X).
+beside_anon[rust](X) :- anon_bound[rust](_, X).
+anon_bound[rust](N, X) :- is_anon[rust](N), unary[type](R, "+", N), unary[type](R, "+", X), X != N.
 raw[rust](G, T) :- callee[type](G, H), std_word[rust](H, W), rs_erased(W), tyarg[rust](G, 0, A), raw[rust](A, T).
 raw[rust](T, t(D, none)) :- ty_leaf[rust](T), denotes[rust](T, D), own_type[rust](D), not ref[type](T, "Self").
 raw[rust](G, t(D, G)) :- callee[type](G, H), denotes[rust](H, D), own_type[rust](D).
@@ -538,6 +548,8 @@ near_std[rust](N, T) :- at_ty[rust](N, T).
 bound_ty[rust](P, B) :- bounded[rust](P, U), written[rust](U, B).
 bound_ty[rust](F, t(Tr, none)) :- in_trait_fn[rust](Tr, F).
 bounded[rust](P, U) :- bound[type](P, U), decl[type](P, param).
+bounded[rust](P, U) :- is_anon[rust](P), unary[type](P, "impl", U).
+bounded[rust](P, U) :- anon_bound[rust](P, U).
 bounded[rust](P, U) :- bound[type](T, U), denotes[rust](T, P), decl[type](P, param).
 
 method_at[rust](C, N, Name) :- callee[value](C, N), asks_of[rust](N, _, Name).
@@ -635,6 +647,8 @@ ty[rust](C, sub(T0, P, X))   :- impl_gives[rust](C, T0, P), binds_ty[rust](C, P,
 ty[rust](C, sub(T0, P, X))   :- path_ty[rust](C, Z), impl_gives[rust](C, T0, P), env[rust](Z, P, X).
 impl_gives[rust](C, T0, P) :- pcall[rust](C, G), declared[value](G, N), written[rust](N, T0), not speaks_own[rust](T0, G), speaks_of[rust](T0, P).
 has_ty[rust](X) :- path_ty[rust](_, X).
+-- `Record::from(x)` is a Record, whichever of its `from` runs
+ty[rust](C, T) :- path_ty[rust](C, T), path_call[rust](C, _, Name), rs_of_self(Name), over_may[rust](C, _), head_of[rust](T, _).
 -- `let mut t = RTree::new(); t.insert(p)`: what a later call gives a parameter the constructor left open
 ty[rust](B, gs(D, J, X)) :- left_open[rust](B, D, J), used_on[rust](C, B), binds_ty[rust](C, P, X), dparam[rust](D, P, J), sort_ty[rust](X, _).
 left_open[rust](B, D, J) :- ty[rust](B, sub(t(D, _), P, unk)), names_a[rust](B), dparam[rust](D, P, J).
@@ -733,6 +747,7 @@ ty[rust](C, sub(T0, P, X)) :- crun[rust](C, G), gives_open[rust](G, T0, P), bind
 ty[rust](C, sub(T0, P, unk)) :- gives_open[rust](G, T0, P), crun[rust](C, G).
 gives_open[rust](G, T0, P) :- self_or_own[rust](G, P), declared[value](G, N), written[rust](N, T0), speaks_of[rust](T0, P).
 fn_param[rust](G, P) :- decl[type](P, param), parent[tree](G, P), fn_item[rust](G).
+fn_param[rust](G, P) :- anon[rust](G, P).
 call_arg[rust](C, G, I, A) :- tcall[rust](C, G), nth[tree](C, I, A).
 call_arg[rust](C, G, I, A) :- acall[rust](C, G), callee_dot[rust](C), nth[tree](C, I, A).
 call_arg[rust](C, S, I, A) :- asks_sig[rust](C, _, S), callee_dot[rust](C), nth[tree](C, I, A).
@@ -1370,6 +1385,11 @@ over_got[rust](C, G, A) :- over_may[rust](C, G), callee_dot[rust](C), nth[tree](
 over_got[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), not binds[value](G, "self"), nth[tree](C, 0, A).
 over_got[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), binds[value](G, "self"), nth[tree](C, 1, A).
 over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), arg_list[rust](A, W), over_takes[rust](G, w("[]")), not kin_takes[rust](G, w(W)).
+over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), says_lent[rust](A), arg_list[rust](A, W), over_takes[rust](G, w("[]")), not kin_lent[rust](G, w(W)).
+kin_lent[rust](G, S) :- over_of[rust](S0, K, Name, G), over_of[rust](S0, K, Name, G2), over_takes[rust](G2, S), over_ref[rust](G2).
+-- what stands within a list, a field: compared with one of its own type
+over_fits[rust](N, G) :- over_may[rust](N, G), asked_inside[rust](N), over_own_sort[rust](G).
+over_own_sort[rust](G) :- over_of[rust](S, _, _, G), over_takes[rust](G, S).
 kin_takes[rust](G, S) :- over_of[rust](S0, K, Name, G), over_of[rust](S0, K, Name, G2), over_takes[rust](G2, S).
 -- a list is lent as a slice where no impl takes the list itself
 arg_list[rust](A, W) :- over_arg[rust](_, _, A), ty[rust](A, T), sort_ty[rust](T, w("[]")), word_of[rust](T, W), W != "[]", not is_array[rust](A).
@@ -1554,11 +1574,7 @@ relayed[rust](C, Name, K) :- relay_at[rust](C, P, Name), given[rust](P, K), more
 direct[rust](C, Name) :- own_given[rust](C, Name).
 direct[rust](C, Name) :- relay_at[rust](C, P, Name), not handed[rust](P), not held_in[rust](P).
 bare_param[rust](p(P)) :- decl[type](P, param).
-bare_param[rust](T) :- some_param[rust](_, _, T).
--- `g: impl Tr` is a parameter with no name: N, the type as it is written, stands for it
-some_param[rust](Q, N, T) :- declared[value](Q, N), rs_k[ast_rs](N, abstract_type), written[rust](N, T).
-relay_at[rust](C, P, Name) :- at_ty[rust](N, T), some_param[rust](_, P, T), method_at[rust](C, N, Name), hands_word[rust](Name).
-whole_of[rust](Q, N) :- some_param[rust](Q, N, _).
+bare_param[rust](p(P)) :- is_anon[rust](P).
 -- what was named for want of a caller, where the types found one after all and it hands over a `&`
 overruled[rust](C, G) :- relay_at[rust](C, P, Name), given[rust](P, _), not own_given[rust](C, Name), smay[rust](C, G), fn_named[rust](G, Name),
                          not for_ref_fn[rust](G), not hands_fn[rust](G).

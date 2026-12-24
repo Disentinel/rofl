@@ -83,5 +83,6 @@ const false_ = c('unseen') - told.size;
 console.log(`of the unseen the compiler wrote ${c('compiled')}, ${c('indirect')} go through \`dyn\` or the library and ${c('inlined')} are always inlined; false: ${false_} (${pc(false_, c('found') + c('unseen'))}), of them ${unrun.filter((k) => !told.has(k)).length} a function no test ran anywhere, of which the run says nothing`);
 console.log(`of the missed the model gives as a candidate (callers_unsure): ${c('unsure')}`);
 if (c('dropped') + c('kept')) console.log(`drops at the end of a scope it names: ${c('dropped')} of ${c('dropped') + c('kept')}; and ${c('undropped')} the run did not make in a function it entered`);
+console.log(`functions the run entered and the model names no call of: ${c('unled')}`);
 console.log(`functions of ${src.join(', ')} the run entered: ${c('entered')} of ${c('entered') + c('never')}`);
 console.log(`every pair with its code: ${at('pairs.txt')}`);
