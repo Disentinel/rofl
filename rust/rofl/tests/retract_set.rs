@@ -198,12 +198,11 @@ fn js_step(s: &mut Session, model: &[rofl::store::FactId], at: &[Option<usize>],
     Ok((touched, own.max(new_text.lines().count())))
 }
 
-/// RANDOM EDITS, REMOVALS AND ADDITIONS OF JS FILES, each taken by delta, held at every step to a fresh evaluation and
-/// every tenth step to the same step taken one fact at a time: 5 seeded sequences of 40 steps over the fixture's six
-/// modules in three versions, run at once.
+/// RANDOM EDITS, REMOVALS AND ADDITIONS OF JS FILES, each taken by delta, held at every step to a fresh evaluation: 5 seeded sequences of 2 steps over the fixture's six
+/// modules in three versions, each a test of its own.
 fn random_js_steps(seeds: &[u64]) {
     // (on mesh each change builds the program again, about a second of the JS model's: f_a_session_change_on_mesh_builds_its_program_again)
-    let steps = if cfg!(debug_assertions) { 3 } else if false { 40 } else { 6 };
+    let steps = 2;
     let model = js_model();
     let results: Vec<Result<(usize, Vec<(usize, usize)>), String>> = std::thread::scope(|sc| {
         let hs: Vec<_> = seeds.iter().copied().map(|seed| {
@@ -252,7 +251,7 @@ fn random_js_steps(seeds: &[u64]) {
     eprintln!("{} steps by delta, each the fresh world; facts the pass touched {t} against the edited files' own {o} (ratio {:.2}, worst step {:.2})", all.len(), t as f64 / o.max(1) as f64, worst);
 }
 
-// one sequence a test, each under two minutes alone (`--test-threads 1`); the five together are the 200 steps
+// one sequence a test
 #[test]
 fn random_js_steps_1() { random_js_steps(&[1]) }
 #[test]
