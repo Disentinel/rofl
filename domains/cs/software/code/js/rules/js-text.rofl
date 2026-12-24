@@ -32,10 +32,16 @@ takes[walk](R, S) :- assign_pat[code](_, R, S).
 takes[walk](N, V) :- private_binds[code](N, M), value[value](M, V).
 takes[walk](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 takes[walk](N, M) :- private_binds[code](N, M), private_method[code](M).
-takes[walk](E, F) :- sees_decl[code](E, F), hoisted[value](F, _), fn_node[code](F).
+takes[walk](E, F) :- sees_decl[code](E, F), decl[value](F, function), fn_node[code](F).
 takes[walk](E, D) :- sees_decl[code](E, D), decl[value](D, class).
 takes[walk](E, D) :- sees_decl[code](E, D), ts_namespace[code](D).
 takes[walk](E, X) :- default_import[flow](E, X).
+-- `global.App = v` in one file, `App.run()` in another
+takes[walk](E, V) :- free_global[code](E, Name, _), global_put[walk](Name, V).
+takes[walk](L, V) :- the_global[walk](O), prop_name[code](L, O, Name), global_put[walk](Name, V).
+global_put[walk](Name, V) :- the_global[walk](O), prop_name[code](L, O, Name), assign[value](A, L, V), plain_assign[flow](A).
+the_global[walk](O) :- free_global[code](O, G, _), global_object(G).
+the_global[walk](O) :- sees_binder[code](O, D), decl_value[flow](D, X), the_global[walk](X).
 takes[walk](E, X) :- imports_name[code](L, N, D, File), module_target[code](D, T), exports_value[code](X, N, T), ident_in[code](E, L, File).
 imp[walk](E, V) :- imports_name[code](L, _, _, File), ident_in[code](E, L, File), may_be[flow](E, node, V).
 imp[walk](E, P) :- imports_ns[code](L, _, File), ident_in[code](E, L, File), may_be[flow](E, node, P), module_object[flow](P, _).
@@ -61,6 +67,7 @@ same[walk](C, R) :- host_src[flow](C, same, R).
 param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not entry_misses[flow](F, N, U).
 param[walk](R, F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
 rest[walk](U, F, J)  :- param_rest[code](F, J, _, Name), param_use[flow](F, Name, U).
+rest[walk](U, F, 0)  :- name_scope[code](U, "arguments", _, F).
 arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A).
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
@@ -100,7 +107,10 @@ loop_use[walk](R, X)  :- loop_decl[walk](D, X), declarator_id[code](D, R), pat_i
 loop_decl[walk](D, X) :- iterates[value](S, T, X), for_of[code](S), edge[tree](T, D), declarator_id[code](D, _).
 in_sight[walk](X)     :- elem[walk](X, _).
 in_sight[walk](X)     :- takes[walk](X, Y), in_sight[walk](Y).
-elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, Q), not symbol_key[code](Q, _).
+elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P).
+says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string is type_of(K).
+says_symbol[walk](P) :- symbol_key[code](P, _).
+says_symbol[walk](P) :- symbol_ref[code](P, _).
 elof_at[walk](N, K)  :- member_expr[value](N, _, _), selects[flow](N, K), int is type_of(K).
 elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A).
 modm[walk](P, K, V)  :- module_object[flow](P, _), member_value[flow](P, K, V).
@@ -132,6 +142,8 @@ sets_this[walk](A, K, V)   :- field[walk](A, K, V).
 sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
 typeof_test[code](G, Name, File, T, yes) :- typeof_cmp[code](G, Op, Name, File, T), says_same(Op).
 typeof_test[code](G, Name, File, T, no)  :- typeof_cmp[code](G, Op, Name, File, T), says_other(Op).
+-- `const isCallback = typeof x === 'function'; isCallback ? x(el) : x`
+typeof_test[code](E, Name, File, T, S)   :- decl[value](D, const), decl_value[flow](D, G), typeof_cmp[code](G, _, _, _, _), typeof_test[code](G, Name, File, T, S), sees_binder[code](E, D).
 typeof_cmp[code](G, Op, Name, File, T)   :- unary[value](Q, "typeof", O), binary[value](G, Op, Q, S), lit_of[flow](S, T), ident_in[code](O, Name, File).
 edb(says_same). edb(says_other).
 says_same("==="). says_same("=="). says_other("!=="). says_other("!=").

@@ -35,7 +35,7 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [has](js-text.rofl.md#has)
@@ -664,7 +664,7 @@ In the typed:
 
 <a id="narrowed_to"></a>`narrowed_to`(R) if [`narrowed`](#narrowed)(R, something, `truthy`).
 
-<a id="part_at"></a>`part_at`(R, T) either:
+`part_at`(R, T), in the typed either:
 
 1. if [`narrowed`](#narrowed)(R, T, `truthy`);
 2. if all of:
@@ -701,7 +701,7 @@ In the typed:
    - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
    - [`impl`](#impl)(K, Key, M);
 2. if all of:
-   - [`part_at`](#part_at)(R, T);
+   - [`part_at`](js-named-calls.rofl.md#part_at)(R, T) in the typed;
    - [`below`](#below)(T, K);
    - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key);
    - [`impl`](#impl)(K, Key, M).

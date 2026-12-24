@@ -150,6 +150,9 @@ walk[code](I, K1, C) :- walk[code](I, K, D), site_source[code](I, S),
                         str_seg[code](S, K, Seg), Seg != ".", Seg != "..", Seg != "",
                         dir_at[code](D, Seg, C), K1 is K + 1.
 
+-- `../build/lib/x.js`, where the tsconfig builds into `build` and build was not scanned: the source it is built from
+walk[code](I, K1, C) :- walk[code](I, K, D), walk_seg[code](I, K, Seg), built_dir[fs](D, Seg, C), not has_dir[fs](D, Seg), K1 is K + 1.
+
 resolved_import[code](I, T) :- walk[code](I, K, D), site_source[code](I, S),
                                str_seg[code](S, K, Seg), file_at[code](D, Seg, T),
                                N is K + 1, N is str_segs(S, "/").
@@ -205,6 +208,12 @@ ts_candidate[code](I, T, R) :- walk[code](I, N, D), site_source[code](I, S), N i
 ts_passed_over[code](I, R) :- ts_candidate[code](I, _, R), ts_candidate[code](I, _, R2), R2 < R.
 ts_resolved[code](I, T)    :- ts_candidate[code](I, T, R), not ts_passed_over[code](I, R).
 
+-- `require('../..')`, a folder with a manifest of its own: the file its package.json names, before the folder's index
+folder_cand[code](D, T, R2)  :- pkg_target[fs](D, "", R, P), bare_probe(X, K), T is concat(P, X), file_at[code](_, _, T), R2 is R * 100 + K.
+folder_passed[code](D, R)    :- folder_cand[code](D, _, R), folder_cand[code](D, _, R2), R2 < R.
+folder_main[code](D, T)      :- folder_cand[code](D, T, R), not folder_passed[code](D, R).
+ts_candidate[code](I, T, 19) :- walk[code](I, N, D), site_source[code](I, S), N is str_segs(S, "/"), folder_main[code](D, T).
+
 module_target[code](I, T) :- resolved_import[code](I, T).
 module_target[code](I, T) :- ts_resolved[code](I, T), not resolved_import[code](I, _).
 module_target[code](I, T) :- bare_resolved[code](I, T).
@@ -223,6 +232,8 @@ edb(pkg_target).
 edb(ts_config).
 edb(ts_scope).
 edb(ts_path).
+-- `built_dir[fs](Dir, Name, Source)`: a tsconfig builds into the folder Name of Dir what stands in Source
+edb(built_dir).
 edb(pkg_import).
 edb(pkg_scope).
 

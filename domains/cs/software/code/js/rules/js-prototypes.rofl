@@ -44,6 +44,16 @@ field[walk](CD, K, V)      :- on_proto[walk](CD, K, V), not fn_at[walk](V).
 put_fn[walk](V, F)         :- on_proto[walk](_, _, V), node_of[flow](V, F), fn_value[flow](F).
 fn_at[walk](V)             :- put_fn[walk](V, _).
 member_fn[walk](F)         :- put_fn[walk](_, F).
+-- ...and so is one that a maker of methods gave: `const children = matcher(f)`, matcher gives back `function (sel) { return this._make(..) }`
+field[walk](CD, K, G)      :- on_proto[walk](CD, K, V), fn_from[walk](V, G), this_of[walk](_, G), not put_fn[walk](V, G).
+member_fn[walk](G)         :- on_proto[walk](_, _, V), fn_from[walk](V, G), this_of[walk](_, G).
+fn_from[walk](X, G)        :- from_text[walk](X, C), callee[value](C, N), maker[walk](N, F), ret[walk](F, E), node_of[flow](E, G), fn_value[flow](G).
+maker[walk](N, F)          :- from_text[walk](_, C), callee[value](C, N), node_of[flow](N, F), fn_value[flow](F).
+maker[walk](N, F)          :- fn_from[walk](N, F).
+from_text[walk](V, V)      :- put_there[walk](V), not fn_at[walk](V).
+put_there[walk](V)         :- on_proto[walk](_, _, V).
+from_text[walk](N, N)      :- from_text[walk](_, C), callee[value](C, N).
+from_text[walk](X, Z)      :- from_text[walk](X, Y), takes[walk](Y, Z).
 
 -- what a class written as a function stands on: `A.prototype = Object.create(B.prototype)`, `= new B()`, `inherits(A, B)`,
 -- `Object.setPrototypeOf(A.prototype, B.prototype)`, `A.prototype.__proto__ = B.prototype`
@@ -77,6 +87,13 @@ walked[walk](X)            :- loop_decl[walk](_, X).
 walked[walk](X)            :- by_number[walk](_, X).
 walked[walk](X)            :- member_call[flow](_, X, W), walks_all[walk](W).
 names_in[walk](L, K)       :- array_elem[flow](L, _, E), array[value](L), lit_of[flow](E, K).
+-- `[...METHODS, 'all']`, METHODS a list of this file or of another
+names_in[walk](L, K)       :- spread_elems[value](L, _, X), array[value](L), names_of[walk](X, M), names_in[walk](M, K).
+names_of[walk](X, M)       :- names_from[walk](X, M), array[value](M).
+names_from[walk](X, M)     :- spread_elems[value](_, _, X), takes[walk](X, M).
+names_from[walk](X, M)     :- walked[walk](X), takes[walk](X, M).
+names_from[walk](X, M)     :- names_from[walk](X, Y), takes[walk](Y, M).
+list_at[walk](X, L)        :- walked[walk](X), names_of[walk](X, L).
 names_in[walk](C, K)       :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, A), node_of[flow](A, O), member_value[flow](O, K, _).
 
 -- a list made at the very call: `f(...steps) { for (const s of steps) s() }`
@@ -84,10 +101,44 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
-lands[walk](V, J)          :- outside_put[walk](C, K, V), outside_at[walk](C, K, J).
+lands[walk](V, J)          :- outside_put[walk](C, K, V), does[walk](C, at(K, J)).
 outside_put[walk](C, K, V) :- made_outside[walk](C), does[walk](C, put(K, V)).
-outside_at[walk](C, K, J)  :- made_outside[walk](C), does[walk](C, at(K, J)).
 made_outside[walk](C)      :- call[value](C), not of_corpus[walk](C).
+-- the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
+laid_on[walk](E, K, V)     :- does[walk](E, put(K, V)), new_at[walk](E).
+lands[walk](V, J)          :- laid_on[walk](E, K, V), need[walk](o(_, _, E), K, J).
+-- ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
+-- call gave back, and on no other thing `create` makes
+made_outside[walk](C)      :- filled_with[walk](C, _, _), call[value](C).
+does[walk](C, J)           :- grown[walk](C, F), out[walk](F, J).
+grown[walk](C, F)          :- filled_with[walk](C, _, _), call[value](C), from_call[walk](ret(F), C).
 does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).
-created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P).
+created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P), not twin_of[walk](C, _).
+does[walk](P, T)           :- created_from[walk](C, P), does[walk](C, T), full[walk](T).
+-- it is a thing, as a literal is: what is asked of the function that gives it back, or of the field that keeps it, is asked of it
+does[walk](C, J)           :- created_from[walk](C, _), from_call[walk](ret(F), C), out[walk](F, J).
+does[walk](C, J)           :- created_from[walk](C, _), result[walk](C, J), from_call[walk](key(_, _), C).
+-- ...and a method of `base` finds on `this` what was written on the object made from it: `res.app = app`, then `this.app.set(..)`
+-- in a method of `base`. What was written goes down to the literal the methods stand in, as `made(K, V)`
+does[walk](P, made(K, V))  :- created_from[walk](C, P), outside_put[walk](C, K, V).
+does[walk](P, made(K, V))  :- created_from[walk](C, P), does[walk](C, made(K, V)).
+does[walk](E, made(K, V))  :- does[walk](C, made(K, V)), runs[walk](C, F), src[walk](ret(F), E).
+-- `const st = Object.create(table[name])`: down to whatever lies in the table, through the askers of it; there it may be an
+-- object of a class, and `this` in the methods of that class is what was written on `st` too
+does[walk](E, made(K, V))  :- born[walk](E), does[walk](E, rs(C)), jobs[walk](rs(C), made(K, V)).
+lands[walk](V, J)          :- does[walk](E, made(K, V)), new[walk](E, CD), need[walk](any(CD), K, J).
+does[walk](P, made(K, V))  :- does[walk](P, made(copied, S)), node_of[flow](S, L), has[walk](L, K, V).
+lands[walk](V, J)          :- does[walk](O, made(K, V)), this_asks[walk](O, K, J).
+this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does[walk](T, at(K, J)).
+this_asks[walk](O, K, J)   :- this_open[walk](O, T), j_at[walk](T, K, J), does[walk](O, made(K, _)).
+this_open[walk](O, T)      :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
+this_open[walk](O, as(F, -1)) :- does[walk](O, as(F, -1)), full[walk](as(F, -1)).
+this_open[walk](O, U)      :- this_open[walk](O, T), j_full[walk](T, U).
+-- the same where the object is there and is stood on `base` after: `Object.setPrototypeOf(instance, base)`
+does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P), not proto[walk](X, _).
+stood_on[walk](O, P)       :- does[walk](O, on(P)), literal_obj[walk](O).
+does[walk](P, at(K, J))    :- stood_on[walk](O, P), asked[walk](O, K, J).
+does[walk](P, T)           :- stood_on[walk](O, P), open[walk](O, T).
+does[walk](P, made(K, V))  :- stood_on[walk](O, P), has[walk](O, K, V).
+does[walk](P, made(K, V))  :- stood_on[walk](O, P), written[walk](O, K, V).

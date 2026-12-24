@@ -18,7 +18,7 @@ Reads:
 - from js-dataflow: [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
 - from js-errors, in the error: [throw_fn](js-errors.rofl.md#throw_fn)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [told_at](js-named-calls.rofl.md#told_at)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [x_cb](js-text.rofl.md#x_cb)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
@@ -43,8 +43,17 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`callee`](js-named-calls.rofl.md#callee)(C, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-3. if all of:
+2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+> `s.emit('open', a)` runs what `s.on('open', h)` was handed
+
+`walked`(C, F) either:
+
+1. if all of:
+   - [`told_at`](js-named-calls.rofl.md#told_at)(X, C);
+   - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
+   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
+2. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`new`](js-named-calls.rofl.md#new)(C, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
