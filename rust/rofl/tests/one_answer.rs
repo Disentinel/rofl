@@ -362,6 +362,51 @@ fn an_excise_says_what_an_unknown_withheld() {
     assert!(v["added"].as_array().unwrap().iter().any(|x| x == "best[main](a,4)"), "{out}");
 }
 
+/// A world kept and opened again is its facts and rules: a fact taken out of it takes what rested on it.
+#[test]
+fn an_opened_world_is_not_given_its_conclusions() {
+    let d = Dir::new("opened");
+    d.write("w.rofl", "tree par(P, C) closure anc.\npar(d, b).\npar(b, e).\np(X) :- anc(d, X).\n");
+    for (volume, how) in [(false, "keptPath"), (true, "volumePath")] {
+        let mut s = Serve::over(&d, "w.rofl");
+        let kept = d.0.join("kept");
+        s.says(serde_json::json!({ "op": "evaluate" }));
+        s.says(serde_json::json!({ "op": "keep", "path": kept, "volume": volume }));
+        let mut on_opened = |req: serde_json::Value| -> serde_json::Value {
+            writeln!(s.1, "{req}").unwrap();
+            serde_json::from_str(&s.2.recv_timeout(ENDS).unwrap()).unwrap()
+        };
+        assert_eq!(on_opened(serde_json::json!({ "op": "open", how: kept }))["session"], 2);
+        let ask = |q: &str| serde_json::json!({ "op": "ask", "session": 2, "query": q });
+        assert_eq!(on_opened(ask("anc(X, Y)"))["rows"], serde_json::json!([["b", "e"], ["d", "b"], ["d", "e"]]));
+        on_opened(serde_json::json!({ "op": "retract", "session": 2, "query": "par(b, e)" }));
+        assert_eq!(on_opened(ask("anc(X, Y)"))["rows"], serde_json::json!([["d", "b"]]));
+        assert_eq!(on_opened(ask("p(X)"))["rows"], serde_json::json!([["b"]]));
+    }
+}
+
+/// A world a tick moved is changed, and forked, at the tick it reached.
+#[test]
+fn a_change_after_a_tick_is_made_at_that_tick() {
+    let d = Dir::new("after-tick");
+    d.write("w.rofl", "e(a).\nq(X)@next :- e(X).\nr(X)@next :- q(X).\n");
+    let mut s = Serve::over(&d, "w.rofl");
+    let ask = |s: &mut Serve, q: &str| s.says(serde_json::json!({ "op": "ask", "query": q }))["rows"].clone();
+    s.says(serde_json::json!({ "op": "tick" }));
+    s.says(serde_json::json!({ "op": "assert", "rofl": "q(z)." }));
+    assert_eq!(s.says(serde_json::json!({ "op": "facts" }))["tick"], 1);
+    assert_eq!(ask(&mut s, "q(X)"), serde_json::json!([["a"], ["z"]]));
+    s.says(serde_json::json!({ "op": "tick" }));
+    assert_eq!(ask(&mut s, "r(X)"), serde_json::json!([["a"], ["z"]]));
+    s.says(serde_json::json!({ "op": "load", "rofl": "v(X) :- r(X)." }));
+    s.says(serde_json::json!({ "op": "retract", "query": "r(a)" }));
+    assert_eq!(ask(&mut s, "v(X)"), serde_json::json!([["z"]]));
+    s.says(serde_json::json!({ "op": "fork" }));
+    writeln!(s.1, r#"{{"op":"ask","session":2,"query":"v(X)"}}"#).unwrap();
+    let said: serde_json::Value = serde_json::from_str(&s.2.recv_timeout(ENDS).unwrap()).unwrap();
+    assert_eq!(said["rows"], serde_json::json!([["z"]]));
+}
+
 /// A front one of whose values cannot be compared has no known member: its cell is a hole, and what reads it unknown.
 #[test]
 fn a_front_with_a_value_of_no_order_gives_none() {

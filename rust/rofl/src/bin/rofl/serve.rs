@@ -568,6 +568,18 @@ impl World {
         self.filled = true;
     }
 
+    /// A world a tick moved is from there on the session that reached it: a change, or a fork, begins at its tick and
+    /// not at the texts it was made of.
+    fn goes_on(&mut self) {
+        let Some(s) = self.seen.as_mut() else { return };
+        self.front = s.fork();
+        (self.texts, self.name, self.raised) = (None, None, None);
+        if let Some(k) = self.kept.take() {
+            let _ = std::fs::remove_file(k);
+        }
+        self.version += 1;
+    }
+
     /// The front took an addition: a world evaluated is evaluated again now, one not yet is left to be. What
     /// `full` says.
     fn added(&mut self) -> Result<Option<String>, String> {
@@ -817,6 +829,7 @@ impl Server {
                 let t = w.settle()?.tick().map_err(|e| rofl::describe(&e))?;
                 // (what is asked now is of the tick reached, which the session holds, not of the world it began as)
                 w.held = None;
+                w.goes_on();
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),

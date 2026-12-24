@@ -866,7 +866,10 @@ pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
 /// mesh runs in a child, `wfs::round_by`, reads the files: a world given has none.)
 pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<String>) -> Option<crate::session::Session> {
     if let Some(f) = front {
-        *world::GIVEN.lock().unwrap() = Some(f.fork().eval);
+        // (a session opened from a world kept holds its conclusions: they are not given)
+        let mut given = f.fork().eval;
+        given.leave_given();
+        *world::GIVEN.lock().unwrap() = Some(given);
     }
     let r = evaluate(args);
     world::GIVEN.lock().unwrap().take();

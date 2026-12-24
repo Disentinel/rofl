@@ -5095,6 +5095,9 @@ work(w_out_of_a_lattice_is_refused,
   "A LATTICE CANNOT BE SAVED AS A VOLUME BY A QUESTION, NOR A VIEW ASKED OF `rofl serve` WITHOUT THE SESSION (random worlds, 2026-12-24). `rofl ask --out V` of a lattice is refused (exit 4), and `{\"op\":\"ask\"}` of a view answers `a view mesh's rows cannot answer` where `rofl ask` answers it. Both are said aloud. Next: a volume takes the settled values of a lattice as rows, and serve unfolds the view as ask does.").
 work_state(w_out_of_a_lattice_is_refused, done).
 work_closed_by(w_out_of_a_lattice_is_refused, "rust/rofl/src/mesh/ask.rs").
+work(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve,
+  "A VALUE STAGED INTO A LATTICE CELL THAT CANNOT FOLD IT IS SAID AS A ROW IN `rofl serve` (random worlds, 2026-12-24). `lattice best(A, min C). best(Y, Y)@next :- n(Y).` with n of atoms: after a tick `ask best(X, Y)` of serve gives the row and the shrug of the same cell, where `rofl ask --ticks 1` gives the shrug alone. The tick puts what it staged into the session as given facts, whatever the cell made of them. Next: the row read from what mesh closed.").
+work_state(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, open).
 work(w_unknowns_over_several_processes,
   "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Looked at again 2026-12-24: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process, so each needs an exchange of its own every round. Over 180 random worlds two processes answered as one or refused aloud. Next: the unknown rows travel as the known ones do.").
 work_state(w_unknowns_over_several_processes, open).
