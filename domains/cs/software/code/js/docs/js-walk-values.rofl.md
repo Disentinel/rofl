@@ -136,7 +136,7 @@ In the walk:
   - [`lit_tok`](#lit_tok)(R);
   - [`goes_from`](#goes_from)(E).
 
-<a id="opened"></a>`opened`(R) if [`lit_end`](#lit_end)(something, R).
+<a id="read_open"></a>`read_open`(R) if [`lit_end`](#lit_end)(something, R).
 
 `does`(E, N) either:
 
@@ -176,11 +176,11 @@ In the walk:
 
 `value_of`(Y, VK, X) if [`said`](#said)(T, VK, X) and [`what_in`](#what_in)(T, Y).
 
-`opened`(R) either:
+`read_open`(R) either:
 
 1. if [`said`](#said)(R, something, something) and [`rd_t`](js-walk.rofl.md#rd_t)(R);
 2. if all of:
-   - [`opened`](#opened)(S);
+   - [`read_open`](#read_open)(S);
    - [`rd_in`](js-walk.rofl.md#rd_in)(S, R);
    - [`lit_tok`](#lit_tok)(R);
    - [`rd_t`](js-walk.rofl.md#rd_t)(R).
@@ -253,7 +253,7 @@ In the walk:
 
 <a id="cfg_kept"></a>`cfg_kept`(O, K) if [`cfg_src`](#cfg_src)(V) and [`has`](js-text.rofl.md#has)(O, K, V).
 
-`opened`(R) if [`cfg_kept`](#cfg_kept)(O, K) and [`holds`](js-walk.rofl.md#holds)(O, at(K, R)).
+`read_open`(R) if [`cfg_kept`](#cfg_kept)(O, K) and [`holds`](js-walk.rofl.md#holds)(O, at(K, R)).
 
 In the taint:
 

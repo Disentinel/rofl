@@ -629,13 +629,13 @@ ends_at[walk](C, R) :- does[walk](C, R), rd_t[walk](R), by_call[walk](C, _, _).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), param[walk](E, F, _), kept_fn[walk](F).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), param[walk](E, F, _), keeper_fn[walk](F).
 in_tok[walk](T, R) :- jobs[walk](T, R), tok_b[walk](T), rd_t[walk](R).
-opened[walk](R) :- ends_at[walk](_, R).
-opened[walk](R) :- looked[walk](R), rd_t[walk](R).
-opened[walk](R) :- in_tok[walk](_, R).
-opened[walk](R) :- inst[walk](_, R), rd_t[walk](R).
-opened[walk](R) :- comes_in[walk](R).
-opened[walk](R) :- at_this[walk](_, R).
-behind[walk](T, K, T) :- opened[walk](rd(T, K)).
+read_open[walk](R) :- ends_at[walk](_, R).
+read_open[walk](R) :- looked[walk](R), rd_t[walk](R).
+read_open[walk](R) :- in_tok[walk](_, R).
+read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
+read_open[walk](R) :- comes_in[walk](R).
+read_open[walk](R) :- at_this[walk](_, R).
+behind[walk](T, K, T) :- read_open[walk](rd(T, K)).
 stood[walk](T, K) :- behind[walk](_, K, T).
 step_k[walk](T, K, U) :- j_full[walk](T, U), leads[walk](U, K), stood[walk](T, K).
 behind[walk](S, K, U) :- behind[walk](S, K, T), step_k[walk](T, K, U).
@@ -890,7 +890,7 @@ el_rd[walk](R)          :- need[walk](_, K, R), listed[walk](_, K), rd_t[walk](R
 el_rd[walk](R)          :- of[walk](_, ret(F), R), yielded[walk](F, _), rd_t[walk](R).
 el_rd[walk](R)          :- ea_of[walk](J), jobs[walk](J, R), rd_t[walk](R).
 el_rd[walk](U)          :- el_rd[walk](R), rd_un[walk](R, U), rd_t[walk](U).
-opened[walk](R)         :- el_rd[walk](R).
+read_open[walk](R)         :- el_rd[walk](R).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, each, T).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, nth(_), T).
 ask_el[walk](R, ea(U))  :- el_rd[walk](R), rd_un[walk](R, U), takes_el[walk](U).
