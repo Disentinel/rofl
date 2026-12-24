@@ -531,7 +531,7 @@ impl Scan<'_> {
         // a part the grammar could not read is the atom `error`: `ERROR` would read as a variable and refuse the file
         // `v[..=i]`: the grammar reads it as `..` with `i` assigned to it
         let upto = n.kind() == "assignment_expression" && src[n.start_byte()..].starts_with("..=");
-        let kind = if n.is_error() { "error" } else if upto { "range_expression" } else { n.kind() };
+        let kind = if n.is_error() { "error" } else if upto { "range_expression" } else if n.kind() == "generic_type_with_turbofish" { "generic_type" } else { n.kind() };
         let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
         let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
         self.fact("node", &[&q(id), kind, &q(self.file)]);

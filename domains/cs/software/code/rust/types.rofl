@@ -498,8 +498,15 @@ ty[rust](C, T) :- wrote[rust](C, A), ty[rust](A, T).
 wrote[rust](C, A) :- expanded[ast_rs](C), nth[tree](C, 0, A).
 -- `Read(&x)` of `struct Read<T>(T)`: the struct with its parameter known
 ty[rust](C, gs(S, J, X)) :- built_of[rust](C, S, P, A), dparam[rust](S, P, J), ty[rust](A, X).
+makes_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S).
+makes_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), callee[type](T, H), denotes[rust](H, S).      -- `Task::<_, P> { .. }`
+-- `Task { queue: vec![State { items }] }` of a `struct Task<T> { queue: Vec<State<T>> }`: T is what stands that deep in the value
+ty[rust](C, gs(S, J, X)) :- fits[rust](in(S), C, p(P), X), dparam[rust](S, P, J).
+fits[rust](in(S), O, T0, X) :- deep_field[rust](O, S, T0, A), ty[rust](A, X).
+deep_field[rust](O, S, T0, A) :- makes_of[rust](O, S), field_type[rust](S, Key, N), written[rust](N, T0), open_ty[rust](T0), not is_param_ty[rust](T0),
+                                 has[value](O, F), key[value](F, Key), value[value](F, A).
 built_of[rust](C, S, P, A) :- makes_struct[rust](C, S), nth[tree](C, I, A), has[type](S, F), key[type](F, I), value[type](F, N), written[rust](N, p(P)).
-built_of[rust](O, S, P, V) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S), field_type[rust](S, Key, N), written[rust](N, p(P)),
+built_of[rust](O, S, P, V) :- makes_of[rust](O, S), field_type[rust](S, Key, N), written[rust](N, p(P)),
                               has[value](O, F), key[value](F, Key), value[value](F, V).
 ty[rust](X, s("str", none))   :- literal[value](X, V), string is type_of(V), not rs_k[ast_rs](X, char_literal), not no_text[rust](X).
 ty[rust](X, s("()", none))    :- rs_k[ast_rs](X, unit_expression).
@@ -717,7 +724,7 @@ by_place[rust](C, W, Name) :- callee[value](C, F), member[value](F, Tn, Name), r
 answers_any[rust](W) :- trait_word[rust](_, W).
 expects[rust](C, T) :- assign[value](_, P, C), declared[value](P, N), written[rust](N, T).
 expects[rust](C, T) :- spread_props[value](O, _, C), declared[value](O, N), written[rust](N, T).      -- `Style { size, ..Default::default() }`
-expects[rust](C, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, C),
+expects[rust](C, T) :- makes_of[rust](O, S), has[value](O, F), key[value](F, Key), value[value](F, C),
                        field_type[rust](S, Key, N), written[rust](N, T).
 -- `fn f<T: Num>() -> Result<T> { g() }`, `Ok(g()?)`: what f says it gives is what g is to give
 expects[rust](C, T) :- given_back[rust](G, C), gives_back_call[rust](C), declared[value](G, R), written[rust](R, T).
@@ -1749,6 +1756,7 @@ called_on[rust](N, G, Z) :- implicit[rust](N, G, index), member_expr[value](N, X
 called_on[rust](N, G, Z) :- implicit[rust](N, G, operator), operates[rust](N, X, _, _), ty[rust](X, Z).
 -- what a call makes, the library may ask by the traits it has of its own: `made().collect()` runs its `next`
 made_own[rust](F, D, Z) :- mark[value](C, call), ty[rust](C, Z), head_of[rust](Z, D), has_lib_fn[rust](D), fn_around[rust](F, C).
+made_own[rust](F, D, Z) :- mark[value](C, object), ty[rust](C, Z), head_of[rust](Z, D), has_lib_fn[rust](D), fn_around[rust](F, C).
 has_lib_fn[rust](D) :- lib_fn[rust](D, _).
 -- and not by a trait that only an expression of the crate's own asks: a matrix has an `Into` for every shape of it
 lib_fn[rust](D, G) :- impl_type[rust](I, D), impl_key[rust](I, w(W)), not rs_by_text(W), has[value](I, G), fn_item[rust](G), has_own_param[rust](I).
@@ -1834,7 +1842,7 @@ given[rust](P, K) :- built_of[rust](_, _, P, A), comes_as[rust](A, K), not in_le
 -- `struct Patience<'d, D> { d: &'d mut D }`: the `&` is the field's, and D is what stands behind it
 in_lent_field[rust](P, A) :- built_of[rust](C, S, P, A), field_type[rust](S, _, N), lent_value[rust](N, P), field_given[rust](C, N, A).
 lent_value[rust](N, P) :- value[type](_, N), unary[type](N, _, T), written[rust](T, p(P)).
-field_given[rust](C, N, A) :- has[value](C, F0), key[value](F0, Key), value[value](F0, A), mark[value](C, object), declared[value](C, T), denotes[rust](T, S), field_type[rust](S, Key, N), lent_value[rust](N, _).
+field_given[rust](C, N, A) :- has[value](C, F0), key[value](F0, Key), value[value](F0, A), makes_of[rust](C, S), field_type[rust](S, Key, N), lent_value[rust](N, _).
 given[rust](P, K) :- in_lent_field[rust](P, A), param_lent[rust](A, P1), given[rust](P1, K).
 given[rust](P, own) :- in_lent_field[rust](P, A), is_ref[rust](A), not is_param_lent[rust](A).
 given[rust](P, K) :- given[rust](P1, K), dparam[rust](D, P1, J), dparam[rust](D, P, J).
