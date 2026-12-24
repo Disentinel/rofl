@@ -672,6 +672,9 @@ impl Scan<'_> {
         if name == "macro_rules" {
             return false;
         }
+        if name == "stringify" {
+            return true; // it is the text it is given, and runs nothing
+        }
         let mut i = 0;
         let mut tc = tt.walk();
         if whole && name == "vec" && tt.children(&mut tc).any(|t| t.kind() == ";" || (t.kind() != "token_tree" && &src[t.start_byte()..t.end_byte()] == ";")) {

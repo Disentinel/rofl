@@ -576,6 +576,8 @@ star_off[rust](N) :- unary[value](N, "*", X), held[rust](X, K), K != own.
 held[rust](X, K) :- ref[value](X, _), denotes[rust](X, Q), held_at[rust](Q, K).
 held[rust](X, own) :- mark[value](X, object).
 held[rust](X, own) :- macro_call[rust](X).
+held[rust](X, own) :- makes_struct[rust](X, _).
+held[rust](X, own) :- makes_variant[rust](X, _, _).
 held[rust](X, own) :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), declared[value](G, R), not lent_type[rust](R).
 held[rust](X, K)   :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), declared[value](G, R), unary[type](R, K, _), rs_lent_op(K).
 held[rust](X, own) :- method_at[rust](X, _, Name), rs_gives_own(Name).
@@ -977,6 +979,7 @@ ty[rust](C, T) :- callee[value](C, F), member[value](F, P, "map"), ref[value](P,
 ty[rust](C, m(W, T)) :- callee[value](C, F), member[value](F, P, "new"), ref[value](P, W), rs_wraps(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
 edb(rs_wraps).
 rs_wraps("RefCell"). rs_wraps("Cell"). rs_wraps("Mutex"). rs_wraps("RwLock").
+ty[rust](C, m("NonNull", T)) :- callee[value](C, F), member[value](F, P, "from"), ref[value](P, "NonNull"), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
 -- a list made empty holds what is put in it
 ty[rust](B, m(W, T)) :- ty[rust](B, s(W, none)), rs_class(W, seq), place_in[rust](B, A), ty[rust](A, T).
 place_in[rust](B, A) :- method_at[rust](C, N, Put), rs_puts(Put, I), asks_of[rust](N, R, _), ref[value](R, _), denotes[rust](R, B), nth[tree](C, I, A).
@@ -1300,6 +1303,8 @@ index_elem[rust](T, X) :- std_kind[rust](T, map), targ[rust](T, 1, X).
 index_elem[rust](T, X) :- std_kind[rust](T, slots), targ[rust](T, 1, X).
 index_elem[rust](T, X) :- head_of[rust](T, D), not own_index[rust](D), deref_to[rust](D, _, Tn), written[rust](Tn, T0), elem_in[rust](T0, X), not open_ty[rust](X).
 index_elem[rust](T, X) :- head_of[rust](T, D), not own_index[rust](D), deref_param[rust](D, P), env[rust](T, P, X).
+index_elem[rust](T, X) :- head_of[rust](T, D), op_impl[rust](D, "Index", G), index_slice[rust](G, A), elem_in[rust](A, X), not open_ty[rust](X).
+index_slice[rust](G, A) :- index_param[rust](G, Tn), written[rust](Tn, p(P)), bounded[rust](P, U), type_word[rust](U, "SliceIndex"), written[rust](U, T), targ[rust](T, 0, A).
 deref_param[rust](D, P) :- deref_to[rust](D, _, Tn), written[rust](Tn, T0), elem_in[rust](T0, p(P)).
 
 -- `slots[id]` where the crate says how a list is read by its own index: `impl<T> Index<StateID> for [T]`
@@ -1522,6 +1527,7 @@ hidden_impl[rust](C, K, Name) :- asked_of[rust](C, X, K, Name), is_trait[rust](K
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), own_var[rust](F, V), stands[rust](F, V, X).
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), far_var[rust](F, V), stands_any[rust](V, X).
 asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, X, K, Name), sort_ty[rust](X, S), key_sort[rust](K, S).
+asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, X, K, Name), sort_ty[rust](X, S), for_all[rust](K), not key_sort[rust](K, S).      -- only `impl<T: Known> Named for T` has it
 
 -- A type that answers one trait several times (`From<u64>` and `From<usize>`, `MaybeMath<f32>` and `MaybeMath<Option<f32>>`)
 -- runs the function of the impl that takes what this call gives

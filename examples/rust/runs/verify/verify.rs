@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, drops, fails, generics, library, macros, parsers, rec, said, traits};
+use runs::{asked, asked_far, builds, calls, drops, fails, generics, library, macros, parsers, picks, rec, said, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -76,6 +76,13 @@ fn main() {
         library::gone_over(), library::gathered(), library::looked_ahead(), library::a_closure_in_a_name(),
         builds::by_a_feature(), builds::by_the_build(), builds::by_a_glob(), builds::by_another_name(), builds::by_self_of_the_library(),
         parsers::run_by_the_library(), parsers::asked_in_a_closure());
+    all!(picks::held_whole(), picks::held_by_a_reference(), picks::held_to_be_changed(), picks::read_through(),
+        picks::written_through(), picks::not_seen_from_here(), picks::seen_inside(), picks::equal_over_a_parameter(),
+        picks::one_of_a_row(), picks::some_of_a_row(), picks::up_to_and_with(), picks::by_what_it_gives(),
+        picks::filled_later(), picks::an_impl_for_all(), picks::an_impl_for_one(), picks::a_function_in_a_field(),
+        picks::handed_by_its_path(), picks::deep_in_a_field(), picks::through_a_pointer(), picks::by_self(),
+        picks::an_error_of_the_library(), picks::a_byte_string(), picks::collected(), picks::taken_apart(),
+        picks::from_one_macro(), picks::shown_over_a_parameter());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }
