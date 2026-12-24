@@ -3498,6 +3498,22 @@ pub fn main(args: Vec<String>) {
         })).collect();
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
+        // (a question its rows do not answer is asked of the session, which is given what the workers hold: what was
+        // left in the kept world's file is put back among it)
+        if fill && left.contains(&true) {
+            let mut sets = kept_sets.lock().unwrap();
+            for (r, rel) in prog.rels.iter().enumerate().filter(|(r, _)| left[*r]) {
+                if rel.arity == 0 {
+                    if results[r].0 > 0 {
+                        sets[eval::fact_owner(&prog, r, &[], workers)][r].insert(&[]);
+                    }
+                    continue;
+                }
+                for row in results[r].2.chunks(rel.arity) {
+                    sets[eval::fact_owner(&prog, r, row, workers)][r].insert(row);
+                }
+            }
+        }
     }
     // a whynot is walked over the rows
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];

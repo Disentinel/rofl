@@ -38,6 +38,15 @@ fn a_world_kept_without_derivations_gives_its_terms_to_the_layers_above() {
     assert!(said[1..].iter().all(|s| s.contains(TAKEN)), "{said:?}");
 }
 
+/// A question the rows alone do not answer, of a relation left in the kept file: a lattice, a closure, a set of terms.
+#[test]
+fn a_question_asked_twice_is_answered_twice() {
+    let w = "edb(cost).\nedb(par).\nsealed(provenance).\nlattice best(A, min C).\ncost(a, 1).\ncost(a, 5).\nbest(A, C) :- cost(A, C).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\ntop(X) :- anc(a, X).\nsmall() :- best(a, 1).\n";
+    for (i, q) in ["best(A, C)", "anc(X, Y)", "top(X)", "small()"].iter().enumerate() {
+        steps(&format!("twice-{i}"), &[w.to_string()], &[q]);
+    }
+}
+
 /// A closure walked as a tree holds no rows: it is walked again over its edges, not taken beside them.
 #[test]
 fn a_walked_closure_is_taken_as_its_edges() {
