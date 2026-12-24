@@ -222,6 +222,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "a_dependency_comes_first_and_once
 check[checks]("rust/rofl/tests/libraries.rs", "a_name_two_domains_answer_is_refused_and_a_domain_is_not", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_highest_version_that_meets_every_requirement_is_taken", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_same_version_is_the_trees_own", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_file_two_trees_share_is_read_once", test).
 check[checks]("rust/rofl/tests/libraries.rs", "requirements_no_version_meets_are_refused_naming_who_made_them", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_refused_saying_both", test).

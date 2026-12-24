@@ -16,6 +16,7 @@
 //                                                it evaluates;
 //                                                `hole` a name a format string interpolates (`{cmd}`); `token` an
 //                                                operator or modifier the grammar keeps unnamed (`+`, `&`, `mut`, `?`);
+//                                                `open` on a range that starts with its dots (`..n`);
 //                                                `upper` on an identifier that starts with a capital
 //   file[ast_rs](RootId, File)                   one per parsed file
 //   extern_crate(Name, File)                     a crate scanned, by the name its Cargo.toml gives it, and the file of its
@@ -32,7 +33,7 @@
 // The arguments of a macro and of an attribute are tokens to the grammar. Where they read as expressions (`format!`,
 // `vec!`, `cfg(test)`), or as items, or piece by piece between their top separators (`json!`), they are given as
 // `arg` children, parsed as such; the second argument of `matches!` is its `pattern`. Where nothing of them reads,
-// the grammar's token tree stands.
+// the grammar's token tree stands. A branch of `select!` is the `if let` it does: `x = f() => { .. }` is `if let x = (f()).await { .. }`.
 //
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
@@ -525,6 +526,31 @@ impl Scan<'_> {
         false
     }
 
+    /// The branches of tokio's and futures' `select!`, an `arg` each (`expand::select`).
+    fn selected(&mut self, n: Node, src: &str, base: isize, id: &str) -> bool {
+        let Some(mac) = n.child_by_field_name("macro").filter(|m| src[m.byte_range()].rsplit("::").next().is_some_and(|w| w.starts_with("select"))) else { return false };
+        let mut c = n.walk();
+        let Some(tt) = n.children(&mut c).find(|x| x.kind() == "token_tree") else { return false };
+        let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
+        let at = (mac.start_byte() as isize + base) as usize;
+        let Some(mut ts) = expand::lex(&src[a..z], self.nr, (a as isize + base) as usize) else { return false };
+        if let Some(m) = &self.made {
+            ts = expand::moved(ts, &|x| m.at(x.1));
+        }
+        let Some(out) = expand::select(&ts) else { return false };
+        let (line, byte) = (self.line_of(at), self.made.as_ref().map_or(at, |m| m.byte));
+        const HEAD: &str = "fn f(){g(";
+        let (mut t, mut from) = (HEAD.to_string(), vec![(0, self.made.as_ref().map_or(At(self.nr, at), |m| m.at(at)))]);
+        expand::text(&out, &mut t, &mut from);
+        t.push_str(");}");
+        let Some(tree) = self.parse(&t) else { return false };
+        let Some(list) = find(tree.root_node(), "arguments") else { return false };
+        let before = self.made.replace(Rc::new(Made { from, line, byte }));
+        self.give(list, &t, 0, id, &mut 0);
+        self.made = before;
+        true
+    }
+
     fn fact(&mut self, rel: &'static str, args: &[&str]) {
         if let Some(c) = &mut self.columns {
             return c.fact(rel, args);
@@ -575,7 +601,7 @@ impl Scan<'_> {
             // `r#type` is the name `type`
             self.fact("attr", &[&q(id), "text", &q(if kind.ends_with("identifier") { text.trim_start_matches("r#") } else { text })]);
         }
-        if (kind == "macro_invocation" || kind == "attribute") && (self.expanded(n, src, base, id, false) || self.macro_args(n, src, base, id, true) || self.expanded(n, src, base, id, true) || self.macro_args(n, src, base, id, false)) {
+        if (kind == "macro_invocation" || kind == "attribute") && (self.expanded(n, src, base, id, false) || self.selected(n, src, base, id) || self.macro_args(n, src, base, id, true) || self.expanded(n, src, base, id, true) || self.macro_args(n, src, base, id, false)) {
             // the macro's name is still its child; its token tree is replaced by the expressions it reads as
             let mut c = n.walk();
             for (i, ch) in n.children(&mut c).enumerate() {
@@ -595,6 +621,9 @@ impl Scan<'_> {
             let f = n.field_name_for_child(i as u32);
             if !ch.is_named() {
                 let t = &src[ch.start_byte()..ch.end_byte()];
+                if kind == "range_expression" && i == 0 {
+                    self.fact("attr", &[&q(id), "open", "\"start\""]);
+                }
                 if t == "_" {
                     let f = f.unwrap_or("c");
                     let at = bump(&mut counts, f);

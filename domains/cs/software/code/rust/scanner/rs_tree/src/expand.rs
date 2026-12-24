@@ -581,6 +581,43 @@ fn joins(t: &T) -> bool {
     matches!(t, T::Tok(x, _) if !x.starts_with(word) && !matches!(&**x, "." | "::" | "?" | "!") && !x.starts_with(['"', '\'']) || &**x == "as")
 }
 
+/// The branches of a `select!` as code the grammar knows, an expression a branch: `P = F, if C => H` is
+/// `if C { if let P = (F).await { H } }`, and `else => H` a block. None where it is another crate's form (`recv(r) -> m => ..`).
+pub fn select(ts: &[T]) -> Option<Vec<T>> {
+    let mut out = Vec::new();
+    let mut i = if ts.len() > 1 && is(&ts[0], "biased") && is(&ts[1], ";") { 2 } else { 0 };
+    while i < ts.len() {
+        let k = i + ts[i..].iter().position(|t| is(t, "=>"))?;
+        let (head, a) = (&ts[i..k], place(&ts[k]));
+        let tok = |x: &str| T::Tok(x.into(), a);
+        let block = |x: Vec<T>| T::Group('{', x.into(), a, a);
+        i = k + 2;
+        let mut does = ts.get(k + 1..i)?.to_vec();
+        if !matches!(does[0], T::Group('{', ..)) || ts.get(i).is_some_and(|t| is(t, ".") || is(t, "?")) {
+            i = k + 1 + ts[k + 1..].iter().position(|t| is(t, ",")).unwrap_or(ts.len() - k - 1);
+            does = vec![block(ts[k + 1..i].to_vec())];
+        }
+        i += ts.get(i).is_some_and(|t| is(t, ",")) as usize;
+        if let Some(e) = head.iter().position(|t| is(t, "=")) {
+            let guard = (e..head.len()).find(|j| is(&head[*j], ",") && head.get(j + 1).is_some_and(|t| is(t, "if")));
+            let mut one = vec![tok("if"), tok("let")];
+            one.extend_from_slice(&head[..e]);
+            one.extend([tok("="), T::Group('(', head[e + 1..guard.unwrap_or(head.len())].into(), place(&head[e]), a), tok("."), tok("await")]);
+            one.append(&mut does);
+            if let Some(g) = guard {
+                one = head[g + 1..].iter().cloned().chain([block(one)]).collect();
+            }
+            out.append(&mut one);
+        } else if head.len() == 1 && ["else", "complete", "default"].iter().any(|w| is(&head[0], w)) {
+            out.append(&mut does);
+        } else {
+            return None;
+        }
+        out.push(tok(","));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 /// the same tokens, each at the place `to` gives for it
 pub fn moved(ts: Vec<T>, to: &dyn Fn(At) -> At) -> Vec<T> {
     ts.into_iter()
