@@ -31,7 +31,7 @@ export type View = { kind: DrawKind; own?: string; facts: Fact[]; marks: Record<
 export type Styled = { target: string; prop: string; value: string };
 export const STYLE_PROPS = ['ground', 'ink', 'mute', 'edge', 'face', 'accent', 'font', 'size'];
 
-const RELS: Record<Family, [string, number][]> = {
+const RELS = {
   graph: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['level', 2], ['placed', 3], ['above', 2], ['left_of', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2],
     ['note', 3], ['points_at', 3], ['contract', 4], ['laid_out', 2], ['sits', 3], ['subtitled', 2], ['heat', 2]],
   argument: [['node', 1], ['link', 2], ['inside', 2], ['tagged', 2], ['link_tagged', 3], ['labelled', 2], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
@@ -46,9 +46,11 @@ const RELS: Record<Family, [string, number][]> = {
   blocks: [['block_xyz', 4], ['block_whd', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   own: [['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2], ['icon', 2], ['icon_drawing', 2]],
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
-};
+} as const satisfies Record<Family, readonly (readonly [string, number])[]>;
+/** A word of a picture's vocabulary, so that a renderer that misspells one does not compile. */
+export type Word = (typeof RELS)[Family][number][0] | 'style_of' | 'lane_group';
 /** Every relation a picture reads: the renderer's words, which a notebook writes into by name. */
-export const VIEW_RELS = new Set([...Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)), 'style_of', 'kind_reads', 'kind_marks', 'kind_like']);
+export const VIEW_RELS = new Set<string>([...Object.values(RELS).flatMap((rs) => rs.map(([r]) => r)), 'style_of', 'kind_reads', 'kind_marks', 'kind_like']);
 const VARS = ['A', 'B', 'C', 'D', 'E'];
 
 /** How the host answers: the rows of a literal, null when nothing can put a row there; a fact's premises said, null when it was given. */
@@ -66,7 +68,7 @@ export function ownKind(name: string, w: World): OwnKind | null {
 
 export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
   const fam = FAMILY[kind], facts: Fact[] = [], notes: string[] = [], on = new Map<string, string[]>();
-  const words = [...RELS[fam], ...(own?.reads ?? []).filter(([r]) => !RELS[fam].some(([x]) => x === r)), ['style_of', 3] as [string, number]];
+  const mine: readonly (readonly [string, number])[] = RELS[fam], words = [...mine, ...(own?.reads ?? []).filter(([r]) => !mine.some(([x]) => x === r)), ['style_of', 3] as const];
   for (const [rel, n] of words) {
     const vars = VARS.slice(0, n), rows = w.rows(`${rel}(${vars.join(', ')})`);
     if (!rows) continue;
@@ -87,7 +89,7 @@ export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
     if (f) { for (const s of f.from) if (!m.from.includes(s)) m.from.push(s); for (const t of on.get(f.literal) ?? []) if (!m.on.includes(t)) m.on.push(t); }
     return m;
   };
-  const is = (rel: string) => facts.filter((f) => f.rel === rel);
+  const is = (rel: Word) => facts.filter((f) => f.rel === rel);
   if (GRAPHS.includes(kind)) {
     for (const f of is('node')) mark(f.args[0], f);
     for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling');
@@ -99,13 +101,13 @@ export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
   if (fam === 'lesson') for (const f of is('lesson_node')) mark(f.args[0], f);
   if (fam === 'flowchart') for (const f of is('flowchart_step')) mark(f.args[0], f);
   if (fam === 'stage') { for (const f of is('piece_text')) mark(f.args[0], f); for (const f of is('block_at')) mark(f.args[0], f); }
-  if (fam === 'terrain') { for (const r of ['terrain_site', 'terrain_summit', 'terrain_leg']) for (const f of is(r)) mark(f.args[0], f); }
+  if (fam === 'terrain') { for (const r of ['terrain_site', 'terrain_summit', 'terrain_leg'] as const) for (const f of is(r)) mark(f.args[0], f); }
   if (fam === 'scene') { for (const f of is('scene_layer')) mark(f.args[0], f); for (const f of is('scene_node')) mark(f.args[0], f); for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling'); }
   if (fam === 'space') {
     for (const f of facts) if (['at', 'box', 'corner'].includes(f.rel)) mark(f.args[0], f);
     for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling');
   }
-  for (const r of own?.marks ?? []) for (const f of is(r)) mark(f.args[0], f);
+  for (const r of own?.marks ?? []) for (const f of facts.filter((x) => x.rel === r)) mark(f.args[0], f);
   for (const f of is('labelled')) if (marks[f.args[0]]) marks[f.args[0]].label = unquote(f.args[1]);
   for (const f of is('tagged')) { mark(f.args[0], f); tag(marks[f.args[0]], unquote(f.args[1])); }
   const reserved = is('tagged').filter((f) => RESERVED.includes(unquote(f.args[1])));
@@ -114,7 +116,7 @@ export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
 }
 
 /** The styles a picture is drawn in, checked: a property no renderer reads, a value that is no plain CSS value or a target that is no mark, tag or `all` is said and left out. */
-function styled(is: (rel: string) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'styles'> {
+function styled(is: (rel: Word) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'styles'> {
   const tags = new Set(Object.values(marks).flatMap((m) => m.tags)), styles: Styled[] = [];
   for (const f of is('style_of')) {
     const [target, prop, value] = f.args.map(unquote);
@@ -127,7 +129,7 @@ function styled(is: (rel: string) => Fact[], marks: Record<string, Mark>, notes:
 }
 
 /** Each mark's icon and each tag's colour, checked, and a note for each one refused: a mark whose icon is not drawn keeps its shape. */
-function looks(is: (rel: string) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'icons' | 'colours'> {
+function looks(is: (rel: Word) => Fact[], marks: Record<string, Mark>, notes: string[]): Pick<View, 'icons' | 'colours'> {
   const drawn = new Map(is('icon_drawing').map((f) => [unquote(f.args[0]), unquote(f.args[1])]));
   const icons: Record<string, string> = {}, unknown = new Set<string>(), big = new Set<string>(), bad = new Set<string>();
   for (const f of is('icon')) {

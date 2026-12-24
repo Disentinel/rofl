@@ -863,7 +863,7 @@ fn far_key(st: usize, key: &[Val]) -> u64 {
 pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
 /// The process of each home, as `place_homes` dealt them: read on every placement, written once before a run.
-static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::atomic::AtomicU16::new(0) }; 1 << 16];
+static HOME_PROC: [std::sync::atomic::AtomicU16; val::HOMES] = [const { std::sync::atomic::AtomicU16::new(0) }; val::HOMES];
 
 /// Deals the homes to `procs` processes by what the world gives of each, `weight[m]` the values of home `m` in
 /// the given facts: the heaviest first, each to the process holding least so far. A home is a file, and files

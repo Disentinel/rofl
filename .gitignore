@@ -57,3 +57,4 @@ vscode/visual/out/
 _site/
 __pycache__/
 /.rofl/
+/vscode-break-*/

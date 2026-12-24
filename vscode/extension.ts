@@ -355,6 +355,9 @@ export function activate(ctx: vscode.ExtensionContext) {
       : `**Not translated:** \`${why(r.said).replace(/`/g, "'")}\`\n\n\`\`\`\n${r.said.join('\n')}\n\`\`\`\n\n*Refine to say more, or change the words and Translate again.*`);
     x.end(r.text !== text || !!r.reply, Date.now());
     if (r.text !== text) { await apply(nb, r.text); await run(nb); }
+    // the run said "answered by the cell below it", and this cell asks nothing: what it added is said again
+    const y = added && await execution(natural);
+    if (y) { y.start(t0); await y.replaceOutput([new vscode.NotebookCellOutput([vscode.NotebookCellOutputItem.text(`*Translated: ${added}.*`, 'text/markdown')])]); y.end(true, Date.now()); }
   }
   /** The last thing that went wrong, in a sentence. */
   const why = (said: string[]) => { const h = said.map((l) => !l.startsWith(' ')).lastIndexOf(true); return (said.slice(h + 1).find((l) => !l.startsWith('  |')) ?? said[h] ?? '').trim(); };

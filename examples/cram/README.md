@@ -28,8 +28,8 @@ node --experimental-strip-types --test test/example-cram.test.ts
 ## Why this example exists
 
 `retainTicks` and `reuse` were the two flags of the public API that **no
-example ran** — measured by `npm run flagcheck`, which is the gate this example
-was written against. Both are memory-and-work policies, and that is precisely
+example ran** — measured by a census of the flags on the day this example was
+written. Both are memory-and-work policies, and that is precisely
 the class that hides from correctness gates: the goldens do not move because
 the default path is untouched, the suite stays green because no test passes the
 flag, and the kernel grep sees nothing new. A flag that nothing exercises

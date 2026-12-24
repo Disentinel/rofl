@@ -1090,8 +1090,8 @@ export function parse(text?: string): Map<string, { hash: string; facts: number;
   return out;
 }
 
-function parseHosts(): Map<string, { hash: string; exit: number; lines: number }> {
-  const r = golden();
+export function parseHosts(text?: string): Map<string, { hash: string; exit: number; lines: number }> {
+  const r = text === undefined ? golden() : pack('facts/goldens.rofl', text);
   const out = new Map<string, { hash: string; exit: number; lines: number }>();
   if (!r) return out;
   for (const [n, h, e, l] of col(r, 'golden_host(N, H, E, L)', 'N', 'H', 'E', 'L'))
