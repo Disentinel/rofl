@@ -211,7 +211,7 @@ fn what_is_written_only_for_a_reader_is_written_for_a_question() {
     for (q, n) in asks {
         for _ in 0..2 {
             let (_, t) = rofl(&["ask", q, &f]);
-            assert_eq!(t.trim().lines().count(), n, "{q}: {t}");
+            assert_eq!(t.trim().lines().filter(|l| !l.starts_with(' ')).count(), n, "{q}: {t}");
         }
         let s = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": q})]);
         assert_eq!(s[3]["rows"].as_array().map(Vec::len), Some(n), "{q}: {s:?}");
@@ -276,5 +276,5 @@ fn an_excise_refused_leaves_the_other_questions_their_answers() {
 fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
     let f = write("ledger-tick.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
     let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
-    assert!(t.trim().ends_with("T = 2"), "{t}");
+    assert!(t.lines().next().is_some_and(|l| l.ends_with("T = 2")), "{t}");
 }

@@ -160,7 +160,7 @@ fn rule(r: &mut Rng) -> String {
         9 => format!("p{h}(X, T) :- {low}(X, Y), T = k(Y, X)."),
         10 => "best(X, C) :- w(X, C).".into(),
         11 => format!("p{h}(X, C) :- best(X, C)."),
-        _ => format!("best(Y, C) :- e(X, Y), w(X, C), not t(X, Y)."),
+        _ => "best(Y, C) :- e(X, Y), w(X, C), not t(X, Y).".to_string(),
     }
 }
 

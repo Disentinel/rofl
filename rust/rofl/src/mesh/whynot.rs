@@ -89,7 +89,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     let threads = crate::engine::cores();
     let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
     ids.reserve(rows);
-    let by_text = TextOrder::new(prog, sets);
+    let order = TextOrder::new(prog, sets);
     let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
@@ -158,7 +158,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
                 walk.push((k, i));
                 if set.w > 0 {
                     let row = set.row(i);
-                    keys.extend(row.iter().enumerate().map(|(c, v)| by_text.rank(*v, c + 1 == row.len())));
+                    keys.extend(row.iter().enumerate().map(|(c, v)| order.rank(*v, c + 1 == row.len())));
                 }
             }
         }
@@ -266,15 +266,20 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
             }
         }
     }
-    // a closure walked over its tree holds no rows here either: the session walks its own over the edges put, and
-    // where it walks none for this program its rows are put as facts
-    if !prog.trees.is_empty() {
+}
+
+/// The closures walked over a tree, which `fill` finds no rows of: the session walks its own over the edges put, and where
+/// it walks none for this program their rows are put as facts.
+pub fn closures(s: &mut Session, prog: &Program, sets: &[Shard]) {
+    let threads = crate::engine::cores();
+    let by_text = TextOrder::new(prog, sets);
+    let bare: Vec<_> = prog.trees.iter().filter(|t| sets.iter().all(|sh| sh[t.rel].n == 0) && sets.iter().any(|sh| sh[t.of].n > 0)).filter_map(|t| Some((t, prog.rels[t.rel].name.strip_suffix(']')?.split_once('[')?))).collect();
+    if !bare.is_empty() {
         s.eval.vclosure_restore();
     }
-    for t in &prog.trees {
-        let Some((name, book)) = prog.rels[t.rel].name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
+    for (t, (name, book)) in bare {
         let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
-        if !s.eval.store.virtual_pairs(Some(rs)).is_empty() {
+        if s.eval.vclosure_walks(rs) {
             continue;
         }
         let over: crate::mesh::HashMap<Val, Val> = sets.iter().flat_map(|sh| {

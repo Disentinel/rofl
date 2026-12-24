@@ -47,6 +47,7 @@ impl Held {
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
         super::whynot::fill(s, &self.prog, &shards, &self.staged);
+        super::whynot::closures(s, &self.prog, &shards);
         super::whynot::unknowns(s, &self.prog, &self.unk);
         let shards = Shard::of(&sets);
         super::whynot::vias(s, &self.prog, &shards);

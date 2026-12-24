@@ -3414,8 +3414,9 @@ pub fn main(args: Vec<String>) {
     let d = val::dict();
     let mut by_name: Vec<usize> = (0..prog.rels.len()).collect();
     by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
-    // a tick that holds nothing and stages nothing is quiescent: the world does not advance, and this evaluation is its state
-    if ticks > 0 && !holds && next_holes.lock().unwrap().is_empty() && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
+    let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
+    // a tick that holds nothing and stages nothing is quiescent, and one a wall cut is no pause: the world does not advance, and this evaluation is its state
+    if ticks > 0 && (!holds || walled) && next_holes.lock().unwrap().is_empty() && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
         ticks = 0;
     }
     if ticks > 0 && staged.is_some() && next_holes.lock().unwrap().is_empty() {
@@ -3472,7 +3473,6 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     // past a wall the rows are the cut's, which its hole says: nothing is refused over them
-    let walled = cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) >= prog.budget;
     if judge_shrug && !walled {
         let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & 1 << 40 != 0).map(|x| (x.0 & !(1 << 40), x.1.clone())).collect();
         if let Some(e) = shrug::late(&prog, &rules, &results, &unk, &wfs_undefined, &stated, &given_shrugs) {
