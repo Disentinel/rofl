@@ -307,8 +307,8 @@ fn one_world_says_one_thing() {
 }
 
 /// Every `shards`-th world of `examples/checks` from the `shard`-th: three edits, its statements in two files, the
-/// plain facts apart, as a live world takes them.
-fn of_the_tree(shard: usize, shards: usize) {
+/// plain facts apart, as a live world takes them; `sealed`, keeping no derivation, as mesh/layers.rs takes them.
+fn of_the_tree(shard: usize, shards: usize, sealed: bool) {
     let checks = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/checks");
     let mut files: Vec<PathBuf> = std::fs::read_dir(checks).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "rofl") && std::fs::metadata(p).unwrap().len() < 8_000).collect();
     files.sort();
@@ -330,7 +330,7 @@ fn of_the_tree(shard: usize, shards: usize) {
         }
         let r = &mut Rng(k as u64);
         let fact = |s: &String| !s.contains(":-") && s.lines().any(|l| l.contains('(') && l.trim_end().ends_with(").") && l.starts_with(|c: char| c.is_ascii_lowercase()) && !["edb(", "tree ", "sealed", "function ", "lattice ", "import"].iter().any(|d| l.starts_with(d)));
-        let w = Asked::new(&format!("tree-{name}"));
+        let w = Asked::new(&format!("tree-{sealed}-{name}"));
         let mut out = vec![false; all.len()];
         let q = &heads[r.below(heads.len())];
         let mut args = vec!["ask", q.as_str()];
@@ -344,7 +344,7 @@ fn of_the_tree(shard: usize, shards: usize) {
                 out[i] = !out[i];
             }
             let part = |facts: bool| all.iter().zip(&out).filter(|(s, o)| !**o && fact(s) == facts).map(|(s, _)| s.as_str()).collect::<String>();
-            std::fs::write(w.dir.join("rules.rofl"), part(false)).unwrap();
+            std::fs::write(w.dir.join("rules.rofl"), if sealed { "sealed(provenance).\n" } else { "" }.to_string() + &part(false)).unwrap();
             std::fs::write(w.dir.join("facts.rofl"), part(true)).unwrap();
             asked += 1;
             if let Some(d) = w.differs(&args) {
@@ -362,22 +362,22 @@ fn of_the_tree(shard: usize, shards: usize) {
 
 #[test]
 fn worlds_of_the_tree_1_of_4() {
-    of_the_tree(0, 24);
+    of_the_tree(0, 24, false);
 }
 
 #[test]
 fn worlds_of_the_tree_2_of_4() {
-    of_the_tree(1, 24);
+    of_the_tree(1, 24, false);
 }
 
 #[test]
 fn worlds_of_the_tree_3_of_4() {
-    of_the_tree(2, 24);
+    of_the_tree(2, 24, false);
 }
 
 #[test]
 fn worlds_of_the_tree_4_of_4() {
-    of_the_tree(3, 24);
+    of_the_tree(3, 24, false);
 }
 
 /// All of them, some ten minutes: after a change of how a world is kept or taken on.
@@ -385,6 +385,20 @@ fn worlds_of_the_tree_4_of_4() {
 #[ignore]
 fn every_world_of_the_tree() {
     std::thread::scope(|sc| (4..24).step_by(5).for_each(|k| {
-        sc.spawn(move || (k..k + 5).for_each(|i| of_the_tree(i, 24)));
+        sc.spawn(move || (k..k + 5).for_each(|i| of_the_tree(i, 24, false)));
+    }));
+}
+
+#[test]
+fn sealed_worlds_of_the_tree() {
+    of_the_tree(4, 24, true);
+}
+
+/// All of them keeping no derivation, some ten minutes.
+#[test]
+#[ignore]
+fn every_sealed_world_of_the_tree() {
+    std::thread::scope(|sc| (0..24).step_by(6).for_each(|k| {
+        sc.spawn(move || (k..k + 6).for_each(|i| of_the_tree(i, 24, true)));
     }));
 }

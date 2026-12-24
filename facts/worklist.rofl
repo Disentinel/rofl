@@ -4935,8 +4935,12 @@ work_state(w_js_calls_with_an_origin_not_read_yet, open).
 
 work(w_an_equal_relation_stops_the_layers,
   "A RELATION EVALUATED AGAIN AND FOUND EQUAL DOES NOT STOP WHAT READS IT. The layers of a kept world are taken by a hash of the rules and facts a relation follows from (mesh/layers.rs), so an edit of a core rule that moves few rows, or none, evaluates every relation above it: a rule of js-walk.rofl over 2405 files of vscode evaluates 168 relations. Compare the rows of a relation evaluated again with those kept, and where they are equal let its readers be taken as they were. The same would make the first edit of a fact cheap without a live world, which today costs one whole evaluation and about 12 GB held. ACCEPTANCE: a comment-like edit of a core rule (`X != X0` that no row meets) at 2405 files costs that relation and no reader.").
-work_state(w_an_equal_relation_stops_the_layers, open).
+work_state(w_an_equal_relation_stops_the_layers, done).
 work_spawned(w_an_equal_relation_stops_the_layers, f_a_kept_world_gives_its_unmoved_layers).
+work(w_a_hole_takes_every_layer_from_the_next_run,
+  "ONE HOLE, AND A KEPT WORLD GIVES NOTHING TO THE NEXT RUN (2026-12-24). A rule that met a value it can not compute leaves a hole, or a relation an unknown, and mesh then tells no relation of the kept world by its hash (mesh/mod.rs, `img.told`), refuses to keep it live, and copies every row into the session to answer a question the rows alone would. Over 2405 files of vscode three holes of @js, a letter taken of a key that is no string, made the fresh question 257 s for 94 and every edit a whole evaluation. Next: a hole taints the relations that follow from its rule and no other, and a question of an untainted relation is answered from its rows. ACCEPTANCE: a world with a hole in a relation the question does not reach costs a fresh run, an edit and a repeat what the same world without it does.").
+work_state(w_a_hole_takes_every_layer_from_the_next_run, open).
+work_spawned(w_a_hole_takes_every_layer_from_the_next_run, f_a_letter_of_a_number_slowed_the_whole_world).
 work(w_retract_set_js_steps_in_ci,
   "THE RANDOM EDITS OF A JS CORPUS (rust/rofl/tests/retract_set.rs, random_js_steps_1..5, a_js_files_facts_taken_out_are_the_fresh_world) take over three minutes each, so no job of CI runs them, and they were red on main unseen until 2026-12-23. Make them short enough for a job (a smaller corpus, fewer steps each on its own seed) and run them. ACCEPTANCE: the file runs in ci.yml within the job's time and a planted fault of the delta turns it red.").
 work_state(w_retract_set_js_steps_in_ci, done).

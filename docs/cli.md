@@ -488,8 +488,13 @@ The next run takes each relation whose hash is the same as it is and evaluates t
 a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
 says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
-has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
-own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
+has_k[walk]), every other taken from it as it was`. Where the world keeps no derivations, what stands above the edit
+is not evaluated for that alone: as each layer starts, the rows it reads are set against the kept ones, and where they
+are the same the layer is taken from the kept world too. So a rule that comes to the same rows costs itself and what
+it is mutually recursive with, and no reader: a core rule of js-walk.rofl over 2405 files of vscode 32 s, of them 11 the
+158 relations of its recursion, against 94 s from the files (4 cores, fast build). An edit that moves rows of the largest
+recursion of the world is evaluated in it whole: over 107 files a number changed in one 6.7 s of 8.3, a call added all
+8.3. A world that holds a hole or an unknown gives no layer at all.
 There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
 kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
 of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
@@ -503,7 +508,8 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
 stay live`), and each next edit costs what it moves (below, *A world kept live*):
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
-derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
+derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
+stay live: that is said once and not tried again until it is kept with none. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
@@ -886,7 +892,7 @@ before it filled the disk down to the floor. A world that meets a wall is explai
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
-asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the facts it concluded.
+asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the ones it was first to conclude.
 Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
 the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
@@ -911,6 +917,8 @@ past it: explain such a world on a part of its files, or with `--ask`.
 into it; until then they stand.
 
 **Which join is an N x M**: after the rules, `rofl explain` lists the ten premises, over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
+
+**Which rule concludes the same fact again and again**: the last list is of the facts concluded again, each derived, sent to its worker, looked up and thrown away: how many of the world's conclusions they were, and the ten rules that did it most, each with how often it concluded, how many of them were new, and the variables its head drops, by which it finds one fact many ways (none: another rule concludes the same facts). `--json` gives every such rule as `repeats` (`where`, `rule`, `concluded`, `new`, `dropped`) beside `concluded` and `again`. The rewrite is to say the fact of what the head keeps before the join, not after it: over 2405 vscode files with `@js`, `pkg_of[walk](N, S) :- pkg[walk](E, S), pkg_does[walk](E, to(N))` concluded 14.8 M times for 207 K facts, its head dropping `E`, a thing of the package `S`; its jobs walked for the package instead of for each thing of it, all the rules of `pkg` together conclude 1.1 M for the same answers.
 
 **A world too large to wait for is explained by the clock**: `rofl explain --budget 2m --ask L FILES` stops the
 world after two minutes (`the world stopped at a wall: the clock, after 120 s`) and says the rules it spent the

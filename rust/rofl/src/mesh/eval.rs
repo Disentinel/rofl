@@ -303,6 +303,9 @@ pub struct Pass {
     u: usize,
     ns: Vec<usize>,
     us: Vec<usize>,
+    /// The relations of the layer a kept world gives (mesh/layers.rs), and the next row to take of the last.
+    kept: Vec<usize>,
+    k: usize,
 }
 
 #[derive(Default, Clone)]
@@ -480,6 +483,9 @@ pub struct Cx {
     pub empty_come: Vec<(usize, Vec<Val>)>,
     /// A layer's first pass, where it stopped to send.
     pub pass: Option<Pass>,
+    /// The kept world the layers a change does not move are taken from, and the relations taken.
+    pub again: Option<Arc<crate::mesh::layers::Again>>,
+    pub took: Vec<bool>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
     pub inserts: BTreeMap<u64, Vec<u64>>,
     /// The rows of a round's arrangements other workers sent, each message as it came.
@@ -1801,6 +1807,8 @@ impl Cx {
             empty_come: Vec::new(),
             resumed: false,
             pass: None,
+            again: None,
+            took: vec![false; prog.rels.len()],
             inserts: BTreeMap::new(),
             sent_in: BTreeMap::new(),
             spare_ins: Vec::new(),
@@ -2231,7 +2239,7 @@ impl Cx {
             Ins::New(i) => i,
             Ins::Held(i) => {
                 if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-                    if let Some(a) = pf.again.get_mut(r as usize) {
+                    if let Some(a) = pf.again.get_mut((r & 0xffff_ffff) as usize) {
                         *a += 1;
                     }
                 }
@@ -2263,7 +2271,7 @@ impl Cx {
             *c += 1;
         }
         if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-            if let Some(a) = pf.fresh.get_mut(r as usize) {
+            if let Some(a) = pf.fresh.get_mut((r & 0xffff_ffff) as usize) {
                 *a += 1;
             }
         }
@@ -4515,7 +4523,7 @@ impl Worker {
             let fresh = rel & FNEWS != 0;
             let rel = (rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS & !RNEWS) as usize;
             let plans = if self.cx.negseed { &prog.rels[rel].negs } else { &prog.rels[rel].deltas };
-            if plans.is_empty() {
+            if plans.is_empty() || self.cx.took[rel] && stratum_of(r) == prog.rels[rel].stratum as u64 {
                 continue;
             }
             let si = rel * 2 + self.cx.negseed as usize;
@@ -4690,6 +4698,9 @@ impl Worker {
     pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
+        let mut kept = self.cx.again.clone().map_or_else(Vec::new, |a| a.layer(s, &mut self.cx));
+        kept.iter().for_each(|&r| self.cx.took[r] = true);
+        kept.retain(|&r| self.cx.gone[r].is_none());
         self.settle_wd(Some(s), t);
         self.settle_meta(s, t);
         self.settle_thr(s, t);
@@ -4742,7 +4753,7 @@ impl Worker {
         // a first pass reads what the layer started with: a row another first pass derives comes in as new
         let ns = self.cx.sets.iter().map(|x| x.n).collect();
         let us = self.cx.usets.iter().map(|x| x.n).collect();
-        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us });
+        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
     }
 
     /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
@@ -4755,6 +4766,25 @@ impl Worker {
         let t = time(c.s, 0, 0);
         let naive = &prog.naive[c.s as usize];
         let mut n = 0u32;
+        while let Some(&r) = c.kept.last() {
+            let img = Arc::clone(&self.cx.again.as_ref().expect("a kept world gave it").img);
+            let w = prog.rels[r].arity;
+            let none: [&[Val]; 1] = [&[]];
+            let rows = img.at(r);
+            let at = c.k;
+            for (i, row) in rows.chunks(w.max(1)).chain(none.into_iter().filter(|_| w == 0 && img.rows_at(r) > 0)).enumerate().skip(at) {
+                if i.is_multiple_of(1024) && self.cx.out_words() > out_cap() && i > at {
+                    c.k = i;
+                    self.cx.pass = Some(c);
+                    return true;
+                }
+                if fact_owner(&prog, r, row, self.cx.peers) == self.cx.me {
+                    self.cx.derive(&prog, r, row, t, &[AXIOM], false);
+                }
+            }
+            c.kept.pop();
+            c.k = 0;
+        }
         while c.at < naive.len() {
             n += 1;
             // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
@@ -4767,6 +4797,10 @@ impl Worker {
             }
             let p = naive[c.at];
             let plan = &prog.plans[p];
+            if self.cx.took[prog.rules[plan.rule].head.rel] {
+                c.at += 1;
+                continue;
+            }
             // what layer 0 starts from comes in as new in its first round
             let Some((rel, src)) = plan.src.as_ref().filter(|_| c.s != 0).map(|(r, x)| (*r, x)) else {
                 if plan.src.is_none() && self.cx.me == 0 {
@@ -4913,11 +4947,7 @@ impl Worker {
             for &st in &rel.stores {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
             }
-            let set = &self.cx.sets[r];
-            // an answer open at a place is no fact
-            let facts = || set.rows.chunks(set.w.max(1)).filter(|row| !row.contains(&any()));
-            let h = if set.w == 0 { 0 } else { facts().fold(0u64, |h, row| h.wrapping_add(val::hash_row(7, row))) };
-            self.cx.gone[r] = Some((if set.w == 0 { (set.n > 0) as usize } else { facts().count() }, h));
+            self.cx.gone[r] = Some(self.cx.sets[r].census());
             // a witnessed world keeps every fact a why may name
             if !prog.wit {
                 self.cx.sets[r] = Set::new(rel.arity);
@@ -4999,7 +5029,7 @@ impl Worker {
             read_all!(self.shards, g_all, sh_all);
             let mine = self.shards[self.cx.me].read().unwrap();
             for (ai, ag) in prog.aggs.iter().enumerate() {
-                if prog.rels[ag.into].stratum as u64 != s {
+                if prog.rels[ag.into].stratum as u64 != s || self.cx.took[ag.into] {
                     continue;
                 }
                 let store = &prog.stores[prog.arrs[ag.arr].store];

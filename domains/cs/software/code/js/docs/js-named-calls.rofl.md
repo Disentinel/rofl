@@ -286,7 +286,7 @@ In the walk:
    - [`small`](#small)(H, L);
    - E is I + 1.
 
-<a id="known_from"></a>`known_from`(L, K) if [`known`](#known)(K), K differs from "", and L is the character 0 of K.
+<a id="known_from"></a>`known_from`(L, K) if [`known`](#known)(K), `string` is type_of(K), K differs from "", and L is the character 0 of K.
 
 <a id="small"></a>`small`(H, L) either:
 

@@ -25,7 +25,7 @@ pub fn main(args: Vec<String>) {
         for c in all.iter_mut() {
             let Some((_, head)) = heads.iter().find(|h| h.0 == c.rule) else { continue };
             let share = heads.iter().filter(|h| &h.1 == head).count().max(1) as u64;
-            c.budget = c.new + by.get(head).copied().unwrap_or(0) / share;
+            c.budget = c.conc + by.get(head).copied().unwrap_or(0) / share;
         }
     }
     let copies = fold_copies(&mut s.eval.h, &mut all);
@@ -47,7 +47,12 @@ pub fn main(args: Vec<String>) {
     let mut products: Vec<(&RuleCost, &PremSaid)> = all.iter().flat_map(|c| c.prems.iter().map(move |p| (c, p))).filter(|(_, p)| p.hot.as_ref().is_some_and(|h| h.0 > 1 && h.1 > h.0)).collect();
     products.sort_by_key(|(_, p)| std::cmp::Reverse(p.hot.as_ref().map_or(0, |h| h.1)));
     products.truncate(10);
-    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).collect();
+    // the facts concluded again, over every rule: each is derived, sent and looked up to be thrown away
+    let mut repeats: Vec<&RuleCost> = all.iter().filter(|c| c.conc > c.new).collect();
+    repeats.sort_by_key(|c| std::cmp::Reverse(c.conc - c.new));
+    let again: u64 = repeats.iter().map(|c| c.conc - c.new).sum();
+    let concluded: u64 = all.iter().map(|c| c.conc).sum();
+    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).chain(repeats.iter().map(|c| c.rule)).collect();
     let at = rofl::program::written(&mut s.eval, &sources, &named, &copies);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
@@ -68,7 +73,8 @@ pub fn main(args: Vec<String>) {
             serde_json::json!({ "layer": l.layer, "seconds": l.to - l.from, "rounds": l.rounds, "news": l.news, "growing": l.growing, "most": by.iter().take(5).map(|(n, c)| serde_json::json!([n, c])).collect::<Vec<_>>() })
         }).collect();
         let products: Vec<serde_json::Value> = products.iter().map(|(c, p)| product(&s.eval.h, c, p, at.get(&c.rule))).collect();
-        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "products": products, "layers": layers, "by_rule": by_rule }));
+        let repeats: Vec<serde_json::Value> = repeats.iter().map(|c| repeat(&s.eval.h, c, at.get(&c.rule))).collect();
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "products": products, "concluded": concluded, "again": again, "repeats": repeats, "layers": layers, "by_rule": by_rule }));
     } else {
         match &stopped {
             Some(w) => {
@@ -96,6 +102,13 @@ pub fn main(args: Vec<String>) {
             for (c, p) in &products {
                 let x = product(&s.eval.h, c, p, at.get(&c.rule));
                 println!("  {}, premise {}\n    {}\n    {}", x["where"].as_str().unwrap_or(""), p.at + 1, x["premise"].as_str().unwrap_or(""), x["said"].as_str().unwrap_or(""));
+            }
+        }
+        if !repeats.is_empty() {
+            println!("\nthe facts concluded again, {} of {} conclusions; the rules that did it most:", n(again), n(concluded));
+            for c in repeats.iter().take(10) {
+                let x = repeat(&s.eval.h, c, at.get(&c.rule));
+                println!("  {}\n    {}\n    {}", x["where"].as_str().unwrap_or(""), x["rule"].as_str().unwrap_or(""), x["said"].as_str().unwrap_or(""));
             }
         }
         if !holes.is_empty() {
@@ -149,7 +162,7 @@ fn fold_copies(h: &mut Heap, all: &mut Vec<RuleCost>) -> HashMap<Sym, usize> {
         match at.get_mut(&base) {
             Some((i, top)) => {
                 let o = &mut out[*i];
-                (o.work, o.new, o.fires, o.budget) = (o.work + c.work, o.new + c.new, o.fires + c.fires, o.budget + c.budget);
+                (o.work, o.new, o.conc, o.fires, o.budget) = (o.work + c.work, o.new + c.new, o.conc + c.conc, o.fires + c.fires, o.budget + c.budget);
                 if c.work > *top {
                     *top = c.work;
                     o.prems = c.prems;
@@ -208,6 +221,26 @@ fn product(h: &Heap, c: &RuleCost, p: &PremSaid, w: Option<&Written>) -> serde_j
         "where": w.map_or_else(|| format!("rule {}", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
         "premise": premise, "at": p.at + 1, "key": key_said(h, p, w), "asked": asks, "rows": rows, "premise_read": p.read,
         "said": format!("at {}: asked {} times, {} rows a time, {} rows in all, {share} % of what the premise read", key_said(h, p, w), n(asks), n(rows / asks.max(1)), n(rows)),
+    })
+}
+
+/// A rule that concluded facts already held: how often, and the variables its body binds and its head drops, by which
+/// it finds one fact many ways (none: another rule concludes the same facts).
+fn repeat(h: &Heap, c: &RuleCost, w: Option<&Written>) -> serde_json::Value {
+    let vars = |ts: Vec<Term>| { let mut o = Vec::new(); ts.into_iter().for_each(|t| h.vars_of(t, &mut o)); o };
+    let kept = w.map_or_else(Vec::new, |w| vars(w.clause.head.args.to_vec()));
+    let mut dropped: Vec<&str> = Vec::new();
+    for v in w.iter().flat_map(|w| &w.clause.body).filter(|e| matches!(e, Elem::Pos(_))).flat_map(|e| vars(e.terms())) {
+        let name = if h.name(v).starts_with('_') { "_" } else { h.name(v) };
+        if !kept.contains(&v) && !dropped.contains(&name) { dropped.push(name); }
+    }
+    let why = if dropped.is_empty() { "; its head keeps every variable, so another rule concludes them too".to_string() } else { format!("; its head drops {}", dropped.join(", ")) };
+    serde_json::json!({
+        "id": h.name(c.rule),
+        "where": w.map_or_else(|| format!("rule {}", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
+        "rule": w.map_or_else(String::new, |w| rofl_parse::rule_line(h, &w.clause)),
+        "concluded": c.conc, "new": c.new, "dropped": dropped,
+        "said": format!("concluded {} times, {} of them new{why}", n(c.conc), n(c.new)),
     })
 }
 

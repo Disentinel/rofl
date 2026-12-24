@@ -60,3 +60,22 @@ fn the_kernels_own_program_is_profiled_beside_the_worlds() {
     s.evaluate().unwrap();
     assert!(rows(&mut s, "kw(R)").is_empty());
 }
+
+/// `rofl explain` says which rule concludes a fact again, counts it alike in a witnessed world and a sealed one, and
+/// names what the head drops.
+#[test]
+fn explain_names_the_rule_that_concludes_a_fact_again() {
+    let src = "call(a, b). call(a, c). call(d, b). call(d, c). name(b, x). name(c, x).\nuses(F, N) :- call(F, G), name(G, N).\nboth(F, N) :- uses(F, N).\n";
+    let f = std::env::temp_dir().join(format!("rofl-explain-again-{}.rofl", std::process::id()));
+    for sealed in ["", "sealed(provenance).\n"] {
+        std::fs::write(&f, format!("{src}{sealed}")).unwrap();
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_rofl")).args(["explain", "--json"]).arg(&f).output().unwrap();
+        let d: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        let again = d["repeats"].as_array().unwrap();
+        assert_eq!(again.len(), 1, "{sealed}{d}");
+        assert_eq!((again[0]["concluded"].as_u64(), again[0]["new"].as_u64()), (Some(4), Some(2)), "{d}");
+        assert_eq!(again[0]["dropped"], serde_json::json!(["G"]));
+        assert_eq!((d["concluded"].as_u64(), d["again"].as_u64()), (Some(6), Some(2)), "{d}");
+    }
+    let _ = std::fs::remove_file(&f);
+}

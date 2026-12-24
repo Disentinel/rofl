@@ -82,7 +82,7 @@ small_of[walk](C, X)       :- member_call[flow](C, X, "toLowerCase").
 -- the name in small letters is one the members have, met letter by letter
 small_to[walk](S, K, 1)    :- small_of[walk](C, _), value_of[walk](C, lit, S), string is type_of(S), S != "", H is str_char(S, 0), small[walk](H, L), known_from[walk](L, K).
 small_to[walk](S, K, J)    :- small_to[walk](S, K, I), N is str_len(S), I < N, M is str_len(K), I < M, H is str_char(S, I), L is str_char(K, I), small[walk](H, L), J is I + 1.
-known_from[walk](L, K)     :- known[walk](K), K != "", L is str_char(K, 0).
+known_from[walk](L, K)     :- known[walk](K), string is type_of(K), K != "", L is str_char(K, 0).
 small[walk](H, L)          :- small_letter(H, L).
 small[walk](L, L)          :- small_letter(_, L).
 small[walk](D, D)          :- digit_char(D).

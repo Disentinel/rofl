@@ -38,6 +38,19 @@ fn a_world_kept_without_derivations_gives_its_terms_to_the_layers_above() {
     assert!(said[1..].iter().all(|s| s.contains(TAKEN)), "{said:?}");
 }
 
+/// A relation evaluated again that holds what it held stops the change: what reads it, by a join, a recursion, a
+/// negation, a count or a lattice, is taken from the kept world.
+#[test]
+fn what_an_edit_does_not_move_is_not_evaluated_again() {
+    let w = |more: &str, cond: &str| format!("edb(e).\nsealed(provenance).\ne(a, b).\ne(b, c).\ne(c, d).\n{more}\nfrom(X) :- e(X, _){cond}.\nto(Y) :- from(X), e(X, Y), from(Y).\nreach(X, Y) :- to(Y), from(X), X != Y.\nreach(X, Z) :- reach(X, Y), to(Z), from(Y).\nend(X) :- from(X), not to(X).\nmany(N) :- N is count(X, Y : reach(X, Y)).\nlattice least(K, min N).\nleast(k, N) :- many(N).\nsmall() :- least(k, N), N < 100.\nout(N) :- small(), many(N).\n");
+    let state = &["out(N)", "--state"];
+    let said = steps("equal", &[w("", ""), w("", ", X != zz"), w("e(a, zz).", ", X != zz"), w("e(a, zz).\ne(d, a).", ", X != zz"), w("e(a, zz).", ", X != zz"), w("", "")], state);
+    let again = |i: usize| said[i].split(" relation").next().and_then(|x| x.rsplit(' ').next()).and_then(|x| x.parse::<usize>().ok()).unwrap_or_else(|| panic!("{}", said[i]));
+    // (`from` and the lattice, which is always evaluated; of the fact come `to` that reads it too)
+    assert_eq!((again(1), again(3) > 6), (2, true), "{said:?}");
+    assert!(again(2) <= 3, "{said:?}");
+}
+
 /// A question the rows alone do not answer, of a relation left in the kept file: a lattice, a closure, a set of terms.
 #[test]
 fn a_question_asked_twice_is_answered_twice() {
@@ -105,5 +118,18 @@ fn a_world_the_clock_stopped_is_gone_on_with() {
     assert_eq!(got.trim(), "N = 3500", "{cut}\n{said}");
     // (a machine that is done within the second has nothing left to go on with)
     assert!(code == Some(0) || said.contains(TAKEN), "{code:?} {cut}\n{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A dominated value is withdrawn by the derivations that rest on it: a world that seals them has them for that.
+#[test]
+fn a_sealed_world_withdraws_what_is_dominated() {
+    let dir = std::env::temp_dir().join(format!("rofl-layers-dominated-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("w.rofl"), "sealed(provenance).\nedb(v).\nv(a, 2).\nv(a, 1).\nbest(K, V) :- v(K, V).\nbest(K, V1) <= best(K, V2) :- V2 < V1.\n").unwrap();
+    for _ in 0..2 {
+        assert_eq!(rofl(&dir, "cache", &["ask", "best(K, V)", "w.rofl"]).1.trim(), "K = a, V = 1");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

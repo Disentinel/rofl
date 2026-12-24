@@ -300,8 +300,8 @@ pub struct Program {
     /// What each relation is layered above: (reader, read, layers between), and those of them no rule reads by.
     pub reads: Vec<(usize, usize, u32)>,
     pub unread: std::ops::Range<usize>,
-    /// Of each relation, the hash of all its rows follow from (mesh/layers.rs); empty until they are taken.
-    pub sigs: Vec<u64>,
+    /// What each relation is told by (mesh/layers.rs), but for its rows; empty until they are taken.
+    pub sigs: Vec<super::ask::Told>,
     /// The names `fold_name` gave.
     folds: crate::mesh::HashSet<String>,
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
