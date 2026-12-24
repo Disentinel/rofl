@@ -197,8 +197,6 @@ shape_ok(host_hands, instance_lost, "known_loss: a function given to two host ca
 shape_ok(host_index, instance_lost, "known_loss: a function given to two host calls gets what each of them passes. Read from the text of the rule, rows not measured").
 shape_ok(may_call, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").
 shape_ok(carries, instance_lost, "one_fact_of_the_class: a constructor parameter is configuration when some `new` hands it configuration. Read from the text of the rule, rows not measured").
-shape_ok(sinks_arg, instance_lost, "one_fact_of_the_class: a parameter reaches the sink by some call, the parameter and the sink are what is reported. Read from the text of the rule, rows not measured").
-shape_ok(tainted, instance_lost, "one_fact_of_the_class: the source reaches the sink by some call, the two are what is reported. Read from the text of the rule, rows not measured").
 shape_ok(input_node, instances_meet, "known_loss: a parameter unfolded to all it was handed, through a field of a field. Read from the text of the rule, rows not measured").
 shape_ok(calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
 shape_ok(class_construct_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
@@ -609,3 +607,9 @@ shape_ok(inst, instances_meet, "names_the_instance: the place in the middle is o
 shape_ok(open_h, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(of_host_class, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(obj_key, twin_bodies, "small_set: one premise an arm, the keys a word asks an object for").
+shape_ok(sinks_arg, instance_lost, "one_fact_of_the_class: a parameter reaches the sink by some call, the parameter and the sink are what is reported. Read from the text of the rule, rows not measured").
+shape_ok(tainted, instance_lost, "one_fact_of_the_class: the source reaches the sink by some call, the two are what is reported. Read from the text of the rule, rows not measured").
+-- JSX (js-jsx.rofl)
+shape_ok(own_call, cross_product, "small_set: the one or two functions of a program's own JSX runtime, beside its elements; none in most programs").
+shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attribute is written with a value is said of the attribute").
+shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").

@@ -52,8 +52,8 @@ Reads:
 - from js-effects: [eff_lt](js-effects.rofl.md#eff_lt), [eff_row](js-effects.rofl.md#eff_row)
 - from js-globals: [constructible_form](js-globals.rofl.md#constructible_form)
 - from js-host, in the code: [host_module_call](js-host.rofl.md#host_module_call), [member_effect](js-host.rofl.md#member_effect)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-modules: [host_module](js-modules.rofl.md#host_module)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -279,7 +279,7 @@ A call
 
 <a id="amb_construct"></a>A node constructs the ambient global Name if all of:
   - it [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - Name [is an ambient global](#ambient_global);
   - unless it [is resolved](js-callgraph.rofl.md#resolved_site).

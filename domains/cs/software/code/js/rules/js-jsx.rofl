@@ -1,0 +1,75 @@
+-- js-jsx.rofl — WHAT JSX SAYS. `<App onSave={f}>text</App>` is written for `jsx(App, { onSave: f, children: text })`, and
+-- the `jsx` is the runtime of the file's compiler: a package's, or a module of the program itself.
+--
+--   jsx_of(E, Nm)     the element E is of what Nm is: a name of the program, `App`, `Menu.Item`; `<div>` is of a string
+--   props_of(E, P)       the object of its attributes, stood for by the opening tag P: a call hands it as one argument
+--   own_call(E, F)     the program has a runtime of its own: E is a call of its function F, given what E is of and P
+--
+-- A package's runtime runs what E is of, a function with P, or a class made with P, which is asked its `render` and told of
+-- its life by names of its own. It does so when it draws, after the function E is written in has gone on: an error of
+-- App's leaves by the package, and no `try` around the element meets it.
+
+imports(walk, ast_oxc). imports(walk, value). imports(walk, code). imports(walk, flow). imports(walk, tree).
+
+jsx_el[walk](E, P, Nm)     :- oxc_k[ast_oxc](E, jsxelement), oxc_c[ast_oxc](E, opening_element, 0, P), oxc_c[ast_oxc](P, name, 0, Nm).
+jsx_of[walk](E, Nm)        :- jsx_el[walk](E, _, Nm), oxc_k[ast_oxc](Nm, identifier_reference).
+jsx_of[walk](E, Nm)        :- jsx_el[walk](E, _, Nm), oxc_k[ast_oxc](Nm, jsxmember_expression).
+mem[walk](M, O, K)         :- oxc_k[ast_oxc](M, jsxmember_expression), oxc_c[ast_oxc](M, object, 0, O), oxc_c[ast_oxc](M, property, 0, I),
+                              oxc_a[ast_oxc](I, name, K).
+known[walk](K)             :- oxc_k[ast_oxc](M, jsxmember_expression), oxc_c[ast_oxc](M, property, 0, I), oxc_a[ast_oxc](I, name, K).
+
+-- THE PROPS
+props_of[walk](E, P)          :- jsx_el[walk](E, P, _).
+literal_obj[walk](P)       :- props_of[walk](_, P).
+has[walk](P, K, V)         :- jsx_attr[walk](P, K, A), jsx_said[walk](A, V).
+jsx_attr[walk](P, K, A)    :- props_of[walk](_, P), oxc_c[ast_oxc](P, attributes, _, A), oxc_c[ast_oxc](A, name, 0, N), oxc_a[ast_oxc](N, name, K).
+known[walk](K)             :- jsx_attr[walk](_, K, _).
+jsx_said[walk](A, V)       :- jsx_attr[walk](_, _, A), oxc_c[ast_oxc](A, value, 0, X), jsx_value[walk](X, V).
+jsx_value[walk](X, V)      :- oxc_k[ast_oxc](X, jsxexpression_container), oxc_c[ast_oxc](X, expression, 0, V).
+jsx_value[walk](X, X)      :- oxc_k[ast_oxc](X, jsxelement).
+jsx_value[walk](X, X)      :- oxc_k[ast_oxc](X, jsxfragment).
+jsx_value[walk](X, X)      :- jsx_attr[walk](_, _, A), oxc_c[ast_oxc](A, value, 0, X), oxc_k[ast_oxc](X, string_literal).
+-- `<input disabled/>`: true
+jsx_said[walk](A, A)       :- jsx_bare[walk](A).
+jsx_bare[walk](A)          :- jsx_attr[walk](_, _, A), not oxc_c[ast_oxc](A, value, 0, _).
+may_be[flow](A, lit, true) :- jsx_bare[walk](A).
+spread[walk](P, X)         :- props_of[walk](_, P), oxc_c[ast_oxc](P, attributes, _, A), oxc_c[ast_oxc](A, argument, 0, X).
+-- what stands between the tags: one thing is itself, several are a list of them
+jsx_kid[walk](E, I, V)     :- props_of[walk](E, _), oxc_c[ast_oxc](E, children, I, X), jsx_value[walk](X, V).
+jsx_kids[walk](E, N)       :- jsx_kid[walk](E, _, _), N is count(I : jsx_kid[walk](E, I, _)).
+has[walk](P, "children", V)       :- props_of[walk](E, P), jsx_kids[walk](E, 1), jsx_kid[walk](E, _, V).
+has[walk](P, "children", kids(E)) :- props_of[walk](E, P), jsx_kids[walk](E, N), N > 1.
+elem[walk](kids(E), V)     :- jsx_kids[walk](E, N), N > 1, jsx_kid[walk](E, _, V).
+known[walk]("children")    :- jsx_kids[walk](_, _).
+
+-- A RUNTIME OF THE PROGRAM'S OWN: the module every such package answers the compiler by, `jsx-runtime`
+edb(jsx_module). edb(jsx_fn).
+jsx_module("jsx-runtime"). jsx_module("jsx-dev-runtime").
+jsx_fn("jsx"). jsx_fn("jsxs"). jsx_fn("jsxDEV").
+own_runtime[walk](File)    :- oxc_k[ast_oxc](R, program), at[tree](R, File, _), N is str_segs(File, "/"), J is N - 1, B is str_seg(File, "/", J), M is str_seg(B, ".", 0),
+                              jsx_module(M).
+jsx_makes[walk](F)         :- own_runtime[walk](File), fn_name[code](F, K), jsx_fn(K), at[tree](F, File, _).
+jsx_makes[walk](F)         :- own_runtime[walk](File), exports_value[code](X, K, File), jsx_fn(K), node_of[flow](X, F), fn_node[code](F).
+own_call[walk](E, F)       :- jsx_makes[walk](F), props_of[walk](E, _).
+settled[walk](E, F)        :- own_call[walk](E, F).
+arg[walk](E, 0, Nm)        :- own_call[walk](E, _), jsx_of[walk](E, Nm).
+arg[walk](E, 1, P)         :- own_call[walk](E, _), props_of[walk](E, P).
+
+-- A PACKAGE'S
+pkg_draws[walk](E, Nm)         :- jsx_of[walk](E, Nm), not own_runtime[walk](_).
+callee[walk](E, Nm)        :- pkg_draws[walk](E, Nm).
+arg[walk](E, 0, P)         :- pkg_draws[walk](E, _), props_of[walk](E, P).
+new[walk](E, CD)           :- draws_class[walk](E, CD).
+new_at[walk](E)            :- draws_class[walk](E, _).
+draws_class[walk](E, CD)   :- pkg_draws[walk](E, Nm), node_of[flow](Nm, CD), cls[walk](CD).
+runs_plain[walk](E, M)     :- draws_class[walk](E, CD), ctor[walk](CD, M).
+mem[walk](life(E, K), E, K)   :- pkg_draws[walk](E, _), life_of(K).
+known[walk](K)             :- pkg_draws[walk](_, _), life_of(K).
+callee[walk](E, life(E, K))   :- draws_class[walk](E, _), life_of(K).
+puts[walk](E, "props", P)  :- draws_class[walk](E, _), props_of[walk](E, P).
+edb(life_of).
+life_of("render"). life_of("componentDidMount"). life_of("componentDidUpdate"). life_of("componentWillUnmount").
+life_of("shouldComponentUpdate"). life_of("componentDidCatch"). life_of("getSnapshotBeforeUpdate").
+
+-- who writes an element of App is a caller of it
+nearest_fn[code](F, E)     :- jsx_of[walk](E, _), nearest_v[flow](F, E).

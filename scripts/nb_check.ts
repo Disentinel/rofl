@@ -136,7 +136,7 @@ const whys = (o: Out) => (JSON.parse(o.stdout ?? '{}').cells ?? []).flatMap((c: 
 const GAPS: Record<string, Record<string, string[]>> = {
   destructureV8: { w_js_v8_what_a_host_hands: ['parseInt:9090', 'Number:9090', 'parseFloat:9090'] },
   handedV8: { w_js_v8_what_a_host_hands: ['forEach.i:0', 'forEach.i:1', 'reduce.k:0', 'reduce.k:1', 'caught.code:bad'] },
-  restV8: { w_js_v8_pattern_of_a_parameter: ['param.rest:8080', 'nestedParam.rest:root', 'arrayParam.head:x', 'arrayParam.rest:z', 'passed.whole:7070', 'alias:7070', 'computed:7070', 'spread.param:7070'] },
+  restV8: {},
   putsV8: { w_js_v8_this_of_a_host_call: ['bindThis:bb'], w_js_v8_what_a_host_hands: ['promiseAll:a1', 'promiseAllIndex:a1'] },
   orderV8: { w_js_v8_order_of_a_field: ['tally.loop:7', 'loose.before:undefined', 'undef.ret:undefined', 'lack.param:undefined', 'deep.drop:undefined', 'lib.either:26'] },
 };
@@ -551,7 +551,7 @@ test('scoped: an assignment reaches the readers of its own binding and what no b
 test('scoped: every value V8 observes at a read is in the model\'s may-set; the one miss is the concatenation `t += "b"`', ['scopedV8'], () => has(scopedV8, 'missing from the model: ["sum:\\"ab\\""]'), () => scopedV8);
 test('destructure: a name bound from an object pattern, in a declarator or a parameter, with a default or off a required module, and a conversion, carry their values', ['destructure'], () => is(destructure, 0) && has(destructure, 'never seen("object.port", 3030)  ->  holds') && has(destructure, 'never seen("default.port", 8082)  ->  holds') && has(destructure, 'never seen("require.port", 5)  ->  holds') && has(destructure, '? seen(Tag, V)  ->  16 answers'), () => destructure);
 test('destructure: every value V8 observes at a read is in the model\'s may-set', ['destructureV8'], () => onlyGaps('destructureV8', destructureV8), () => destructureV8);
-test('rest: an object or array rest binds its name in a declarator, a parameter or a for-of head, at any depth, without the keys its pattern took, and a spread copies it', ['rest'], () => is(rest, 1) && listed(rest, 'silent', tags('restV8')) && has(rest, 'never rest_key(R, "a")  ->  holds') && has(rest, '? seen(Tag, V)  ->  14 answers'), () => rest);
+test('rest: an object or array rest binds its name in a declarator, a parameter or a for-of head, at any depth, without the keys its pattern took, and a spread copies it', ['rest'], () => is(rest, 0) && listed(rest, 'silent', tags('restV8')) && has(rest, 'never rest_key(R, "a")  ->  holds') && has(rest, '? seen(Tag, V)  ->  22 answers'), () => rest);
 test('rest: every value V8 observes at a read is in the model\'s may-set', ['restV8'], () => onlyGaps('restV8', restV8), () => restV8);
 test('assigned: a pattern on the left of = or in a catch takes its value apart, nested, defaulted and with a rest, and a literal index reads its element', ['assigned'], () => is(assigned, 0) && has(assigned, 'never silent(Tag)  ->  holds') && has(assigned, 'never seen("assign.arrayRest", "a")  ->  holds') && has(assigned, '? seen(Tag, V)  ->  22 answers'), () => assigned);
 test('assigned: every value V8 observes at a read is in the model\'s may-set', ['assignedV8'], () => has(assignedV8, 'missing from the model: []'), () => assignedV8);

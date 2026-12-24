@@ -34,13 +34,13 @@ Reads:
 - from js-globals: [es_global](js-globals.rofl.md#es_global), [es_static](js-globals.rofl.md#es_static)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-host: [host_site](js-host.rofl.md#host_site)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-model, in the main: [unknown_type](js-model.rofl.md#unknown_type)
 - from js-modules: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-structure: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the ast_oxc:
@@ -147,7 +147,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="call_line"></a>The line of a call C is Line if C [is a call site](#call_site) in some file and [`at`](#at)(C, something, Line).
 
-<a id="callee_of"></a>The callee of a call C is a node N if C [is a call site](#call_site) in some file and [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value.
+<a id="callee_of"></a>The callee of a call C is a node N if C [is a call site](#call_site) in some file and [`callee`](js-jsx.rofl.md#callee)(C, N) in the value.
 
 <a id="callee_class"></a>A node has the callee class E if [the callee](#callee_of) of it [is of the class](#expr_class) E.
 
@@ -644,7 +644,7 @@ A call resolves to F if all of:
 
 A call resolves to F if all of:
   - [`construct`](#construct)(it);
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`node_of`](js-dataflow.rofl.md#node_of)(N, F);
   - [`fn_value`](js-surface.rofl.md#fn_value)(F).
 
@@ -801,7 +801,7 @@ A call
    - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
 2. if C [is a host site](js-host.rofl.md#host_site) of some host from P at Key;
 3. if all of:
-   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
    - a node N [refers to the free](js-dataflow.rofl.md#free_global) P in some file;
    - P [is a global](#lib_global) since some release with some form;
    - Key is `itself`;
@@ -879,7 +879,7 @@ In the flow:
 In the code:
 
 An invocation runs the function F if all of:
-  - [`callee`](js-named-calls.rofl.md#callee)(it, G) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, G) in the value;
   - [`node_of`](js-dataflow.rofl.md#node_of)(G, B);
   - [`bound_with_args`](#bound_with_args)(B, F).
 
@@ -1152,7 +1152,7 @@ In the flow:
 3. if E [is an instance](js-globals.rofl.md#es_instance) of some name from some release;
 4. if all of:
    - [`construct`](#construct)(E);
-   - [`callee`](js-named-calls.rofl.md#callee)(E, CE) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(E, CE) in the value;
    - [`whole_expr`](#whole_expr)(CE);
 5. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`whole_expr`](#whole_expr)(X);
 6. if all of:
@@ -1198,11 +1198,11 @@ In the flow:
 5. if all of:
    - [`ts_namespace`](js-dataflow.rofl.md#ts_namespace)(O);
    - [`namespace`](#namespace)(O, B);
-   - [`has`](js-text.rofl.md#has)(B, something) in the value;
+   - [`has`](js-jsx.rofl.md#has)(B, something) in the value;
 6. if all of:
    - [`ts_namespace`](js-dataflow.rofl.md#ts_namespace)(O);
    - [`namespace`](#namespace)(O, B);
-   - [`has`](js-text.rofl.md#has)(B, something) in the type.
+   - [`has`](js-jsx.rofl.md#has)(B, something) in the type.
 
 <a id="surveyed"></a>`surveyed`(O) either:
 
@@ -1286,7 +1286,7 @@ Declared as facts:
 4. if all of:
    - [`placed`](#placed)(X);
    - [`nth`](#nth)(C, something, X);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, CE) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, CE) in the value;
    - [`whole_expr`](#whole_expr)(CE);
    - unless [`spread_args`](#spread_args)(C, something, X);
 5. if [`placed`](#placed)(X) and [`stored_in`](#stored_in)(X, something).
@@ -1391,7 +1391,7 @@ Declared as facts:
 1. if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O) and [`spread_props`](#spread_props)(O, something, something);
 2. if all of:
    - [`literal_part`](#literal_part)(O, P);
-   - [`has`](js-text.rofl.md#has)(O, P) in the value;
+   - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - unless a node P [spells](js-structure.rofl.md#key_name) some key;
 3. if [`literal_part`](#literal_part)(O, P) and a node P [spells](js-structure.rofl.md#key_name) "__proto__".
 
@@ -1432,7 +1432,7 @@ Declared as facts:
 
 <a id="member_call"></a>`member_call`(C, R, Key) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - [`member`](#member)(N, something, something);
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`object_of`](js-structure.rofl.md#object_of)(N, R).
@@ -1513,12 +1513,12 @@ In the code:
 1. if all of:
    - [`ts_namespace`](js-dataflow.rofl.md#ts_namespace)(NS);
    - [`namespace`](#namespace)(NS, B);
-   - [`has`](js-text.rofl.md#has)(B, X) in the value;
+   - [`has`](js-jsx.rofl.md#has)(B, X) in the value;
    - [`key`](#key)(X, Name);
 2. if all of:
    - [`ts_namespace`](js-dataflow.rofl.md#ts_namespace)(NS);
    - [`namespace`](#namespace)(NS, B);
-   - [`has`](js-text.rofl.md#has)(B, X) in the type;
+   - [`has`](js-jsx.rofl.md#has)(B, X) in the type;
    - [`key`](#key)(X, Name) in the type.
 
 In the flow:
@@ -1539,7 +1539,7 @@ In the code:
 
 <a id="export_member"></a>`export_member`(File, Name, M) if all of:
   - [`program`](#program)(P, File);
-  - [`has`](js-text.rofl.md#has)(P, M) in the value;
+  - [`has`](js-jsx.rofl.md#has)(P, M) in the value;
   - [`key`](#key)(M, Name).
 
 <a id="export_key"></a>`export_key`(File, Name) either:
@@ -1611,7 +1611,7 @@ In the flow:
    - [`whole_decl`](#whole_decl)(D);
    - a node D [carries its own name](js-dataflow.rofl.md#own_name) Name and File and `around`;
    - [`target`](#target)(D, I);
-   - [`has`](js-text.rofl.md#has)(P, I) in the value;
+   - [`has`](js-jsx.rofl.md#has)(P, I) in the value;
    - [`program`](#program)(P, File);
    - unless [`decl_twice`](#decl_twice)(File, Name);
    - unless some assignment [is written by](js-dataflow.rofl.md#assigned) some target and Name value some node in File;
@@ -1658,7 +1658,7 @@ In the flow:
 
 `call_finds`(C) either:
 
-1. if [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value and N [selects the static](js-globals.rofl.md#es_static) some key of some name from some release;
+1. if [`callee`](js-jsx.rofl.md#callee)(C, N) in the value and N [selects the static](js-globals.rofl.md#es_static) some key of some name from some release;
 2. if all of:
    - [`member_call`](#member_call)(C, R, Key);
    - a node R [is the global](js-globals.rofl.md#es_global) Name of some release with some form;
@@ -1767,7 +1767,7 @@ Declared as facts:
 
 1. if [`unary`](#unary)(X, "readonly", Y) in the type;
 2. if all of:
-   - [`callee`](js-named-calls.rofl.md#callee)(X, N) in the type;
+   - [`callee`](js-jsx.rofl.md#callee)(X, N) in the type;
    - [`ref`](#ref)(N, Name) in the type;
    - [`keeps_members`](#keeps_members)(Name);
    - [`nth`](#nth)(X, 0, Y);
@@ -1814,7 +1814,7 @@ Declared as facts:
    - [`at`](#at)(X, File, something);
 2. if all of:
    - [`type_at`](#type_at)(Y, X);
-   - [`callee`](js-named-calls.rofl.md#callee)(X, N) in the type;
+   - [`callee`](js-jsx.rofl.md#callee)(X, N) in the type;
    - [`ref`](#ref)(N, Name) in the type;
    - [`at`](#at)(X, File, something).
 
@@ -1826,7 +1826,7 @@ In the flow:
    - [`type_decl`](#type_decl)(T, Name, File);
    - [`parent`](#parent)(T, I);
    - [`binds`](js-walk.rofl.md#binds)(I, Name) in the type;
-   - [`has`](js-text.rofl.md#has)(something, I) in the type;
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the type;
 2. if all of:
    - a node L [is exported locally as](js-dataflow.rofl.md#export_local) Name from File;
    - [`ref`](#ref)(L, Local);
@@ -1837,7 +1837,7 @@ In the flow:
    - [`type_decl`](#type_decl)(T, Name, File);
    - [`parent`](#parent)(Y, I);
    - [`binds`](js-walk.rofl.md#binds)(I, Name) in the type;
-   - [`has`](js-text.rofl.md#has)(something, I) in the type.
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the type.
 
 > `export default App` and `export default class App`: the class under the name `default`
 
@@ -1920,7 +1920,7 @@ In the code:
 <a id="type_word"></a>`type_word`(X, N) either:
 
 1. if [`passes`](js-fields.rofl.md#passes)(X, N) in the type;
-2. if [`callee`](js-named-calls.rofl.md#callee)(X, N) in the type.
+2. if [`callee`](js-jsx.rofl.md#callee)(X, N) in the type.
 
 > a type written in place (`w: { model: Model }`) is the type it writes, and a name of a type that only stands for
 > another (`type Row = Cell`) names that one too
@@ -2010,13 +2010,13 @@ Declared as facts:
 
 1. if all of:
    - a type T [owns members declared as types](#type_owner);
-   - [`has`](js-text.rofl.md#has)(T, S) in the type;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the type;
    - [`key`](#key)(S, Key) in the type;
    - unless [`static`](#static)(S);
    - unless [`private`](#private)(S);
 2. if all of:
    - a node T [is a class](js-dataflow.rofl.md#class_like);
-   - [`has`](js-text.rofl.md#has)(T, S) in the value;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the value;
    - [`key`](#key)(S, Key);
    - unless [`static`](#static)(S);
    - unless [`private`](#private)(S).
@@ -2026,7 +2026,7 @@ Declared as facts:
 In the code:
 
 <a id="param_property"></a>`param_property`(P, Key, X) if all of:
-  - [`has`](js-text.rofl.md#has)(something, P) in the value;
+  - [`has`](js-jsx.rofl.md#has)(something, P) in the value;
   - [`assign`](#assign)(P, P, X);
   - [`key`](#key)(P, Key).
 
@@ -2043,7 +2043,7 @@ In the flow:
 
 <a id="any_key"></a>`any_key`(T, S) if all of:
   - a type T [owns members declared as types](#type_owner);
-  - [`has`](js-text.rofl.md#has)(T, S) in the type;
+  - [`has`](js-jsx.rofl.md#has)(T, S) in the type;
   - [`keyed_by`](#keyed_by)(S, something).
 
 `type_open`(T) either:
@@ -2070,7 +2070,7 @@ In the flow:
 
 1. if all of:
    - a type T [owns members declared as types](#type_owner);
-   - [`has`](js-text.rofl.md#has)(T, S) in the type;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the type;
    - [`key`](#key)(S, Key) in the type;
    - [`declared`](#declared)(S, something) in the type;
    - unless [`value`](#value)(S, something) in the type;
@@ -2078,7 +2078,7 @@ In the flow:
    - unless [`private`](#private)(S);
 2. if all of:
    - a node T [is a class](js-dataflow.rofl.md#class_like);
-   - [`has`](js-text.rofl.md#has)(T, S) in the value;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the value;
    - [`key`](#key)(S, Key);
    - [`declared`](#declared)(S, something) in the value;
    - unless [`body`](#body)(S, something);
@@ -2119,7 +2119,7 @@ In the flow:
 
 <a id="field_init"></a>`field_init`(T, Key, V) if all of:
   - a node T [is a class](js-dataflow.rofl.md#class_like);
-  - [`has`](js-text.rofl.md#has)(T, S) in the value;
+  - [`has`](js-jsx.rofl.md#has)(T, S) in the value;
   - [`key`](#key)(S, Key);
   - [`value`](#value)(S, V);
   - unless [`body`](#body)(S, something);
@@ -2134,7 +2134,7 @@ In the flow:
 
 1. if all of:
    - a type T [owns members declared as types](#type_owner);
-   - [`has`](js-text.rofl.md#has)(T, S) in the type;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the type;
    - [`value`](#value)(S, F) in the type;
    - [`key`](#key)(S, Key) in the type;
    - [`declared`](#declared)(F, something) in the type;
@@ -2142,7 +2142,7 @@ In the flow:
    - unless [`private`](#private)(S);
 2. if all of:
    - a type T [owns members declared as types](#type_owner);
-   - [`has`](js-text.rofl.md#has)(T, S) in the type;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the type;
    - [`key`](#key)(S, Key) in the type;
    - [`declared`](#declared)(S, F) in the type;
    - [`declared`](#declared)(F, something) in the type;
@@ -2151,7 +2151,7 @@ In the flow:
    - unless [`private`](#private)(S);
 3. if all of:
    - a node T [is a class](js-dataflow.rofl.md#class_like);
-   - [`has`](js-text.rofl.md#has)(T, S) in the value;
+   - [`has`](js-jsx.rofl.md#has)(T, S) in the value;
    - [`key`](#key)(S, Key);
    - [`declared`](#declared)(S, F) in the value;
    - [`declared`](#declared)(F, something) in the type;
@@ -2367,7 +2367,7 @@ In the code:
 <a id="new_of"></a>`new_of`(E, Name, File) if all of:
   - [`construct`](#construct)(E);
   - [`at`](#at)(E, File, something);
-  - [`callee`](js-named-calls.rofl.md#callee)(E, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(E, N) in the value;
   - [`ref`](#ref)(N, Name).
 
 > `new Map<K, V>()` of the library's own
@@ -2418,7 +2418,7 @@ In the code:
 
 <a id="fn_ret_at"></a>`fn_ret_at`(C, F) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - [`ref`](#ref)(N, something);
   - N [sees the declaration](js-dataflow.rofl.md#sees_decl) F;
   - [`declared`](#declared)(F, something) in the value;
@@ -2439,13 +2439,13 @@ In the code:
 <a id="export_fn_ret"></a>`export_fn_ret`(File, Name, F) if all of:
   - a node F [carries its own name](js-dataflow.rofl.md#own_name) Name and File and `around`;
   - [`target`](#target)(F, I);
-  - [`has`](js-text.rofl.md#has)(P, I) in the value;
+  - [`has`](js-jsx.rofl.md#has)(P, I) in the value;
   - [`program`](#program)(P, File);
   - [`declared`](#declared)(F, something) in the value.
 
 <a id="imported_call"></a>`imported_call`(C, Orig, Target) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - a node N [is read at the top of](js-dataflow.rofl.md#top_read) Name and File;
   - Name [imports](js-dataflow.rofl.md#imports_name) Orig at a site D in File;
   - D [means the file](js-modules.rofl.md#module_target) Target;

@@ -22,13 +22,14 @@ Reads:
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_rest](js-dataflow.rofl.md#obj_rest), [pat_in](js-dataflow.rofl.md#pat_in), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [spread_of](js-dataflow.rofl.md#spread_of)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
+- from js-jsx, in the walk: [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules: [export_default_site](js-modules.rofl.md#export_default_site)
 - from js-named-calls, in the walk: [getter](js-named-calls.rofl.md#getter)
 - from js-structure: [conditional_write](js-structure.rofl.md#conditional_write), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count), [reached_unguarded](js-surface.rofl.md#reached_unguarded)
 - from js-surface, in the flow: [called_fn](js-surface.rofl.md#called_fn), [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
-- from js-text, in the walk: [has](js-text.rofl.md#has), [setter](js-text.rofl.md#setter)
+- from js-text, in the walk: [setter](js-text.rofl.md#setter)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -149,7 +150,7 @@ A node
 
 `field_init`(P, V), in the code if all of:
   - [`class`](#class)(CD);
-  - [`has`](js-text.rofl.md#has)(CD, P) in the value;
+  - [`has`](js-jsx.rofl.md#has)(CD, P) in the value;
   - [`value`](#value)(P, V);
   - unless [`static`](#static)(P).
 
@@ -961,16 +962,16 @@ A node
 
 <a id="declares_export"></a>`declares_export`(D) either:
 
-1. if [`target`](#target)(D, I) and [`has`](js-text.rofl.md#has)(something, I) in the value;
+1. if [`target`](#target)(D, I) and [`has`](js-jsx.rofl.md#has)(something, I) in the value;
 2. if all of:
    - [`decl`](#decl)(D, something);
    - [`assign`](#assign)(D, T, something);
-   - [`has`](js-text.rofl.md#has)(something, T) in the value;
+   - [`has`](js-jsx.rofl.md#has)(something, T) in the value;
 3. if all of:
    - [`decl`](#decl)(D, something);
    - [`assign`](#assign)(D, T, something);
    - [`inside`](#inside)(T, X);
-   - [`has`](js-text.rofl.md#has)(something, X) in the value.
+   - [`has`](js-jsx.rofl.md#has)(something, X) in the value.
 
 <a id="exported_fn"></a>F is exported either:
 

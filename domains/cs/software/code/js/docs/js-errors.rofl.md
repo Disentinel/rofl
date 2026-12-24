@@ -52,6 +52,7 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [tried](js-dataflow.rofl.md#tried)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
+- from js-jsx, in the walk: [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-named-calls, in the walk: [jobs](js-named-calls.rofl.md#jobs)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -478,8 +479,12 @@ Declared as facts:
 
 > a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 > may be run under a try there, and is claimed neither way
+> a component is run by the package that draws its element (js-jsx.rofl)
 
-`lets_out`(a [function](js-callgraph.rofl.md#fn_node) G) unless [`called_in_corpus`](#called_in_corpus)(G).
+`lets_out`(G) either:
+
+1. if [`pkg_draws`](js-jsx.rofl.md#pkg_draws)(E, something) and [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
+2. if G is a [function](js-callgraph.rofl.md#fn_node), unless [`called_in_corpus`](#called_in_corpus)(G).
 
 <a id="called_in_corpus"></a>`called_in_corpus`(G) either:
 

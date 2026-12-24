@@ -634,6 +634,7 @@ check[checks]("facts/goldens.rofl", "rules_js-fields", world).
 check[checks]("facts/goldens.rofl", "rules_js-globals", world).
 check[checks]("facts/goldens.rofl", "rules_js-guards", world).
 check[checks]("facts/goldens.rofl", "rules_js-host", world).
+check[checks]("facts/goldens.rofl", "rules_js-jsx", world).
 check[checks]("facts/goldens.rofl", "rules_js-libraries", world).
 check[checks]("facts/goldens.rofl", "rules_js-model", world).
 check[checks]("facts/goldens.rofl", "rules_js-modules", world).
@@ -1185,10 +1186,12 @@ check[checks]("facts/goldens.rofl", "js_errors", world).
 check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_fields", world).
 check[checks]("facts/goldens.rofl", "js_guards", world).
+check[checks]("facts/goldens.rofl", "js_handed", world).
 check[checks]("facts/goldens.rofl", "js_heldout_fixes", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_libraries", world).
 check[checks]("facts/goldens.rofl", "js_objects", world).
+check[checks]("facts/goldens.rofl", "js_own_jsx", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_search", world).
 check[checks]("facts/goldens.rofl", "js_strings", world).

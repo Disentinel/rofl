@@ -21,9 +21,9 @@ Reads:
 
 - from js-callgraph: [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_key](js-dataflow.rofl.md#symbol_key), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
+- from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the tree:
@@ -115,7 +115,7 @@ What this file calls a node, and what each word stands for:
 
 > the I-th argument of a call, or what it spreads
 
-<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
+<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-jsx.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
@@ -330,7 +330,7 @@ A node M spells N either:
 3. if all of:
    - E is a [function](js-callgraph.rofl.md#fn_node);
    - unless [`hoisted`](#hoisted)(E, something);
-   - unless [`has`](js-text.rofl.md#has)(something, E) in the value.
+   - unless [`has`](js-jsx.rofl.md#has)(something, E) in the value.
 
 > a for-of: the S of iterates that is not the pattern it is
 

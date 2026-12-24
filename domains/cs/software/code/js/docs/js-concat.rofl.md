@@ -53,7 +53,7 @@ Reads:
 - from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [data_of](js-dataflow.rofl.md#data_of), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-host: [builtin_member](js-host.rofl.md#builtin_member), [builtin_ns](js-host.rofl.md#builtin_ns)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
 - from js-walk-values: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the tree:
@@ -242,11 +242,11 @@ In the flow:
 1. if all of:
    - [`vlib_fn`](#vlib_fn)(X, Surface, K);
    - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, G) in the value;
    - [`call_like`](js-dataflow.rofl.md#call_like)(C);
 2. if all of:
    - [`construct`](#construct)(C);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, G) in the value;
    - a node G [refers to the free](js-dataflow.rofl.md#free_global) Surface in some file;
    - [`ambient_value`](#ambient_value)(Surface, `construct`, something, something);
    - K is `construct`.
@@ -269,7 +269,7 @@ In the flow:
   - [`ambient_value`](#ambient_value)(P, K, something, something);
   - a name P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
   - a [member access](js-dataflow.rofl.md#member_node_v) M [selects](js-dataflow.rofl.md#selects) K;
-  - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - [`call_like`](js-dataflow.rofl.md#call_like)(C).
 
@@ -446,7 +446,7 @@ Declared as facts:
 2. if all of:
    - [`vlib_op`](#vlib_op)(C, `concat_this`, something);
    - [`whole_args`](#whole_args)(C);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
    - [`object_of`](js-structure.rofl.md#object_of)(M, X);
    - I is 0;
 3. if all of:
@@ -480,7 +480,7 @@ Declared as facts:
 
 <a id="join_recv"></a>`join_recv`(C, X) if all of:
   - [`vlib_op`](#vlib_op)(C, `elements`, something);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
   - [`kind_proto`](js-dataflow.rofl.md#kind_proto)(X, `array`).

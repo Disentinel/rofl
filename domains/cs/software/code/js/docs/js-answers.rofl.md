@@ -17,8 +17,9 @@ Reads:
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
 - from js-libraries: [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new)
+- from js-named-calls: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
@@ -42,12 +43,12 @@ In the code:
 
 1. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`callee`](js-named-calls.rofl.md#callee)(C, something);
+   - [`callee`](js-jsx.rofl.md#callee)(C, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
 2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
 3. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`new`](js-named-calls.rofl.md#new)(C, something);
+   - [`new`](js-jsx.rofl.md#new)(C, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 > `x.size` where size is a getter runs it
@@ -112,7 +113,7 @@ In the code:
 <a id="external_call"></a>An invocation C calls the library S either:
 
 1. if C [comes out of](js-dataflow.rofl.md#external_value) S and C [is a call site](js-callgraph.rofl.md#call_site) in some file;
-2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and [`callee`](js-named-calls.rofl.md#callee)(C, something).
+2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and [`callee`](js-jsx.rofl.md#callee)(C, something).
 
 > THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
 > program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
@@ -195,8 +196,8 @@ In the walk:
 <a id="lost_at"></a>`lost_at`(R, N) either:
 
 1. if [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk and N is `param`;
-2. if [`mem`](js-named-calls.rofl.md#mem)(R, something, K) and N is field(K);
-3. if [`callee`](js-named-calls.rofl.md#callee)(R, something), X is R, and N is result(X).
+2. if [`mem`](js-jsx.rofl.md#mem)(R, something, K) and N is field(K);
+3. if [`callee`](js-jsx.rofl.md#callee)(R, something), X is R, and N is result(X).
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 

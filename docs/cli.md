@@ -1370,6 +1370,12 @@ it does, or the entry it `gets out` of. The way up is kept once for all throws (
 `throw_caught`, `throw_out`, `caught_by` and `thrown_by[flow]` are views over it: no row for each function and throw.
 Checked by
 `npm test` as `js_throws` over `examples/checks/throws/src`.
+**JSX** is read by `@js` itself (`domains/cs/software/code/js/rules/js-jsx.rofl`): `<App onSave={f}>text</App>` runs
+App with `{ onSave: f, children: text }`, a function or a class (its `render` and the methods React calls on it), through
+`memo`, `forwardRef`, `<Menu.Item>` and `{...props}` alike, so `callers[code]("App", Site, In)` names its elements and
+f is run where App runs `onSave`. Such an error leaves by React: no `try` around the element catches it. Where the
+program has a `jsx-runtime` module of its own, an element is a call of that. What a render makes the browser do is `@react`.
+Checked by `npm test` as `js_handed` and `js_own_jsx`.
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`

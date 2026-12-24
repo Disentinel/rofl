@@ -23,8 +23,9 @@ Reads:
 - from js-api-effects, in the effect: [api_call](js-api-effects.rofl.md#api_call)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
-- from js-named-calls: [arg](js-named-calls.rofl.md#arg), [callee](js-named-calls.rofl.md#callee), [result](js-named-calls.rofl.md#result)
-- from js-text: [has](js-text.rofl.md#has), [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
+- from js-named-calls: [result](js-named-calls.rofl.md#result)
+- from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
 - from js-walk: [hruns](js-walk.rofl.md#hruns), [jobs_in](js-walk.rofl.md#jobs_in), [leads](js-walk.rofl.md#leads)
 - from js-walk-effects: [asked_of](js-walk-effects.rofl.md#asked_of), [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-throws: [waited](js-walk-throws.rofl.md#waited)
@@ -205,7 +206,7 @@ Declared as facts:
 
 `lib_site`(C, P, F) if [`lib_text`](#lib_text)(T, P, F) and [`o_site`](js-walk-effects.rofl.md#o_site)(C, T, "").
 
-<a id="known"></a>`known`(K) if [`lib_name`](#lib_name)(something, K, something, something).
+`known`(K) if [`lib_name`](#lib_name)(something, K, something, something).
 
 <a id="does"></a>`does`(X, J) if [`typed_same`](#typed_same)(C, X) and [`does`](#does)(C, J).
 
@@ -216,7 +217,7 @@ Declared as facts:
 <a id="same"></a>`same`(C, X) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_gives`](#lib_gives)(P, F, I);
-  - [`arg`](js-named-calls.rofl.md#arg)(C, I, X).
+  - [`arg`](js-jsx.rofl.md#arg)(C, I, X).
 
 <a id="x_cb"></a>`x_cb`(C, I, W) either:
 
@@ -226,8 +227,8 @@ Declared as facts:
 <a id="opt_run"></a>`opt_run`(C, K, V) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_runs_key`](#lib_runs_key)(P, F, K);
-  - [`arg`](js-named-calls.rofl.md#arg)(C, 0, O);
-  - [`has`](js-text.rofl.md#has)(O, K, V).
+  - [`arg`](js-jsx.rofl.md#arg)(C, 0, O);
+  - [`has`](js-jsx.rofl.md#has)(O, K, V).
 
 `does`(V, hrun(C, opt(K))) if [`opt_run`](#opt_run)(C, K, V).
 
@@ -236,8 +237,8 @@ Declared as facts:
 <a id="gives_member"></a>`gives_member`(C, M, V) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_member_runs`](#lib_member_runs)(P, F, K, M);
-  - [`arg`](js-named-calls.rofl.md#arg)(C, 0, O);
-  - [`has`](js-text.rofl.md#has)(O, K, V).
+  - [`arg`](js-jsx.rofl.md#arg)(C, 0, O);
+  - [`has`](js-jsx.rofl.md#has)(O, K, V).
 
 <a id="lib_key"></a>`lib_key`(M) if [`lib_member_runs`](#lib_member_runs)(something, something, something, M).
 
@@ -280,10 +281,7 @@ Declared as facts:
 <a id="on_dispatch"></a>`on_dispatch`(C) either:
 
 1. if [`member_call`](js-callgraph.rofl.md#member_call)(C, something, K) and K is "dispatch";
-2. if all of:
-   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
-   - [`ref`](#ref)(N, K);
-   - K is "dispatch".
+2. if [`callee`](js-jsx.rofl.md#callee)(C, N) in the value, [`ref`](#ref)(N, K), and K is "dispatch".
 
 <a id="dispatches"></a>`dispatches`(C) if [`on_dispatch`](#on_dispatch)(C) and [`redux_here`](#redux_here)(something).
 

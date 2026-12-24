@@ -164,6 +164,8 @@ lets_out[error](G) :- err_entry[error](G).
 lets_out[error](G) :- calls_back[code](C, G, later), not promise_call[error](C, _, _).
 -- a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 -- may be run under a try there, and is claimed neither way
+-- a component is run by the package that draws its element (js-jsx.rofl)
+lets_out[error](G) :- pkg_draws[walk](E, _), runs[walk](E, G).
 lets_out[error](G) :- fn_node[code](G), not called_in_corpus[error](G).
 called_in_corpus[error](G) :- runs_here[code](_, G).
 called_in_corpus[error](G) :- may_run[code](_, G).

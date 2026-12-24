@@ -24,7 +24,7 @@ born_of[walk](F, L) :- drawn[walk](F, T), jobs[walk](T, iter(L)).
 born_of[walk](F, L) :- out[walk](F, iter(L)), x_gen[walk](F).
 lands_at[walk](L, T) :- x_iter[walk](L, _), x_try[walk](L, T).
 lands_at[walk](L, F) :- x_iter[walk](L, _), not tried[walk](L), x_fn[walk](L, F).
-comes[walk](X, F) :- enters[walk](X, F), sync[walk](F).
+comes[walk](X, F) :- enters[walk](X, F), sync[walk](F), not pkg_draws[walk](X, _).
 comes[walk](X, F) :- hruns[walk](X, I, F), sync[walk](F), x_cb[walk](X, I, at_once).
 rejects[walk](A, F) :- born_of[walk](F, A), not lost_in[walk](_, F).
 rejects[walk](A, T) :- passed[walk](T, A).
