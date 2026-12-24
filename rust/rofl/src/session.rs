@@ -1155,6 +1155,32 @@ impl Session {
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
+    /// A question of a relation answered on demand, unfolded by `answers` over the rows of a world held elsewhere; None
+    /// where the relation is no such one, the cone leaves it out, or the rows cannot say it.
+    pub(crate) fn ask_called(&mut self, query: &str, answers: impl FnOnce(&mut Eval, &reflect::Lit) -> Option<crate::wn::Answers>) -> Option<Answer> {
+        let t0 = std::time::Instant::now();
+        if joins(query) {
+            return None;
+        }
+        let el = self.one_lit(query).ok()?;
+        if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel).is_some() {
+            return None;
+        }
+        let cs = rofl_parse::parse(&mut self.eval.h, &format!("{}.", query.trim().trim_end_matches('.'))).ok()?;
+        let lit = &cs[0].head;
+        let (rel, persp, args) = self.lit_terms(lit).ok()?;
+        let persp_opt = (!matches!(lit.book, Book::Bare)).then_some(persp);
+        let b = Bindings::of(&self.eval.h, &args);
+        let question = Question { query, rel, persp, persp_opt, args, b };
+        let got = answers(&mut self.eval, &el)?;
+        // (what it does not know, the world raised whole names)
+        if !got.unknown.is_empty() || got.wall.is_some() {
+            return None;
+        }
+        let found = self.found_of(&question, &got.subs);
+        Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
     /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
     /// kept rows answers of the facts the rows do not hold.
     pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
@@ -1873,7 +1899,7 @@ impl Session {
         let called = self.eval.demand.answers_open(lit.rel);
         if called {
             // a relation answered on demand holds what its call unfolds to, which no row keeps
-            if let Some(t) = h.why_called(self, lit, all, 0) {
+            if let Some(t) = h.why_called(self, lit, all) {
                 return Some(Ok(t));
             }
             // and a call that read what a hole left unknown is a shrug, each unknown it read with its path
@@ -2268,14 +2294,16 @@ fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, Stri
 /// exec adapter (src/adapter.rs), its batch on its standard input. Either is answered from the storeroom while every
 /// stamp of what it said it read holds, and kept there when it said what it read.
 /// A scanner named by a bare name the PATH does not hold is taken from beside the engine, where a package lays every
-/// library's scanner (ts_tree, rs_tree); never the engine itself, which `rofl scan` names through the PATH.
+/// library's scanner (ts_tree, rs_tree), else from where cargo built it in the engine's own tree; never the engine
+/// itself, which `rofl scan` names through the PATH.
 fn beside_engine(prog: &str) -> std::path::PathBuf {
     let exe = format!("{prog}{}", std::env::consts::EXE_SUFFIX);
     let on_path = || std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()));
     if prog.contains(['/', '\\']) || on_path() { return prog.into(); }
     let me = std::env::current_exe().ok().and_then(|m| m.canonicalize().ok());
-    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe))
-        .filter(|c| c.is_file() && c.canonicalize().ok() != me)
+    let built = || Some(crate::md::installed_tree()?.join("domains/cs/software/code").read_dir().ok()?.flatten().map(|l| l.path().join("scanner").join(prog).join("target/release").join(&exe)));
+    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe)).into_iter().chain(built().into_iter().flatten())
+        .find(|c| c.is_file() && c.canonicalize().ok() != me)
         .unwrap_or_else(|| prog.into())
 }
 

@@ -287,6 +287,8 @@ pub struct Program {
     /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
     /// not all that hold.
     pub called: std::collections::HashSet<String>,
+    /// Those answered on demand whose rules read only what the world holds whole: under a cone, what it was asked for.
+    pub unfolds: std::collections::HashSet<String>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -1331,7 +1333,12 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
+                let r = &p.rels[i];
+                // (`name[book]/N`: of that many arguments alone)
+                let sized = format!("{}/{}", r.name, r.arity);
+                ask.iter().any(|a| *a == r.name || *a == sized || r.name.split('[').next() == Some(a.as_str()))
+            }).collect();
             // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
             if !ask.is_empty() {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it

@@ -23,6 +23,7 @@ mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
 pub mod spill;
 mod store;
+pub use store::Words;
 mod survey;
 mod tree;
 mod val;
@@ -279,7 +280,7 @@ pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::ne
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
-pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
+pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<store::Words>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
@@ -503,6 +504,27 @@ fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard
     native
 }
 
+/// The whys told from the rows, a fact of a relation answered on demand by what its call unfolds to, which no row keeps;
+/// an error names the one the rows cannot tell.
+fn tell_whys(s: &mut crate::session::Session, prog: &Program, shards: &[Shard], at: &Arc<why::At>, whys: &[(String, bool)]) -> Result<Vec<ToldWhy>, String> {
+    let mut told = Vec::new();
+    for (q, all) in whys {
+        let mut said = why::Why::with(prog, shards, at.clone(), Some(&mut *s)).ask(q, *all);
+        if !said.1 && s.on_demand(q) {
+            let lit = s.eval.parse_lit(q)?;
+            let held = wn::unfold(&mut s.eval, prog, shards, &lit).ok_or_else(|| q.clone())?;
+            if !held.subs.is_empty() || !held.unknown.is_empty() || held.wall.is_some() {
+                said = (held::why_called(prog, shards, &[], at, s, &lit, *all, 0, &mut Default::default()).ok_or_else(|| q.clone())?, true);
+            }
+        }
+        told.push(((q.clone(), *all), said));
+    }
+    Ok(told)
+}
+
+/// A why asked, with whether every member is; its text and whether it holds.
+type ToldWhy = ((String, bool), (String, bool));
+
 /// A WORLD KEPT, WALKED IN PLACE: the whys and whynots of a world kept with its state, nothing changed since it was
 /// kept, told from the sets as the file holds them (resume::View), each read when the walk first reads it; the
 /// engine is not run. An error where it cannot be: the world is then taken on as any world kept.
@@ -513,22 +535,25 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
         return Err("a lattice keeps the history of its changes, which the question goes through".into());
     }
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
-    let mut asked = Vec::new();
-    for q in questions {
-        let a = ask::answer(&rels, img.coned, false, q).or_else(|| ask::unheld(prog, q)).ok_or_else(|| format!("{q} is not in its rows"))?;
-        let at = ask::places(&rels, &a, q);
-        asked.push((q.clone(), a, at));
-    }
     let view = resume::view(prog, img.state_in_place())?;
     let workers = view.workers();
     let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
     if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
         return Err("it holds unknowns".into());
     }
+    let mut asked = Vec::new();
+    for q in questions {
+        let a = ask::answer(&rels, img.coned, false, q)
+            .or_else(|| s.ask_called(q, |e, l| wn::unfold(e, prog, &shards, l)))
+            .or_else(|| ask::unheld(prog, q))
+            .ok_or_else(|| format!("{q} is not in its rows"))?;
+        let at = ask::places(&rels, &a, q);
+        asked.push((q.clone(), a, at));
+    }
     let native = walk_whynots(s, prog, &shards, &[], &Default::default(), whynots, bounds);
     whynot::vias(s, prog, &shards);
     whynot::marks(s, prog);
-    let told: Vec<_> = whys.iter().map(|(q, all)| ((q.clone(), *all), why::Why::with(prog, &shards, view.at.clone(), Some(&mut *s)).ask(q, *all))).collect();
+    let told = tell_whys(s, prog, &shards, &view.at, whys).map_err(|q| format!("why of {q} is not told in place"))?;
     drop(shards);
     drop(workers);
     if !view.whole() {
@@ -1296,6 +1321,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     let t0 = Instant::now();
+    let as_read = if resident { live::as_read(&files) } else { Default::default() };
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
     let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lemmas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
@@ -1307,7 +1333,8 @@ pub fn main(args: Vec<String>) {
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
     // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
-    let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty());
+    // (an ask comes here where the rows do not answer it: of a relation answered on demand)
+    let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty() || questions.iter().any(|q| !q.starts_with("scan_failed")));
     world::SKIM.store(in_place_tried, std::sync::atomic::Ordering::Relaxed);
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
@@ -1712,6 +1739,14 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // a relation answered on demand is unfolded over a cone's rows where the cone was asked for all its rules read
+    let mut unfolds: std::collections::HashSet<String> = on_demand.keys().map(|(n, _)| n.clone()).collect();
+    if !ask.is_empty() {
+        let held = |r: &String| ask.iter().any(|a| a == r || r.split('[').next() == Some(a.as_str()));
+        while let Some(n) = on_demand.iter().find(|((n, _), reads)| unfolds.contains(n) && !held(n) && reads.iter().any(|r| !held(r) && !unfolds.contains(r))).map(|x| x.0.0.clone()) {
+            unfolds.remove(&n);
+        }
+    }
     // the stock evaluator over a stratum table the program gives: a negation inside its own recursion is cut, its
     // answer undecided, and what rests on it unknown
     if strata && knob("MESH_CUT_NEG").is_some() {
@@ -1829,6 +1864,7 @@ pub fn main(args: Vec<String>) {
             p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
             p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
             p.called = std::mem::take(&mut called);
+            p.unfolds = std::mem::take(&mut unfolds);
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
@@ -2945,7 +2981,7 @@ pub fn main(args: Vec<String>) {
                                         if !eval::stopped() {
                                             eval::WHOLE.fetch_max(s, std::sync::atomic::Ordering::Relaxed);
                                         }
-                                        wk.start(s, if live { &keep_all } else { &shown });
+                                        wk.start(s, if live { &keep_all } else { &shown }, hand && !live && !resident && ticks == 0);
                                     }
                                     let more = wk.pass();
                                     let c2 = c.clone();
@@ -2989,7 +3025,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new(), session };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add) {
@@ -3002,8 +3038,7 @@ pub fn main(args: Vec<String>) {
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own
         live.vols = if retract.is_empty() {
-            let files = files.clone();
-            live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
+            live::reading(files.clone())
         } else {
             live::Reading::No("a fact retracted is no file's".into())
         };
@@ -3596,10 +3631,17 @@ pub fn main(args: Vec<String>) {
     if hand {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
-        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        // (one answered on demand is unfolded over the rows as they lie, where they hold all it reads)
+        let sets = kept_sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        let whole = !cut && ticks == 0 && !left.contains(&true) && unk_rows.lock().unwrap().is_empty();
+        let mut unfolded = |q: &str| session.as_mut().filter(|_| whole)?.ask_called(q, |e, l| wn::unfold(e, &prog, &shards, l));
+        let told: Vec<Told> = questions.iter().filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| unfolded(q)).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
+        drop(shards);
+        drop(sets);
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
         // (a question its rows do not answer is asked of the session, which is given what the workers hold: what was
@@ -3649,13 +3691,9 @@ pub fn main(args: Vec<String>) {
         *HANDED_EXCISE.lock().unwrap() = told;
     }
     spill::report();
-    if let Some(&h) = prog.rel_ix.get(&("hole[$kernel]".to_string(), 2)).filter(|_| cut_by_wall(&prog)) {
+    if let Some(&h) = prog.rel_ix.get(&("hole[$kernel]".to_string(), 2)) {
         let d = val::dict();
         let rule = d.atom("$rule");
-        let mut holes: Vec<String> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| d.text(r[1])).collect();
-        holes.sort_unstable();
-        holes.dedup();
-        *RULE_HOLES.lock().unwrap() = holes;
         let mut holed: Vec<(String, String)> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| {
             let Some(val::Entry::Func(_, args)) = d.get(r[0]) else { return None };
             let mut id = String::new();
@@ -3664,6 +3702,12 @@ pub fn main(args: Vec<String>) {
         }).collect();
         holed.sort_unstable();
         holed.dedup();
+        if cut_by_wall(&prog) {
+            let mut holes: Vec<String> = holed.iter().map(|x| x.1.clone()).collect();
+            holes.sort_unstable();
+            holes.dedup();
+            *RULE_HOLES.lock().unwrap() = holes;
+        }
         *RULE_HOLED.lock().unwrap() = holed;
     }
     // (a world of ticks is handed back as its last tick left it)
@@ -3724,7 +3768,14 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
             let shards = Shard::of(&sets);
-            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all))).collect();
+            let whole = !cut && ticks == 0 && !left.contains(&true) && unk_rows.lock().unwrap().is_empty();
+            let whys_whole = session.as_mut().filter(|_| whole).and_then(|s| tell_whys(s, &prog, &shards, &at, &whys).ok());
+            // (one answered on demand that the rows do not tell is the session's to tell)
+            let told = whys_whole.unwrap_or_else(|| {
+                let one = |(f, all): &(String, bool)| ((f.clone(), *all), why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all));
+                let told: Vec<ToldWhy> = whys.iter().map(one).collect();
+                told.into_iter().filter(|x| x.1.1 || !session.as_mut().is_some_and(|s| s.on_demand(&x.0.0))).collect()
+            });
             *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
@@ -3751,24 +3802,10 @@ pub fn main(args: Vec<String>) {
         let whole = if cut { whole } else { u64::MAX };
         let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
         let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
-        if keep_state {
-            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
-                (true, _) if !partly => Err("a wall cut it"),
-                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
-                (_, Some(why)) => Err(why),
-                _ => {
-                    let sets = kept_sets.lock().unwrap();
-                    let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
-                    base0.extend(gave);
-                    spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
-                }
-            }
-            .into();
-        }
         // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
-        // process's end rather than freed piece by piece)
-        let raised = still && !HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        // process's end rather than freed piece by piece; files changed that change no fact are another record to keep)
+        let holds = HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        let raised = raise && still && !holds;
         if raised {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));
@@ -3783,6 +3820,26 @@ pub fn main(args: Vec<String>) {
                     e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect());
                 }
             }
+        }
+        if keep_state {
+            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
+                (true, _) if !partly => Err("a wall cut it"),
+                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
+                (_, Some(why)) => Err(why),
+                _ => {
+                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
+                    base0.extend(gave);
+                    let held = kept_founded.lock().unwrap();
+                    if holds || raised {
+                        let sets = kept_sets.lock().unwrap();
+                        let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
+                    } else {
+                        Ok(resume::give(&prog, &base0, std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
+                    }
+                }
+            }
+            .into();
         }
         let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
