@@ -39,7 +39,6 @@ type Edit = { file: string; append?: string; replace?: [string, string] };
 type Mutant = { expect: string | null; world: keyof typeof WORLDS; edits: Edit[] };
 const add = (append: string, file = AGG): Edit => ({ file, append });
 const swap = (from: string, to: string): Edit => ({ file: AGG, replace: [from, to] });
-const done = (w: string): Edit => swap(`work_state(${w}, open).`, `work_state(${w}, done).`);
 // a proof world registered for one cell, as the registry would declare it
 const lin = (from: string, to: string, file = LINTER): Edit => ({ file, replace: [from, to] });
 const reg = (k: string, l: string, extra = ''): Edit => add(

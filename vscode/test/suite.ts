@@ -19,9 +19,22 @@ const until = async <T>(get: () => T | undefined | Promise<T | undefined>, ms: n
   throw new Error(`waited ${ms} ms for ${what}`);
 };
 
+/** The notebook in the window. While the window still opens another (the one named at launch, on a busy machine) VS Code now and then
+ *  never finishes showing it, so it is asked for again. */
+async function shown(nb: vscode.NotebookDocument): Promise<vscode.NotebookEditor> {
+  for (let k = 0; k < 4; k++) {
+    const editor = await Promise.race([vscode.window.showNotebookDocument(nb), new Promise<undefined>((f) => setTimeout(f, 5_000))]);
+    if (editor) return editor;
+    console.log(`${nb.uri.fsPath}: not shown in 5 s, asked for again`);
+  }
+  throw new Error(`${nb.uri.fsPath}: the window did not show it in 20 s`);
+}
+
 export async function run() {
   const api = await vscode.extensions.getExtension(ID)!.activate() as Api;
   const bad: string[] = [];
+  // a window may never end: what was found so far is there when run.ts closes it
+  setInterval(() => writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n')), 1000).unref?.();
   if (process.env.ROFL_NB_FAKE_LM) {
     await viaLm(process.env.ROFL_NB_TRANSLATE!, bad);
     writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n'));
@@ -30,8 +43,6 @@ export async function run() {
   }
   // under a plant every check runs, so the one the plant is for gives its reason whatever broke before it
   const extras = !process.env.ROFL_NB_CASES_ONLY, planted = !!process.env.ROFL_NB_PLANTED;
-  // a window may never end: what was found so far is there when run.ts closes it
-  setInterval(() => writeFileSync(process.env.ROFL_NB_REPORT!, bad.join('\n')), 1000).unref?.();
   // `ROFL_NB_EXTRAS`: only the checks named, by commas, of those that are not a case
   const guard = (what: string, f: () => Promise<void>) => f().catch((e: Error) => { bad.push(`${what}: ${e.message}`); });
   const named = process.env.ROFL_NB_EXTRAS?.split(','), extra = (what: string, f: () => Promise<void>) => named && !named.includes(what) ? Promise.resolve() : guard(what, f);
@@ -52,7 +63,7 @@ export async function run() {
     }
     const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(c.file));
     if (nb.notebookType !== 'rofl-notebook') { bad.push(`${c.file}: opened as ${nb.notebookType}`); return; }
-    await vscode.window.showNotebookDocument(nb);
+    await shown(nb);
     // a picture is drawn with the side bar shut, and measured again with it open: narrower, it must still fit
     if (c.pictures) await vscode.commands.executeCommand('workbench.action.closeSidebar');
     await vscode.commands.executeCommand('notebook.selectKernel', { id: 'rofl-kernel', extension: ID });
@@ -299,7 +310,7 @@ async function asks(nb: vscode.NotebookDocument, runs: vscode.NotebookCell[], ap
   // run again, the proof is back
   const execute = async (doc: vscode.NotebookDocument) => {
     const before = api.result(doc.uri);
-    await vscode.window.showNotebookDocument(doc);
+    await shown(doc);
     await vscode.commands.executeCommand('notebook.execute');
     await until(() => api.result(doc.uri) !== before || undefined, 60_000, `a run of ${doc.uri.fsPath}`).catch(() => bad.push(`${file}: ${doc.uri.fsPath} did not run again`));
   };
@@ -314,16 +325,16 @@ async function asks(nb: vscode.NotebookDocument, runs: vscode.NotebookCell[], ap
   await own('bike leaves the line', '`bike` leaves the line, because', ', run again,');
   // two notebooks more run and a translation of a third: this one's run is still kept, and its why its own; a fourth run, and it was dropped
   for (const f of [process.env.ROFL_NB_STARTUP!, process.env.ROFL_NB_BARE!]) await execute(await vscode.workspace.openNotebookDocument(vscode.Uri.file(f)));
-  await vscode.window.showNotebookDocument(await vscode.workspace.openNotebookDocument(vscode.Uri.file(process.env.ROFL_NB_TRANSLATE!)));
+  await shown(await vscode.workspace.openNotebookDocument(vscode.Uri.file(process.env.ROFL_NB_TRANSLATE!)));
   await vscode.commands.executeCommand('rofl-notebook.translate');
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   await drawn();
   const kept = await click('bike leaves the line');
   if (!kept?.startsWith('`bike` leaves the line, because')) bad.push(`${file}: after two other notebooks ran and a third was translated, a why did not show this notebook's proof: ${JSON.stringify(kept)}`);
   await click('bike leaves the line');
   await execute(await vscode.workspace.openNotebookDocument(vscode.Uri.file(process.env.ROFL_NB_MIXED!)));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   await drawn();
   const gone = await click('bike leaves the line');
   if (!gone?.startsWith('No proof: the run these answers came from was dropped to save memory')) bad.push(`${file}: after three other notebooks ran, a why did not say its run was dropped: ${JSON.stringify(gone)}`);
@@ -334,7 +345,7 @@ async function fitted(nb: vscode.NotebookDocument, file: string, n: number, bad:
   type Report = { kind: string; spill: string[]; size: [number, number]; panel?: [number, number] };
   const reports = () => vscode.commands.executeCommand<Report[]>('rofl-notebook.drawn', nb.uri);
   await vscode.commands.executeCommand('workbench.view.explorer');
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   await new Promise((f) => setTimeout(f, 800));
   await vscode.commands.executeCommand('rofl-notebook.press', nb.uri, { measure: true });
   const now = (await until(async () => { const r = (await reports()).slice(n); return r.length ? r : undefined; }, 10_000, 'the pictures measured again').catch(() => [])).filter((d) => !d.panel);
@@ -379,7 +390,7 @@ async function viaLm(file: string, bad: string[]) {
     provideTokenCount: async () => 1,
   });
   const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   const natural = nb.getCells().findIndex((c) => c.document.languageId === 'natural'), t0 = Date.now();
   await vscode.commands.executeCommand('rofl-notebook.translate');
   const under = nb.cellAt(natural + 1)?.document.getText() ?? '';
@@ -424,7 +435,7 @@ async function language(bad: string[]) {
  *  VS Code shows it: more cells in the window at once, as many as before once it is off again. The file is not touched. */
 async function reading(file: string, bad: string[]) {
   const t0 = Date.now(), before = readFileSync(file, 'utf8');
-  const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file)), ed = await vscode.window.showNotebookDocument(nb);
+  const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file)), ed = await shown(nb);
   await vscode.commands.executeCommand('notebook.selectKernel', { id: 'rofl-kernel', extension: ID });
   await vscode.commands.executeCommand('notebook.execute');
   const marks = (text: string) => { const c = nb.getCells().find((x) => x.document.getText().includes(text)); const o = c?.outputs.flatMap((x) => x.items).find((i) => i.mime === VIEW_MIME);
@@ -449,7 +460,7 @@ async function reading(file: string, bad: string[]) {
 async function bare(file: string, bad: string[]) {
   const t0 = Date.now(), before = readFileSync(file, 'utf8'), from = '- `c1` is to be painted `blue`.', to = '- `c1` is to be painted `red`.';
   const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   const count = nb.cellCount, cell = nb.getCells().find((c) => c.document.getText().includes(from));
   if (!cell || cell.kind !== vscode.NotebookCellKind.Code || cell.document.languageId !== 'rofl' || !cell.metadata.bare) return void bad.push(`${file}: the paint orders are not a bare rofl cell: ${cell ? `${cell.kind} ${cell.document.languageId} ${JSON.stringify(cell.metadata)}` : 'no cell holds them'}`);
   const edit = async (a: string, b: string) => {
@@ -481,7 +492,7 @@ async function bare(file: string, bad: string[]) {
  *  an English line read there and a fact that does not read said under the cell that holds it. */
 async function mixed(file: string, bad: string[]) {
   const t0 = Date.now(), nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   const holding = (t: string) => nb.getCells().find((c) => c.document.getText().includes(t));
   const said = (c?: vscode.NotebookCell) => (c?.outputs ?? []).flatMap((o) => o.items.map((i) => new TextDecoder().decode(i.data))).join('\n');
   const english = holding('Which products leave the line?'), facts = holding('`door` glows in the dark');
@@ -510,7 +521,7 @@ async function mixed(file: string, bad: string[]) {
 /** A rule that climbs for ever, stopped: every cell ends at once, and the next run, in a new worker, answers what the command line does. */
 async function interrupt(file: string, again: Case, api: Api, bad: string[]) {
   const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   await vscode.commands.executeCommand('notebook.selectKernel', { id: 'rofl-kernel', extension: ID });
   const cell = nb.getCells().find((c) => c.document.languageId === 'datalog')!;
   void vscode.commands.executeCommand('notebook.execute');
@@ -521,7 +532,7 @@ async function interrupt(file: string, again: Case, api: Api, bad: string[]) {
   const stopped = Date.now() - t0;
   if (bad.length) return;
   const other = await vscode.workspace.openNotebookDocument(vscode.Uri.file(again.file)), before = api.result(other.uri);
-  await vscode.window.showNotebookDocument(other);
+  await shown(other);
   await vscode.commands.executeCommand('notebook.execute');
   const r = await until(() => api.result(other.uri) !== before ? api.result(other.uri) : undefined, 60_000, 'a run after Stop').catch(() => undefined);
   if (!r || strip(r) !== strip(JSON.parse(readFileSync(again.cli, 'utf8')))) bad.push(`${again.file}: the run after Stop is not the command line's --json`);
@@ -532,7 +543,7 @@ async function interrupt(file: string, again: Case, api: Api, bad: string[]) {
 async function translate(file: string, bad: string[]) {
   const before = readFileSync(file, 'utf8');
   const nb = await vscode.workspace.openNotebookDocument(vscode.Uri.file(file));
-  await vscode.window.showNotebookDocument(nb);
+  await shown(nb);
   const natural = nb.getCells().findIndex((c) => c.document.languageId === 'natural');
   const text = nb.cellAt(natural).document.getText();
   await vscode.commands.executeCommand('rofl-notebook.translate');
@@ -550,7 +561,7 @@ async function stale(nb: vscode.NotebookDocument, api: Api, never: string, [file
   const marked = () => vscode.languages.getDiagnostics(vscode.Uri.file(file)).some((d) => d.range.start.line === line - 1 && d.message === never);
   const again = async (what: string) => {
     const before = api.result(nb.uri), t0 = Date.now();
-    await vscode.window.showNotebookDocument(nb);
+    await shown(nb);
     await vscode.commands.executeCommand('notebook.execute');
     const r = await until(() => api.result(nb.uri) !== before ? api.result(nb.uri) : undefined, 110_000, `a run after ${what}`);
     console.log(`${nb.uri.fsPath}: run after ${what}: ${Date.now() - t0} ms`);

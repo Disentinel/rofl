@@ -140,16 +140,6 @@ export function lower(x: Val): Term {
   return x.k === 'int' ? mki(x.v as Int) : mka(x.v ? 'true' : 'false');
 }
 
-/** The value of a whole group, folded in the order given and finished. */
-export function fold(op: AggOp, xs: Val[]): Val | null {
-  let acc: Val | null = null;
-  for (const x of xs) {
-    const st = insert(op, acc, x);
-    if (st.k === 'improved') acc = st.x;
-  }
-  return finish(acc);
-}
-
 /** A holistic group's values sorted ascending, and its distinct values. A rank over a tuple has no integers: `tup`
  *  holds its distinct key tuples in the order `rankCmp` gives them. */
 export interface Sorted { values: bigint[]; distinct: bigint[]; tup?: KeyAtom[][]; desc?: boolean[] }
@@ -246,8 +236,6 @@ export function holisticSorted(op: AggOp, param: Val | null, g: Sorted): Val | n
   }
   return lo < g.distinct.length && g.distinct[lo] === p ? { k: 'int', v: BigInt(lo + 1) } : null;
 }
-
-export const holistic = (op: AggOp, param: Val | null, xs: Val[]): Val | null => holisticSorted(op, param, sortedOf(xs));
 
 // -------------------------------------------------------------- the joins
 
@@ -389,24 +377,6 @@ export function setContains(xs: Term[], e: Term): boolean {
     if (km < ke) lo = mid + 1; else hi = mid;
   }
   return lo < xs.length && canonTerm(xs[lo]) === ke;
-}
-
-const hasSet = (t: Term): boolean => t.k === 'f' && (t.name === 'set' || t.args.some(hasSet));
-
-/** A term with every ground set in it written as its canonical value, inner sets first. */
-export function canonSetLiterals(t: Term): Term {
-  if (!hasSet(t) || t.k !== 'f') return t;
-  const args = t.args.map(canonSetLiterals);
-  if (t.name === 'set' && args.every(isGround)) return mkSet(sortTerms(args));
-  return mkf(t.name, args);
-}
-
-/** The first set in `t` written with a variable and more than one element. */
-export function openSet(t: Term): Term | null {
-  if (t.k !== 'f') return null;
-  if (t.name === 'set' && t.args.length > 1 && !isGround(t)) return t;
-  for (const a of t.args) { const o = openSet(a); if (o) return o; }
-  return null;
 }
 
 // ------------------------------------------------------ interval functions

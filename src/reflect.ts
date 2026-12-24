@@ -5,7 +5,7 @@
 
 import {
   type Term, type Subst, type ArithFail, mka, mks, mkv, mkf, mki, canonTerm, fnv1a,
-  walk, evalArith, ARITH_UNBOUND, ARITH_TYPE, ARITH_ZERO, ARITH_OVERFLOW,
+  walk, evalArith, ARITH_UNBOUND, ARITH_TYPE,
 } from './unify.ts';
 import { tokenize } from './tokens.ts';
 import { type Clause, type Lit, type BodyElem, type Temporal, litsOf, annotateAggs } from './unify.ts';

@@ -5085,7 +5085,7 @@ work(w_rust_locals_of_a_recursive_function,
   "A LOCAL OF A FUNCTION THAT CALLS ITSELF IS ONE NODE FOR EVERY CALL (2026-12-24). Asked which locks are taken in two orders, @rust answers with pairs of `main` of mesh/mod.rs, whose inner call locks its own `Mutex`, not the caller's: 100 % noise there. A question over locks can be saved only once a local is told apart by the call, or the recursion is said.").
 work_state(w_rust_locals_of_a_recursive_function, open).
 work(w_js_export_used_at_home,
-  "`unused_export[code]` OF @js NAMES AN EXPORT ITS OWN FILE USES BESIDE ONE NOBODY USES (2026-12-24). Over 275 files of this tree the dead ones (nine functions, deleted) had to be told apart by grep: the first only needs `export` taken off, the second is dead code. Next: the row says which.").
+  "`unused_export[code]` OF @js NAMES AN EXPORT ITS OWN FILE USES BESIDE ONE NOBODY USES (2026-12-24). Over 275 files of this tree the dead ones (nine functions, deleted) had to be told apart by grep: the first only needs `export` taken off, the second is dead code. Asked again over 190 files: 341 rows, 7 dead; `export` taken off each row's line and `tsc --noUnusedLocals` told them apart in seconds. Next: the row says which.").
 work_state(w_js_export_used_at_home, open).
 work(w_unused_files_left,
   "TWO FILES NO CODE IMPORTS, FOUND WITH THEIR DEAD EXPORTS (2026-12-24): domains/cs/software/code/js/scanner/oxc_code.ts (its readers js_lab, witness_check and volume_locality are gone) and runtime/tick.ts, `runInquiry`, which docs/language.md describes and nothing runs. The ledger and the document cite them. Next: delete the first; for the second decide whether the bounded inquiry loop is a promise, and then a world runs it.").

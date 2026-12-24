@@ -194,7 +194,7 @@ const NARROW_FROM: u64 = 32 << 20;
 fn say_narrowing(o: &Opts) {
     let bytes: u64 = o.files.iter().filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum();
     if SIZES.lock().map(|s| s.is_empty()).unwrap_or(true) && bytes < NARROW_FROM {
-        let texts: Vec<String> = load_sources(o).into_iter().filter_map(|(f, t)| t.or_else(|| std::fs::read_to_string(f).ok())).collect();
+        let texts: Vec<String> = load_sources(o, true).into_iter().filter_map(|(f, t)| t.or_else(|| std::fs::read_to_string(f).ok())).collect();
         note_sizes(&rofl::engine::volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>()).files);
     }
     if let Some(n) = narrowing() { eprintln!("{n}"); }
@@ -510,7 +510,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -520,6 +520,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             say_near(&o);
             return;
         }
+    } else {
+        refuse_unknown(&o);
     }
     let found = if mesh_keeps(&o, &slot) { Slot { opened: None, cut: None, stale: None } } else { open_slot(&o, &world, &slot) };
     let mut opened = opened.or(found.opened);
@@ -677,7 +679,7 @@ fn set_walls(o: &Opts, s: &mut Session) {
 
 /// The world of a run that did not open one from disk: its files, its world below, and what it evaluates, then kept.
 fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String>) {
-    let sources = load_sources(o);
+    let sources = load_sources(o, true);
     // what each file brought is read now, and the texts dropped before the evaluation, not held through it
     // a world mesh evaluates is loaded once, by mesh, but where the old store keeps it as a volume: its files' facts
     let loads = !on_mesh(o) || s.eval.dist.is_some() || (o.kept.is_none() && slot.is_some() && !mesh_keeps(o, slot));
@@ -925,8 +927,9 @@ fn keep_grown(s: &mut Session, p: &str) {
     });
 }
 
-/// The sources of the files named: a `.rofl.md` world is read into its rules, after the worlds it reads.
-fn load_sources(o: &Opts) -> Vec<(String, Option<String>)> {
+/// The sources of the files named: a `.rofl.md` world is read into its rules, after the worlds it reads, and what was
+/// not read of it is said on stderr where `say`.
+fn load_sources(o: &Opts, say: bool) -> Vec<(String, Option<String>)> {
     // a world written as Markdown is read into rules here, after the worlds it reads; a plain `.md` is a document
     let mut sources: Vec<(String, Option<String>)> = Vec::new();
     for f in &o.files {
@@ -936,7 +939,7 @@ fn load_sources(o: &Opts) -> Vec<(String, Option<String>)> {
                     rofl::md::Source::File(p) => sources.push((p.display().to_string(), None)),
                     rofl::md::Source::Md(p) => {
                         let r = rofl::md::read_world(&p).unwrap_or_else(|e| fail(o.json, USAGE, &e));
-                        if let Some(u) = rofl::md::unread(&r.report) { eprintln!("{}: {u}", p.display()); }
+                        if let Some(u) = rofl::md::unread(&r.report).filter(|_| say) { eprintln!("{}: {u}", p.display()); }
                         sources.push((p.display().to_string(), Some(r.rofl)));
                     }
                 }
@@ -1606,7 +1609,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
 fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Option<String> {
     if texts.is_none() {
         let mut all = Vec::new();
-        for (f, t) in load_sources(o) {
+        for (f, t) in load_sources(o, false).into_iter().chain(o.below.iter().map(|f| (f.clone(), None))) {
             match t.map_or_else(|| std::fs::read_to_string(&f), Ok) {
                 Ok(t) => all.push((f, t)),
                 // (what this file says of the name is not known, so no name is refused as one the world lacks)
@@ -1621,6 +1624,25 @@ fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Optio
     }
     let texts = texts.as_ref().filter(|t| !t.is_empty())?;
     crate::cannot::why(texts, q)
+}
+
+/// Questions that no evaluation can answer, by the files alone, are refused before the world is evaluated: a name
+/// mistyped over a large world is said at once. Never true: where one could be answered the run goes on.
+fn refuse_unknown(o: &Opts) -> bool {
+    if o.qs.is_empty() || o.state { return false; }
+    // (a pipe is read once, by the evaluation)
+    if o.files.iter().any(|f| std::fs::metadata(f).is_ok_and(|m| !m.is_file())) { return false; }
+    let mut texts = None;
+    let mut said = Vec::new();
+    for q in &o.qs {
+        let Q::Ask(l) = q else { return false };
+        let Some(e) = cannot(o, &mut texts, l) else { return false };
+        said.push(e);
+    }
+    for e in said {
+        if o.json || sarif() { println!("{}", serde_json::json!({ "ok": false, "error": e })) } else { println!("error: {e}\n") }
+    }
+    std::process::exit(QUESTION_REFUSED);
 }
 
 /// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names
@@ -1787,7 +1809,7 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
 /// The world `rofl explain` reads evaluated on mesh, profiled: the session holds its rules, the profile what each
 /// rule and premise cost.
 fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
-    let sources = load_sources(o);
+    let sources = load_sources(o, true);
     let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| read(o.json, f)))).collect();
     let (mut args, clock) = world_args(o, &["--profile-hand"]);
     // (the tick profiled is the last)

@@ -1037,7 +1037,7 @@ function main(): void {
   const q4 = world({ at: 'wisp_hollow', carries: ['sword'], wounded: false });
   const hex = BOOK.get('hexers_marginalia')!;
   shelve(q4, hex);
-  const th = quarantine(q4, hex);
+  quarantine(q4, hex);
   table.push({ name: 'substituted meaning', what: 'hexers_marginalia',
     caught: `overrules[audit]: ${col(q4, `overrules[audit](${hex.id}, T)`, 'T').join(', ')}` });
 
@@ -1071,7 +1071,7 @@ function main(): void {
   const q4f = world({ at: 'troll_bridge', carries: ['sword'], wounded: false });
   const led = BOOK.get('dead_mans_ledger')!;
   shelve(q4f, led);
-  const tl = quarantine(q4f, led);
+  quarantine(q4f, led);
   table.push({ name: 'trojan', what: 'dead_mans_ledger',
     caught: `trespass[audit]: ${col(q4f, `trespass[audit](${led.id}, Rel)`, 'Rel').join(', ')}` });
 
@@ -1308,7 +1308,6 @@ function main(): void {
   }
   const shared = [...new Set(rows(s7, 'shared_rule[audit](P, Q, R)').map((x) => x.R))];
   for (const id of shared) say(`    ${id}  owned by ${ownersOf(s7, id).join(' and ')}`);
-  const beforeUn = beliefs(s7).map((x) => x.key);
   const un2 = unload(s7, 'codex_of_thorns');
   say(`    $ forget codex_of_thorns  -> removed ${un2.removed.length}, `
     + `kept ${un2.kept.length} (shared with another book)`);

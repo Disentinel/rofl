@@ -1,6 +1,6 @@
 //! An empty answer that could not have been anything else: the question, or every rule that could answer it, reads a
 //! relation nothing concludes, no fact has and nothing declares, or reads it by a number of arguments or in a book it
-//! does not have. Read from the files' text, only after an answer came empty.
+//! does not have. Read from the files' text, before a world is evaluated and after an answer came empty.
 
 use rofl::rofl_parse::{self as rp, Book, Clause, Elem, Lit};
 use rofl::term::Heap;

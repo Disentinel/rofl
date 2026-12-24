@@ -103,3 +103,18 @@ fn serve_ends_with_who_reads_it() {
     }
     drop(to);
 }
+
+/// The world has no end, so only a question read before it is evaluated can be told what is wrong with it.
+#[test]
+fn a_name_the_world_lacks_is_refused_before_it_is_evaluated() {
+    let d = Dir::new("name", &[("w.rofl", "n(0).\nn(Y) :- n(X), Y is X + 1.\n")]);
+    for (q, says) in [("m(X)", "there is no relation m"), ("n(X, Y)", "n is read with 2 arguments")] {
+        let (code, out, err) = d.said(&["ask", q, "w.rofl"]);
+        assert!(code == Some(4) && out.contains(says), "{code:?} {out} {err}");
+    }
+    // a pipe is read once: the question's check leaves it to the evaluation
+    let mut c = d.rofl(&["load", "--ask", "y(X)", "/dev/stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    c.stdin.take().unwrap().write_all(b"x(7). y(X) :- x(X).").unwrap();
+    let out = c.wait_with_output().unwrap();
+    assert!(out.status.success() && String::from_utf8_lossy(&out.stdout).contains("X = 7"), "{out:?}");
+}

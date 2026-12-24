@@ -88,21 +88,3 @@ export function shrugLine(row: FactRec): string {
   return `${shown(t)} is a shrug: ${reason}, ${reasonText(reason) ?? ''}; ${cause ? `${shown(m)}, ${cause}` : shown(m)}`;
 }
 
-/** WHY A SHRUG: its row, then each root target it rests on with its own row,
- *  and a rule's text where the root is a rule (`ruleText`). */
-export function shrugWhy(store: FactStore, row: FactRec, ruleText: (id: string) => string | undefined): string {
-  const lines = [shrugLine(row)];
-  const m = row.args[2];
-  if (m.k === 'f' && m.name === 'from' && m.args.length === 1) {
-    for (let l = m.args[0]; l.k === 'f' && l.name === '$cons'; l = l.args[1]) {
-      const root = l.args[0];
-      const k = canonTerm(root);
-      for (const r of store.relPersp(SHRUG, KERNEL_PERSP)) if (canonTerm(r.args[0]) === k) lines.push('  root ' + shrugLine(r));
-      if (root.k === 'f' && root.name === '$rule' && root.args[0]?.k === 'a') {
-        const txt = ruleText(root.args[0].name);
-        if (txt) lines.push('    ' + txt);
-      }
-    }
-  }
-  return lines.join('\n');
-}
