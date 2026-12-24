@@ -417,10 +417,16 @@ pub(crate) fn quit(code: i32, msg: String) -> ! {
         std::panic::resume_unwind(Box::new(Quit(code, msg)));
     }
     if !msg.is_empty() {
+        if SAID_AS_JSON.load(std::sync::atomic::Ordering::Relaxed) {
+            println!("{}", serde_json::json!({ "ok": false, "error": msg, "exit": code }));
+        }
         eprintln!("{msg}");
     }
     std::process::exit(code)
 }
+
+/// `--json` of a question verb: a run that ends without an answer says so on stdout as well.
+pub static SAID_AS_JSON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The run ends as the process it handed its work to did.
 fn exit_as(st: std::io::Result<std::process::ExitStatus>) -> ! {

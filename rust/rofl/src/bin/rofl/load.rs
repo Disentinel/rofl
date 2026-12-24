@@ -426,6 +426,7 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
 /// A run; `pre` is the kept world's record when the run took its files from it; `implicit`, a question verb's.
 fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record)>, implicit: bool) {
     let o = parse(json, &args, implicit);
+    rofl::mesh::SAID_AS_JSON.store(o.json, std::sync::atomic::Ordering::Relaxed);
     if sarif() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_)))) {
         fail(json, USAGE, "--sarif writes the rows of asks as findings: give it only `ask` questions");
     }
