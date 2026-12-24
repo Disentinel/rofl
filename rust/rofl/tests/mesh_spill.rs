@@ -306,14 +306,14 @@ fn a_cluster_spills_each_process_on_its_own() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A process killed while it spills leaves no file: each is unlinked as it is made.
+/// A process killed while it spills leaves no file, whenever the kill comes: a file never has a name.
 #[test]
 fn a_killed_spill_leaves_no_file() {
     let d = dir("kill");
     let file = world(&d);
     let spill = d.join("spill");
     std::fs::create_dir_all(&spill).unwrap();
-    for after in [30, 120] {
+    for after in (20..140).step_by(8) {
         let mut k = spawn(&file, &budget(&spill), None);
         std::thread::sleep(Duration::from_millis(after));
         let _ = k.kill();

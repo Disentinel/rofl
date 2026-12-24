@@ -1,0 +1,69 @@
+-- cfg.rofl — WHICH BUILD A PIECE OF CODE IS OF: `#[cfg(feature = "std")]`, `#[cfg(not(debug_assertions))]`.
+--
+--   under_cfg[rust](X, E)   X is only in a build where the condition E holds
+--   cfg_is[rust](E, V)      E is `on` or `off` in the crate's default build: the features its Cargo.toml has by default, not
+--                           optimised, no tool's own word. Not said where the text does not decide: `unix`, `test`, or a name the
+--                           build script sets
+--   twin_off[rust](X)       X is off there, and another of its name in its place is not: the name means the other
+--   twin_of[rust](X, Y)     and Y is that other: a call that runs Y runs X in the build X is of
+--
+-- What is off and has no twin is read as any code: who asks about it asks of the build that has it.
+
+under_cfg[rust](X, E) :- decorated[value](A, X), key[value](A, "cfg"), child[ast_rs](A, arg, _, E).
+cfg_node[rust](E) :- under_cfg[rust](_, E).
+cfg_node[rust](X) :- cfg_part[rust](_, _, X).
+cfg_part[rust](E, I, X) :- cfg_node[rust](E), child[ast_rs](E, arguments, 0, L), child[ast_rs](L, c, I, X).
+cfg_how[rust](E, W) :- cfg_node[rust](E), child[ast_rs](E, function, 0, F), rs_text[ast_rs](F, W).
+cfg_feature[rust](E, Name) :- cfg_node[rust](E), child[ast_rs](E, left, 0, L), rs_text[ast_rs](L, "feature"), child[ast_rs](E, right, 0, R), attr[ast_rs](R, value, Name).
+
+cfg_is[rust](E, on)  :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), feature_on[ast_rs](R, Name).
+cfg_is[rust](E, off) :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), has_manifest[ast_rs](R), not feature_on[ast_rs](R, Name).
+root_of[ast_rs](E, R) :- cfg_node[rust](E), node[ast_rs](E, _, F), file[ast_rs](R, F).
+cfg_is[rust](E, V)   :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_word(W, V).
+-- a name of the crate's own, `#[cfg(tokio_unstable)]`, is off where no build script may set it
+cfg_is[rust](E, off) :- cfg_own[rust](E, W, R), has_manifest[ast_rs](R), not may_cfg[ast_rs](R, W), not may_cfg[ast_rs](R, "*").
+cfg_own[rust](E, W, R) :- cfg_node[rust](E), rs_k[ast_rs](E, identifier), rs_text[ast_rs](E, W), not rs_cfg_word(W, _), not rs_cfg_set(W), root_of[ast_rs](E, R).
+cfg_is[rust](E, off) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, on).
+cfg_is[rust](E, on)  :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, off).
+cfg_is[rust](E, off) :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_is[rust](X, off).
+cfg_is[rust](E, on)  :- cfg_how[rust](E, "all"), cfg_to[rust](E, I, on), J is I + 1, not cfg_part[rust](E, J, _).
+cfg_is[rust](E, on)  :- cfg_how[rust](E, "any"), cfg_part[rust](E, _, X), cfg_is[rust](X, on).
+cfg_is[rust](E, off) :- cfg_how[rust](E, "any"), cfg_to[rust](E, I, off), J is I + 1, not cfg_part[rust](E, J, _).
+cfg_to[rust](E, 0, V) :- cfg_part[rust](E, 0, X), cfg_is[rust](X, V).
+cfg_to[rust](E, J, V) :- cfg_to[rust](E, I, V), J is I + 1, cfg_part[rust](E, J, X), cfg_is[rust](X, V).
+edb(rs_cfg_set). edb(rs_cfg_word).
+rs_cfg_set("test"). rs_cfg_set("unix"). rs_cfg_set("windows"). rs_cfg_set("panic"). rs_cfg_set("proc_macro"). rs_cfg_set("feature").
+rs_cfg_word("debug_assertions", on). rs_cfg_word("docsrs", off). rs_cfg_word("doc", off). rs_cfg_word("doctest", off). rs_cfg_word("miri", off).
+rs_cfg_word("loom", off). rs_cfg_word("fuzzing", off). rs_cfg_word("kani", off). rs_cfg_word("rust_analyzer", off).
+
+cfg_off[rust](X) :- under_cfg[rust](X, E), cfg_is[rust](E, off).
+
+-- two of one name at one place
+twin_off[rust](F) :- twin_of[rust](F, _).
+twin_of[rust](F, F2) :- cfg_off[rust](F), name_at[rust](F, S, Name), name_at[rust](F2, S, Name), F2 != F, not cfg_off[rust](F2).
+name_at[rust](F, I, Name) :- has[value](I, F), key[value](F, Name).
+name_at[rust](D, S, Name) :- hoisted[value](D, S), item_word[rust](D, Name), not own_impl[rust](S).
+item_word[rust](D, Name) :- target[value](D, B), binds[value](B, Name).
+item_word[rust](D, Name) :- target[type](D, B), binds[type](B, Name).
+item_word[rust](D, Name) :- assign[value](D, B, _), binds[value](B, Name).
+item_word[rust](D, Name) :- assign[type](D, B, _), binds[type](B, Name).
+own_impl[rust](I) :- rs_k[ast_rs](I, impl_item).
+-- a method in two impls of one type, of which one is off
+twin_of[rust](F, F2) :- cfg_off[rust](I), has[value](I, F), key[value](F, Name), own_kind[rust](I, W, T), own_kind[rust](I2, W, T), not cfg_off[rust](I2),
+                     has[value](I2, F2), key[value](F2, Name).
+own_kind[rust](I, W, "")  :- own_impl[rust](I), own_word[rust](I, W), not implements[value](I, _).
+own_kind[rust](I, W, Tr)  :- own_impl[rust](I), own_word[rust](I, W), implements[value](I, T), ref[type](T, Tr).
+own_word[rust](I, W) :- declared[value](I, N), ref[type](N, W).
+own_word[rust](I, W) :- declared[value](I, N), callee[type](N, H), ref[type](H, W).
+-- `#[cfg(feature = "std")] use self::std::*;` beside `#[cfg(not(feature = "std"))] use self::alloc::*;`
+twin_off[rust](W) :- cfg_off[rust](W), under_cfg[rust](W, E), a_glob[rust](W, S), a_glob[rust](W2, S), under_cfg[rust](W2, E2), cfg_is[rust](E2, on), cfg_denies[rust](E, Name), cfg_needs[rust](E2, Name).
+twin_off[rust](W) :- cfg_off[rust](W), under_cfg[rust](W, E), a_glob[rust](W, S), a_glob[rust](W2, S), under_cfg[rust](W2, E2), cfg_is[rust](E2, on), cfg_needs[rust](E, Name), cfg_denies[rust](E2, Name).
+a_glob[rust](W, S) :- under_cfg[rust](W, _), rs_k[ast_rs](W, use_declaration), hoisted[value](W, S).
+a_glob[rust](W, S) :- under_cfg[rust](W, _), rs_k[ast_rs](W, use_declaration), child[ast_rs](S, _, _, W).
+cfg_needs[rust](E, Name)  :- cfg_atom[rust](E, Name).
+cfg_needs[rust](E, Name)  :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_needs[rust](X, Name).
+cfg_denies[rust](E, Name) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_atom[rust](X, Name).
+cfg_denies[rust](E, Name) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_how[rust](X, "any"), cfg_part[rust](X, _, Y), cfg_atom[rust](Y, Name).
+cfg_denies[rust](E, Name) :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_denies[rust](X, Name).
+cfg_atom[rust](E, f(Name)) :- cfg_feature[rust](E, Name).
+cfg_atom[rust](E, Name)    :- cfg_node[rust](E), rs_text[ast_rs](E, Name).
