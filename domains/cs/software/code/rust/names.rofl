@@ -34,9 +34,16 @@ nearest in_import[rust](U, N) of parent[tree](U, N) where import[rust](U).
 let_step[rust](Bk, I, D) :- nth[tree](Bk, I, D), decl[value](D, let), scope[rust](Bk).
 is_let[rust](D)    :- decl[value](D, let).
 has_lets[rust](Bk) :- let_step[rust](Bk, _, _).
+has_lets[rust](Bk) :- nth[tree](Bk, _, M), writes_lets[rust](M, _), scope[rust](Bk).
+-- a macro called as a step, `read_all!(shards, g, sh);`, whose `let`s the steps after it see
+writes_lets[rust](M, Bk) :- expanded[ast_rs](M), child[ast_rs](M, arg, 0, Bk), rs_k[ast_rs](Bk, block), has_lets[rust](Bk).
+is_let_macro[rust](M) :- writes_lets[rust](M, _).
+step_scope[rust](Bk, J, S) :- step_scope[rust](Bk, I, _), nth[tree](Bk, I, M), writes_lets[rust](M, Bk2), end_scope[rust](Bk2, S), J is I + 1.
+end_scope[rust](Bk, S) :- writes_lets[rust](_, Bk), step_scope[rust](Bk, J, S), I is J - 1, nth[tree](Bk, I, _), not nth[tree](Bk, J, _).
+end_scope[rust](Bk, S) :- writes_lets[rust](_, Bk), step_scope[rust](Bk, I, S), nth[tree](Bk, I, St), J is I + 1, not nth[tree](Bk, J, _), not is_let[rust](St), not is_let_macro[rust](St).
 step_scope[rust](Bk, 0, Bk) :- has_lets[rust](Bk).
 step_scope[rust](Bk, J, after(D)) :- let_step[rust](Bk, I, D), J is I + 1.
-step_scope[rust](Bk, J, S) :- step_scope[rust](Bk, I, S), nth[tree](Bk, I, St), not is_let[rust](St), J is I + 1, nth[tree](Bk, J, _).
+step_scope[rust](Bk, J, S) :- step_scope[rust](Bk, I, S), nth[tree](Bk, I, St), not is_let[rust](St), not is_let_macro[rust](St), J is I + 1, nth[tree](Bk, J, _).
 step_node[rust](St) :- nth[tree](Bk, _, St), has_lets[rust](Bk).
 nearest in_step[rust](St, N) of parent[tree](St, N) where step_node[rust](St).
 at_step[rust](N, Bk, I) :- near_scope[rust](Bk, N), has_lets[rust](Bk), nth[tree](Bk, I, N).

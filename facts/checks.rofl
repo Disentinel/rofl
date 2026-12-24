@@ -6826,6 +6826,7 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
 check_file("rust_runs", "examples/rust/runs/expected.rofl").
 check_file("rust_runs", "examples/rust/runs/facts.rofl").
 check_opt("rust_runs", one_engine, rust).
+check_opt("rust_runs", space, 2000000).
 
 check_world("rust_package").
 check_file("rust_package", "domains/cs/software/code/roles/roles.rofl").

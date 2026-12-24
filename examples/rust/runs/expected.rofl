@@ -169,6 +169,16 @@ saw_fine("a_function_for_a_filter").
 saw_fine("a_closure_for_a_filter").
 saw_fine("a_map_of_pairs").
 saw_fine("a_trait_by_its_whole_name").
+saw_fine("a_channel_that_says_its_type").
+saw_fine("a_channel_known_by_what_is_sent").
+saw_fine("a_thread_local").
+saw_fine("a_closure_that_takes_a_slice").
+saw_fine("a_closure_that_takes_a_closure").
+saw_fine("given_a_value_later").
+saw_fine("what_a_scope_gives").
+saw_fine("a_name_a_macro_gives").
+saw_fine("a_cell_by_its_whole_name").
+saw_fine("a_type_by_its_other_name").
 saw_call("Back::index", "At::index").
 saw_call("Border::draw", "Circle::area").
 saw_call("Box::size", "Brick::size").
@@ -191,6 +201,7 @@ saw_call("Shelf::put", "Square::area").
 saw_call("Size::twice", "Brick::size").
 saw_call("String::read_twice", "String::read").
 saw_call("T::twice_name", "City::name").
+saw_call("Two::size", "Small::size").
 saw_call("Word::eq", "as_long").
 saw_call("Word::eq", "as_said").
 saw_call("Work::next", "part").
@@ -202,12 +213,17 @@ saw_call("a_box_with_its_own", "Box::size").
 saw_call("a_byte_and_a_statement", "seen").
 saw_call("a_byte_and_a_statement", "twice").
 saw_call("a_byte_string", "bytes::first_of").
+saw_call("a_cell_by_its_whole_name", "Served::ask").
+saw_call("a_channel_known_by_what_is_sent", "Note::read").
+saw_call("a_channel_that_says_its_type", "Work::help").
 saw_call("a_clone_derived", "Name::clone").
 saw_call("a_clone_derived", "a_card").
 saw_call("a_clone_of_a_parameter", "cloned_first").
 saw_call("a_closure_for_a_filter", "stored").
 saw_call("a_closure_in_a_name", "Name::eq").
 saw_call("a_closure_in_a_name", "twice").
+saw_call("a_closure_that_takes_a_closure", "each_of").
+saw_call("a_closure_that_takes_a_slice", "Shelf::deref").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
 saw_call("a_debug_derived", "Name::fmt").
 saw_call("a_debug_derived", "a_card").
@@ -234,6 +250,7 @@ saw_call("a_macro_of_another_package", "thrice").
 saw_call("a_map_of_pairs", "Part::fits").
 saw_call("a_map_of_pairs", "Part::name").
 saw_call("a_mile", "Mile::from").
+saw_call("a_name_a_macro_gives", "Raw::term").
 saw_call("a_name_in_the_text", "Holds::fmt").
 saw_call("a_name_in_the_text", "Item::fmt").
 saw_call("a_name_of_two_things", "weighed").
@@ -244,6 +261,8 @@ saw_call("a_raw_name", "plain").
 saw_call("a_right", "Foot::pick").
 saw_call("a_self_with_its_type", "Road::weigh").
 saw_call("a_sum_that_may_overflow", "from i128").
+saw_call("a_thread_local", "Served::ask").
+saw_call("a_thread_local", "Served::start").
 saw_call("a_trait_by_its_path", "Pages::into_iter").
 saw_call("a_trait_by_its_path", "Sheets::next").
 saw_call("a_trait_by_its_whole_name", "Back::index").
@@ -251,6 +270,8 @@ saw_call("a_trait_in_sight", "near_rank").
 saw_call("a_trait_of_the_library_by_its_path", "Holds::fmt").
 saw_call("a_trait_on_one_type", "Dog::say").
 saw_call("a_trait_out_of_sight", "Dot::rank").
+saw_call("a_type_by_its_other_name", "Large::size").
+saw_call("a_type_by_its_other_name", "Two::size").
 saw_call("a_type_in_angles", "Item::hit").
 saw_call("a_type_in_angles", "Item::new").
 saw_call("a_type_renamed", "Item::hit").
@@ -311,6 +332,7 @@ saw_call("deep_in_a_field", "starts").
 saw_call("doubled", "again").
 saw_call("each", "right").
 saw_call("each", "wrong").
+saw_call("each_of", "Term::bits").
 saw_call("equal_over_a_parameter", "same").
 saw_call("equal_to_a_lent_text", "Line::eq_lent").
 saw_call("equal_to_a_lent_text", "line").
@@ -331,6 +353,8 @@ saw_call("functions_it_writes", "twice").
 saw_call("further", "Metre::say").
 saw_call("further", "Shop::place").
 saw_call("gathered", "Bag::from_iter").
+saw_call("given_a_value_later", "Raw::later").
+saw_call("given_a_value_later", "Raw::term").
 saw_call("given_back", "Guard::drop").
 saw_call("given_back", "moved").
 saw_call("gone_over", "Down::next").
@@ -461,6 +485,7 @@ saw_call("walk_far", "unit::stops").
 saw_call("weigh", "Circle::area").
 saw_call("weighed", "shelf::weigh").
 saw_call("weighed_here", "shelf::weigh").
+saw_call("what_a_scope_gives", "Raw::term").
 saw_call("whoever", "Name::from_byte").
 saw_call("whole", "Mile::sides").
 saw_call("word", "Word::of").

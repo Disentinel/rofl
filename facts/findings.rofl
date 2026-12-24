@@ -17333,3 +17333,11 @@ finding(f_rust_types_made_of_types_never_ended, defect).
 recorded(f_rust_types_made_of_types_never_ended, "2026-12-24").
 addressed_by(f_rust_types_made_of_types_never_ended, "domains/cs/software/code/rust/types.rofl").
 finding_note(f_rust_types_made_of_types_never_ended, "indexmap WITH ITS TESTS NEVER ENDED: `IndexMap<IndexMap<..>>` came back to its own parameter one layer deeper each round. A type that comes to a parameter is let go past six layers (`fits_in`); indexmap answers in 16 s, and no call of any crate was lost.").
+
+finding(f_rust_values_that_travel_unwritten, measure).
+recorded(f_rust_values_that_travel_unwritten, "2026-12-24").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/types.rofl").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/names.rofl").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/scanner/rs_tree/src/expand.rs").
+addressed_by(f_rust_values_that_travel_unwritten, "examples/rust/runs/src/ways.rs").
+finding_note(f_rust_values_that_travel_unwritten, "THE LAST CALLS MISSED IN THE ENGINE'S OWN CODE WERE VALUES WHOSE WAY IS NOT WRITTEN AS AN ASSIGNMENT: through a channel, out of a thread_local, through a type alias, into a closure lent to another closure, into a name a macro's `let` gives. Each is said by the one object it goes through (the channel made at that call, the static of that name). Against rustc's list 10 283 to 10 305 of 10 436, against a run 5 267 to 5 280 of 5 284, no crate of 28 lost a call. LEFT: a type handed through two generic functions of which the inner names only the trait (3), a function kept in a OnceLock (1). FOUND BESIDE IT: `A::size()` on a type parameter lost its call wherever another trait with an impl for `&T` has a method of that name.").

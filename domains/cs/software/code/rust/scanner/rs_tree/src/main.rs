@@ -214,6 +214,11 @@ const STD: [&str; 38] = ["assert", "assert_eq", "assert_ne", "cfg", "column", "c
 
 const WORDS: [&str; 12] = ["mut", "ref", "move", "async", "unsafe", "const", "dyn", "pub", "static", "await", "default", "extern"];
 
+fn only_items(list: Node) -> bool {
+    let mut c = list.walk();
+    list.named_child_count() > 0 && list.named_children(&mut c).all(|x| x.kind().ends_with("_item") || matches!(x.kind(), "use_declaration" | "attribute_item" | "line_comment" | "block_comment"))
+}
+
 struct Scan<'a> {
     out: String,
     /// the facts, where they are asked for in the column form
@@ -499,13 +504,18 @@ impl Scan<'_> {
         let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
         let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
         let tree = self.tree;
-        let Some(m) = tree.meant(&name, said, self.nr, byte).filter(|m| foreign == (tree.files[m.file].package > 0)) else { return false };
+        let meant = tree.meant(&name, said, self.nr, byte);
+        let statics = meant.is_none() && !foreign && matches!(&*name, "thread_local" | "std::thread_local");
+        let meant = meant.filter(|m| foreign == (tree.files[m.file].package > 0));
+        if meant.is_none() && !statics {
+            return false;
+        }
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
         let Some(mut ts) = expand::lex(&src[a..z], self.nr, (a as isize + base) as usize) else { return false };
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = tree.whole(m, &ts, self.nr, byte, &name) else { return false };
+        let Some(out) = meant.map_or_else(|| expand::statics(&ts), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {
@@ -514,18 +524,22 @@ impl Scan<'_> {
         });
         const HEAD: [&str; 2] = ["fn f(){g(", "fn f(){g({"];
         let ways = if items { vec![("", "")] } else if ty { vec![("type A=(", ",);")] } else { vec![(HEAD[0], ")}"), (HEAD[1], "})}")] };
+        // items a statement writes stand in the function's own block, where what follows names them
+        let stands = n.parent().is_some_and(|p| p.kind() == "block" || p.kind() == "expression_statement");
+        let ways = if stands { [vec![("", "")], ways].concat() } else { ways };
         // an attribute on a closure's parameter, or on a block, is not in the grammar: read once more without any
         let bare = expand::bare(&out);
         for (out, (head, tail)) in ways.iter().map(|w| (&out, w)).chain(ways.iter().map(|w| (&bare, w))) {
-            let (mut t, mut from) = (head.to_string(), vec![(0, At(m.file, m.span.0))]);
+            let (mut t, mut from) = (head.to_string(), vec![(0, meant.map_or(At(self.nr, at), |m| At(m.file, m.span.0)))]);
             expand::text(out, &mut t, &mut from);
             t.push_str(tail);
             if t.len() > 1 << 20 {
                 return false;
             }
             let Some(tree) = self.parse(&t) else { continue };
-            let list = if items { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
-            let Some(list) = list.filter(|l| items || l.named_child_count() == 1) else { continue };
+            let plain = head.is_empty();
+            let list = if plain { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
+            let Some(list) = list.filter(|l| if plain { items || only_items(*l) } else { l.named_child_count() == 1 }) else { continue };
             let before = self.made.replace(Rc::new(Made { from, line, byte }));
             self.fact("expanded", &[&q(id)]);
             self.give(list, &t, 0, id, &mut 0);

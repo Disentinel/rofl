@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, drops, fails, generics, holders, library, macros, parsers, picks, rec, said, shapes, traits};
+use runs::{asked, asked_far, builds, calls, drops, fails, generics, holders, library, macros, parsers, picks, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -25,7 +25,7 @@ impl<T> Kind for Option<T> {
     }
 }
 macro_rules! plain { ($($t:ty),+) => { $(impl Kind for $t { fn kind(&self) -> Option<&'static str> { None } })+ } }
-plain!(i64, usize, bool, String);
+plain!(i64, u32, u64, usize, bool, String);
 
 fn run<T: Kind>(name: &str, f: impl FnOnce() -> T + UnwindSafe) {
     match catch_unwind(f) {
@@ -89,6 +89,9 @@ fn main() {
         holders::an_import_switched_off(), holders::a_list_lent());
     all!(shapes::a_visitor_that_says_nothing(), shapes::a_visitor_that_stops(), shapes::a_function_for_a_filter(), shapes::a_closure_for_a_filter(),
         shapes::a_map_of_pairs(), shapes::a_trait_by_its_whole_name());
+    all!(ways::a_channel_that_says_its_type(), ways::a_channel_known_by_what_is_sent(), ways::a_thread_local(), ways::a_closure_that_takes_a_slice(),
+        ways::a_closure_that_takes_a_closure(), ways::given_a_value_later(), ways::what_a_scope_gives(), ways::a_name_a_macro_gives(),
+        ways::a_cell_by_its_whole_name(), ways::a_type_by_its_other_name());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

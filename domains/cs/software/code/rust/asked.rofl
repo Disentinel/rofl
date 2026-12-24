@@ -201,7 +201,7 @@ rs_first_key(map). rs_first_key(slots).
 wanted[rust](X, T) :- wanted[rust](N, T), gives[value](N, X), is_open[rust](X).
 wanted[rust](X, T) :- wanted[rust](N, T), unary[value](N, "&", X), is_open[rust](X).
 wanted[rust](X, Y) :- wanted[rust](C, T), ctor_holds[rust](C, X, J), targ[rust](T, J, Y).
-wanted[rust](X, T) :- wanted[rust](C, T), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), ref[value](P, W), rs_erased(W), is_open[rust](X).
+wanted[rust](X, T) :- wanted[rust](C, T), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W), is_open[rust](X).
 wanted[rust](X, Y) :- wanted[rust](N, T), rs_k[ast_rs](N, tuple_expression), nth[tree](N, I, X), part[rust](T, I, Y), is_open[rust](X).
 ctor_holds[rust](C, X, J) :- callee[value](C, F), ref[value](F, W), rs_ctor_arg(W, J), nth[tree](C, 0, X), is_open[rust](X).
 -- wanted_in(E, T): E is a `Result` or an `Option` whose value is to be a T
@@ -219,7 +219,7 @@ is_open[rust](C) :- by_place[rust](C, _, _).
 is_open[rust](N) :- is_open[rust](X), gives[value](N, X).
 is_open[rust](N) :- is_open[rust](X), unary[value](N, "&", X).
 is_open[rust](C) :- is_open[rust](X), nth[tree](C, 0, X), callee[value](C, F), ref[value](F, W), rs_ctor_arg(W, _).
-is_open[rust](C) :- is_open[rust](X), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), ref[value](P, W), rs_erased(W).
+is_open[rust](C) :- is_open[rust](X), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W).
 is_open[rust](N) :- is_open[rust](X), nth[tree](N, _, X), rs_k[ast_rs](N, tuple_expression).
 is_open[rust](N) :- is_open[rust](X), passes[value](N, X), rs_k[ast_rs](N, try_expression).
 is_open[rust](C) :- is_open[rust](X), asks_of[rust](N, X, M), method_at[rust](C, N, M), rs_takes_value(M).
