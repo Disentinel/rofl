@@ -755,10 +755,9 @@ expects[rust](C, T) :- spread_props[value](O, _, C), declared[value](O, N), writ
 expects[rust](C, T) :- makes_of[rust](O, S), has[value](O, F), key[value](F, Key), value[value](F, C),
                        field_type[rust](S, Key, N), written[rust](N, T).
 -- `fn f<T: Num>() -> Result<T> { g() }`, `Ok(g()?)`: what f says it gives is what g is to give
-expects[rust](C, T) :- given_back[rust](G, C), gives_back_call[rust](C), declared[value](G, R), written[rust](R, T).
+expects[rust](C, T) :- given_back[rust](G, C), mark[value](C, call), declared[value](G, R), written[rust](R, T).
+expects[rust](C, T) :- given_back[rust](G, C), rs_k[ast_rs](C, try_expression), declared[value](G, R), written[rust](R, T).
 expects[rust](A, X) :- ok_arg[rust](C, A), expects[rust](C, T), targ[rust](T, 0, X).
-gives_back_call[rust](C) :- mark[value](C, call).
-gives_back_call[rust](C) :- rs_k[ast_rs](C, try_expression).
 ok_arg[rust](C, A) :- callee[value](C, F), ref[value](F, W), rs_holds_one(W), nth[tree](C, 0, A).
 edb(rs_holds_one).
 rs_holds_one("Ok"). rs_holds_one("Some").
