@@ -29,7 +29,7 @@ Reads:
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elem](js-text.rofl.md#elem), [elof](js-text.rofl.md#elof), [has](js-text.rofl.md#has), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [runs_plain](js-text.rofl.md#runs_plain), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
-- from js-walk: [above](js-walk.rofl.md#above), [asked](js-walk.rofl.md#asked), [class_of](js-walk.rofl.md#class_of), [in_literal](js-walk.rofl.md#in_literal), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [makes](js-walk.rofl.md#makes), [of](js-walk.rofl.md#of), [of_scope](js-walk.rofl.md#of_scope), [own_mem](js-walk.rofl.md#own_mem), [put_on](js-walk.rofl.md#put_on), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
+- from js-walk: [above](js-walk.rofl.md#above), [asked](js-walk.rofl.md#asked), [class_of](js-walk.rofl.md#class_of), [ends_at](js-walk.rofl.md#ends_at), [in_literal](js-walk.rofl.md#in_literal), [inner](js-walk.rofl.md#inner), [j_full](js-walk.rofl.md#j_full), [leads](js-walk.rofl.md#leads), [makes](js-walk.rofl.md#makes), [of](js-walk.rofl.md#of), [of_scope](js-walk.rofl.md#of_scope), [open](js-walk.rofl.md#open), [own_mem](js-walk.rofl.md#own_mem), [put_on](js-walk.rofl.md#put_on), [rd_t](js-walk.rofl.md#rd_t), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok), [tok_b](js-walk.rofl.md#tok_b)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from js-walk-values: [busy](js-walk-values.rofl.md#busy)
 - from outside these files, in the flow:
@@ -120,12 +120,18 @@ In the walk:
 
 `need`(any(CD), el(K), T) if [`own_mem`](js-walk.rofl.md#own_mem)(CD, X, K) and [`does`](#does)(X, els(T)).
 
-<a id="els_at"></a>`els_at`(L, T) either:
+<a id="els_at"></a>`els_at`(L, T) if [`does`](#does)(L, els(T)).
 
-1. if [`does`](#does)(L, els(T));
-2. if [`open`](#open)(L, U) and [`j_els`](#j_els)(U, T).
+`els_at`(L, T) if [`open`](js-walk.rofl.md#open)(L, U) and [`j_els`](#j_els)(U, T).
 
-<a id="j_els"></a>`j_els`(U, T) if [`tok`](js-walk.rofl.md#tok)(U) and [`jobs`](#jobs)(U, els(T)).
+`els_at`(L, X) if [`at_obj`](#at_obj)(L, T) and [`els_in`](#els_in)(T, X).
+
+<a id="els_in"></a>`els_in`(T, X) either:
+
+1. if [`j_els`](#j_els)(T, X);
+2. if [`j_full`](js-walk.rofl.md#j_full)(T, U) and [`els_in`](#els_in)(U, X).
+
+<a id="j_els"></a>`j_els`(U, T) if [`tok_b`](js-walk.rofl.md#tok_b)(U) and [`jobs`](#jobs)(U, els(T)).
 
 <a id="full"></a>`full`(U) if [`j_els`](#j_els)(U, something).
 
@@ -177,6 +183,8 @@ In the walk:
 
 <a id="jobs"></a>`jobs`(kt(K, By, T), kept(K, By, T)) if [`does`](#does)(something, els(kt(K, By, T))).
 
+<a id="looked"></a>`looked`(R) if [`grouped`](#grouped)(C, something) and [`given_back`](#given_back)(C, at(something, R)).
+
 <a id="grouped_by"></a>`grouped_by`(C, L, By) if all of:
   - [`grouped`](#grouped)(C, L);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node B at 1;
@@ -197,13 +205,23 @@ In the walk:
 
 1. if [`does`](#does)(E, kept(K, By, T)) and [`has`](js-text.rofl.md#has)(E, By, something);
 2. if all of:
-   - [`open`](#open)(E, U);
+   - [`open`](js-walk.rofl.md#open)(E, U);
    - [`j_kept`](#j_kept)(U, K, By, T);
    - [`has`](js-text.rofl.md#has)(E, By, something).
 
 `free`(kept(K, By, T)) if [`does`](#does)(something, els(kt(K, By, T))).
 
-<a id="j_kept"></a>`j_kept`(U, K, By, T) if [`jobs`](#jobs)(U, kept(K, By, T)) and [`tok`](js-walk.rofl.md#tok)(U).
+`sorted`(E, K, By, X) if all of:
+  - [`has`](js-text.rofl.md#has)(E, By, something);
+  - [`at_obj`](#at_obj)(E, T);
+  - [`kept_in`](#kept_in)(T, K, By, X).
+
+<a id="kept_in"></a>`kept_in`(T, K, By, X) either:
+
+1. if [`j_kept`](#j_kept)(T, K, By, X);
+2. if [`j_full`](js-walk.rofl.md#j_full)(T, U) and [`kept_in`](#kept_in)(U, K, By, X).
+
+<a id="j_kept"></a>`j_kept`(U, K, By, T) if [`jobs`](#jobs)(U, kept(K, By, T)) and [`tok_b`](js-walk.rofl.md#tok_b)(U).
 
 `full`(U) if [`j_kept`](#j_kept)(U, something, something, something).
 
@@ -239,11 +257,18 @@ In the walk:
 1. if [`key_at`](js-dataflow.rofl.md#key_at)(KN) in the walk, unless [`named_near`](#named_near)(KN);
 2. if [`small_of`](#small_of)(C, KN), [`does`](#does)(C, what(X)), and [`for_a_call`](#for_a_call)(X).
 
-`names_a`(T) either:
+`names_a`(T) if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, something, U).
 
-1. if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, something, U);
-2. if [`names_a`](#names_a)(U) and [`jobs`](#jobs)(T, U);
-3. if [`jobs`](#jobs)(T, els(something)).
+`names_a`(T) if [`names_a`](#names_a)(U) and [`jobs`](#jobs)(T, U).
+
+`names_a`(T) if [`jobs`](#jobs)(T, els(something)).
+
+`names_a`(rd(T, K)) if [`rd_t`](js-walk.rofl.md#rd_t)(rd(T, K)) and [`names_k`](#names_k)(T, K).
+
+<a id="names_k"></a>`names_k`(T, K) either:
+
+1. if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, K, U);
+2. if [`j_full`](js-walk.rofl.md#j_full)(T, U) and [`names_k`](#names_k)(U, K).
 
 <a id="asks_at"></a>`asks_at`(T, K, U) if [`jobs`](#jobs)(T, at(K, U)).
 
@@ -743,9 +768,7 @@ Declared as facts:
 
 <a id="filled_fn"></a>`filled_fn`(F) if [`does`](#does)(F, put(something, something)) and [`is_fn`](js-text.rofl.md#is_fn)(F).
 
-<a id="open"></a>`open`(F, T) if [`filled_fn`](#filled_fn)(F), [`does`](#does)(F, T), and [`full`](#full)(T).
-
-`open`(F, U) if [`filled_fn`](#filled_fn)(F), [`open`](#open)(F, T), and [`j_full`](js-walk.rofl.md#j_full)(T, U).
+<a id="at_obj"></a>`at_obj`(F, T) if [`filled_fn`](#filled_fn)(F), [`does`](#does)(F, T), and [`full`](#full)(T).
 
 > MEMBERS COPIED FROM ONE OBJECT ONTO ANOTHER: `Object.assign(api.util, { reset }, more)`. A member asked of the first is asked of
 > each of the others. A function of the program that only copies what it is handed is, at each call of it, that copy
@@ -796,11 +819,13 @@ Declared as facts:
 2. if [`put_on`](js-walk.rofl.md#put_on)(O, `copied`, S), [`need`](#need)(O, K, J), and N is at(K, J);
 3. if all of:
    - [`copied_on`](#copied_on)(S);
-   - [`open`](#open)(S, T);
-   - [`j_at`](js-walk.rofl.md#j_at)(T, K, J);
-   - N is at(K, J).
+   - [`at_obj`](#at_obj)(S, T);
+   - [`leads`](js-walk.rofl.md#leads)(T, K);
+   - N is at(K, rd(T, K)).
 
 <a id="copied_on"></a>`copied_on`(E) if [`does`](#does)(E, put(`copied`, something)) and [`born`](#born)(E).
+
+<a id="all_at"></a>`all_at`(E, R) if [`copied_on`](#copied_on)(E) and [`ends_at`](js-walk.rofl.md#ends_at)(E, R).
 
 > A LIST GIVEN BACK AND TAKEN APART BY PLACE: `const [map, extra] = build(cb)`, where build ends in `return [map, extra]`
 

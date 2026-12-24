@@ -34,6 +34,28 @@ ob_expected("local.ts", 49, "Base.m").     ob_expected("local.ts", 50, "Base.m")
 -- what a symbol names is read by that symbol alone: in every function the object comes to
 ob_expected("local.ts", 54, "A.hit").      ob_expected("local.ts", 56, "A.hit").      ob_expected("local.ts", 59, "A.hit").
 ob_expected("local.ts", 65, "A.hit").      ob_expected("local.ts", 66, "B.hit").
+-- a map of the code's own, whose values stand in a wrapper: what one map was given comes out of that map (maps.ts), by its key,
+-- out of its generator, and out of the whole list handed to another function
+ob_expected("maps.ts", 16, "A.hit").       ob_expected("maps.ts", 16, "KeyMap.take").
+ob_expected("maps.ts", 22, "B.hit").       ob_expected("maps.ts", 22, "KeyMap.take").
+ob_expected("maps.ts", 11, "A.hit").       ob_expected("maps.ts", 23, "B.hit").
+ob_expected("maps.ts", 23, "KeyMap.values"). ob_expected("maps.ts", 31, "B.hit").
+-- `get() { return this.v }`: each Val gives back its own
+ob_expected("maps.ts", 43, "A.hit").       ob_expected("maps.ts", 43, "Val.get").
+ob_expected("maps.ts", 44, "B.hit").       ob_expected("maps.ts", 44, "Val.get").
+-- `const run = slot.val`: what the slot holds is read, the function of `set val` is not
+ob_line("maps.ts", 48).
+-- the function handed to `new Keyed(..)` gets the keys of its own map alone, the one handed to `each` the values of its own map
+ob_expected("maps.ts", 60, "A.hit").       ob_expected("maps.ts", 61, "B.hit").
+ob_expected("maps.ts", 64, "B.hit").       ob_expected("maps.ts", 64, "Keyed.each").
+ob_expected("maps.ts", 65, "A.hit").       ob_expected("maps.ts", 65, "Keyed.each").
+-- after a test of the class, or of being a list, only what passes it goes on (guards.ts): an early return, both branches, `&&`, `!`,
+-- a field, and `Array.isArray(raw) ? raw : [raw]`, where no list lies in a list
+ob_expected("guards.ts", 3, "B.hit").      ob_expected("guards.ts", 5, "A.hit").      ob_expected("guards.ts", 5, "A2.hit").
+ob_expected("guards.ts", 6, "B.hit").      ob_expected("guards.ts", 8, "B.hit").      ob_expected("guards.ts", 10, "A.hit").
+ob_expected("guards.ts", 10, "A2.hit").    ob_expected("guards.ts", 13, "A.hit").     ob_expected("guards.ts", 13, "B.hit").
+ob_expected("guards.ts", 17, "B.hit").     ob_line("guards.ts", 21).
+ob_expected("guards.ts", 22, "A.hit").     ob_expected("guards.ts", 22, "B.hit").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

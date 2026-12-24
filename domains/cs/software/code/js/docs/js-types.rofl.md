@@ -1,6 +1,6 @@
 ---
 world: js-types
-books: ast_oxc, code, flow, main, tree, type, typed, value
+books: ast_oxc, code, flow, main, tree, type, typed, value, walk
 default: typed
 ---
 
@@ -31,15 +31,15 @@ Reads:
 - from js-callgraph, in the code: [alias_body](js-callgraph.rofl.md#alias_body), [alias_other](js-callgraph.rofl.md#alias_other), [arg_type](js-callgraph.rofl.md#arg_type), [cast](js-callgraph.rofl.md#cast), [export_fn_ret](js-callgraph.rofl.md#export_fn_ret), [fn_node](js-callgraph.rofl.md#fn_node), [fn_ret_at](js-callgraph.rofl.md#fn_ret_at), [imported_call](js-callgraph.rofl.md#imported_call), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [peel](js-callgraph.rofl.md#peel), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [type_at](js-callgraph.rofl.md#type_at), [type_decl](js-callgraph.rofl.md#type_decl), [type_name_at](js-callgraph.rofl.md#type_name_at), [type_word_at](js-callgraph.rofl.md#type_word_at), [union_parts](js-callgraph.rofl.md#union_parts)
 - from js-callgraph, in the flow: [any_key](js-callgraph.rofl.md#any_key), [declared](js-callgraph.rofl.md#declared), [declared_call](js-callgraph.rofl.md#declared_call), [declared_lib](js-callgraph.rofl.md#declared_lib), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [method_ret_at](js-callgraph.rofl.md#method_ret_at), [names_lib](js-callgraph.rofl.md#names_lib), [names_type](js-callgraph.rofl.md#names_type), [type_base](js-callgraph.rofl.md#type_base), [type_owner](js-callgraph.rofl.md#type_owner)
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
+- from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
 - from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [kept](js-walk.rofl.md#kept), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -794,4 +794,36 @@ In the typed:
   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
   - [`any_use`](#any_use)(R);
   - unless an invocation C [may run](js-answers.rofl.md#may_run) some function.
+
+> A VALUE OF `any` WHERE A STRING IS DECLARED: `open(req.body.path as any)` into `path: string`. The walk believes the declaration
+> (`prim_at[walk]`), so what an object there would run is not known, and the place E the value comes from says so: into a parameter,
+> a field, or what a function gives back, declared at P
+
+In the code:
+
+<a id="unknown_string"></a>`unknown_string`(E, P) either:
+
+1. if all of:
+   - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node E at an index I;
+   - C [may run](js-answers.rofl.md#may_run) F;
+   - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
+   - [`prim_at`](js-walk.rofl.md#prim_at)(P);
+2. if all of:
+   - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
+   - [`ret`](js-text.rofl.md#ret)(P, E);
+   - [`prim_at`](js-walk.rofl.md#prim_at)(P);
+3. if all of:
+   - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
+   - [`kept`](js-walk.rofl.md#kept)(CD, K, E);
+   - [`member_type_at`](js-callgraph.rofl.md#member_type_at)(CD, K, P);
+   - [`prim_at`](js-walk.rofl.md#prim_at)(P).
+
+In the typed:
+
+`any_value`(E), in the typed either:
+
+1. if [`any_use`](#any_use)(E);
+2. if [`cast`](js-callgraph.rofl.md#cast)(E) and [`any_at`](#any_at)(E);
+3. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`any_value`](js-dataflow.rofl.md#any_value)(X) in the typed.
 

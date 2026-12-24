@@ -1,0 +1,9 @@
+-- js-strings-check.rofl — what is declared `string` or an enum holds no object (world js_strings), over
+-- examples/checks/strings/src/app.ts: a function named `by_*` starts a process, one named `none_*` does not, and where a value of
+-- `any` lands in such a place, `unknown_string[code]` says so by its line.
+jt_does(N) :- effect_of[effect](F, proc_spawn), fn_label[flow](F, N).
+jt_unknown(L, M) :- unknown_string[code](E, P), at[tree](E, _, L), at[tree](P, _, M).
+-- both must be empty
+jt_missing(N) :- fn_label[flow](F, N), "by" is str_pre(N, "_"), not jt_does(N).
+jt_extra(N)   :- jt_does(N), "none" is str_pre(N, "_").
+alarm(jt_missing).  alarm(jt_extra).
