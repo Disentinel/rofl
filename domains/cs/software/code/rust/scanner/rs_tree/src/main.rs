@@ -4,6 +4,7 @@
 //                             facts on stdout, the same bytes for the same tree
 //   rs_tree DIR --columns     the same facts in the column form (docs/cli.md, *The scanner's contract*), a fifth of the bytes
 //                             and read at once: the form for a world that is evaluated
+//   rs_tree DIR --skip GLOB   without the paths the glob names (`skipped`, ../../../graph/scanner/skip.rs)
 //   rs_tree DIR PREFIX        the files are named PREFIX + their path under DIR (`rust/rofl/` for the engine)
 //
 //   node[ast_rs](Id, Kind, File)                 one per named node of the grammar; comments are left out
@@ -17,6 +18,8 @@
 //                                                operator or modifier the grammar keeps unnamed (`+`, `&`, `mut`, `?`);
 //                                                `upper` on an identifier that starts with a capital
 //   file[ast_rs](RootId, File)                   one per parsed file
+//   extern_crate(Name, File)                     a crate scanned, by the name its Cargo.toml gives it, and the file of its
+//                                                library's root
 //   expanded[ast_rs](Id)                         a call of a macro_rules! of the tree, or of a package it is built with
 //                                                (packages.rs) whose arguments are no plain expressions: its `arg`
 //                                                children are what it writes, items, or one expression (a block where
@@ -35,9 +38,12 @@
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
 mod expand;
 mod packages;
+#[path = "../../../../graph/scanner/skip.rs"]
+mod skip;
 
 use expand::{At, Macro};
 use packages::Package;
+use skip::skipped;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -117,7 +123,8 @@ impl Columns {
             .unwrap();
         }
         for (rel, cols) in &self.blocks {
-            writeln!(out, "R {rel} ast_rs {} {}", cols.len(), cols[0].len()).unwrap();
+            let book = if *rel == "extern_crate" { "main" } else { "ast_rs" };
+            writeln!(out, "R {rel} {book} {} {}", cols.len(), cols[0].len()).unwrap();
             for c in cols {
                 for (i, k) in c.iter().enumerate() {
                     if i > 0 {
@@ -361,7 +368,7 @@ impl Sources {
         let Some(dir) = self.packages[p].dir.clone().filter(|_| !self.read.contains(&p)) else { return };
         let texts = self.unread.remove(&p).unwrap_or_else(|| {
             let mut files = Vec::new();
-            walk(&dir, "", &mut files, &mut Vec::new());
+            walk(&dir, "", &[], &mut files, &mut Vec::new());
             let text = |f: String| Some((std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!"))?, f));
             files.into_iter().filter_map(text).collect()
         });
@@ -859,16 +866,22 @@ fn around(n: Node) -> Option<(usize, usize)> {
     std::iter::successors(n.parent(), Node::parent).find(|p| p.kind() == "block").map(|p| (p.start_byte(), p.end_byte()))
 }
 
-fn walk(dir: &Path, rel: &str, files: &mut Vec<String>, dirs: &mut Vec<String>) {
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
     dirs.push(rel.to_string());
-    let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap().filter_map(|e| e.ok()).collect();
+    let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap_or_else(|e| {
+        eprintln!("rs_tree: {}: {e}", dir.join(rel).display());
+        std::process::exit(2);
+    }).filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
         let name = e.file_name().to_string_lossy().to_string();
         let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        if skipped(&r, skip) {
+            continue;
+        }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "target" && !name.starts_with('.') {
-                walk(dir, &r, files, dirs);
+                walk(dir, &r, skip, files, dirs);
             }
         } else if name.ends_with(".rs") {
             files.push(r);
@@ -919,21 +932,27 @@ fn scan() {
         args.remove(i)
     });
     let columns = args.iter().position(|a| a == "--columns").map(|i| args.remove(i)).is_some();
+    let mut skip = Vec::new();
+    while let Some(i) = args.iter().position(|a| a == "--skip").filter(|i| i + 1 < args.len()) {
+        args.remove(i);
+        skip.push(args.remove(i));
+    }
     if args.is_empty() {
-        eprintln!("usage: rs_tree DIR [PREFIX] [--columns] [--out OUT]");
+        eprintln!("usage: rs_tree DIR [PREFIX] [--columns] [--skip GLOB]... [--out OUT]");
         std::process::exit(1);
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(dir, "", &mut files, &mut dirs);
+    walk(dir, "", &skip, &mut files, &mut dirs);
+    let manifests = packages::manifests(dir, &dirs);
+    let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut all = String::new();
     if columns {
         all.push_str("-- rofl columns 1\n");
         // what was read, so that a kept world knows when the scan is stale: each file, each folder for a file added, and
         // the lock that says the packages
-        let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)) {
+        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)).chain(manifests.iter().cloned()) {
             writeln!(all, "-- reads: {}", f.display()).unwrap();
         }
     }
@@ -986,6 +1005,19 @@ fn scan() {
     for (out, errs) in said {
         all.push_str(&out);
         eprint!("{errs}");
+    }
+    let mut crates = Columns::default();
+    for (name, root) in manifests.iter().filter_map(|m| packages::library(m)) {
+        let Some(f) = root.strip_prefix(&abs).ok().and_then(|f| f.to_str()).filter(|f| files.iter().any(|g| g == f)) else { continue };
+        let file = format!("{prefix}{f}");
+        if columns {
+            crates.fact("extern_crate", &[&q(&name), &q(&file)]);
+        } else {
+            writeln!(all, "extern_crate({}, {}).", q(&name), q(&file)).unwrap();
+        }
+    }
+    if !crates.blocks.is_empty() {
+        crates.write(&mut all);
     }
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),

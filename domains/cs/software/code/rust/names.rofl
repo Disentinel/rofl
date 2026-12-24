@@ -15,7 +15,8 @@
 -- before(L), the scope around it less the names that pattern binds. The names of the standard library denote
 -- nothing here.
 --
--- extern_crate(Name, File): a crate of the tree that another names by Name, and the file of its root. Given beside.
+-- extern_crate(Name, File): a crate of the tree that another names by Name, and the file of its root. The scanner reads them from each
+-- Cargo.toml.
 
 imports(rust, value). imports(rust, type). imports(rust, tree). imports(rust, main). imports(main, rust).
 imports(audit, rust).

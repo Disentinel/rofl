@@ -2349,8 +2349,10 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 `narrows[type](O)`; ask them with `@js` alone.
 
 **Rust code, and a JS client of a Rust server.** A `world.rofl` of `uses(rust).` and `scan_root(rust, "src").` scans
-the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl` or on
-the PATH. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl`, on
+the PATH, or where cargo built it in this tree. A folder of several crates is one world: the scanner reads each
+`Cargo.toml` for the name the others call its library by (`extern_crate(Name, File)`), so a call from one to another is
+named. This tree's own is models/engine/code.world.rofl. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
 in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
 `--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
@@ -2390,7 +2392,7 @@ not exist (held-out bench, 2026-12-19).
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
 name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
-the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc) and `ts_tree` (@graph) take `--skip GLOB`
+the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc), `ts_tree` (@graph) and `rs_tree` (@rust) take `--skip GLOB`
 on their own command line too. A glob is one word; a `skip` whose library the world scans nothing of is refused. What it
 saves is the facts of the files left out and the work over them, which grows faster than they do: hono's `src` is 268
 files and 1.68 M facts, its tests 111 files and 74 % of the facts; `calls[code]` over @js on 2 cores in a cgroup of 2 GB

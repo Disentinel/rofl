@@ -5,24 +5,20 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 
 ## Code questions about this tree: ask rofl before grep
 
-The engine's own code is a world ROFL answers. Scan it once (3 s; build the scanner once with
-`cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree):
+The engine's own code is a world ROFL answers, models/engine/code.world.rofl: it scans the sources itself and takes each
+edit of yours, so there is nothing to scan again (build its scanner once: `cargo build --release` in
+domains/cs/software/code/rust/scanner/rs_tree). Before any grep for a function's callers or callees, ask by name (`rofl`
+is on PATH: the npm package, or rust/target/release/rofl; each row prints File:Line and the line's text):
 
-    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ --columns > .rofl/engine.rofl
-    echo 'extern_crate("rofl", "rust/rofl/src/lib.rs").' >> .rofl/engine.rofl
-
-then, before any grep for a function's callers or callees, ask by name (`rofl` is on PATH: the npm package, or
-rust/target/release/rofl; each row prints File:Line and the line's text):
-
-    rofl ask 'callers[rust]("cut_why", Site, Caller)' @rust .rofl/engine.rofl    every call of a fn or method so named, and the fn it is in
-    rofl ask 'callees[rust]("cut_why", Site, Callee)' @rust .rofl/engine.rofl    every call written in it, and where the callee is defined
+    rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl    every call of a fn or method so named, and the fn it is in
+    rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl    every call written in it, and where the callee is defined
 
 Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
-The first question of a kind takes about 30 s, the next ones 0.1 s. TypeScript (src/, scripts/): `rofl scan src
+The first question takes about 25 s, the next ones 0.1 s, one after an edit about 3 s. TypeScript (src/, scripts/): `rofl scan src
 --out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
 
 Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
-`rofl ask 'check[check](What, At, With)' @rust_checks .rofl/engine.rofl` (`@js_checks` for TypeScript).
+`rofl ask 'check[check](What, At, With)' @rust_checks models/engine/code.world.rofl` (`@js_checks` for TypeScript).
 
 ## The goal
 

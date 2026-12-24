@@ -3755,9 +3755,9 @@ pub fn main(args: Vec<String>) {
         let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
         let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
         // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
-        // process's end rather than freed piece by piece)
+        // process's end rather than freed piece by piece; files changed that change no fact are another record to keep)
         let holds = HOLD.load(std::sync::atomic::Ordering::Relaxed);
-        let raised = still && !holds;
+        let raised = raise && still && !holds;
         if raised {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));

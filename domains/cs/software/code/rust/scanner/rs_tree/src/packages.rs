@@ -49,6 +49,29 @@ pub fn locked(dir: &Path) -> Vec<Package> {
     out
 }
 
+/// The manifests of the crates scanned: each folder's of the tree, and the nearest one above it.
+pub fn manifests(dir: &Path, dirs: &[String]) -> Vec<PathBuf> {
+    let Ok(abs) = dir.canonicalize() else { return Vec::new() };
+    let of = |d: &Path| Some(d.join("Cargo.toml")).filter(|f| f.is_file());
+    let mut out: Vec<PathBuf> = dirs.iter().filter_map(|d| of(&abs.join(d))).collect();
+    if of(&abs).is_none() {
+        out.extend(abs.ancestors().find_map(of));
+    }
+    out
+}
+
+/// The library a manifest makes: the name other crates call it by, and the file of its root.
+pub fn library(manifest: &Path) -> Option<(String, PathBuf)> {
+    let text = std::fs::read_to_string(manifest).ok()?;
+    let says = |section: &str, key: &str| {
+        let lines = text.lines().map(str::trim).skip_while(|l| *l != section).skip(1).take_while(|l| !l.starts_with('['));
+        let value = lines.filter_map(|l| l.strip_prefix(key)?.trim_start().strip_prefix('=')).next()?;
+        value.trim().strip_prefix('"')?.split('"').next().map(str::to_string)
+    };
+    let name = says("[lib]", "name").or_else(|| says("[package]", "name"))?.replace('-', "_");
+    Some((name, manifest.parent()?.join(says("[lib]", "path").unwrap_or("src/lib.rs".into()))))
+}
+
 /// the macros a text calls, as it writes them: `m`, `a::m`, `$crate::m`
 pub fn calls(text: &str) -> Vec<&str> {
     let part = |c: char| c == '_' || c == ':' || c == '$' || c.is_alphanumeric();
