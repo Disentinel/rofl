@@ -6,10 +6,14 @@
 --   panic_missed(F, File, L) F panicked, and the model does not say that it may, or not at the line L
 --   fail_extra(F, What)      F ran and neither failed nor panicked, and the model says it may
 --   runs_score(H, M, X)      of what happened H said and M missed; X said and not seen
-imports(main, rust). imports(main, error). imports(main, value).
-ro_name(F, Name) :- fn_name[rust](F, Name), not ro_owned(F).
+imports(main, rust). imports(main, error). imports(main, value). imports(main, tree).
+-- a function is called what it says of itself, `on("Vec::index")`; one that says nothing by its own name
+ro_name(F, Said) :- ro_says(F, Said).
+ro_says(F, Said) :- callee[value](C, M), ref[value](M, "on"), nth[tree](C, 0, A), literal[value](A, Said), fn_around[rust](F, C).
+ro_mute(F) :- fn_name[rust](F, _), not ro_says(F, _).
+ro_name(F, Name) :- ro_mute(F), fn_name[rust](F, Name), not ro_owned(F).
 ro_owned(F) :- impl_type[rust](I, _), has[value](I, F).
-ro_name(F, Text) :- impl_type[rust](I, S), has[value](I, F), key[value](F, Name), target[type](S, N), binds[type](N, T),
+ro_name(F, Text) :- ro_mute(F), impl_type[rust](I, S), has[value](I, F), key[value](F, Name), target[type](S, N), binds[type](N, T),
                     Text is concat(T, concat("::", Name)).
 ro_call(A, B) :- fn_calls[rust](F, G), ro_name(F, A), ro_name(G, B).
 ro_ran(A) :- saw_call(A, _).

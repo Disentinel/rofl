@@ -34,6 +34,8 @@ check[checks]("rust/rofl/tests/asks_cone.rs", "an_explain_request_asserted_on_a_
 check[checks]("rust/rofl/tests/bugreport.rs", "a_report_keeps_the_trace_and_hides_what_the_person_wrote", test).
 check[checks]("rust/rofl/tests/cannot.rs", "a_question_that_names_nothing_is_refused_and_says_why", test).
 check[checks]("rust/rofl/tests/cannot.rs", "an_empty_answer_that_could_have_been_another_is_empty", test).
+check[checks]("rust/rofl/tests/cannot.rs", "a_question_over_the_profile_is_answered", test).
+check[checks]("rust/rofl/tests/cannot.rs", "a_notebook_reads_the_pictures_library_of_a_name_two_domains_have", test).
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
 check[checks]("rust/rofl/tests/database.rs", "a_why_is_told_from_the_world_kept", test).
@@ -1247,8 +1249,6 @@ check[checks]("scripts/goldens.ts", "npm run test:bun", gate).
 check[checks]("scripts/text_check.ts", "npm run textcheck", gate).
 check[checks](".github/workflows/ci.yml", "invariants of CI", ci).
 check[checks](".github/workflows/ci.yml", "typecheck", ci).
-check[checks](".github/workflows/ci.yml", "serve tests (rust)", ci).
-check[checks](".github/workflows/ci.yml", "mesh on several processes (rust)", ci).
 check[checks](".github/workflows/ci.yml", "goldens (node)", ci).
 check[checks](".github/workflows/ci.yml", "npm packages", ci).
 check[checks](".github/workflows/ci.yml", "planted faults", ci).

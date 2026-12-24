@@ -482,7 +482,8 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         const kept = { ...w, files: w.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) };
         const qs = rustQuestions(kept, declared(w0));
         // a world that reads its own profile reads the run it was evaluated in, and serve's, file by file, is another
-        const got = servable(kept) && !/\[profile\]\(/.test(filesText(kept.files)) ? await served(port, kept, qs) : null;
+        let got: A[] | null = null;
+        if (servable(kept) && !/\[profile\]\(/.test(filesText(kept.files))) try { got = await served(port, kept, qs); } catch (e) { rep.bad.push(`${kept.name} serve does not evaluate it: ${(e as Error).message}`); continue; }
         if (!got) rep.loadOnly.push(kept.name);
         const { texts, problems } = cli(kept, qs, qs.map(() => ({ ok: true, text: '' })));
         for (const pr of problems) rep.bad.push(`${kept.name} load: ${pr}`);
@@ -521,8 +522,9 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         return a.ok && a.files !== undefined && b.files !== undefined && a.files !== b.files ? `by file: ${firstDiff(a.files, b.files)}` : null;
       };
       if (servable(w)) {
-        const got = await served(port, w, qs);
-        qs.forEach((q, i) => { const d = same(q, want[i], got[i]); if (d) rep.bad.push(`${w.name} serve ${q.op} ${JSON.stringify(q.query)}${q.depth !== undefined ? ` depth=${q.depth} nodes=${q.nodes}` : ''}: ${d}`); });
+        let got: A[] = [];
+        try { got = await served(port, w, qs); } catch (e) { rep.bad.push(`${w.name} serve does not evaluate it: ${(e as Error).message}`); }
+        if (got.length) qs.forEach((q, i) => { const d = same(q, want[i], got[i]); if (d) rep.bad.push(`${w.name} serve ${q.op} ${JSON.stringify(q.query)}${q.depth !== undefined ? ` depth=${q.depth} nodes=${q.nodes}` : ''}: ${d}`); });
       } else rep.loadOnly.push(w.name);
       const { texts, exits, problems } = cli(w, qs, want);
       for (const p of problems) rep.bad.push(`${w.name} load: ${p}`);

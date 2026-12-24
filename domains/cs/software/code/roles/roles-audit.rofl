@@ -3,6 +3,8 @@
 -- world that only answers questions does not pay for them.
 
 -- ---- the vocabulary's own audits
+-- (the lines of a definition, for a listing: no model reads it, and here it costs no world a row)
+role(span,      "the definition N stands in File from Line to End, and what it does starts on Body").
 role_undeclared[audit](Rel) :- writes_to[$kernel](R, B), world(B), concludes[$kernel](R, Rel),
                                not role(Rel, _), not mark_name(Rel), Rel != roled, Rel != plays, Rel != edge, Rel != up_role.
 mark_undeclared[audit](M)   :- mark[value](_, M), not mark_name(M).
