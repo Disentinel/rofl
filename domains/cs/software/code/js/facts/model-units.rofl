@@ -476,6 +476,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_runs_
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_runs_out).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_calls_out).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_crosses).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_above).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_hand_need).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_handed).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_open_to).
@@ -1887,8 +1888,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", falls_on).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_gate).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_gated).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", gate_src).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", has_effect).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", own_way).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_way).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", fn_kept).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_free).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_asks).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", gate_kept).
@@ -1898,6 +1901,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", arg_from).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", arg_known).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", arg_opaque).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", field_opaque).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", fn_asks).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", gate_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", arg_on).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", effect_when).
@@ -2517,7 +2521,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", pkg_her
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", asked_of).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", pkg).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", pkg_job).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", pkg_does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", pkg_of).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", known).

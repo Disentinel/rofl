@@ -36,8 +36,10 @@ const FAST = ['model', 'clippy', 'node'];
 // and those a branch older than they are has not got: green where they ran
 const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks'];
 // generated files: on a conflict the stack's side is kept and the file made again, in this order, the goldens last
+// (a name ending in / is every file under it)
 const MADE: [string, string[]][] = [
   ['examples/checks/agg-breaks-census.rofl', ['node', '--experimental-strip-types', 'scripts/agg_breaks.ts', '--census', '--write']],
+  ['domains/cs/software/code/js/docs/', ['npm', 'run', 'render:js']],
   ['facts/spec-census.rofl', ['npm', 'run', 'speccheck', '--', '--write']],
   ['facts/goldens.rofl', ['npm', 'run', 'bless']],
 ];
@@ -114,15 +116,15 @@ async function pick(): Promise<void> {
 async function stack(): Promise<void> {
   const s = read(), take = JSON.parse(fs.readFileSync(path.join(path.dirname(STATE), 'picked.json'), 'utf8')) as Pr[];
   s.main = git('rev-parse', 'HEAD');
-  const made = new Set(MADE.map(([f]) => f));
+  const made = (f: string) => MADE.some(([m]) => m.endsWith('/') ? f.startsWith(m) : f === m);
   for (const p of take) {
     git('fetch', '-q', 'origin', `${p.head}`);
     p.base = git('merge-base', s.main, p.head);
     if (!gitOk('merge', '--squash', '--no-commit', p.head)) {
       const files = git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean);
       if (!files.length) throw new Error(`#${p.number}: git merge failed with no conflict: the train is broken, not the request`);
-      for (const f of files.filter((f) => made.has(f))) { git('checkout', '--ours', '--', f); git('add', '--', f); }
-      const left = files.filter((f) => !made.has(f));
+      for (const f of files.filter(made)) { git('checkout', '--ours', '--', f); git('add', '--', f); }
+      const left = files.filter((f) => !made(f));
       if (left.length) {
         git('reset', '-q', '--hard', 'HEAD');
         // returned at once: when nothing stacks, no later step runs to return it, and it is taken again for ever
