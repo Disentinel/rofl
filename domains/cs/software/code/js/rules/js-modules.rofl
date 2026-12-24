@@ -638,7 +638,7 @@ export_used[code](T, Name, public) :- offers_all[code](F), reexport_whole[code](
                                       Name != "default".
 export_used[code](T, Int, How)     :- export_used[code](F, Ext, How), reexport_name[code](F, Ext, T, Int).
 export_used[code](T, Name, How)    :- export_used[code](F, Name, How), reexport_whole[code](F, T), Name != "default".
-used_by_corpus[code](F, Name) :- export_used[code](F, Name, corpus).
+used_by_corpus[code](F, Name) :- used_by_name[code](F, Name).
 used_by_corpus[code](F, Name) :- whole_import[code](F), export_at[code](F, Name, _).
 used_by_outside[code](F, Name) :- export_used[code](F, Name, public).
 

@@ -5079,17 +5079,17 @@ work(w_explain_goes_on_past_a_refused_file,
   "`rofl explain @LIB F` GOES ON WHERE A FILE OF THE LIBRARY WAS REFUSED (2026-12-24): stderr says `refused: line N`, the profile is of a world without that file's rules, and the exit code is 0. An agent reads a fast world where there is a broken one. Next: exit 2, as `rofl ask` does.").
 work_state(w_explain_goes_on_past_a_refused_file, open).
 work(w_rows_lack_the_code_around_them,
-  "AFTER A RIGHT ANSWER THE AGENT READS THE LINES AROUND ITS ROWS (2026-12-24, 12 tasks, /mnt/project-files/agent-answers/trust): the condition a call stands under, the `try` around it, what a `catch` gives, the argument on the next line of a call written over several. A row is the first line of a call. Next: say a call whole where it spans lines, and the branch it stands under, then measure the `sed` after an answer, which is now the larger part of the steps.").
-work_state(w_rows_lack_the_code_around_them, open).
+  "AFTER A RIGHT ANSWER THE AGENT READS THE LINES AROUND ITS ROWS (2026-12-24, 12 tasks, /mnt/project-files/agent-answers/trust): the condition a call stands under, the `try` around it, what a `catch` gives, the argument on the next line of a call written over several. A row is the first line of a call. Next: say a call whole where it spans lines, and the branch it stands under, then measure the `sed` after an answer, which is now the larger part of the steps. DONE 2026-12-24: callers, uses and callers_unsure say a statement over several lines whole and what it stands under, throw_caught what each catch does (bin/rofl/around.rs). The same 12 tasks took 70 shell steps, 109 before and 106 at the start, for the same tokens (one run each).").
+work_state(w_rows_lack_the_code_around_them, done).
 work(w_name_built_at_run_time,
-  "A NAME PUT TOGETHER AT RUN TIME IS A USE NOBODY FINDS (2026-12-24, task A3, Actual): `monthUtils[interval.toLowerCase() + 'FromDate']` calls yearFromDate, and neither the rows nor git grep of the name show it; the agents found it by grep of the tail `FromDate`. The model knows `ns[k]` reads the module whole (read_whole[code]). Next: `uses` and `callers` of an export say under the rows the places its module is read whole.").
-work_state(w_name_built_at_run_time, open).
+  "A NAME PUT TOGETHER AT RUN TIME IS A USE NOBODY FINDS (2026-12-24, task A3, Actual): `monthUtils[interval.toLowerCase() + 'FromDate']` calls yearFromDate, and neither the rows nor git grep of the name show it; the agents found it by grep of the tail `FromDate`. The model knows `ns[k]` reads the module whole (read_whole[code]). Next: `uses` and `callers` of an export say under the rows the places its module is read whole. DONE 2026-12-24: where the module of a JS definition is read whole, the text: of callers and uses names the lines. Not where that reader is outside the scan, as in task A3.").
+work_state(w_name_built_at_run_time, done).
 work(w_own_rule_gets_no_text_check,
   "AN ANSWER OF ONE'S OWN RULE SAYS NOTHING OF THE TEXT (2026-12-24, task X3): `rofl ask 'mine(S)' mine.rofl` that joins callers has no `text:` under it, and the agent checks such an answer the most. Next: the names the rule asks callers by, said as the word itself does.").
 work_state(w_own_rule_gets_no_text_check, open).
 work(w_explain_ask_finds_no_project_world,
-  "`rofl explain --ask Q` WITH NO FILE DOES NOT READ THE PROJECT'S WORLD (2026-12-24): it says `101 facts, 0 steps` where `rofl ask Q` finds .rofl/world.rofl; and with @rust it says boot.rofl refused, which means nothing to the reader. Next: the same finding of the world as ask, exit 3 where there is none.").
-work_state(w_explain_ask_finds_no_project_world, open).
+  "`rofl explain --ask Q` WITH NO FILE DOES NOT READ THE PROJECT'S WORLD (2026-12-24): it says `101 facts, 0 steps` where `rofl ask Q` finds .rofl/world.rofl; and with @rust it says boot.rofl refused, which means nothing to the reader. Next: the same finding of the world as ask, exit 3 where there is none. DONE 2026-12-24: `rofl explain` with no file explains the project's world, and the file of asks goes after boot.rofl.").
+work_state(w_explain_ask_finds_no_project_world, done).
 work(w_js_hyper_does_not_end,
   "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
 work_state(w_js_hyper_does_not_end, open).
@@ -5099,3 +5099,9 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+work(w_what_if_it_threw,
+  "WHO WOULD CATCH IT IF f THREW (2026-12-24, task X3, the dearest of 12: 182 K tokens, 15 steps): throw_caught and throw_out answer for a throw that is written, and a person about to write one gets (empty). Next: the same path asked from the calls of f: at each, the try that would catch it, or the function it would get out of.").
+work_state(w_what_if_it_threw, open).
+work(w_callers_go_one_level,
+  "A CHAIN OF CALLERS IS ASKED A LEVEL AT A TIME (2026-12-24, tasks X3 and G3): up to the Sink methods G3 asked callers of 18 functions in three rounds, and picked same-named ones apart by hand. Next: the callers of f all the way up, as a tree by place, stopped at a width.").
+work_state(w_callers_go_one_level, open).

@@ -193,10 +193,25 @@ scanned (the `-- root:` line of its facts); a question may name it either way
 (`unused_export[code](N, "packages/core/src/months.ts", At, How)`), and a file no scan read is said on stderr. A question
 that names only libraries the project's world already reads (`rofl ask Q @js`) is asked of that world.
 
+**The lines around a row are said under it**, for an agent opened the file for them after a right answer (36 of its 109
+steps on 12 tasks, 2026-12-24). Up to 40 rows, `callers`, `uses` and `callers_unsure` of JS, TS and Rust say a statement
+over several lines `whole` (280 letters), and what it stands `under` in its function, outermost first: an `if`, a loop, a
+`case`, a `match` arm, a callback, the condition or the arguments it is written in, and a `try` with what its `catch` does.
+An early `return` above is not said, nor what the caller itself stands under. It is read from the text, by its brackets.
+`throw_caught[error]` says each `catch` too, and throws that come to the same places stand one under another:
+
+```
+Site: packages/excalidraw/components/App.tsx:10865  return await this.initializeImage(
+  Caller: packages/excalidraw/components/App.tsx:10863  placeholders.map(async (placeholder, i) => {
+  whole, to line 10868: return await this.initializeImage( placeholder, await normalizeFile(imageFiles[i]), );
+  under: 10864 try, caught at 10869: catch (error: any) { this.setState({ errorMessage: error.message || t("errors.imageInsertError"), }); return newElementWith(…); }
+```
+
 A row says `runs:`, the place of the function it runs, where several have the name. `unused_export[code]` says at each row
 where the name is still written: in its own file, in no other, or on which lines; an export whose name code outside the scan
 writes is listed apart, under NOT KNOWN TO BE UNUSED. `--json` carries it as `"text"`. Nothing is said outside a git
-repository. What is written with a name put together at run time (`'x' + name`) neither the model nor grep finds.
+repository. What is written with a name put together at run time (`ns['x' + name]`) neither the model nor grep finds: where
+the module of a JS definition is read whole, the answer says on which lines.
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole

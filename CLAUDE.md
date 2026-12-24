@@ -6,7 +6,7 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 ## Code questions about this tree: ask rofl before grep
 
 `rofl ask` answers from a model of the engine's own code (name no file; ~0.2 s after the first, which takes about 20 s), each row at
-File:Line with its line. Same-named functions are told apart by the receiver's type and the path, where grep lists every `fill(`.
+File:Line with its line, a call over several lines `whole`, with the `if`, `match` or closure it stands `under`. Same-named functions are told apart by the receiver's type and the path, where grep lists every `fill(`.
 `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other line that writes it
 (docs, ledgers, strings, files not scanned). So send no grep of the name, with it or after it. Once, and after large changes:
 

@@ -370,7 +370,7 @@ In the code:
 1. if [`api_named`](#api_named)(C, N) and X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
 2. if [`api_named`](#api_named)(C, N) and a node C [runs at the top of](js-callgraph.rofl.md#top_call) X.
 
-<a id="callees"></a>`callees`(Y, C, T) if all of:
+`callees`(Y, C, T) if all of:
   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Y);
   - [`inside`](#inside)(X, C);
   - [`api_full`](#api_full)(C, T).

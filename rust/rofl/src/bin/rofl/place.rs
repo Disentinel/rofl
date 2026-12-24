@@ -69,6 +69,9 @@ impl Sources {
     /// no scan read is said on stderr, for an answer about it would be empty for that alone.
     pub fn in_words_of_the_scan(&self, q: &str) -> String {
         q.split('"').enumerate().map(|(i, c)| {
+            if i % 2 == 1 && c.contains('/') && self.roots.is_empty() && !self.reads.is_empty() && Path::new(c).is_file() {
+                eprintln!("the facts do not say which directory they are a scan of (an older `rofl scan` wrote them), so {c} may be named in them by another path and the answer be empty for that: scan again");
+            }
             if i % 2 == 0 || !c.contains(['/', '.']) || self.roots.is_empty() { return c.to_string(); }
             let Some(p) = std::fs::canonicalize(c).ok().filter(|p| p.is_file()) else { return c.to_string() };
             if !self.reads.iter().any(|r| Path::new(r) == p) { eprintln!("{c} is not among the files this world's scan read: an answer about it says nothing of it"); }

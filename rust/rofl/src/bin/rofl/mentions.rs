@@ -37,7 +37,8 @@ pub fn beside(q: &str, files: &[String]) -> Vec<String> {
     let others = (word(name) != name || rel == "callers_unsure").then(|| format!("runs_named[{persp}](\"{}\", C, D)", word(name)));
     let defined = format!("defined[{persp}](\"{}\", D)", word(name));
     match persp {
-        "code" if has("js-callgraph.rofl") => vec![defined, format!("runs_named[code](\"{name}\", C, D)")].into_iter().chain(others).collect(),
+        // (whoever reads the module whole may take the name by one put together at run time)
+        "code" if has("js-callgraph.rofl") => vec![defined, format!("runs_named[code](\"{name}\", C, D)")].into_iter().chain(others).chain(has("js-modules.rofl").then(|| "read_whole[code](Module, ReadAt)".to_string())).collect(),
         "rust" if has("rust/calls.rofl") => vec![defined, format!("runs_named[rust](\"{name}\", C, D)")].into_iter().chain(others).collect(),
         "graph" if has("graph/graph.rofl") => vec![defined],
         _ => Vec::new(),
@@ -145,7 +146,12 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     let mut defs: Vec<(String, usize)> = Vec::new();
     let mut others: Vec<(String, usize)> = Vec::new();
+    let mut whole: Vec<(String, &Place)> = Vec::new();
     for (i, (b, at)) in beside.iter().enumerate() {
+        if b.vars.iter().any(|v| v == "ReadAt") {
+            whole.extend(b.rows.iter().zip(&b.keys).filter_map(|(r, k)| Some((k.split('"').nth(1)?.to_string(), r.iter().find_map(|v| at.get(v))?))));
+            continue;
+        }
         if i == 2 {
             others.extend(b.rows.iter().filter_map(|r| line_of(at.get(r.first()?)?)));
             continue;
@@ -183,6 +189,7 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
     }
     let defs: HashSet<(String, usize)> = defs.into_iter().filter_map(|(f, l)| Some((real(&f, sources)?, l))).collect();
     let others: HashSet<(String, usize)> = others.into_iter().filter_map(|(f, l)| Some((real(&f, sources)?, l))).collect();
+    let said_whole = by_a_built_name(word, whole.into_iter().filter(|(m, _)| real(m, sources).is_some_and(|m| defs.iter().any(|(f, _)| *f == m))).map(|(_, p)| p).collect());
     let scanned = sources.scanned(&root);
     let (mut in_rows, mut in_defs, mut total, mut files) = (0, 0, 0, HashSet::new());
     let mut left: BTreeMap<(Kind, bool), Vec<(String, usize, String)>> = BTreeMap::new();
@@ -205,7 +212,16 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
         let out = !scanned.is_empty() && !scanned.contains(&f);
         left.entry((k, out)).or_default().push((f, l, text));
     }
-    Some(Checked { runs, said: which + &tell(rel, word, total, files.len(), in_rows, in_defs, &left), json: as_json(total, in_rows, in_defs, &left) })
+    Some(Checked { runs, said: which + &tell(rel, word, total, files.len(), in_rows, in_defs, &left) + &said_whole, json: as_json(total, in_rows, in_defs, &left) })
+}
+
+/// Where the module of the definition is read whole: a name built there at run time is one no search finds.
+fn by_a_built_name(word: &str, mut at: Vec<&Place>) -> String {
+    at.sort_by_key(|p| (p.at.first().is_some_and(|f| is_test(f)), p.at.clone()));
+    at.dedup_by_key(|p| p.at.clone());
+    if at.is_empty() { return String::new(); }
+    let more = if at.len() > KIND_LINES { format!("\n  … and {} more: rofl ask 'read_whole[code](Module, At)'", at.len() - KIND_LINES) } else { String::new() };
+    format!("\nits module is read whole on {}, where {word:?} may be taken by a name built at run time (`ns[k]`), which neither the rows nor grep show:{}{more}", lines(at.len()), at.iter().take(KIND_LINES).map(|p| format!("\n  {}", crate::place::said(p))).collect::<String>())
 }
 
 fn lines(n: usize) -> String { format!("{n} line{}", if n == 1 { "" } else { "s" }) }

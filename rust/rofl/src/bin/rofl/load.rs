@@ -73,7 +73,7 @@ fn refuse(s: &mut Session, json: bool, msg: String) -> ! {
 /// opens with a line of its own and closes with why it may be short, so that neither its first rows nor its last read
 /// as the whole answer.
 /// What the text of the code adds to a row (`under`, by a value of the row) is said under it.
-fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>, under: &std::collections::HashMap<String, String>) -> String {
+fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>, under: &std::collections::HashMap<String, String>, stacked: bool) -> String {
     let said = |row: &[String]| {
         if a.vars.is_empty() { return "true".to_string(); }
         let bound = a.vars.iter().zip(row).filter(|(_, x)| !places.contains_key(*x)).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ");
@@ -89,6 +89,7 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
     let mut rows: Vec<String> = a.rows.iter().map(|r| said(r)).collect();
     rows.sort_by(|x, y| rofl::term::cmp_js(x, y));
     rows.dedup();
+    if stacked { rows = crate::around::stack(rows); }
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
     rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}", said(r))));
     if !why.is_empty() {
@@ -1722,11 +1723,13 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, withi
                 }
                 let checked = if beside.is_empty() { None } else { crate::mentions::check(l, &places, &asked, sources) };
                 let ex = if checked.is_some() { Default::default() } else { crate::mentions::exports(l, &a, &places, sources) };
-                let under = checked.as_ref().map_or(&ex.said, |c| &c.runs);
+                let thrown = l.trim().starts_with("throw_caught[error](") || l.trim().starts_with("throw_out[error](");
+                let mut under = if checked.is_some() || thrown { crate::around::of(l, &a, &places, sources) } else { Default::default() };
+                for (v, t) in checked.as_ref().map_or(&ex.said, |c| &c.runs) { under.entry(v.clone()).and_modify(|u| *u = format!("{t}\n  {u}")).or_insert_with(|| t.clone()); }
                 // (the rows of exports that code outside the scan may use are said apart, by name)
                 let mut js = serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() });
                 a.rows.retain(|r| !r.iter().any(|v| ex.outside.contains(v)));
-                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, under);
+                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, &under, thrown);
                 text.push_str(&ex.outside_said);
                 if let Some(c) = checked {
                     text.push_str("\n\n");
@@ -1829,12 +1832,13 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
     let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
     if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
+    // (after the world's files: boot.rofl is refused where any comes before it)
+    args.extend(o.files.iter().cloned());
     if let Some(rels) = question_rels(o) {
         let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
         args.push(f.to_string_lossy().into_owned());
     }
-    args.extend(o.files.iter().cloned());
     if o.qs.is_empty() { rofl::mesh::spill::keep_half(); }
     rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));

@@ -9,9 +9,11 @@ output file filled in; paste them there.
     ## Code questions: ask rofl before grep
     Where an error is caught, where a value goes, who calls: grep can't follow a promise, an alias or a value through
     calls. `rofl ask` can, from a model of this code (name no file; ~1 s after the first), each row at File:Line with
-    its line. `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
+    its line. A call over several lines is said `whole`, with what it stands
+    `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
+    `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
     other line that writes it (imports, strings, docs, files not scanned). So send no grep of the name, with it or after it. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
-    - a throw in f, where it is caught / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'
+    - a throw in f, each `try` that catches it with what its `catch` does / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
     - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
@@ -27,7 +29,9 @@ output file filled in; paste them there.
 
     ## Code questions: ask rofl before grep
     `rofl ask` answers from a model of this code (name no file; ~1 s after the first), each row at File:Line with its
-    line. Same-named functions are told apart by the receiver's type and the path: a row says which one it runs.
+    line. A call over several lines is said `whole`, with what it stands
+    `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
+    Same-named functions are told apart by the receiver's type and the path: a row says which one it runs.
     `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other
     line that writes it (imports, strings, docs, tests not scanned). So send no grep of the name, with it or after it. (After large changes:
     `rofl scan DIR --out .rofl/code.rofl @rust`.)

@@ -21,6 +21,7 @@
 //! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
+mod around;
 mod bugreport;
 mod cannot;
 mod delta;
@@ -153,6 +154,14 @@ fn run(mut args: Vec<String>) {
     let library_said = asks && of_the_project(&files);
     let named_world = named_world && !library_said;
     if library_said { args.retain(|a| !files.contains(a)); }
+    // (and `rofl explain` with no file explains the project's world, as `ask` asks it)
+    if args.first().is_some_and(|a| a == "explain") {
+        let files: Vec<String> = args[1..].iter().filter(|a| a.starts_with('@') || std::path::Path::new(a.as_str()).is_file()).cloned().collect();
+        if files.is_empty() || of_the_project(&files) {
+            args.retain(|a| !files.contains(a));
+            args.extend(project_world());
+        }
+    }
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {

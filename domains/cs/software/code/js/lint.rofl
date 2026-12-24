@@ -92,7 +92,7 @@ shape_ok(eff_label_unknown, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_moment_unplaced, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_plain_key, project_then_negate, "one_row_per_key: 2 ms sealed / 4 default").
 shape_ok(export_binding_missing, project_then_negate, "one_row_per_key: 1 ms").
-shape_ok(whole_import, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
+shape_ok(read_whole, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
 shape_ok(export_internal_homeless, project_then_negate, "one_row_per_key: 1 ms").
 shape_ok(host_effect_undeclared, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(mechanism_unanswered, project_then_negate, "one_row_per_key: 0 ms").
@@ -518,3 +518,4 @@ shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the func
 shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+lint_no_instance(given_name, "a call and the name bound to what it gives back, not what it runs").
