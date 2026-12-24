@@ -43,6 +43,7 @@ fn every_line_that_writes_the_name_is_a_row_a_definition_or_said() {
     assert_eq!(said.split_once("text: ").expect("the text").1.trim_end(), "\"send\" is written on 8 lines in 4 files of this repository: 1 in the rows above, 1 of its definition, 6 more, all counted here, so grep adds nothing:
   1 called there, and no row: another function of the name, or a call the model does not see
     src/b.js:5  other.send(2);
+      in 2 function go() {
   1 called, in files the scan left out
     c.js:1  send(3); resend(4);
   1 in an import, an export or a list: src/b.js:1
