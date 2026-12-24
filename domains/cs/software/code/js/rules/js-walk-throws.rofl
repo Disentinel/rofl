@@ -22,17 +22,17 @@ drawn[walk](F, T) :- out[walk](F, T), x_gen[walk](F), iters[walk](T).
 drawn[walk](F, U) :- drawn[walk](F, T), jobs[walk](T, U), iters[walk](U).
 born_of[walk](F, L) :- drawn[walk](F, T), jobs[walk](T, iter(L)).
 born_of[walk](F, L) :- out[walk](F, iter(L)), x_gen[walk](F).
-ends_in[walk](L, T) :- x_iter[walk](L, _), x_try[walk](L, T).
-ends_in[walk](L, F) :- x_iter[walk](L, _), not tried[walk](L), x_fn[walk](L, F).
+lands_at[walk](L, T) :- x_iter[walk](L, _), x_try[walk](L, T).
+lands_at[walk](L, F) :- x_iter[walk](L, _), not tried[walk](L), x_fn[walk](L, F).
 comes[walk](X, F) :- enters[walk](X, F), sync[walk](F).
 comes[walk](X, F) :- hruns[walk](X, I, F), sync[walk](F), x_cb[walk](X, I, at_once).
 rejects[walk](A, F) :- born_of[walk](F, A), not lost_in[walk](_, F).
 rejects[walk](A, T) :- passed[walk](T, A).
 rejects[walk](A, C) :- waited[walk](C, A), refuses[walk](C).
-up[walk](N, F) :- rejects[walk](A, F), ends_in[walk](A, N).
-ends_in[walk](M, M) :- k_catch[walk](M).
-ends_in[walk](A, T) :- x_await[walk](A, _), x_try[walk](A, T).
-ends_in[walk](A, F) :- x_await[walk](A, _), not tried[walk](A), x_fn[walk](A, F).
+up[walk](N, F) :- rejects[walk](A, F), lands_at[walk](A, N).
+lands_at[walk](M, M) :- k_catch[walk](M).
+lands_at[walk](A, T) :- x_await[walk](A, _), x_try[walk](A, T).
+lands_at[walk](A, F) :- x_await[walk](A, _), not tried[walk](A), x_fn[walk](A, F).
 up[walk](T, F) :- comes[walk](X, F), x_try[walk](X, T).
 up[walk](G, F) :- comes[walk](X, F), not tried[walk](X), x_fn[walk](X, G).
 starts[walk](S, T) :- x_throw[walk](S, _), x_try[walk](S, T).
@@ -48,11 +48,11 @@ does[walk](X, wait(drop(X))) :- dropped[walk](X), runs[walk](X, F), sync[walk](F
 does[walk](X, wait(drop(X))) :- dropped[walk](X), x_then[walk](X, _, _).
 does[walk](X, wait(drop(X))) :- dropped[walk](X), x_exec[walk](X, _).
 does[walk](X, wait(drop(X))) :- dropped[walk](X), x_refuse[walk](X).
-ends_in[walk](drop(X), drop(X)) :- dropped[walk](X).
+lands_at[walk](drop(X), drop(X)) :- dropped[walk](X).
 -- an async executor: `new Promise` takes no heed of the promise it returns
 lost_in[walk](C, F) :- hruns[walk](C, _, F), x_exec[walk](C, _), x_async[walk](F).
 rejects[walk](drop(C), F) :- lost_in[walk](C, F).
-ends_in[walk](drop(C), drop(C)) :- lost_in[walk](C, _).
+lands_at[walk](drop(C), drop(C)) :- lost_in[walk](C, _).
 is_try[walk](T) :- x_try[walk](_, T).
 is_try[walk](M) :- k_catch[walk](M).
 -- the promise born at a call: of an async function, of `new Promise`, of `then` and of the host's `Promise.all`
@@ -127,7 +127,7 @@ waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), x_exec[walk](C, _).
 born_of[walk](F, w(T)) :- out[walk](F, T), waits[walk](T), x_async[walk](F).
 -- `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
 does[walk](E, wait(w(T))) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).
-up[walk](N, w(T)) :- w_in[walk](T, wait(A)), ends_in[walk](A, N).
+up[walk](N, w(T)) :- w_in[walk](T, wait(A)), lands_at[walk](A, N).
 up[walk](w(U), w(T)) :- w_in[walk](T, U), waits[walk](U).
 up[walk](w(U), w(T)) :- w_in[walk](T, wait(w(U))).
 up[walk](w(T), F) :- rejects[walk](w(T), F).

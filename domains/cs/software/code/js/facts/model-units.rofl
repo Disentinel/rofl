@@ -2687,7 +2687,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", free).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", iters).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", drawn).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", born_of).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", ends_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", lands_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", comes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", rejects).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", up).
@@ -2846,7 +2846,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", fn_or_file).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", handed_run).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", external_call).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", n_throws).
-unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", goes_to).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", ways_on).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", comes_by).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", hub).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", from).

@@ -71,7 +71,7 @@ Reads:
 1. if [`drawn`](#drawn)(F, T) and [`jobs`](js-named-calls.rofl.md#jobs)(T, iter(L));
 2. if [`out`](js-walk.rofl.md#out)(F, iter(L)) and [`x_gen`](js-text.rofl.md#x_gen)(F).
 
-<a id="ends_in"></a>`ends_in`(L, T) either:
+<a id="lands_at"></a>`lands_at`(L, T) either:
 
 1. if [`x_iter`](js-text.rofl.md#x_iter)(L, something) and [`x_try`](js-text.rofl.md#x_try)(L, T);
 2. if all of:
@@ -93,9 +93,9 @@ Reads:
 2. if [`passed`](#passed)(F, X);
 3. if [`waited`](#waited)(F, X) and [`refuses`](#refuses)(F).
 
-`up`(N, F), in the walk if [`rejects`](#rejects)(X, F) and [`ends_in`](#ends_in)(X, N).
+`up`(N, F), in the walk if [`rejects`](#rejects)(X, F) and [`lands_at`](#lands_at)(X, N).
 
-`ends_in`(M, N) either:
+`lands_at`(M, N) either:
 
 1. if [`k_catch`](#k_catch)(M) and N is M;
 2. if [`x_await`](js-text.rofl.md#x_await)(M, something) and [`x_try`](js-text.rofl.md#x_try)(M, N);
@@ -160,7 +160,7 @@ Reads:
    - [`x_refuse`](js-text.rofl.md#x_refuse)(X);
    - N is wait(drop(X)).
 
-`ends_in`(drop(X), drop(X)) if [`dropped`](js-text.rofl.md#dropped)(X).
+`lands_at`(drop(X), drop(X)) if [`dropped`](js-text.rofl.md#dropped)(X).
 
 > an async executor: `new Promise` takes no heed of the promise it returns
 
@@ -171,7 +171,7 @@ Reads:
 
 `rejects`(drop(C), F) if [`lost_in`](#lost_in)(C, F).
 
-`ends_in`(drop(C), drop(C)) if [`lost_in`](#lost_in)(C, something).
+`lands_at`(drop(C), drop(C)) if [`lost_in`](#lost_in)(C, something).
 
 <a id="is_try"></a>`is_try`(T) either:
 
@@ -452,7 +452,7 @@ Reads:
 
 `up`(N, E), in the walk either:
 
-1. if [`w_in`](#w_in)(T, wait(X)), [`ends_in`](#ends_in)(X, N), and E is w(T);
+1. if [`w_in`](#w_in)(T, wait(X)), [`lands_at`](#lands_at)(X, N), and E is w(T);
 2. if [`w_in`](#w_in)(T, U), [`waits`](#waits)(U), N is w(U), and E is w(T);
 3. if [`w_in`](#w_in)(T, wait(w(U))), N is w(U), and E is w(T);
 4. if [`rejects`](#rejects)(w(T), E) and N is w(T).

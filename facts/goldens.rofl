@@ -245,7 +245,7 @@ golden_state("rules_net_net-http", "25e2e300f5ff0e42", 3084).
 golden_state("rules_net_net-proto", "6c311e38dac1c250", 897).
 golden_state("rules_net_net-tls", "7f9061e3b9b1ac22", 782).
 golden_state("rules_js-ambient", "54bcbb0afcacecc8", 1999).
-golden_state("rules_js-answers", "37647510ff108076", 1727).
+golden_state("rules_js-answers", "7225dab12134fff9", 1727).
 golden_state("rules_js-api-effects", "407967468b25254e", 3391).
 golden_state("rules_js-attrs", "458be08ab5385191", 2311).
 golden_state("rules_js-callgraph", "1ea1e33f92a1567f", 11470).
@@ -256,7 +256,7 @@ golden_state("rules_js-dataflow", "cdb307f466e4c9b5", 26644).
 golden_state("rules_js-effects", "80997bad5af92b84", 9115).
 golden_state("rules_js-env-api", "4c55256e86c65b5e", 810).
 golden_state("rules_js-env", "f23f4cfc4e12fea7", 2323).
-golden_state("rules_js-errors", "ab5e404f33a780a9", 2475).
+golden_state("rules_js-errors", "33a0f33c7c59c0f4", 2475).
 golden_state("rules_js-es-effects", "b13a8fac11c5e12b", 2393).
 golden_state("rules_js-fields", "89644ce138feb6a1", 1661).
 golden_state("rules_js-globals", "f09551aa38e74416", 5435).
@@ -276,7 +276,7 @@ golden_state("rules_js-text", "2b9e8505d0318047", 4563).
 golden_state("rules_js-types", "b98db2c192b6af48", 4376).
 golden_state("rules_js-vocabulary", "900761b40a4ce13b", 1419).
 golden_state("rules_js-walk-effects", "4fa232206f15b2df", 3245).
-golden_state("rules_js-walk-throws", "85a28280522b2014", 2708).
+golden_state("rules_js-walk-throws", "a1e281fba9d09670", 2708).
 golden_state("rules_js-walk-values", "6416fb648e2bd9d0", 1958).
 golden_state("rules_js-walk", "4783447de540ac12", 17314).
 golden_state("rules_web_service", "7ecad2a1799dec2f", 1070).
@@ -313,12 +313,12 @@ golden_state("lint_go", "62f1d2fd55ad88ee", 848443).
 golden_state("lint_graph", "efac6e1decaa4f6c", 444903).
 golden_state("lib_html", "bfc407efe44e4ac3", 222420).
 golden_state("lint_java", "ddcf140cf30d384e", 802258).
-golden_state("lint_js", "67660d9dd1569762", 1676446).
-golden_state("lint_js_checks", "f1876adac63f594a", 1708995).
+golden_state("lint_js", "ea9422790a1f4231", 1676446).
+golden_state("lint_js_checks", "fe316573811f191e", 1708995).
 golden_state("lint_kotlin", "cf6a0fd0423413e6", 898142).
 golden_state("lint_php", "3f25d463a299f46a", 740261).
 golden_state("lint_python", "198dcd1ec58a3ed7", 686654).
-golden_state("lint_react", "e292975a2b10f10d", 1964825).
+golden_state("lint_react", "f5720bbc1f881a10", 1964825).
 golden_state("lint_ruby", "07ca1ec6db4d81ef", 534943).
 golden_state("lint_rust", "d3a4c7d38d91f2b5", 648282).
 golden_state("lint_rust_checks", "4649bdb1955921c6", 849422).
@@ -327,7 +327,7 @@ golden_state("lint_shell", "54e9fb1af5d10a8e", 530473).
 golden_state("lint_swift", "b3347f28810b422c", 1038150).
 golden_state("lib_repo", "5827e391a2b4822b", 598).
 golden_state("lib_web", "5b7bfbeb7f1727f0", 6830).
-golden_state("lint_web_js", "31a648caff9b662c", 1763662).
+golden_state("lint_web_js", "8c4a387e63c5ecb7", 1763662).
 golden_state("lint_web_rust", "7fc01fe4d1d2a669", 727095).
 golden_state("lib_mgmt", "84844a49a05ac892", 2747).
 golden_state("lib_control", "a82aeec26001853f", 688).
@@ -664,7 +664,7 @@ golden_state("ast_within_readers", "6aab70c108381a7a", 1608).
 golden_state("async_refused", "a58410d78f0f28d5", 664).
 golden_state("budget_wall", "3f907704b830bdb6", 566).
 golden_state("c_oracle", "39b52c996a5d26a5", 135912).
-golden_state("checks_js", "32c2568343a195de", 289568).
+golden_state("checks_js", "4edd5692b743b2c8", 289568).
 golden_state("checks_rust", "96ba09fb81a8a834", 137415).
 golden_state("ci_cost", "768a6f7fc86ba144", 26093).
 golden_state("ci_gate", "ed830547dea68795", 2943).
@@ -675,7 +675,7 @@ golden_state("closure_base_fact_strata", "34260ffc8f0a0d45", 608).
 golden_state("concat_books", "3c8b15bb133eee38", 759).
 golden_state("concat_builtin", "8ea17a76496ba280", 733).
 golden_state("concat_recursion", "1962afeb9a14292c", 664).
-golden_state("concat_value", "9ef1af2b2b3c3210", 160852).
+golden_state("concat_value", "908d764106cd5e13", 160852).
 golden_state("cpp_oracle", "6391f9790b86ab21", 682512).
 golden_state("crates_derive", "34dd0ef12e4fe1df", 125383).
 golden_state("csharp_control", "4094f7f58d6b34c9", 572715).
@@ -799,42 +799,42 @@ golden_state("java_summaries", "818938ddbd802cd7", 50977).
 golden_state("java_taint", "2a91dfa4553e0ec8", 263965).
 golden_state("jodit_fixture", "7db107c8370f2302", 5258).
 golden_state("join_through_constants", "67d7d56d8318ce12", 6938).
-golden_state("js_api_effects", "4eca6e7e7603c9f2", 255061).
-golden_state("js_assign_order", "361845f82e7faea5", 160829).
-golden_state("js_by_name", "9e30c933c9a79b84", 314332).
-golden_state("js_by_object", "5c8a62259510db37", 342282).
-golden_state("js_callers_by_name", "a90f6ca875adfdfc", 257138).
-golden_state("js_concurrency", "710fcd9cfa91691b", 282316).
-golden_state("js_deadcode", "b5c414d239dbc54f", 252323).
-golden_state("js_default_export", "ba7380936ad39fe4", 156682).
-golden_state("js_definitions_globals", "dbd5a65a4a13028a", 262309).
-golden_state("js_emitters", "ba7468c66ea89f4b", 299909).
-golden_state("js_errors", "72c6e11f1e94836b", 273012).
-golden_state("js_es_effects", "25c20ed2544de9b1", 257980).
-golden_state("js_fields", "f3c6bc8073809f78", 266500).
-golden_state("js_guards", "a22aa99f4a39ed63", 271089).
-golden_state("js_heldout_fixes", "aea798bbd129ca13", 265117).
-golden_state("js_instances", "f112a0fb310f669a", 169056).
-golden_state("js_libraries", "b2f52dc88447fbf5", 264837).
-golden_state("js_objects", "b282bbc446442e7a", 392263).
-golden_state("js_rest", "c7762529dd466fbe", 151176).
-golden_state("js_search", "ede023db0011d494", 268979).
-golden_state("js_strings", "d85992304ea70ae2", 273099).
-golden_state("js_taint", "f94f2cf773b3a33e", 259975).
-golden_state("js_throws", "ae04d79662e694e6", 293129).
-golden_state("js_type_places", "bd374444eff4ddbc", 279077).
-golden_state("js_typed_owner", "0ad26178dee9f31f", 274332).
-golden_state("js_typed_shapes", "765e3ed17d9263da", 261492).
-golden_state("js_types", "e23d5bb0a8fbb6a0", 271121).
-golden_state("js_walk_instances", "a239febfbbebc65f", 273193).
-golden_state("js_ways", "5d6d1c9564d30313", 305866).
-golden_state("js_workspace", "8cc8c0e54f14b7bb", 249212).
+golden_state("js_api_effects", "73e26f6ce3b1b1e7", 255061).
+golden_state("js_assign_order", "3a7bb7ece06fd2fa", 160829).
+golden_state("js_by_name", "e71c86ff1bd891f2", 314332).
+golden_state("js_by_object", "0ce84bf5b8b44e98", 342282).
+golden_state("js_callers_by_name", "4026426babad104b", 257138).
+golden_state("js_concurrency", "4e6c409aa4804301", 282316).
+golden_state("js_deadcode", "eff10fcbcbf2149d", 252323).
+golden_state("js_default_export", "b91263f071547de8", 156682).
+golden_state("js_definitions_globals", "7e96a8b19d374062", 262309).
+golden_state("js_emitters", "020900816578d760", 299909).
+golden_state("js_errors", "10ac5ee9996cbc10", 273012).
+golden_state("js_es_effects", "0875f181634e7b20", 257980).
+golden_state("js_fields", "0176e6e258605e67", 266500).
+golden_state("js_guards", "72d33ee3387c09b4", 271089).
+golden_state("js_heldout_fixes", "3d637828f2fdf0a0", 265117).
+golden_state("js_instances", "7633eee440768f5f", 169056).
+golden_state("js_libraries", "8c771f3ce4811b93", 264837).
+golden_state("js_objects", "096416922c18ea7a", 392263).
+golden_state("js_rest", "d92d7d8359bb5740", 151176).
+golden_state("js_search", "89389b5e6cfe4088", 268979).
+golden_state("js_strings", "4dd79faac3935836", 273099).
+golden_state("js_taint", "fc6a5ab46c76671f", 259975).
+golden_state("js_throws", "6b01d55c5ab6fdc9", 293129).
+golden_state("js_type_places", "d7e4551340522ec1", 279077).
+golden_state("js_typed_owner", "d9675d9518ba5886", 274332).
+golden_state("js_typed_shapes", "e3df0a06d9dbfdca", 261492).
+golden_state("js_types", "10c9c663132b414c", 271121).
+golden_state("js_walk_instances", "e8bcd8b0f2c19b8c", 273193).
+golden_state("js_ways", "23df8fa6d054ec4f", 305866).
+golden_state("js_workspace", "3713f1d81893686f", 249212).
 golden_state("keyword_atom", "a36c54dba82246a0", 711).
 golden_state("kotlin_oracle", "b1475b1879efaff2", 312796).
-golden_state("lifecycle_clean", "9abe22b3c95e6664", 159379).
-golden_state("lifecycle_forgetful", "f6a146e9200a1765", 158098).
-golden_state("lifecycle_leaky", "4ada9a9593926df2", 157521).
-golden_state("lifecycle_overwrites", "4f3127fcf2f784a7", 153722).
+golden_state("lifecycle_clean", "f5a531fb910e5d53", 159379).
+golden_state("lifecycle_forgetful", "5daa767b2fd83027", 158098).
+golden_state("lifecycle_leaky", "1adc34f8396c462e", 157521).
+golden_state("lifecycle_overwrites", "ad5793175a8640d7", 153722).
 golden_state("lint_silent", "362b04c88ea92d7d", 71446).
 golden_state("mgmt_awaits", "f3e7bc900b95c5c4", 3505).
 golden_state("mgmt_workers", "9021684657c55778", 3782).
@@ -845,7 +845,7 @@ golden_state("operators", "0a4483979ddbea49", 757).
 golden_state("oxc_roles", "91b0267db1870808", 17742).
 golden_state("packagist_derive", "7660767397b7d58b", 163422).
 golden_state("parity_matrix", "0104ca297f588b49", 1121).
-golden_state("parity_polyglot", "88eace01b0b8d556", 218987).
+golden_state("parity_polyglot", "9dc5d0aa36fd2384", 218987).
 golden_state("parity_rs_calls", "747749d946d8d13f", 45648).
 golden_state("parity_rs_guards", "b9bbc6390dc3b5e3", 49556).
 golden_state("parity_rs_instances", "85be36d646ed1f55", 54540).
@@ -874,9 +874,9 @@ golden_state("python_flow", "4d6490bd1b20d99c", 39578).
 golden_state("python_oracle", "8b854d2bc28cd9c1", 118172).
 golden_state("python_summaries", "8a07114cf4c588f0", 120184).
 golden_state("python_taint", "cc2b9b3e1b674072", 122470).
-golden_state("react_cross", "4ad668454a5eba25", 477556).
-golden_state("react_deps", "a7420233c2c3848d", 780072).
-golden_state("react_oracle", "4690cc20a183ba88", 474862).
+golden_state("react_cross", "477fbff0fe00e547", 477556).
+golden_state("react_deps", "f4be9a40c31e2f40", 780072).
+golden_state("react_oracle", "36f058c44d15fc85", 474862).
 golden_state("readiness_atlas", "1309005100b386dc", 1995).
 golden_state("readiness_rofl", "ffd5b05d9b78d008", 2352).
 golden_state("refactoring_queue", "4d307ecfc751a604", 6321).
@@ -890,11 +890,11 @@ golden_state("rust_oracle", "dda4428e0fdce2ae", 129997).
 golden_state("rust_runs", "77f87d0e22c3fe15", 214843).
 golden_state("rust_summaries", "1d209301edaac98c", 132541).
 golden_state("rust_taint", "91175063c7c99d67", 135299).
-golden_state("scan_requests", "74f087e3ba1b65b2", 152215).
+golden_state("scan_requests", "37c619a6c50620f8", 152215).
 golden_state("sealed_provenance", "09cfc3daf0e67184", 682).
 golden_state("sealed_retract", "ecb16ec913531fb1", 656).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
-golden_state("services", "4332e92d5f62b42d", 170717).
+golden_state("services", "1a5b6ef906127146", 170717).
 golden_state("set_spelling", "2c0e27df434362a2", 808).
 golden_state("shapes", "f5634ab1a14c1773", 132707).
 golden_state("shell_flow", "8b89d896a2add10a", 40255).
@@ -917,8 +917,8 @@ golden_state("unify_occurs", "b03b042b1d6a162b", 928).
 golden_state("unstratifiable", "43c82d555e410e5a", 664).
 golden_state("ux_talk", "a899dcab47e9182c", 2501).
 golden_state("ux_vadim", "ceb9c03428c0a663", 3206).
-golden_state("vscode_side_effects", "c7eaab20204d3ea7", 163777).
-golden_state("vscode_surface_split", "cb878c6bbfca31db", 179994).
+golden_state("vscode_side_effects", "f5e9c9c7c23dd347", 163777).
+golden_state("vscode_surface_split", "9eb541e5887657ee", 179994).
 golden_state("want_checks", "5f12171344b6eb5d", 785).
 golden_state("wfs_unknown_negated", "ef09b189aa831cbb", 728).
 golden_state("why_base", "184896bb53f718bc", 861).
@@ -41171,7 +41171,6 @@ golden_rel("checks_js", "effect_why[effect]", 75).
 golden_rel("checks_js", "effects_claimed[main]", 1).
 golden_rel("checks_js", "enclosed_use[code]", 4).
 golden_rel("checks_js", "encloses_s[code]", 16).
-golden_rel("checks_js", "ends_in[walk]", 50).
 golden_rel("checks_js", "enters[walk]", 11).
 golden_rel("checks_js", "entry_point[code]", 31).
 golden_rel("checks_js", "eq_cmp[main]", 4).
@@ -41270,7 +41269,6 @@ golden_rel("checks_js", "global_unattributed[audit]", 1).
 golden_rel("checks_js", "goes_on[check]", 13).
 golden_rel("checks_js", "goes_on[error]", 13).
 golden_rel("checks_js", "goes_on[walk]", 193).
-golden_rel("checks_js", "goes_to[walk]", 12).
 golden_rel("checks_js", "guard_arm[code]", 26).
 golden_rel("checks_js", "guarded[code]", 155).
 golden_rel("checks_js", "guarded_at[code]", 11).
@@ -41419,6 +41417,7 @@ golden_rel("checks_js", "keyed_runs_out[code]", 34).
 golden_rel("checks_js", "keyed_store[main]", 2).
 golden_rel("checks_js", "keyword_prototype[main]", 5).
 golden_rel("checks_js", "kind_proto[flow]", 111).
+golden_rel("checks_js", "lands_at[walk]", 50).
 golden_rel("checks_js", "last_slot[flow]", 6).
 golden_rel("checks_js", "lattice_decl[$kernel]", 3).
 golden_rel("checks_js", "leak[audit]", 19).
@@ -41915,6 +41914,7 @@ golden_rel("checks_js", "waits_nothing[check]", 2).
 golden_rel("checks_js", "walked[code]", 19).
 golden_rel("checks_js", "walked[flow]", 6).
 golden_rel("checks_js", "way_at[gate]", 43).
+golden_rel("checks_js", "ways_on[walk]", 12).
 golden_rel("checks_js", "well_known_symbol[main]", 13).
 golden_rel("checks_js", "when_none[check]", 3).
 golden_rel("checks_js", "whole[fixpointplan]", 2).
@@ -43171,7 +43171,6 @@ golden_rel("concat_value", "elem_any[flow]", 8).
 golden_rel("concat_value", "element_of[walk]", 2).
 golden_rel("concat_value", "elof[walk]", 2).
 golden_rel("concat_value", "encloses_s[code]", 2).
-golden_rel("concat_value", "ends_in[walk]", 3).
 golden_rel("concat_value", "enters[walk]", 1).
 golden_rel("concat_value", "entry_point[code]", 2).
 golden_rel("concat_value", "es_global[code]", 2).
@@ -43358,6 +43357,7 @@ golden_rel("concat_value", "kind_proto[flow]", 58).
 golden_rel("concat_value", "known[walk]", 87).
 golden_rel("concat_value", "known_as[walk]", 86).
 golden_rel("concat_value", "lands[walk]", 1).
+golden_rel("concat_value", "lands_at[walk]", 3).
 golden_rel("concat_value", "last_slot[flow]", 27).
 golden_rel("concat_value", "lattice_decl[$kernel]", 2).
 golden_rel("concat_value", "leak[audit]", 23).
@@ -58453,7 +58453,6 @@ golden_rel("js_api_effects", "effect_of_module[flow]", 1).
 golden_rel("js_api_effects", "effect_why[effect]", 28).
 golden_rel("js_api_effects", "effects_claimed[main]", 1).
 golden_rel("js_api_effects", "encloses_s[code]", 4).
-golden_rel("js_api_effects", "ends_in[walk]", 17).
 golden_rel("js_api_effects", "enters[walk]", 6).
 golden_rel("js_api_effects", "entry_point[code]", 14).
 golden_rel("js_api_effects", "env_key[flow]", 1).
@@ -58534,7 +58533,6 @@ golden_rel("js_api_effects", "global_object[main]", 4).
 golden_rel("js_api_effects", "global_unattributed[audit]", 7).
 golden_rel("js_api_effects", "goes_from[walk]", 17).
 golden_rel("js_api_effects", "goes_on[walk]", 51).
-golden_rel("js_api_effects", "goes_to[walk]", 7).
 golden_rel("js_api_effects", "handed[walk]", 1).
 golden_rel("js_api_effects", "handed_as[walk]", 30).
 golden_rel("js_api_effects", "handed_at[walk]", 33).
@@ -58664,6 +58662,7 @@ golden_rel("js_api_effects", "keyword_prototype[main]", 5).
 golden_rel("js_api_effects", "kind_proto[flow]", 40).
 golden_rel("js_api_effects", "known[walk]", 696).
 golden_rel("js_api_effects", "known_as[walk]", 695).
+golden_rel("js_api_effects", "lands_at[walk]", 17).
 golden_rel("js_api_effects", "lattice_decl[$kernel]", 3).
 golden_rel("js_api_effects", "leak[audit]", 23).
 golden_rel("js_api_effects", "lib_also[main]", 8).
@@ -58989,6 +58988,7 @@ golden_rel("js_api_effects", "waited[walk]", 2).
 golden_rel("js_api_effects", "waits[walk]", 1).
 golden_rel("js_api_effects", "walked[code]", 6).
 golden_rel("js_api_effects", "walks_all[walk]", 7).
+golden_rel("js_api_effects", "ways_on[walk]", 7).
 golden_rel("js_api_effects", "well_known_symbol[main]", 13).
 golden_rel("js_api_effects", "what_in[walk]", 2).
 golden_rel("js_api_effects", "whole[fixpointplan]", 1).
@@ -59233,7 +59233,6 @@ golden_rel("js_assign_order", "element_of[walk]", 5).
 golden_rel("js_assign_order", "elof[walk]", 3).
 golden_rel("js_assign_order", "elof_at[walk]", 2).
 golden_rel("js_assign_order", "encloses_s[code]", 33).
-golden_rel("js_assign_order", "ends_in[walk]", 21).
 golden_rel("js_assign_order", "enters[walk]", 3).
 golden_rel("js_assign_order", "es_prototype_gap[audit]", 27).
 golden_rel("js_assign_order", "esc_up[flow]", 6).
@@ -59277,7 +59276,6 @@ golden_rel("js_assign_order", "gives_list[main]", 6).
 golden_rel("js_assign_order", "gives_two[code]", 2).
 golden_rel("js_assign_order", "global_unattributed[audit]", 3).
 golden_rel("js_assign_order", "goes_on[walk]", 112).
-golden_rel("js_assign_order", "goes_to[walk]", 3).
 golden_rel("js_assign_order", "guard_arm[code]", 10).
 golden_rel("js_assign_order", "guarded[code]", 43).
 golden_rel("js_assign_order", "guarded_at[code]", 3).
@@ -59399,6 +59397,7 @@ golden_rel("js_assign_order", "kind_is[walk]", 2).
 golden_rel("js_assign_order", "kind_proto[flow]", 46).
 golden_rel("js_assign_order", "known[walk]", 68).
 golden_rel("js_assign_order", "known_as[walk]", 65).
+golden_rel("js_assign_order", "lands_at[walk]", 21).
 golden_rel("js_assign_order", "last_slot[flow]", 2).
 golden_rel("js_assign_order", "lattice_decl[$kernel]", 2).
 golden_rel("js_assign_order", "leak[audit]", 23).
@@ -59758,6 +59757,7 @@ golden_rel("js_assign_order", "walked[flow]", 1).
 golden_rel("js_assign_order", "walked[walk]", 1).
 golden_rel("js_assign_order", "walks_all[walk]", 7).
 golden_rel("js_assign_order", "wants_name[walk]", 3).
+golden_rel("js_assign_order", "ways_on[walk]", 3).
 golden_rel("js_assign_order", "well_known_symbol[main]", 13).
 golden_rel("js_assign_order", "whole[fixpointplan]", 1).
 golden_rel("js_assign_order", "whole[walk]", 17).
@@ -60138,7 +60138,6 @@ golden_rel("js_by_name", "empty_object[walk]", 1).
 golden_rel("js_by_name", "enclosed_use[code]", 3).
 golden_rel("js_by_name", "encloses_s[code]", 45).
 golden_rel("js_by_name", "ends_at[walk]", 7).
-golden_rel("js_by_name", "ends_in[walk]", 69).
 golden_rel("js_by_name", "enters[walk]", 88).
 golden_rel("js_by_name", "eq_cmp[main]", 4).
 golden_rel("js_by_name", "err_entry[error]", 10).
@@ -60250,7 +60249,6 @@ golden_rel("js_by_name", "global_object[main]", 4).
 golden_rel("js_by_name", "global_unattributed[audit]", 16).
 golden_rel("js_by_name", "goes_from[walk]", 1).
 golden_rel("js_by_name", "goes_on[walk]", 319).
-golden_rel("js_by_name", "goes_to[walk]", 87).
 golden_rel("js_by_name", "grouped[walk]", 1).
 golden_rel("js_by_name", "grouped_by[walk]", 1).
 golden_rel("js_by_name", "groups_a_list[walk]", 1).
@@ -60463,6 +60461,7 @@ golden_rel("js_by_name", "kxkey[flow]", 9).
 golden_rel("js_by_name", "kxlit[flow]", 9).
 golden_rel("js_by_name", "lands[flow]", 8).
 golden_rel("js_by_name", "lands[walk]", 22).
+golden_rel("js_by_name", "lands_at[walk]", 69).
 golden_rel("js_by_name", "lands_key[walk]", 3).
 golden_rel("js_by_name", "lattice_decl[$kernel]", 3).
 golden_rel("js_by_name", "leads[walk]", 41).
@@ -61044,6 +61043,7 @@ golden_rel("js_by_name", "walked[walk]", 7).
 golden_rel("js_by_name", "walks_all[walk]", 7).
 golden_rel("js_by_name", "wants_name[walk]", 18).
 golden_rel("js_by_name", "way_out[walk]", 1).
+golden_rel("js_by_name", "ways_on[walk]", 87).
 golden_rel("js_by_name", "well_known_symbol[main]", 13).
 golden_rel("js_by_name", "what_in[walk]", 11).
 golden_rel("js_by_name", "whole[fixpointplan]", 2).
@@ -61447,7 +61447,6 @@ golden_rel("js_by_object", "else_kept[walk]", 49).
 golden_rel("js_by_object", "enclosed_use[code]", 26).
 golden_rel("js_by_object", "encloses_s[code]", 43).
 golden_rel("js_by_object", "ends_at[walk]", 46).
-golden_rel("js_by_object", "ends_in[walk]", 112).
 golden_rel("js_by_object", "enters[walk]", 171).
 golden_rel("js_by_object", "entry_point[code]", 5).
 golden_rel("js_by_object", "eq_cmp[main]", 4).
@@ -61572,7 +61571,6 @@ golden_rel("js_by_object", "global_held[flow]", 16).
 golden_rel("js_by_object", "global_object[main]", 4).
 golden_rel("js_by_object", "global_unattributed[audit]", 5).
 golden_rel("js_by_object", "goes_on[walk]", 546).
-golden_rel("js_by_object", "goes_to[walk]", 127).
 golden_rel("js_by_object", "guard_arm[code]", 11).
 golden_rel("js_by_object", "guarded[code]", 128).
 golden_rel("js_by_object", "guarded_at[code]", 7).
@@ -61780,6 +61778,7 @@ golden_rel("js_by_object", "kxkey[flow]", 10).
 golden_rel("js_by_object", "kxlit[flow]", 10).
 golden_rel("js_by_object", "lands[flow]", 2).
 golden_rel("js_by_object", "lands[walk]", 96).
+golden_rel("js_by_object", "lands_at[walk]", 112).
 golden_rel("js_by_object", "last_slot[flow]", 1).
 golden_rel("js_by_object", "lattice_decl[$kernel]", 3).
 golden_rel("js_by_object", "leads[walk]", 86).
@@ -62370,6 +62369,7 @@ golden_rel("js_by_object", "walked[flow]", 2).
 golden_rel("js_by_object", "walked[walk]", 4).
 golden_rel("js_by_object", "walks_all[walk]", 7).
 golden_rel("js_by_object", "wants_name[walk]", 21).
+golden_rel("js_by_object", "ways_on[walk]", 127).
 golden_rel("js_by_object", "well_known_symbol[main]", 13).
 golden_rel("js_by_object", "what_in[walk]", 2).
 golden_rel("js_by_object", "whole[fixpointplan]", 2).
@@ -62656,7 +62656,6 @@ golden_rel("js_callers_by_name", "elem[walk]", 2).
 golden_rel("js_callers_by_name", "elem_any[flow]", 2).
 golden_rel("js_callers_by_name", "element_of[walk]", 2).
 golden_rel("js_callers_by_name", "else_kept[walk]", 1).
-golden_rel("js_callers_by_name", "ends_in[walk]", 7).
 golden_rel("js_callers_by_name", "enters[walk]", 4).
 golden_rel("js_callers_by_name", "entry_point[code]", 5).
 golden_rel("js_callers_by_name", "eq_cmp[main]", 4).
@@ -62730,7 +62729,6 @@ golden_rel("js_callers_by_name", "global_object[main]", 4).
 golden_rel("js_callers_by_name", "global_unattributed[audit]", 1).
 golden_rel("js_callers_by_name", "goes_from[walk]", 8).
 golden_rel("js_callers_by_name", "goes_on[walk]", 16).
-golden_rel("js_callers_by_name", "goes_to[walk]", 4).
 golden_rel("js_callers_by_name", "handed_as[walk]", 8).
 golden_rel("js_callers_by_name", "handed_at[walk]", 9).
 golden_rel("js_callers_by_name", "handed_by[walk]", 4).
@@ -62858,6 +62856,7 @@ golden_rel("js_callers_by_name", "keyword_prototype[main]", 5).
 golden_rel("js_callers_by_name", "kind_proto[flow]", 14).
 golden_rel("js_callers_by_name", "known[walk]", 689).
 golden_rel("js_callers_by_name", "known_as[walk]", 688).
+golden_rel("js_callers_by_name", "lands_at[walk]", 7).
 golden_rel("js_callers_by_name", "lattice_decl[$kernel]", 3).
 golden_rel("js_callers_by_name", "leads[walk]", 1).
 golden_rel("js_callers_by_name", "leak[audit]", 15).
@@ -63215,6 +63214,7 @@ golden_rel("js_callers_by_name", "waits[walk]", 1).
 golden_rel("js_callers_by_name", "walked[code]", 5).
 golden_rel("js_callers_by_name", "walked[walk]", 1).
 golden_rel("js_callers_by_name", "walks_all[walk]", 7).
+golden_rel("js_callers_by_name", "ways_on[walk]", 4).
 golden_rel("js_callers_by_name", "well_known_symbol[main]", 13).
 golden_rel("js_callers_by_name", "whole[fixpointplan]", 1).
 golden_rel("js_callers_by_name", "whole[taint]", 6).
@@ -63554,7 +63554,6 @@ golden_rel("js_concurrency", "element_of[walk]", 13).
 golden_rel("js_concurrency", "elof[walk]", 1).
 golden_rel("js_concurrency", "elof_at[walk]", 1).
 golden_rel("js_concurrency", "encloses_s[code]", 32).
-golden_rel("js_concurrency", "ends_in[walk]", 72).
 golden_rel("js_concurrency", "enters[walk]", 37).
 golden_rel("js_concurrency", "entry_point[code]", 38).
 golden_rel("js_concurrency", "eq_cmp[main]", 4).
@@ -63652,7 +63651,6 @@ golden_rel("js_concurrency", "global_object[main]", 4).
 golden_rel("js_concurrency", "global_unattributed[audit]", 8).
 golden_rel("js_concurrency", "goes_on[error]", 3).
 golden_rel("js_concurrency", "goes_on[walk]", 251).
-golden_rel("js_concurrency", "goes_to[walk]", 14).
 golden_rel("js_concurrency", "guard[race]", 4).
 golden_rel("js_concurrency", "guard_arm[code]", 11).
 golden_rel("js_concurrency", "guarded[code]", 135).
@@ -63830,6 +63828,7 @@ golden_rel("js_concurrency", "known_as[walk]", 724).
 golden_rel("js_concurrency", "kxkey[flow]", 1).
 golden_rel("js_concurrency", "kxlit[flow]", 1).
 golden_rel("js_concurrency", "lands[walk]", 4).
+golden_rel("js_concurrency", "lands_at[walk]", 72).
 golden_rel("js_concurrency", "lattice_decl[$kernel]", 3).
 golden_rel("js_concurrency", "leads[walk]", 1).
 golden_rel("js_concurrency", "leak[audit]", 29).
@@ -64261,6 +64260,7 @@ golden_rel("js_concurrency", "walked[flow]", 8).
 golden_rel("js_concurrency", "walked[walk]", 7).
 golden_rel("js_concurrency", "walks_all[walk]", 7).
 golden_rel("js_concurrency", "wants_name[walk]", 1).
+golden_rel("js_concurrency", "ways_on[walk]", 14).
 golden_rel("js_concurrency", "well_known_symbol[main]", 13).
 golden_rel("js_concurrency", "what_in[walk]", 36).
 golden_rel("js_concurrency", "whole[fixpointplan]", 1).
@@ -64592,7 +64592,6 @@ golden_rel("js_deadcode", "global_alias[main]", 2).
 golden_rel("js_deadcode", "global_object[main]", 4).
 golden_rel("js_deadcode", "goes_from[walk]", 8).
 golden_rel("js_deadcode", "goes_on[walk]", 29).
-golden_rel("js_deadcode", "goes_to[walk]", 5).
 golden_rel("js_deadcode", "handed_as[walk]", 3).
 golden_rel("js_deadcode", "handed_at[walk]", 3).
 golden_rel("js_deadcode", "handed_by[walk]", 2).
@@ -65050,6 +65049,7 @@ golden_rel("js_deadcode", "via[walk]", 2).
 golden_rel("js_deadcode", "view_prototype[main]", 3).
 golden_rel("js_deadcode", "walked[code]", 6).
 golden_rel("js_deadcode", "walks_all[walk]", 7).
+golden_rel("js_deadcode", "ways_on[walk]", 5).
 golden_rel("js_deadcode", "well_known_symbol[main]", 13).
 golden_rel("js_deadcode", "whole[fixpointplan]", 1).
 golden_rel("js_deadcode", "whole[taint]", 5).
@@ -65279,7 +65279,6 @@ golden_rel("js_default_export", "elof[walk]", 2).
 golden_rel("js_default_export", "else_kept[walk]", 13).
 golden_rel("js_default_export", "enclosed_use[code]", 2).
 golden_rel("js_default_export", "encloses_s[code]", 4).
-golden_rel("js_default_export", "ends_in[walk]", 24).
 golden_rel("js_default_export", "enters[walk]", 23).
 golden_rel("js_default_export", "entry_point[code]", 8).
 golden_rel("js_default_export", "es_prototype_gap[audit]", 27).
@@ -65332,7 +65331,6 @@ golden_rel("js_default_export", "gives[value]", 6).
 golden_rel("js_default_export", "gives_el[main]", 9).
 golden_rel("js_default_export", "gives_list[main]", 6).
 golden_rel("js_default_export", "goes_on[walk]", 78).
-golden_rel("js_default_export", "goes_to[walk]", 29).
 golden_rel("js_default_export", "handed_as[walk]", 8).
 golden_rel("js_default_export", "handed_at[walk]", 8).
 golden_rel("js_default_export", "handed_by[walk]", 6).
@@ -65455,6 +65453,7 @@ golden_rel("js_default_export", "known[walk]", 67).
 golden_rel("js_default_export", "known_as[walk]", 66).
 golden_rel("js_default_export", "lands[flow]", 4).
 golden_rel("js_default_export", "lands[walk]", 6).
+golden_rel("js_default_export", "lands_at[walk]", 24).
 golden_rel("js_default_export", "lattice_decl[$kernel]", 2).
 golden_rel("js_default_export", "leak[audit]", 23).
 golden_rel("js_default_export", "lib_also[main]", 8).
@@ -65811,6 +65810,7 @@ golden_rel("js_default_export", "waits[walk]", 10).
 golden_rel("js_default_export", "walked[code]", 18).
 golden_rel("js_default_export", "walks_all[walk]", 7).
 golden_rel("js_default_export", "wants_name[walk]", 2).
+golden_rel("js_default_export", "ways_on[walk]", 29).
 golden_rel("js_default_export", "well_known_symbol[main]", 13).
 golden_rel("js_default_export", "whole[fixpointplan]", 1).
 golden_rel("js_default_export", "whole[walk]", 36).
@@ -66117,7 +66117,6 @@ golden_rel("js_definitions_globals", "elem_any[flow]", 2).
 golden_rel("js_definitions_globals", "else_kept[walk]", 1).
 golden_rel("js_definitions_globals", "enclosed_use[code]", 4).
 golden_rel("js_definitions_globals", "ends_at[walk]", 2).
-golden_rel("js_definitions_globals", "ends_in[walk]", 6).
 golden_rel("js_definitions_globals", "enters[walk]", 13).
 golden_rel("js_definitions_globals", "entry_point[code]", 15).
 golden_rel("js_definitions_globals", "eq_cmp[main]", 4).
@@ -66200,7 +66199,6 @@ golden_rel("js_definitions_globals", "global_object[main]", 4).
 golden_rel("js_definitions_globals", "global_unattributed[audit]", 5).
 golden_rel("js_definitions_globals", "goes_from[walk]", 8).
 golden_rel("js_definitions_globals", "goes_on[walk]", 46).
-golden_rel("js_definitions_globals", "goes_to[walk]", 8).
 golden_rel("js_definitions_globals", "handed_as[walk]", 22).
 golden_rel("js_definitions_globals", "handed_at[walk]", 25).
 golden_rel("js_definitions_globals", "handed_by[walk]", 9).
@@ -66348,6 +66346,7 @@ golden_rel("js_definitions_globals", "kind_proto[flow]", 33).
 golden_rel("js_definitions_globals", "known[walk]", 700).
 golden_rel("js_definitions_globals", "known_as[walk]", 699).
 golden_rel("js_definitions_globals", "lands[walk]", 2).
+golden_rel("js_definitions_globals", "lands_at[walk]", 6).
 golden_rel("js_definitions_globals", "lattice_decl[$kernel]", 3).
 golden_rel("js_definitions_globals", "leads[walk]", 2).
 golden_rel("js_definitions_globals", "leak[audit]", 15).
@@ -66735,6 +66734,7 @@ golden_rel("js_definitions_globals", "waited[walk]", 1).
 golden_rel("js_definitions_globals", "waits[walk]", 1).
 golden_rel("js_definitions_globals", "walked[code]", 13).
 golden_rel("js_definitions_globals", "walks_all[walk]", 7).
+golden_rel("js_definitions_globals", "ways_on[walk]", 8).
 golden_rel("js_definitions_globals", "well_known_symbol[main]", 13).
 golden_rel("js_definitions_globals", "whole[fixpointplan]", 1).
 golden_rel("js_definitions_globals", "whole[taint]", 12).
@@ -67109,7 +67109,6 @@ golden_rel("js_emitters", "em_word[main]", 2).
 golden_rel("js_emitters", "enclosed_use[code]", 1).
 golden_rel("js_emitters", "encloses_s[code]", 33).
 golden_rel("js_emitters", "ends_at[walk]", 5).
-golden_rel("js_emitters", "ends_in[walk]", 80).
 golden_rel("js_emitters", "ends_process[error]", 1).
 golden_rel("js_emitters", "enters[walk]", 126).
 golden_rel("js_emitters", "entry_point[code]", 49).
@@ -67223,7 +67222,6 @@ golden_rel("js_emitters", "global_object[main]", 4).
 golden_rel("js_emitters", "global_unattributed[audit]", 19).
 golden_rel("js_emitters", "goes_on[error]", 2).
 golden_rel("js_emitters", "goes_on[walk]", 325).
-golden_rel("js_emitters", "goes_to[walk]", 108).
 golden_rel("js_emitters", "guard[walk]", 3).
 golden_rel("js_emitters", "guard_arm[code]", 32).
 golden_rel("js_emitters", "guarded[code]", 187).
@@ -67444,6 +67442,7 @@ golden_rel("js_emitters", "known[walk]", 762).
 golden_rel("js_emitters", "known_as[walk]", 759).
 golden_rel("js_emitters", "lands[flow]", 4).
 golden_rel("js_emitters", "lands[walk]", 10).
+golden_rel("js_emitters", "lands_at[walk]", 80).
 golden_rel("js_emitters", "lands_key[walk]", 9).
 golden_rel("js_emitters", "lattice_decl[$kernel]", 3).
 golden_rel("js_emitters", "leads[walk]", 46).
@@ -67975,6 +67974,7 @@ golden_rel("js_emitters", "walked[flow]", 2).
 golden_rel("js_emitters", "walked[walk]", 3).
 golden_rel("js_emitters", "walks_all[walk]", 7).
 golden_rel("js_emitters", "way_out[walk]", 2).
+golden_rel("js_emitters", "ways_on[walk]", 108).
 golden_rel("js_emitters", "well_known_symbol[main]", 13).
 golden_rel("js_emitters", "whole[fixpointplan]", 1).
 golden_rel("js_emitters", "whole[taint]", 38).
@@ -68319,7 +68319,6 @@ golden_rel("js_errors", "elem_any[flow]", 1).
 golden_rel("js_errors", "element_of[walk]", 2).
 golden_rel("js_errors", "else_kept[walk]", 2).
 golden_rel("js_errors", "encloses_s[code]", 4).
-golden_rel("js_errors", "ends_in[walk]", 27).
 golden_rel("js_errors", "ends_process[error]", 1).
 golden_rel("js_errors", "enters[walk]", 24).
 golden_rel("js_errors", "entry_point[code]", 32).
@@ -68411,7 +68410,6 @@ golden_rel("js_errors", "global_object[main]", 4).
 golden_rel("js_errors", "global_unattributed[audit]", 11).
 golden_rel("js_errors", "goes_on[error]", 14).
 golden_rel("js_errors", "goes_on[walk]", 127).
-golden_rel("js_errors", "goes_to[walk]", 18).
 golden_rel("js_errors", "guard_arm[code]", 16).
 golden_rel("js_errors", "guarded[code]", 92).
 golden_rel("js_errors", "guarded_at[code]", 4).
@@ -68576,6 +68574,7 @@ golden_rel("js_errors", "keyword_prototype[main]", 5).
 golden_rel("js_errors", "kind_proto[flow]", 67).
 golden_rel("js_errors", "known[walk]", 725).
 golden_rel("js_errors", "known_as[walk]", 724).
+golden_rel("js_errors", "lands_at[walk]", 27).
 golden_rel("js_errors", "last_slot[flow]", 2).
 golden_rel("js_errors", "lattice_decl[$kernel]", 3).
 golden_rel("js_errors", "leak[audit]", 25).
@@ -68997,6 +68996,7 @@ golden_rel("js_errors", "walked[flow]", 1).
 golden_rel("js_errors", "walked[walk]", 1).
 golden_rel("js_errors", "walks_all[walk]", 7).
 golden_rel("js_errors", "way_out[walk]", 2).
+golden_rel("js_errors", "ways_on[walk]", 18).
 golden_rel("js_errors", "well_known_symbol[main]", 13).
 golden_rel("js_errors", "what_in[walk]", 16).
 golden_rel("js_errors", "whole[fixpointplan]", 1).
@@ -69269,7 +69269,6 @@ golden_rel("js_es_effects", "element_of[walk]", 1).
 golden_rel("js_es_effects", "elof[walk]", 1).
 golden_rel("js_es_effects", "elof_at[walk]", 1).
 golden_rel("js_es_effects", "encloses_s[code]", 4).
-golden_rel("js_es_effects", "ends_in[walk]", 5).
 golden_rel("js_es_effects", "entry_point[code]", 20).
 golden_rel("js_es_effects", "es_call_effect[main]", 10).
 golden_rel("js_es_effects", "es_call_none[main]", 28).
@@ -69520,6 +69519,7 @@ golden_rel("js_es_effects", "keyword_prototype[main]", 5).
 golden_rel("js_es_effects", "kind_proto[flow]", 36).
 golden_rel("js_es_effects", "known[walk]", 713).
 golden_rel("js_es_effects", "known_as[walk]", 710).
+golden_rel("js_es_effects", "lands_at[walk]", 5).
 golden_rel("js_es_effects", "lattice_decl[$kernel]", 3).
 golden_rel("js_es_effects", "leak[audit]", 23).
 golden_rel("js_es_effects", "lib_also[main]", 8).
@@ -70112,7 +70112,6 @@ golden_rel("js_fields", "effects_claimed[main]", 1).
 golden_rel("js_fields", "element_of[walk]", 1).
 golden_rel("js_fields", "elof[walk]", 1).
 golden_rel("js_fields", "encloses_s[code]", 8).
-golden_rel("js_fields", "ends_in[walk]", 4).
 golden_rel("js_fields", "enters[walk]", 5).
 golden_rel("js_fields", "entry_point[code]", 10).
 golden_rel("js_fields", "eq_cmp[main]", 4).
@@ -70205,7 +70204,6 @@ golden_rel("js_fields", "global_object[main]", 4).
 golden_rel("js_fields", "global_unattributed[audit]", 8).
 golden_rel("js_fields", "goes_from[walk]", 18).
 golden_rel("js_fields", "goes_on[walk]", 44).
-golden_rel("js_fields", "goes_to[walk]", 3).
 golden_rel("js_fields", "handed_as[walk]", 28).
 golden_rel("js_fields", "handed_at[walk]", 28).
 golden_rel("js_fields", "handed_by[walk]", 9).
@@ -70338,6 +70336,7 @@ golden_rel("js_fields", "kind_is[walk]", 10).
 golden_rel("js_fields", "kind_proto[flow]", 40).
 golden_rel("js_fields", "known[walk]", 701).
 golden_rel("js_fields", "known_as[walk]", 700).
+golden_rel("js_fields", "lands_at[walk]", 4).
 golden_rel("js_fields", "lattice_decl[$kernel]", 3).
 golden_rel("js_fields", "leak[audit]", 17).
 golden_rel("js_fields", "lets_out[error]", 10).
@@ -70721,6 +70720,7 @@ golden_rel("js_fields", "walked[code]", 5).
 golden_rel("js_fields", "walks_all[walk]", 7).
 golden_rel("js_fields", "wants_name[walk]", 1).
 golden_rel("js_fields", "way_at[gate]", 6).
+golden_rel("js_fields", "ways_on[walk]", 3).
 golden_rel("js_fields", "well_known_symbol[main]", 13).
 golden_rel("js_fields", "what_in[walk]", 2).
 golden_rel("js_fields", "whole[fixpointplan]", 1).
@@ -71012,7 +71012,6 @@ golden_rel("js_guards", "effect_site[gate]", 18).
 golden_rel("js_guards", "effect_when[gate]", 31).
 golden_rel("js_guards", "effect_why[effect]", 39).
 golden_rel("js_guards", "effects_claimed[main]", 1).
-golden_rel("js_guards", "ends_in[walk]", 21).
 golden_rel("js_guards", "enters[walk]", 19).
 golden_rel("js_guards", "entry_point[code]", 29).
 golden_rel("js_guards", "env_key[flow]", 1).
@@ -71104,7 +71103,6 @@ golden_rel("js_guards", "global_alias[main]", 2).
 golden_rel("js_guards", "global_object[main]", 4).
 golden_rel("js_guards", "global_unattributed[audit]", 6).
 golden_rel("js_guards", "goes_on[walk]", 114).
-golden_rel("js_guards", "goes_to[walk]", 8).
 golden_rel("js_guards", "guard_arm[code]", 8).
 golden_rel("js_guards", "guard_off[main]", 6).
 golden_rel("js_guards", "guard_seen[main]", 24).
@@ -71243,6 +71241,7 @@ golden_rel("js_guards", "kind_is[walk]", 6).
 golden_rel("js_guards", "kind_proto[flow]", 103).
 golden_rel("js_guards", "known[walk]", 718).
 golden_rel("js_guards", "known_as[walk]", 717).
+golden_rel("js_guards", "lands_at[walk]", 21).
 golden_rel("js_guards", "lattice_decl[$kernel]", 3).
 golden_rel("js_guards", "leak[audit]", 31).
 golden_rel("js_guards", "lets_out[error]", 29).
@@ -71598,6 +71597,7 @@ golden_rel("js_guards", "walked[code]", 19).
 golden_rel("js_guards", "walks_all[walk]", 7).
 golden_rel("js_guards", "way_at[gate]", 31).
 golden_rel("js_guards", "way_out[walk]", 1).
+golden_rel("js_guards", "ways_on[walk]", 8).
 golden_rel("js_guards", "well_known_symbol[main]", 13).
 golden_rel("js_guards", "what_in[walk]", 2).
 golden_rel("js_guards", "whole[fixpointplan]", 1).
@@ -71839,7 +71839,6 @@ golden_rel("js_heldout_fixes", "effect_of[flow]", 6).
 golden_rel("js_heldout_fixes", "effect_of_module[flow]", 3).
 golden_rel("js_heldout_fixes", "effect_why[effect]", 3).
 golden_rel("js_heldout_fixes", "effects_claimed[main]", 1).
-golden_rel("js_heldout_fixes", "ends_in[walk]", 2).
 golden_rel("js_heldout_fixes", "enters[walk]", 2).
 golden_rel("js_heldout_fixes", "entry_point[code]", 6).
 golden_rel("js_heldout_fixes", "eq_cmp[main]", 4).
@@ -71914,7 +71913,6 @@ golden_rel("js_heldout_fixes", "global_alias[main]", 2).
 golden_rel("js_heldout_fixes", "global_object[main]", 4).
 golden_rel("js_heldout_fixes", "goes_from[walk]", 10).
 golden_rel("js_heldout_fixes", "goes_on[walk]", 14).
-golden_rel("js_heldout_fixes", "goes_to[walk]", 2).
 golden_rel("js_heldout_fixes", "guard_arm[code]", 3).
 golden_rel("js_heldout_fixes", "guarded[code]", 4).
 golden_rel("js_heldout_fixes", "handed_as[walk]", 4).
@@ -72043,6 +72041,7 @@ golden_rel("js_heldout_fixes", "keyword_prototype[main]", 5).
 golden_rel("js_heldout_fixes", "kind_proto[flow]", 15).
 golden_rel("js_heldout_fixes", "known[walk]", 690).
 golden_rel("js_heldout_fixes", "known_as[walk]", 689).
+golden_rel("js_heldout_fixes", "lands_at[walk]", 2).
 golden_rel("js_heldout_fixes", "lattice_decl[$kernel]", 3).
 golden_rel("js_heldout_fixes", "leak[audit]", 16).
 golden_rel("js_heldout_fixes", "lets_out[error]", 6).
@@ -72427,6 +72426,7 @@ golden_rel("js_heldout_fixes", "var_decl_kind[main]", 5).
 golden_rel("js_heldout_fixes", "view_prototype[main]", 3).
 golden_rel("js_heldout_fixes", "walked[code]", 2).
 golden_rel("js_heldout_fixes", "walks_all[walk]", 7).
+golden_rel("js_heldout_fixes", "ways_on[walk]", 2).
 golden_rel("js_heldout_fixes", "well_known_symbol[main]", 13).
 golden_rel("js_heldout_fixes", "whole[fixpointplan]", 2).
 golden_rel("js_heldout_fixes", "whole[taint]", 8).
@@ -72683,7 +72683,6 @@ golden_rel("js_instances", "effects_claimed[main]", 1).
 golden_rel("js_instances", "else_kept[walk]", 19).
 golden_rel("js_instances", "encloses_s[code]", 2).
 golden_rel("js_instances", "ends_at[walk]", 1).
-golden_rel("js_instances", "ends_in[walk]", 24).
 golden_rel("js_instances", "enters[walk]", 67).
 golden_rel("js_instances", "es_prototype_gap[audit]", 27).
 golden_rel("js_instances", "esc_up[flow]", 11).
@@ -72735,7 +72734,6 @@ golden_rel("js_instances", "gives_list[main]", 6).
 golden_rel("js_instances", "gives_two[code]", 1).
 golden_rel("js_instances", "global_unattributed[audit]", 1).
 golden_rel("js_instances", "goes_on[walk]", 206).
-golden_rel("js_instances", "goes_to[walk]", 12).
 golden_rel("js_instances", "guard_arm[code]", 2).
 golden_rel("js_instances", "guarded[code]", 7).
 golden_rel("js_instances", "guarded_at[code]", 1).
@@ -72884,6 +72882,7 @@ golden_rel("js_instances", "known[walk]", 69).
 golden_rel("js_instances", "known_as[walk]", 68).
 golden_rel("js_instances", "kw[walk]", 10).
 golden_rel("js_instances", "lands[walk]", 45).
+golden_rel("js_instances", "lands_at[walk]", 24).
 golden_rel("js_instances", "lattice_decl[$kernel]", 2).
 golden_rel("js_instances", "leads[walk]", 33).
 golden_rel("js_instances", "leak[audit]", 23).
@@ -73302,6 +73301,7 @@ golden_rel("js_instances", "var_decl_kind[main]", 5).
 golden_rel("js_instances", "view_prototype[main]", 3).
 golden_rel("js_instances", "walked[code]", 49).
 golden_rel("js_instances", "walks_all[walk]", 7).
+golden_rel("js_instances", "ways_on[walk]", 12).
 golden_rel("js_instances", "well_known_symbol[main]", 13).
 golden_rel("js_instances", "what_in[walk]", 66).
 golden_rel("js_instances", "whole[fixpointplan]", 1).
@@ -73617,7 +73617,6 @@ golden_rel("js_libraries", "effects_claimed[main]", 1).
 golden_rel("js_libraries", "elem[walk]", 1).
 golden_rel("js_libraries", "elem_any[flow]", 1).
 golden_rel("js_libraries", "encloses_s[code]", 12).
-golden_rel("js_libraries", "ends_in[walk]", 22).
 golden_rel("js_libraries", "enters[walk]", 25).
 golden_rel("js_libraries", "entry_point[code]", 19).
 golden_rel("js_libraries", "err_entry[error]", 19).
@@ -73710,7 +73709,6 @@ golden_rel("js_libraries", "global_unattributed[audit]", 4).
 golden_rel("js_libraries", "goes_from[walk]", 4).
 golden_rel("js_libraries", "goes_on[error]", 2).
 golden_rel("js_libraries", "goes_on[walk]", 123).
-golden_rel("js_libraries", "goes_to[walk]", 21).
 golden_rel("js_libraries", "guard_arm[code]", 2).
 golden_rel("js_libraries", "guarded[code]", 8).
 golden_rel("js_libraries", "handed[walk]", 7).
@@ -73871,6 +73869,7 @@ golden_rel("js_libraries", "kind_is[walk]", 1).
 golden_rel("js_libraries", "kind_proto[flow]", 74).
 golden_rel("js_libraries", "known[walk]", 711).
 golden_rel("js_libraries", "known_as[walk]", 710).
+golden_rel("js_libraries", "lands_at[walk]", 22).
 golden_rel("js_libraries", "last_slot[flow]", 1).
 golden_rel("js_libraries", "lattice_decl[$kernel]", 3).
 golden_rel("js_libraries", "lb_bare[main]", 3).
@@ -74293,6 +74292,7 @@ golden_rel("js_libraries", "waited[walk]", 15).
 golden_rel("js_libraries", "waits[walk]", 7).
 golden_rel("js_libraries", "walked[code]", 28).
 golden_rel("js_libraries", "walks_all[walk]", 7).
+golden_rel("js_libraries", "ways_on[walk]", 21).
 golden_rel("js_libraries", "well_known_symbol[main]", 13).
 golden_rel("js_libraries", "whole[fixpointplan]", 1).
 golden_rel("js_libraries", "whole[taint]", 8).
@@ -74710,7 +74710,6 @@ golden_rel("js_objects", "else_kept[walk]", 145).
 golden_rel("js_objects", "enclosed_use[code]", 1).
 golden_rel("js_objects", "encloses_s[code]", 71).
 golden_rel("js_objects", "ends_at[walk]", 9).
-golden_rel("js_objects", "ends_in[walk]", 182).
 golden_rel("js_objects", "enter[walk]", 4).
 golden_rel("js_objects", "enters[walk]", 348).
 golden_rel("js_objects", "entry_point[code]", 30).
@@ -74851,7 +74850,6 @@ golden_rel("js_objects", "global_open[flow]", 1).
 golden_rel("js_objects", "global_unattributed[audit]", 4).
 golden_rel("js_objects", "goes_from[walk]", 48).
 golden_rel("js_objects", "goes_on[walk]", 822).
-golden_rel("js_objects", "goes_to[walk]", 107).
 golden_rel("js_objects", "guard[walk]", 14).
 golden_rel("js_objects", "guard_arm[code]", 72).
 golden_rel("js_objects", "guarded[code]", 304).
@@ -75144,6 +75142,7 @@ golden_rel("js_objects", "kref[walk]", 17).
 golden_rel("js_objects", "laid_in[walk]", 1).
 golden_rel("js_objects", "lands[flow]", 6).
 golden_rel("js_objects", "lands[walk]", 75).
+golden_rel("js_objects", "lands_at[walk]", 182).
 golden_rel("js_objects", "last_slot[flow]", 2).
 golden_rel("js_objects", "lattice_decl[$kernel]", 3).
 golden_rel("js_objects", "leads[walk]", 190).
@@ -75800,6 +75799,7 @@ golden_rel("js_objects", "walked[walk]", 19).
 golden_rel("js_objects", "walks_all[walk]", 7).
 golden_rel("js_objects", "wants_name[walk]", 19).
 golden_rel("js_objects", "way_out[walk]", 6).
+golden_rel("js_objects", "ways_on[walk]", 107).
 golden_rel("js_objects", "well_known_symbol[main]", 13).
 golden_rel("js_objects", "whole[fixpointplan]", 2).
 golden_rel("js_objects", "whole[taint]", 106).
@@ -76022,7 +76022,6 @@ golden_rel("js_rest", "effects_claimed[main]", 1).
 golden_rel("js_rest", "element_of[walk]", 4).
 golden_rel("js_rest", "elof[walk]", 4).
 golden_rel("js_rest", "elof_at[walk]", 4).
-golden_rel("js_rest", "ends_in[walk]", 6).
 golden_rel("js_rest", "enters[walk]", 5).
 golden_rel("js_rest", "es_prototype_gap[audit]", 27).
 golden_rel("js_rest", "esc_up[flow]", 1).
@@ -76058,7 +76057,6 @@ golden_rel("js_rest", "gives_el[main]", 9).
 golden_rel("js_rest", "gives_list[main]", 6).
 golden_rel("js_rest", "global_unattributed[audit]", 1).
 golden_rel("js_rest", "goes_on[walk]", 22).
-golden_rel("js_rest", "goes_to[walk]", 2).
 golden_rel("js_rest", "handed[walk]", 1).
 golden_rel("js_rest", "handed_as[walk]", 14).
 golden_rel("js_rest", "handed_at[walk]", 15).
@@ -76156,6 +76154,7 @@ golden_rel("js_rest", "kind_proto[flow]", 20).
 golden_rel("js_rest", "known[walk]", 59).
 golden_rel("js_rest", "known_as[walk]", 56).
 golden_rel("js_rest", "lands[walk]", 3).
+golden_rel("js_rest", "lands_at[walk]", 6).
 golden_rel("js_rest", "lattice_decl[$kernel]", 2).
 golden_rel("js_rest", "leak[audit]", 23).
 golden_rel("js_rest", "lib_also[main]", 8).
@@ -76465,6 +76464,7 @@ golden_rel("js_rest", "waits[walk]", 1).
 golden_rel("js_rest", "walked[code]", 5).
 golden_rel("js_rest", "walks_all[walk]", 7).
 golden_rel("js_rest", "wants_name[walk]", 4).
+golden_rel("js_rest", "ways_on[walk]", 2).
 golden_rel("js_rest", "well_known_symbol[main]", 13).
 golden_rel("js_rest", "what_in[walk]", 1).
 golden_rel("js_rest", "whole[fixpointplan]", 1).
@@ -76726,7 +76726,6 @@ golden_rel("js_search", "effects_claimed[main]", 1).
 golden_rel("js_search", "element_of[walk]", 2).
 golden_rel("js_search", "enclosed_use[code]", 1).
 golden_rel("js_search", "encloses_s[code]", 12).
-golden_rel("js_search", "ends_in[walk]", 4).
 golden_rel("js_search", "entry_point[code]", 6).
 golden_rel("js_search", "eq_cmp[main]", 4).
 golden_rel("js_search", "err_entry[error]", 6).
@@ -76802,7 +76801,6 @@ golden_rel("js_search", "global_object[main]", 4).
 golden_rel("js_search", "global_unattributed[audit]", 1).
 golden_rel("js_search", "goes_from[walk]", 14).
 golden_rel("js_search", "goes_on[walk]", 41).
-golden_rel("js_search", "goes_to[walk]", 1).
 golden_rel("js_search", "guard_arm[code]", 4).
 golden_rel("js_search", "guarded[code]", 30).
 golden_rel("js_search", "guarded_at[code]", 2).
@@ -76916,6 +76914,7 @@ golden_rel("js_search", "keyword_prototype[main]", 5).
 golden_rel("js_search", "kind_proto[flow]", 21).
 golden_rel("js_search", "known[walk]", 694).
 golden_rel("js_search", "known_as[walk]", 693).
+golden_rel("js_search", "lands_at[walk]", 4).
 golden_rel("js_search", "last_slot[flow]", 1).
 golden_rel("js_search", "lattice_decl[$kernel]", 3).
 golden_rel("js_search", "leak[audit]", 16).
@@ -77313,6 +77312,7 @@ golden_rel("js_search", "view_prototype[main]", 3).
 golden_rel("js_search", "walked[code]", 1).
 golden_rel("js_search", "walked[walk]", 1).
 golden_rel("js_search", "walks_all[walk]", 7).
+golden_rel("js_search", "ways_on[walk]", 1).
 golden_rel("js_search", "well_known_symbol[main]", 13).
 golden_rel("js_search", "whole[fixpointplan]", 2).
 golden_rel("js_search", "whole[taint]", 7).
@@ -77612,7 +77612,6 @@ golden_rel("js_strings", "effect_why[effect]", 17).
 golden_rel("js_strings", "effects_claimed[main]", 1).
 golden_rel("js_strings", "else_kept[walk]", 4).
 golden_rel("js_strings", "encloses_s[code]", 10).
-golden_rel("js_strings", "ends_in[walk]", 12).
 golden_rel("js_strings", "enters[walk]", 12).
 golden_rel("js_strings", "enum_named[walk]", 1).
 golden_rel("js_strings", "eq_cmp[main]", 4).
@@ -77695,7 +77694,6 @@ golden_rel("js_strings", "global_object[main]", 4).
 golden_rel("js_strings", "global_unattributed[audit]", 3).
 golden_rel("js_strings", "goes_from[walk]", 4).
 golden_rel("js_strings", "goes_on[walk]", 60).
-golden_rel("js_strings", "goes_to[walk]", 6).
 golden_rel("js_strings", "hand[walk]", 6).
 golden_rel("js_strings", "handed_as[walk]", 15).
 golden_rel("js_strings", "handed_at[walk]", 15).
@@ -77839,6 +77837,7 @@ golden_rel("js_strings", "keyword_prototype[main]", 5).
 golden_rel("js_strings", "kind_proto[flow]", 22).
 golden_rel("js_strings", "known[walk]", 643).
 golden_rel("js_strings", "known_as[walk]", 642).
+golden_rel("js_strings", "lands_at[walk]", 12).
 golden_rel("js_strings", "lattice_decl[$kernel]", 3).
 golden_rel("js_strings", "leak[audit]", 18).
 golden_rel("js_strings", "lets_out[error]", 8).
@@ -78271,6 +78270,7 @@ golden_rel("js_strings", "view_prototype[main]", 3).
 golden_rel("js_strings", "walked[code]", 5).
 golden_rel("js_strings", "walks_all[walk]", 7).
 golden_rel("js_strings", "way_at[gate]", 7).
+golden_rel("js_strings", "ways_on[walk]", 6).
 golden_rel("js_strings", "well_known_symbol[main]", 13).
 golden_rel("js_strings", "whole[fixpointplan]", 2).
 golden_rel("js_strings", "whole[taint]", 4).
@@ -78568,7 +78568,6 @@ golden_rel("js_taint", "element_of[walk]", 2).
 golden_rel("js_taint", "elof[walk]", 2).
 golden_rel("js_taint", "elof_at[walk]", 2).
 golden_rel("js_taint", "encloses_s[code]", 20).
-golden_rel("js_taint", "ends_in[walk]", 18).
 golden_rel("js_taint", "enters[walk]", 2).
 golden_rel("js_taint", "env_key[flow]", 7).
 golden_rel("js_taint", "env_member[flow]", 7).
@@ -78640,7 +78639,6 @@ golden_rel("js_taint", "global_held[flow]", 1).
 golden_rel("js_taint", "global_object[main]", 4).
 golden_rel("js_taint", "global_unattributed[audit]", 22).
 golden_rel("js_taint", "goes_on[walk]", 101).
-golden_rel("js_taint", "goes_to[walk]", 3).
 golden_rel("js_taint", "handed[walk]", 1).
 golden_rel("js_taint", "handed_as[walk]", 39).
 golden_rel("js_taint", "handed_at[walk]", 41).
@@ -78775,6 +78773,7 @@ golden_rel("js_taint", "kind_proto[flow]", 53).
 golden_rel("js_taint", "known[walk]", 698).
 golden_rel("js_taint", "known_as[walk]", 695).
 golden_rel("js_taint", "lands[walk]", 2).
+golden_rel("js_taint", "lands_at[walk]", 18).
 golden_rel("js_taint", "last_slot[flow]", 8).
 golden_rel("js_taint", "lattice_decl[$kernel]", 3).
 golden_rel("js_taint", "leak[audit]", 23).
@@ -79148,6 +79147,7 @@ golden_rel("js_taint", "waits[walk]", 1).
 golden_rel("js_taint", "walked[code]", 2).
 golden_rel("js_taint", "walks_all[walk]", 7).
 golden_rel("js_taint", "wants_name[walk]", 2).
+golden_rel("js_taint", "ways_on[walk]", 3).
 golden_rel("js_taint", "well_known_symbol[main]", 13).
 golden_rel("js_taint", "whole[fixpointplan]", 1).
 golden_rel("js_taint", "whole[taint]", 36).
@@ -79508,7 +79508,6 @@ golden_rel("js_throws", "element_of[walk]", 12).
 golden_rel("js_throws", "elof[walk]", 2).
 golden_rel("js_throws", "else_kept[walk]", 5).
 golden_rel("js_throws", "encloses_s[code]", 25).
-golden_rel("js_throws", "ends_in[walk]", 79).
 golden_rel("js_throws", "enters[walk]", 47).
 golden_rel("js_throws", "entry_point[code]", 36).
 golden_rel("js_throws", "err_entry[error]", 36).
@@ -79598,7 +79597,6 @@ golden_rel("js_throws", "global_unattributed[audit]", 3).
 golden_rel("js_throws", "goes_from[walk]", 32).
 golden_rel("js_throws", "goes_on[error]", 32).
 golden_rel("js_throws", "goes_on[walk]", 237).
-golden_rel("js_throws", "goes_to[walk]", 99).
 golden_rel("js_throws", "guard_arm[code]", 33).
 golden_rel("js_throws", "guarded[code]", 151).
 golden_rel("js_throws", "guarded_at[code]", 5).
@@ -79780,6 +79778,7 @@ golden_rel("js_throws", "kind_proto[flow]", 203).
 golden_rel("js_throws", "known[walk]", 733).
 golden_rel("js_throws", "known_as[walk]", 732).
 golden_rel("js_throws", "lands[walk]", 5).
+golden_rel("js_throws", "lands_at[walk]", 79).
 golden_rel("js_throws", "lands_key[walk]", 1).
 golden_rel("js_throws", "lattice_decl[$kernel]", 3).
 golden_rel("js_throws", "leads[walk]", 2).
@@ -80277,6 +80276,7 @@ golden_rel("js_throws", "walked[walk]", 4).
 golden_rel("js_throws", "walks_all[walk]", 7).
 golden_rel("js_throws", "wants_name[walk]", 2).
 golden_rel("js_throws", "way_out[walk]", 7).
+golden_rel("js_throws", "ways_on[walk]", 99).
 golden_rel("js_throws", "well_known_symbol[main]", 13).
 golden_rel("js_throws", "whole[fixpointplan]", 1).
 golden_rel("js_throws", "whole[taint]", 36).
@@ -80653,7 +80653,6 @@ golden_rel("js_type_places", "elof[walk]", 7).
 golden_rel("js_type_places", "elof_at[walk]", 4).
 golden_rel("js_type_places", "else_kept[walk]", 29).
 golden_rel("js_type_places", "encloses_s[code]", 7).
-golden_rel("js_type_places", "ends_in[walk]", 32).
 golden_rel("js_type_places", "enters[walk]", 15).
 golden_rel("js_type_places", "entry_point[code]", 21).
 golden_rel("js_type_places", "entry_read[typed]", 3).
@@ -80766,7 +80765,6 @@ golden_rel("js_type_places", "global_object[main]", 4).
 golden_rel("js_type_places", "global_unattributed[audit]", 1).
 golden_rel("js_type_places", "goes_from[walk]", 6).
 golden_rel("js_type_places", "goes_on[walk]", 92).
-golden_rel("js_type_places", "goes_to[walk]", 17).
 golden_rel("js_type_places", "guard_arm[code]", 10).
 golden_rel("js_type_places", "guarded[code]", 55).
 golden_rel("js_type_places", "guarded_at[code]", 9).
@@ -80967,6 +80965,7 @@ golden_rel("js_type_places", "knot_at[walk]", 1).
 golden_rel("js_type_places", "knot_made[walk]", 1).
 golden_rel("js_type_places", "known[walk]", 723).
 golden_rel("js_type_places", "known_as[walk]", 721).
+golden_rel("js_type_places", "lands_at[walk]", 32).
 golden_rel("js_type_places", "last_slot[flow]", 1).
 golden_rel("js_type_places", "lattice_decl[$kernel]", 3).
 golden_rel("js_type_places", "leads[walk]", 32).
@@ -81486,6 +81485,7 @@ golden_rel("js_type_places", "walked[flow]", 1).
 golden_rel("js_type_places", "walked[walk]", 3).
 golden_rel("js_type_places", "walks_all[walk]", 7).
 golden_rel("js_type_places", "wants_name[walk]", 7).
+golden_rel("js_type_places", "ways_on[walk]", 17).
 golden_rel("js_type_places", "well_known_symbol[main]", 13).
 golden_rel("js_type_places", "whole[fixpointplan]", 1).
 golden_rel("js_type_places", "whole[taint]", 30).
@@ -81855,7 +81855,6 @@ golden_rel("js_typed_owner", "element_of[walk]", 1).
 golden_rel("js_typed_owner", "elof[walk]", 1).
 golden_rel("js_typed_owner", "else_kept[walk]", 32).
 golden_rel("js_typed_owner", "encloses_s[code]", 12).
-golden_rel("js_typed_owner", "ends_in[walk]", 18).
 golden_rel("js_typed_owner", "enters[walk]", 12).
 golden_rel("js_typed_owner", "entry_point[code]", 26).
 golden_rel("js_typed_owner", "env_key[flow]", 3).
@@ -81966,7 +81965,6 @@ golden_rel("js_typed_owner", "global_object[main]", 4).
 golden_rel("js_typed_owner", "global_unattributed[audit]", 8).
 golden_rel("js_typed_owner", "goes_from[walk]", 22).
 golden_rel("js_typed_owner", "goes_on[walk]", 93).
-golden_rel("js_typed_owner", "goes_to[walk]", 11).
 golden_rel("js_typed_owner", "guard_arm[code]", 3).
 golden_rel("js_typed_owner", "guarded[code]", 53).
 golden_rel("js_typed_owner", "guarded_at[code]", 7).
@@ -82146,6 +82144,7 @@ golden_rel("js_typed_owner", "known[walk]", 718).
 golden_rel("js_typed_owner", "known_as[walk]", 717).
 golden_rel("js_typed_owner", "kref[walk]", 2).
 golden_rel("js_typed_owner", "lands[walk]", 3).
+golden_rel("js_typed_owner", "lands_at[walk]", 18).
 golden_rel("js_typed_owner", "last_slot[flow]", 2).
 golden_rel("js_typed_owner", "lattice_decl[$kernel]", 3).
 golden_rel("js_typed_owner", "leads[walk]", 19).
@@ -82645,6 +82644,7 @@ golden_rel("js_typed_owner", "waits_in[task]", 6).
 golden_rel("js_typed_owner", "walked[code]", 9).
 golden_rel("js_typed_owner", "walks_all[walk]", 7).
 golden_rel("js_typed_owner", "wants_name[walk]", 1).
+golden_rel("js_typed_owner", "ways_on[walk]", 11).
 golden_rel("js_typed_owner", "well_known_symbol[main]", 13).
 golden_rel("js_typed_owner", "whole[fixpointplan]", 1).
 golden_rel("js_typed_owner", "whole[taint]", 32).
@@ -82907,7 +82907,6 @@ golden_rel("js_typed_shapes", "effect_why[effect]", 9).
 golden_rel("js_typed_shapes", "effects_claimed[main]", 1).
 golden_rel("js_typed_shapes", "else_kept[walk]", 3).
 golden_rel("js_typed_shapes", "encloses_s[code]", 2).
-golden_rel("js_typed_shapes", "ends_in[walk]", 10).
 golden_rel("js_typed_shapes", "entry_point[code]", 11).
 golden_rel("js_typed_shapes", "eq_cmp[main]", 4).
 golden_rel("js_typed_shapes", "err_entry[error]", 11).
@@ -83110,6 +83109,7 @@ golden_rel("js_typed_shapes", "keyword_prototype[main]", 5).
 golden_rel("js_typed_shapes", "kind_proto[flow]", 26).
 golden_rel("js_typed_shapes", "known[walk]", 700).
 golden_rel("js_typed_shapes", "known_as[walk]", 699).
+golden_rel("js_typed_shapes", "lands_at[walk]", 10).
 golden_rel("js_typed_shapes", "lattice_decl[$kernel]", 3).
 golden_rel("js_typed_shapes", "leads[walk]", 8).
 golden_rel("js_typed_shapes", "leak[audit]", 15).
@@ -83824,7 +83824,6 @@ golden_rel("js_types", "effects_claimed[main]", 1).
 golden_rel("js_types", "element_of[walk]", 2).
 golden_rel("js_types", "else_kept[walk]", 26).
 golden_rel("js_types", "encloses_s[code]", 7).
-golden_rel("js_types", "ends_in[walk]", 14).
 golden_rel("js_types", "enters[walk]", 4).
 golden_rel("js_types", "entry_point[code]", 30).
 golden_rel("js_types", "eq_cmp[main]", 4).
@@ -83915,7 +83914,6 @@ golden_rel("js_types", "global_object[main]", 4).
 golden_rel("js_types", "global_unattributed[audit]", 1).
 golden_rel("js_types", "goes_from[walk]", 10).
 golden_rel("js_types", "goes_on[walk]", 73).
-golden_rel("js_types", "goes_to[walk]", 4).
 golden_rel("js_types", "guard[walk]", 2).
 golden_rel("js_types", "guard_arm[code]", 8).
 golden_rel("js_types", "guarded[code]", 28).
@@ -84070,6 +84068,7 @@ golden_rel("js_types", "kind_proto[flow]", 58).
 golden_rel("js_types", "kind_test[walk]", 1).
 golden_rel("js_types", "known[walk]", 718).
 golden_rel("js_types", "known_as[walk]", 717).
+golden_rel("js_types", "lands_at[walk]", 14).
 golden_rel("js_types", "last_slot[flow]", 1).
 golden_rel("js_types", "lattice_decl[$kernel]", 3).
 golden_rel("js_types", "leads[walk]", 18).
@@ -84537,6 +84536,7 @@ golden_rel("js_types", "walked[code]", 3).
 golden_rel("js_types", "walked[flow]", 1).
 golden_rel("js_types", "walked[walk]", 1).
 golden_rel("js_types", "walks_all[walk]", 7).
+golden_rel("js_types", "ways_on[walk]", 4).
 golden_rel("js_types", "well_known_symbol[main]", 13).
 golden_rel("js_types", "whole[fixpointplan]", 1).
 golden_rel("js_types", "whole[taint]", 25).
@@ -84816,7 +84816,6 @@ golden_rel("js_walk_instances", "effect_why[effect]", 7).
 golden_rel("js_walk_instances", "effects_claimed[main]", 1).
 golden_rel("js_walk_instances", "element_of[walk]", 4).
 golden_rel("js_walk_instances", "else_kept[walk]", 10).
-golden_rel("js_walk_instances", "ends_in[walk]", 6).
 golden_rel("js_walk_instances", "enters[walk]", 21).
 golden_rel("js_walk_instances", "eq_cmp[main]", 4).
 golden_rel("js_walk_instances", "err_io_class[main]", 2).
@@ -84896,7 +84895,6 @@ golden_rel("js_walk_instances", "global_alias[main]", 2).
 golden_rel("js_walk_instances", "global_object[main]", 4).
 golden_rel("js_walk_instances", "global_unattributed[audit]", 1).
 golden_rel("js_walk_instances", "goes_on[walk]", 37).
-golden_rel("js_walk_instances", "goes_to[walk]", 19).
 golden_rel("js_walk_instances", "hand[walk]", 3).
 golden_rel("js_walk_instances", "handed_as[walk]", 8).
 golden_rel("js_walk_instances", "handed_at[walk]", 12).
@@ -85042,6 +85040,7 @@ golden_rel("js_walk_instances", "kind_proto[flow]", 19).
 golden_rel("js_walk_instances", "known[walk]", 689).
 golden_rel("js_walk_instances", "known_as[walk]", 688).
 golden_rel("js_walk_instances", "lands[walk]", 7).
+golden_rel("js_walk_instances", "lands_at[walk]", 6).
 golden_rel("js_walk_instances", "lattice_decl[$kernel]", 3).
 golden_rel("js_walk_instances", "leads[walk]", 5).
 golden_rel("js_walk_instances", "leads_to_run[walk]", 1).
@@ -85471,6 +85470,7 @@ golden_rel("js_walk_instances", "waits[walk]", 7).
 golden_rel("js_walk_instances", "walked[code]", 17).
 golden_rel("js_walk_instances", "walked[walk]", 2).
 golden_rel("js_walk_instances", "walks_all[walk]", 7).
+golden_rel("js_walk_instances", "ways_on[walk]", 19).
 golden_rel("js_walk_instances", "well_known_symbol[main]", 13).
 golden_rel("js_walk_instances", "whole[fixpointplan]", 2).
 golden_rel("js_walk_instances", "whole[taint]", 6).
@@ -85857,7 +85857,6 @@ golden_rel("js_ways", "elof_at[walk]", 2).
 golden_rel("js_ways", "else_kept[walk]", 19).
 golden_rel("js_ways", "encloses_s[code]", 16).
 golden_rel("js_ways", "ends_at[walk]", 3).
-golden_rel("js_ways", "ends_in[walk]", 56).
 golden_rel("js_ways", "enters[walk]", 89).
 golden_rel("js_ways", "eq_cmp[main]", 4).
 golden_rel("js_ways", "err_entry[error]", 2).
@@ -85973,7 +85972,6 @@ golden_rel("js_ways", "global_open[flow]", 1).
 golden_rel("js_ways", "global_unattributed[audit]", 11).
 golden_rel("js_ways", "goes_beside[walk]", 2).
 golden_rel("js_ways", "goes_on[walk]", 254).
-golden_rel("js_ways", "goes_to[walk]", 53).
 golden_rel("js_ways", "guard[walk]", 4).
 golden_rel("js_ways", "guard_arm[code]", 12).
 golden_rel("js_ways", "guarded[code]", 38).
@@ -86207,6 +86205,7 @@ golden_rel("js_ways", "kxkey[flow]", 1).
 golden_rel("js_ways", "kxlit[flow]", 1).
 golden_rel("js_ways", "lands[flow]", 1).
 golden_rel("js_ways", "lands[walk]", 21).
+golden_rel("js_ways", "lands_at[walk]", 56).
 golden_rel("js_ways", "lattice_decl[$kernel]", 3).
 golden_rel("js_ways", "leads[walk]", 19).
 golden_rel("js_ways", "leak[audit]", 18).
@@ -86775,6 +86774,7 @@ golden_rel("js_ways", "walks_all[walk]", 7).
 golden_rel("js_ways", "wants_name[walk]", 3).
 golden_rel("js_ways", "way_at[gate]", 53).
 golden_rel("js_ways", "way_out[walk]", 1).
+golden_rel("js_ways", "ways_on[walk]", 53).
 golden_rel("js_ways", "weak_call[walk]", 2).
 golden_rel("js_ways", "well_known_symbol[main]", 13).
 golden_rel("js_ways", "what_in[walk]", 12).
@@ -87005,7 +87005,6 @@ golden_rel("js_workspace", "effect_of[flow]", 7).
 golden_rel("js_workspace", "effect_of_module[flow]", 8).
 golden_rel("js_workspace", "effect_why[effect]", 6).
 golden_rel("js_workspace", "effects_claimed[main]", 1).
-golden_rel("js_workspace", "ends_in[walk]", 6).
 golden_rel("js_workspace", "enters[walk]", 5).
 golden_rel("js_workspace", "entry_file[code]", 4).
 golden_rel("js_workspace", "entry_point[code]", 7).
@@ -87078,7 +87077,6 @@ golden_rel("js_workspace", "global_alias[main]", 2).
 golden_rel("js_workspace", "global_object[main]", 4).
 golden_rel("js_workspace", "goes_from[walk]", 2).
 golden_rel("js_workspace", "goes_on[walk]", 13).
-golden_rel("js_workspace", "goes_to[walk]", 5).
 golden_rel("js_workspace", "handed_as[walk]", 1).
 golden_rel("js_workspace", "handed_at[walk]", 1).
 golden_rel("js_workspace", "handed_by[walk]", 1).
@@ -87189,6 +87187,7 @@ golden_rel("js_workspace", "keyword_prototype[main]", 5).
 golden_rel("js_workspace", "kind_proto[flow]", 16).
 golden_rel("js_workspace", "known[walk]", 690).
 golden_rel("js_workspace", "known_as[walk]", 689).
+golden_rel("js_workspace", "lands_at[walk]", 6).
 golden_rel("js_workspace", "lattice_decl[$kernel]", 3).
 golden_rel("js_workspace", "leak[audit]", 23).
 golden_rel("js_workspace", "lib_also[main]", 8).
@@ -87485,6 +87484,7 @@ golden_rel("js_workspace", "view_prototype[main]", 3).
 golden_rel("js_workspace", "waited[walk]", 1).
 golden_rel("js_workspace", "walked[code]", 5).
 golden_rel("js_workspace", "walks_all[walk]", 7).
+golden_rel("js_workspace", "ways_on[walk]", 5).
 golden_rel("js_workspace", "well_known_symbol[main]", 13).
 golden_rel("js_workspace", "whole[fixpointplan]", 1).
 golden_rel("js_workspace", "whole[taint]", 1).
@@ -88034,7 +88034,6 @@ golden_rel("lifecycle_clean", "element_of[walk]", 1).
 golden_rel("lifecycle_clean", "elof[walk]", 1).
 golden_rel("lifecycle_clean", "elof_at[walk]", 1).
 golden_rel("lifecycle_clean", "encloses_s[code]", 8).
-golden_rel("lifecycle_clean", "ends_in[walk]", 13).
 golden_rel("lifecycle_clean", "es_prototype_gap[audit]", 27).
 golden_rel("lifecycle_clean", "esc_up[flow]", 5).
 golden_rel("lifecycle_clean", "evaluates_unresolved[code]", 3).
@@ -88187,6 +88186,7 @@ golden_rel("lifecycle_clean", "keyword_prototype[main]", 5).
 golden_rel("lifecycle_clean", "kind_proto[flow]", 23).
 golden_rel("lifecycle_clean", "known[walk]", 73).
 golden_rel("lifecycle_clean", "known_as[walk]", 71).
+golden_rel("lifecycle_clean", "lands_at[walk]", 13).
 golden_rel("lifecycle_clean", "lattice_decl[$kernel]", 2).
 golden_rel("lifecycle_clean", "lc_at[lifecycle]", 14).
 golden_rel("lifecycle_clean", "lc_born_by[main]", 15).
@@ -88750,7 +88750,6 @@ golden_rel("lifecycle_forgetful", "effect_of[flow]", 8).
 golden_rel("lifecycle_forgetful", "effect_of_module[flow]", 1).
 golden_rel("lifecycle_forgetful", "effects_claimed[main]", 1).
 golden_rel("lifecycle_forgetful", "encloses_s[code]", 9).
-golden_rel("lifecycle_forgetful", "ends_in[walk]", 10).
 golden_rel("lifecycle_forgetful", "enters[walk]", 1).
 golden_rel("lifecycle_forgetful", "es_prototype_gap[audit]", 27).
 golden_rel("lifecycle_forgetful", "esc_up[flow]", 4).
@@ -88791,7 +88790,6 @@ golden_rel("lifecycle_forgetful", "gives_el[main]", 9).
 golden_rel("lifecycle_forgetful", "gives_list[main]", 6).
 golden_rel("lifecycle_forgetful", "global_unattributed[audit]", 7).
 golden_rel("lifecycle_forgetful", "goes_on[walk]", 53).
-golden_rel("lifecycle_forgetful", "goes_to[walk]", 1).
 golden_rel("lifecycle_forgetful", "guard_arm[code]", 2).
 golden_rel("lifecycle_forgetful", "guarded[code]", 15).
 golden_rel("lifecycle_forgetful", "guarded_at[code]", 2).
@@ -88904,6 +88902,7 @@ golden_rel("lifecycle_forgetful", "keyword_prototype[main]", 5).
 golden_rel("lifecycle_forgetful", "kind_proto[flow]", 21).
 golden_rel("lifecycle_forgetful", "known[walk]", 70).
 golden_rel("lifecycle_forgetful", "known_as[walk]", 69).
+golden_rel("lifecycle_forgetful", "lands_at[walk]", 10).
 golden_rel("lifecycle_forgetful", "lattice_decl[$kernel]", 2).
 golden_rel("lifecycle_forgetful", "lc_answer[audit]", 4).
 golden_rel("lifecycle_forgetful", "lc_at[lifecycle]", 11).
@@ -89264,6 +89263,7 @@ golden_rel("lifecycle_forgetful", "via[walk]", 1).
 golden_rel("lifecycle_forgetful", "view_prototype[main]", 3).
 golden_rel("lifecycle_forgetful", "walked[code]", 1).
 golden_rel("lifecycle_forgetful", "walks_all[walk]", 7).
+golden_rel("lifecycle_forgetful", "ways_on[walk]", 1).
 golden_rel("lifecycle_forgetful", "well_known_symbol[main]", 13).
 golden_rel("lifecycle_forgetful", "what_in[walk]", 2).
 golden_rel("lifecycle_forgetful", "whole[fixpointplan]", 1).
@@ -89479,7 +89479,6 @@ golden_rel("lifecycle_leaky", "element_of[walk]", 1).
 golden_rel("lifecycle_leaky", "elof[walk]", 1).
 golden_rel("lifecycle_leaky", "elof_at[walk]", 1).
 golden_rel("lifecycle_leaky", "encloses_s[code]", 8).
-golden_rel("lifecycle_leaky", "ends_in[walk]", 6).
 golden_rel("lifecycle_leaky", "es_prototype_gap[audit]", 27).
 golden_rel("lifecycle_leaky", "esc_up[flow]", 4).
 golden_rel("lifecycle_leaky", "evaluates_unresolved[code]", 3).
@@ -89632,6 +89631,7 @@ golden_rel("lifecycle_leaky", "keyword_prototype[main]", 5).
 golden_rel("lifecycle_leaky", "kind_proto[flow]", 19).
 golden_rel("lifecycle_leaky", "known[walk]", 71).
 golden_rel("lifecycle_leaky", "known_as[walk]", 69).
+golden_rel("lifecycle_leaky", "lands_at[walk]", 6).
 golden_rel("lifecycle_leaky", "lattice_decl[$kernel]", 2).
 golden_rel("lifecycle_leaky", "lc_answer[audit]", 5).
 golden_rel("lifecycle_leaky", "lc_at[lifecycle]", 9).
@@ -90127,7 +90127,6 @@ golden_rel("lifecycle_overwrites", "effect_of_module[flow]", 1).
 golden_rel("lifecycle_overwrites", "effects_claimed[main]", 1).
 golden_rel("lifecycle_overwrites", "enclosed_use[code]", 1).
 golden_rel("lifecycle_overwrites", "encloses_s[code]", 10).
-golden_rel("lifecycle_overwrites", "ends_in[walk]", 5).
 golden_rel("lifecycle_overwrites", "es_prototype_gap[audit]", 27).
 golden_rel("lifecycle_overwrites", "esc_up[flow]", 1).
 golden_rel("lifecycle_overwrites", "ex_and[main]", 9).
@@ -90228,6 +90227,7 @@ golden_rel("lifecycle_overwrites", "keyword_prototype[main]", 5).
 golden_rel("lifecycle_overwrites", "kind_proto[flow]", 14).
 golden_rel("lifecycle_overwrites", "known[walk]", 55).
 golden_rel("lifecycle_overwrites", "known_as[walk]", 54).
+golden_rel("lifecycle_overwrites", "lands_at[walk]", 5).
 golden_rel("lifecycle_overwrites", "lattice_decl[$kernel]", 2).
 golden_rel("lifecycle_overwrites", "lc_answer[audit]", 2).
 golden_rel("lifecycle_overwrites", "lc_born_by[main]", 15).
@@ -92171,7 +92171,6 @@ golden_rel("parity_polyglot", "effect_site[rust]", 1).
 golden_rel("parity_polyglot", "effects_claimed[main]", 1).
 golden_rel("parity_polyglot", "enclosed_use[code]", 6).
 golden_rel("parity_polyglot", "encloses_s[code]", 11).
-golden_rel("parity_polyglot", "ends_in[walk]", 2).
 golden_rel("parity_polyglot", "enters[walk]", 2).
 golden_rel("parity_polyglot", "entry_point[code]", 7).
 golden_rel("parity_polyglot", "es_global[code]", 1).
@@ -92230,7 +92229,6 @@ golden_rel("parity_polyglot", "global_unattributed[audit]", 25).
 golden_rel("parity_polyglot", "go[main]", 7).
 golden_rel("parity_polyglot", "goes_on[rust]", 1).
 golden_rel("parity_polyglot", "goes_on[walk]", 102).
-golden_rel("parity_polyglot", "goes_to[walk]", 1).
 golden_rel("parity_polyglot", "guard_arm[code]", 4).
 golden_rel("parity_polyglot", "guard_root[code]", 4).
 golden_rel("parity_polyglot", "guarded[code]", 29).
@@ -92392,6 +92390,7 @@ golden_rel("parity_polyglot", "keyed_two_targets[code]", 1).
 golden_rel("parity_polyglot", "keyed_word[main]", 2).
 golden_rel("parity_polyglot", "keyword_prototype[main]", 5).
 golden_rel("parity_polyglot", "kind_proto[flow]", 63).
+golden_rel("parity_polyglot", "lands_at[walk]", 2).
 golden_rel("parity_polyglot", "last_slot[flow]", 7).
 golden_rel("parity_polyglot", "last_slot[rust]", 2).
 golden_rel("parity_polyglot", "lattice_decl[$kernel]", 2).
@@ -92889,6 +92888,7 @@ golden_rel("parity_polyglot", "walked[code]", 1).
 golden_rel("parity_polyglot", "walked[flow]", 1).
 golden_rel("parity_polyglot", "walked[walk]", 1).
 golden_rel("parity_polyglot", "walks_all[walk]", 7).
+golden_rel("parity_polyglot", "ways_on[walk]", 1).
 golden_rel("parity_polyglot", "web_ctor[main]", 4).
 golden_rel("parity_polyglot", "web_depth[main]", 1).
 golden_rel("parity_polyglot", "well_known_symbol[main]", 13).
@@ -98827,7 +98827,6 @@ golden_rel("react_cross", "effects_claimed[main]", 1).
 golden_rel("react_cross", "element[whatwg]", 106).
 golden_rel("react_cross", "enclosed_use[code]", 11).
 golden_rel("react_cross", "encloses_s[code]", 20).
-golden_rel("react_cross", "ends_in[walk]", 8).
 golden_rel("react_cross", "enters[walk]", 12).
 golden_rel("react_cross", "entry_point[code]", 8).
 golden_rel("react_cross", "es_call_primitive[main]", 6).
@@ -98891,7 +98890,6 @@ golden_rel("react_cross", "global_alias[main]", 2).
 golden_rel("react_cross", "global_held[flow]", 1).
 golden_rel("react_cross", "global_object[main]", 4).
 golden_rel("react_cross", "global_unattributed[audit]", 3).
-golden_rel("react_cross", "goes_to[walk]", 10).
 golden_rel("react_cross", "guard_arm[code]", 1).
 golden_rel("react_cross", "guarded[code]", 3).
 golden_rel("react_cross", "handed_fn[flow]", 1).
@@ -99073,6 +99071,7 @@ golden_rel("react_cross", "keyword_prototype[main]", 5).
 golden_rel("react_cross", "kind_proto[flow]", 65).
 golden_rel("react_cross", "known[react]", 4).
 golden_rel("react_cross", "known[walk]", 704).
+golden_rel("react_cross", "lands_at[walk]", 8).
 golden_rel("react_cross", "last_slot[flow]", 1).
 golden_rel("react_cross", "lattice_decl[$kernel]", 3).
 golden_rel("react_cross", "lc[react]", 42).
@@ -99421,6 +99420,7 @@ golden_rel("react_cross", "waits[walk]", 2).
 golden_rel("react_cross", "walked[code]", 5).
 golden_rel("react_cross", "walked[walk]", 1).
 golden_rel("react_cross", "walks_all[walk]", 7).
+golden_rel("react_cross", "ways_on[walk]", 10).
 golden_rel("react_cross", "well_known_symbol[main]", 13).
 golden_rel("react_cross", "whole[fixpointplan]", 1).
 golden_rel("react_cross", "whole[taint]", 9).
@@ -99721,7 +99721,6 @@ golden_rel("react_deps", "effects_claimed[main]", 1).
 golden_rel("react_deps", "element[whatwg]", 106).
 golden_rel("react_deps", "enclosed_use[code]", 98).
 golden_rel("react_deps", "encloses_s[code]", 850).
-golden_rel("react_deps", "ends_in[walk]", 725).
 golden_rel("react_deps", "enters[walk]", 39).
 golden_rel("react_deps", "es_call_primitive[main]", 6).
 golden_rel("react_deps", "es_date_fields[main]", 6).
@@ -99784,7 +99783,6 @@ golden_rel("react_deps", "global_alias[main]", 2).
 golden_rel("react_deps", "global_held[flow]", 3).
 golden_rel("react_deps", "global_object[main]", 4).
 golden_rel("react_deps", "global_unattributed[audit]", 420).
-golden_rel("react_deps", "goes_to[walk]", 72).
 golden_rel("react_deps", "guard_arm[code]", 41).
 golden_rel("react_deps", "guarded[code]", 213).
 golden_rel("react_deps", "guarded_at[code]", 31).
@@ -99979,6 +99977,7 @@ golden_rel("react_deps", "keyed_store[main]", 2).
 golden_rel("react_deps", "keyword_prototype[main]", 5).
 golden_rel("react_deps", "kind_proto[flow]", 1615).
 golden_rel("react_deps", "known[walk]", 749).
+golden_rel("react_deps", "lands_at[walk]", 725).
 golden_rel("react_deps", "last_slot[flow]", 1).
 golden_rel("react_deps", "lattice_decl[$kernel]", 3).
 golden_rel("react_deps", "lc[react]", 31).
@@ -100371,6 +100370,7 @@ golden_rel("react_deps", "waited[walk]", 21).
 golden_rel("react_deps", "walked[code]", 81).
 golden_rel("react_deps", "walked[flow]", 2).
 golden_rel("react_deps", "walks_all[walk]", 7).
+golden_rel("react_deps", "ways_on[walk]", 72).
 golden_rel("react_deps", "well_known_symbol[main]", 13).
 golden_rel("react_deps", "whole[fixpointplan]", 1).
 golden_rel("react_deps", "whole[taint]", 156).
@@ -100633,7 +100633,6 @@ golden_rel("react_oracle", "element[whatwg]", 106).
 golden_rel("react_oracle", "element_key[react]", 22).
 golden_rel("react_oracle", "enclosed_use[code]", 14).
 golden_rel("react_oracle", "encloses_s[code]", 2).
-golden_rel("react_oracle", "ends_in[walk]", 9).
 golden_rel("react_oracle", "enters[walk]", 14).
 golden_rel("react_oracle", "es_call_primitive[main]", 6).
 golden_rel("react_oracle", "es_date_fields[main]", 6).
@@ -100873,6 +100872,7 @@ golden_rel("react_oracle", "kind_proto[flow]", 89).
 golden_rel("react_oracle", "known[react]", 50).
 golden_rel("react_oracle", "known[walk]", 693).
 golden_rel("react_oracle", "lacks_resource[react]", 1).
+golden_rel("react_oracle", "lands_at[walk]", 9).
 golden_rel("react_oracle", "lattice_decl[$kernel]", 3).
 golden_rel("react_oracle", "lc[react]", 44).
 golden_rel("react_oracle", "leak[audit]", 83).
@@ -103573,7 +103573,6 @@ golden_rel("scan_requests", "eff_ub_lower[main]", 199).
 golden_rel("scan_requests", "effect_of[flow]", 2).
 golden_rel("scan_requests", "effect_of_module[flow]", 3).
 golden_rel("scan_requests", "effects_claimed[main]", 1).
-golden_rel("scan_requests", "ends_in[walk]", 1).
 golden_rel("scan_requests", "enters[walk]", 2).
 golden_rel("scan_requests", "entry_point[code]", 2).
 golden_rel("scan_requests", "es_prototype_gap[audit]", 27).
@@ -103617,7 +103616,6 @@ golden_rel("scan_requests", "gives_el[main]", 9).
 golden_rel("scan_requests", "gives_list[main]", 6).
 golden_rel("scan_requests", "global_unattributed[audit]", 1).
 golden_rel("scan_requests", "goes_on[walk]", 6).
-golden_rel("scan_requests", "goes_to[walk]", 1).
 golden_rel("scan_requests", "handed_as[walk]", 3).
 golden_rel("scan_requests", "handed_at[walk]", 3).
 golden_rel("scan_requests", "handed_by[walk]", 2).
@@ -103738,6 +103736,7 @@ golden_rel("scan_requests", "keyword_prototype[main]", 5).
 golden_rel("scan_requests", "kind_proto[flow]", 6).
 golden_rel("scan_requests", "known[walk]", 59).
 golden_rel("scan_requests", "known_as[walk]", 58).
+golden_rel("scan_requests", "lands_at[walk]", 1).
 golden_rel("scan_requests", "last_arg[flow]", 3).
 golden_rel("scan_requests", "last_ext[code]", 4).
 golden_rel("scan_requests", "last_slot[flow]", 1).
@@ -104099,6 +104098,7 @@ golden_rel("scan_requests", "walk[code]", 5).
 golden_rel("scan_requests", "walk_seg[code]", 5).
 golden_rel("scan_requests", "walked[code]", 2).
 golden_rel("scan_requests", "walks_all[walk]", 7).
+golden_rel("scan_requests", "ways_on[walk]", 1).
 golden_rel("scan_requests", "well_known_symbol[main]", 13).
 golden_rel("scan_requests", "whole[fixpointplan]", 1).
 golden_rel("scan_requests", "whole[walk]", 4).
@@ -104461,7 +104461,6 @@ golden_rel("services", "effect_of[flow]", 18).
 golden_rel("services", "effect_of_module[flow]", 3).
 golden_rel("services", "effects_claimed[main]", 1).
 golden_rel("services", "encloses_s[code]", 2).
-golden_rel("services", "ends_in[walk]", 18).
 golden_rel("services", "entry_point[code]", 11).
 golden_rel("services", "es_global[code]", 2).
 golden_rel("services", "es_prototype_gap[audit]", 27).
@@ -104741,6 +104740,7 @@ golden_rel("services", "kind_is[walk]", 3).
 golden_rel("services", "kind_proto[flow]", 53).
 golden_rel("services", "known[walk]", 84).
 golden_rel("services", "known_as[walk]", 83).
+golden_rel("services", "lands_at[walk]", 18).
 golden_rel("services", "last_slot[flow]", 3).
 golden_rel("services", "lattice_decl[$kernel]", 2).
 golden_rel("services", "layer[main]", 1).
@@ -107419,7 +107419,6 @@ golden_rel("vscode_side_effects", "element_of[walk]", 2).
 golden_rel("vscode_side_effects", "else_kept[walk]", 3).
 golden_rel("vscode_side_effects", "enclosed_use[code]", 1).
 golden_rel("vscode_side_effects", "encloses_s[code]", 9).
-golden_rel("vscode_side_effects", "ends_in[walk]", 28).
 golden_rel("vscode_side_effects", "enters[walk]", 10).
 golden_rel("vscode_side_effects", "entry_point[code]", 13).
 golden_rel("vscode_side_effects", "env_key[flow]", 1).
@@ -107491,7 +107490,6 @@ golden_rel("vscode_side_effects", "gives_list[main]", 6).
 golden_rel("vscode_side_effects", "global_unattributed[audit]", 5).
 golden_rel("vscode_side_effects", "goes_from[walk]", 16).
 golden_rel("vscode_side_effects", "goes_on[walk]", 75).
-golden_rel("vscode_side_effects", "goes_to[walk]", 5).
 golden_rel("vscode_side_effects", "guard_arm[code]", 2).
 golden_rel("vscode_side_effects", "guarded[code]", 9).
 golden_rel("vscode_side_effects", "handed[walk]", 1).
@@ -107640,6 +107638,7 @@ golden_rel("vscode_side_effects", "kind_is[walk]", 1).
 golden_rel("vscode_side_effects", "kind_proto[flow]", 65).
 golden_rel("vscode_side_effects", "known[walk]", 89).
 golden_rel("vscode_side_effects", "known_as[walk]", 88).
+golden_rel("vscode_side_effects", "lands_at[walk]", 28).
 golden_rel("vscode_side_effects", "last_slot[flow]", 8).
 golden_rel("vscode_side_effects", "lattice_decl[$kernel]", 2).
 golden_rel("vscode_side_effects", "leak[audit]", 23).
@@ -108088,6 +108087,7 @@ golden_rel("vscode_side_effects", "walked[code]", 9).
 golden_rel("vscode_side_effects", "walked[flow]", 1).
 golden_rel("vscode_side_effects", "walked[walk]", 1).
 golden_rel("vscode_side_effects", "walks_all[walk]", 7).
+golden_rel("vscode_side_effects", "ways_on[walk]", 5).
 golden_rel("vscode_side_effects", "well_known_symbol[main]", 13).
 golden_rel("vscode_side_effects", "what_in[walk]", 6).
 golden_rel("vscode_side_effects", "whole[fixpointplan]", 1).
@@ -108413,7 +108413,6 @@ golden_rel("vscode_surface_split", "element_of[walk]", 4).
 golden_rel("vscode_surface_split", "else_kept[walk]", 8).
 golden_rel("vscode_surface_split", "enclosed_use[code]", 1).
 golden_rel("vscode_surface_split", "encloses_s[code]", 12).
-golden_rel("vscode_surface_split", "ends_in[walk]", 56).
 golden_rel("vscode_surface_split", "enters[walk]", 30).
 golden_rel("vscode_surface_split", "entry_point[code]", 26).
 golden_rel("vscode_surface_split", "env_key[flow]", 1).
@@ -108501,7 +108500,6 @@ golden_rel("vscode_surface_split", "global_held[flow]", 1).
 golden_rel("vscode_surface_split", "global_unattributed[audit]", 6).
 golden_rel("vscode_surface_split", "goes_from[walk]", 29).
 golden_rel("vscode_surface_split", "goes_on[walk]", 148).
-golden_rel("vscode_surface_split", "goes_to[walk]", 10).
 golden_rel("vscode_surface_split", "guard_arm[code]", 5).
 golden_rel("vscode_surface_split", "guarded[code]", 23).
 golden_rel("vscode_surface_split", "guarded_at[code]", 2).
@@ -108669,6 +108667,7 @@ golden_rel("vscode_surface_split", "kind_proto[flow]", 136).
 golden_rel("vscode_surface_split", "known[walk]", 109).
 golden_rel("vscode_surface_split", "known_as[walk]", 108).
 golden_rel("vscode_surface_split", "lands[walk]", 7).
+golden_rel("vscode_surface_split", "lands_at[walk]", 56).
 golden_rel("vscode_surface_split", "last_slot[flow]", 13).
 golden_rel("vscode_surface_split", "lattice_decl[$kernel]", 2).
 golden_rel("vscode_surface_split", "leak[audit]", 23).
@@ -109176,6 +109175,7 @@ golden_rel("vscode_surface_split", "walked[code]", 26).
 golden_rel("vscode_surface_split", "walked[flow]", 2).
 golden_rel("vscode_surface_split", "walked[walk]", 2).
 golden_rel("vscode_surface_split", "walks_all[walk]", 7).
+golden_rel("vscode_surface_split", "ways_on[walk]", 10).
 golden_rel("vscode_surface_split", "well_known_symbol[main]", 13).
 golden_rel("vscode_surface_split", "what_in[walk]", 18).
 golden_rel("vscode_surface_split", "whole[fixpointplan]", 1).

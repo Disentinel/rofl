@@ -153,8 +153,8 @@ throws_on[error](T) :- rethrown[error](T, _, _).
 edb(began_to_throw).
 would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), x_try[walk](C, N).
 would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), not tried[walk](C), x_fn[walk](C, N).
-would_go[error](Fn, A, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](A, F), ends_in[walk](A, N).
-would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), ends_in[walk](A, N).
+would_go[error](Fn, A, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](A, F), lands_at[walk](A, N).
+would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), lands_at[walk](A, N).
 would_wait[error](Fn, T) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](w(T), F).
 would_wait[error](Fn, U) :- would_wait[error](Fn, T), up[walk](w(U), w(T)).
 would_go[error](Fn, C, N) :- would_go[error](Fn, C, M), up[walk](N, M).

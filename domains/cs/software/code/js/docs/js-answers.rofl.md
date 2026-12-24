@@ -122,12 +122,12 @@ In the walk:
 
 <a id="n_throws"></a>`n_throws`(N) if N is the number of S such that ([`starts`](js-walk-throws.rofl.md#starts)(S, something)).
 
-<a id="goes_to"></a>`goes_to`(F, N) if [`up`](js-types.rofl.md#up)(something, F) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(G, F) in the walk).
+<a id="ways_on"></a>`ways_on`(F, N) if [`up`](js-types.rofl.md#up)(something, F) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(G, F) in the walk).
 
 <a id="comes_by"></a>`comes_by`(F, N) if [`up`](js-types.rofl.md#up)(F, something) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(F, G) in the walk).
 
 <a id="hub"></a>`hub`(F) if all of:
-  - [`goes_to`](#goes_to)(F, X);
+  - [`ways_on`](#ways_on)(F, X);
   - [`comes_by`](#comes_by)(F, B);
   - W is X * B;
   - [`n_throws`](#n_throws)(N);

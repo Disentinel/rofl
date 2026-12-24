@@ -59,7 +59,7 @@ Reads:
 - from js-text, in the walk: [x_fn](js-text.rofl.md#x_fn), [x_refuse](js-text.rofl.md#x_refuse), [x_try](js-text.rofl.md#x_try)
 - from js-types, in the typed: [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
-- from js-walk-throws, in the walk: [comes](js-walk-throws.rofl.md#comes), [ends_in](js-walk-throws.rofl.md#ends_in), [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [rejects](js-walk-throws.rofl.md#rejects)
+- from js-walk-throws, in the walk: [comes](js-walk-throws.rofl.md#comes), [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
@@ -444,11 +444,11 @@ Declared as facts:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
    - [`rejects`](js-walk-throws.rofl.md#rejects)(C, F);
-   - [`ends_in`](js-walk-throws.rofl.md#ends_in)(C, N);
+   - [`lands_at`](js-walk-throws.rofl.md#lands_at)(C, N);
 4. if all of:
    - [`would_wait`](#would_wait)(Fn, T);
    - [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(C));
-   - [`ends_in`](js-walk-throws.rofl.md#ends_in)(C, N).
+   - [`lands_at`](js-walk-throws.rofl.md#lands_at)(C, N).
 
 <a id="would_wait"></a>`would_wait`(Fn, T) if all of:
   - [`began_to_throw`](#began_to_throw)(Fn);

@@ -552,7 +552,7 @@ shape_ok(builds, twin_bodies, "alias_of_a_derived: a word of its own for what th
 shape_ok(by_param, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(does, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(dropped, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(ends_in, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
+shape_ok(lands_at, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(handler_at, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(inner_call, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(of_class, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
