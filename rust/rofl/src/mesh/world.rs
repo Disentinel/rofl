@@ -363,6 +363,10 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
 /// The column form's rows are not read, but those that shape the program: a why walks them in the image kept.
 pub static SKIM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The relations a world walked in place was given facts of (`resume::given`): its scans answered them once, and are
+/// not asked again.
+pub static GIVEN_ONCE: std::sync::Mutex<Vec<(String, usize)>> = std::sync::Mutex::new(Vec::new());
+
 /// A ground fact taken out of the rows the column form gave, if it is one of them.
 fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
     let Ok(l) = e.parse_lit(q) else { return false };
@@ -423,6 +427,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
     // mapped, so its text is the system's cache and never the heap's
     let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
+    if SKIM.load(std::sync::atomic::Ordering::Relaxed) {
+        by.extend(GIVEN_ONCE.lock().unwrap().iter().filter(|g| !super::shapes(&g.0)).map(|g| (g.clone(), Vec::new())));
+    }
     let native = !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true);
     let mut read = |p: &std::path::Path| -> Result<String, String> {
         let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());

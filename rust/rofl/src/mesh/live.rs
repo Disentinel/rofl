@@ -352,6 +352,10 @@ impl Live {
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
+                    // (gone once it says so: whoever closed it may start another there at once)
+                    for s in std::mem::take(&mut self.socket) {
+                        let _ = std::fs::remove_file(s);
+                    }
                     serde_json::json!({ "ok": true, "pid": std::process::id() })
                 }
                 _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census, steps, rules and close" }),

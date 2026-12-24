@@ -5094,3 +5094,7 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+
+work(w_a_kept_why_reads_the_model_again,
+  "a why or a whynot over a kept world of 619 files answers in 2.7 s, of which the walk is 0.14: the rest reads the JS model again (the kernel's policy 1.0 s, the rules 0.8 s, the program 0.7 s), all of it the same as when the world was kept. Keep the program loaded beside the state, or the session as an image, so that the question is answered in about a second (the goal, CLAUDE.md)").
+work_state(w_a_kept_why_reads_the_model_again, open).

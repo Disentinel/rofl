@@ -144,3 +144,34 @@ fn a_why_is_told_from_the_world_kept() {
     assert_eq!(out, anew(a));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A world whose facts a scan brought is walked in place too: its scans are not asked again, and a declared tree, an
+/// alias over any book, the instance of a rule in each book and facts no rule reads are told as they were kept.
+#[test]
+fn a_why_walks_a_scanned_world_in_place() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-keptscan-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("src.txt"), "one\n").unwrap();
+    std::fs::write(dir.join("scan.sh"), "echo run >> runs\ncat scan.out\n").unwrap();
+    std::fs::write(dir.join("scan.out"), "-- rofl columns 1\n-- reads: src.txt\nT 5\na r\na m\na x\na kind\na call\nR up t 2 2\n0 1\n1 2\nR attr t 3 1\n2\n3\n4\nR idle t 1 1\n2\n").unwrap();
+    std::fs::write(dir.join("w.rofl"), "scanner(t, \"sh scan.sh\").\nscan_request(t, \"x\").\n\
+        tree up(P, C) closure above.\nalias has(N, K, V) is attr(N, K, V).\nkind[B](N, V) :- attr[B](N, kind, V).\n\
+        calls(A, N) :- has[t](N, kind, call), above[t](A, N), not kind[t](A, call).\n").unwrap();
+    let anew = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("fresh")).output().unwrap();
+        let _ = std::fs::remove_dir_all(dir.join("fresh"));
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let runs = || std::fs::read_to_string(dir.join("runs")).unwrap().lines().count();
+    assert!(rofl(&dir, &["ask", "calls(A, x)", "w.rofl"]).0.contains("A = r"));
+    let ran = runs();
+    for a in [["why", "calls(r, x)", "w.rofl"], ["whynot", "calls(x, x)", "w.rofl"]] {
+        let (out, err) = rofl(&dir, &a);
+        assert!(err.contains("in place: nothing evaluated"), "{a:?}: {err}");
+        assert_eq!(runs(), ran, "{a:?} scanned again");
+        assert_eq!(out, anew(&a), "{a:?}");
+        std::fs::write(dir.join("runs"), "run\n".repeat(ran)).unwrap();
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

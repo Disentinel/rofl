@@ -1312,6 +1312,7 @@ pub fn main(args: Vec<String>) {
     // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
     let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty());
     world::SKIM.store(in_place_tried, std::sync::atomic::Ordering::Relaxed);
+    *world::GIVEN_ONCE.lock().unwrap() = resume_from.as_deref().filter(|_| in_place_tried).and_then(|f| image::read(f).ok()).and_then(|img| resume::given(img.state_in_place()).ok()).unwrap_or_default();
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let mut fed_out = Vec::new();
