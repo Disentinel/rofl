@@ -77,7 +77,7 @@ fn serve_answers_in_the_sessions_own_text() {
     assert_ne!(t1, t, "depth reached the engine");
     assert_eq!(a[7]["holds"], json!(true));
     let (removed, added) = s.excise("calls(a, b)").unwrap();
-    assert_eq!(a[8], json!({ "ok": true, "id": null, "removed": removed, "added": added }));
+    assert_eq!(a[8], json!({ "ok": true, "id": null, "removed": removed, "added": added, "partial": false }));
     assert!(!removed.is_empty());
     assert_eq!(a[9], json!({ "ok": false, "id": null, "error": "reaches[main](a,c) is not a base fact" }));
     assert_eq!(a[10], json!({ "ok": false, "id": null, "error": "why needs `query`" }));

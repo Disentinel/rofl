@@ -696,7 +696,7 @@ impl Live {
             }
         };
         let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
-        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
         // where the world places a value: the relations its sites name
         let d = val::dict();
         let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
@@ -711,7 +711,7 @@ impl Live {
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
         match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
-            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) }),
+            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": a.shrugs, "at": super::ask::places(&rels, &a, q) }),
             None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
     }

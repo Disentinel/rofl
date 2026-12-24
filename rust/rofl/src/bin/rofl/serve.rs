@@ -804,8 +804,10 @@ impl Server {
             }
             "edit" => self.op_edit(r),
             "tick" => {
-                let s = self.get(r)?;
-                let t = s.tick().map_err(|e| rofl::describe(&e))?;
+                let w = self.world(r)?;
+                let t = w.settle()?.tick().map_err(|e| rofl::describe(&e))?;
+                // (what is asked now is of the tick reached, which the session holds, not of the world it began as)
+                w.held = None;
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
@@ -1300,6 +1302,9 @@ impl Server {
             let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
+        if let Some(e) = s.outside(&q) {
+            return Err(e);
+        }
         let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
@@ -1323,6 +1328,7 @@ impl Server {
         }
         // as `rofl load --excise` has it: by mesh's delta where its witnesses say what goes, else the world again
         let ran = w.run(&["--keys".into(), "--excise".into(), q.clone()])?;
+        let mut partial = false;
         let (removed, added) = match ran.excised.into_iter().find(|(l, _)| *l == q).and_then(|(_, d)| d) {
             Some(d) => d,
             None => {
@@ -1330,12 +1336,13 @@ impl Server {
                 let mut without = World::of(w.front.fork(), w.texts.clone());
                 without.fact_out(&q)?;
                 let after = without.run(&["--keys".into()])?.keys.ok_or("mesh kept no keys of the world")?;
+                partial = crate::load::cut_at(after.iter().chain(&before)).is_some();
                 (before.difference(&after).cloned().collect(), after.difference(&before).cloned().collect())
             }
         };
         let removed: Vec<String> = removed.into_iter().filter(shown).collect();
         let added: Vec<String> = added.into_iter().filter(shown).collect();
-        Ok(json!({ "removed": removed, "added": added }))
+        Ok(json!({ "removed": removed, "added": added, "partial": partial }))
     }
 
     fn op_state(&mut self, r: &Value) -> Result<Value, String> {
