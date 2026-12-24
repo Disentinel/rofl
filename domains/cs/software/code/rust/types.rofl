@@ -320,6 +320,25 @@ targ[rust](m2(W, X, Y), 0, X) :- has_ty[rust](m2(W, X, Y)).
 targ[rust](m2(W, X, Y), 1, Y) :- has_ty[rust](m2(W, X, Y)).
 targ[rust](sub(T, P, X), J, Z) :- sub_ty[rust](T, P, X), targ[rust](T, J, Z0), rsub[rust](Z0, P, X, Z).
 has_ty[rust](T) :- ty[rust](_, T).
+-- A TYPE MADE OF TYPES ENDS. A map handed to itself (`m.insert(m2)`, where the text leaves both open) would be a map of maps of
+-- maps for ever, so a type goes into another only while it is itself fewer than six deep
+fits_in[rust](X) :- layers[rust](X, N), N < 6.
+layers[rust](gs(D, J, X), N) :- has_ty[rust](gs(D, J, X)), layers[rust](X, M), N is M + 1.
+layers[rust](m(W, X), N)     :- has_ty[rust](m(W, X)), layers[rust](X, M), N is M + 1.
+layers[rust](sub(T, P, X), N) :- has_ty[rust](sub(T, P, X)), layers[rust](X, M), N is M + 1.
+layers[rust](m2(W, X, Y), N) :- has_ty[rust](m2(W, X, Y)), layers[rust](X, M), N is M + 1.
+layers[rust](unk, 0).
+layers[rust](none, 0).
+layers[rust](t(D, G), 0) :- has_ty[rust](t(D, G)).
+layers[rust](s(W, G), 0) :- has_ty[rust](s(W, G)).
+layers[rust](a(N), 0)    :- has_ty[rust](a(N)).
+layers[rust](te(E), 0)   :- has_ty[rust](te(E)).
+layers[rust](p(P), 0)    :- has_ty[rust](p(P)).
+layers[rust](pj(P, Name), 0) :- has_ty[rust](pj(P, Name)).
+layers[rust](as(Tr, Name), 0) :- has_ty[rust](as(Tr, Name)).
+layers[rust](fnt(N), 0)  :- has_ty[rust](fnt(N)).
+layers[rust](cl(C), 0)   :- has_ty[rust](cl(C)).
+layers[rust](it(G), 0)   :- has_ty[rust](it(G)).
 sub_ty[rust](T, P, X) :- has_ty[rust](sub(T, P, X)).   -- by the part, so that it is asked by one
 -- T with the parameter P as X, asked only for the pairs that meet
 want_sub[rust](Z0, P, X) :- sub_ty[rust](T, P, X), targ[rust](T, _, Z0).
@@ -497,11 +516,11 @@ is_loop[rust](L) :- rs_loop_kind(K), rs_k[ast_rs](L, K).
 ty[rust](C, T) :- wrote[rust](C, A), ty[rust](A, T).
 wrote[rust](C, A) :- expanded[ast_rs](C), nth[tree](C, 0, A).
 -- `Read(&x)` of `struct Read<T>(T)`: the struct with its parameter known
-ty[rust](C, gs(S, J, X)) :- built_of[rust](C, S, P, A), dparam[rust](S, P, J), ty[rust](A, X).
+ty[rust](C, gs(S, J, X)) :- built_of[rust](C, S, P, A), dparam[rust](S, P, J), ty[rust](A, X), fits_in[rust](X).
 makes_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S).
 makes_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), callee[type](T, H), denotes[rust](H, S).      -- `Task::<_, P> { .. }`
 -- `Task { queue: vec![State { items }] }` of a `struct Task<T> { queue: Vec<State<T>> }`: T is what stands that deep in the value
-ty[rust](C, gs(S, J, X)) :- fits[rust](in(S), C, p(P), X), dparam[rust](S, P, J).
+ty[rust](C, gs(S, J, X)) :- fits[rust](in(S), C, p(P), X), dparam[rust](S, P, J), fits_in[rust](X).
 fits[rust](in(S), O, T0, X) :- deep_field[rust](O, S, T0, A), ty[rust](A, X).
 deep_field[rust](O, S, T0, A) :- makes_of[rust](O, S), field_type[rust](S, Key, N), written[rust](N, T0), open_ty[rust](T0), not is_param_ty[rust](T0),
                                  has[value](O, F), key[value](F, Key), value[value](F, A).
@@ -794,7 +813,7 @@ has_ty[rust](X) :- path_ty[rust](_, X).
 -- `Record::from(x)` is a Record, whichever of its `from` runs
 ty[rust](C, T) :- path_ty[rust](C, T), path_call[rust](C, _, Name), rs_of_self(Name), over_may[rust](C, _), head_of[rust](T, _).
 -- `let mut t = RTree::new(); t.insert(p)`: what a later call gives a parameter the constructor left open
-ty[rust](B, gs(D, J, X)) :- left_open[rust](B, D, J), used_on[rust](C, B), binds_ty[rust](C, P, X), dparam[rust](D, P, J), sort_ty[rust](X, _).
+ty[rust](B, gs(D, J, X)) :- left_open[rust](B, D, J), used_on[rust](C, B), binds_ty[rust](C, P, X), dparam[rust](D, P, J), sort_ty[rust](X, _), fits_in[rust](X).
 left_open[rust](B, D, J) :- ty[rust](B, sub(t(D, _), P, unk)), names_a[rust](B), dparam[rust](D, P, J).
 names_a[rust](B) :- named[rust](B, _).
 -- `let mut to = vec![None; n]; walk(&mut to)`: a list made empty is of the type of the place it is handed to
