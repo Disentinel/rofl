@@ -16,3 +16,6 @@ pub fn by_module() -> u32 { held::fill(2) }
 pub fn by_the_other_module() -> u32 { flat::fill(3) }
 pub fn by_trait(v: &mut Vec<u32>) { Sink::fill(v, 4); }
 pub fn handed_on(v: Vec<u32>) -> Vec<u32> { v.into_iter().map(flat::fill).collect() }
+
+macro_rules! tell { ($x:expr) => { $x } }
+pub fn by_macro() -> u32 { tell!(5) }

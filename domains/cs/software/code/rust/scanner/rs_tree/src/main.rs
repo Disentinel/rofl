@@ -808,7 +808,9 @@ fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
 /// `dir` and the nearest above it.
 fn roots(dir: &Path, prefix: &str, files: &[String]) -> (String, String) {
     let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
-    let mut reads: String = files.iter().map(|f| format!("-- reads: {}\n", dir.join(f).display())).collect();
+    // (the directory the files are named from: `dir` less the prefix, where it ends with it)
+    let named_from = if prefix.is_empty() { Some(dir.clone()) } else { dir.to_str().and_then(|d| format!("{d}/").strip_suffix(&format!("/{prefix}")).map(std::path::PathBuf::from)) };
+    let mut reads: String = named_from.iter().map(|d| format!("-- root: {}\n", d.display())).chain(files.iter().map(|f| format!("-- reads: {}\n", dir.join(f).display()))).collect();
     let mut at: Vec<std::path::PathBuf> = files.iter().flat_map(|f| dir.join(f).ancestors().skip(1).take_while(|d| d.starts_with(&dir)).map(Path::to_path_buf).collect::<Vec<_>>()).collect();
     at.extend(dir.ancestors().skip(1).find(|d| d.join("Cargo.toml").is_file()).map(Path::to_path_buf));
     at.sort();

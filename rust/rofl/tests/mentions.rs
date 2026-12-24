@@ -72,3 +72,19 @@ fn outside_a_repository_nothing_is_said_of_the_text() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(said.contains("src/b.js:3") && !said.contains("text:"), "{said}");
 }
+
+/// A scan of `src/` names its files from there; the reader stands above it, and a question may name a file as they open it.
+#[test]
+fn a_file_is_named_by_the_path_that_opens_it() {
+    let dir = repository("paths");
+    let code = std::fs::read_to_string(dir.join("code.rofl")).unwrap().replace("\"src/", "\"");
+    std::fs::write(dir.join("code.rofl"), format!("-- root: {}/src\n{code}in(d1, \"a.js\"). in(d2, \"a.js\").\n", dir.display())).unwrap();
+    std::fs::write(dir.join("js-callgraph.rofl"), RULES.replace("unused_export", "in_file[code](F, D) :- in(D, F).\nunused_export")).unwrap();
+    let by_scan = ask(&dir, &["ask", "in_file[code](\"a.js\", D)"]);
+    let by_reader = ask(&dir, &["ask", "in_file[code](\"src/a.js\", D)"]);
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", dir.join(".cache")).args(["ask", "in_file[code](\"c.js\", D)", "js-callgraph.rofl", "code.rofl"]).output().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(by_scan.contains("D: src/a.js:1  export function send"), "{by_scan}");
+    assert_eq!(by_scan, by_reader);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("c.js is not among the files"), "{}", String::from_utf8_lossy(&o.stderr));
+}

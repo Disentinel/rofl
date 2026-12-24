@@ -180,6 +180,11 @@ strings are listed with their lines (12 of a kind, 40 in all), the rest by file:
 text: "multi_line_with_matcher" is written on 15 lines in 2 files of this repository: 14 in the rows above, 1 of its definition. grep finds nothing more.
 ```
 
+A file is named by the path that opens it from where the question is asked, though the scan named it from the directory it
+scanned (the `-- root:` line of its facts); a question may name it either way
+(`unused_export[code](N, "packages/core/src/months.ts", At, How)`), and a file no scan read is said on stderr. A question
+that names only libraries the project's world already reads (`rofl ask Q @js`) is asked of that world.
+
 A row says `runs:`, the place of the function it runs, where several have the name. `unused_export[code]` says at each row
 where the name is still written: in its own file, in no other, or on which lines; an export whose name code outside the scan
 writes is listed apart, under NOT KNOWN TO BE UNUSED. `--json` carries it as `"text"`. Nothing is said outside a git
@@ -1367,9 +1372,10 @@ not see into is claimed neither way. It rides `thrown_by[flow]` and adds no cost
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
-(nobody can) or `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
-or `main` that is a file of the corpus; a `./*` pattern makes no entry). A file imported whole (`import * as ns`,
-`import()`, `require`, `export * as ns from`) has every export used; a use inside the file itself is not a use of the
+(nobody can), `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
+or `main` that is a file of the corpus; a `./*` pattern makes no entry) or `read_whole`: nobody uses it by its name, and
+somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name;
+`read_whole[code](File, Site)` is that code. `ns.f` uses f alone, and `typeof ns` in a type nothing. A use inside the file itself is not a use of the
 export. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
 `js_deadcode` over the monorepo `examples/checks/deadcode`.
 **Concurrency** (what runs as a task of its own and what two tasks share) is

@@ -104,6 +104,15 @@ fn project_world() -> Option<String> {
     here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
+/// Whether the files a question names are libraries alone, each of them already in the project's world: `ask Q @js` in a
+/// project scanned over @js is asked of the project, where the library by itself holds no code and would answer "(empty)".
+fn of_the_project(files: &[String]) -> bool {
+    let Some(world) = project_world() else { return false };
+    if files.is_empty() || !files.iter().all(|f| f.starts_with('@')) { return false }
+    let has = listed(vec![world]);
+    listed(files.to_vec()).iter().all(|f| has.contains(f))
+}
+
 /// The function name a question asks by, where it asks by one.
 fn name_asked(q: &str) -> Option<&str> {
     const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
@@ -133,12 +142,17 @@ fn near_file(q: &str, files: &[String]) -> Option<String> {
 }
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
-fn run(args: Vec<String>) {
+fn run(mut args: Vec<String>) {
     // (the curve cuts the world file's own scans, so it reads the world file before it is named by its files)
     if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
         return scale::main(args[1..].to_vec());
     }
     let named_world = args.iter().any(|a| a.starts_with('@') || a.starts_with("enox://") || a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl"));
+    let asks = args.first().is_some_and(|a| matches!(a.as_str(), "ask" | "why" | "whynot" | "excise"));
+    let files = args.iter().skip(1).filter(|a| !a.starts_with("--")).skip(1).cloned().collect::<Vec<_>>();
+    let library_said = asks && of_the_project(&files);
+    let named_world = named_world && !library_said;
+    if library_said { args.retain(|a| !files.contains(a)); }
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {
@@ -168,7 +182,7 @@ fn run(args: Vec<String>) {
             // a question that names no library and no world is asked of the project's, the files it names after the world's
             if !named_world {
                 match project_world() {
-                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); }
+                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); args = listed(args); }
                     None if !args.iter().any(|a| std::path::Path::new(a).is_file()) => {
                         eprintln!("rofl {cmd}: no file named, and no .rofl/world.rofl here or above: `rofl scan DIR --out .rofl/code.rofl` writes one");
                         std::process::exit(load::USAGE);
@@ -176,6 +190,7 @@ fn run(args: Vec<String>) {
                     None => {}
                 }
             }
+            args[0] = place::Sources::of(&args[1..], &[]).in_words_of_the_scan(&args[0]);
             if cmd == "ask" {
                 if let Some(f) = near_file(&args[0], &args[1..]) {
                     if !args.contains(&f) { args.push(f); }

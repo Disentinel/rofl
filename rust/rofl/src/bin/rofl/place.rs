@@ -2,6 +2,7 @@
 //! (`Session::places`) and the text of that line, read where the world's scans say they read the file.
 use std::collections::HashMap;
 use std::io::BufRead;
+use std::path::{Path, PathBuf};
 
 /// A definition up to this many lines is said whole; a longer one by its signature.
 const SHORT: usize = 30;
@@ -17,38 +18,68 @@ pub struct Place {
 }
 
 /// The files the world's scans read, each named by a `-- reads: PATH` line at the head of a file of facts or by a scan
-/// the world asked for, and the lines of each source read so far.
+/// the world asked for (`-- root: DIR` the directory of a scan), and the lines of each source read so far.
 pub struct Sources {
     reads: Vec<String>,
+    /// the directories the scans were of: a file they name is named from there
+    roots: Vec<PathBuf>,
     lines: HashMap<String, Option<Vec<String>>>,
+    here: HashMap<String, String>,
 }
 
 impl Sources {
     pub fn of(files: &[String], scanned: &[String]) -> Sources {
-        let mut reads = scanned.to_vec();
+        let (mut reads, mut roots) = (scanned.to_vec(), Vec::new());
         for f in files.iter().filter(|f| !f.ends_with(".md")) {
             let Ok(h) = std::fs::File::open(f) else { continue };
             for l in std::io::BufReader::new(h).lines().map_while(Result::ok) {
                 if let Some(p) = l.strip_prefix("-- reads: ") {
                     reads.push(p.to_string());
+                } else if let Some(p) = l.strip_prefix("-- root: ") {
+                    roots.push(PathBuf::from(p));
                 } else if !l.starts_with("--") && !l.trim().is_empty() {
                     break;
                 }
             }
         }
-        Sources { reads, lines: HashMap::new() }
+        Sources { reads, roots, lines: HashMap::new(), here: HashMap::new() }
     }
 
-    /// The file on disk that a place names: as named, else the one a scan read whose path ends with it.
+    /// The file on disk that a place names: under the directory of its scan, as named, else the one a scan read whose path
+    /// ends with it (the shortest: the others are deeper files of the same name).
     pub fn path(&self, file: &str) -> Option<String> {
+        if let Some(p) = self.roots.iter().map(|r| r.join(file)).find(|p| p.is_file()) { return Some(p.to_string_lossy().into_owned()); }
+        if Path::new(file).is_file() { return Some(file.to_string()); }
         let tail = format!("/{file}");
-        std::iter::once(file).chain(self.reads.iter().map(String::as_str).filter(|p| p.ends_with(&tail))).find(|p| std::path::Path::new(p).is_file()).map(String::from)
+        self.reads.iter().filter(|p| p.ends_with(&tail) && Path::new(p).is_file()).min_by_key(|p| p.len()).cloned()
+    }
+
+    /// The path a reader standing here opens the file by: as the scan named it, unless it is found only elsewhere under
+    /// this directory (`shared/months.ts` of a scan of `packages/loot-core/src`).
+    fn here(&mut self, file: &str) -> String {
+        if let Some(h) = self.here.get(file) { return h.clone(); }
+        let cwd = std::env::current_dir().ok().and_then(|d| std::fs::canonicalize(d).ok());
+        let found = self.path(file).and_then(|p| std::fs::canonicalize(p).ok());
+        let h = found.zip(cwd).and_then(|(p, d)| p.strip_prefix(d).ok().map(|p| p.to_string_lossy().into_owned())).unwrap_or_else(|| file.to_string());
+        self.here.insert(file.to_string(), h.clone());
+        h
+    }
+
+    /// The question with every file it names by its path from here said as the scan names it; a file that is there and that
+    /// no scan read is said on stderr, for an answer about it would be empty for that alone.
+    pub fn in_words_of_the_scan(&self, q: &str) -> String {
+        q.split('"').enumerate().map(|(i, c)| {
+            if i % 2 == 0 || !c.contains(['/', '.']) || self.roots.is_empty() { return c.to_string(); }
+            let Some(p) = std::fs::canonicalize(c).ok().filter(|p| p.is_file()) else { return c.to_string() };
+            if !self.reads.iter().any(|r| Path::new(r) == p) { eprintln!("{c} is not among the files this world's scan read: an answer about it says nothing of it"); }
+            self.roots.iter().find_map(|r| p.strip_prefix(r).ok()).map_or(c.to_string(), |p| p.to_string_lossy().into_owned())
+        }).collect::<Vec<_>>().join("\"")
     }
 
     /// The files under `root` the world's scans read, by their paths from it.
-    pub fn scanned(&self, root: &std::path::Path) -> std::collections::HashSet<String> {
+    pub fn scanned(&self, root: &Path) -> std::collections::HashSet<String> {
         self.reads.iter().filter_map(|p| {
-            let p = std::path::Path::new(p);
+            let p = Path::new(p);
             let p = if p.starts_with(root) { p.to_path_buf() } else { std::fs::canonicalize(p).ok()? };
             p.strip_prefix(root).ok().map(|p| p.to_string_lossy().into_owned())
         }).collect()
@@ -92,7 +123,9 @@ impl Sources {
                 },
                 _ => (None, None),
             };
-            (v, Place { at: at.into_iter().take(2).collect(), text, end })
+            let mut at: Vec<String> = at.into_iter().take(2).collect();
+            if text.is_some() { at[0] = self.here(&at[0]); }
+            (v, Place { at, text, end })
         }).collect()
     }
 }

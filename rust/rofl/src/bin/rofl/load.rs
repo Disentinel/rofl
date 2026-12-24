@@ -1122,6 +1122,12 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
         if away > FAR && away * FAR > now.len().max(was.len()) {
             continue;
         }
+        // (and more of it stays than moves: another project's facts beside the same library are another world, and to take
+        // the one out and the other in costs far more than to evaluate it)
+        let size = |fs: &mut dyn Iterator<Item = &&str>| fs.filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum::<u64>();
+        if size(&mut now.symmetric_difference(&was)) > size(&mut now.intersection(&was)) {
+            continue;
+        }
         let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
         let Some(mut took) = crate::kept::changed(&r, |p| !gone.iter().any(|g| crate::kept::shown(p) == **g || p == g.as_str())) else { continue };
         took.extend(files.iter().filter(|f| !was.contains(f.as_str())).map(|f| crate::kept::shown(f)));

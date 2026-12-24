@@ -42,6 +42,12 @@ callers[rust](Name, C, F) :- runs_named[rust](Name, C, _), fn_around[rust](F, C)
 uses[rust](Name, C, F) :- callers[rust](Name, C, F).
 uses[rust](Name, N, F) :- fn_said[rust](G, Name), names_fn[rust](N, G), not callee_node[rust](N), fn_around[rust](F, N).
 defined[rust](Name, F) :- fn_said[rust](F, Name).
+-- a macro of the crate, by its name with its `!` or without; the calls its body makes are tokens, and are not read
+runs_named[rust](Name, C, M) :- macro_said[rust](M, Name), macro_run[rust](C, M).
+defined[rust](Name, M)       :- macro_said[rust](M, Name).
+macro_said[rust](M, Name) :- a_macro[ast_rs](M), target[value](M, N), binds[value](N, Name).
+macro_said[rust](M, Name) :- a_macro[ast_rs](M), target[value](M, N), rs_text[ast_rs](N, Name).
+macro_run[rust](C, M)     :- callee[value](C, N), denotes[rust](N, M), a_macro[ast_rs](M).
 defined[rust](Name, D) :- decl[type](D, K), K != param, target[type](D, B), binds[type](B, Name).
 -- (what a trait asks for and gives no body)
 defined[rust](Name, S) :- decl[type](T, trait), has[type](T, S), key[type](S, Name).

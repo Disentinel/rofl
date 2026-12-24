@@ -5,7 +5,9 @@ says(callers, "Held::fill", "by_type").
 says(callers, "flat::fill", "by_the_other_module").
 says(callers, "flat::fill", "handed_on").
 says(callers, "Sink::fill", "by_trait").
-says(callers, "fill", F) :- says(callers, Q, F), Q != "fill".
+says(callers, "tell", "by_macro").
+says(callers, "tell!", "by_macro").
+says(callers, "fill", F) :- says(callers, Q, F), Q != "fill", Q != "tell", Q != "tell!".
 says(uses, Q, F) :- says(callers, Q, F).
 asked(Q) :- says(callers, Q, _).
 seen(callers, Q, F) :- asked(Q), callers[rust](Q, _, G), fn_name[rust](G, F).

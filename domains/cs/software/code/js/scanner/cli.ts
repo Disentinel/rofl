@@ -115,6 +115,8 @@ const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.wr
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 if (process.env.ROFL_SCAN_PREVIOUS === undefined) await put(`${COLUMNS}\n`);
+// (the directory the files are named from: the engine says a place by the path from where the question is asked)
+await put(`-- root: ${fs.realpathSync(root)}\n`);
 await put([bin, ...sources(fileURLToPath(import.meta.url)), ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
 
 const prev = process.env.ROFL_SCAN_PREVIOUS;

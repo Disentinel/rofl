@@ -120,8 +120,8 @@ Dead exports and where a throw ends are words of `@js` too, each row at its File
 
 `unused_export` is an export no file of the corpus imports, by name, as the default, or through a barrel
 (`export *`, `export { a as b } from`); `How` is `unused` (nobody can) or `public` (a package's entry, its
-`exports`/`main`, offers it to the outside, and nothing inside uses it). A file imported whole (`import * as ns`,
-`import()`, `require`) has every export used. `throw_caught` names the try that catches each `throw` written in the
+`exports`/`main`, offers it to the outside, and nothing inside uses it) or `read_whole` (nobody names it, but some code
+reads the whole module, `ns[k]` or `require`, and may take it: `read_whole[code]("src/utils.ts", Site)` is that code). `throw_caught` names the try that catches each `throw` written in the
 function, in its own body or around a call of it at any depth (an awaited async one too); `throw_out` the function it
 gets out of with no try above: an exported one, a callback the event loop runs, or one nothing calls. A `reject(e)`
 in the executor of a `new Promise` that f makes (or a throw there) is one of f's throws: it is followed through what

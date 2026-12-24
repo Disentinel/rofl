@@ -218,6 +218,7 @@ fn tell(rel: &str, word: &str, total: usize, files: usize, in_rows: usize, in_de
     if in_defs > 0 { own.push(format!("{in_defs} of its definition")); }
     let rest: usize = left.values().map(Vec::len).sum();
     let head = format!("text: {word:?} is written on {} in {files} file{} of this repository", lines(total), if files == 1 { "" } else { "s" });
+    if total == 0 { return format!("text: {word:?} is written nowhere in this repository."); }
     if rest == 0 { return format!("{head}: {}. grep finds nothing more.", own.join(", ")); }
     own.push(format!("{rest} more, all counted here, so grep adds nothing:"));
     let mut out = format!("{head}: {}", own.join(", "));
@@ -272,6 +273,7 @@ pub struct Exports {
     pub said: HashMap<String, String>,
     /// of those, the ones that code the scan left out writes: their rows' places, and all of them in words
     pub outside: HashSet<String>,
+    /// (and what `read_whole` means, where a row says it)
     pub outside_said: String,
 }
 
@@ -286,6 +288,9 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
     for (r, k) in a.rows.iter().zip(&a.keys) {
         let (Some(name), Some((v, p))) = (k.split('"').nth(1), r.iter().find_map(|v| places.get(v).map(|p| (v, p)))) else { continue };
         if let [f, l] = &p.at[..] { rows.push((name.into(), v.clone(), f.clone(), l.clone())); }
+    }
+    if a.keys.iter().any(|k| k.contains("read_whole")) {
+        ex.outside_said = "\n\nread_whole: nobody uses the export by its name, and some code reads the module whole (`ns[k]`, `require`, the namespace handed on) and may take any: that code is `rofl ask 'read_whole[code](\"FILE\", Site)'`".into();
     }
     let Some(first) = rows.first().and_then(|r| sources.path(&r.2)).and_then(|p| std::fs::canonicalize(p).ok()) else { return ex };
     let git = |dir: &Path, args: &[&str]| std::process::Command::new("git").arg("-C").arg(dir).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn();
@@ -326,7 +331,7 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
     }
     if !outside.is_empty() {
         outside.sort();
-        ex.outside_said = format!("\n\nNOT KNOWN TO BE UNUSED, {}: no file of the scan uses them, and code the scan left out writes the name (a wider scan would tell):\n  {}", outside.len(), outside.join("\n  "));
+        ex.outside_said = format!("{}\n\nNOT KNOWN TO BE UNUSED, {}: no file of the scan uses them, and code the scan left out writes the name (a wider scan would tell):\n  {}", ex.outside_said, outside.len(), outside.join("\n  "));
     }
     ex
 }
