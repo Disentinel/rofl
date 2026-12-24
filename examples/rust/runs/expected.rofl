@@ -97,27 +97,64 @@ saw_fine("one_behind_another").
 saw_fine("the_other_behind_another").
 saw_fine("a_generic_handed_by_its_name").
 saw_fine("a_trait_out_of_sight").
+saw_fine("a_clone_derived").
+saw_fine("two_compared").
+saw_fine("a_default_derived").
+saw_fine("a_debug_derived").
+saw_fine("a_list_of_one").
+saw_fine("found_in_a_list").
+saw_fine("a_key").
+saw_fine("into_a_parameter").
+saw_fine("into_a_field").
+saw_fine("into_what_is_given_back").
+saw_fine("into_what_is_used_later").
+saw_fine("into_by_the_caller").
+saw_fine("into_a_variant").
+saw_fine("parsed").
+saw_fine("turned_over").
+saw_fine("gone_over").
+saw_fine("gathered").
+saw_fine("looked_ahead").
+saw_fine("a_closure_in_a_name").
+saw_fine("by_a_feature").
+saw_fine("by_the_build").
+saw_fine("by_a_glob").
+saw_fine("by_another_name").
+saw_fine("by_self_of_the_library").
+saw_fine("run_by_the_library").
+saw_fine("asked_in_a_closure").
 saw_call("Border::draw", "Circle::area").
 saw_call("Frame::size", "Square::area").
 saw_call("Held::weigh", "Square::area").
 saw_call("Holds::fmt", "Shown::fmt").
+saw_call("Pixel::size", "Px::wide").
 saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
 saw_call("Place::turned", "told_by_name").
 saw_call("Road::weigh", "Kilo::grams").
 saw_call("Road::weigh", "Road::length").
 saw_call("Shelf::put", "Square::area").
+saw_call("String::read_twice", "String::read").
 saw_call("T::twice_name", "City::name").
 saw_call("Word::eq", "as_long").
 saw_call("Word::eq", "as_said").
 saw_call("a_byte_and_a_statement", "seen").
 saw_call("a_byte_and_a_statement", "twice").
+saw_call("a_clone_derived", "Name::clone").
+saw_call("a_clone_derived", "a_card").
+saw_call("a_closure_in_a_name", "Name::eq").
+saw_call("a_closure_in_a_name", "twice").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
+saw_call("a_debug_derived", "Name::fmt").
+saw_call("a_debug_derived", "a_card").
+saw_call("a_default_derived", "Name::default").
 saw_call("a_file_included", "here").
 saw_call("a_file_two_modules_name", "in_a_file_two_name").
 saw_call("a_function_of_a_parameter", "Earth::place").
 saw_call("a_function_of_a_parameter", "begin").
 saw_call("a_generic_handed_by_its_name", "Place::told").
+saw_call("a_key", "Name::hash").
+saw_call("a_list_of_one", "Name::clone").
 saw_call("a_local", "Guard::drop").
 saw_call("a_local", "made").
 saw_call("a_macro_in_a_macro", "seen").
@@ -154,15 +191,22 @@ saw_call("an_index_of_the_crate", "Vec::index_mut").
 saw_call("an_index_of_the_crate", "of_a_slice").
 saw_call("an_iterator_peeked", "peeks").
 saw_call("apply", "twice").
+saw_call("asked_in_a_closure", "Word::long").
+saw_call("asked_in_a_closure", "word").
 saw_call("begin", "Earth::start").
 saw_call("below", "asserted").
+saw_call("by_a_feature", "quick_way").
+saw_call("by_a_glob", "wide::room").
 saw_call("by_a_macro", "step").
 saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
 saw_call("by_an_impl_for_any", "Held::weigh").
+saw_call("by_another_name", "Pixel::size").
 saw_call("by_name_to_the_crate", "apply").
 saw_call("by_name_to_the_library", "Cat::old").
 saw_call("by_name_to_the_library", "twice").
+saw_call("by_self_of_the_library", "String::read_twice").
+saw_call("by_the_build", "Tree::check").
 saw_call("by_the_other_associated_type", "last_area").
 saw_call("by_the_reference", "walk").
 saw_call("by_the_right_side", "Word::eq").
@@ -176,14 +220,17 @@ saw_call("first_area", "Square::area").
 saw_call("first_area", "Squares::first").
 saw_call("first_place", "City::name").
 saw_call("first_place", "Earth::place").
+saw_call("found_in_a_list", "Name::eq").
 saw_call("from_the_left", "eq").
 saw_call("from_the_top", "Item::new").
 saw_call("functions_it_writes", "thrice").
 saw_call("functions_it_writes", "twice").
 saw_call("further", "Metre::say").
 saw_call("further", "Shop::place").
+saw_call("gathered", "Bag::from_iter").
 saw_call("given_back", "Guard::drop").
 saw_call("given_back", "moved").
+saw_call("gone_over", "Down::next").
 saw_call("hand_on", "weigh").
 saw_call("handed_a_failing_one", "each").
 saw_call("handed_a_good_one", "each").
@@ -196,11 +243,21 @@ saw_call("handled", "number").
 saw_call("here", "written_there").
 saw_call("in_a_dyn", "Border::draw").
 saw_call("in_a_field", "Frame::size").
+saw_call("into_a_field", "Name::from_text").
+saw_call("into_a_parameter", "Name::from_byte").
+saw_call("into_a_parameter", "takes_a_name").
+saw_call("into_a_variant", "Name::from_text").
+saw_call("into_by_the_caller", "whoever").
+saw_call("into_what_is_given_back", "made_of").
+saw_call("into_what_is_used_later", "Name::from_text").
+saw_call("into_what_is_used_later", "takes_a_name").
 saw_call("last_area", "Circle::area").
 saw_call("last_area", "Circles::first").
 saw_call("lent", "Guard::drop").
 saw_call("lent", "looks").
 saw_call("lent::steps", "Road::steps").
+saw_call("looked_ahead", "Down::next").
+saw_call("made_of", "Name::from_text").
 saw_call("mapped", "number").
 saw_call("measure", "Square::area").
 saw_call("methods_it_writes", "walk").
@@ -224,9 +281,13 @@ saw_call("one_impl_of_many_by_the_argument", "from unit").
 saw_call("one_impl_of_many_by_the_argument", "from usize").
 saw_call("overwrites", "Guard::drop").
 saw_call("overwrites", "written_over").
+saw_call("parsed", "Name::from_str").
 saw_call("passed_up", "number").
+saw_call("peeks", "Count::next").
 saw_call("peeks", "Item::hit").
 saw_call("read", "Far::first").
+saw_call("run_by_the_library", "Word::len").
+saw_call("run_by_the_library", "word").
 saw_call("said_out_loud", "Guard::drop").
 saw_call("takes", "Guard::drop").
 saw_call("the_arm_taken", "thrice").
@@ -255,10 +316,16 @@ saw_call("to_a_string", "Item::fmt").
 saw_call("told", "City::name").
 saw_call("told_by_name", "Metre::say").
 saw_call("turned", "first_of").
+saw_call("turned_over", "Name::not").
+saw_call("twice", "Name::clone").
 saw_call("twice", "seen").
+saw_call("two_compared", "Name::eq").
+saw_call("two_compared", "a_card").
 saw_call("unwrapped", "first_of").
 saw_call("walk", "Far::step").
 saw_call("walk", "lent::steps").
 saw_call("weigh", "Circle::area").
+saw_call("whoever", "Name::from_byte").
+saw_call("word", "Word::of").
 saw_call("written_over", "Guard::drop").
 saw_call("written_there", "Item::new").

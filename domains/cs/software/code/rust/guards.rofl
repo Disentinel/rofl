@@ -78,6 +78,9 @@ is_test[rust](F) :- decorated[value](A, F), test_attr[rust](A), fn_item[rust](F)
 used[rust](F, run)   :- starts[rust](F).
 used[rust](F, tests) :- is_test[rust](F).
 used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
+-- one of two under `#[cfg]`, by the other: `twin_of`; and the modules a `#[cfg] use self::std::*` picks from
+used[rust](F, Who)   :- twin_of[rust](F, G), used[rust](G, Who).
+used[rust](F, run)   :- twin_off[rust](W), glob_in[rust](W, M), in_module[rust](M, F), fn_item[rust](F).
 used_by_run[rust](F) :- used[rust](F, run).
 used_at_all[rust](F) :- used[rust](F, _).
 unused_fn[code](F, tests)  :- used[rust](F, tests), not used_by_run[rust](F), not is_test[rust](F).

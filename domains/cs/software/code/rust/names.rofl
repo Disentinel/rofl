@@ -178,6 +178,7 @@ need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[ru
 need[rust](M, Name) :- member[type](_, P, Name), denotes[rust](P, M), module[rust](M).
 found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B).
 found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](P, Name, B).
+glob_in[rust](U, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), denotes[rust](Q, M).
 glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), not twin_off[rust](U), in_scope[rust](S, W), denotes[rust](Q, M).
 found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).

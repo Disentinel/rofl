@@ -4,6 +4,7 @@
 --   cfg_is[rust](E, V)      E is `on` or `off` in the crate's default build: the features its Cargo.toml has by default, not
 --                           optimised, no tool's own word. Not said where the text does not decide: `unix`, `test`
 --   twin_off[rust](X)       X is off there, and another of its name in its place is not: the name means the other
+--   twin_of[rust](X, Y)     and Y is that other: a call that runs Y runs X in the build X is of
 --
 -- What is off and has no twin is read as any code: who asks about it asks of the build that has it.
 
@@ -33,7 +34,8 @@ rs_cfg_word("loom", off). rs_cfg_word("fuzzing", off). rs_cfg_word("kani", off).
 cfg_off[rust](X) :- under_cfg[rust](X, E), cfg_is[rust](E, off).
 
 -- two of one name at one place
-twin_off[rust](F) :- cfg_off[rust](F), name_at[rust](F, S, Name), name_at[rust](F2, S, Name), F2 != F, not cfg_off[rust](F2).
+twin_off[rust](F) :- twin_of[rust](F, _).
+twin_of[rust](F, F2) :- cfg_off[rust](F), name_at[rust](F, S, Name), name_at[rust](F2, S, Name), F2 != F, not cfg_off[rust](F2).
 name_at[rust](F, I, Name) :- has[value](I, F), key[value](F, Name).
 name_at[rust](D, S, Name) :- hoisted[value](D, S), item_word[rust](D, Name), not own_impl[rust](S).
 item_word[rust](D, Name) :- target[value](D, B), binds[value](B, Name).
@@ -42,7 +44,7 @@ item_word[rust](D, Name) :- assign[value](D, B, _), binds[value](B, Name).
 item_word[rust](D, Name) :- assign[type](D, B, _), binds[type](B, Name).
 own_impl[rust](I) :- rs_k[ast_rs](I, impl_item).
 -- a method in two impls of one type, of which one is off
-twin_off[rust](F) :- cfg_off[rust](I), has[value](I, F), key[value](F, Name), own_kind[rust](I, W, T), own_kind[rust](I2, W, T), not cfg_off[rust](I2),
+twin_of[rust](F, F2) :- cfg_off[rust](I), has[value](I, F), key[value](F, Name), own_kind[rust](I, W, T), own_kind[rust](I2, W, T), not cfg_off[rust](I2),
                      has[value](I2, F2), key[value](F2, Name).
 own_kind[rust](I, W, "")  :- own_impl[rust](I), own_word[rust](I, W), not implements[value](I, _).
 own_kind[rust](I, W, Tr)  :- own_impl[rust](I), own_word[rust](I, W), implements[value](I, T), ref[type](T, Tr).

@@ -76,6 +76,8 @@ rs_method_asks("starts_with", "PartialEq"). rs_method_asks("ends_with", "Partial
 rs_method_asks("cmp", "Ord"). rs_method_asks("max", "Ord"). rs_method_asks("min", "Ord"). rs_method_asks("clamp", "Ord"). rs_method_asks("sort", "Ord").
 rs_method_asks("sort_unstable", "Ord"). rs_method_asks("binary_search", "Ord"). rs_method_asks("is_sorted", "PartialOrd"). rs_method_asks("partial_cmp", "PartialOrd").
 rs_method_asks("hash", "Hash"). rs_method_asks("unwrap_or_default", "Default"). rs_method_asks("or_default", "Default").
+-- `Card::default()` of a type that derives it
+lib_inside[rust](F, T, W, Name) :- path_call[rust](C, B, Name), rs_inward(W, Name), ty[rust](B, T), head_of[rust](T, D), derives[rust](D, W), callee[value](C, F).
 -- `a == b`, `a < b` of a list, an `Option`, a type that derives it
 lib_inside[rust](N, T, W, Name) :- operates[rust](N, L, _, W), ty[rust](L, T), rs_inward(W, Name).
 lib_inside[rust](N, T, W, Name) :- operates[rust](N, _, R, W), ty[rust](R, T), rs_inward(W, Name).

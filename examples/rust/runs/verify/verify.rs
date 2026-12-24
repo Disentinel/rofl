@@ -1,8 +1,8 @@
 // Runs every function of ../src and prints what happened, the text of ../expected.rofl after its header: who ran whom
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
-// of here beside it, which names the package a macro of src/macros.rs is of.
-use runs::{asked, asked_far, calls, drops, fails, generics, macros, rec, said, traits};
+// and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
+use runs::{asked, asked_far, builds, calls, drops, fails, generics, library, macros, parsers, rec, said, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -70,6 +70,12 @@ fn main() {
         generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(), generics::by_an_impl_for_any(),
     );
     all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked::one_behind_another(), asked::the_other_behind_another(), asked::a_generic_handed_by_its_name(), asked_far::a_trait_out_of_sight());
+    all!(library::a_clone_derived(), library::two_compared(), library::a_default_derived(), library::a_debug_derived(), library::a_list_of_one(),
+        library::found_in_a_list(), library::a_key(), library::into_a_parameter(), library::into_a_field(), library::into_what_is_given_back(),
+        library::into_what_is_used_later(), library::into_by_the_caller(), library::into_a_variant(), library::parsed(), library::turned_over(),
+        library::gone_over(), library::gathered(), library::looked_ahead(), library::a_closure_in_a_name(),
+        builds::by_a_feature(), builds::by_the_build(), builds::by_a_glob(), builds::by_another_name(), builds::by_self_of_the_library(),
+        parsers::run_by_the_library(), parsers::asked_in_a_closure());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }
