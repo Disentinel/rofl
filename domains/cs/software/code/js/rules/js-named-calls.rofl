@@ -79,10 +79,19 @@ asks_at[walk](T, K, U)     :- jobs[walk](T, at(K, U)).
 does[walk](X, what(C))     :- given_back[walk](C, what(_)), small_of[walk](C, X).
 value_of[walk](A, lit, K)  :- given_back[walk](C, what(A)), small_of[walk](C, _), value_of[walk](C, lit, S), string is type_of(S), N is str_len(S), small_to[walk](S, K, N).
 small_of[walk](C, X)       :- member_call[flow](C, X, "toLowerCase").
--- the name in small letters is one the members have: as long, begun and ended by the same letters, then met letter by letter
-small_to[walk](S, K, 1)    :- small_of[walk](C, _), value_of[walk](C, lit, S), string is type_of(S), S != "", N is str_len(S), H is str_char(S, 0), small[walk](H, L), I is N - 1, G is str_char(S, I), small[walk](G, Z), known_from[walk](N, L, Z, K).
+-- a name with no capital in it is its own small form
+value_of[walk](A, lit, S)  :- given_back[walk](C, what(A)), small_of[walk](C, _), value_of[walk](C, lit, S), string is type_of(S), no_capital[walk](S), known[walk](S).
+no_capital[walk](S)        :- to_small[walk](S), 1 is str_segs(S, "A"), 1 is str_segs(S, "B"), 1 is str_segs(S, "C"), 1 is str_segs(S, "D"), 1 is str_segs(S, "E"), 1 is str_segs(S, "F"), 1 is str_segs(S, "G"),
+                              1 is str_segs(S, "H"), 1 is str_segs(S, "I"), 1 is str_segs(S, "J"), 1 is str_segs(S, "K"), 1 is str_segs(S, "L"), 1 is str_segs(S, "M"), 1 is str_segs(S, "N"),
+                              1 is str_segs(S, "O"), 1 is str_segs(S, "P"), 1 is str_segs(S, "Q"), 1 is str_segs(S, "R"), 1 is str_segs(S, "S"), 1 is str_segs(S, "T"), 1 is str_segs(S, "U"),
+                              1 is str_segs(S, "V"), 1 is str_segs(S, "W"), 1 is str_segs(S, "X"), 1 is str_segs(S, "Y"), 1 is str_segs(S, "Z").
+to_small[walk](S)          :- small_of[walk](C, _), value_of[walk](C, lit, S), string is type_of(S), S != "".
+-- of one with a capital it is a name the members have, as long, with the same first and last letter, and then met letter by letter
+small_to[walk](S, K, 1)    :- small_key[walk](S, N, L, Z), known_as[walk](N, L, Z, K).
 small_to[walk](S, K, J)    :- small_to[walk](S, K, I), N is str_len(S), I < N, H is str_char(S, I), L is str_char(K, I), small[walk](H, L), J is I + 1.
-known_from[walk](N, L, Z, K) :- known[walk](K), string is type_of(K), K != "", N is str_len(K), L is str_char(K, 0), I is N - 1, Z is str_char(K, I).
+small_key[walk](S, N, L, Z) :- capital_in[walk](S), N is str_len(S), H is str_char(S, 0), small[walk](H, L), E is N - 1, G is str_char(S, E), small[walk](G, Z).
+capital_in[walk](S)        :- to_small[walk](S), small_letter(H, _), N is str_segs(S, H), N > 1.
+known_as[walk](N, L, Z, K) :- known[walk](K), string is type_of(K), K != "", N is str_len(K), L is str_char(K, 0), E is N - 1, Z is str_char(K, E).
 small[walk](H, L)          :- small_letter(H, L).
 small[walk](L, L)          :- small_letter(_, L).
 small[walk](D, D)          :- digit_char(D).

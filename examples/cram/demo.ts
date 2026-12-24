@@ -25,7 +25,7 @@
 //                               three runs with the load average printed
 //
 // WHY THIS EXAMPLE EXISTS. `retainTicks` and `reuse` were the two flags of the
-// public API that no example ran (`npm run flagcheck`). Both are memory and
+// public API that no example ran. Both are memory and
 // work policies, which is exactly the class that hides from correctness gates:
 // the goldens do not move, the suite stays green, and a flag nothing exercises
 // cannot go red.

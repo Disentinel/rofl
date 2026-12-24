@@ -30,6 +30,7 @@ function run(a: string[]): Promise<[number, string, string]> {
   return new Promise((done) => {
     const p = spawn(BIN, a, { cwd: ROOT });
     let out = '', err = '';
+    p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
     const t = setTimeout(() => p.kill('SIGKILL'), 60_000);

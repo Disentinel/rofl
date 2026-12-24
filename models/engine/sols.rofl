@@ -1,5 +1,5 @@
 -- models/engine/sols.rofl — WHAT THE PARTIAL SOLUTIONS OF A JOIN HOLD, FROM THE FORM OF THE RULE AND THE PROFILE'S WIDTH.
--- Load it beside models/engine/profile.rofl, the rule files and the profile of a world (as scripts/refine.ts reflects).
+-- Load it beside models/engine/profile.rofl, the rule files and the profile of a world.
 --
 -- The hypothesis. A partial solution that reaches a premise is the bindings of the variables the premises solved
 -- before it bound, and the premises it rests on (engine.rs `Sol`: `Subst`, a vector of (Sym, Term), 16 bytes a

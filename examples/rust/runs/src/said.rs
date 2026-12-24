@@ -169,3 +169,12 @@ pub fn to_a_string() -> String {
     let _on = on("to_a_string");
     Item(1).to_string()
 }
+
+#[path = "twice.rs"]
+mod one;
+#[path = "twice.rs"]
+mod other;
+pub fn a_file_two_modules_name() -> i64 {
+    let _on = on("a_file_two_modules_name");
+    one::in_a_file_two_name() + other::in_a_file_two_name()
+}

@@ -100,7 +100,7 @@ loop_use[walk](R, X)  :- loop_decl[walk](D, X), declarator_id[code](D, R), pat_i
 loop_decl[walk](D, X) :- iterates[value](S, T, X), for_of[code](S), edge[tree](T, D), declarator_id[code](D, _).
 in_sight[walk](X)     :- elem[walk](X, _).
 in_sight[walk](X)     :- takes[walk](X, Y), in_sight[walk](Y).
-elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, _).
+elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, Q), not symbol_key[code](Q, _).
 elof_at[walk](N, K)  :- member_expr[value](N, _, _), selects[flow](N, K), int is type_of(K).
 elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A).
 modm[walk](P, K, V)  :- module_object[flow](P, _), member_value[flow](P, K, V).
@@ -130,6 +130,15 @@ own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), param[walk
 own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), own_mem[walk](CD, X, _).
 sets_this[walk](A, K, V)   :- field[walk](A, K, V).
 sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
+typeof_test[code](G, Name, File, T, yes) :- typeof_cmp[code](G, Op, Name, File, T), says_same(Op).
+typeof_test[code](G, Name, File, T, no)  :- typeof_cmp[code](G, Op, Name, File, T), says_other(Op).
+typeof_cmp[code](G, Op, Name, File, T)   :- unary[value](Q, "typeof", O), binary[value](G, Op, Q, S), lit_of[flow](S, T), ident_in[code](O, Name, File).
+edb(says_same). edb(says_other).
+says_same("==="). says_same("=="). says_other("!=="). says_other("!=").
+-- `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there
+of_primitive[walk](C) :- member_call[flow](C, R, _), declared_lib[flow](R, P), primitive(P).
+edb(primitive).
+primitive(string). primitive(number). primitive(boolean). primitive(bigint). primitive(symbol).
 settled[walk](C, F) :- resolves[code](C, F).
 
 -- OF THROWS: where each stands, the innermost try that catches there, what is awaited and handed back

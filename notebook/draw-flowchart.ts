@@ -1,6 +1,6 @@
 // A flowchart: steps in swimlanes at the columns the rules gave them, read from flowchart_step, flowchart_link and flowchart_lane
 // (domains/cs/hci/visual/flowchart/flowchart.rofl.md), and written as text: each lane, its steps by column, then the ways.
-import { unquote, type Backend, type View } from './draw.ts';
+import { unquote, type Backend, type View, type Word } from './draw.ts';
 
 export type Step = { m: string; lane: string; col: number; kind: string; sub?: string };
 export type Way = { from: string; to: string; says: string; main: boolean; back: boolean };
@@ -8,7 +8,7 @@ export type Lane = { l: string; name: string; at: number };
 export type Flowchart = { steps: Step[]; ways: Way[]; lanes: Lane[] };
 
 export function flowchart(v: View): Flowchart {
-  const rows = (rel: string) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
+  const rows = (rel: Word) => v.facts.filter((f) => f.rel === rel).map((f) => f.args);
   const sub = new Map(rows('subtitled').map(([m, s]) => [m, unquote(s)]));
   const main = new Set(rows('flowchart_main').map(([a, b]) => `${a} ${b}`)), back = new Set(rows('flowchart_back').map(([a, b]) => `${a} ${b}`));
   const steps = rows('flowchart_step').map(([m, l, c, k]) => ({ m, lane: l, col: Number(c), kind: unquote(k), sub: sub.get(m) }));
