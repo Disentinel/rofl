@@ -6825,6 +6825,24 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
 check_file("rust_runs", "examples/rust/runs/expected.rofl").
 check_file("rust_runs", "examples/rust/runs/facts.rofl").
 check_opt("rust_runs", one_engine, rust).
+
+check_world("rust_package").
+check_file("rust_package", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/cfg.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_package", "examples/rust/whole/expected.rofl").
+check_file("rust_package", "examples/rust/whole/facts.rofl").
+check_opt("rust_package", one_engine, rust).
 -- what a Rust function does with its inputs (rust/summaries.rofl, summary[rust]) against examples/rust/summaries: what
 -- each function of src/ hands from a parameter, self or a field to its result, a field, a &mut parameter or an effect's
 -- argument, said in expected.rofl before the rules and asserted by verify/ under cargo run; sum_score(H, M, W, N). Rust

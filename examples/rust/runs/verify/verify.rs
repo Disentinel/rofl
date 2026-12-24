@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, drops, fails, generics, holders, library, macros, parsers, picks, rec, said, traits};
+use runs::{asked, asked_far, builds, calls, drops, fails, generics, holders, library, macros, parsers, picks, rec, said, shapes, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -87,6 +87,8 @@ fn main() {
         holders::equal_to_a_slice(), holders::equal_to_a_lent_text(), holders::an_iterator_joined(), holders::a_list_joined(),
         holders::a_trait_by_its_path(), holders::a_bound_of_a_reference(), holders::a_clone_of_a_parameter(), holders::a_name_of_two_things(),
         holders::an_import_switched_off(), holders::a_list_lent());
+    all!(shapes::a_visitor_that_says_nothing(), shapes::a_visitor_that_stops(), shapes::a_function_for_a_filter(), shapes::a_closure_for_a_filter(),
+        shapes::a_map_of_pairs(), shapes::a_trait_by_its_whole_name());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

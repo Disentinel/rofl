@@ -1930,8 +1930,10 @@ other_gift[rust](U, I) :- whole_name[rust](_, _, U, W), trait_word[rust](I, W), 
 looks_so[rust](N, slice) :- rs_k[ast_rs](N, array_type), not sized[rust](N).
 looks_so[rust](N, array) :- rs_k[ast_rs](N, array_type), sized[rust](N).
 looks_so[rust](N, r(K))  :- unary[type](N, _, T), looks_so[rust](T, K).
-looks_so[rust](N, w(W))  :- type_word[rust](N, W), not unary[type](N, _, _), W != "_", not says_self[rust](N), not is_tparam[rust](N).
+looks_so[rust](N, w(W))  :- type_word[rust](N, W), not unary[type](N, _, _), W != "_", not of_crate[rust](N), not says_self[rust](N), not is_tparam[rust](N).
 looks_so[rust](N, K)     :- says_self[rust](N), in_impl[rust](I, N), declared[value](I, D), looks_so[rust](D, K).
+looks_so[rust](N, d(D))  :- written[rust](N, t(D, _)).
+of_crate[rust](N) :- written[rust](N, t(_, _)).
 is_tparam[rust](N) :- ref[type](N, _), written[rust](N, p(_)).
 fn_named[rust](G, Name) :- fn_item[rust](G), key[value](G, Name).
 relay_at[rust](C, P, Name) :- at_ty[rust](N, p(P)), method_at[rust](C, N, Name), hands_word[rust](Name), not through_ref[rust](C, Name).

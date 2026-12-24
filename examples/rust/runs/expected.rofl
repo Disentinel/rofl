@@ -163,10 +163,18 @@ saw_fine("a_clone_of_a_parameter").
 saw_fine("a_name_of_two_things").
 saw_fine("an_import_switched_off").
 saw_fine("a_list_lent").
+saw_fine("a_visitor_that_says_nothing").
+saw_fine("a_visitor_that_stops").
+saw_fine("a_function_for_a_filter").
+saw_fine("a_closure_for_a_filter").
+saw_fine("a_map_of_pairs").
+saw_fine("a_trait_by_its_whole_name").
+saw_call("Back::index", "At::index").
 saw_call("Border::draw", "Circle::area").
 saw_call("Box::size", "Brick::size").
 saw_call("Box::twice", "Size::twice").
 saw_call("Coin::all", "Coin::worth").
+saw_call("Filter::run", "louder").
 saw_call("Frame::size", "Square::area").
 saw_call("Held::weigh", "Square::area").
 saw_call("Holds::fmt", "Shown::fmt").
@@ -197,6 +205,7 @@ saw_call("a_byte_string", "bytes::first_of").
 saw_call("a_clone_derived", "Name::clone").
 saw_call("a_clone_derived", "a_card").
 saw_call("a_clone_of_a_parameter", "cloned_first").
+saw_call("a_closure_for_a_filter", "stored").
 saw_call("a_closure_in_a_name", "Name::eq").
 saw_call("a_closure_in_a_name", "twice").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
@@ -206,6 +215,7 @@ saw_call("a_default_derived", "Name::default").
 saw_call("a_file_included", "here").
 saw_call("a_file_two_modules_name", "in_a_file_two_name").
 saw_call("a_foot", "Foot::default").
+saw_call("a_function_for_a_filter", "stored").
 saw_call("a_function_in_a_field", "Mile::far").
 saw_call("a_function_of_a_parameter", "Earth::place").
 saw_call("a_function_of_a_parameter", "begin").
@@ -221,6 +231,8 @@ saw_call("a_macro_of_a_block", "thrice").
 saw_call("a_macro_of_a_block", "twice").
 saw_call("a_macro_of_another_package", "Near::step").
 saw_call("a_macro_of_another_package", "thrice").
+saw_call("a_map_of_pairs", "Part::fits").
+saw_call("a_map_of_pairs", "Part::name").
 saw_call("a_mile", "Mile::from").
 saw_call("a_name_in_the_text", "Holds::fmt").
 saw_call("a_name_in_the_text", "Item::fmt").
@@ -234,6 +246,7 @@ saw_call("a_self_with_its_type", "Road::weigh").
 saw_call("a_sum_that_may_overflow", "from i128").
 saw_call("a_trait_by_its_path", "Pages::into_iter").
 saw_call("a_trait_by_its_path", "Sheets::next").
+saw_call("a_trait_by_its_whole_name", "Back::index").
 saw_call("a_trait_in_sight", "near_rank").
 saw_call("a_trait_of_the_library_by_its_path", "Holds::fmt").
 saw_call("a_trait_on_one_type", "Dog::say").
@@ -243,6 +256,8 @@ saw_call("a_type_in_angles", "Item::new").
 saw_call("a_type_renamed", "Item::hit").
 saw_call("a_value_behind_a_trait", "Brick::size").
 saw_call("a_value_behind_a_trait", "plain_brick").
+saw_call("a_visitor_that_says_nothing", "walk").
+saw_call("a_visitor_that_stops", "walk").
 saw_call("a_where_bound", "told").
 saw_call("added_in_place", "City::add_assign").
 saw_call("again", "Circle::area").
@@ -396,6 +411,11 @@ saw_call("shown_over_a_parameter", "shown").
 saw_call("some_of_a_row", "Mile::far").
 saw_call("some_of_a_row", "Row::index").
 saw_call("starts", "Work::next").
+saw_call("stored", "Filter::run").
+saw_call("stored", "String::written").
+saw_call("stored", "bool::read").
+saw_call("stored", "i64::read").
+saw_call("stored", "u8::written").
 saw_call("taken_apart", "Mile::far").
 saw_call("takes", "Guard::drop").
 saw_call("the_arm_taken", "thrice").
@@ -434,6 +454,10 @@ saw_call("unwrapped", "first_of").
 saw_call("up_to_and_with", "Mile::far").
 saw_call("walk", "Far::step").
 saw_call("walk", "lent::steps").
+saw_call("walk", "walk_far").
+saw_call("walk_far", "Way::stops").
+saw_call("walk_far", "unit::on_with").
+saw_call("walk_far", "unit::stops").
 saw_call("weigh", "Circle::area").
 saw_call("weighed", "shelf::weigh").
 saw_call("weighed_here", "shelf::weigh").
