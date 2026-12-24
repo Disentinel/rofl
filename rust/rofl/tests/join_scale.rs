@@ -228,7 +228,9 @@ fn chain_as_one_set(n: usize) -> f64 {
     let mut s = Session::fresh(500_000_000);
     s.load(&boot(), None).expect("boot");
     s.load(&src, None).unwrap_or_else(|d| panic!("{d:?}"));
+    let t = std::time::Instant::now();
     s.evaluate().unwrap_or_else(|e| panic!("{e:?}"));
+    let secs = t.elapsed().as_secs_f64();
     let got = cells(&mut s, "comp(X, S)");
     assert_eq!(got.len(), n);
     for k in [0, 1, n / 2, n - 2, n - 1] {
