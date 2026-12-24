@@ -18,8 +18,12 @@ pub struct Rows<'a> {
     pub name: &'a str,
     pub arity: usize,
     pub plain: bool,
+    /// Whether its rows are the settled values of a lattice, one a cell: what a volume of it writes.
+    pub settled: bool,
     /// Whether a cone left it out, or left out rows of it no rule of the cone reads: its rows are not the world's.
     pub outside: bool,
+    /// Where a cone left out rows of it, what its readers match (`Program::read_by`); else 0.
+    pub read_by: u64,
     pub n: usize,
     pub rows: &'a [u64],
     /// How a later run tells whether it would derive them again (mesh/layers.rs).
@@ -33,8 +37,10 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec
         let outside = prog.coned.as_ref().is_some_and(|c| !c[i]) || prog.short.get(i).is_some_and(|s| *s);
         // (a closure walked over its tree holds its rows only where the walk wrote them out)
         let plain = !outside && r.lat.is_none() && (r.tree.is_none() || rows.len() == n * r.arity) && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && !prog.called.contains(r.name.split('[').next().unwrap_or(&r.name));
-        Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, told: Told { sum, ..prog.sigs.get(i).copied().unwrap_or_default() } }
-    }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, outside: prog.coned.is_some(), n: 0, rows: &[], told: Told::default() })).collect()
+        let settled = !outside && r.lat.is_some() && rows.len() == n * r.arity && !r.name.contains(['$', '@']);
+        let read_by = if prog.short.get(i).is_some_and(|s| *s) { prog.read_by[i] } else { 0 };
+        Rows { name: &r.name, arity: r.arity, plain, settled, outside, read_by, n, rows, told: Told { sum, ..prog.sigs.get(i).copied().unwrap_or_default() } }
+    }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, rows: &[], told: Told::default() })).collect()
 }
 
 /// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said.
@@ -187,8 +193,8 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
 /// The rows the questions `qs` name, each whole (every argument, not only the variables), written in the column form
 /// of base facts (`rofl_parse::COLUMNS`) that any world reads without the lexer: a volume of conclusions to name beside
 /// other files. A value that is no atom, string or integer is written as a fact of text. None names the question the
-/// rows do not answer (the session says why).
-pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
+/// rows do not answer (the session says why). And what the questions left unknown, each said in a line: no row of it.
+pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize, Vec<String>), String> {
     let d = val::dict();
     let text = |v: u64| {
         let mut s = String::new();
@@ -200,6 +206,7 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
     let (mut facts, mut total) = (String::new(), 0);
     let mut seen: std::collections::HashSet<(String, usize)> = Default::default();
     let mut blocks: Vec<(&str, usize, Vec<&[u64]>)> = Vec::new();
+    let mut unknown = Vec::new();
     for q in qs {
         let mut h = Heap::default();
         let cs = rofl_parse::parse(&mut h, &format!("{}.", q.trim().trim_end_matches('.'))).map_err(|e| format!("{q}: {}", e))?;
@@ -213,10 +220,14 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
         };
         let arity = lit.args.len();
         let (syms, pats) = asked_of(&h, &lit.args);
+        let named: Vec<(String, crate::term::Sym)> = syms.iter().map(|s| (h.name(*s).to_string(), *s)).collect();
+        for r in rels.iter().filter(|r| r.name == "shrug[$kernel]" && r.arity == 3) {
+            unknown.extend(super::why::shrugs_asked(r.rows, &h, (&name, book.as_deref(), &lit.args), &named).into_iter().map(|x| x.1));
+        }
         let whole = syms.len() == arity && pats.iter().all(|p| matches!(p, Pat::Var(_)));
         for r in rels.iter().filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k)))) {
-            if !r.plain {
-                return Err(format!("{q}: {} holds no rows as they stand (a lattice, a closure, an open answer or the kernel's)", r.name));
+            if !(r.plain || r.settled) {
+                return Err(format!("{q}: {} holds no rows as they stand (a closure, an open answer or the kernel's)", r.name));
             }
             if !seen.insert((r.name.to_string(), arity)) && whole {
                 continue;
@@ -292,7 +303,9 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
         }
     }
     out.push_str(&facts);
-    Ok((out, total))
+    unknown.sort();
+    unknown.dedup();
+    Ok((out, total, unknown))
 }
 
 fn radix36(mut n: usize, out: &mut String) {

@@ -533,6 +533,9 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
         asked.push((q.clone(), a, at));
     }
     let view = resume::view(prog, img.state_in_place())?;
+    if let Some(r) = img.lacks(prog) {
+        return Err(format!("{r} is not whole there: it was kept for another question"));
+    }
     let workers = view.workers();
     let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
     if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
@@ -868,7 +871,7 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 
 /// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
 /// of its own inside the one being loaded, and handed back holding what it derives.
-pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
+pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
     // (the world is held, so that a session's why and whynot are mesh's)
     let hold = true;
@@ -908,7 +911,8 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             walls.push("--strata".into());
         }
     }
-    walls.extend(e.asked_views.iter().filter(|n| LEDGERS.iter().any(|l| l.0 == n.as_str())).flat_map(|n| ["--asks".to_string(), n.clone()]));
+    let views: std::collections::HashSet<String> = crate::structure::viewed(&e.h, &e.v, &mut e.store).into_iter().map(|r| e.h.name(r).to_string()).collect();
+    walls.extend(e.asked_views.iter().filter(|n| views.contains(*n) || LEDGERS.iter().any(|l| l.0 == n.as_str())).flat_map(|n| ["--asks".to_string(), n.clone()]));
     let (s, mut held, rows, at, (state, taken), cone) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);

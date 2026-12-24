@@ -316,6 +316,41 @@ fn a_world_kept_for_one_question_answers_the_next_whole() {
     assert!(code == 0 && err.contains("3 rows"), "{code} {err}");
 }
 
+/// A world kept for a question whose rules read `w` at one key holds no other row of it: a `why` of another is not told
+/// from it.
+#[test]
+fn a_why_is_not_told_from_rows_another_question_cut() {
+    let d = Dir::new("another");
+    d.write("w.rofl", "p(X) :- e(X), not w(b, _).\ne(a).\nw(d, 0).\nw(c, 3).\n");
+    assert_eq!(d.rofl(&["ask", "p(X)", "w.rofl"]).1.trim(), "X = a");
+    for _ in 0..2 {
+        assert!(d.rofl(&["why", "w(d, 0)", "w.rofl"]).1.contains("w[main](d,0) [axiom]"));
+        assert!(d.rofl(&["whynot", "w(d, 0)", "w.rofl"]).1.contains("holds"));
+    }
+    // (what the same rules read is told in place)
+    let (_, out, err) = d.rofl(&["why", "p(a)", "w.rofl"]);
+    assert!(out.contains("e[main](a) [axiom]") && err.contains("in place"), "{out} {err}");
+}
+
+/// A volume of conclusions holds a lattice's settled values, and says what it holds no row of.
+#[test]
+fn a_volume_says_what_is_not_in_it() {
+    let d = Dir::new("volume");
+    d.write("w.rofl", "lattice best(A, max C).\nw(a, 1).\nw(a, 5).\nw(b, 2).\nbest(A, C) :- w(A, C).\n");
+    // (evaluated, then written from the world kept)
+    for _ in 0..2 {
+        let (code, _, err) = d.rofl(&["ask", "best(A, C)", "--out", "v.rofl", "w.rofl"]);
+        assert!(code == 0 && err.contains("wrote v.rofl: 2 rows"), "{code} {err}");
+        assert_eq!(d.keys("best(A, C)", "v.rofl"), set(&["best[main](a,5)", "best[main](b,2)"]));
+    }
+    d.write("h.rofl", "n(1).\nn(a).\np(X, Y) :- n(X), Y is X + 1.\n");
+    for _ in 0..2 {
+        let (code, _, err) = d.rofl(&["ask", "p(X, Y)", "--out", "v.rofl", "h.rofl"]);
+        assert!(code == 5 && err.contains("wrote v.rofl: 1 rows") && err.contains("not in it, being unknown (1)"), "{code} {err}");
+    }
+    assert_eq!(d.rofl(&["ask", "p(1, Y)", "--out", "v.rofl", "h.rofl"]).0, 0);
+}
+
 /// A front one of whose values cannot be compared has no known member: its cell is a hole, and what reads it unknown.
 #[test]
 fn a_front_with_a_value_of_no_order_gives_none() {
@@ -338,6 +373,28 @@ fn a_served_world_takes_a_change_that_makes_an_unknown() {
     s.says(serde_json::json!({ "op": "assert", "rofl": "t(k(d, d), a).\n" }));
     let said = s.state();
     assert!(said.iter().any(|l| l.starts_with("hole[") && l.ends_with("arith_type_error)")) && said.contains("p4[main](d,1)"), "{said:?}");
+}
+
+/// A view asked in `rofl serve` is answered and explained as any relation, and goes on being so after a change.
+#[test]
+fn a_view_is_served_as_a_relation() {
+    let d = Dir::new("view");
+    d.write("w.rofl", "view v(X).\nv(X) :- e(X, Y), e(Y, _).\ne(a, b).\ne(b, c).\n");
+    let asked = |s: &mut Serve, op: &str, q: &str| s.says(serde_json::json!({ "op": op, "query": q }));
+    for first in ["ask", "why", "whynot"] {
+        let mut s = Serve::over(&d, "w.rofl");
+        asked(&mut s, first, "v(a)");
+        assert_eq!(asked(&mut s, "ask", "v(X)")["rows"], serde_json::json!([["a"]]));
+        assert!(asked(&mut s, "why", "v(a)")["text"].as_str().unwrap().contains("e[main](b,c) [axiom]"));
+        assert_eq!(asked(&mut s, "whynot", "v(b)")["holds"], false);
+        s.says(serde_json::json!({ "op": "assert", "rofl": "e(c, d).\n" }));
+        assert_eq!(asked(&mut s, "ask", "v(X)")["rows"], serde_json::json!([["a"], ["b"]]));
+        assert_eq!(asked(&mut s, "whynot", "v(b)")["holds"], true);
+        assert!(asked(&mut s, "why", "v(b)")["text"].as_str().unwrap().contains("e[main](c,d) [axiom]"));
+        assert!(asked(&mut s, "whynot", "v(c)")["text"].as_str().unwrap().contains("failed premise"));
+        asked(&mut s, "retract", "e(a, b)");
+        assert_eq!(asked(&mut s, "ask", "v(X)")["rows"], serde_json::json!([["b"]]));
+    }
 }
 
 /// A world served and not evaluated yet, a fork, says that its state is what it was given.

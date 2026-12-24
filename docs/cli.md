@@ -719,6 +719,8 @@ site, so an answer read from the volume names `File:Line` and its text as one fr
 lexer, so a conclusion computed once is a base fact of the next world: a million rows of facts take 1.0 s to read in
 columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18). From a kept world
 (`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
+Of a lattice the settled values go, one a cell. What the question leaves unknown is no row and so not in V: it is said
+on stderr, a line each, and the exit is 5.
 
 **Several volumes, one world.** Volumes are files of a world like any other: name them, or list them in a world
 file. `loads(DIR)` in a world file loads every `.rofl` file and every volume under DIR (a file that opens with the header

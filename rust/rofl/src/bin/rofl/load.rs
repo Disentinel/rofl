@@ -1573,7 +1573,8 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut found = Vec::new();
     if let Some(f) = &o.out {
-        return (write_volume(o, f, kept.as_deref()), partial);
+        let (refused, short) = write_volume(o, f, kept.as_deref());
+        return (refused, partial | short);
     }
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
@@ -1633,10 +1634,11 @@ fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Optio
 }
 
 /// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names
-/// beside its other files and reads without the lexer (docs/cli.md, *A volume of conclusions*). Whether it was refused.
-fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
-    if let Some(refused) = VOLUME_WRITTEN.lock().unwrap().take() {
-        return refused;
+/// beside its other files and reads without the lexer (docs/cli.md, *A volume of conclusions*). Whether it was refused, and whether something asked is
+/// unknown, which no row says.
+fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> (bool, bool) {
+    if let Some(how) = VOLUME_WRITTEN.lock().unwrap().take() {
+        return how;
     }
     let held = rofl::mesh::HANDED_ROWS.lock().unwrap();
     let read;
@@ -1646,11 +1648,11 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
             let world = world_words(o);
             let Some(p) = o.kept.clone().or_else(|| kept.map(String::from)).or_else(|| question_slot(o, &world).map(|p| image_path(&p))) else {
                 eprintln!("error: --out found no rows of the world to write");
-                return true;
+                return (true, false);
             };
             read = match rofl::mesh::image::read(&p) {
                 Ok(img) => img,
-                Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return true; }
+                Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return (true, false); }
             };
             read.rows()
         }
@@ -1658,17 +1660,24 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
     volume_to(o, f, &rels)
 }
 
-/// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused.
-static VOLUME_WRITTEN: std::sync::Mutex<Option<bool>> = std::sync::Mutex::new(None);
+/// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused, and short.
+static VOLUME_WRITTEN: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
 
-fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> bool {
+fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> (bool, bool) {
     let qs: Vec<&str> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.as_str()) } else { None }).collect();
     match rofl::mesh::ask::volume(rels, &qs) {
-        Ok((text, n)) => match std::fs::write(f, text) {
-            Ok(()) => { eprintln!("wrote {f}: {n} rows"); false }
-            Err(e) => { eprintln!("error: {f}: {e}"); true }
+        Ok((text, n, unknown)) => match std::fs::write(f, text) {
+            Ok(()) => {
+                eprintln!("wrote {f}: {n} rows");
+                if !unknown.is_empty() {
+                    eprintln!("not in it, being unknown ({}):", unknown.len());
+                    unknown.iter().take(5).for_each(|l| eprintln!("  {l}"));
+                }
+                (false, !unknown.is_empty())
+            }
+            Err(e) => { eprintln!("error: {f}: {e}"); (true, false) }
         },
-        Err(e) => { eprintln!("error: {e}"); true }
+        Err(e) => { eprintln!("error: {e}"); (true, false) }
     }
 }
 

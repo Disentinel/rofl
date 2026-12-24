@@ -1269,7 +1269,8 @@ impl Server {
         let w = self.world(r)?;
         w.afresh_where(|h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
-        if let Some(h) = w.held.as_ref() {
+        let view = s.of_view(&q)?;
+        if let Some(h) = w.held.as_ref().filter(|_| !view) {
             let lit = s.why_lit(&q)?;
             if let Some(t) = s.why_by(h, &lit, &q, all) {
                 return Ok(json!({ "text": t? }));
@@ -1314,7 +1315,8 @@ impl Server {
         if let Some(e) = s.outside(&q) {
             return Err(e);
         }
-        let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
+        let view = s.of_view(&q)?;
+        let walked = w.held.as_ref().filter(|_| !view).and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
             None => s.whynot(&q, &b)?,

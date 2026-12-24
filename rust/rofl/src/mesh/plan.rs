@@ -286,6 +286,8 @@ pub struct Program {
     pub coned: Option<Vec<bool>>,
     /// Under a cone, the relations that hold the rows their readers can match and not all of the world's (`cut_from`).
     pub short: Vec<bool>,
+    /// Under a cone, by relation, the patterns of the rows its readers can match told by a number, 0 where they read any.
+    pub read_by: Vec<u64>,
     /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
     /// not all that hold.
     pub called: std::collections::HashSet<String>,
@@ -1278,6 +1280,10 @@ impl Program {
             more.iter().for_each(|&h| cut[h] = true);
         }
         self.short = cut;
+        self.read_by = pats.iter().map(|ps| ps.as_ref().map_or(0, |ps| {
+            // (in any order: each pattern told apart, a constant from its absence)
+            ps.iter().map(|p| crate::mesh::val::hash_row(7, &p.iter().flat_map(|c| [c.is_some() as u64, c.unwrap_or(0)]).collect::<Vec<_>>())).fold(1, u64::wrapping_add).max(1)
+        })).collect();
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.

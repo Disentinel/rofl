@@ -1105,6 +1105,7 @@ impl Session {
         }
         let lit = &cs[0].head;
         let (rel, persp, args) = self.lit_terms(lit)?;
+        self.rows_of_view(rel)?;
         // ASKING A SEALED BODY REFUSES, as src/api.ts `query` does: a hole named for the question, and a partial answer
         if crate::program::sealed_rels(&mut self.eval).contains(&rel) {
             return Ok(self.sealed_answer(&args, t0));
@@ -1174,6 +1175,32 @@ impl Session {
         let question = Question { query, rel, persp, persp_opt, args, b };
         let found = self.scan_stored(&question);
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
+    /// A view asked of a world is evaluated once with its rows stored, as `rofl ask` stores them: every question of it
+    /// after is answered as of any relation. True where it is a view: only the world evaluated here holds its rows.
+    fn rows_of_view(&mut self, rel: Sym) -> Result<bool, String> {
+        self.settle()?;
+        if self.eval.is_view(rel) {
+            let name = self.eval.h.name(rel).to_string();
+            self.eval.asked_views.push(name);
+            self.eval.reprepare();
+            self.eval.held = None;
+            self.eval.mesh_kept = Err("evaluated again with the rows of a view");
+            self.eval.store.dirty = true;
+            self.settle()?;
+            return Ok(true);
+        }
+        Ok(self.eval.asked_views.iter().any(|n| n == self.eval.h.name(rel)) && crate::structure::viewed(&self.eval.h, &self.eval.v, &mut self.eval.store).contains(&rel))
+    }
+
+    /// Whether `query` asks a view, its rows then stored.
+    pub fn of_view(&mut self, query: &str) -> Result<bool, String> {
+        match self.one_lit(query) {
+            Ok(l) => self.rows_of_view(l.rel),
+            // (a question that is no literal is refused where it is answered)
+            Err(_) => Ok(false),
+        }
     }
 
     /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
@@ -1825,6 +1852,7 @@ impl Session {
     pub fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         let lit = self.one_lit(query)?;
         self.ground_lit(&lit)?;
+        self.rows_of_view(lit.rel)?;
         self.explaining()?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
@@ -2111,6 +2139,7 @@ impl Session {
     pub fn whynot(&mut self, query: &str, b: &WhynotBounds) -> Result<(bool, String), String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
         if self.eval.held.as_ref().is_some_and(|h| h.witnessed() && !h.explains(query)) {
@@ -2131,6 +2160,7 @@ impl Session {
     pub fn whynot_files_over(&mut self, held: Option<&crate::mesh::held::Held>, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         let rows = match held {
             Some(h) => h.whynot_files(&mut self.eval, &lit, b, vols, None),
@@ -2143,6 +2173,7 @@ impl Session {
     pub fn whynot_in(&mut self, query: &str, b: &WhynotBounds, file: &str) -> Result<WhynotFile, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         let mut rows = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))?;
         rows.pop().ok_or_else(|| format!("{query}: a wall met before the file"))
