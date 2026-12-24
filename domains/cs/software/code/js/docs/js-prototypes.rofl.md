@@ -298,10 +298,11 @@ Reads:
 > AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 > member is asked of what was written there, and of `base` too
 
-`lands`(V, J), in the walk if all of:
-  - [`made_outside`](#made_outside)(C);
-  - [`does`](js-named-calls.rofl.md#does)(C, put(K, V));
-  - [`does`](js-named-calls.rofl.md#does)(C, at(K, J)).
+`lands`(V, J), in the walk if [`outside_put`](#outside_put)(C, K, V) and [`outside_at`](#outside_at)(C, K, J).
+
+<a id="outside_put"></a>`outside_put`(C, K, V) if [`made_outside`](#made_outside)(C) and [`does`](js-named-calls.rofl.md#does)(C, put(K, V)).
+
+<a id="outside_at"></a>`outside_at`(C, K, J) if [`made_outside`](#made_outside)(C) and [`does`](js-named-calls.rofl.md#does)(C, at(K, J)).
 
 <a id="made_outside"></a>`made_outside`(C) if [`call`](#call)(C), unless [`of_corpus`](#of_corpus)(C).
 

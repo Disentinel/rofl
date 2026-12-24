@@ -12,8 +12,8 @@ use std::io::{Read, Write};
 use std::sync::{Barrier, Mutex};
 use std::time::{Duration, Instant};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshckp2");
-const PART: u64 = u64::from_le_bytes(*b"meshckw2");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshckp3");
+const PART: u64 = u64::from_le_bytes(*b"meshckw3");
 
 pub type Gone = Vec<Option<(usize, u64)>>;
 

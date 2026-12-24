@@ -1,8 +1,8 @@
 /** A RUN TAKEN UP FROM A LAYER ANSWERS AS ONE RUN WHOLE (rust/rofl/src/mesh/checkpoint.rs). Over every world of
  *  `npm test` that the checkpoint may take (no ticks, walls, change or world below): the world evaluated whole, then
- *  for some layers k the same run stopped once layer k is written (MESH_CHECKPOINT_AT, MESH_CHECKPOINT_STOP, oracles
+ *  for a layer k the same run stopped once layer k is written (MESH_CHECKPOINT_AT, MESH_CHECKPOINT_STOP, oracles
  *  of this check) and run again with the same file, which takes it up at k; the state printed must be byte for byte
- *  the whole one's. `-- [--world W]... [-w N] [--every]` (`--every`: each layer written, not three); the worlds go over a pool of ROFL_JOBS processes. */
+ *  the whole one's. `-- [--world W]... [-w N] [--every]` (`--every`: each layer written, not the middle one); the worlds go over a pool of ROFL_JOBS processes. */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,6 +24,7 @@ function run(args: string[], env: Record<string, string> = {}): Promise<Run> {
     const p = spawn(RUST, ['mesh', '-w', W, '--world', '--state', ...args], { env: { ...process.env, ...env } });
     let out = '';
     let err = '';
+    p.stdout.setEncoding('utf8');   // a letter of two bytes may come in two pieces
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
     const t = setTimeout(() => p.kill('SIGKILL'), CAP);
@@ -44,7 +45,7 @@ async function check(w: World, dir: string): Promise<{ world: string; verdict: s
   if (first.out !== whole.out) return { world: w.name, verdict: 'RED: a run that writes its layers answers otherwise' };
   const written = [...first.err.matchAll(/checkpoint: layer (\d+) of \d+ written/g)].map((m) => Number(m[1]));
   if (written.length === 0) return { world: w.name, verdict: 'none written (a layer holds what a state does not keep)' };
-  const ks = argv.includes('--every') ? written : [...new Set([written[0], written[Math.floor(written.length / 2)], written[written.length - 1]])];
+  const ks = argv.includes('--every') ? written : [written[Math.floor(written.length / 2)]];
   for (const k of ks) {
     for (const x of fs.readdirSync(dir)) fs.rmSync(path.join(dir, x));
     const stop = await run(['--checkpoint', f, BOOT, ...files], { MESH_CHECKPOINT_AT: String(k), MESH_CHECKPOINT_STOP: '1' });

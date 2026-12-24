@@ -10,8 +10,8 @@
 // This scanner measures from inside, and it does so WITHOUT INSTRUMENTING THE
 // KERNEL. `AggEval`'s methods are wrapped on the prototype for the length
 // of one run and restored afterwards, so src/ carries no counter and no flag
-// — the same reason scanners/necessity.ts uses V8 coverage rather than a
-// probe. What the wrappers can see is exactly the join's shape:
+// — it wraps, rather than
+// planting a probe. What the wrappers can see is exactly the join's shape:
 //
 //   fireRule      — one firing of one rule; everything below is attributed to
 //                   the rule that is currently firing.

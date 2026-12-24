@@ -21,11 +21,11 @@ Reads:
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-concat, in the flow: [concat_wanted](js-concat.rofl.md#concat_wanted), [parts](js-concat.rofl.md#parts)
 - from js-dataflow, in the code: [this_read](js-dataflow.rofl.md#this_read)
-- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [takes](js-named-calls.rofl.md#takes), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
-- from js-prototypes: [cls](js-prototypes.rofl.md#cls)
+- from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [takes](js-named-calls.rofl.md#takes), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [one_name](js-prototypes.rofl.md#one_name)
 - from js-taint, in the taint: [cfg_at](js-taint.rofl.md#cfg_at), [config_got](js-taint.rofl.md#config_got)
 - from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has)
-- from js-walk: [holds](js-walk.rofl.md#holds), [j_tok](js-walk.rofl.md#j_tok), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
+- from js-walk: [holds](js-walk.rofl.md#holds), [j_tok](js-walk.rofl.md#j_tok), [no_object](js-walk.rofl.md#no_object), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
   - <a id="handed_on"></a>`handed_on`
@@ -122,9 +122,37 @@ In the walk:
 1. if [`j_what`](#j_what)(T, something);
 2. if [`j_tok`](js-walk.rofl.md#j_tok)(T, U) and [`lit_tok`](#lit_tok)(U).
 
+`value_end`(E) if [`no_object`](js-walk.rofl.md#no_object)(E).
+
+> the value goes along the searches, once for all the places that write it: `said[walk](T, lit | node, V)`
+
+<a id="said"></a>`said`(T, VK, X) if all of:
+  - [`does`](js-named-calls.rofl.md#does)(E, T);
+  - [`lit_tok`](#lit_tok)(T);
+  - [`value_end`](js-named-calls.rofl.md#value_end)(E);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, X);
+  - [`value_kind`](#value_kind)(VK).
+
+`said`(T, `lit`, K) if all of:
+  - [`does`](js-named-calls.rofl.md#does)(E, T);
+  - [`lit_tok`](#lit_tok)(T);
+  - [`one_name`](js-prototypes.rofl.md#one_name)(E, K).
+
+`said`(U, VK, X) if [`said`](#said)(T, VK, X), [`j_tok`](js-walk.rofl.md#j_tok)(T, U), and [`lit_tok`](#lit_tok)(U).
+
+`value_of`(Y, VK, X) if [`said`](#said)(T, VK, X) and [`j_what`](#j_what)(T, Y).
+
+> where the question goes on from the place itself, the place is kept: a name that is no object, `x.toLowerCase()`
+
 <a id="open_lit"></a>`open_lit`(E, T) if all of:
   - [`does`](js-named-calls.rofl.md#does)(E, T);
   - [`lit_tok`](#lit_tok)(T);
+  - [`no_object`](js-walk.rofl.md#no_object)(E).
+
+`open_lit`(E, T) if all of:
+  - [`does`](js-named-calls.rofl.md#does)(E, T);
+  - [`lit_tok`](#lit_tok)(T);
+  - [`by_table`](js-named-calls.rofl.md#by_table)(E);
   - [`value_end`](js-named-calls.rofl.md#value_end)(E).
 
 `open_lit`(E, U) if all of:

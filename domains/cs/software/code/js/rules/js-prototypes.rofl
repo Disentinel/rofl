@@ -84,7 +84,9 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
-lands[walk](V, J)          :- made_outside[walk](C), does[walk](C, put(K, V)), does[walk](C, at(K, J)).
+lands[walk](V, J)          :- outside_put[walk](C, K, V), outside_at[walk](C, K, J).
+outside_put[walk](C, K, V) :- made_outside[walk](C), does[walk](C, put(K, V)).
+outside_at[walk](C, K, J)  :- made_outside[walk](C), does[walk](C, at(K, J)).
 made_outside[walk](C)      :- call[value](C), not of_corpus[walk](C).
 does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).

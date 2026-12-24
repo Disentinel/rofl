@@ -1,13 +1,13 @@
 // A notation: a pedigree drawn from its facts with the graph's layout, generations down; and the domain's standard file, opened for its own tool.
 import { backendOf } from '../../notebook/draw-text.ts';
-import { unquote, type Fact, type View } from '../../notebook/draw.ts';
+import { unquote, type Fact, type View, type Word } from '../../notebook/draw.ts';
 import { mount, type Look } from './pic-graph.ts';
 import { esc, type Picture } from './picture.ts';
 
 /** The pedigree as a graph: each partner above the family, the family above each child. A person is named with the year of birth, a family is a small ring,
  *  or its partners and a count when shut. A link keeps the partner or child fact it stands for, so a click on it asks why of that fact. */
 export function pedigree(v: View): View {
-  const of = (rel: string) => v.facts.filter((f) => f.rel === rel), about = (rel: string, m: string) => of(rel).find((f) => f.args[0] === m)?.args[1];
+  const of = (rel: Word) => v.facts.filter((f) => f.rel === rel), about = (rel: Word, m: string) => of(rel).find((f) => f.args[0] === m)?.args[1];
   const name = (p: string) => unquote(about('named', p) ?? p).replace(/\//g, '').replace(/\s+/g, ' ').trim();
   const families = new Set([...of('partner'), ...of('child')].map((f) => f.args[0]));
   const partners = (f: string) => of('partner').filter((x) => x.args[0] === f).map((x) => name(x.args[1]).split(' ')[0]).sort();

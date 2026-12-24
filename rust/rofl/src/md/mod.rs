@@ -285,7 +285,7 @@ pub fn clashes(model: &str, said: &str) -> Vec<String> {
 fn anchored(md: &str, heads: &[String], prefix: &str) -> String {
     let mut lines: Vec<String> = md.split('\n').map(str::to_string).collect();
     for h in heads {
-        let name = reader::slug(h);
+        let name = reader::head_slug(h);
         if name.is_empty() { continue; }
         let id = format!("{prefix}{name}");
         let i = lines.iter().position(|l| rx::sub(r"^\s*- ", l, false, "").starts_with(h.as_str()));
@@ -357,7 +357,7 @@ pub fn read_book(parts: &mut [PartC], phrases: &str, home: &HashMap<String, Stri
         let mis = if own { misbound(&p.clauses, phrases) } else { Vec::new() };
         let all: Vec<String> = unread.iter().chain(mis.iter()).cloned().collect();
         let text = anchored(&p.clauses, &all, if own { OWN } else { "" });
-        let meant: HashSet<String> = mis.iter().map(|h| format!("{OWN}{}", reader::slug(h))).collect();
+        let meant: HashSet<String> = mis.iter().map(|h| format!("{OWN}{}", reader::head_slug(h))).collect();
         let learned = read_md(&text, phrases, home).phrases.clone();
         let close = close_by(&learned.iter().filter(|l| !meant.contains(&rx::exec(r"^phrase\((\w+),", l).map(|m| g(&m, 1).to_string()).unwrap_or_default())).cloned().collect::<Vec<_>>(), phrases);
         md.push(Some((text, learned, close.into_iter().map(|c| c.1).collect())));

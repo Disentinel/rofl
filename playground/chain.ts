@@ -105,7 +105,7 @@ const ROLE: [string, (a: string[], label: (t?: string) => string) => string][] =
 export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: string) => string): string[] {
   const { top, facts } = factsOf(raw);
   if (!top) return [];
-  const steps: string[] = [];
+  let steps: string[] = [];
   for (let k: string | undefined = top, seen = new Set<string>(); k && !seen.has(k); ) {
     seen.add(k);
     steps.push(k);
@@ -113,6 +113,8 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     const carries: string[] = kids.filter((x) => x !== k && argsOf(x).length > 1 && argsOf(x).at(-1) === v);
     k = carries.find((x) => VALUE(relOf(x))) ?? carries[0];
   }
+  // `said` is the value on its way between two places, no place of its own
+  steps = steps.filter((x) => relOf(x) !== 'said');
   // the places the walk went by between who asked, `does(A, what(A))`, and where the value is written
   const from = steps.findIndex((x) => relOf(x) === 'value_of');
   if (from >= 0) {

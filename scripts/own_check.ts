@@ -50,7 +50,7 @@ if (role === '--run') {
     for (let i = 0; i < 100 && !left(mk).length; i++) await sleep(100);
     // the pool's worker, the parent of the child that holds the mark
     const workers = what === 'pool' ? spawnSync('ps', ['-axo', 'ppid=,command='], { encoding: 'utf8' }).stdout.split('\n').filter((l) => l.includes(mk)).map((l) => Number(l.trim().split(/\s+/)[0])) : [];
-    const alive = () => [...left(mk), ...workers.filter((w) => { try { process.kill(w, 0); return true; } catch { return false; } })];
+    const alive = () => [...left(mk), ...workers.filter((w) => !/^(Z.*)?$/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(w)], { encoding: 'utf8' }).stdout.trim()))];
     if (what !== 'throw') p.kill(signal);
     await new Promise((r) => p.once('exit', r));
     // a watcher looks every half second

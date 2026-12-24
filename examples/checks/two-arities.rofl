@@ -1,0 +1,7 @@
+-- One name, two arities: ta_held/1 and ta_held/2 are two relations, so what negates one does not wait for the other, and
+-- there is no cycle. Ranked by the name alone, ta_free -/-> ta_held -> ta_free is one and the world is refused; this is how the JS model
+-- (keyed/1 beside keyed/2) was refused in the browser.
+ta_base(a). ta_base(b). ta_edge(a, b).
+ta_held(X, Y) :- ta_edge(Y, X).
+ta_free(X) :- ta_base(X), not ta_held(X, _).
+ta_held(X) :- ta_free(X).

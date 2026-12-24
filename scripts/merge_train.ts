@@ -24,7 +24,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Rofl } from '../src/api.ts';
-import { parse } from './goldens.ts';
+import { parse, parseHosts } from './goldens.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const STATE = path.join(ROOT, '.cache/train/state.json');
@@ -34,15 +34,16 @@ const QUEUE = 'queue', RED = 'train-red';
 // the jobs of ci.yml a pull request must have green on its head before the train takes it
 const FAST = ['model', 'clippy', 'node'];
 // and those a branch older than they are has not got: green where they ran
-const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks'];
-// generated files: on a conflict the stack's side is kept and the file made again, in this order, the goldens last
-// (a name ending in / is every file under it)
+const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks', 'readers', 'hosts', 'vscode'];
+// generated files, a directory by its closing slash: on a conflict the stack's side is kept and the file made again, in
+// this order, the goldens last (the demos' too: the stack's side has lost what the request blessed of them)
 const MADE: [string, string[]][] = [
   ['examples/checks/agg-breaks-census.rofl', ['node', '--experimental-strip-types', 'scripts/agg_breaks.ts', '--census', '--write']],
   ['domains/cs/software/code/js/docs/', ['npm', 'run', 'render:js']],
   ['facts/spec-census.rofl', ['npm', 'run', 'speccheck', '--', '--write']],
-  ['facts/goldens.rofl', ['npm', 'run', 'bless']],
+  ['facts/goldens.rofl', ['npm', 'run', 'bless', '--', '--hosts']],
 ];
+const made = (f: string): boolean => MADE.some(([m]) => m.endsWith('/') ? f.startsWith(m) : f === m);
 
 type Pr = { number: number; title: string; ref: string; head: string; base: string; labels: string[] };
 type Stacked = Pr & { commit: string };
@@ -68,6 +69,15 @@ const unlabel = (n: number, l: string): Promise<unknown> => gh('DELETE', `/issue
 const RED_HEAD = 'The train waits: red on';
 const saidRed = async (n: number, sha: string): Promise<boolean> =>
   (await gh<{ body: string }[]>('GET', `/issues/${n}/comments?per_page=100`)).some((c) => c.body.startsWith(`${RED_HEAD} ${sha}`));
+/** The files a merge of `head` into `main` leaves in conflict, the ledgers merged by line (.gitattributes), nothing checked out. */
+function conflicts(main: string, head: string): string[] {
+  try { git('merge-tree', '--write-tree', '--name-only', '--no-messages', main, head); return []; }
+  catch (e) {
+    const { status, stdout } = e as { status: number; stdout: string };
+    if (status !== 1) throw e;   // 1 is a conflict, anything else no merge at all
+    return stdout.trim().split('\n').slice(1);
+  }
+}
 const read = (): State => JSON.parse(fs.readFileSync(STATE, 'utf8')) as State;
 const write = (s: State): void => { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s, null, 2)); };
 
@@ -79,13 +89,19 @@ async function waiting(): Promise<Pr[]> {
     const labels = (p.labels as { name: string }[]).map((l) => l.name);
     if (p.draft || !labels.includes(QUEUE)) continue;
     const runs = (await gh<{ check_runs: { name: string; conclusion: string | null }[] }>('GET', `/commits/${p.head.sha}/check-runs?per_page=100`)).check_runs;
-    // a request that conflicts with main gets no run of ci.yml at all and would wait for ever (#274), and one whose
-    // checks went green before main moved under it cannot be stacked: taken alone after a red train it starved the
-    // queue for two days (#362)
+    // A CONFLICT IN GENERATED FILES IS THE TRAIN'S OWN: it makes them again (#609 came back three times for the goldens
+    // alone, each a merge, a bless and a whole CI). Any other goes back, and so does a head pushed when it already
+    // conflicted: GitHub runs no ci.yml on it, so it would wait for ever (#274)
     if ((await gh<{ mergeable: boolean | null }>('GET', `/pulls/${p.number}`)).mergeable === false) {
-      await returnPr({ number: p.number } as Pr, 'This conflicts with main, so the train cannot take it. Merge main and label it `queue` again.');
-      console.error(`#${p.number} returned: it conflicts with main`);
-      continue;
+      const main = (await gh<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
+      git('fetch', '-q', 'origin', main, p.head.sha);
+      const left = conflicts(main, p.head.sha).filter((f) => !made(f)), checked = FAST.some((j) => runs.some((r) => r.name === j));
+      if (left.length || !checked) {
+        await returnPr({ number: p.number } as Pr, left.length ? `This conflicts with main in ${left.map((f) => `\`${f}\``).join(', ')}, so the train cannot take it. Merge main and label it \`queue\` again.`
+          : 'This conflicts with main in generated files alone, which the train makes again itself, but GitHub runs no checks on a head pushed in conflict, and this one has none. Merge main and label it `queue` again.');
+        console.error(`#${p.number} returned: ${left.length ? `it conflicts with main in ${left.join(', ')}` : 'it conflicts with main and has no checks'}`);
+        continue;
+      }
     }
     const red = [...FAST, ...NEWER.filter((j) => runs.some((r) => r.name === j))].filter((j) => !runs.some((r) => r.name === j && r.conclusion === 'success'));
     if (red.length) {
@@ -116,14 +132,13 @@ async function pick(): Promise<void> {
 async function stack(): Promise<void> {
   const s = read(), take = JSON.parse(fs.readFileSync(path.join(path.dirname(STATE), 'picked.json'), 'utf8')) as Pr[];
   s.main = git('rev-parse', 'HEAD');
-  const made = (f: string) => MADE.some(([m]) => m.endsWith('/') ? f.startsWith(m) : f === m);
   for (const p of take) {
     git('fetch', '-q', 'origin', `${p.head}`);
     p.base = git('merge-base', s.main, p.head);
     if (!gitOk('merge', '--squash', '--no-commit', p.head)) {
       const files = git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean);
       if (!files.length) throw new Error(`#${p.number}: git merge failed with no conflict: the train is broken, not the request`);
-      for (const f of files.filter(made)) { git('checkout', '--ours', '--', f); git('add', '--', f); }
+      for (const f of files.filter(made)) { if (!gitOk('checkout', '--ours', '--', f)) git('rm', '-q', '--cached', '--', f); else git('add', '--', f); }
       const left = files.filter((f) => !made(f));
       if (left.length) {
         git('reset', '-q', '--hard', 'HEAD');
@@ -157,30 +172,53 @@ function regenerate(): void {
   write(s);
 }
 
-/** train.rofl over golden(Side, P, World, Hash): main, each request's base and blessing, the stack's. */
+/** train.rofl over golden(Side, P, World, Hash): main, each request's base and blessing, the stack's; and the rows of
+ *  each relation of a world the sides answer differently. */
 function judge(): number {
   const s = read();
   const sides: [string, string, string | null][] = [['main', '', s.main], ['new', '', null]];
   for (const p of s.stacked) sides.push(['pr', `#${p.number}`, p.head], ['base', `#${p.number}`, p.base]);
-  const at = sides.map(([side, pr, ref]) => [side, pr, parse(ref === null ? undefined : git('show', `${ref}:facts/goldens.rofl`))] as const);
-  const names = new Set(at.flatMap(([, , g]) => [...g.keys()]));
-  const q = (x: string): string => JSON.stringify(x);
-  const facts = at.flatMap(([side, pr, g]) => [...names].map((w) => `golden(${q(side)}, ${q(pr)}, ${q(w)}, ${q(g.get(w)?.hash ?? '-')}).`));
+  const v = verdict(sides.map(([side, pr, ref]) => ({ side, pr, text: ref === null ? fs.readFileSync(path.join(ROOT, 'facts/goldens.rofl'), 'utf8') : git('show', `${ref}:facts/goldens.rofl`) })));
+  for (const w of v.reblessed) console.log(`blessed by the train: ${w} (moved by more than one party, and their rows add up)`);
+  for (const l of v.why) console.log(l);
+  fs.writeFileSync(path.join(path.dirname(STATE), 'met.txt'), v.stops.map((w) => `\`${w}\``).join(', '));
+  console.log(v.stops.length ? `${v.stops.length} worlds where two changes meet: the train stops` : 'every golden is its party\'s, or its parties\' put together');
+  return v.stops.length ? 1 : 0;
+}
+
+type Side = { side: string; pr: string; text: string };
+/** What train.rofl says of the goldens of every side: the worlds the train blesses, those it stops at, and why. */
+export function verdict(sides: Side[]): { reblessed: string[]; stops: string[]; why: string[] } {
+  const none = new Map<string, number>();
+  const at = sides.map(({ side, pr, text }) => ({ side, pr, of: new Map([...[...parse(text)].map(([w, g]) => [w, { hash: g.hash, census: g.census }] as const),
+    ...[...parseHosts(text)].map(([w, h]) => [`demo ${w}`, { hash: h.hash, census: none }] as const)]) }));
+  const q = (x: string): string => JSON.stringify(x), facts: string[] = [];
+  for (const w of new Set(at.flatMap(({ of }) => [...of.keys()]))) {
+    for (const { side, pr, of } of at) facts.push(`golden(${q(side)}, ${q(pr)}, ${q(w)}, ${q(of.get(w)?.hash ?? '-')}).`);
+    if (new Set(at.map(({ of }) => of.get(w)?.hash)).size < 3) continue;   // an answer no party saw is a third one
+    if (w.startsWith('demo ')) { facts.push(`uncounted(${q(w)}).`); continue; }
+    const n = (g: typeof at[number], rel: string): number => g.of.get(w)?.census.get(rel) ?? 0;
+    for (const rel of new Set(at.flatMap(({ of }) => [...of.get(w)?.census.keys() ?? []])))
+      if (!rel.startsWith('@') && !rel.endsWith('[$kernel]') && at.some((g) => n(g, rel) !== n(at[0], rel)))
+        for (const g of at) facts.push(`rows(${q(g.side)}, ${q(g.pr)}, ${q(w)}, ${q(rel)}, ${n(g, rel)}).`);
+  }
   const r = new Rofl();
   r.load(fs.readFileSync(path.join(ROOT, 'boot.rofl'), 'utf8'));
   for (const text of [fs.readFileSync(path.join(ROOT, 'models/process/ci/train.rofl'), 'utf8'), facts.join('\n')]) {
     const res = r.load(text);
     if (!res.ok) throw new Error(`train.rofl does not load: ${res.diagnostics[0]}`);
   }
-  r.evaluate();
+  const ran = r.evaluate();
+  if (ran.partial) throw new Error('train.rofl was cut short');
   const rows = (query: string, ...vs: string[]): string[][] =>
     r.query(query).rows.map((x) => vs.map((v) => { const t = String(x.bindings[v]); return t.startsWith('"') ? JSON.parse(t) as string : t; })).sort();
-  for (const [w] of rows('reblessed(W)', 'W')) console.log(`blessed by the train: ${w} (moved by more than one party)`);
-  const met = rows('met(W, G, E)', 'W', 'G', 'E');
-  for (const [w, got, want] of met) console.log(`MET ${w}: the stack answers ${got}, the one party that moved it blessed ${want}`);
-  fs.writeFileSync(path.join(path.dirname(STATE), 'met.txt'), met.map(([w]) => w).join(', '));
-  console.log(met.length ? `${met.length} worlds where two changes meet: the train stops` : 'every golden is its party\'s');
-  return met.length ? 1 : 0;
+  return {
+    reblessed: rows('reblessed(W)', 'W').map(([w]) => w),
+    stops: rows('stops(W)', 'W').map(([w]) => w),
+    why: [...rows('met(W, G, E)', 'W', 'G', 'E').map(([w, got, want]) => `MET ${w}: the stack answers ${got}, the one party that moved it blessed ${want}`),
+      ...rows('odd(W, R, G, E)', 'W', 'R', 'G', 'E').map(([w, rel, got, want]) => `MET ${w}: ${rel} holds ${got} rows, main and what each party did to it make ${want}`),
+      ...rows('strange(W), uncounted(W)', 'W').map(([w]) => `MET ${w}: more than one party moved what it prints, and it prints what none of them saw`)],
+  };
 }
 
 /** What each request of the stack did, said by feature: scripts/features.sh over the stack's commits, asked through
@@ -300,7 +338,7 @@ async function returnPr(p: Pr, why: string): Promise<void> {
 async function fail(): Promise<void> {
   const s = read(), metFile = path.join(path.dirname(STATE), 'met.txt');
   const met = fs.existsSync(metFile) ? fs.readFileSync(metFile, 'utf8') : '';
-  const reason = met ? `two changes meet in ${met}: each answers otherwise than the one change that moved it blessed (models/process/ci/train.rofl)` : 'a gate of the train is red';
+  const reason = met ? `two changes meet in ${met}: it answers otherwise than any change that moved it blessed, and not as those changes put together (models/process/ci/train.rofl). Merge main, look at what moved there, bless it and label this \`queue\` again.` : 'a gate of the train is red';
   if (s.stacked.length > 1) for (const p of s.stacked) await gh('POST', `/issues/${p.number}/labels`, { labels: [RED] });
   else for (const p of s.stacked) await returnPr(p, `The train is red on this alone: ${reason}`);
 }
@@ -329,6 +367,7 @@ async function rerun(id: string): Promise<void> {
   console.log(`run ${id}: ${lost.map((j) => j.name).join(', ')} cancelled on the head of ${run.head_branch}: run again`);
 }
 
+if (import.meta.main ?? process.argv[1] === import.meta.filename) {
 const [cmd, arg] = process.argv.slice(2);
 const steps: Record<string, () => unknown> = {
   pick, stack, regenerate, features, land, judge: () => { process.exitCode = judge(); },
@@ -336,3 +375,4 @@ const steps: Record<string, () => unknown> = {
 };
 if (!steps[cmd]) { console.error(`merge_train: ${Object.keys(steps).join(' | ')}`); process.exit(2); }
 await steps[cmd]();
+}
