@@ -23,3 +23,22 @@ fn questions_asked_at_once_start_one_live_world() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(said.matches("to stay live").count(), 1, "{said}");
 }
+
+/// A world of unknowns can not stay live: one edit learns it, the next do not try, and it is live again when it has none.
+#[test]
+fn a_world_of_unknowns_is_not_raised_at_every_edit() {
+    let dir = std::env::temp_dir().join(format!("rofl-live-unknown-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "edb(e).\np(X, V) :- e(X, N), V is 10 / N.\n").unwrap();
+    let rofl = |args: &[&str]| {
+        let c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").output().unwrap();
+        String::from_utf8(c.stderr).unwrap()
+    };
+    let raised: Vec<bool> = ["e(a, 0).", "e(a, 0). e(b, 1).", "e(a, 0). e(b, 2).", "e(a, 5). e(b, 2).", "e(a, 2). e(b, 2)."].iter().map(|facts| {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        rofl(&["ask", "p(X, V)", "rules.rofl", "facts.rofl"]).contains("is raised to stay live")
+    }).collect();
+    rofl(&["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(raised, [false, true, false, false, true]);
+}

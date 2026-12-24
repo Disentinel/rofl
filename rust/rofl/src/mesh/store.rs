@@ -436,6 +436,14 @@ impl Set {
     }
 
     /// The rows held, in the order they came.
+    /// How many rows it holds and a hash of them in no order; an answer open at a place is no fact.
+    pub fn census(&self) -> (usize, u64) {
+        if self.w == 0 {
+            return ((self.n > self.dead_n) as usize, 0);
+        }
+        self.held().filter(|row| !row.contains(&super::eval::any())).fold((0, 0), |(n, h), row| (n + 1, h.wrapping_add(super::val::hash_row(7, row))))
+    }
+
     pub fn held(&self) -> impl Iterator<Item = &[Val]> {
         (0..self.n).filter(|&i| !bit(&self.dead, i)).map(|i| if self.w == 0 { &[][..] } else { self.row(i) })
     }

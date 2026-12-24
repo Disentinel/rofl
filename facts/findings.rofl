@@ -17183,6 +17183,34 @@ finding(f_rust_false_names_by_the_reference, measure).
 recorded(f_rust_false_names_by_the_reference, "2026-12-24").
 finding_note(f_rust_false_names_by_the_reference, "MORE THAN HALF OF WHAT @rust NAMED FALSELY IN petgraph CAME OF NOT ASKING WHAT THE METHOD IS ASKED OF. A method that takes `self`, called on a `g: &G`, is the one of the `&` (`impl Tr for &G`), and that asks G; the model named every G at once. `self: &Self` was read as an argument, so nothing behind such a method was found. Of two traits with one method name (`to_index` of NodeIndexable and of EdgeIndexable) the one counts whose name the file can see, but for a `dyn Tr`, which has its methods anywhere. `x[i]` of two impls of Index goes by the type of i. A parameter written `g: impl Tr` is handed on as a named one is. Over the tests of 21 crates: missed 256 to 186 of 27 152, false names 736 to 563; petgraph 6.9 to 2.9 percent and 134 to 78 missed, minijinja 22 to 8 missed. `<<T::Envelope as Envelope>::Point as Point>::Scalar` was every Scalar of the crate; it is now what is reached from the types that stand for T in that function, with a generic function handed by its name and the `impl Ord` a heap of the library asks followed too: rstar 11.5 to 9.7 percent, none of its calls lost. THE MEASURE WAS WRONG TOO: a test file under a feature that is off was read by the model and compiled by nobody (petgraph's quickcheck.rs gave types to about 50 of its false names), and 333 of the 563 left name a function no test ran at all, so the run cannot call them false. LEFT: rstar's public functions and the methods of an impl that a type came to by another method; petgraph's `cfg(debug_assertions)` twins, both named.").
 addressed_by(f_rust_false_names_by_the_reference, "domains/cs/software/code/rust/types.rofl").
+finding(f_a_round_read_what_it_was_writing, defect).
+recorded(f_a_round_read_what_it_was_writing, "2026-12-24").
+addressed_by(f_a_round_read_what_it_was_writing, "rust/rofl/src/mesh/eval.rs").
+addressed_by(f_a_round_read_what_it_was_writing, "rust/rofl/tests/kept_random.rs").
+finding_note(f_a_round_read_what_it_was_writing, "ONE WORLD NAMED ITS HOLES TWO WAYS. Whether an unknown was reached by faults alone (Program.plain), and whether its support was withdrawn (wd_rows), was a table all workers write and read within one round: a rule reading a faulted lattice cell was holed support_withdrawn or not by which worker came first, 5 runs of 40. Each entry now carries the round that wrote it and is read by later rounds only. And a lattice cell that faulted counted as plain, so its readers went unnamed where src/ names every one: a lattice's unknown withdraws its reader whatever reached it, in the lattice's own layer and above it. On seven small worlds the two engines now name the same holes; no answer of 904 worlds moved. LEFT, steady from run to run: src/ also names a rule over a holed lattice in agg-shrug-join, agg-shrug-lattice and agg-lattice-holes-check that mesh does not.").
+
+finding(f_a_lattice_asked_twice_said_nothing, defect).
+recorded(f_a_lattice_asked_twice_said_nothing, "2026-12-24").
+addressed_by(f_a_lattice_asked_twice_said_nothing, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_a_lattice_asked_twice_said_nothing, "rust/rofl/tests/kept_layers.rs").
+finding_note(f_a_lattice_asked_twice_said_nothing, "A WORLD WITH sealed(provenance) ANSWERED ITS LATTICE ONCE AND THEN SAID IT WAS EMPTY. A relation no layer reads is left in the kept world's file (mesh/layers.rs, since #604); a question its plain rows do not answer, of a lattice, is asked of the session, which is filled from what the workers hold, and they held none of it: `best(A, C)` printed its row the first time and `(empty)` after. Whether the session is needed is known only after the evaluation, so the rows left are given to the workers there. Found by the random edits once the worlds of examples/checks were run sealed as well.").
+
+finding(f_a_sealed_world_kept_what_is_dominated, defect).
+recorded(f_a_sealed_world_kept_what_is_dominated, "2026-12-24").
+addressed_by(f_a_sealed_world_kept_what_is_dominated, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_a_sealed_world_kept_what_is_dominated, "rust/rofl/tests/kept_layers.rs").
+finding_note(f_a_sealed_world_kept_what_is_dominated, "A WORLD WITH sealed(provenance) KEPT THE ROWS A BETTER ONE DOMINATES. What is dominated is withdrawn by its derivations, and a sealed world kept none, so `dominates` did nothing in it and said nothing of it: the same world unsealed answered fewer rows. Found by sealing every world of examples/checks and setting it against itself (tests/kept_random.rs, sealed_worlds_of_the_tree; every one with `-- --ignored`). A world that dominates keeps its derivations while it is evaluated, sealed or not.").
+
+finding(f_a_letter_of_a_number_slowed_the_whole_world, defect).
+recorded(f_a_letter_of_a_number_slowed_the_whole_world, "2026-12-24").
+addressed_by(f_a_letter_of_a_number_slowed_the_whole_world, "domains/cs/software/code/js/rules/js-named-calls.rofl").
+finding_note(f_a_letter_of_a_number_slowed_the_whole_world, "THREE JS RULES TOOK A LETTER OF A KEY THAT IS NO STRING, AND THE WHOLE WORLD PAID. known_from[walk] asked str_char of every key known, an index 0 among them, and the two rules above it carried the key on: three holes, str_type_error, over 2405 files of vscode. No answer moved, but a world with a hole gives no layer to the next run and is copied whole into the session to be asked: 257 s fresh for 94, 27 GB held for 14. The key is asked to be a string first (#608, which rewrote the rules, asks the same). `rofl mesh --print 'hole[$kernel]'` names the rules of a slow world, scanners/rules_at.ts where each is written.").
+
+finding(f_an_edit_costs_what_it_moves, insight).
+recorded(f_an_edit_costs_what_it_moves, "2026-12-24").
+addressed_by(f_an_edit_costs_what_it_moves, "rust/rofl/src/mesh/layers.rs").
+addressed_by(f_an_edit_costs_what_it_moves, "rust/rofl/tests/kept_layers.rs").
+finding_note(f_an_edit_costs_what_it_moves, "A LAYER WHOSE INPUTS HOLD THE SAME ROWS IS TAKEN FROM THE KEPT WORLD. As each layer starts its reads are set against the kept ones by a hash of their rows in no order, so an edit that moves no row stops at the relation it was made in: a core rule of js-walk.rofl over 2405 files 32 s for 94, the same answer. What bounds it is the largest recursion: 158 relations of @js conclude each other, a rule of theirs evaluates all of them (11 s there), and a call added to one of 107 files moves their rows and gains nothing. Splitting that ring is what would make the next edits cheaper, not more of this.").
 
 finding(f_an_answer_is_empty_only_where_all_is_held, measure).
 recorded(f_an_answer_is_empty_only_where_all_is_held, "2026-12-24").

@@ -747,6 +747,10 @@ fn keep_image() {
     // the cache's)
     let rows = img.rows();
     let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, img.state().unwrap_or_default());
+    // (its relations are told by their hashes only where nothing in it is unknown)
+    if rows.iter().any(|r| r.told.all != 0) {
+        let _ = std::fs::remove_file(format!("{p}.live.no"));
+    }
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),
@@ -1255,7 +1259,8 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
+        // (a world of unknowns, which can not stay live, is not raised again until it is kept with none: `keep_image`)
+        Err(_) if start && !std::path::Path::new(&format!("{sock}.no")).exists() && rofl::mesh::image::note(&img).is_ok() => 'up: {
             // one run starts it: those asking meanwhile wait here and meet the one started
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
@@ -1277,6 +1282,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                     break c;
                 }
                 if !matches!(child.try_wait(), Ok(None)) {
+                    if std::fs::read_to_string(format!("{sock}.err")).is_ok_and(|said| said.contains("not by delta: the world holds unknowns")) {
+                        eprintln!("it can not stay live (the world holds unknowns): it is not tried again while it does");
+                        let _ = std::fs::write(format!("{sock}.no"), "");
+                    }
                     return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));

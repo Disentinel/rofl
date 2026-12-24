@@ -497,8 +497,13 @@ The next run takes each relation whose hash is the same as it is and evaluates t
 a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
 says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
-has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
-own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
+has_k[walk]), every other taken from it as it was`. Where the world keeps no derivations, what stands above the edit
+is not evaluated for that alone: as each layer starts, the rows it reads are set against the kept ones, and where they
+are the same the layer is taken from the kept world too. So a rule that comes to the same rows costs itself and what
+it is mutually recursive with, and no reader: a core rule of js-walk.rofl over 2405 files of vscode 32 s, of them 11 the
+158 relations of its recursion, against 94 s from the files (4 cores, fast build). An edit that moves rows of the largest
+recursion of the world is evaluated in it whole: over 107 files a number changed in one 6.7 s of 8.3, a call added all
+8.3. A world that holds a hole or an unknown gives no layer at all.
 There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
 kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
 of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
@@ -512,7 +517,8 @@ lattice is evaluated from the files first, so it says what a fresh run says.
 live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
 stay live`), and each next edit costs what it moves (below, *A world kept live*):
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
-derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
+derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
+stay live: that is said once and not tried again until it is kept with none. Rules edited, and a file come or gone
 where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
