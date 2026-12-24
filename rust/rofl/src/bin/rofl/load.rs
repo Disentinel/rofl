@@ -747,8 +747,8 @@ fn keep_image() {
     // the cache's)
     let rows = img.rows();
     let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, img.state().unwrap_or_default());
-    // (its relations are told by their hashes only where nothing in it is unknown)
-    if rows.iter().any(|r| r.told.all != 0) {
+    // (of a world a wall or a cell's hole left less than whole, no relation is told)
+    if rows.iter().any(|r| r.told.all != 0) && rows.iter().all(|r| r.told.unk == 0) {
         let _ = std::fs::remove_file(format!("{p}.live.no"));
     }
     match crate::kept::keep_words(&p, &words, !named) {

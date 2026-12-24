@@ -134,7 +134,7 @@ pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<Told> {
                 val::hash_row(19, &w).max(1)
             }
         });
-        Told { all, own, sum: 0 }
+        Told { all, own, sum: 0, unk: 0 }
     }).collect()
 }
 
@@ -157,7 +157,10 @@ pub fn take(prog: &mut Program, img: &std::sync::Arc<Image>, workers: usize, who
         return Err(why.into());
     }
     let n = prog.rels.len();
-    let mut kept: Vec<bool> = (0..n).map(|r| prog.sigs[r].all != 0 && img.told_by(r, &prog.rels[r].name, prog.rels[r].arity).all == prog.sigs[r].all).collect();
+    let mut kept: Vec<bool> = (0..n).map(|r| {
+        let was = img.told_by(r, &prog.rels[r].name, prog.rels[r].arity);
+        prog.sigs[r].all != 0 && was.all == prog.sigs[r].all && was.unk == 0
+    }).collect();
     // (where it began: what is not as kept over nothing else that is not)
     let over: crate::mesh::HashSet<usize> = prog.reads.iter().filter(|e| !kept[e.1] && e.0 != e.1).map(|e| e.0).collect();
     let began: Vec<usize> = (0..n).filter(|r| !kept[*r] && !over.contains(r)).collect();
@@ -322,7 +325,7 @@ pub struct Again {
     comps: Vec<Vec<usize>>,
     due: Vec<Vec<usize>>,
     /// Whether a component is taken: a lattice, a closure and a count are evaluated, for what is kept of them is less
-    /// than an evaluation holds.
+    /// than an evaluation holds, and so is what met a hole, for the hole to be said.
     taken: Vec<bool>,
     /// Whether the rows of a relation are read after its layer.
     read: Vec<bool>,
@@ -335,8 +338,13 @@ struct Board {
     /// The relations that hold what the kept world does, and of those the ones taken from it.
     same: Vec<bool>,
     from: Vec<bool>,
-    /// The rows of a relation, their hash, and whether a hole left one of it unknown.
-    sums: crate::mesh::HashMap<usize, (usize, u64, bool)>,
+    /// The rows of a relation, their hash, and that of what a hole left unknown of it.
+    sums: crate::mesh::HashMap<usize, (usize, u64, u64)>,
+}
+
+/// What a hole left unknown of `r`, as a kept world tells it: 0 where no rule of it met one, else the hash of its rows.
+pub fn unknown(prog: &Program, r: usize, sum: u64) -> u64 {
+    if prog.met[r].load(std::sync::atomic::Ordering::Relaxed) { sum.wrapping_add(1).max(1) } else { 0 }
 }
 
 impl Again {
@@ -374,7 +382,7 @@ impl Again {
         }
         Some(Again {
             img: std::sync::Arc::clone(img),
-            taken: of.iter().map(|rs| rs.iter().all(|&r| rows(r))).collect(),
+            taken: of.iter().map(|rs| rs.iter().all(|&r| rows(r) && img.told_at(r).unk == 0)).collect(),
             read: (0..n).map(|r| whole || read_above(prog, r, prog.rels[r].stratum as u64)).collect(),
             of,
             below,
@@ -387,7 +395,7 @@ impl Again {
 
     /// Layer `s` starts: the relations of it taken from the kept world. Every worker comes here, all that is below
     /// the layer done.
-    pub fn layer(&self, s: u64, cx: &mut eval::Cx) -> Vec<usize> {
+    pub fn layer(&self, prog: &Program, s: u64, cx: &mut eval::Cx) -> Vec<usize> {
         let s = s as usize;
         if self.comps[s].is_empty() && self.due[s].is_empty() {
             return Vec::new();
@@ -396,13 +404,14 @@ impl Again {
             let (n, h) = cx.sets[r].census();
             let mut b = self.board.lock().unwrap();
             let e = b.sums.entry(r).or_default();
-            *e = (if cx.sets[r].w == 0 { e.0 | n } else { e.0 + n }, e.1.wrapping_add(h), e.2 || cx.usets[r].n > 0);
+            *e = (if cx.sets[r].w == 0 { e.0 | n } else { e.0 + n }, e.1.wrapping_add(h), e.2.wrapping_add(cx.usets[r].census_all()));
         }
         if self.met.wait().is_leader() {
             let mut b = self.board.lock().unwrap();
             let b = &mut *b;
             for &r in &self.due[s] {
-                b.same[r] |= b.sums[&r] == (self.img.rows_at(r), self.img.told_at(r).sum, false);
+                let ((n, h, u), was) = (b.sums[&r], self.img.told_at(r));
+                b.same[r] |= (n, h, unknown(prog, r, u)) == (self.img.rows_at(r), was.sum, was.unk);
             }
             for &c in &self.comps[s] {
                 if eval::trace() {

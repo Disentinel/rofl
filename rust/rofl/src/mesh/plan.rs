@@ -341,6 +341,10 @@ pub struct Program {
     pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
     pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
+    /// Of each relation, whether a rule of it met a hole or an unknown, whatever came of it.
+    pub met: Vec<std::sync::atomic::AtomicBool>,
+    /// Of each relation, the hash in no order of the rows a hole left unknown.
+    pub unk_sum: Vec<std::sync::atomic::AtomicU64>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.

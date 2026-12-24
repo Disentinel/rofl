@@ -1739,6 +1739,8 @@ pub fn main(args: Vec<String>) {
             // a why asked of a sealed world is answered all the same, as the current engine derives it again
             let sealed = facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
             why::SEALED.store(sealed, std::sync::atomic::Ordering::Relaxed);
+            // (its rules read none either, however many this run keeps for a change to come)
+            p.derived_by = p.derived_by.filter(|_| !sealed);
             // a derivation is kept only where this run reads one: a why, a whynot, a cell's members, a change taken
             // by delta, an excise, rules that read derivations as facts, a dominance's refusals. Kept for no reader
             // they cost more than the rows (vs_platform -w16: 18.2 GB against 7.7 GB)
@@ -1764,7 +1766,9 @@ pub fn main(args: Vec<String>) {
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
             // (what rested on a value since dominated is taken out by its derivations, sealed or not)
             p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
-            p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
+            let none = || (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
+            (p.unk_rows, p.met) = (none(), none());
+            p.unk_sum = (0..p.rels.len()).map(|_| Default::default()).collect();
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
@@ -2736,6 +2740,9 @@ pub fn main(args: Vec<String>) {
                                             }
                                         }
                                         let stopped = eval::stopped();
+                                        for (u, sum) in wk.cx.usets.iter().zip(&wk.prog.unk_sum).filter(|(u, _)| u.n > 0) {
+                                            sum.fetch_add(u.census_all(), std::sync::atomic::Ordering::Relaxed);
+                                        }
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
                                             let gather = if stopped { cut_shown[r] } else { shown[r] };
@@ -3649,7 +3656,10 @@ pub fn main(args: Vec<String>) {
         }
         let wall = val::dict().atom(wall_name(&prog));
         let holes: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
-        let faults = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall));
+        let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
+        // (a rule's hole is said again by its relation, evaluated again; that of a lattice's or a count's cell is found by
+        // evaluating the world anew with the cell held)
+        let of_cells = faults.iter().any(|&at| !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")));
         let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
         // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
         if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
@@ -3695,13 +3705,12 @@ pub fn main(args: Vec<String>) {
         let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
             let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
-            let unknown = unk_rows.lock().unwrap().iter().any(|x| !x.1.is_empty());
-            // (a hole is said by the rule that met it, which a run taking what it concluded would not run: any but the
-            // wall's own leaves nothing told)
-            if eval::trace() && (faults || unknown) {
-                eprintln!("no layer of it is told whole: {} holes, unknowns {unknown}", holes.len() / 2);
+            let lost = cut && !faults.is_empty() || of_cells;
+            if eval::trace() && lost {
+                eprintln!("no layer of it is told whole: {} holes", holes.len() / 2);
             }
-            img.told(|r| is_whole(r) && !faults && !unknown);
+            img.told(|r| is_whole(r) && !lost);
+            img.unknown(|r| layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)));
             (img.cut, img.aged) = (cut, aged);
             img
         });

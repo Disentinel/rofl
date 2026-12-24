@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg5");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg6");
 
 enum Words {
     Own(Vec<u64>),
@@ -118,6 +118,11 @@ impl Image {
     /// than their rules say.
     pub fn told(&mut self, keep: impl Fn(usize) -> bool) {
         self.rels.iter_mut().enumerate().filter(|(r, _)| !keep(*r)).for_each(|(_, x)| x.told = Told::default());
+    }
+
+    /// Of each relation, what a hole left unknown of it (`layers::unknown`).
+    pub fn unknown(&mut self, of: impl Fn(usize) -> u64) {
+        self.rels.iter_mut().enumerate().for_each(|(r, x)| x.told.unk = of(r));
     }
 
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
@@ -285,7 +290,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     let sums = threads(all.len(), |i| sum(all[i]));
     for (r, s) in rels.iter().zip(&sums) {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
@@ -399,7 +404,7 @@ pub fn read(path: &str) -> Result<Image, String> {
     for _ in 0..nr {
         let name = text(&mut take)?;
         let (arity, how, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
-        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?) };
+        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
         rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));

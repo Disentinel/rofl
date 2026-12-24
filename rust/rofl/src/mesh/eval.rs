@@ -2505,6 +2505,9 @@ impl Cx {
     }
 
     fn emit_unknown(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
+        if let Some(m) = prog.met.get(rel) {
+            m.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         if self.spent(prog, rel) {
             return;
         }
@@ -4698,7 +4701,8 @@ impl Worker {
     pub fn start(&mut self, s: u64, keep: &[bool]) {
         let t = time(s, 0, 0);
         self.seal_upto(t);
-        let mut kept = self.cx.again.clone().map_or_else(Vec::new, |a| a.layer(s, &mut self.cx));
+        let prog = Arc::clone(&self.prog);
+        let mut kept = self.cx.again.clone().map_or_else(Vec::new, |a| a.layer(&prog, s, &mut self.cx));
         kept.iter().for_each(|&r| self.cx.took[r] = true);
         kept.retain(|&r| self.cx.gone[r].is_none());
         self.settle_wd(Some(s), t);
