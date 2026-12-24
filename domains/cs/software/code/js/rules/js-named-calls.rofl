@@ -459,7 +459,7 @@ put_on_self[walk](F, M)    :- assign[value](_, L, F), fn_value[flow](F), object_
 -- A NAME THE CALL SAYS: `set(name, v) { this.settings[name] = v }`, `get(name) { return this.settings[name] }`. What `set('view', View)`
 -- puts lies under 'view', what `get('view')` gives back is what lies there; a function that only hands its name on says it at its own calls
 stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
-                              object_of[code](L, X), not is_param[walk](X, _, _), one_table[walk](X).
+                              object_of[code](L, X), not is_param[walk](X, _, _), one_table[walk](X), not walks_down[walk](F).
 -- (a table held in a field or written in sight; `const t = this.byRoot.get(root); t[name] = v` is any table that was ever kept)
 one_table[walk](X)            :- mem[walk](X, _, _).
 one_table[walk](X)            :- node_of[flow](X, _).
@@ -478,7 +478,9 @@ names_it[walk](B)             :- lit_of[flow](B, K), K != undefined.
 key_open_put[walk](X, V)      :- owner_seen[walk](X), key_put[walk](X, B, V), not names_it[walk](B), not a_param[walk](B).
 key_open_put[walk](X, V)      :- owner_seen[walk](X), key_put[walk](X, B, V), a_param[walk](B), not a_param[walk](V).
 key_put[walk](X, B, V)        :- stores_key[walk](F, J, I, X), runs[walk](C, F), arg[walk](C, J, B), arg[walk](C, I, V).
-reads_key[walk](F, J, X)      :- src[walk](ret(F), E), under_param[walk](E, F, J), elof[walk](E, X).
+reads_key[walk](F, J, X)      :- src[walk](ret(F), E), under_param[walk](E, F, J), elof[walk](E, X), not walks_down[walk](F).
+-- (no table: `read(at, path) { return more ? read(at[first], rest) : at[path] }` goes down into any object whatever)
+walks_down[walk](F)           :- goes_deep[walk](N), nearest_v[flow](F, N).
 reads_key[walk](G, N, X)      :- reads_key[walk](F, J, X), runs[walk](C, F), src[walk](ret(G), C), arg[walk](C, J, B), is_param[walk](B, G, N).
 under_param[walk](E, F, J)    :- computed_key[code](E, N), param[walk](N, F, J).
 by_key[walk](E)               :- under_param[walk](E, F, _), gives_written[walk](F, E).

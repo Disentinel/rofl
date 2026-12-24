@@ -5134,10 +5134,21 @@ work(w_engine_lattice_check_ignores_the_book,
 work_state(w_engine_lattice_check_ignores_the_book, open).
 work(w_js_branch_by_the_kind_of_a_function,
   "A BRANCH BY WHETHER A FUNCTION IS `async` TAKES BOTH WAYS (2026-12-24). async: `isAsync(fn) ? asyncify(fn) : fn`, where isAsync reads `fn[Symbol.toStringTag]`. The text of a function says whether it is async, so one way is dead for each that comes; the walk sends every function down both, and about 80 of the 170 names no test saw over async are this. Next: a test of the kind of a function, by the function that came, as `f.length === 2` is (`by_length`, js-walk.rofl).").
-work_state(w_js_branch_by_the_kind_of_a_function, open).
+work_state(w_js_branch_by_the_kind_of_a_function, done).
+work_closed_by(w_js_branch_by_the_kind_of_a_function, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_branch_by_the_kind_of_a_function, "examples/checks/by-call/src/kinds.js").
 work(w_js_prototype_copied_by_a_clone,
   "AN OBJECT MADE OVER THE PROTOTYPE OF ANOTHER (2026-12-24). joi with its tests, most of 5358 missed calls of 12794: every schema is `clone(schema)`, and clone is `Object.create(Object.getPrototypeOf(from))` and a loop over the keys of `from`. Read as a copy it gives each kind of schema the members of every other through the one `clone`, and the walk of joi's lib alone did not end. Next: what a clone gives back is of the kind that very call was handed, a thing of the call and not of `clone`.").
 work_state(w_js_prototype_copied_by_a_clone, open).
+work(w_js_method_filled_by_the_kind_that_registers_it,
+  "A FUNCTION THAT PUTS METHODS ON THE CLASS IT IS HANDED MIXES THE CLASSES (2026-12-24). `function register(Kind, at) { Kind.prototype[at] = function () { .. } }` called for two classes gives each the methods of both: what stands under the name that came is said of `Kind`, the one parameter, and not of the call that handed that class and that name together. Two names no test saw in the example of it. Next: the write as a thing of the call, as `made_with` (js-walk.rofl) is for an object a function writes for each call.").
+work_state(w_js_method_filled_by_the_kind_that_registers_it, open).
+work(w_js_tree_filled_by_a_split_path,
+  "A TREE FILLED BY A PATH IS READ TWO LEVELS DOWN AND NOT NAMED (2026-12-24). `add(root, 'a.b', f)` splits the path and walks `curr = curr[s]`, then `root.a.b()`: unknown where the root is `Object.create(null)`, for the tables of js-named-calls.rofl are literals. vscode's settings are such a tree. Next: a tree of objects as one table, what is put at any level given at any level below, and never by another name than the path says where the path is written.").
+work_state(w_js_tree_filled_by_a_split_path, open).
+work(w_js_arguments_lose_their_order,
+  "A LIST OF ARGUMENTS CUT, POPPED OR JOINED LOSES THE ORDER (2026-12-24). async with its tests: 1096 names no test saw are left of 2100 once a branch goes by the kind of the function, and what was looked at of them starts at `args.pop()`, `args.slice(1)`, `(...args) => fn(...args, cb)`: any argument is taken for any other. Next: the place in the list kept through slice, pop, shift and a spread at a known place.").
+work_state(w_js_arguments_lose_their_order, open).
 work(w_js_method_by_a_name_put_together,
   "A METHOD CALLED BY A NAME PUT TOGETHER (2026-12-24). nunjucks: `this['compile' + node.typename](node)` runs one of forty methods; today none is named. The first part of the name is written there, so what can run are the methods of `this` whose names begin so. Next: a call by such a key as a call of each member whose name begins with what is written, beside unknown.").
 work_state(w_js_method_by_a_name_put_together, open).
