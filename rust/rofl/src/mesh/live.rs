@@ -390,7 +390,7 @@ impl Live {
             self.seen[i] = now;
             edited.push(f);
         }
-        serde_json::json!({ "ok": true, "edited": edited, "ms": t0.elapsed().as_millis() as u64 })
+        serde_json::json!({ "ok": true, "edited": edited, "coned": self.prog.coned.is_some(), "ms": t0.elapsed().as_millis() as u64 })
     }
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {

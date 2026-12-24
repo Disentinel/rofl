@@ -17238,3 +17238,9 @@ finding_note(f_a_world_that_scans_stays_live, "A WORLD THAT SCANS A FOLDER WAS R
 addressed_by(f_a_world_that_scans_stays_live, "rust/rofl/src/bin/rofl/load.rs").
 addressed_by(f_a_world_that_scans_stays_live, "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs").
 addressed_by(f_a_world_that_scans_stays_live, "rust/rofl/tests/world_file.rs").
+finding(f_a_live_world_is_raised_with_its_cone, measure).
+recorded(f_a_live_world_is_raised_with_its_cone, "2026-12-24").
+finding_note(f_a_live_world_is_raised_with_its_cone, "THE FIRST EDIT AFTER A QUESTION EVALUATED THE WORLD ANEW, FOR THE LIVE WORLD WAS RAISED WITH EVERY RULE AND THE KEPT ONE HELD THE QUESTION'S CONE. The rules outside the cone counted as come since, one of them reads a count, and the kept state was thrown away. The live world now asks what the kept one was asked, so its rules are the kept ones and nothing is evaluated: tokio's first edit 9 s to 3.6 s, of which 0.4 s are the engine's. A question outside the cone ends that live world and the next one is raised with it too (`<slot>.mesh.live.asks`): 2.6 to 4.3 s where it was 9 to 11 s, and two kinds of question then take turns between edits at 0.2 to 2.9 s. The cone kept was read by the names of its heads alone, and one name of two arities drew 288 rules the kept world never had: `handed[rust](P)` beside `handed[rust](G, O)`. A head now says its arity too.").
+addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/src/bin/rofl/load.rs").
+addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_a_live_world_is_raised_with_its_cone, "rust/rofl/tests/world_file.rs").

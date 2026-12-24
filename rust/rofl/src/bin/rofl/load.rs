@@ -1306,6 +1306,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     use std::os::unix::process::CommandExt;
     let img = image_path(slot);
     let sock = format!("{img}.live");
+    let wider = format!("{sock}.asks");
     if !start && !std::path::Path::new(&sock).exists() { return false }
     let Some((answers, kept)) = scan_answers(&img) else { return false };
     let files: Vec<String> = o.files.iter().chain(&answers).cloned().collect();
@@ -1320,6 +1321,14 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            // (raised with the cone it was kept with: its rules are then the ones kept, and nothing is evaluated; and
+            // with what a live world before it was asked and did not hold)
+            if let Some(mut asks) = question_rels(o) {
+                asks.extend(std::fs::read_to_string(&wider).unwrap_or_default().lines().map(String::from));
+                asks.sort();
+                asks.dedup();
+                args.extend(asks.into_iter().flat_map(|r| ["--asks".into(), r]));
+            }
             args.extend(["--resume".into(), img.clone()]);
             args.extend(files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
@@ -1381,7 +1390,15 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
-        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else { return false };
+        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else {
+            // (its cone is that of the questions before: the next one raised has this question's too)
+            if synced["coned"] == true {
+                let was = std::fs::read_to_string(&wider).unwrap_or_default();
+                let _ = std::fs::write(&wider, was + &question_rels(o).unwrap_or_default().join("\n") + "\n");
+                talk(serde_json::json!({ "op": "close" }), "could not end");
+            }
+            return false;
+        };
         let answer = rofl::session::Answer {
             vars: strs(&a["vars"]),
             rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),

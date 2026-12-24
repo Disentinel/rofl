@@ -488,8 +488,9 @@ fn sweep_orphans(dir: &Path) {
             }
             continue;
         }
-        // an answer of a scan a live world read, the world gone (one just written is of a world being raised)
-        if let Some((sock, _)) = name.split_once(".live.scan") {
+        // an answer of a scan a live world read, or what it was asked and did not hold, the world gone (one just written
+        // is of a world being raised)
+        if let Some((sock, _)) = name.split_once(".live.scan").or_else(|| name.split_once(".live.asks")) {
             let old = || e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d.as_secs() > 600);
             if !dir.join(format!("{sock}.live")).exists() && old() {
                 let _ = std::fs::remove_file(e.path());

@@ -368,6 +368,7 @@ check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_a
 check[checks]("rust/rofl/tests/world_file.rs", "a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out", test).
 check[checks]("rust/rofl/tests/world_file.rs", "under_a_limit_of_the_shell_the_engine_ends_in_words", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_that_scans_takes_its_edits_live", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_live_world_is_raised_with_the_cone_kept_and_widened_by_what_it_is_asked", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
 check[checks]("facts/goldens.rofl", "blam", world).

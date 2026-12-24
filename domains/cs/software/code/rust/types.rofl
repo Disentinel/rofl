@@ -1552,7 +1552,7 @@ lent_param[rust](X) :- member[value](X, O, F), mark[value](O, this), in_impl[rus
 relayed[rust](C, Name, K) :- relay_at[rust](C, P, Name), given[rust](P, K), more_lent(_, K).
 -- and where a type came as itself, what the type has. Where nothing in sight hands it over, both
 direct[rust](C, Name) :- own_given[rust](C, Name).
-direct[rust](C, Name) :- relay_at[rust](C, P, Name), not handed[rust](P), not held_in[rust](P).
+direct[rust](C, Name) :- relay_at[rust](C, P, Name), not is_handed[rust](P), not held_in[rust](P).
 bare_param[rust](p(P)) :- decl[type](P, param).
 bare_param[rust](T) :- some_param[rust](_, _, T).
 -- `g: impl Tr` is a parameter with no name: N, the type as it is written, stands for it
@@ -1603,7 +1603,7 @@ held_in[rust](P) :- placed_in[rust](P, _, _).
 at_top[rust](P) :- whole_param[rust](_, _, P).
 at_top[rust](P) :- lends_param[rust](_, _, P).
 comes_as[rust](A, lent) :- is_ref[rust](A), not lends_on[rust](A).
-comes_as[rust](A, lent) :- lends_on[rust](A), lends_what[rust](A, P), not handed[rust](P).
+comes_as[rust](A, lent) :- lends_on[rust](A), lends_what[rust](A, P), not is_handed[rust](P).
 comes_as[rust](A, K2) :- lends_what[rust](A, P), given[rust](P, K), more_lent(K, K2).
 comes_as[rust](A, twice) :- unary[value](A, "&", X), is_lent[rust](X), not is_param_lent[rust](X).
 lends_on[rust](A) :- lends_what[rust](A, _).
@@ -1619,7 +1619,7 @@ comes_as[rust](A, own) :- call_arg[rust](_, _, _, A0), unary[value](A0, "&", A),
 comes_as[rust](A, own) :- built_of[rust](_, _, _, A), not is_ref[rust](A), not is_whole[rust](A).
 comes_as[rust](A, K) :- ref[value](A, _), denotes[rust](A, Q), whole_of[rust](Q, P), given[rust](P, K).
 whole_param[rust](G, I, P) :- param[value](G, I, Q), whole_of[rust](Q, P).
-handed[rust](P) :- given_at[rust](_, P).
+is_handed[rust](P) :- given_at[rust](_, P).
 given_at[rust](A, P) :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G), param[value](G, I, Q), of_param[rust](Q, P), nth[tree](C, I, A).
 of_param[rust](Q, P) :- whole_of[rust](Q, P).
 of_param[rust](Q, P) :- lent_of[rust](Q, P).
