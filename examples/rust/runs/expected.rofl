@@ -199,6 +199,13 @@ saw_fine("a_struct_written").
 saw_fine("a_struct_read").
 saw_fine("a_list_of_none").
 saw_fine("a_text_that_is_no_guide").
+saw_fine("a_pair_for_a_parameter").
+saw_fine("a_wrapper_in_a_wrapper").
+saw_fine("what_it_holds_is_not_said").
+saw_fine("by_how_many").
+saw_fine("a_clone_of_its_own").
+saw_call("Back::edge", "Back::edge").
+saw_call("Back::edge", "Net::edge").
 saw_call("Back::index", "At::index").
 saw_call("Border::draw", "Circle::area").
 saw_call("Box::size", "Brick::size").
@@ -244,6 +251,7 @@ saw_call("Items::variant_seed", "In::deserialize_identifier").
 saw_call("Line::eq_lent", "Line::eq_str").
 saw_call("Mile::twice", "Mile::far").
 saw_call("Mile::twice", "Mile::made").
+saw_call("Node::least", "Key::first").
 saw_call("Out::serialize_i32", "Out::put").
 saw_call("Out::serialize_newtype_variant", "Out::put").
 saw_call("Out::serialize_newtype_variant", "Out::serialize_str").
@@ -284,6 +292,8 @@ saw_call("Size::twice", "Brick::size").
 saw_call("Skip::places", "pair::places").
 saw_call("String::read_twice", "String::read").
 saw_call("T::twice_name", "City::name").
+saw_call("Turned::source", "Road::source").
+saw_call("Turned::source", "Turned::source").
 saw_call("Two::size", "Small::size").
 saw_call("Walk::step", "Leaf::green").
 saw_call("Word::eq", "as_long").
@@ -339,6 +349,7 @@ saw_call("a_name_a_macro_gives", "Raw::term").
 saw_call("a_name_in_the_text", "Holds::fmt").
 saw_call("a_name_in_the_text", "Item::fmt").
 saw_call("a_name_of_two_things", "weighed").
+saw_call("a_pair_for_a_parameter", "Node::least").
 saw_call("a_pair_that_skips", "Hops::skip").
 saw_call("a_pair_that_skips", "Skip::places").
 saw_call("a_part_of_it", "Guard::drop").
@@ -374,6 +385,7 @@ saw_call("a_visitor_that_says_nothing", "walk").
 saw_call("a_visitor_that_stops", "walk").
 saw_call("a_walk_of_a_map", "Walk::step").
 saw_call("a_where_bound", "told").
+saw_call("a_wrapper_in_a_wrapper", "start").
 saw_call("added_in_place", "City::add_assign").
 saw_call("again", "Circle::area").
 saw_call("an_array", "array::bits").
@@ -408,6 +420,7 @@ saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
 saw_call("by_an_impl_for_any", "Held::weigh").
 saw_call("by_another_name", "Pixel::size").
+saw_call("by_how_many", "Grid2::new").
 saw_call("by_name_to_the_crate", "apply").
 saw_call("by_name_to_the_library", "Cat::old").
 saw_call("by_name_to_the_library", "twice").
@@ -546,6 +559,10 @@ saw_call("shown", "Mile::fmt").
 saw_call("shown_over_a_parameter", "shown").
 saw_call("some_of_a_row", "Mile::far").
 saw_call("some_of_a_row", "Row::index").
+saw_call("start", "Back::edge").
+saw_call("start", "Net::edge").
+saw_call("start", "Road::source").
+saw_call("start", "Turned::source").
 saw_call("starts", "Work::next").
 saw_call("stored", "Filter::run").
 saw_call("stored", "String::written").
@@ -611,6 +628,7 @@ saw_call("what_a_number_cuts", "Row::cut").
 saw_call("what_a_range_cuts", "Row::cut").
 saw_call("what_a_range_cuts", "Row::long").
 saw_call("what_a_scope_gives", "Raw::term").
+saw_call("what_it_holds_is_not_said", "start").
 saw_call("whoever", "Name::from_byte").
 saw_call("whole", "Mile::sides").
 saw_call("word", "Word::of").

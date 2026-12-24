@@ -2836,49 +2836,54 @@ pub fn main(args: Vec<String>) {
                                             }
                                         }
                                         let stopped = eval::stopped();
-                                        for (r, set) in wk.cx.sets.iter().enumerate() {
-                                            let e = &mut res[r];
-                                            let gather = if stopped { cut_shown[r] } else { shown[r] };
-                                            if wk.cx.gone[r].is_none() && !shown[r] {
-                                                eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
-                                            }
-                                            if let Some((n, h)) = wk.cx.gone[r] {
-                                                e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
-                                                e.1 = e.1.wrapping_add(h);
-                                                continue;
-                                            }
-                                            if set.w == 0 {
-                                                e.0 |= (set.n > set.dead_n) as usize;
-                                                continue;
-                                            }
-                                            // rows a change took out are not counted
-                                            if set.dead_n > 0 {
-                                                for row in set.held().filter(|row| wk.prog.rels[r].open || !row.contains(&eval::any())) {
-                                                    e.0 += 1;
-                                                    e.1 = e.1.wrapping_add(val::hash_row(7, row));
-                                                    if gather || wk.prog.rels[r].open {
-                                                        e.2.extend_from_slice(row);
-                                                    }
+                                        // (whole vscode: a second copy of 6.4 GB in the heap, where the rows themselves lie on disk)
+                                        let wanted = |r: usize| if stopped { cut_shown[r] } else { shown[r] };
+                                        let bytes = wk.cx.sets.iter().enumerate().filter(|x| wanted(x.0) && wk.cx.gone[x.0].is_none()).map(|(_, s)| s.n * s.w * 8).sum();
+                                        spill::copy(bytes, || {
+                                            for (r, set) in wk.cx.sets.iter().enumerate() {
+                                                let e = &mut res[r];
+                                                let gather = wanted(r);
+                                                if wk.cx.gone[r].is_none() && !shown[r] {
+                                                    eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
                                                 }
-                                                continue;
-                                            }
-                                            // an answer open at a place is no fact: a relation not open that reads one holds it too
-                                            if !wk.prog.rels[r].open && set.rows.contains(&eval::any()) {
-                                                for row in set.rows.chunks(set.w).filter(|row| !row.contains(&eval::any())) {
-                                                    e.0 += 1;
-                                                    e.1 = e.1.wrapping_add(val::hash_row(7, row));
-                                                    if gather {
-                                                        e.2.extend_from_slice(row);
-                                                    }
+                                                if let Some((n, h)) = wk.cx.gone[r] {
+                                                    e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
+                                                    e.1 = e.1.wrapping_add(h);
+                                                    continue;
                                                 }
-                                                continue;
+                                                if set.w == 0 {
+                                                    e.0 |= (set.n > set.dead_n) as usize;
+                                                    continue;
+                                                }
+                                                // rows a change took out are not counted
+                                                if set.dead_n > 0 {
+                                                    for row in set.held().filter(|row| wk.prog.rels[r].open || !row.contains(&eval::any())) {
+                                                        e.0 += 1;
+                                                        e.1 = e.1.wrapping_add(val::hash_row(7, row));
+                                                        if gather || wk.prog.rels[r].open {
+                                                            e.2.extend_from_slice(row);
+                                                        }
+                                                    }
+                                                    continue;
+                                                }
+                                                // an answer open at a place is no fact: a relation not open that reads one holds it too
+                                                if !wk.prog.rels[r].open && set.rows.contains(&eval::any()) {
+                                                    for row in set.rows.chunks(set.w).filter(|row| !row.contains(&eval::any())) {
+                                                        e.0 += 1;
+                                                        e.1 = e.1.wrapping_add(val::hash_row(7, row));
+                                                        if gather {
+                                                            e.2.extend_from_slice(row);
+                                                        }
+                                                    }
+                                                    continue;
+                                                }
+                                                e.0 += set.n;
+                                                e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
+                                                if gather || wk.prog.rels[r].open {
+                                                    e.2.extend_from_slice(&set.rows);
+                                                }
                                             }
-                                            e.0 += set.n;
-                                            e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
-                                            if gather || wk.prog.rels[r].open {
-                                                e.2.extend_from_slice(&set.rows);
-                                            }
-                                        }
+                                        });
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
                                             unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
@@ -3840,6 +3845,11 @@ pub fn main(args: Vec<String>) {
                 }
             }
             .into();
+        }
+        // the questions are answered, and what is kept is what was gathered: the sets go before a third copy is made
+        // (whole vscode: three of 10 GB, where the disk had room for two and the third lay in the heap)
+        if !raised && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && session.as_ref().is_none_or(|s| s.eval.held.is_none()) {
+            kept_sets.lock().unwrap().clear();
         }
         let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
