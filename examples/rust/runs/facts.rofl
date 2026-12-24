@@ -10412,7 +10412,7 @@ attr[ast_rs]("n260be813d5b95d26_09b2e005cddc", text, "said").
 file[ast_rs]("nedc7d1b08b1a7ada_root", "macros.rs").
 node[ast_rs]("nedc7d1b08b1a7ada_root", source_file, "macros.rs").
 line[ast_rs]("nedc7d1b08b1a7ada_root", 1).
-last[ast_rs]("nedc7d1b08b1a7ada_root", 148).
+last[ast_rs]("nedc7d1b08b1a7ada_root", 210).
 child[ast_rs]("nedc7d1b08b1a7ada_root", c, 0, "nedc7d1b08b1a7ada_14323c1e61d5").
 node[ast_rs]("nedc7d1b08b1a7ada_14323c1e61d5", use_declaration, "macros.rs").
 line[ast_rs]("nedc7d1b08b1a7ada_14323c1e61d5", 2).
@@ -13839,6 +13839,1405 @@ node[ast_rs]("nedc7d1b08b1a7ada_3694a560f092", integer_literal, "macros.rs").
 line[ast_rs]("nedc7d1b08b1a7ada_3694a560f092", 147).
 attr[ast_rs]("nedc7d1b08b1a7ada_3694a560f092", value, 2).
 attr[ast_rs]("nedc7d1b08b1a7ada_3694a560f092", text, "2").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 34, "nedc7d1b08b1a7ada_948b95fb1f9a").
+node[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", 151).
+last[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", 159).
+child[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", c, 0, "nedc7d1b08b1a7ada_9875723dfb48").
+node[ast_rs]("nedc7d1b08b1a7ada_9875723dfb48", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9875723dfb48", 151).
+attr[ast_rs]("nedc7d1b08b1a7ada_9875723dfb48", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_9875723dfb48", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", name, 0, "nedc7d1b08b1a7ada_4953b53e0ee8").
+node[ast_rs]("nedc7d1b08b1a7ada_4953b53e0ee8", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4953b53e0ee8", 151).
+attr[ast_rs]("nedc7d1b08b1a7ada_4953b53e0ee8", text, "a_macro_of_a_block").
+child[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", parameters, 0, "nedc7d1b08b1a7ada_c618c1305e8f").
+node[ast_rs]("nedc7d1b08b1a7ada_c618c1305e8f", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c618c1305e8f", 151).
+attr[ast_rs]("nedc7d1b08b1a7ada_c618c1305e8f", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", return_type, 0, "nedc7d1b08b1a7ada_a784c87bc145").
+node[ast_rs]("nedc7d1b08b1a7ada_a784c87bc145", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a784c87bc145", 151).
+attr[ast_rs]("nedc7d1b08b1a7ada_a784c87bc145", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_948b95fb1f9a", body, 0, "nedc7d1b08b1a7ada_f1d8723bc487").
+node[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", 151).
+last[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", 159).
+child[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", c, 0, "nedc7d1b08b1a7ada_a7508fe9f8dd").
+node[ast_rs]("nedc7d1b08b1a7ada_a7508fe9f8dd", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a7508fe9f8dd", 152).
+child[ast_rs]("nedc7d1b08b1a7ada_a7508fe9f8dd", pattern, 0, "nedc7d1b08b1a7ada_34c69833c6fe").
+node[ast_rs]("nedc7d1b08b1a7ada_34c69833c6fe", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_34c69833c6fe", 152).
+attr[ast_rs]("nedc7d1b08b1a7ada_34c69833c6fe", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_a7508fe9f8dd", value, 0, "nedc7d1b08b1a7ada_2d29949209a8").
+node[ast_rs]("nedc7d1b08b1a7ada_2d29949209a8", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2d29949209a8", 152).
+child[ast_rs]("nedc7d1b08b1a7ada_2d29949209a8", function, 0, "nedc7d1b08b1a7ada_d80b6937379d").
+node[ast_rs]("nedc7d1b08b1a7ada_d80b6937379d", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d80b6937379d", 152).
+attr[ast_rs]("nedc7d1b08b1a7ada_d80b6937379d", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_2d29949209a8", arguments, 0, "nedc7d1b08b1a7ada_e9276f2b5f4b").
+node[ast_rs]("nedc7d1b08b1a7ada_e9276f2b5f4b", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e9276f2b5f4b", 152).
+child[ast_rs]("nedc7d1b08b1a7ada_e9276f2b5f4b", c, 0, "nedc7d1b08b1a7ada_d34564cf2853").
+node[ast_rs]("nedc7d1b08b1a7ada_d34564cf2853", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d34564cf2853", 152).
+attr[ast_rs]("nedc7d1b08b1a7ada_d34564cf2853", value, "a_macro_of_a_block").
+child[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", c, 1, "nedc7d1b08b1a7ada_080e6065e83b").
+node[ast_rs]("nedc7d1b08b1a7ada_080e6065e83b", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_080e6065e83b", 153).
+last[ast_rs]("nedc7d1b08b1a7ada_080e6065e83b", 156).
+child[ast_rs]("nedc7d1b08b1a7ada_080e6065e83b", pattern, 0, "nedc7d1b08b1a7ada_e09485b7a86d").
+node[ast_rs]("nedc7d1b08b1a7ada_e09485b7a86d", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e09485b7a86d", 153).
+attr[ast_rs]("nedc7d1b08b1a7ada_e09485b7a86d", text, "two").
+child[ast_rs]("nedc7d1b08b1a7ada_080e6065e83b", value, 0, "nedc7d1b08b1a7ada_45bc9dac77a4").
+node[ast_rs]("nedc7d1b08b1a7ada_45bc9dac77a4", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_45bc9dac77a4", 153).
+last[ast_rs]("nedc7d1b08b1a7ada_45bc9dac77a4", 156).
+child[ast_rs]("nedc7d1b08b1a7ada_45bc9dac77a4", c, 0, "nedc7d1b08b1a7ada_cac3e602cdee").
+node[ast_rs]("nedc7d1b08b1a7ada_cac3e602cdee", macro_definition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cac3e602cdee", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_cac3e602cdee", token, "macro_rules!").
+child[ast_rs]("nedc7d1b08b1a7ada_cac3e602cdee", name, 0, "nedc7d1b08b1a7ada_f2f4737a70cf").
+node[ast_rs]("nedc7d1b08b1a7ada_f2f4737a70cf", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f2f4737a70cf", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_f2f4737a70cf", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_cac3e602cdee", c, 0, "nedc7d1b08b1a7ada_43af8ba495d2").
+node[ast_rs]("nedc7d1b08b1a7ada_43af8ba495d2", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_43af8ba495d2", 154).
+child[ast_rs]("nedc7d1b08b1a7ada_43af8ba495d2", left, 0, "nedc7d1b08b1a7ada_83840546a818").
+node[ast_rs]("nedc7d1b08b1a7ada_83840546a818", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_83840546a818", 154).
+child[ast_rs]("nedc7d1b08b1a7ada_83840546a818", c, 0, "nedc7d1b08b1a7ada_7dfd40a9cfa5").
+node[ast_rs]("nedc7d1b08b1a7ada_7dfd40a9cfa5", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7dfd40a9cfa5", 154).
+child[ast_rs]("nedc7d1b08b1a7ada_7dfd40a9cfa5", name, 0, "nedc7d1b08b1a7ada_6f29e1fb2445").
+node[ast_rs]("nedc7d1b08b1a7ada_6f29e1fb2445", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6f29e1fb2445", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_6f29e1fb2445", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_7dfd40a9cfa5", type, 0, "nedc7d1b08b1a7ada_cac5904047cf").
+node[ast_rs]("nedc7d1b08b1a7ada_cac5904047cf", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cac5904047cf", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_cac5904047cf", text, "expr").
+child[ast_rs]("nedc7d1b08b1a7ada_43af8ba495d2", right, 0, "nedc7d1b08b1a7ada_59c9923c2f3e").
+node[ast_rs]("nedc7d1b08b1a7ada_59c9923c2f3e", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_59c9923c2f3e", 154).
+child[ast_rs]("nedc7d1b08b1a7ada_59c9923c2f3e", c, 0, "nedc7d1b08b1a7ada_e25963377506").
+node[ast_rs]("nedc7d1b08b1a7ada_e25963377506", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e25963377506", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_e25963377506", text, "twice").
+child[ast_rs]("nedc7d1b08b1a7ada_59c9923c2f3e", c, 1, "nedc7d1b08b1a7ada_26a9bfdd7838").
+node[ast_rs]("nedc7d1b08b1a7ada_26a9bfdd7838", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_26a9bfdd7838", 154).
+child[ast_rs]("nedc7d1b08b1a7ada_26a9bfdd7838", c, 0, "nedc7d1b08b1a7ada_518a9d3b2781").
+node[ast_rs]("nedc7d1b08b1a7ada_518a9d3b2781", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_518a9d3b2781", 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_518a9d3b2781", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_45bc9dac77a4", c, 1, "nedc7d1b08b1a7ada_0e48a86adb8f").
+node[ast_rs]("nedc7d1b08b1a7ada_0e48a86adb8f", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0e48a86adb8f", 155).
+expanded[ast_rs]("nedc7d1b08b1a7ada_0e48a86adb8f").
+child[ast_rs]("nedc7d1b08b1a7ada_0e48a86adb8f", arg, 0, "nedc7d1b08b1a7ada_4fe5acf499c3").
+node[ast_rs]("nedc7d1b08b1a7ada_4fe5acf499c3", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4fe5acf499c3", 155).
+written[ast_rs]("nedc7d1b08b1a7ada_4fe5acf499c3", "macros.rs", 154, 154).
+child[ast_rs]("nedc7d1b08b1a7ada_4fe5acf499c3", function, 0, "nedc7d1b08b1a7ada_14d150d37e1e").
+node[ast_rs]("nedc7d1b08b1a7ada_14d150d37e1e", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_14d150d37e1e", 155).
+written[ast_rs]("nedc7d1b08b1a7ada_14d150d37e1e", "macros.rs", 154, 154).
+attr[ast_rs]("nedc7d1b08b1a7ada_14d150d37e1e", text, "twice").
+child[ast_rs]("nedc7d1b08b1a7ada_4fe5acf499c3", arguments, 0, "nedc7d1b08b1a7ada_da1450fdeaf5").
+node[ast_rs]("nedc7d1b08b1a7ada_da1450fdeaf5", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_da1450fdeaf5", 155).
+written[ast_rs]("nedc7d1b08b1a7ada_da1450fdeaf5", "macros.rs", 154, 154).
+child[ast_rs]("nedc7d1b08b1a7ada_da1450fdeaf5", c, 0, "nedc7d1b08b1a7ada_9ad8f3593e25").
+node[ast_rs]("nedc7d1b08b1a7ada_9ad8f3593e25", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9ad8f3593e25", 155).
+attr[ast_rs]("nedc7d1b08b1a7ada_9ad8f3593e25", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_9ad8f3593e25", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_0e48a86adb8f", macro, 0, "nedc7d1b08b1a7ada_6c368f283445").
+node[ast_rs]("nedc7d1b08b1a7ada_6c368f283445", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6c368f283445", 155).
+attr[ast_rs]("nedc7d1b08b1a7ada_6c368f283445", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", c, 2, "nedc7d1b08b1a7ada_db79cf6b2fb1").
+node[ast_rs]("nedc7d1b08b1a7ada_db79cf6b2fb1", macro_definition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_db79cf6b2fb1", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_db79cf6b2fb1", token, "macro_rules!").
+child[ast_rs]("nedc7d1b08b1a7ada_db79cf6b2fb1", name, 0, "nedc7d1b08b1a7ada_4c4ec9555dd3").
+node[ast_rs]("nedc7d1b08b1a7ada_4c4ec9555dd3", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4c4ec9555dd3", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_4c4ec9555dd3", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_db79cf6b2fb1", c, 0, "nedc7d1b08b1a7ada_bc05ac9b3ef4").
+node[ast_rs]("nedc7d1b08b1a7ada_bc05ac9b3ef4", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_bc05ac9b3ef4", 157).
+child[ast_rs]("nedc7d1b08b1a7ada_bc05ac9b3ef4", left, 0, "nedc7d1b08b1a7ada_b249cc12119f").
+node[ast_rs]("nedc7d1b08b1a7ada_b249cc12119f", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b249cc12119f", 157).
+child[ast_rs]("nedc7d1b08b1a7ada_b249cc12119f", c, 0, "nedc7d1b08b1a7ada_a49d2ea514aa").
+node[ast_rs]("nedc7d1b08b1a7ada_a49d2ea514aa", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a49d2ea514aa", 157).
+child[ast_rs]("nedc7d1b08b1a7ada_a49d2ea514aa", name, 0, "nedc7d1b08b1a7ada_c63bebabfded").
+node[ast_rs]("nedc7d1b08b1a7ada_c63bebabfded", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c63bebabfded", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_c63bebabfded", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_a49d2ea514aa", type, 0, "nedc7d1b08b1a7ada_0a3773d5d2c7").
+node[ast_rs]("nedc7d1b08b1a7ada_0a3773d5d2c7", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0a3773d5d2c7", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_0a3773d5d2c7", text, "expr").
+child[ast_rs]("nedc7d1b08b1a7ada_b249cc12119f", c, 1, "nedc7d1b08b1a7ada_8133114aa1c3").
+node[ast_rs]("nedc7d1b08b1a7ada_8133114aa1c3", token_repetition_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8133114aa1c3", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_8133114aa1c3", text, "$(,)?").
+attr[ast_rs]("nedc7d1b08b1a7ada_8133114aa1c3", token, "?").
+child[ast_rs]("nedc7d1b08b1a7ada_bc05ac9b3ef4", right, 0, "nedc7d1b08b1a7ada_1cc4f9757cf1").
+node[ast_rs]("nedc7d1b08b1a7ada_1cc4f9757cf1", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1cc4f9757cf1", 157).
+child[ast_rs]("nedc7d1b08b1a7ada_1cc4f9757cf1", c, 0, "nedc7d1b08b1a7ada_dd9aa3df497c").
+node[ast_rs]("nedc7d1b08b1a7ada_dd9aa3df497c", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_dd9aa3df497c", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_dd9aa3df497c", text, "thrice").
+child[ast_rs]("nedc7d1b08b1a7ada_1cc4f9757cf1", c, 1, "nedc7d1b08b1a7ada_b195f24645e6").
+node[ast_rs]("nedc7d1b08b1a7ada_b195f24645e6", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b195f24645e6", 157).
+child[ast_rs]("nedc7d1b08b1a7ada_b195f24645e6", c, 0, "nedc7d1b08b1a7ada_1363869fa840").
+node[ast_rs]("nedc7d1b08b1a7ada_1363869fa840", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1363869fa840", 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_1363869fa840", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_f1d8723bc487", c, 3, "nedc7d1b08b1a7ada_81dae2661372").
+node[ast_rs]("nedc7d1b08b1a7ada_81dae2661372", binary_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_81dae2661372", 158).
+child[ast_rs]("nedc7d1b08b1a7ada_81dae2661372", left, 0, "nedc7d1b08b1a7ada_a67bd0fb10a6").
+node[ast_rs]("nedc7d1b08b1a7ada_a67bd0fb10a6", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a67bd0fb10a6", 158).
+attr[ast_rs]("nedc7d1b08b1a7ada_a67bd0fb10a6", text, "two").
+attr[ast_rs]("nedc7d1b08b1a7ada_81dae2661372", operator, "+").
+child[ast_rs]("nedc7d1b08b1a7ada_81dae2661372", right, 0, "nedc7d1b08b1a7ada_1a39c063a9b9").
+node[ast_rs]("nedc7d1b08b1a7ada_1a39c063a9b9", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1a39c063a9b9", 158).
+expanded[ast_rs]("nedc7d1b08b1a7ada_1a39c063a9b9").
+child[ast_rs]("nedc7d1b08b1a7ada_1a39c063a9b9", arg, 0, "nedc7d1b08b1a7ada_9329e0d18691").
+node[ast_rs]("nedc7d1b08b1a7ada_9329e0d18691", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9329e0d18691", 158).
+written[ast_rs]("nedc7d1b08b1a7ada_9329e0d18691", "macros.rs", 157, 157).
+child[ast_rs]("nedc7d1b08b1a7ada_9329e0d18691", function, 0, "nedc7d1b08b1a7ada_4933bfcbccdb").
+node[ast_rs]("nedc7d1b08b1a7ada_4933bfcbccdb", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4933bfcbccdb", 158).
+written[ast_rs]("nedc7d1b08b1a7ada_4933bfcbccdb", "macros.rs", 157, 157).
+attr[ast_rs]("nedc7d1b08b1a7ada_4933bfcbccdb", text, "thrice").
+child[ast_rs]("nedc7d1b08b1a7ada_9329e0d18691", arguments, 0, "nedc7d1b08b1a7ada_6ebf7c3ed980").
+node[ast_rs]("nedc7d1b08b1a7ada_6ebf7c3ed980", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6ebf7c3ed980", 158).
+written[ast_rs]("nedc7d1b08b1a7ada_6ebf7c3ed980", "macros.rs", 157, 157).
+child[ast_rs]("nedc7d1b08b1a7ada_6ebf7c3ed980", c, 0, "nedc7d1b08b1a7ada_e04d43a44523").
+node[ast_rs]("nedc7d1b08b1a7ada_e04d43a44523", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e04d43a44523", 158).
+attr[ast_rs]("nedc7d1b08b1a7ada_e04d43a44523", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_e04d43a44523", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_1a39c063a9b9", macro, 0, "nedc7d1b08b1a7ada_867baba7298b").
+node[ast_rs]("nedc7d1b08b1a7ada_867baba7298b", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_867baba7298b", 158).
+attr[ast_rs]("nedc7d1b08b1a7ada_867baba7298b", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 35, "nedc7d1b08b1a7ada_2333dd8f4ae8").
+node[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", macro_definition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", 162).
+last[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", 165).
+attr[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", token, "macro_rules!").
+child[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", name, 0, "nedc7d1b08b1a7ada_9a956b1ef104").
+node[ast_rs]("nedc7d1b08b1a7ada_9a956b1ef104", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9a956b1ef104", 162).
+attr[ast_rs]("nedc7d1b08b1a7ada_9a956b1ef104", text, "of_a_byte").
+child[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", c, 0, "nedc7d1b08b1a7ada_cff5931df1a6").
+node[ast_rs]("nedc7d1b08b1a7ada_cff5931df1a6", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cff5931df1a6", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_cff5931df1a6", left, 0, "nedc7d1b08b1a7ada_c40197c5dd79").
+node[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", c, 0, "nedc7d1b08b1a7ada_d4d9207e1fda").
+node[ast_rs]("nedc7d1b08b1a7ada_d4d9207e1fda", char_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d4d9207e1fda", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_d4d9207e1fda", value, "x").
+child[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", c, 1, "nedc7d1b08b1a7ada_567728e8dfb3").
+node[ast_rs]("nedc7d1b08b1a7ada_567728e8dfb3", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_567728e8dfb3", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_567728e8dfb3", name, 0, "nedc7d1b08b1a7ada_f16702f2b9b3").
+node[ast_rs]("nedc7d1b08b1a7ada_f16702f2b9b3", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f16702f2b9b3", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_f16702f2b9b3", text, "$s").
+child[ast_rs]("nedc7d1b08b1a7ada_567728e8dfb3", type, 0, "nedc7d1b08b1a7ada_4e29101db3ca").
+node[ast_rs]("nedc7d1b08b1a7ada_4e29101db3ca", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4e29101db3ca", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_4e29101db3ca", text, "stmt").
+child[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", c, 2, "nedc7d1b08b1a7ada_bd6b9a67b5fe").
+node[ast_rs]("nedc7d1b08b1a7ada_bd6b9a67b5fe", token_repetition_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_bd6b9a67b5fe", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_bd6b9a67b5fe", c, 0, "nedc7d1b08b1a7ada_558f55ef74f9").
+node[ast_rs]("nedc7d1b08b1a7ada_558f55ef74f9", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_558f55ef74f9", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_558f55ef74f9", name, 0, "nedc7d1b08b1a7ada_a5b91fa57603").
+node[ast_rs]("nedc7d1b08b1a7ada_a5b91fa57603", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a5b91fa57603", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_a5b91fa57603", text, "$n").
+child[ast_rs]("nedc7d1b08b1a7ada_558f55ef74f9", type, 0, "nedc7d1b08b1a7ada_780c6409d5ef").
+node[ast_rs]("nedc7d1b08b1a7ada_780c6409d5ef", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_780c6409d5ef", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_780c6409d5ef", text, "ident").
+attr[ast_rs]("nedc7d1b08b1a7ada_bd6b9a67b5fe", token, "+").
+child[ast_rs]("nedc7d1b08b1a7ada_c40197c5dd79", c, 3, "nedc7d1b08b1a7ada_2f9e74aada46").
+node[ast_rs]("nedc7d1b08b1a7ada_2f9e74aada46", token_repetition_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2f9e74aada46", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_2f9e74aada46", text, "$(,)?").
+attr[ast_rs]("nedc7d1b08b1a7ada_2f9e74aada46", token, "?").
+child[ast_rs]("nedc7d1b08b1a7ada_cff5931df1a6", right, 0, "nedc7d1b08b1a7ada_776f782ca085").
+node[ast_rs]("nedc7d1b08b1a7ada_776f782ca085", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_776f782ca085", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_776f782ca085", c, 0, "nedc7d1b08b1a7ada_ecd7b67e4a3d").
+node[ast_rs]("nedc7d1b08b1a7ada_ecd7b67e4a3d", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ecd7b67e4a3d", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_ecd7b67e4a3d", c, 0, "nedc7d1b08b1a7ada_5fb17ff9ad3d").
+node[ast_rs]("nedc7d1b08b1a7ada_5fb17ff9ad3d", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5fb17ff9ad3d", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_5fb17ff9ad3d", text, "$s").
+child[ast_rs]("nedc7d1b08b1a7ada_ecd7b67e4a3d", c, 1, "nedc7d1b08b1a7ada_c4b44c68f75a").
+node[ast_rs]("nedc7d1b08b1a7ada_c4b44c68f75a", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c4b44c68f75a", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_c4b44c68f75a", value, 0).
+attr[ast_rs]("nedc7d1b08b1a7ada_c4b44c68f75a", text, "0").
+child[ast_rs]("nedc7d1b08b1a7ada_ecd7b67e4a3d", c, 2, "nedc7d1b08b1a7ada_23db6c0b1fef").
+node[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", token_repetition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", token, "+").
+child[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", c, 0, "nedc7d1b08b1a7ada_5e2b20190056").
+node[ast_rs]("nedc7d1b08b1a7ada_5e2b20190056", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5e2b20190056", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_5e2b20190056", text, "$n").
+child[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", c, 1, "nedc7d1b08b1a7ada_5c9f09ffc71d").
+node[ast_rs]("nedc7d1b08b1a7ada_5c9f09ffc71d", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5c9f09ffc71d", 163).
+child[ast_rs]("nedc7d1b08b1a7ada_5c9f09ffc71d", c, 0, "nedc7d1b08b1a7ada_36684db85b1a").
+node[ast_rs]("nedc7d1b08b1a7ada_36684db85b1a", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_36684db85b1a", 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_36684db85b1a", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_36684db85b1a", text, "1").
+attr[ast_rs]("nedc7d1b08b1a7ada_23db6c0b1fef", token, "*").
+child[ast_rs]("nedc7d1b08b1a7ada_2333dd8f4ae8", c, 1, "nedc7d1b08b1a7ada_0a356b90c047").
+node[ast_rs]("nedc7d1b08b1a7ada_0a356b90c047", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0a356b90c047", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_0a356b90c047", left, 0, "nedc7d1b08b1a7ada_c6b553f61894").
+node[ast_rs]("nedc7d1b08b1a7ada_c6b553f61894", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c6b553f61894", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_c6b553f61894", c, 0, "nedc7d1b08b1a7ada_652c414c3f8e").
+node[ast_rs]("nedc7d1b08b1a7ada_652c414c3f8e", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_652c414c3f8e", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_652c414c3f8e", name, 0, "nedc7d1b08b1a7ada_3c0ec62890b0").
+node[ast_rs]("nedc7d1b08b1a7ada_3c0ec62890b0", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3c0ec62890b0", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_3c0ec62890b0", text, "$b").
+child[ast_rs]("nedc7d1b08b1a7ada_652c414c3f8e", type, 0, "nedc7d1b08b1a7ada_85559a3ac75b").
+node[ast_rs]("nedc7d1b08b1a7ada_85559a3ac75b", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_85559a3ac75b", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_85559a3ac75b", text, "literal").
+child[ast_rs]("nedc7d1b08b1a7ada_c6b553f61894", c, 1, "nedc7d1b08b1a7ada_3ceeccbf1461").
+node[ast_rs]("nedc7d1b08b1a7ada_3ceeccbf1461", token_repetition_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3ceeccbf1461", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_3ceeccbf1461", c, 0, "nedc7d1b08b1a7ada_c3daeae1dd06").
+node[ast_rs]("nedc7d1b08b1a7ada_c3daeae1dd06", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c3daeae1dd06", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_c3daeae1dd06", name, 0, "nedc7d1b08b1a7ada_b6dd6607927e").
+node[ast_rs]("nedc7d1b08b1a7ada_b6dd6607927e", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b6dd6607927e", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_b6dd6607927e", text, "$rest").
+child[ast_rs]("nedc7d1b08b1a7ada_c3daeae1dd06", type, 0, "nedc7d1b08b1a7ada_702fd7210956").
+node[ast_rs]("nedc7d1b08b1a7ada_702fd7210956", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_702fd7210956", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_702fd7210956", text, "tt").
+attr[ast_rs]("nedc7d1b08b1a7ada_3ceeccbf1461", token, "*").
+child[ast_rs]("nedc7d1b08b1a7ada_0a356b90c047", right, 0, "nedc7d1b08b1a7ada_a7ac8a92aa3f").
+node[ast_rs]("nedc7d1b08b1a7ada_a7ac8a92aa3f", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a7ac8a92aa3f", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_a7ac8a92aa3f", c, 0, "nedc7d1b08b1a7ada_d69f90e6ea8e").
+node[ast_rs]("nedc7d1b08b1a7ada_d69f90e6ea8e", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d69f90e6ea8e", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_d69f90e6ea8e", text, "thrice").
+child[ast_rs]("nedc7d1b08b1a7ada_a7ac8a92aa3f", c, 1, "nedc7d1b08b1a7ada_7cc9e0f93fa8").
+node[ast_rs]("nedc7d1b08b1a7ada_7cc9e0f93fa8", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7cc9e0f93fa8", 164).
+child[ast_rs]("nedc7d1b08b1a7ada_7cc9e0f93fa8", c, 0, "nedc7d1b08b1a7ada_6412fb07f415").
+node[ast_rs]("nedc7d1b08b1a7ada_6412fb07f415", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6412fb07f415", 164).
+attr[ast_rs]("nedc7d1b08b1a7ada_6412fb07f415", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_6412fb07f415", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 36, "nedc7d1b08b1a7ada_0cefbbef7bbe").
+node[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", 166).
+last[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", 169).
+child[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", c, 0, "nedc7d1b08b1a7ada_cdf06a876415").
+node[ast_rs]("nedc7d1b08b1a7ada_cdf06a876415", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cdf06a876415", 166).
+attr[ast_rs]("nedc7d1b08b1a7ada_cdf06a876415", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_cdf06a876415", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", name, 0, "nedc7d1b08b1a7ada_9fb397307977").
+node[ast_rs]("nedc7d1b08b1a7ada_9fb397307977", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9fb397307977", 166).
+attr[ast_rs]("nedc7d1b08b1a7ada_9fb397307977", text, "a_byte_and_a_statement").
+child[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", parameters, 0, "nedc7d1b08b1a7ada_45063fcf4aa8").
+node[ast_rs]("nedc7d1b08b1a7ada_45063fcf4aa8", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_45063fcf4aa8", 166).
+attr[ast_rs]("nedc7d1b08b1a7ada_45063fcf4aa8", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", return_type, 0, "nedc7d1b08b1a7ada_c6142c1e9e52").
+node[ast_rs]("nedc7d1b08b1a7ada_c6142c1e9e52", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c6142c1e9e52", 166).
+attr[ast_rs]("nedc7d1b08b1a7ada_c6142c1e9e52", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_0cefbbef7bbe", body, 0, "nedc7d1b08b1a7ada_f5421514497e").
+node[ast_rs]("nedc7d1b08b1a7ada_f5421514497e", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f5421514497e", 166).
+last[ast_rs]("nedc7d1b08b1a7ada_f5421514497e", 169).
+child[ast_rs]("nedc7d1b08b1a7ada_f5421514497e", c, 0, "nedc7d1b08b1a7ada_513775711397").
+node[ast_rs]("nedc7d1b08b1a7ada_513775711397", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_513775711397", 167).
+child[ast_rs]("nedc7d1b08b1a7ada_513775711397", pattern, 0, "nedc7d1b08b1a7ada_000ec632a2f7").
+node[ast_rs]("nedc7d1b08b1a7ada_000ec632a2f7", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_000ec632a2f7", 167).
+attr[ast_rs]("nedc7d1b08b1a7ada_000ec632a2f7", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_513775711397", value, 0, "nedc7d1b08b1a7ada_22a4c3129395").
+node[ast_rs]("nedc7d1b08b1a7ada_22a4c3129395", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_22a4c3129395", 167).
+child[ast_rs]("nedc7d1b08b1a7ada_22a4c3129395", function, 0, "nedc7d1b08b1a7ada_0e79d9575a20").
+node[ast_rs]("nedc7d1b08b1a7ada_0e79d9575a20", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0e79d9575a20", 167).
+attr[ast_rs]("nedc7d1b08b1a7ada_0e79d9575a20", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_22a4c3129395", arguments, 0, "nedc7d1b08b1a7ada_eabc42c39125").
+node[ast_rs]("nedc7d1b08b1a7ada_eabc42c39125", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_eabc42c39125", 167).
+child[ast_rs]("nedc7d1b08b1a7ada_eabc42c39125", c, 0, "nedc7d1b08b1a7ada_b56cc5498ca6").
+node[ast_rs]("nedc7d1b08b1a7ada_b56cc5498ca6", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b56cc5498ca6", 167).
+attr[ast_rs]("nedc7d1b08b1a7ada_b56cc5498ca6", value, "a_byte_and_a_statement").
+child[ast_rs]("nedc7d1b08b1a7ada_f5421514497e", c, 1, "nedc7d1b08b1a7ada_d07274375fa9").
+node[ast_rs]("nedc7d1b08b1a7ada_d07274375fa9", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d07274375fa9", 168).
+expanded[ast_rs]("nedc7d1b08b1a7ada_d07274375fa9").
+child[ast_rs]("nedc7d1b08b1a7ada_d07274375fa9", arg, 0, "nedc7d1b08b1a7ada_891d4bc8f599").
+node[ast_rs]("nedc7d1b08b1a7ada_891d4bc8f599", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_891d4bc8f599", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_891d4bc8f599", "macros.rs", 163, 163).
+child[ast_rs]("nedc7d1b08b1a7ada_891d4bc8f599", c, 0, "nedc7d1b08b1a7ada_83da6695aa0d").
+node[ast_rs]("nedc7d1b08b1a7ada_83da6695aa0d", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_83da6695aa0d", 168).
+child[ast_rs]("nedc7d1b08b1a7ada_83da6695aa0d", pattern, 0, "nedc7d1b08b1a7ada_a54edfcf4d90").
+node[ast_rs]("nedc7d1b08b1a7ada_a54edfcf4d90", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a54edfcf4d90", 168).
+attr[ast_rs]("nedc7d1b08b1a7ada_a54edfcf4d90", text, "_n").
+child[ast_rs]("nedc7d1b08b1a7ada_83da6695aa0d", value, 0, "nedc7d1b08b1a7ada_eb48550914b6").
+node[ast_rs]("nedc7d1b08b1a7ada_eb48550914b6", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_eb48550914b6", 168).
+child[ast_rs]("nedc7d1b08b1a7ada_eb48550914b6", function, 0, "nedc7d1b08b1a7ada_80e9a145b0ec").
+node[ast_rs]("nedc7d1b08b1a7ada_80e9a145b0ec", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_80e9a145b0ec", 168).
+attr[ast_rs]("nedc7d1b08b1a7ada_80e9a145b0ec", text, "seen").
+child[ast_rs]("nedc7d1b08b1a7ada_eb48550914b6", arguments, 0, "nedc7d1b08b1a7ada_db41b3b0d3d8").
+node[ast_rs]("nedc7d1b08b1a7ada_db41b3b0d3d8", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_db41b3b0d3d8", 168).
+child[ast_rs]("nedc7d1b08b1a7ada_db41b3b0d3d8", c, 0, "nedc7d1b08b1a7ada_cd42569f40f0").
+node[ast_rs]("nedc7d1b08b1a7ada_cd42569f40f0", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cd42569f40f0", 168).
+attr[ast_rs]("nedc7d1b08b1a7ada_cd42569f40f0", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_cd42569f40f0", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_891d4bc8f599", c, 1, "nedc7d1b08b1a7ada_96e89bde332d").
+node[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", binary_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", "macros.rs", 163, 163).
+child[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", left, 0, "nedc7d1b08b1a7ada_c39131fcb93b").
+node[ast_rs]("nedc7d1b08b1a7ada_c39131fcb93b", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c39131fcb93b", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_c39131fcb93b", "macros.rs", 163, 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_c39131fcb93b", value, 0).
+attr[ast_rs]("nedc7d1b08b1a7ada_c39131fcb93b", text, "0").
+attr[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", operator, "+").
+child[ast_rs]("nedc7d1b08b1a7ada_96e89bde332d", right, 0, "nedc7d1b08b1a7ada_4b45aaf31dcb").
+node[ast_rs]("nedc7d1b08b1a7ada_4b45aaf31dcb", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4b45aaf31dcb", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_4b45aaf31dcb", "macros.rs", 163, 163).
+child[ast_rs]("nedc7d1b08b1a7ada_4b45aaf31dcb", function, 0, "nedc7d1b08b1a7ada_0ad1f88c88bc").
+node[ast_rs]("nedc7d1b08b1a7ada_0ad1f88c88bc", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0ad1f88c88bc", 168).
+attr[ast_rs]("nedc7d1b08b1a7ada_0ad1f88c88bc", text, "twice").
+child[ast_rs]("nedc7d1b08b1a7ada_4b45aaf31dcb", arguments, 0, "nedc7d1b08b1a7ada_7134ff52e8cf").
+node[ast_rs]("nedc7d1b08b1a7ada_7134ff52e8cf", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7134ff52e8cf", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_7134ff52e8cf", "macros.rs", 163, 163).
+child[ast_rs]("nedc7d1b08b1a7ada_7134ff52e8cf", c, 0, "nedc7d1b08b1a7ada_967d48441377").
+node[ast_rs]("nedc7d1b08b1a7ada_967d48441377", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_967d48441377", 168).
+written[ast_rs]("nedc7d1b08b1a7ada_967d48441377", "macros.rs", 163, 163).
+attr[ast_rs]("nedc7d1b08b1a7ada_967d48441377", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_967d48441377", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_d07274375fa9", macro, 0, "nedc7d1b08b1a7ada_dd45b6d8be51").
+node[ast_rs]("nedc7d1b08b1a7ada_dd45b6d8be51", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_dd45b6d8be51", 168).
+attr[ast_rs]("nedc7d1b08b1a7ada_dd45b6d8be51", text, "of_a_byte").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 37, "nedc7d1b08b1a7ada_46b72343c0f9").
+node[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", 172).
+last[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", 175).
+child[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", name, 0, "nedc7d1b08b1a7ada_7af0d661857b").
+node[ast_rs]("nedc7d1b08b1a7ada_7af0d661857b", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7af0d661857b", 172).
+attr[ast_rs]("nedc7d1b08b1a7ada_7af0d661857b", text, "plain").
+child[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", parameters, 0, "nedc7d1b08b1a7ada_1f4f219a4188").
+node[ast_rs]("nedc7d1b08b1a7ada_1f4f219a4188", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1f4f219a4188", 172).
+attr[ast_rs]("nedc7d1b08b1a7ada_1f4f219a4188", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", return_type, 0, "nedc7d1b08b1a7ada_492df27b3fb2").
+node[ast_rs]("nedc7d1b08b1a7ada_492df27b3fb2", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_492df27b3fb2", 172).
+attr[ast_rs]("nedc7d1b08b1a7ada_492df27b3fb2", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_46b72343c0f9", body, 0, "nedc7d1b08b1a7ada_b85f9b26325e").
+node[ast_rs]("nedc7d1b08b1a7ada_b85f9b26325e", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b85f9b26325e", 172).
+last[ast_rs]("nedc7d1b08b1a7ada_b85f9b26325e", 175).
+child[ast_rs]("nedc7d1b08b1a7ada_b85f9b26325e", c, 0, "nedc7d1b08b1a7ada_9410b63e605e").
+node[ast_rs]("nedc7d1b08b1a7ada_9410b63e605e", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9410b63e605e", 173).
+child[ast_rs]("nedc7d1b08b1a7ada_9410b63e605e", pattern, 0, "nedc7d1b08b1a7ada_4fa60600117f").
+node[ast_rs]("nedc7d1b08b1a7ada_4fa60600117f", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4fa60600117f", 173).
+attr[ast_rs]("nedc7d1b08b1a7ada_4fa60600117f", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_9410b63e605e", value, 0, "nedc7d1b08b1a7ada_11faa0eb595b").
+node[ast_rs]("nedc7d1b08b1a7ada_11faa0eb595b", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_11faa0eb595b", 173).
+child[ast_rs]("nedc7d1b08b1a7ada_11faa0eb595b", function, 0, "nedc7d1b08b1a7ada_a34bb40fd04a").
+node[ast_rs]("nedc7d1b08b1a7ada_a34bb40fd04a", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a34bb40fd04a", 173).
+attr[ast_rs]("nedc7d1b08b1a7ada_a34bb40fd04a", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_11faa0eb595b", arguments, 0, "nedc7d1b08b1a7ada_5ef370ef83fa").
+node[ast_rs]("nedc7d1b08b1a7ada_5ef370ef83fa", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5ef370ef83fa", 173).
+child[ast_rs]("nedc7d1b08b1a7ada_5ef370ef83fa", c, 0, "nedc7d1b08b1a7ada_36b230a19a3c").
+node[ast_rs]("nedc7d1b08b1a7ada_36b230a19a3c", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_36b230a19a3c", 173).
+attr[ast_rs]("nedc7d1b08b1a7ada_36b230a19a3c", value, "plain").
+child[ast_rs]("nedc7d1b08b1a7ada_b85f9b26325e", c, 1, "nedc7d1b08b1a7ada_930a5592b130").
+node[ast_rs]("nedc7d1b08b1a7ada_930a5592b130", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_930a5592b130", 174).
+attr[ast_rs]("nedc7d1b08b1a7ada_930a5592b130", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_930a5592b130", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 38, "nedc7d1b08b1a7ada_18f8e9dd3460").
+node[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", 176).
+last[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", 179).
+child[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", c, 0, "nedc7d1b08b1a7ada_34a05bde603c").
+node[ast_rs]("nedc7d1b08b1a7ada_34a05bde603c", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_34a05bde603c", 176).
+attr[ast_rs]("nedc7d1b08b1a7ada_34a05bde603c", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_34a05bde603c", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", name, 0, "nedc7d1b08b1a7ada_68d7462ec133").
+node[ast_rs]("nedc7d1b08b1a7ada_68d7462ec133", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_68d7462ec133", 176).
+attr[ast_rs]("nedc7d1b08b1a7ada_68d7462ec133", text, "a_raw_name").
+child[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", parameters, 0, "nedc7d1b08b1a7ada_003c7546d0b3").
+node[ast_rs]("nedc7d1b08b1a7ada_003c7546d0b3", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_003c7546d0b3", 176).
+attr[ast_rs]("nedc7d1b08b1a7ada_003c7546d0b3", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", return_type, 0, "nedc7d1b08b1a7ada_b1018a0d0c71").
+node[ast_rs]("nedc7d1b08b1a7ada_b1018a0d0c71", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b1018a0d0c71", 176).
+attr[ast_rs]("nedc7d1b08b1a7ada_b1018a0d0c71", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_18f8e9dd3460", body, 0, "nedc7d1b08b1a7ada_891c29c41603").
+node[ast_rs]("nedc7d1b08b1a7ada_891c29c41603", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_891c29c41603", 176).
+last[ast_rs]("nedc7d1b08b1a7ada_891c29c41603", 179).
+child[ast_rs]("nedc7d1b08b1a7ada_891c29c41603", c, 0, "nedc7d1b08b1a7ada_1ee49ac8be1d").
+node[ast_rs]("nedc7d1b08b1a7ada_1ee49ac8be1d", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1ee49ac8be1d", 177).
+child[ast_rs]("nedc7d1b08b1a7ada_1ee49ac8be1d", pattern, 0, "nedc7d1b08b1a7ada_b7cde72398a5").
+node[ast_rs]("nedc7d1b08b1a7ada_b7cde72398a5", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b7cde72398a5", 177).
+attr[ast_rs]("nedc7d1b08b1a7ada_b7cde72398a5", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_1ee49ac8be1d", value, 0, "nedc7d1b08b1a7ada_a90fe005a084").
+node[ast_rs]("nedc7d1b08b1a7ada_a90fe005a084", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a90fe005a084", 177).
+child[ast_rs]("nedc7d1b08b1a7ada_a90fe005a084", function, 0, "nedc7d1b08b1a7ada_9ec431a5930d").
+node[ast_rs]("nedc7d1b08b1a7ada_9ec431a5930d", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9ec431a5930d", 177).
+attr[ast_rs]("nedc7d1b08b1a7ada_9ec431a5930d", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_a90fe005a084", arguments, 0, "nedc7d1b08b1a7ada_db41989f67c5").
+node[ast_rs]("nedc7d1b08b1a7ada_db41989f67c5", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_db41989f67c5", 177).
+child[ast_rs]("nedc7d1b08b1a7ada_db41989f67c5", c, 0, "nedc7d1b08b1a7ada_9d477197e817").
+node[ast_rs]("nedc7d1b08b1a7ada_9d477197e817", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9d477197e817", 177).
+attr[ast_rs]("nedc7d1b08b1a7ada_9d477197e817", value, "a_raw_name").
+child[ast_rs]("nedc7d1b08b1a7ada_891c29c41603", c, 1, "nedc7d1b08b1a7ada_3d6b8dc90e44").
+node[ast_rs]("nedc7d1b08b1a7ada_3d6b8dc90e44", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3d6b8dc90e44", 178).
+child[ast_rs]("nedc7d1b08b1a7ada_3d6b8dc90e44", function, 0, "nedc7d1b08b1a7ada_de2aaf3c85ef").
+node[ast_rs]("nedc7d1b08b1a7ada_de2aaf3c85ef", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_de2aaf3c85ef", 178).
+attr[ast_rs]("nedc7d1b08b1a7ada_de2aaf3c85ef", text, "plain").
+child[ast_rs]("nedc7d1b08b1a7ada_3d6b8dc90e44", arguments, 0, "nedc7d1b08b1a7ada_de781a73882d").
+node[ast_rs]("nedc7d1b08b1a7ada_de781a73882d", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_de781a73882d", 178).
+attr[ast_rs]("nedc7d1b08b1a7ada_de781a73882d", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 39, "nedc7d1b08b1a7ada_ce3d88aadbf0").
+node[ast_rs]("nedc7d1b08b1a7ada_ce3d88aadbf0", struct_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ce3d88aadbf0", 182).
+child[ast_rs]("nedc7d1b08b1a7ada_ce3d88aadbf0", c, 0, "nedc7d1b08b1a7ada_830d97e9ab89").
+node[ast_rs]("nedc7d1b08b1a7ada_830d97e9ab89", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_830d97e9ab89", 182).
+attr[ast_rs]("nedc7d1b08b1a7ada_830d97e9ab89", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_830d97e9ab89", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_ce3d88aadbf0", name, 0, "nedc7d1b08b1a7ada_0869eab1ec99").
+node[ast_rs]("nedc7d1b08b1a7ada_0869eab1ec99", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0869eab1ec99", 182).
+attr[ast_rs]("nedc7d1b08b1a7ada_0869eab1ec99", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_ce3d88aadbf0", body, 0, "nedc7d1b08b1a7ada_fafe3d3f781a").
+node[ast_rs]("nedc7d1b08b1a7ada_fafe3d3f781a", ordered_field_declaration_list, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fafe3d3f781a", 182).
+child[ast_rs]("nedc7d1b08b1a7ada_fafe3d3f781a", type, 0, "nedc7d1b08b1a7ada_186a3b349c1f").
+node[ast_rs]("nedc7d1b08b1a7ada_186a3b349c1f", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_186a3b349c1f", 182).
+attr[ast_rs]("nedc7d1b08b1a7ada_186a3b349c1f", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 40, "nedc7d1b08b1a7ada_e5260ec674aa").
+node[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", macro_definition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", 183).
+last[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", 192).
+attr[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", token, "macro_rules!").
+child[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", name, 0, "nedc7d1b08b1a7ada_546a8a1cdcca").
+node[ast_rs]("nedc7d1b08b1a7ada_546a8a1cdcca", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_546a8a1cdcca", 183).
+attr[ast_rs]("nedc7d1b08b1a7ada_546a8a1cdcca", text, "made_from").
+child[ast_rs]("nedc7d1b08b1a7ada_e5260ec674aa", c, 0, "nedc7d1b08b1a7ada_0e074d6da10a").
+node[ast_rs]("nedc7d1b08b1a7ada_0e074d6da10a", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0e074d6da10a", 184).
+last[ast_rs]("nedc7d1b08b1a7ada_0e074d6da10a", 191).
+child[ast_rs]("nedc7d1b08b1a7ada_0e074d6da10a", left, 0, "nedc7d1b08b1a7ada_de6a57d56dcc").
+node[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", 184).
+child[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", c, 0, "nedc7d1b08b1a7ada_8eec1880ba41").
+node[ast_rs]("nedc7d1b08b1a7ada_8eec1880ba41", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8eec1880ba41", 184).
+child[ast_rs]("nedc7d1b08b1a7ada_8eec1880ba41", name, 0, "nedc7d1b08b1a7ada_9216226c9bfd").
+node[ast_rs]("nedc7d1b08b1a7ada_9216226c9bfd", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9216226c9bfd", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_9216226c9bfd", text, "$t").
+child[ast_rs]("nedc7d1b08b1a7ada_8eec1880ba41", type, 0, "nedc7d1b08b1a7ada_e711f2ffaa7b").
+node[ast_rs]("nedc7d1b08b1a7ada_e711f2ffaa7b", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e711f2ffaa7b", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_e711f2ffaa7b", text, "ty").
+child[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", c, 1, "nedc7d1b08b1a7ada_c6785daa78b6").
+node[ast_rs]("nedc7d1b08b1a7ada_c6785daa78b6", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c6785daa78b6", 184).
+child[ast_rs]("nedc7d1b08b1a7ada_c6785daa78b6", name, 0, "nedc7d1b08b1a7ada_e748947155ff").
+node[ast_rs]("nedc7d1b08b1a7ada_e748947155ff", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e748947155ff", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_e748947155ff", text, "$said").
+child[ast_rs]("nedc7d1b08b1a7ada_c6785daa78b6", type, 0, "nedc7d1b08b1a7ada_5f1e960fff5f").
+node[ast_rs]("nedc7d1b08b1a7ada_5f1e960fff5f", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5f1e960fff5f", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_5f1e960fff5f", text, "literal").
+child[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", c, 2, "nedc7d1b08b1a7ada_8eec189da0a7").
+node[ast_rs]("nedc7d1b08b1a7ada_8eec189da0a7", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8eec189da0a7", 184).
+child[ast_rs]("nedc7d1b08b1a7ada_8eec189da0a7", name, 0, "nedc7d1b08b1a7ada_9778aaaa4392").
+node[ast_rs]("nedc7d1b08b1a7ada_9778aaaa4392", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9778aaaa4392", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_9778aaaa4392", text, "$n").
+child[ast_rs]("nedc7d1b08b1a7ada_8eec189da0a7", type, 0, "nedc7d1b08b1a7ada_e11aa65a039a").
+node[ast_rs]("nedc7d1b08b1a7ada_e11aa65a039a", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e11aa65a039a", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_e11aa65a039a", text, "ident").
+child[ast_rs]("nedc7d1b08b1a7ada_de6a57d56dcc", c, 3, "nedc7d1b08b1a7ada_8eec18b23288").
+node[ast_rs]("nedc7d1b08b1a7ada_8eec18b23288", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8eec18b23288", 184).
+child[ast_rs]("nedc7d1b08b1a7ada_8eec18b23288", name, 0, "nedc7d1b08b1a7ada_76731bc913fa").
+node[ast_rs]("nedc7d1b08b1a7ada_76731bc913fa", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_76731bc913fa", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_76731bc913fa", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_8eec18b23288", type, 0, "nedc7d1b08b1a7ada_209523300e88").
+node[ast_rs]("nedc7d1b08b1a7ada_209523300e88", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_209523300e88", 184).
+attr[ast_rs]("nedc7d1b08b1a7ada_209523300e88", text, "expr").
+child[ast_rs]("nedc7d1b08b1a7ada_0e074d6da10a", right, 0, "nedc7d1b08b1a7ada_4ea88815e62c").
+node[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", 184).
+last[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", 191).
+child[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", c, 0, "nedc7d1b08b1a7ada_5417e92c957f").
+node[ast_rs]("nedc7d1b08b1a7ada_5417e92c957f", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5417e92c957f", 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_5417e92c957f", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_5417e92c957f", text, "From").
+child[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", c, 1, "nedc7d1b08b1a7ada_456455dba873").
+node[ast_rs]("nedc7d1b08b1a7ada_456455dba873", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_456455dba873", 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_456455dba873", text, "$t").
+child[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", c, 2, "nedc7d1b08b1a7ada_6198dd3801f9").
+node[ast_rs]("nedc7d1b08b1a7ada_6198dd3801f9", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6198dd3801f9", 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_6198dd3801f9", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_6198dd3801f9", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_4ea88815e62c", c, 3, "nedc7d1b08b1a7ada_2a6c909b9c99").
+node[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", 185).
+last[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", 190).
+child[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", c, 0, "nedc7d1b08b1a7ada_77b6176fddfa").
+node[ast_rs]("nedc7d1b08b1a7ada_77b6176fddfa", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_77b6176fddfa", 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_77b6176fddfa", text, "from").
+child[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", c, 1, "nedc7d1b08b1a7ada_ad8d503c05f3").
+node[ast_rs]("nedc7d1b08b1a7ada_ad8d503c05f3", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ad8d503c05f3", 186).
+child[ast_rs]("nedc7d1b08b1a7ada_ad8d503c05f3", c, 0, "nedc7d1b08b1a7ada_d28f6aef65b0").
+node[ast_rs]("nedc7d1b08b1a7ada_d28f6aef65b0", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d28f6aef65b0", 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_d28f6aef65b0", text, "$n").
+child[ast_rs]("nedc7d1b08b1a7ada_ad8d503c05f3", c, 1, "nedc7d1b08b1a7ada_04a37cb70ad9").
+node[ast_rs]("nedc7d1b08b1a7ada_04a37cb70ad9", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_04a37cb70ad9", 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_04a37cb70ad9", text, "$t").
+child[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", c, 2, "nedc7d1b08b1a7ada_42aabc0ef07f").
+node[ast_rs]("nedc7d1b08b1a7ada_42aabc0ef07f", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_42aabc0ef07f", 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_42aabc0ef07f", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_42aabc0ef07f", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_2a6c909b9c99", c, 3, "nedc7d1b08b1a7ada_05b8f87efc7e").
+node[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", 186).
+last[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", 189).
+child[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", c, 0, "nedc7d1b08b1a7ada_3b603fde6f02").
+node[ast_rs]("nedc7d1b08b1a7ada_3b603fde6f02", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3b603fde6f02", 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_3b603fde6f02", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", c, 1, "nedc7d1b08b1a7ada_e11bed3c8a59").
+node[ast_rs]("nedc7d1b08b1a7ada_e11bed3c8a59", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e11bed3c8a59", 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_e11bed3c8a59", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", c, 2, "nedc7d1b08b1a7ada_f03e68511ac5").
+node[ast_rs]("nedc7d1b08b1a7ada_f03e68511ac5", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f03e68511ac5", 187).
+child[ast_rs]("nedc7d1b08b1a7ada_f03e68511ac5", c, 0, "nedc7d1b08b1a7ada_2c0093433f9b").
+node[ast_rs]("nedc7d1b08b1a7ada_2c0093433f9b", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2c0093433f9b", 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_2c0093433f9b", text, "$said").
+child[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", c, 3, "nedc7d1b08b1a7ada_a6cf81346871").
+node[ast_rs]("nedc7d1b08b1a7ada_a6cf81346871", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a6cf81346871", 188).
+attr[ast_rs]("nedc7d1b08b1a7ada_a6cf81346871", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_a6cf81346871", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_05b8f87efc7e", c, 4, "nedc7d1b08b1a7ada_185d5409ae65").
+node[ast_rs]("nedc7d1b08b1a7ada_185d5409ae65", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_185d5409ae65", 188).
+child[ast_rs]("nedc7d1b08b1a7ada_185d5409ae65", c, 0, "nedc7d1b08b1a7ada_10e3c1a43860").
+node[ast_rs]("nedc7d1b08b1a7ada_10e3c1a43860", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_10e3c1a43860", 188).
+attr[ast_rs]("nedc7d1b08b1a7ada_10e3c1a43860", text, "$e").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 41, "nedc7d1b08b1a7ada_90f512e6363b").
+node[ast_rs]("nedc7d1b08b1a7ada_90f512e6363b", expression_statement, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_90f512e6363b", 193).
+child[ast_rs]("nedc7d1b08b1a7ada_90f512e6363b", c, 0, "nedc7d1b08b1a7ada_ef2618d9e849").
+node[ast_rs]("nedc7d1b08b1a7ada_ef2618d9e849", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ef2618d9e849", 193).
+expanded[ast_rs]("nedc7d1b08b1a7ada_ef2618d9e849").
+child[ast_rs]("nedc7d1b08b1a7ada_ef2618d9e849", arg, 0, "nedc7d1b08b1a7ada_8ca630e43003").
+node[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", impl_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", "macros.rs", 183, 190).
+child[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", trait, 0, "nedc7d1b08b1a7ada_a040e8a10525").
+node[ast_rs]("nedc7d1b08b1a7ada_a040e8a10525", generic_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a040e8a10525", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_a040e8a10525", "macros.rs", 185, 185).
+child[ast_rs]("nedc7d1b08b1a7ada_a040e8a10525", type, 0, "nedc7d1b08b1a7ada_e1c5ff3e6017").
+node[ast_rs]("nedc7d1b08b1a7ada_e1c5ff3e6017", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e1c5ff3e6017", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_e1c5ff3e6017", "macros.rs", 185, 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_e1c5ff3e6017", text, "From").
+child[ast_rs]("nedc7d1b08b1a7ada_a040e8a10525", type_arguments, 0, "nedc7d1b08b1a7ada_49d732eee833").
+node[ast_rs]("nedc7d1b08b1a7ada_49d732eee833", type_arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_49d732eee833", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_49d732eee833", "macros.rs", 185, 185).
+child[ast_rs]("nedc7d1b08b1a7ada_49d732eee833", c, 0, "nedc7d1b08b1a7ada_cd1744761695").
+node[ast_rs]("nedc7d1b08b1a7ada_cd1744761695", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cd1744761695", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_cd1744761695", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", type, 0, "nedc7d1b08b1a7ada_67a43e97d9b3").
+node[ast_rs]("nedc7d1b08b1a7ada_67a43e97d9b3", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_67a43e97d9b3", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_67a43e97d9b3", "macros.rs", 185, 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_67a43e97d9b3", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_8ca630e43003", body, 0, "nedc7d1b08b1a7ada_3e055818e313").
+node[ast_rs]("nedc7d1b08b1a7ada_3e055818e313", declaration_list, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3e055818e313", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_3e055818e313", "macros.rs", 185, 190).
+child[ast_rs]("nedc7d1b08b1a7ada_3e055818e313", c, 0, "nedc7d1b08b1a7ada_c22176ca9acb").
+node[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", "macros.rs", 186, 189).
+child[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", name, 0, "nedc7d1b08b1a7ada_c5151c68e978").
+node[ast_rs]("nedc7d1b08b1a7ada_c5151c68e978", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c5151c68e978", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_c5151c68e978", "macros.rs", 186, 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_c5151c68e978", text, "from").
+child[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", parameters, 0, "nedc7d1b08b1a7ada_6c730b35aee1").
+node[ast_rs]("nedc7d1b08b1a7ada_6c730b35aee1", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6c730b35aee1", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_6c730b35aee1", "macros.rs", 186, 186).
+child[ast_rs]("nedc7d1b08b1a7ada_6c730b35aee1", c, 0, "nedc7d1b08b1a7ada_6b4e76b2e7fa").
+node[ast_rs]("nedc7d1b08b1a7ada_6b4e76b2e7fa", parameter, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6b4e76b2e7fa", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_6b4e76b2e7fa", "macros.rs", 186, 186).
+child[ast_rs]("nedc7d1b08b1a7ada_6b4e76b2e7fa", pattern, 0, "nedc7d1b08b1a7ada_8778aab8661a").
+node[ast_rs]("nedc7d1b08b1a7ada_8778aab8661a", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8778aab8661a", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_8778aab8661a", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_6b4e76b2e7fa", type, 0, "nedc7d1b08b1a7ada_d4a75c452afb").
+node[ast_rs]("nedc7d1b08b1a7ada_d4a75c452afb", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d4a75c452afb", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_d4a75c452afb", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", return_type, 0, "nedc7d1b08b1a7ada_14d919dc9b8e").
+node[ast_rs]("nedc7d1b08b1a7ada_14d919dc9b8e", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_14d919dc9b8e", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_14d919dc9b8e", "macros.rs", 186, 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_14d919dc9b8e", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_c22176ca9acb", body, 0, "nedc7d1b08b1a7ada_610b1891c2fd").
+node[ast_rs]("nedc7d1b08b1a7ada_610b1891c2fd", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_610b1891c2fd", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_610b1891c2fd", "macros.rs", 186, 189).
+child[ast_rs]("nedc7d1b08b1a7ada_610b1891c2fd", c, 0, "nedc7d1b08b1a7ada_12b70b39933b").
+node[ast_rs]("nedc7d1b08b1a7ada_12b70b39933b", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_12b70b39933b", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_12b70b39933b", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_12b70b39933b", pattern, 0, "nedc7d1b08b1a7ada_ee46e749ca2e").
+node[ast_rs]("nedc7d1b08b1a7ada_ee46e749ca2e", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ee46e749ca2e", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_ee46e749ca2e", "macros.rs", 187, 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_ee46e749ca2e", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_12b70b39933b", value, 0, "nedc7d1b08b1a7ada_03907be41805").
+node[ast_rs]("nedc7d1b08b1a7ada_03907be41805", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_03907be41805", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_03907be41805", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_03907be41805", function, 0, "nedc7d1b08b1a7ada_ea83abcdc8c8").
+node[ast_rs]("nedc7d1b08b1a7ada_ea83abcdc8c8", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ea83abcdc8c8", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_ea83abcdc8c8", "macros.rs", 187, 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_ea83abcdc8c8", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_03907be41805", arguments, 0, "nedc7d1b08b1a7ada_63a8a0a4f2e1").
+node[ast_rs]("nedc7d1b08b1a7ada_63a8a0a4f2e1", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_63a8a0a4f2e1", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_63a8a0a4f2e1", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_63a8a0a4f2e1", c, 0, "nedc7d1b08b1a7ada_004868d76986").
+node[ast_rs]("nedc7d1b08b1a7ada_004868d76986", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_004868d76986", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_004868d76986", value, "from a value").
+child[ast_rs]("nedc7d1b08b1a7ada_610b1891c2fd", c, 1, "nedc7d1b08b1a7ada_319253c53cb5").
+node[ast_rs]("nedc7d1b08b1a7ada_319253c53cb5", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_319253c53cb5", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_319253c53cb5", "macros.rs", 188, 188).
+child[ast_rs]("nedc7d1b08b1a7ada_319253c53cb5", function, 0, "nedc7d1b08b1a7ada_f68f1887f1f8").
+node[ast_rs]("nedc7d1b08b1a7ada_f68f1887f1f8", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f68f1887f1f8", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_f68f1887f1f8", "macros.rs", 188, 188).
+attr[ast_rs]("nedc7d1b08b1a7ada_f68f1887f1f8", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_f68f1887f1f8", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_319253c53cb5", arguments, 0, "nedc7d1b08b1a7ada_397295b8970d").
+node[ast_rs]("nedc7d1b08b1a7ada_397295b8970d", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_397295b8970d", 193).
+written[ast_rs]("nedc7d1b08b1a7ada_397295b8970d", "macros.rs", 188, 188).
+child[ast_rs]("nedc7d1b08b1a7ada_397295b8970d", c, 0, "nedc7d1b08b1a7ada_af3250e2b5fb").
+node[ast_rs]("nedc7d1b08b1a7ada_af3250e2b5fb", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_af3250e2b5fb", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_af3250e2b5fb", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_ef2618d9e849", macro, 0, "nedc7d1b08b1a7ada_80261f5f0663").
+node[ast_rs]("nedc7d1b08b1a7ada_80261f5f0663", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_80261f5f0663", 193).
+attr[ast_rs]("nedc7d1b08b1a7ada_80261f5f0663", text, "made_from").
+attr[ast_rs]("nedc7d1b08b1a7ada_90f512e6363b", token, ";").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 42, "nedc7d1b08b1a7ada_1c2ac2e64174").
+node[ast_rs]("nedc7d1b08b1a7ada_1c2ac2e64174", expression_statement, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1c2ac2e64174", 194).
+child[ast_rs]("nedc7d1b08b1a7ada_1c2ac2e64174", c, 0, "nedc7d1b08b1a7ada_3d720ab09776").
+node[ast_rs]("nedc7d1b08b1a7ada_3d720ab09776", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3d720ab09776", 194).
+expanded[ast_rs]("nedc7d1b08b1a7ada_3d720ab09776").
+child[ast_rs]("nedc7d1b08b1a7ada_3d720ab09776", arg, 0, "nedc7d1b08b1a7ada_ac5de1ec1390").
+node[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", impl_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", "macros.rs", 183, 190).
+child[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", trait, 0, "nedc7d1b08b1a7ada_2e50ea57db3b").
+node[ast_rs]("nedc7d1b08b1a7ada_2e50ea57db3b", generic_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2e50ea57db3b", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_2e50ea57db3b", "macros.rs", 185, 185).
+child[ast_rs]("nedc7d1b08b1a7ada_2e50ea57db3b", type, 0, "nedc7d1b08b1a7ada_2fb0f350bf90").
+node[ast_rs]("nedc7d1b08b1a7ada_2fb0f350bf90", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2fb0f350bf90", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_2fb0f350bf90", "macros.rs", 185, 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_2fb0f350bf90", text, "From").
+child[ast_rs]("nedc7d1b08b1a7ada_2e50ea57db3b", type_arguments, 0, "nedc7d1b08b1a7ada_42c9b97b29c7").
+node[ast_rs]("nedc7d1b08b1a7ada_42c9b97b29c7", type_arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_42c9b97b29c7", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_42c9b97b29c7", "macros.rs", 185, 185).
+child[ast_rs]("nedc7d1b08b1a7ada_42c9b97b29c7", c, 0, "nedc7d1b08b1a7ada_c9e245212e46").
+node[ast_rs]("nedc7d1b08b1a7ada_c9e245212e46", reference_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c9e245212e46", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_c9e245212e46", token, "&").
+child[ast_rs]("nedc7d1b08b1a7ada_c9e245212e46", type, 0, "nedc7d1b08b1a7ada_71624a24bbe2").
+node[ast_rs]("nedc7d1b08b1a7ada_71624a24bbe2", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_71624a24bbe2", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_71624a24bbe2", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", type, 0, "nedc7d1b08b1a7ada_66e305593147").
+node[ast_rs]("nedc7d1b08b1a7ada_66e305593147", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_66e305593147", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_66e305593147", "macros.rs", 185, 185).
+attr[ast_rs]("nedc7d1b08b1a7ada_66e305593147", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_ac5de1ec1390", body, 0, "nedc7d1b08b1a7ada_2c42b296b47f").
+node[ast_rs]("nedc7d1b08b1a7ada_2c42b296b47f", declaration_list, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2c42b296b47f", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_2c42b296b47f", "macros.rs", 185, 190).
+child[ast_rs]("nedc7d1b08b1a7ada_2c42b296b47f", c, 0, "nedc7d1b08b1a7ada_8b8e3b9b022d").
+node[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", "macros.rs", 186, 189).
+child[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", name, 0, "nedc7d1b08b1a7ada_b39b92e1fe55").
+node[ast_rs]("nedc7d1b08b1a7ada_b39b92e1fe55", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b39b92e1fe55", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_b39b92e1fe55", "macros.rs", 186, 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_b39b92e1fe55", text, "from").
+child[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", parameters, 0, "nedc7d1b08b1a7ada_c3ffb8f71f32").
+node[ast_rs]("nedc7d1b08b1a7ada_c3ffb8f71f32", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c3ffb8f71f32", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_c3ffb8f71f32", "macros.rs", 186, 186).
+child[ast_rs]("nedc7d1b08b1a7ada_c3ffb8f71f32", c, 0, "nedc7d1b08b1a7ada_78ce1491eafc").
+node[ast_rs]("nedc7d1b08b1a7ada_78ce1491eafc", parameter, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_78ce1491eafc", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_78ce1491eafc", "macros.rs", 186, 186).
+child[ast_rs]("nedc7d1b08b1a7ada_78ce1491eafc", pattern, 0, "nedc7d1b08b1a7ada_4faf8e49d270").
+node[ast_rs]("nedc7d1b08b1a7ada_4faf8e49d270", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4faf8e49d270", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_4faf8e49d270", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_78ce1491eafc", type, 0, "nedc7d1b08b1a7ada_939f7f129ccf").
+node[ast_rs]("nedc7d1b08b1a7ada_939f7f129ccf", reference_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_939f7f129ccf", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_939f7f129ccf", token, "&").
+child[ast_rs]("nedc7d1b08b1a7ada_939f7f129ccf", type, 0, "nedc7d1b08b1a7ada_90601817c6d8").
+node[ast_rs]("nedc7d1b08b1a7ada_90601817c6d8", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_90601817c6d8", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_90601817c6d8", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", return_type, 0, "nedc7d1b08b1a7ada_358354d21789").
+node[ast_rs]("nedc7d1b08b1a7ada_358354d21789", type_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_358354d21789", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_358354d21789", "macros.rs", 186, 186).
+attr[ast_rs]("nedc7d1b08b1a7ada_358354d21789", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_8b8e3b9b022d", body, 0, "nedc7d1b08b1a7ada_50641184be8c").
+node[ast_rs]("nedc7d1b08b1a7ada_50641184be8c", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_50641184be8c", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_50641184be8c", "macros.rs", 186, 189).
+child[ast_rs]("nedc7d1b08b1a7ada_50641184be8c", c, 0, "nedc7d1b08b1a7ada_606fc7ded289").
+node[ast_rs]("nedc7d1b08b1a7ada_606fc7ded289", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_606fc7ded289", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_606fc7ded289", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_606fc7ded289", pattern, 0, "nedc7d1b08b1a7ada_fd31a5234d41").
+node[ast_rs]("nedc7d1b08b1a7ada_fd31a5234d41", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fd31a5234d41", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_fd31a5234d41", "macros.rs", 187, 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_fd31a5234d41", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_606fc7ded289", value, 0, "nedc7d1b08b1a7ada_e72870a16540").
+node[ast_rs]("nedc7d1b08b1a7ada_e72870a16540", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e72870a16540", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_e72870a16540", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_e72870a16540", function, 0, "nedc7d1b08b1a7ada_b435283745d0").
+node[ast_rs]("nedc7d1b08b1a7ada_b435283745d0", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b435283745d0", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_b435283745d0", "macros.rs", 187, 187).
+attr[ast_rs]("nedc7d1b08b1a7ada_b435283745d0", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_e72870a16540", arguments, 0, "nedc7d1b08b1a7ada_f95b1c220841").
+node[ast_rs]("nedc7d1b08b1a7ada_f95b1c220841", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f95b1c220841", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_f95b1c220841", "macros.rs", 187, 187).
+child[ast_rs]("nedc7d1b08b1a7ada_f95b1c220841", c, 0, "nedc7d1b08b1a7ada_d6a6953d40a1").
+node[ast_rs]("nedc7d1b08b1a7ada_d6a6953d40a1", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d6a6953d40a1", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_d6a6953d40a1", value, "from a reference").
+child[ast_rs]("nedc7d1b08b1a7ada_50641184be8c", c, 1, "nedc7d1b08b1a7ada_4da12998c721").
+node[ast_rs]("nedc7d1b08b1a7ada_4da12998c721", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4da12998c721", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_4da12998c721", "macros.rs", 188, 188).
+child[ast_rs]("nedc7d1b08b1a7ada_4da12998c721", function, 0, "nedc7d1b08b1a7ada_285ea7c1c43b").
+node[ast_rs]("nedc7d1b08b1a7ada_285ea7c1c43b", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_285ea7c1c43b", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_285ea7c1c43b", "macros.rs", 188, 188).
+attr[ast_rs]("nedc7d1b08b1a7ada_285ea7c1c43b", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_285ea7c1c43b", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_4da12998c721", arguments, 0, "nedc7d1b08b1a7ada_2b735469dbb6").
+node[ast_rs]("nedc7d1b08b1a7ada_2b735469dbb6", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2b735469dbb6", 194).
+written[ast_rs]("nedc7d1b08b1a7ada_2b735469dbb6", "macros.rs", 188, 188).
+child[ast_rs]("nedc7d1b08b1a7ada_2b735469dbb6", c, 0, "nedc7d1b08b1a7ada_f4b09f5d72e0").
+node[ast_rs]("nedc7d1b08b1a7ada_f4b09f5d72e0", unary_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f4b09f5d72e0", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_f4b09f5d72e0", token, "*").
+child[ast_rs]("nedc7d1b08b1a7ada_f4b09f5d72e0", c, 0, "nedc7d1b08b1a7ada_2b55993a4a7c").
+node[ast_rs]("nedc7d1b08b1a7ada_2b55993a4a7c", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_2b55993a4a7c", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_2b55993a4a7c", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_3d720ab09776", macro, 0, "nedc7d1b08b1a7ada_71c2cc32b6a8").
+node[ast_rs]("nedc7d1b08b1a7ada_71c2cc32b6a8", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_71c2cc32b6a8", 194).
+attr[ast_rs]("nedc7d1b08b1a7ada_71c2cc32b6a8", text, "made_from").
+attr[ast_rs]("nedc7d1b08b1a7ada_1c2ac2e64174", token, ";").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 43, "nedc7d1b08b1a7ada_9a1a81540056").
+node[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", 195).
+last[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", 198).
+child[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", c, 0, "nedc7d1b08b1a7ada_7bde09bad54d").
+node[ast_rs]("nedc7d1b08b1a7ada_7bde09bad54d", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7bde09bad54d", 195).
+attr[ast_rs]("nedc7d1b08b1a7ada_7bde09bad54d", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_7bde09bad54d", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", name, 0, "nedc7d1b08b1a7ada_aac6ffb01652").
+node[ast_rs]("nedc7d1b08b1a7ada_aac6ffb01652", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_aac6ffb01652", 195).
+attr[ast_rs]("nedc7d1b08b1a7ada_aac6ffb01652", text, "an_impl_for_a_value").
+child[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", parameters, 0, "nedc7d1b08b1a7ada_1fa1e8ec0740").
+node[ast_rs]("nedc7d1b08b1a7ada_1fa1e8ec0740", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1fa1e8ec0740", 195).
+attr[ast_rs]("nedc7d1b08b1a7ada_1fa1e8ec0740", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", return_type, 0, "nedc7d1b08b1a7ada_f78b7e70013a").
+node[ast_rs]("nedc7d1b08b1a7ada_f78b7e70013a", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f78b7e70013a", 195).
+attr[ast_rs]("nedc7d1b08b1a7ada_f78b7e70013a", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_9a1a81540056", body, 0, "nedc7d1b08b1a7ada_b82d33ea57e6").
+node[ast_rs]("nedc7d1b08b1a7ada_b82d33ea57e6", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b82d33ea57e6", 195).
+last[ast_rs]("nedc7d1b08b1a7ada_b82d33ea57e6", 198).
+child[ast_rs]("nedc7d1b08b1a7ada_b82d33ea57e6", c, 0, "nedc7d1b08b1a7ada_03fadec34ddf").
+node[ast_rs]("nedc7d1b08b1a7ada_03fadec34ddf", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_03fadec34ddf", 196).
+child[ast_rs]("nedc7d1b08b1a7ada_03fadec34ddf", pattern, 0, "nedc7d1b08b1a7ada_6ca68ff27546").
+node[ast_rs]("nedc7d1b08b1a7ada_6ca68ff27546", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6ca68ff27546", 196).
+attr[ast_rs]("nedc7d1b08b1a7ada_6ca68ff27546", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_03fadec34ddf", value, 0, "nedc7d1b08b1a7ada_fc0ee9852a86").
+node[ast_rs]("nedc7d1b08b1a7ada_fc0ee9852a86", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fc0ee9852a86", 196).
+child[ast_rs]("nedc7d1b08b1a7ada_fc0ee9852a86", function, 0, "nedc7d1b08b1a7ada_ba70ee77fc1c").
+node[ast_rs]("nedc7d1b08b1a7ada_ba70ee77fc1c", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ba70ee77fc1c", 196).
+attr[ast_rs]("nedc7d1b08b1a7ada_ba70ee77fc1c", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_fc0ee9852a86", arguments, 0, "nedc7d1b08b1a7ada_c1ad47c8cb6c").
+node[ast_rs]("nedc7d1b08b1a7ada_c1ad47c8cb6c", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c1ad47c8cb6c", 196).
+child[ast_rs]("nedc7d1b08b1a7ada_c1ad47c8cb6c", c, 0, "nedc7d1b08b1a7ada_85f301bb9eae").
+node[ast_rs]("nedc7d1b08b1a7ada_85f301bb9eae", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_85f301bb9eae", 196).
+attr[ast_rs]("nedc7d1b08b1a7ada_85f301bb9eae", value, "an_impl_for_a_value").
+child[ast_rs]("nedc7d1b08b1a7ada_b82d33ea57e6", c, 1, "nedc7d1b08b1a7ada_81ecc9d597eb").
+node[ast_rs]("nedc7d1b08b1a7ada_81ecc9d597eb", field_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_81ecc9d597eb", 197).
+child[ast_rs]("nedc7d1b08b1a7ada_81ecc9d597eb", value, 0, "nedc7d1b08b1a7ada_81a5cc944316").
+node[ast_rs]("nedc7d1b08b1a7ada_81a5cc944316", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_81a5cc944316", 197).
+child[ast_rs]("nedc7d1b08b1a7ada_81a5cc944316", function, 0, "nedc7d1b08b1a7ada_346516f70361").
+node[ast_rs]("nedc7d1b08b1a7ada_346516f70361", scoped_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_346516f70361", 197).
+child[ast_rs]("nedc7d1b08b1a7ada_346516f70361", path, 0, "nedc7d1b08b1a7ada_0963f1653f91").
+node[ast_rs]("nedc7d1b08b1a7ada_0963f1653f91", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0963f1653f91", 197).
+attr[ast_rs]("nedc7d1b08b1a7ada_0963f1653f91", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_0963f1653f91", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_346516f70361", name, 0, "nedc7d1b08b1a7ada_b288228d1c08").
+node[ast_rs]("nedc7d1b08b1a7ada_b288228d1c08", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b288228d1c08", 197).
+attr[ast_rs]("nedc7d1b08b1a7ada_b288228d1c08", text, "from").
+child[ast_rs]("nedc7d1b08b1a7ada_81a5cc944316", arguments, 0, "nedc7d1b08b1a7ada_fff0ec54ab9e").
+node[ast_rs]("nedc7d1b08b1a7ada_fff0ec54ab9e", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fff0ec54ab9e", 197).
+child[ast_rs]("nedc7d1b08b1a7ada_fff0ec54ab9e", c, 0, "nedc7d1b08b1a7ada_b6a2910a1ae5").
+node[ast_rs]("nedc7d1b08b1a7ada_b6a2910a1ae5", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b6a2910a1ae5", 197).
+attr[ast_rs]("nedc7d1b08b1a7ada_b6a2910a1ae5", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_b6a2910a1ae5", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_81ecc9d597eb", field, 0, "nedc7d1b08b1a7ada_88d0127d09d3").
+node[ast_rs]("nedc7d1b08b1a7ada_88d0127d09d3", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_88d0127d09d3", 197).
+attr[ast_rs]("nedc7d1b08b1a7ada_88d0127d09d3", value, 0).
+attr[ast_rs]("nedc7d1b08b1a7ada_88d0127d09d3", text, "0").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 44, "nedc7d1b08b1a7ada_77f2dbd00f82").
+node[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", 199).
+last[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", 203).
+child[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", c, 0, "nedc7d1b08b1a7ada_3100b29c0e38").
+node[ast_rs]("nedc7d1b08b1a7ada_3100b29c0e38", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3100b29c0e38", 199).
+attr[ast_rs]("nedc7d1b08b1a7ada_3100b29c0e38", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_3100b29c0e38", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", name, 0, "nedc7d1b08b1a7ada_6db2be30ad7e").
+node[ast_rs]("nedc7d1b08b1a7ada_6db2be30ad7e", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6db2be30ad7e", 199).
+attr[ast_rs]("nedc7d1b08b1a7ada_6db2be30ad7e", text, "an_impl_for_a_reference").
+child[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", parameters, 0, "nedc7d1b08b1a7ada_7e9dc8daa29f").
+node[ast_rs]("nedc7d1b08b1a7ada_7e9dc8daa29f", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7e9dc8daa29f", 199).
+attr[ast_rs]("nedc7d1b08b1a7ada_7e9dc8daa29f", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", return_type, 0, "nedc7d1b08b1a7ada_17f1d2499255").
+node[ast_rs]("nedc7d1b08b1a7ada_17f1d2499255", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_17f1d2499255", 199).
+attr[ast_rs]("nedc7d1b08b1a7ada_17f1d2499255", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_77f2dbd00f82", body, 0, "nedc7d1b08b1a7ada_117dce0fbd77").
+node[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", 199).
+last[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", 203).
+child[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", c, 0, "nedc7d1b08b1a7ada_a606d3f01ed0").
+node[ast_rs]("nedc7d1b08b1a7ada_a606d3f01ed0", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a606d3f01ed0", 200).
+child[ast_rs]("nedc7d1b08b1a7ada_a606d3f01ed0", pattern, 0, "nedc7d1b08b1a7ada_39afe6e9de93").
+node[ast_rs]("nedc7d1b08b1a7ada_39afe6e9de93", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_39afe6e9de93", 200).
+attr[ast_rs]("nedc7d1b08b1a7ada_39afe6e9de93", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_a606d3f01ed0", value, 0, "nedc7d1b08b1a7ada_96f7c440db98").
+node[ast_rs]("nedc7d1b08b1a7ada_96f7c440db98", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_96f7c440db98", 200).
+child[ast_rs]("nedc7d1b08b1a7ada_96f7c440db98", function, 0, "nedc7d1b08b1a7ada_1e87d37b1b4e").
+node[ast_rs]("nedc7d1b08b1a7ada_1e87d37b1b4e", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1e87d37b1b4e", 200).
+attr[ast_rs]("nedc7d1b08b1a7ada_1e87d37b1b4e", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_96f7c440db98", arguments, 0, "nedc7d1b08b1a7ada_5f212c49c945").
+node[ast_rs]("nedc7d1b08b1a7ada_5f212c49c945", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_5f212c49c945", 200).
+child[ast_rs]("nedc7d1b08b1a7ada_5f212c49c945", c, 0, "nedc7d1b08b1a7ada_b07c74f03c32").
+node[ast_rs]("nedc7d1b08b1a7ada_b07c74f03c32", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b07c74f03c32", 200).
+attr[ast_rs]("nedc7d1b08b1a7ada_b07c74f03c32", value, "an_impl_for_a_reference").
+child[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", c, 1, "nedc7d1b08b1a7ada_3b57c5cb322d").
+node[ast_rs]("nedc7d1b08b1a7ada_3b57c5cb322d", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3b57c5cb322d", 201).
+child[ast_rs]("nedc7d1b08b1a7ada_3b57c5cb322d", pattern, 0, "nedc7d1b08b1a7ada_aa24f8c2dad6").
+node[ast_rs]("nedc7d1b08b1a7ada_aa24f8c2dad6", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_aa24f8c2dad6", 201).
+attr[ast_rs]("nedc7d1b08b1a7ada_aa24f8c2dad6", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_3b57c5cb322d", value, 0, "nedc7d1b08b1a7ada_7817c64f5a37").
+node[ast_rs]("nedc7d1b08b1a7ada_7817c64f5a37", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7817c64f5a37", 201).
+attr[ast_rs]("nedc7d1b08b1a7ada_7817c64f5a37", value, 2).
+attr[ast_rs]("nedc7d1b08b1a7ada_7817c64f5a37", text, "2").
+child[ast_rs]("nedc7d1b08b1a7ada_117dce0fbd77", c, 2, "nedc7d1b08b1a7ada_7a5d0eaac69f").
+node[ast_rs]("nedc7d1b08b1a7ada_7a5d0eaac69f", field_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7a5d0eaac69f", 202).
+child[ast_rs]("nedc7d1b08b1a7ada_7a5d0eaac69f", value, 0, "nedc7d1b08b1a7ada_f9d78ffa0fd1").
+node[ast_rs]("nedc7d1b08b1a7ada_f9d78ffa0fd1", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f9d78ffa0fd1", 202).
+child[ast_rs]("nedc7d1b08b1a7ada_f9d78ffa0fd1", function, 0, "nedc7d1b08b1a7ada_e76536d75e53").
+node[ast_rs]("nedc7d1b08b1a7ada_e76536d75e53", scoped_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e76536d75e53", 202).
+child[ast_rs]("nedc7d1b08b1a7ada_e76536d75e53", path, 0, "nedc7d1b08b1a7ada_19bea0cd2526").
+node[ast_rs]("nedc7d1b08b1a7ada_19bea0cd2526", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_19bea0cd2526", 202).
+attr[ast_rs]("nedc7d1b08b1a7ada_19bea0cd2526", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_19bea0cd2526", text, "Made").
+child[ast_rs]("nedc7d1b08b1a7ada_e76536d75e53", name, 0, "nedc7d1b08b1a7ada_9ef0944a2bbd").
+node[ast_rs]("nedc7d1b08b1a7ada_9ef0944a2bbd", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9ef0944a2bbd", 202).
+attr[ast_rs]("nedc7d1b08b1a7ada_9ef0944a2bbd", text, "from").
+child[ast_rs]("nedc7d1b08b1a7ada_f9d78ffa0fd1", arguments, 0, "nedc7d1b08b1a7ada_a3c418447a04").
+node[ast_rs]("nedc7d1b08b1a7ada_a3c418447a04", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a3c418447a04", 202).
+child[ast_rs]("nedc7d1b08b1a7ada_a3c418447a04", c, 0, "nedc7d1b08b1a7ada_13227b5d4949").
+node[ast_rs]("nedc7d1b08b1a7ada_13227b5d4949", reference_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_13227b5d4949", 202).
+attr[ast_rs]("nedc7d1b08b1a7ada_13227b5d4949", token, "&").
+child[ast_rs]("nedc7d1b08b1a7ada_13227b5d4949", value, 0, "nedc7d1b08b1a7ada_9f01be1054ca").
+node[ast_rs]("nedc7d1b08b1a7ada_9f01be1054ca", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9f01be1054ca", 202).
+attr[ast_rs]("nedc7d1b08b1a7ada_9f01be1054ca", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_7a5d0eaac69f", field, 0, "nedc7d1b08b1a7ada_9588d24d6234").
+node[ast_rs]("nedc7d1b08b1a7ada_9588d24d6234", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9588d24d6234", 202).
+attr[ast_rs]("nedc7d1b08b1a7ada_9588d24d6234", value, 0).
+attr[ast_rs]("nedc7d1b08b1a7ada_9588d24d6234", text, "0").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 45, "nedc7d1b08b1a7ada_cbd18bf5e21d").
+node[ast_rs]("nedc7d1b08b1a7ada_cbd18bf5e21d", expression_statement, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cbd18bf5e21d", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_cbd18bf5e21d", c, 0, "nedc7d1b08b1a7ada_194b69b6a642").
+node[ast_rs]("nedc7d1b08b1a7ada_194b69b6a642", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_194b69b6a642", 206).
+expanded[ast_rs]("nedc7d1b08b1a7ada_194b69b6a642").
+child[ast_rs]("nedc7d1b08b1a7ada_194b69b6a642", arg, 0, "nedc7d1b08b1a7ada_b783a5f0778e").
+node[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", macro_definition, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", "defmac-0.2.1/src/lib.rs", 81, 120).
+attr[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", token, "macro_rules!").
+child[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", name, 0, "nedc7d1b08b1a7ada_02724100dcc4").
+node[ast_rs]("nedc7d1b08b1a7ada_02724100dcc4", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_02724100dcc4", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_02724100dcc4", text, "thrice_of").
+child[ast_rs]("nedc7d1b08b1a7ada_b783a5f0778e", c, 0, "nedc7d1b08b1a7ada_e9051379fb0d").
+node[ast_rs]("nedc7d1b08b1a7ada_e9051379fb0d", macro_rule, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e9051379fb0d", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_e9051379fb0d", "defmac-0.2.1/src/lib.rs", 87, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_e9051379fb0d", left, 0, "nedc7d1b08b1a7ada_0354b5ad2d7a").
+node[ast_rs]("nedc7d1b08b1a7ada_0354b5ad2d7a", token_tree_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0354b5ad2d7a", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_0354b5ad2d7a", "defmac-0.2.1/src/lib.rs", 87, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_0354b5ad2d7a", c, 0, "nedc7d1b08b1a7ada_1d8ca0602492").
+node[ast_rs]("nedc7d1b08b1a7ada_1d8ca0602492", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1d8ca0602492", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_1d8ca0602492", "defmac-0.2.1/src/lib.rs", 120, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_1d8ca0602492", name, 0, "nedc7d1b08b1a7ada_feb3c90402f7").
+node[ast_rs]("nedc7d1b08b1a7ada_feb3c90402f7", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_feb3c90402f7", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_feb3c90402f7", "defmac-0.2.1/src/lib.rs", 120, 120).
+attr[ast_rs]("nedc7d1b08b1a7ada_feb3c90402f7", text, "$marg__3").
+child[ast_rs]("nedc7d1b08b1a7ada_1d8ca0602492", type, 0, "nedc7d1b08b1a7ada_ee31d970e451").
+node[ast_rs]("nedc7d1b08b1a7ada_ee31d970e451", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ee31d970e451", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_ee31d970e451", "defmac-0.2.1/src/lib.rs", 87, 87).
+attr[ast_rs]("nedc7d1b08b1a7ada_ee31d970e451", text, "expr").
+child[ast_rs]("nedc7d1b08b1a7ada_0354b5ad2d7a", c, 1, "nedc7d1b08b1a7ada_1d8ca05fa1bb").
+node[ast_rs]("nedc7d1b08b1a7ada_1d8ca05fa1bb", token_binding_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1d8ca05fa1bb", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_1d8ca05fa1bb", "defmac-0.2.1/src/lib.rs", 120, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_1d8ca05fa1bb", name, 0, "nedc7d1b08b1a7ada_c1d5508944b9").
+node[ast_rs]("nedc7d1b08b1a7ada_c1d5508944b9", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c1d5508944b9", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_c1d5508944b9", "defmac-0.2.1/src/lib.rs", 120, 120).
+attr[ast_rs]("nedc7d1b08b1a7ada_c1d5508944b9", text, "$marg__2").
+child[ast_rs]("nedc7d1b08b1a7ada_1d8ca05fa1bb", type, 0, "nedc7d1b08b1a7ada_ad70c5d0c69b").
+node[ast_rs]("nedc7d1b08b1a7ada_ad70c5d0c69b", fragment_specifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ad70c5d0c69b", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_ad70c5d0c69b", "defmac-0.2.1/src/lib.rs", 87, 87).
+attr[ast_rs]("nedc7d1b08b1a7ada_ad70c5d0c69b", text, "expr").
+child[ast_rs]("nedc7d1b08b1a7ada_e9051379fb0d", right, 0, "nedc7d1b08b1a7ada_fba3651ff726").
+node[ast_rs]("nedc7d1b08b1a7ada_fba3651ff726", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fba3651ff726", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_fba3651ff726", "defmac-0.2.1/src/lib.rs", 87, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_fba3651ff726", c, 0, "nedc7d1b08b1a7ada_7f47c8593df8").
+node[ast_rs]("nedc7d1b08b1a7ada_7f47c8593df8", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7f47c8593df8", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_7f47c8593df8", "defmac-0.2.1/src/lib.rs", 102, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_7f47c8593df8", c, 0, "nedc7d1b08b1a7ada_3cf9c45ebd6f").
+node[ast_rs]("nedc7d1b08b1a7ada_3cf9c45ebd6f", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3cf9c45ebd6f", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_3cf9c45ebd6f", "defmac-0.2.1/src/lib.rs", 120, 120).
+attr[ast_rs]("nedc7d1b08b1a7ada_3cf9c45ebd6f", text, "$marg__3").
+child[ast_rs]("nedc7d1b08b1a7ada_fba3651ff726", c, 1, "nedc7d1b08b1a7ada_3fb0f4258339").
+node[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", "defmac-0.2.1/src/lib.rs", 102, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", c, 0, "nedc7d1b08b1a7ada_d7b862e2d6a4").
+node[ast_rs]("nedc7d1b08b1a7ada_d7b862e2d6a4", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d7b862e2d6a4", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_d7b862e2d6a4", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", c, 1, "nedc7d1b08b1a7ada_7a9632445819").
+node[ast_rs]("nedc7d1b08b1a7ada_7a9632445819", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7a9632445819", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_7a9632445819", "defmac-0.2.1/src/lib.rs", 102, 120).
+child[ast_rs]("nedc7d1b08b1a7ada_7a9632445819", c, 0, "nedc7d1b08b1a7ada_a7c972b1d110").
+node[ast_rs]("nedc7d1b08b1a7ada_a7c972b1d110", metavariable, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a7c972b1d110", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_a7c972b1d110", "defmac-0.2.1/src/lib.rs", 120, 120).
+attr[ast_rs]("nedc7d1b08b1a7ada_a7c972b1d110", text, "$marg__2").
+child[ast_rs]("nedc7d1b08b1a7ada_3fb0f4258339", c, 2, "nedc7d1b08b1a7ada_400e34e7ab1c").
+node[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", c, 0, "nedc7d1b08b1a7ada_84cd92042a5d").
+node[ast_rs]("nedc7d1b08b1a7ada_84cd92042a5d", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_84cd92042a5d", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_84cd92042a5d", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", c, 1, "nedc7d1b08b1a7ada_074115482626").
+node[ast_rs]("nedc7d1b08b1a7ada_074115482626", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_074115482626", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_074115482626", text, "thrice").
+child[ast_rs]("nedc7d1b08b1a7ada_400e34e7ab1c", c, 2, "nedc7d1b08b1a7ada_941379d972f4").
+node[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", c, 0, "nedc7d1b08b1a7ada_9bb02b287050").
+node[ast_rs]("nedc7d1b08b1a7ada_9bb02b287050", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9bb02b287050", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_9bb02b287050", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", c, 1, "nedc7d1b08b1a7ada_37f5e7fc3287").
+node[ast_rs]("nedc7d1b08b1a7ada_37f5e7fc3287", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_37f5e7fc3287", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_37f5e7fc3287", text, "step").
+child[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", c, 2, "nedc7d1b08b1a7ada_16a879800f09").
+node[ast_rs]("nedc7d1b08b1a7ada_16a879800f09", token_tree, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_16a879800f09", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_16a879800f09", text, "()").
+attr[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", token, "*").
+child[ast_rs]("nedc7d1b08b1a7ada_941379d972f4", c, 3, "nedc7d1b08b1a7ada_e11bbeb7e4ab").
+node[ast_rs]("nedc7d1b08b1a7ada_e11bbeb7e4ab", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e11bbeb7e4ab", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_e11bbeb7e4ab", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_194b69b6a642", macro, 0, "nedc7d1b08b1a7ada_29a83a6a6307").
+node[ast_rs]("nedc7d1b08b1a7ada_29a83a6a6307", scoped_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_29a83a6a6307", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_29a83a6a6307", path, 0, "nedc7d1b08b1a7ada_cfabb8f8fda6").
+node[ast_rs]("nedc7d1b08b1a7ada_cfabb8f8fda6", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_cfabb8f8fda6", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_cfabb8f8fda6", text, "defmac").
+child[ast_rs]("nedc7d1b08b1a7ada_29a83a6a6307", name, 0, "nedc7d1b08b1a7ada_9cf79645b332").
+node[ast_rs]("nedc7d1b08b1a7ada_9cf79645b332", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9cf79645b332", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_9cf79645b332", text, "defmac").
+attr[ast_rs]("nedc7d1b08b1a7ada_cbd18bf5e21d", token, ";").
+child[ast_rs]("nedc7d1b08b1a7ada_root", c, 46, "nedc7d1b08b1a7ada_6ecdfe353b0d").
+node[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", function_item, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", 207).
+last[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", 210).
+child[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", c, 0, "nedc7d1b08b1a7ada_a25010bb66c2").
+node[ast_rs]("nedc7d1b08b1a7ada_a25010bb66c2", visibility_modifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a25010bb66c2", 207).
+attr[ast_rs]("nedc7d1b08b1a7ada_a25010bb66c2", text, "pub").
+attr[ast_rs]("nedc7d1b08b1a7ada_a25010bb66c2", token, "pub").
+child[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", name, 0, "nedc7d1b08b1a7ada_b91cfab75a54").
+node[ast_rs]("nedc7d1b08b1a7ada_b91cfab75a54", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_b91cfab75a54", 207).
+attr[ast_rs]("nedc7d1b08b1a7ada_b91cfab75a54", text, "a_macro_of_another_package").
+child[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", parameters, 0, "nedc7d1b08b1a7ada_1576246127f1").
+node[ast_rs]("nedc7d1b08b1a7ada_1576246127f1", parameters, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1576246127f1", 207).
+attr[ast_rs]("nedc7d1b08b1a7ada_1576246127f1", text, "()").
+child[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", return_type, 0, "nedc7d1b08b1a7ada_0f0d1d5bcd0b").
+node[ast_rs]("nedc7d1b08b1a7ada_0f0d1d5bcd0b", primitive_type, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0f0d1d5bcd0b", 207).
+attr[ast_rs]("nedc7d1b08b1a7ada_0f0d1d5bcd0b", text, "i64").
+child[ast_rs]("nedc7d1b08b1a7ada_6ecdfe353b0d", body, 0, "nedc7d1b08b1a7ada_132cb9101939").
+node[ast_rs]("nedc7d1b08b1a7ada_132cb9101939", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_132cb9101939", 207).
+last[ast_rs]("nedc7d1b08b1a7ada_132cb9101939", 210).
+child[ast_rs]("nedc7d1b08b1a7ada_132cb9101939", c, 0, "nedc7d1b08b1a7ada_fa6fffbd1bd6").
+node[ast_rs]("nedc7d1b08b1a7ada_fa6fffbd1bd6", let_declaration, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fa6fffbd1bd6", 208).
+child[ast_rs]("nedc7d1b08b1a7ada_fa6fffbd1bd6", pattern, 0, "nedc7d1b08b1a7ada_a464347393b5").
+node[ast_rs]("nedc7d1b08b1a7ada_a464347393b5", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a464347393b5", 208).
+attr[ast_rs]("nedc7d1b08b1a7ada_a464347393b5", text, "_on").
+child[ast_rs]("nedc7d1b08b1a7ada_fa6fffbd1bd6", value, 0, "nedc7d1b08b1a7ada_ddb57e125387").
+node[ast_rs]("nedc7d1b08b1a7ada_ddb57e125387", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ddb57e125387", 208).
+child[ast_rs]("nedc7d1b08b1a7ada_ddb57e125387", function, 0, "nedc7d1b08b1a7ada_746201f1eed1").
+node[ast_rs]("nedc7d1b08b1a7ada_746201f1eed1", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_746201f1eed1", 208).
+attr[ast_rs]("nedc7d1b08b1a7ada_746201f1eed1", text, "on").
+child[ast_rs]("nedc7d1b08b1a7ada_ddb57e125387", arguments, 0, "nedc7d1b08b1a7ada_7d776ddc5758").
+node[ast_rs]("nedc7d1b08b1a7ada_7d776ddc5758", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_7d776ddc5758", 208).
+child[ast_rs]("nedc7d1b08b1a7ada_7d776ddc5758", c, 0, "nedc7d1b08b1a7ada_07d32450629b").
+node[ast_rs]("nedc7d1b08b1a7ada_07d32450629b", string_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_07d32450629b", 208).
+attr[ast_rs]("nedc7d1b08b1a7ada_07d32450629b", value, "a_macro_of_another_package").
+child[ast_rs]("nedc7d1b08b1a7ada_132cb9101939", c, 1, "nedc7d1b08b1a7ada_da3baabdb49f").
+node[ast_rs]("nedc7d1b08b1a7ada_da3baabdb49f", macro_invocation, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_da3baabdb49f", 209).
+expanded[ast_rs]("nedc7d1b08b1a7ada_da3baabdb49f").
+child[ast_rs]("nedc7d1b08b1a7ada_da3baabdb49f", arg, 0, "nedc7d1b08b1a7ada_e3c32a81bd83").
+node[ast_rs]("nedc7d1b08b1a7ada_e3c32a81bd83", match_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_e3c32a81bd83", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_e3c32a81bd83", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_e3c32a81bd83", value, 0, "nedc7d1b08b1a7ada_eae0b9133d11").
+node[ast_rs]("nedc7d1b08b1a7ada_eae0b9133d11", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_eae0b9133d11", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_eae0b9133d11", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_eae0b9133d11", c, 0, "nedc7d1b08b1a7ada_29d92af1d7af").
+node[ast_rs]("nedc7d1b08b1a7ada_29d92af1d7af", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_29d92af1d7af", 209).
+child[ast_rs]("nedc7d1b08b1a7ada_29d92af1d7af", function, 0, "nedc7d1b08b1a7ada_ae0e333d0079").
+node[ast_rs]("nedc7d1b08b1a7ada_ae0e333d0079", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ae0e333d0079", 209).
+attr[ast_rs]("nedc7d1b08b1a7ada_ae0e333d0079", upper, true).
+attr[ast_rs]("nedc7d1b08b1a7ada_ae0e333d0079", text, "Near").
+child[ast_rs]("nedc7d1b08b1a7ada_29d92af1d7af", arguments, 0, "nedc7d1b08b1a7ada_88ef847f1dfb").
+node[ast_rs]("nedc7d1b08b1a7ada_88ef847f1dfb", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_88ef847f1dfb", 209).
+child[ast_rs]("nedc7d1b08b1a7ada_88ef847f1dfb", c, 0, "nedc7d1b08b1a7ada_fd941b19f022").
+node[ast_rs]("nedc7d1b08b1a7ada_fd941b19f022", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_fd941b19f022", 209).
+attr[ast_rs]("nedc7d1b08b1a7ada_fd941b19f022", value, 1).
+attr[ast_rs]("nedc7d1b08b1a7ada_fd941b19f022", text, "1").
+child[ast_rs]("nedc7d1b08b1a7ada_e3c32a81bd83", body, 0, "nedc7d1b08b1a7ada_c11287312606").
+node[ast_rs]("nedc7d1b08b1a7ada_c11287312606", match_block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c11287312606", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_c11287312606", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_c11287312606", c, 0, "nedc7d1b08b1a7ada_9520c98c5469").
+node[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", match_arm, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", 206).
+last[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", pattern, 0, "nedc7d1b08b1a7ada_4da7271a688e").
+node[ast_rs]("nedc7d1b08b1a7ada_4da7271a688e", match_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4da7271a688e", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_4da7271a688e", c, 0, "nedc7d1b08b1a7ada_ade96f81a78f").
+node[ast_rs]("nedc7d1b08b1a7ada_ade96f81a78f", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ade96f81a78f", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_ade96f81a78f", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_9520c98c5469", value, 0, "nedc7d1b08b1a7ada_58122a6661f2").
+node[ast_rs]("nedc7d1b08b1a7ada_58122a6661f2", match_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_58122a6661f2", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_58122a6661f2", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_58122a6661f2", value, 0, "nedc7d1b08b1a7ada_c98ea548cb0e").
+node[ast_rs]("nedc7d1b08b1a7ada_c98ea548cb0e", block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_c98ea548cb0e", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_c98ea548cb0e", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_c98ea548cb0e", c, 0, "nedc7d1b08b1a7ada_ed5b53307b73").
+node[ast_rs]("nedc7d1b08b1a7ada_ed5b53307b73", integer_literal, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_ed5b53307b73", 209).
+attr[ast_rs]("nedc7d1b08b1a7ada_ed5b53307b73", value, 2).
+attr[ast_rs]("nedc7d1b08b1a7ada_ed5b53307b73", text, "2").
+child[ast_rs]("nedc7d1b08b1a7ada_58122a6661f2", body, 0, "nedc7d1b08b1a7ada_0ed0b1f7d3b7").
+node[ast_rs]("nedc7d1b08b1a7ada_0ed0b1f7d3b7", match_block, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_0ed0b1f7d3b7", 209).
+written[ast_rs]("nedc7d1b08b1a7ada_0ed0b1f7d3b7", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_0ed0b1f7d3b7", c, 0, "nedc7d1b08b1a7ada_4abed6ab31b0").
+node[ast_rs]("nedc7d1b08b1a7ada_4abed6ab31b0", match_arm, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4abed6ab31b0", 206).
+written[ast_rs]("nedc7d1b08b1a7ada_4abed6ab31b0", "defmac-0.2.1/src/lib.rs", 102, 102).
+child[ast_rs]("nedc7d1b08b1a7ada_4abed6ab31b0", pattern, 0, "nedc7d1b08b1a7ada_00363151b60d").
+node[ast_rs]("nedc7d1b08b1a7ada_00363151b60d", match_pattern, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_00363151b60d", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_00363151b60d", c, 0, "nedc7d1b08b1a7ada_d241aabf4039").
+node[ast_rs]("nedc7d1b08b1a7ada_d241aabf4039", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d241aabf4039", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_d241aabf4039", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_4abed6ab31b0", value, 0, "nedc7d1b08b1a7ada_79120001edbf").
+node[ast_rs]("nedc7d1b08b1a7ada_79120001edbf", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_79120001edbf", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_79120001edbf", function, 0, "nedc7d1b08b1a7ada_a3048aef17ed").
+node[ast_rs]("nedc7d1b08b1a7ada_a3048aef17ed", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_a3048aef17ed", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_a3048aef17ed", text, "thrice").
+child[ast_rs]("nedc7d1b08b1a7ada_79120001edbf", arguments, 0, "nedc7d1b08b1a7ada_25d7737ed467").
+node[ast_rs]("nedc7d1b08b1a7ada_25d7737ed467", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_25d7737ed467", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_25d7737ed467", c, 0, "nedc7d1b08b1a7ada_9ef4f7793e67").
+node[ast_rs]("nedc7d1b08b1a7ada_9ef4f7793e67", binary_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_9ef4f7793e67", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_9ef4f7793e67", left, 0, "nedc7d1b08b1a7ada_d5b91d4841da").
+node[ast_rs]("nedc7d1b08b1a7ada_d5b91d4841da", call_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_d5b91d4841da", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_d5b91d4841da", function, 0, "nedc7d1b08b1a7ada_53de26cba8f5").
+node[ast_rs]("nedc7d1b08b1a7ada_53de26cba8f5", field_expression, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_53de26cba8f5", 206).
+child[ast_rs]("nedc7d1b08b1a7ada_53de26cba8f5", value, 0, "nedc7d1b08b1a7ada_56b1333b75f9").
+node[ast_rs]("nedc7d1b08b1a7ada_56b1333b75f9", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_56b1333b75f9", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_56b1333b75f9", text, "near").
+child[ast_rs]("nedc7d1b08b1a7ada_53de26cba8f5", field, 0, "nedc7d1b08b1a7ada_092f8708111c").
+node[ast_rs]("nedc7d1b08b1a7ada_092f8708111c", field_identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_092f8708111c", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_092f8708111c", text, "step").
+child[ast_rs]("nedc7d1b08b1a7ada_d5b91d4841da", arguments, 0, "nedc7d1b08b1a7ada_f09546e8726c").
+node[ast_rs]("nedc7d1b08b1a7ada_f09546e8726c", arguments, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_f09546e8726c", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_f09546e8726c", text, "()").
+attr[ast_rs]("nedc7d1b08b1a7ada_9ef4f7793e67", operator, "*").
+child[ast_rs]("nedc7d1b08b1a7ada_9ef4f7793e67", right, 0, "nedc7d1b08b1a7ada_4da4e42e3b51").
+node[ast_rs]("nedc7d1b08b1a7ada_4da4e42e3b51", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_4da4e42e3b51", 206).
+attr[ast_rs]("nedc7d1b08b1a7ada_4da4e42e3b51", text, "n").
+child[ast_rs]("nedc7d1b08b1a7ada_da3baabdb49f", macro, 0, "nedc7d1b08b1a7ada_1c38999d2347").
+node[ast_rs]("nedc7d1b08b1a7ada_1c38999d2347", identifier, "macros.rs").
+line[ast_rs]("nedc7d1b08b1a7ada_1c38999d2347", 209).
+attr[ast_rs]("nedc7d1b08b1a7ada_1c38999d2347", text, "thrice_of").
 file[ast_rs]("n8a8b67e7dcad3036_root", "said.rs").
 node[ast_rs]("n8a8b67e7dcad3036_root", source_file, "said.rs").
 line[ast_rs]("n8a8b67e7dcad3036_root", 1).

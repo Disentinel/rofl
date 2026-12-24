@@ -366,7 +366,8 @@ num_suffix[rust](X, W) :- rs_number(K), rs_k[ast_rs](X, K), rs_text[ast_rs](X, T
                           E is str_sub(T, D, N), E = W.
 has_suffix[rust](X) :- num_suffix[rust](X, _).
 -- `u128::MAX`
-ty[rust](X, s(W, none)) :- member[value](X, P, Name), rs_num_const(Name), ref[value](P, W), rs_class(W, num).
+ty[rust](X, s(W, none)) :- num_const[rust](X, W).
+num_const[rust](X, W) :- member[value](X, P, Name), rs_num_const(Name), ref[value](P, W), rs_class(W, num).
 rs_num_const("MAX"). rs_num_const("MIN"). rs_num_const("INFINITY"). rs_num_const("NEG_INFINITY"). rs_num_const("NAN"). rs_num_const("EPSILON").
 edb(rs_num_const).
 ty[rust](X, s("f64", none))   :- rs_k[ast_rs](X, float_literal), not has_suffix[rust](X).
@@ -1187,6 +1188,9 @@ over_may[rust](C, G) :- tmay[rust](C, G), over[rust](G).
 over_may[rust](C, G) :- pmay[rust](C, G), over[rust](G).
 over_may[rust](C, G) :- smay[rust](C, G), over[rust](G).
 over[rust](G) :- over_of[rust](S, K, Name, G), over_of[rust](S, K, Name, G2), over_takes[rust](G, S1), over_takes[rust](G2, S2), S1 != S2.
+-- `From<u64>` and `From<&u64>`
+over[rust](G) :- over_of[rust](S, K, Name, G), over_ref[rust](G), over_of[rust](S, K, Name, G2), over_own[rust](G2).
+over[rust](G) :- over_of[rust](S, K, Name, G), over_own[rust](G), over_of[rust](S, K, Name, G2), over_ref[rust](G2).
 over_of[rust](S, K, Name, G) :- said_for[rust](I, S), impl_key[rust](I, K), impl_fn[rust](I, Name, G).
 over_takes[rust](G, S) :- over_gives[rust](G, N), sort_of[rust](N, S), not sized_as[rust](N, _).
 over_takes[rust](G, w("[N]")) :- over_gives[rust](G, N), sized_as[rust](N, _).
@@ -1195,10 +1199,30 @@ over_gives[rust](G, N) :- over_of[rust](_, _, _, G), param[value](G, 0, Q), decl
 sized_as[rust](N, A) :- written[rust](N, a(A)), sized[rust](A).
 sized[rust](A) :- child[ast_rs](A, length, 0, _).
 over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), arg_sort[rust](A, S), over_takes[rust](G, S).
-over_fits[rust](C, G) :- over_may[rust](C, G), not over_takes[rust](G, _).
+over_fits[rust](C, G) :- over_may[rust](C, G), not over_takes[rust](G, _), not over_ref[rust](G).
+over_fits[rust](C, G) :- over_lent[rust](C, G, _), not over_takes[rust](G, _), over_ref[rust](G).
+-- `&x` is not handed to an impl for a value, nor `1` to one for `&i32`
+over_lent[rust](C, G, A) :- over_got[rust](C, G, A), not says_lent[rust](A), not says_own[rust](A).
+over_lent[rust](C, G, A) :- over_got[rust](C, G, A), says_lent[rust](A), not over_own[rust](G).
+over_lent[rust](C, G, A) :- over_got[rust](C, G, A), says_own[rust](A), not over_ref[rust](G).
+over_ref[rust](G) :- over_gives[rust](G, N), rs_k[ast_rs](N, reference_type).
+over_own[rust](G) :- over_takes[rust](G, w(_)), not over_ref[rust](G).
+over_own[rust](G) :- over_takes[rust](G, d(_)), not over_ref[rust](G).
+says_lent[rust](A) :- lends[rust](A).
+says_lent[rust](A) :- literal[value](A, V), string is type_of(V), not says_own[rust](A).
+says_own[rust](A) :- num_lit[rust](A).
+says_own[rust](A) :- is_array[rust](A).
+says_own[rust](A) :- rs_k[ast_rs](A, K), rs_own_kind(K).
+says_own[rust](A) :- macro_word[rust](A, W), rs_makes_own(W).
+says_own[rust](A) :- num_const[rust](A, _).
+edb(rs_own_kind).
+rs_own_kind(unit_expression). rs_own_kind(boolean_literal). rs_own_kind(char_literal). rs_own_kind(type_cast_expression). rs_own_kind(struct_expression).
+rs_own_kind(tuple_expression). rs_own_kind(integer_literal). rs_own_kind(float_literal). rs_own_kind(closure_expression).
+edb(rs_makes_own).
+rs_makes_own("vec!"). rs_makes_own("format!").
 -- an impl for `Arc<str>` is not the one for `&str`, and what is written plain is in no holder
-over_arg[rust](C, G, A) :- over_got[rust](C, G, A), not over_held[rust](G).
-over_arg[rust](C, G, A) :- over_got[rust](C, G, A), over_held[rust](G), not over_plain[rust](A).
+over_arg[rust](C, G, A) :- over_lent[rust](C, G, A), not over_held[rust](G).
+over_arg[rust](C, G, A) :- over_lent[rust](C, G, A), over_held[rust](G), not over_plain[rust](A).
 over_held[rust](G) :- over_gives[rust](G, N), ty_head[rust](N, W), rs_box(W).
 over_held[rust](G) :- over_gives[rust](G, N), unary[type](N, _, M), ty_head[rust](M, W), rs_box(W).
 ty_head[rust](N, W) :- callee[type](N, _), type_word[rust](N, W).
@@ -1206,10 +1230,7 @@ ty_head[rust](N, W) :- callee[type](N, H), far_word[rust](H, W).
 rs_box("Arc"). rs_box("Rc"). rs_box("Box").
 edb(rs_box).
 over_plain[rust](A) :- literal[value](A, _).
-over_plain[rust](A) :- is_array[rust](A).
-over_plain[rust](A) :- num_lit[rust](A).
-over_plain[rust](A) :- macro_word[rust](A, "vec!").
-over_plain[rust](A) :- macro_word[rust](A, "format!").
+over_plain[rust](A) :- says_own[rust](A).
 over_got[rust](C, G, A) :- over_may[rust](C, G), callee_dot[rust](C), nth[tree](C, 0, A).
 over_got[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), not binds[value](G, "self"), nth[tree](C, 0, A).
 over_got[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), binds[value](G, "self"), nth[tree](C, 1, A).
@@ -1228,12 +1249,15 @@ arg_sort[rust](A, S) :- arg_var[rust](A, F, V), stands[rust](F, V, X), sort_ty[r
 arg_var[rust](A, F, V) :- over_arg[rust](_, _, A), ty[rust](A, V), var_ty[rust](V), fn_around[rust](F, A).
 arg_sort[rust](A, w("Vec")) :- over_arg[rust](_, _, A), macro_word[rust](A, "vec!").
 -- a number written plain is the type an impl takes: of several, i32 or f64, as the compiler falls back to
-over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), num_plain[rust](A, W), over_takes[rust](G, w(W)).
-over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), num_plain[rust](A, W), not kin_takes[rust](G, w(W)), over_takes[rust](G, w(W2)), rs_class(W2, num).
+over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), num_at[rust](A, W), over_takes[rust](G, w(W)).
+over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), num_at[rust](A, W), not kin_takes[rust](G, w(W)), over_takes[rust](G, w(W2)), rs_class(W2, num).
 num_plain[rust](A, "i32") :- rs_k[ast_rs](A, integer_literal), not has_suffix[rust](A).
 num_plain[rust](A, "f64") :- rs_k[ast_rs](A, float_literal), not has_suffix[rust](A).
 num_plain[rust](A, W) :- unary[value](A, "-", X), num_plain[rust](X, W).
 num_plain[rust](A, W) :- binary[value](A, Op, X, Y), rs_num_op(Op), num_plain[rust](X, W), num_plain[rust](Y, W).
+num_at[rust](A, W) :- num_plain[rust](A, W).
+num_at[rust](A, W) :- unary[value](A, "&", X), num_at[rust](X, W).
+num_at[rust](A, W) :- ref[value](A, _), denotes[rust](A, B), assign[value](_, B, V), num_plain[rust](V, W), not declared[value](B, _).
 num_lit[rust](A) :- num_plain[rust](A, _).
 rs_num_op("+"). rs_num_op("-"). rs_num_op("*"). rs_num_op("/"). rs_num_op("%"). rs_num_op("<<"). rs_num_op(">>").
 edb(rs_num_op).
@@ -1390,7 +1414,8 @@ given_at[rust](A, P) :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](
 of_param[rust](Q, P) :- whole_of[rust](Q, P).
 of_param[rust](Q, P) :- lent_of[rust](Q, P).
 is_whole[rust](A) :- ref[value](A, _), denotes[rust](A, Q), whole_of[rust](Q, _).
-is_ref[rust](A) :- unary[value](A, "&", _).
+is_ref[rust](A) :- lends[rust](A).
+lends[rust](A) :- unary[value](A, "&", _).
 is_ref[rust](A) :- is_lent[rust](A).
 is_ref[rust](A) :- ref[value](A, _), denotes[rust](A, Q), assign[value](_, Q, V), unary[value](V, "&", _).
 lent_of[rust](Q, P) :- declared[value](Q, N), unary[type](N, _, T), written[rust](T, p(P)).

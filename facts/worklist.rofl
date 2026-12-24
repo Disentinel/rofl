@@ -4845,7 +4845,8 @@ work(w_rust_types_by_later_use,
 work_state(w_rust_types_by_later_use, open).
 work(w_rust_macro_of_another_package,
   "A macro_rules OF ANOTHER PACKAGE IS NOT WRITTEN OUT (2026-12-23). rs_tree expands the macros of the tree it reads; `bitflags!`, `tokio::select!`, `lazy_static!` keep their arguments as they stand, and what they declare is of no type. A procedural macro is out of reach the same way. Next: rs_tree takes the sources of the packages a crate names (~/.cargo/registry) for their macro_rules alone.").
-work_state(w_rust_macro_of_another_package, open).
+work_state(w_rust_macro_of_another_package, done).
+work_closed_by(w_rust_macro_of_another_package, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
 work(w_rust_two_types_for_an_untyped_list,
   "A LIST BUILT BY `vec![]` AND LENT TO A FUNCTION THAT TAKES A SLICE IS OF BOTH TYPES (2026-12-23, `npm run rs:record` over regex-automata). Where the crate gives an `Index` to `Vec<T>` and another to `[T]`, both are named: 15 calls. The type a use asks for fills a place that has none, and does not see that the place has one. Next: a type by use is asked for only where the value itself says none.").
 work_state(w_rust_two_types_for_an_untyped_list, open).

@@ -1639,9 +1639,12 @@ and for what a list or an `Option` holds; the call stands at the format string (
 owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
 (`expanded[ast_rs]`), functions, impls, methods inside an impl, statements, a macro in a macro, only the arm the call takes,
 and each node stands at the line of the call, with its lines in the macro's body as `written[ast_rs](N, File, From, To)`; a
-macro of another package (`tokio::select!`) keeps its arguments only. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 729
-of 27 145, 95 to 100 % each and 79 % for one whose tests are written by the macros of another package (f_rust_blind_on_crates_never_opened), and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
+macro of another package (`parses_to!`, `bitflags!`) is written out the same way where its arguments are no plain
+expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
+names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
+its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 894
+of 27 154, 95 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages), and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
 against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
@@ -1650,7 +1653,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 120, 0, 2).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 157, 0, 3).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

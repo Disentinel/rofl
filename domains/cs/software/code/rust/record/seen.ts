@@ -35,7 +35,8 @@ export function seen(log: string, dir: string, tree: string) {
   const word = (id: string | undefined): string | undefined => id && (kind.get(id) === 'reference_type' ? `&${mut.has(id) ? 'mut ' : ''}${word(typeOf.get(id)) ?? ''}` : kind.get(id) === 'pointer_type' ? '*' : kind.get(id) === 'array_type' ? '[' : kind.has(id) ? `(${under.get(id) ?? 0}` : text.get(id) ?? word(typeOf.get(id)));
   const impls = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", (?:impl|trait)_item, /gm)].map((m) => m[1]));
   // and what it is given to the trait: `Index<StateID>`
-  const words = (id: string | undefined): string => (id ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
+  const life = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", lifetime, /gm)].map((m) => m[1]));
+  const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
   const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
   const selfWord = (sym: string) => {
     if (sym[0] !== '<') return '';
@@ -46,10 +47,14 @@ export function seen(log: string, dir: string, tree: string) {
     const ref = /^(&(mut )?)*/.exec(sym.slice(1, i))![0], t = sym.slice(1 + ref.length, i);
     return ref + ('*['.includes(t[0]) ? t[0] : t[0] === '(' ? `(${commas + (/,\)$/.test(t) || t === '()' ? 0 : 1)}` : t.replace(/<.*/, '').split('::').pop()!);
   };
+  const implOf = (id: string) => { let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!; return impl; };
+  const givenTo = (impl: string) => words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim();
+  // a function declared in another's body is of no impl
+  for (const fn of byId.values()) { const over = up.get(up.get(fn.id)!); fn.by = over && impls.has(over) ? givenTo(over) : ''; }
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
-    let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!;
-    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim() });
+    const impl = implOf(id);
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: givenTo(impl) });
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
@@ -58,7 +63,7 @@ export function seen(log: string, dir: string, tree: string) {
     return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
-  const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : f.startsWith('/') ? undefined : f);
+  const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
   const code = new Map<string, string[]>();
   const source = (f: string, l: number) => {
     if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
@@ -95,7 +100,7 @@ export function seen(log: string, dir: string, tree: string) {
         const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
         const some = all.filter((x) => x.name === name);
-        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? (all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, '')) ? undefined : all[0]));
+        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
       }
       return which.get(key);
     };

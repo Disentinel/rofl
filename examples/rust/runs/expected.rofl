@@ -62,6 +62,12 @@ saw_fine("a_macro_in_a_macro").
 saw_fine("the_arm_taken").
 saw_fine("an_index_of_the_crate").
 saw_fine("an_impl_of_a_generic_trait").
+saw_fine("a_macro_of_a_block").
+saw_fine("a_byte_and_a_statement").
+saw_fine("a_raw_name").
+saw_fine("an_impl_for_a_value").
+saw_fine("an_impl_for_a_reference").
+saw_fine("a_macro_of_another_package").
 saw_fine("a_path_of_two_supers").
 saw_fine("a_file_included").
 saw_fine("a_type_in_angles").
@@ -89,6 +95,8 @@ saw_call("Shelf::put", "Square::area").
 saw_call("T::twice_name", "City::name").
 saw_call("Word::eq", "as_long").
 saw_call("Word::eq", "as_said").
+saw_call("a_byte_and_a_statement", "seen").
+saw_call("a_byte_and_a_statement", "twice").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
 saw_call("a_file_included", "here").
 saw_call("a_function_of_a_parameter", "Earth::place").
@@ -96,11 +104,16 @@ saw_call("a_function_of_a_parameter", "begin").
 saw_call("a_local", "Guard::drop").
 saw_call("a_local", "made").
 saw_call("a_macro_in_a_macro", "seen").
+saw_call("a_macro_of_a_block", "thrice").
+saw_call("a_macro_of_a_block", "twice").
+saw_call("a_macro_of_another_package", "Near::step").
+saw_call("a_macro_of_another_package", "thrice").
 saw_call("a_name_in_the_text", "Holds::fmt").
 saw_call("a_name_in_the_text", "Item::fmt").
 saw_call("a_part_of_it", "Guard::drop").
 saw_call("a_path_of_two_supers", "Item::hit").
 saw_call("a_path_of_two_supers", "from_the_top").
+saw_call("a_raw_name", "plain").
 saw_call("a_sum_that_may_overflow", "from i128").
 saw_call("a_trait_of_the_library_by_its_path", "Holds::fmt").
 saw_call("a_trait_on_one_type", "Dog::say").
@@ -111,6 +124,8 @@ saw_call("a_where_bound", "told").
 saw_call("added_in_place", "City::add_assign").
 saw_call("again", "Circle::area").
 saw_call("an_associated_type", "first_place").
+saw_call("an_impl_for_a_reference", "from a reference").
+saw_call("an_impl_for_a_value", "from a value").
 saw_call("an_impl_for_each", "Near::size").
 saw_call("an_impl_for_every_type", "T::twice_name").
 saw_call("an_impl_of_a_generic_trait", "read").
