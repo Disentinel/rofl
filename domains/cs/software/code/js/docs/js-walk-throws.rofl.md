@@ -16,7 +16,7 @@ Reads:
 - from js-named-calls: [arg](js-named-calls.rofl.md#arg), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [takes](js-named-calls.rofl.md#takes)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
+- from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [rd_t](js-walk.rofl.md#rd_t), [src](js-walk.rofl.md#src), [tok_b](js-walk.rofl.md#tok_b)
 
 `does`(X, wait(Y)) if [`x_await`](js-text.rofl.md#x_await)(Y, X).
 
@@ -196,13 +196,48 @@ Reads:
 
 > a wait that goes through a function asked once: `w(T)` stands for all who wait there
 
-<a id="waits"></a>`waits`(T) either:
+<a id="waits"></a>`waits`(T) if [`w_in`](#w_in)(T, something).
 
-1. if [`tok`](js-walk.rofl.md#tok)(T) and [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(something));
+<a id="w_in"></a>`w_in`(T, wait(A)) if [`tok_b`](js-walk.rofl.md#tok_b)(T) and [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(A)).
+
+`w_in`(T, U) if all of:
+  - [`tok_b`](js-walk.rofl.md#tok_b)(T);
+  - [`jobs`](js-named-calls.rofl.md#jobs)(T, U);
+  - [`waits`](#waits)(U).
+
+`w_in`(rd(T, K), wait(A)) if all of:
+  - [`wait_at`](#wait_at)(T, K);
+  - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
+  - [`jobs`](js-named-calls.rofl.md#jobs)(X, wait(A)).
+
+`w_in`(rd(T, K), U) if all of:
+  - [`wait_at`](#wait_at)(T, K);
+  - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
+  - [`jobs`](js-named-calls.rofl.md#jobs)(X, U);
+  - [`waits`](#waits)(U).
+
+`w_in`(rd(T, K), rd(U, K)) if [`wait_step`](#wait_step)(T, K, U).
+
+<a id="wait_at"></a>`wait_at`(T, K) either:
+
+1. if [`rd_t`](js-walk.rofl.md#rd_t)(rd(T, K)) and [`wait_k`](#wait_k)(T, K);
+2. if [`wait_step`](#wait_step)(something, K, T).
+
+<a id="wait_step"></a>`wait_step`(T, K, U) if all of:
+  - [`j_full`](js-walk.rofl.md#j_full)(T, U);
+  - [`wait_k`](#wait_k)(U, K);
+  - [`wait_at`](#wait_at)(T, K).
+
+`waits`(rd(T, K)) if [`wait_at`](#wait_at)(T, K).
+
+<a id="wait_k"></a>`wait_k`(T, K) either:
+
+1. if [`j_at`](js-walk.rofl.md#j_at)(T, K, X) and [`jobs`](js-named-calls.rofl.md#jobs)(X, wait(something));
 2. if all of:
-   - [`tok`](js-walk.rofl.md#tok)(T);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(T, U);
-   - [`waits`](#waits)(U).
+   - [`j_at`](js-walk.rofl.md#j_at)(T, K, X);
+   - [`jobs`](js-named-calls.rofl.md#jobs)(X, U);
+   - [`waits`](#waits)(U);
+3. if [`j_full`](js-walk.rofl.md#j_full)(T, U) and [`wait_k`](#wait_k)(U, K).
 
 `waited`(C, N) either:
 
@@ -234,28 +269,14 @@ Reads:
 
 `up`(N, E), in the walk either:
 
-1. if all of:
-   - [`tok`](js-walk.rofl.md#tok)(T);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(X));
-   - [`x_try`](js-text.rofl.md#x_try)(X, N);
-   - E is w(T);
+1. if [`w_in`](#w_in)(T, wait(X)), [`x_try`](js-text.rofl.md#x_try)(X, N), and E is w(T);
 2. if all of:
-   - [`tok`](js-walk.rofl.md#tok)(T);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(X));
+   - [`w_in`](#w_in)(T, wait(X));
    - [`x_fn`](js-text.rofl.md#x_fn)(X, N);
    - E is w(T);
    - unless [`tried`](js-dataflow.rofl.md#tried)(X) in the walk;
-3. if all of:
-   - [`tok`](js-walk.rofl.md#tok)(T);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(T, U);
-   - [`waits`](#waits)(U);
-   - N is w(U);
-   - E is w(T);
-4. if all of:
-   - [`tok`](js-walk.rofl.md#tok)(T);
-   - [`jobs`](js-named-calls.rofl.md#jobs)(T, wait(w(U)));
-   - N is w(U);
-   - E is w(T);
+3. if [`w_in`](#w_in)(T, U), [`waits`](#waits)(U), N is w(U), and E is w(T);
+4. if [`w_in`](#w_in)(T, wait(w(U))), N is w(U), and E is w(T);
 5. if [`born_of`](#born_of)(E, w(T)) and N is w(T);
 6. if [`passed`](#passed)(E, w(T)) and N is w(T).
 

@@ -37,7 +37,7 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
-- from js-walk: [gives](js-walk.rofl.md#gives), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk: [gives](js-walk.rofl.md#gives), [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -478,14 +478,16 @@ Declared as facts:
 - <a id="says_same"></a>`says_same` — rows in this file
 - <a id="says_other"></a>`says_other` — rows in this file
 
-> `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there
+> `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there, where no code
+> of the program makes a string with methods of its own (`odd_strings`)
 
 In the walk:
 
 <a id="of_primitive"></a>`of_primitive`(C) if all of:
   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
   - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, P);
-  - [`primitive`](#primitive)(P).
+  - [`primitive`](#primitive)(P);
+  - unless [`odd_strings`](js-walk.rofl.md#odd_strings)(`yes`).
 
 `primitive` includes `string`, `number`, `boolean`, `bigint`, `symbol`.
 
