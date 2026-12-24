@@ -43,7 +43,7 @@ fail_at[error](C, foreign) :- foreign_call(C).
 edb(bad_kind).
 bad_kind(opt, none). bad_kind(res, err).
 edb(bad_word).
-bad_word("Option", none). bad_word("Result", err). bad_word("LockResult", err).
+bad_word("Option", none). bad_word("Result", err). bad_word("io::Result", err). bad_word("fmt::Result", err). bad_word("LockResult", err).
 lib_gives[error](C, K) :- std_call[rust](C, _, _), ty[rust](C, T), std_kind[rust](T, S), bad_kind(S, K).
 lib_gives[error](C, K) :- call_at(C, O, N), ret_fn(O, N, W), bad_word(W, K).
 lib_gives[error](C, K) :- call_at(C, O, N), ret_m(O, N, W), bad_word(W, K).

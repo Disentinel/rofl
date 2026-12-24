@@ -581,6 +581,24 @@ fn joins(t: &T) -> bool {
     matches!(t, T::Tok(x, _) if !x.starts_with(word) && !matches!(&**x, "." | "::" | "?" | "!") && !x.starts_with(['"', '\'']) || &**x == "as")
 }
 
+/// What `thread_local! { static A: T = x; }` writes: `static A: LocalKey<T> = x;`.
+pub fn statics(ts: &[T]) -> Option<Vec<T>> {
+    let mut out = Vec::new();
+    for item in ts.split(|t| is(t, ";")).filter(|i| !i.is_empty()) {
+        let colon = item.iter().position(|t| is(t, ":"))?;
+        let at = colon + item[colon..].iter().position(|t| is(t, "="))?;
+        let here = place(&item[colon]);
+        let tok = |s: &str| T::Tok(s.into(), here);
+        out.extend_from_slice(&item[..=colon]);
+        out.extend([tok("LocalKey"), tok("<")]);
+        out.extend_from_slice(&item[colon + 1..at]);
+        out.extend([tok(">"), item[at].clone()]);
+        out.extend(item[at + 1..].iter().filter(|t| !is(t, "const")).cloned());
+        out.push(tok(";"));
+    }
+    Some(out).filter(|o| !o.is_empty())
+}
+
 /// The branches of a `select!` as code the grammar knows, an expression a branch: `P = F, if C => H` is
 /// `if C { if let P = (F).await { H } }`, and `else => H` a block. None where it is another crate's form (`recv(r) -> m => ..`).
 pub fn select(ts: &[T]) -> Option<Vec<T>> {

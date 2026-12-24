@@ -1,0 +1,86 @@
+-- parsers.rofl — THE PARSERS OF nom AND winnow: what a value built of their functions gives when it is run, so that
+-- `let (mut id, raw) = string.map(|s| Name::from(s)).with_taken().parse_next(input)?` knows its `id` and its `s`.
+--
+--   parser_at[rust](E)     E is a parser: it is run, or stands in one that is
+--   yields[rust](E, T)     run, E gives a T; pt(E) is the tuple E gives, its parts each by what gave them
+--   part_y[rust](E, I, T)  the I-th of them
+--
+-- What a piece of the input is (`&str`, bytes, a slice with its place) is of the input, and is left unsaid here.
+
+parser_lib[rust](M) :- ref[value](N, W), rs_parser_crate(W), in_import[rust](_, N), in_module[rust](M, N).
+edb(rs_parser_crate).
+rs_parser_crate("nom"). rs_parser_crate("winnow").
+in_parsers[rust](C) :- parser_lib[rust](M), in_module[rust](M, C), mark[value](C, call).
+
+-- ===================================================================== WHERE ONE IS RUN
+-- `p.parse_next(input)`, and nom's own `p(input)` of a parser that a call made
+runs_parser[rust](C, E, plain)  :- method_at[rust](C, N, M), rs_runs_parser(M, How), How != rest, in_parsers[rust](C), asks_of[rust](N, E, _).
+runs_parser[rust](C, E, rest)   :- in_parsers[rust](C), callee[value](C, E), mark[value](E, call), nth[tree](C, 0, _).
+edb(rs_runs_parser).
+rs_runs_parser("parse_next", plain). rs_runs_parser("parse_peek", rest). rs_runs_parser("parse", plain). rs_runs_parser("parse_complete", rest).
+parser_at[rust](E) :- runs_parser[rust](_, E, _).
+parser_at[rust](X) :- parser_at[rust](E), parser_in[rust](E, X).
+parser_in[rust](E, X) :- method_at[rust](E, N, M), rs_on_parser(M, _), asks_of[rust](N, X, _).
+parser_in[rust](E, X) :- parser_fn[rust](E, W), rs_parser_fn(W, _, I), nth[tree](E, I, X).
+parser_in[rust](E, X) :- parser_fn[rust](E, "alt"), nth[tree](E, 0, L), nth[tree](L, _, X).
+parser_in[rust](E, X) :- in_tuple[rust](E, _, X).
+parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), ref[value](F, W), not denoted[rust](F).
+parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), member[value](F, _, W), rs_k[ast_rs](F, scoped_identifier), not denoted[rust](F).
+
+ty[rust](C, m("Result", T)) :- runs_parser[rust](C, E, plain), yields[rust](E, T).
+ty[rust](C, m("Result", m2("Tuple", I, T))) :- runs_parser[rust](C, E, rest), yields[rust](E, T), nth[tree](C, 0, A), ty[rust](A, I).
+-- `IResult<&str, Expr>` is a `Result<(&str, Expr), _>`
+ty[rust](C, m("Result", m2("Tuple", I, T))) :- mark[value](C, call), ty[rust](C, R), word_of[rust](R, "IResult"), targ[rust](R, 0, I), targ[rust](R, 1, T).
+has_ty[rust](T) :- yields[rust](_, T).
+
+-- ===================================================================== WHAT IT GIVES
+-- a function of the crate that is one, by what it says it gives; a closure, by what its body gives
+yields[rust](E, T) :- parser_at[rust](E), ty[rust](E, it(G)), declared[value](G, N), written[rust](N, R), result_of[rust](R, T).
+yields[rust](E, T) :- parser_at[rust](E), ty[rust](E, cl(Cl)), body[value](Cl, B), ty[rust](B, R), result_of[rust](R, T).
+result_of[rust](R, T) :- word_of[rust](R, W), rs_parser_gives(W, J), targ[rust](R, J, T), not open_ty[rust](T).
+edb(rs_parser_gives).
+rs_parser_gives("Result", 0). rs_parser_gives("PResult", 0). rs_parser_gives("ModalResult", 0). rs_parser_gives("IResult", 1).
+-- a method of a parser
+yields[rust](E, T) :- parser_on[rust](E, same, X, _), yields[rust](X, T).
+yields[rust](E, T) :- parser_on[rust](E, made, _, _), made_by[rust](E, B), ty[rust](B, T).
+yields[rust](E, T) :- parser_on[rust](E, made_in, _, _), made_by[rust](E, B), ty[rust](B, R), targ[rust](R, 0, T).
+yields[rust](E, T) :- parser_on[rust](E, value, _, _), nth[tree](E, 0, V), ty[rust](V, T).
+yields[rust](E, pt(E)) :- parser_on[rust](E, beside, _, _).
+part_y[rust](E, 0, T) :- parser_on[rust](E, beside, X, _), yields[rust](X, T).
+parser_on[rust](E, How, X, N) :- parser_at[rust](E), method_at[rust](E, N, M), rs_on_parser(M, How), asks_of[rust](N, X, _).
+made_by[rust](E, B) :- nth[tree](E, _, Cl), rs_k[ast_rs](Cl, closure_expression), body[value](Cl, B).
+edb(rs_on_parser).
+rs_on_parser("context", same). rs_on_parser("by_ref", same). rs_on_parser("verify", same). rs_on_parser("complete_err", same). rs_on_parser("map_err", same).
+rs_on_parser("map", made). rs_on_parser("verify_map", made_in). rs_on_parser("try_map", made_in). rs_on_parser("map_opt", made_in). rs_on_parser("map_res", made_in).
+rs_on_parser("value", value). rs_on_parser("with_span", beside). rs_on_parser("with_taken", beside). rs_on_parser("with_recognized", beside).
+rs_on_parser("void", text). rs_on_parser("take", text). rs_on_parser("recognize", text). rs_on_parser("span", text). rs_on_parser("output_into", text).
+-- a function of the library that makes one of others
+yields[rust](E, T) :- parser_of[rust](E, same, X), yields[rust](X, T).
+yields[rust](E, m("Option", T)) :- parser_of[rust](E, opt, X), yields[rust](X, T).
+yields[rust](E, m("Vec", T)) :- parser_of[rust](E, list, X), yields[rust](X, T).
+yields[rust](E, T) :- parser_of[rust](E, made, _), made_by[rust](E, B), ty[rust](B, T).
+yields[rust](E, T) :- parser_of[rust](E, made_in, _), made_by[rust](E, B), ty[rust](B, R), targ[rust](R, 0, T).
+yields[rust](E, T) :- parser_of[rust](E, valued, _), nth[tree](E, 0, V), ty[rust](V, T).
+yields[rust](E, T) :- parser_at[rust](E), parser_fn[rust](E, "alt"), nth[tree](E, 0, L), nth[tree](L, _, X), yields[rust](X, T).
+yields[rust](E, pt(E)) :- parser_of[rust](E, part(_), _).
+part_y[rust](E, I, T) :- parser_of[rust](E, part(I), X), yields[rust](X, T).
+yields[rust](E, pt(E)) :- parser_at[rust](E), rs_k[ast_rs](E, tuple_expression).
+part_y[rust](E, I, T) :- parser_at[rust](E), rs_k[ast_rs](E, tuple_expression), nth[tree](E, I, X), yields[rust](X, T).
+part[rust](pt(E), I, T) :- part_y[rust](E, I, T).
+parser_of[rust](E, How, X) :- parser_at[rust](E), parser_fn[rust](E, W), rs_parser_fn(W, How, I), nth[tree](E, I, X).
+edb(rs_parser_fn).
+rs_parser_fn("opt", opt, 0). rs_parser_fn("peek", same, 0). rs_parser_fn("cut_err", same, 0). rs_parser_fn("cut", same, 0). rs_parser_fn("trace", same, 1).
+rs_parser_fn("context", same, 1). rs_parser_fn("complete", same, 0). rs_parser_fn("all_consuming", same, 0). rs_parser_fn("verify", same, 0). rs_parser_fn("backtrack_err", same, 0).
+rs_parser_fn("terminated", same, 0). rs_parser_fn("preceded", same, 1). rs_parser_fn("delimited", same, 1).
+rs_parser_fn("many0", list, 0). rs_parser_fn("many1", list, 0). rs_parser_fn("count", list, 0). rs_parser_fn("many_m_n", list, 2).
+rs_parser_fn("separated_list0", list, 1). rs_parser_fn("separated_list1", list, 1).
+rs_parser_fn("pair", part(0), 0). rs_parser_fn("pair", part(1), 1). rs_parser_fn("separated_pair", part(0), 0). rs_parser_fn("separated_pair", part(1), 2).
+rs_parser_fn("tuple", same, 0). rs_parser_fn("map", made, 0). rs_parser_fn("map_opt", made_in, 0). rs_parser_fn("map_res", made_in, 0). rs_parser_fn("value", valued, 1).
+rs_parser_fn("consumed", text, 0). rs_parser_fn("recognize", text, 0).
+
+-- ===================================================================== WHAT THEIR CLOSURES TAKE
+ty[rust](Q, T) :- parser_on[rust](E, How, X, _), rs_takes_given(How), yields[rust](X, T), nth[tree](E, _, Cl), given_first[rust](Cl, Q).
+ty[rust](Q, T) :- parser_of[rust](E, How, X), rs_takes_given(How), yields[rust](X, T), nth[tree](E, _, Cl), given_first[rust](Cl, Q).
+given_first[rust](Cl, Q) :- in_parsers[rust](C), nth[tree](C, _, Cl), rs_k[ast_rs](Cl, closure_expression), param[value](Cl, 0, Q).
+edb(rs_takes_given).
+rs_takes_given(made). rs_takes_given(made_in). rs_takes_given(same).

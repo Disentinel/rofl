@@ -49,6 +49,64 @@ pub fn locked(dir: &Path) -> Vec<Package> {
     out
 }
 
+/// The `Cargo.toml` a file is built by: the nearest over it.
+pub fn manifest(file: &Path) -> Option<PathBuf> {
+    file.ancestors().skip(1).map(|d| d.join("Cargo.toml")).find(|f| f.is_file())
+}
+
+/// The library of the package of `toml` that `file` is a part of: what lies beside its root, but for the programs
+pub fn of_library(file: &Path, toml: &Path, libs: &HashMap<PathBuf, String>) -> Option<String> {
+    let (root, name) = libs.iter().find(|(root, _)| toml.parent().is_some_and(|d| root.starts_with(d)) && root.parent().is_some_and(|d| file.starts_with(d)))?;
+    let within = file.strip_prefix(root.parent()?).ok()?;
+    let apart = ["bin", "tests", "benches", "examples", "main.rs", "build.rs"];
+    (!apart.iter().any(|a| within.starts_with(a) && !root.ends_with(a))).then(|| name.clone())
+}
+
+/// The conditions a build script may set, `cargo:rustc-cfg=NAME`; `*` where it writes the name by a rule of its own.
+pub fn build_cfgs(script: &str) -> Vec<String> {
+    let word = |t: &str| t.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect::<String>();
+    script.split("rustc-cfg=").skip(1).map(word).map(|w| if w.is_empty() { "*".into() } else { w }).collect()
+}
+
+/// The features a `Cargo.toml` has on where none is asked for: `default`, and what each of them turns on.
+pub fn features(toml: &str) -> Vec<String> {
+    let mut of: HashMap<&str, Vec<&str>> = HashMap::new();
+    let (mut here, mut name) = (false, "");
+    for line in toml.lines().map(|l| l.split('#').next().unwrap().trim()) {
+        if line.starts_with('[') && name.is_empty() {
+            here = line == "[features]";
+            continue;
+        }
+        let list = match line.split_once('=') {
+            Some((k, v)) if here && name.is_empty() => {
+                name = k.trim().trim_matches('"');
+                v
+            }
+            _ => line,
+        };
+        if name.is_empty() {
+            continue;
+        }
+        of.entry(name).or_default().extend(list.split('"').skip(1).step_by(2));
+        if list.contains(']') {
+            name = "";
+        }
+    }
+    let mut on = vec!["default"];
+    let mut i = 0;
+    while i < on.len() {
+        // `dep:x` turns on a package, `x/f` a feature of one: neither is a feature of this crate, but `x/f` turns x on
+        for f in of.get(on[i]).into_iter().flatten().filter(|f| !f.starts_with("dep:")).map(|f| f.split('/').next().unwrap()).filter(|f| !f.ends_with('?')) {
+            if !on.contains(&f) {
+                on.push(f);
+            }
+        }
+        i += 1;
+    }
+    on.sort_unstable();
+    on.into_iter().map(String::from).collect()
+}
+
 /// The manifests of the crates scanned: each folder's of the tree, and the nearest one above it.
 pub fn manifests(dir: &Path, dirs: &[String]) -> Vec<PathBuf> {
     let Ok(abs) = dir.canonicalize() else { return Vec::new() };

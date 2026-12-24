@@ -59,3 +59,4 @@ bo_says(F, L, G, M) :- bo_call(C), may_run[code](C, X), at[tree](C, P, L), at[tr
 bo_missing(F, L, G, M) :- bo_ran(F, L, G, M), not bo_says(F, L, G, M).
 bo_extra(F, L, G, M)   :- bo_says(F, L, G, M), not bo_ran(F, L, G, M), not bo_may(F, L, G, M), not bo_gap(F, L, G, M).
 bo_closed(F, L, G, M)  :- bo_gap(F, L, G, M), bo_says(F, L, G, M).
+alarm(bo_missing).  alarm(bo_extra).

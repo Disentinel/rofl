@@ -39,7 +39,7 @@ ext_call[rust](C, Q, N) :- callee[value](C, R), ref[value](R, N), not member[val
 val[rust](X, lit(L))   :- literal[value](X, L), string is type_of(L).
 val[rust](X, lit(L))   :- literal[value](X, L), int is type_of(L).
 val[rust](X, lit(B))   :- const[rust](X, b(B)).
-val[rust](O, obj(O))   :- obj_of[rust](O, _).
+val[rust](O, obj(O))   :- makes_of[rust](O, _).
 val[rust](P, in(F, I)) :- param[value](F, I, P).
 val[rust](N, in(F, self)) :- ref[value](N, "self"), denotes[rust](N, F), fn_item[rust](F).
 val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y).
@@ -49,13 +49,13 @@ concrete[rust](obj(O))     :- val[rust](_, obj(O)).
 concrete[rust](inst(C, O)) :- val[rust](_, inst(C, O)).
 is_obj[rust](obj(O))     :- val[rust](_, obj(O)).
 is_obj[rust](inst(C, O)) :- val[rust](_, inst(C, O)).
-obj_type[rust](obj(O), S)     :- obj_of[rust](O, S).
-obj_type[rust](inst(C, O), S) :- val[rust](_, inst(C, O)), obj_of[rust](O, S).
+obj_type[rust](obj(O), S)     :- makes_of[rust](O, S).
+obj_type[rust](inst(C, O), S) :- val[rust](_, inst(C, O)), makes_of[rust](O, S).
 
 -- ===================================================================== FIELDS, OBJECT BY OBJECT
 fread[rust](N, O, K) :- field_at[rust](N, _, K), member[value](N, O, K).
 -- a struct literal fills its fields; a write fills the field of every object its holder may be
-fv[rust](obj(O), K, V) :- obj_of[rust](O, _), has[value](O, M), key[value](M, K), value[value](M, X), val[rust](X, V).
+fv[rust](obj(O), K, V) :- makes_of[rust](O, _), has[value](O, M), key[value](M, K), value[value](M, X), val[rust](X, V).
 fwrite[rust](O, K, X)  :- assign[value](_, T, X), fread[rust](T, O, K).
 fv[rust](Ob, K, V)     :- fwrite[rust](O, K, X), val[rust](O, Ob), is_obj[rust](Ob), val[rust](X, V).
 -- a write onto a field of what the function was handed lands, at each call, on the objects the argument may be
@@ -95,7 +95,7 @@ sub[rust](C, inf(G, I, K), oncall(C)) :- ran[rust](C, G), rv[rust](G, inf(G, I, 
 deferred[rust](oncall(C2)) :- rv[rust](_, oncall(C2)).
 
 -- the objects a function hands out are its call's own: inst(C, O), with the fields the function's summary says
-born_in[rust](G, O) :- obj_of[rust](O, _), fn_around[rust](G, O).
+born_in[rust](G, O) :- makes_of[rust](O, _), fn_around[rust](G, O).
 hands[rust](G, O, K, W) :- rv[rust](G, obj(O)), born_in[rust](G, O), fv[rust](obj(O), K, W).
 hands[rust](G, O, K, W) :- rv[rust](G, inst(C2, O)), fn_around[rust](G, C2), fv[rust](inst(C2, O), K, W).
 handed[rust](G, O) :- rv[rust](G, obj(O)), born_in[rust](G, O).

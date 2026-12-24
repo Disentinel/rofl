@@ -48,7 +48,10 @@ if (!again) {
   }
   if (!fs.readdirSync(at('log')).length) { console.error(`no process of the run was recorded: see ${at('log.txt')}`); process.exit(3); }
 }
-const tree = src.map((d) => execFileSync(path.join(rust, 'scanner/rs_tree/target/release/rs_tree'), [at('run/' + d), d + '/'], { encoding: 'utf8', maxBuffer: 2 ** 31 - 1 })).join('');
+// the folder whole, so that a macro of one part is known in another, then what is of `src`
+const whole = execFileSync(path.join(rust, 'scanner/rs_tree/target/release/rs_tree'), [at('run')], { encoding: 'utf8', maxBuffer: 2 ** 31 - 1 });
+const beside = new Set([...whole.matchAll(/^file\[ast_rs\]\("(\w+)_root", "([^"]+)"\)/gm)].filter((m) => !src.some((d) => d === '.' || m[2].startsWith(d + '/'))).map((m) => m[1]));
+const tree = whole.split('\n').filter((l) => !beside.has(/"(n\w+?)_/.exec(l)?.[1] ?? '')).join('\n');
 const { facts, show, left } = seen(at('log'), at('run'), tree);
 const unmade = new Set([...tree.matchAll(/^file\[ast_rs\]\("(\w+)_root", "([^"]+)"\)/gm)].filter((m) => left.includes(m[2])).map((m) => m[1]));
 fs.writeFileSync(at('src.rofl'), tree.split('\n').filter((l) => !unmade.has(/"(n\w+?)_/.exec(l)?.[1] ?? '')).join('\n'));
@@ -76,5 +79,6 @@ const false_ = c('unseen') - told.size;
 console.log(`of the unseen the compiler wrote ${c('compiled')}, ${c('indirect')} go through \`dyn\` or the library and ${c('inlined')} are always inlined; false: ${false_} (${pc(false_, c('found') + c('unseen'))}), of them ${unrun.filter((k) => !told.has(k)).length} a function no test ran anywhere, of which the run says nothing`);
 console.log(`of the missed the model gives as a candidate (callers_unsure): ${c('unsure')}`);
 if (c('dropped') + c('kept')) console.log(`drops at the end of a scope it names: ${c('dropped')} of ${c('dropped') + c('kept')}; and ${c('undropped')} the run did not make in a function it entered`);
+console.log(`functions the run entered and the model names no call of: ${c('unled')}`);
 console.log(`functions of ${src.join(', ')} the run entered: ${c('entered')} of ${c('entered') + c('never')}`);
 console.log(`every pair with its code: ${at('pairs.txt')}`);

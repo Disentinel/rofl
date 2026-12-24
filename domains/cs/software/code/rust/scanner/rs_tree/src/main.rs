@@ -27,6 +27,7 @@
 //                                                it writes more)
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
+//   has_manifest(Root), feature_on(Root, "std")  a Cargo.toml stands over the file, and it has the feature on by default
 //
 // A `_` the grammar keeps unnamed is a node of kind `wildcard`, so the places after it keep their index.
 //
@@ -47,7 +48,7 @@ use packages::Package;
 use skip::skipped;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use tree_sitter::{Node, Parser};
 
@@ -213,6 +214,11 @@ const STD: [&str; 38] = ["assert", "assert_eq", "assert_ne", "cfg", "column", "c
 
 const WORDS: [&str; 12] = ["mut", "ref", "move", "async", "unsafe", "const", "dyn", "pub", "static", "await", "default", "extern"];
 
+fn only_items(list: Node) -> bool {
+    let mut c = list.walk();
+    list.named_child_count() > 0 && list.named_children(&mut c).all(|x| x.kind().ends_with("_item") || matches!(x.kind(), "use_declaration" | "attribute_item" | "line_comment" | "block_comment"))
+}
+
 struct Scan<'a> {
     out: String,
     /// the facts, where they are asked for in the column form
@@ -247,6 +253,8 @@ struct Sources {
 struct Source {
     name: String,
     package: usize,
+    /// the library of the tree it is a file of; a test, an example or a program is of none
+    lib: Option<String>,
     text: String,
     /// where each line starts, to say the line of a byte
     starts: Vec<usize>,
@@ -255,7 +263,7 @@ struct Source {
 impl Source {
     fn new(name: String, package: usize, text: String) -> Source {
         let starts = std::iter::once(0).chain(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1)).collect();
-        Source { name, package, text, starts }
+        Source { name, package, lib: None, text, starts }
     }
 
     fn line_of(&self, byte: usize) -> usize {
@@ -395,7 +403,11 @@ impl Sources {
         // `$crate` is the crate the macro is of: this one, or the one its call names
         let home = name.split("::").next().filter(|h| name.contains("::") && !matches!(h.trim(), "self" | "super")).unwrap_or("crate").trim();
         Some(expand::homed(out, &|a| match self.files[a.0].package {
-            0 => home,
+            0 => match &self.files[a.0].lib {
+                Some(lib) if self.files[f].lib.as_ref() != Some(lib) => lib,
+                Some(_) => "crate",
+                None => home,
+            },
             p => &self.packages[p].name,
         }))
     }
@@ -435,6 +447,8 @@ impl Sources {
                     gated |= text.contains("cfg(feature");
                     exported |= text.contains("macro_export");
                 }
+                // a doc between `#[macro_export]` and its macro
+                "line_comment" | "block_comment" => {}
                 "macro_definition" => {
                     let name = c.child_by_field_name("name").map(|x| self.files[f].text[x.byte_range()].to_string());
                     let rules = expand::lex(text, f, c.start_byte()).and_then(|ts| ts.into_iter().find_map(|t| if let expand::T::Group(_, g, ..) = t { Some(g) } else { None }));
@@ -490,13 +504,18 @@ impl Scan<'_> {
         let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
         let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
         let tree = self.tree;
-        let Some(m) = tree.meant(&name, said, self.nr, byte).filter(|m| foreign == (tree.files[m.file].package > 0)) else { return false };
+        let meant = tree.meant(&name, said, self.nr, byte);
+        let statics = meant.is_none() && !foreign && matches!(&*name, "thread_local" | "std::thread_local");
+        let meant = meant.filter(|m| foreign == (tree.files[m.file].package > 0));
+        if meant.is_none() && !statics {
+            return false;
+        }
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
         let Some(mut ts) = expand::lex(&src[a..z], self.nr, (a as isize + base) as usize) else { return false };
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = tree.whole(m, &ts, self.nr, byte, &name) else { return false };
+        let Some(out) = meant.map_or_else(|| expand::statics(&ts), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {
@@ -505,18 +524,22 @@ impl Scan<'_> {
         });
         const HEAD: [&str; 2] = ["fn f(){g(", "fn f(){g({"];
         let ways = if items { vec![("", "")] } else if ty { vec![("type A=(", ",);")] } else { vec![(HEAD[0], ")}"), (HEAD[1], "})}")] };
+        // items a statement writes stand in the function's own block, where what follows names them
+        let stands = n.parent().is_some_and(|p| p.kind() == "block" || p.kind() == "expression_statement");
+        let ways = if stands { [vec![("", "")], ways].concat() } else { ways };
         // an attribute on a closure's parameter, or on a block, is not in the grammar: read once more without any
         let bare = expand::bare(&out);
         for (out, (head, tail)) in ways.iter().map(|w| (&out, w)).chain(ways.iter().map(|w| (&bare, w))) {
-            let (mut t, mut from) = (head.to_string(), vec![(0, At(m.file, m.span.0))]);
+            let (mut t, mut from) = (head.to_string(), vec![(0, meant.map_or(At(self.nr, at), |m| At(m.file, m.span.0)))]);
             expand::text(out, &mut t, &mut from);
             t.push_str(tail);
             if t.len() > 1 << 20 {
                 return false;
             }
             let Some(tree) = self.parse(&t) else { continue };
-            let list = if items { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
-            let Some(list) = list.filter(|l| items || l.named_child_count() == 1) else { continue };
+            let plain = head.is_empty();
+            let list = if plain { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
+            let Some(list) = list.filter(|l| if plain { items || only_items(*l) } else { l.named_child_count() == 1 }) else { continue };
             let before = self.made.replace(Rc::new(Made { from, line, byte }));
             self.fact("expanded", &[&q(id)]);
             self.give(list, &t, 0, id, &mut 0);
@@ -561,7 +584,9 @@ impl Scan<'_> {
     /// `base` is where `src` starts in the file: 0 for the file itself, the place of a macro's arguments for them
     fn node(&mut self, n: Node, src: &str, base: isize, id: &str) {
         // a part the grammar could not read is the atom `error`: `ERROR` would read as a variable and refuse the file
-        let kind = if n.is_error() { "error" } else { n.kind() };
+        // `v[..=i]`: the grammar reads it as `..` with `i` assigned to it
+        let upto = n.kind() == "assignment_expression" && src[n.start_byte()..].starts_with("..=");
+        let kind = if n.is_error() { "error" } else if upto { "range_expression" } else if n.kind() == "generic_type_with_turbofish" { "generic_type" } else { n.kind() };
         let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
         let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
         self.fact("node", &[&q(id), kind, &q(self.file)]);
@@ -571,6 +596,17 @@ impl Scan<'_> {
         }
         self.written(a, b, id);
         let text = &src[n.start_byte()..n.end_byte()];
+        // `b"x"` is bytes and `c"x"` a CStr, no text
+        if kind.ends_with("_literal") && text.starts_with(['b', 'c']) {
+            self.fact("attr", &[&q(id), "of", &q(&text[..1])]);
+        }
+        if let Some(end) = n.child_by_field_name("right").filter(|_| upto) {
+            self.fact("attr", &[&q(id), "token", "\"..=\""]);
+            let cid = self.child_id(id, "c", end, src, &mut Vec::new());
+            self.fact("child", &[&q(id), "c", "0", &q(&cid)]);
+            self.node(end, src, base, &cid);
+            return;
+        }
         if kind == "string_literal" || kind == "raw_string_literal" {
             let inner = match (text.find('"'), text.rfind('"')) {
                 (Some(i), Some(j)) if j > i => &text[i + 1..j],
@@ -693,6 +729,9 @@ impl Scan<'_> {
         let name = n.child_by_field_name("macro").map(|m| &src[m.start_byte()..m.end_byte()]).unwrap_or("");
         if name == "macro_rules" {
             return false;
+        }
+        if name == "stringify" {
+            return true; // it is the text it is given, and runs nothing
         }
         let mut i = 0;
         let mut tc = tt.walk();
@@ -977,11 +1016,31 @@ fn scan() {
     let manifests = packages::manifests(dir, &dirs);
     let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut all = String::new();
+    // the Cargo.toml of each file, and the features it has by default
+    let mut known: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let mut libs: HashMap<PathBuf, String> = HashMap::new();
+    let mut sets: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let built: Vec<Option<(PathBuf, Vec<String>)>> = files
+        .iter()
+        .map(|f| {
+            let m = packages::manifest(&abs.join(f))?;
+            let on = known.entry(m.clone()).or_insert_with(|| {
+                let toml = std::fs::read_to_string(&m).unwrap_or_default();
+                libs.extend(packages::library(&m).map(|(name, root)| (root, name)));
+                sets.insert(m.clone(), packages::build_cfgs(&std::fs::read_to_string(m.with_file_name("build.rs")).unwrap_or_default()));
+                packages::features(&toml)
+            }).clone();
+            Some((m, on))
+        })
+        .collect();
     if columns {
         all.push_str("-- rofl columns 1\n");
         // what was read, so that a kept world knows when the scan is stale: each file, each folder for a file added, and
         // the lock that says the packages
-        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)).chain(manifests.iter().cloned()) {
+        let mut tomls: Vec<_> = built.iter().flatten().map(|(m, _)| m.clone()).chain(manifests.iter().cloned()).collect();
+        tomls.sort();
+        tomls.dedup();
+        for f in files.iter().chain(&dirs).map(|f| abs.join(f)).chain(packages::lock(dir)).chain(tomls) {
             writeln!(all, "-- reads: {}", f.display()).unwrap();
         }
     }
@@ -997,7 +1056,9 @@ fn scan() {
     });
     let mut trees = Vec::new();
     for (i, (text, tree)) in read.into_iter().enumerate() {
-        sources.files.push(Source::new(format!("{prefix}{}", files[i]), 0, text));
+        let mut file = Source::new(format!("{prefix}{}", files[i]), 0, text);
+        file.lib = built[i].as_ref().and_then(|(toml, _)| packages::of_library(&abs.join(&files[i]), toml, &libs));
+        sources.files.push(file);
         sources.collect(tree.root_node(), i);
         trees.push(tree);
     }
@@ -1013,6 +1074,15 @@ fn scan() {
         let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
+        if let Some((toml, on)) = &built[nr] {
+            s.fact("has_manifest", &[&q(&root)]);
+            for f in on {
+                s.fact("feature_on", &[&q(&root), &q(f)]);
+            }
+            for c in &sets[toml] {
+                s.fact("may_cfg", &[&q(&root), &q(c)]);
+            }
+        }
         s.node(tree.root_node(), src, 0, &root);
         if tree.root_node().has_error() {
             let mut st = vec![tree.root_node()];

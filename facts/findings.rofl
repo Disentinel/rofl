@@ -17305,6 +17305,12 @@ recorded(f_an_edit_while_raised_was_never_seen, "2026-12-24").
 finding_note(f_an_edit_while_raised_was_never_seen, "A FILE EDITED WHILE A LIVE WORLD WAS RAISED WAS ANSWERED FROM ITS OLD FACTS FOR GOOD, WITHOUT A WORD. The live world noted the text of each file once it was up, not before it read them, so an edit in the seconds between (5 s on eslint) was taken for the text it held. It notes them before it reads now: an edit that falls later differs, and is taken at the next question. The test edits a file 20 to 450 ms after the start; two of six answers were wrong before.").
 addressed_by(f_an_edit_while_raised_was_never_seen, "rust/rofl/src/mesh/live.rs").
 addressed_by(f_an_edit_while_raised_was_never_seen, "rust/rofl/tests/live_one.rs").
+finding(f_the_whole_of_src_vs_ends, measure).
+recorded(f_the_whole_of_src_vs_ends, "2026-12-24").
+finding_note(f_the_whole_of_src_vs_ends, "THE WALK OF VALUES ENDS OVER THE WHOLE OF src/vs, AND NO ENGINE CHANGE WAS NEEDED. 6352 files on 4 cores and 15 GB: 508 s, 632 M firings, where 1200 s did not end the day before. The world was large because the closure of the jobs a value is handed to was copied onto every object. Three things took it away. An object keeps the job it came with alone, and who reads field K behind job T is one question, rd(T, K), for all objects that ask it. A place declared string, number, boolean or an enum is asked for no object, unless the program itself makes a string with methods (odd_strings[walk]): then no such declaration is believed, and the string is followed as the object it is; a value of `any` that lands in such a place is unknown_string[code]. A test `instanceof` or Array.isArray is a door that lets only its own objects through. A list of hub functions written by hand was built and deleted: with the false paths gone it changed nothing. Over the 2405 files with a record of what the tests of vscode did, 30 603 of the 32 424 recorded calls, 293 of 334 throws and 1503 of 1640 effects, none lost, 62 s. That record alone hid two losses the small worlds showed: a method put on by Object.assign and the string a function gives back. A slice does not show the growth: at 2405 files the old rules were as fast.").
+addressed_by(f_the_whole_of_src_vs_ends, "domains/cs/software/code/js/rules/js-walk.rofl").
+addressed_by(f_the_whole_of_src_vs_ends, "examples/checks/js-ways-check.rofl").
+addressed_by(f_the_whole_of_src_vs_ends, "examples/checks/js-strings-check.rofl").
 
 finding(f_checks_read_against_a_hundred_projects, measure).
 recorded(f_checks_read_against_a_hundred_projects, "2026-12-24").
@@ -17312,3 +17318,38 @@ addressed_by(f_checks_read_against_a_hundred_projects, "domains/cs/software/code
 addressed_by(f_checks_read_against_a_hundred_projects, "domains/cs/software/code/js/checks/checks.rofl").
 addressed_by(f_checks_read_against_a_hundred_projects, "examples/checks/code/js/state.ts").
 finding_note(f_checks_read_against_a_hundred_projects, "THE CHECKS OF CODE, READ AGAINST 103 PROJECTS OF OTHERS (51 Rust, 52 JS and TypeScript). 210 findings, each read in the code by one reader: 61 real (a maintainer would mend it), 142 true and harmless or meant, 7 wrong; the real ones are in 21 projects. Nine checks are new. THE BEST ASKS WHAT A WORD LEFT OUT DOES: `return load(u)` in a `try` with no `await` (past_the_handler, 37 real of 54), and most of its real findings are a prepared message or a retry that never runs: a function named for trying again asks once. Nine findings were proved by running the project's own code. WHAT MADE THE CHECKS QUIET: read_as_empty must see that what is written is made of what was read, and that the failure does not leave the function before the write; a finding is said once a cause, not once a place (one prop of one component was 117 rows); told_by_text wants a phrase, not a word. told_by_text and prop_ignored are true and were never a bug here: they are for tidying. DROPPED AS NOISE: a text cut inside a letter, a child's output nobody reads, a read cut off by `select!`. ASKED WHOLE, a project of over two thousand files takes minutes or does not end; folder by folder it takes seconds and loses what one folder calls in another. The noisy rules were mended on these same projects, so on new ones more than 7 of 210 will be wrong. How many real errors the checks do not name is not measured.").
+
+finding(f_rust_what_the_library_runs_of_the_crate, measure).
+recorded(f_rust_what_the_library_runs_of_the_crate, "2026-12-24").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/asked.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/cfg.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/parsers.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "domains/cs/software/code/rust/boxed.rofl").
+addressed_by(f_rust_what_the_library_runs_of_the_crate, "examples/rust/runs/src/holders.rs").
+finding_note(f_rust_what_the_library_runs_of_the_crate, "MOST CALLS THE RUST MODEL MISSED ARE MADE BY THE LIBRARY OR BY A DERIVE, NOT WRITTEN IN THE CRATE. `map.insert(k, v)` runs the crate's `hash` and `eq`, `it.collect()` its `next`, `#[derive(PartialEq)]` the `eq` of each field, `Box<T>` with an impl of its own that impl and not T's. asked.rofl says them (lib_asks, lib_inside) by the type that stands there, and by none where no type is known. Over the tests of 28 crates of others 32 266 of 32 343 calls are named (99.76 %), of 865 names the run does not bear out 617 are of functions no test ran anywhere.").
+
+finding(f_rust_a_package_with_its_tests, defect).
+recorded(f_rust_a_package_with_its_tests, "2026-12-24").
+addressed_by(f_rust_a_package_with_its_tests, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
+addressed_by(f_rust_a_package_with_its_tests, "domains/cs/software/code/rust/names.rofl").
+addressed_by(f_rust_a_package_with_its_tests, "examples/rust/whole/src/lib.rs").
+finding_note(f_rust_a_package_with_its_tests, "A PACKAGE SCANNED WITH ITS tests/ LOST THE CALLS FROM THEM: half of those of bytes. A test is a crate of its own that names the library by the name Cargo.toml gives it, through a glob, another name, or a macro with `$crate`, which there is the library and not the test; and a version of a function under a `cfg` the build has not is of another build and no second answer. After: bytes 50 to 99.2 %, and ten crates with their tests 25 849 of 26 085 together (99.1 %). World rust_package.").
+
+finding(f_rust_types_made_of_types_never_ended, defect).
+recorded(f_rust_types_made_of_types_never_ended, "2026-12-24").
+addressed_by(f_rust_types_made_of_types_never_ended, "domains/cs/software/code/rust/types.rofl").
+finding_note(f_rust_types_made_of_types_never_ended, "indexmap WITH ITS TESTS NEVER ENDED: `IndexMap<IndexMap<..>>` came back to its own parameter one layer deeper each round. A type that comes to a parameter is let go past six layers (`fits_in`); indexmap answers in 16 s, and no call of any crate was lost.").
+
+finding(f_rust_values_that_travel_unwritten, measure).
+recorded(f_rust_values_that_travel_unwritten, "2026-12-24").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/types.rofl").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/names.rofl").
+addressed_by(f_rust_values_that_travel_unwritten, "domains/cs/software/code/rust/scanner/rs_tree/src/expand.rs").
+addressed_by(f_rust_values_that_travel_unwritten, "examples/rust/runs/src/ways.rs").
+finding_note(f_rust_values_that_travel_unwritten, "THE LAST CALLS MISSED IN THE ENGINE'S OWN CODE WERE VALUES WHOSE WAY IS NOT WRITTEN AS AN ASSIGNMENT: through a channel, out of a thread_local, through a type alias, into a closure lent to another closure, into a name a macro's `let` gives. Each is said by the one object it goes through (the channel made at that call, the static of that name). Against rustc's list 10 283 to 10 305 of 10 436, against a run 5 267 to 5 280 of 5 284, no crate of 28 lost a call. LEFT: a type handed through two generic functions of which the inner names only the trait (3), a function kept in a OnceLock (1). FOUND BESIDE IT: `A::size()` on a type parameter lost its call wherever another trait with an impl for `&T` has a method of that name.").
+
+finding(f_rust_what_serde_runs_is_said_by_the_type, measure).
+recorded(f_rust_what_serde_runs_is_said_by_the_type, "2026-12-24").
+addressed_by(f_rust_what_serde_runs_is_said_by_the_type, "domains/cs/software/code/rust/serde.rofl").
+addressed_by(f_rust_what_serde_runs_is_said_by_the_type, "examples/rust/runs/src/format.rs").
+finding_note(f_rust_what_serde_runs_is_said_by_the_type, "WHAT serde RUNS BETWEEN A FORMAT AND A TYPE IS KNOWN FROM THE TYPE ALONE. A derive writes one shape for a struct, a tuple, each kind of variant, and serde's impls for `Vec`, `Option`, a map, a number are a table; the rest is the crate's own functions, asked by the trait each answers (serde.rofl, sd_asks). ron with its tests: 129 calls missed to 32 of 2448, functions entered through serde and named by no call 747 to 199; csv 94 of its and tera 47 likewise; 28 crates 32 268 to 32 279 of 32 343, none lost a call; the engine's own code costs 2 % more steps. LEFT of ron: what `bitflags!` writes, `invalid_type` and `custom` of an error, a `Box<RawValue>` told from the `RawValue` in it, an internally tagged enum's inner struct.").
