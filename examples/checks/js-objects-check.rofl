@@ -56,6 +56,14 @@ ob_expected("guards.ts", 6, "B.hit").      ob_expected("guards.ts", 8, "B.hit").
 ob_expected("guards.ts", 10, "A2.hit").    ob_expected("guards.ts", 13, "A.hit").     ob_expected("guards.ts", 13, "B.hit").
 ob_expected("guards.ts", 17, "B.hit").     ob_line("guards.ts", 21).
 ob_expected("guards.ts", 22, "A.hit").     ob_expected("guards.ts", 22, "B.hit").
+-- a list linked node to node: what one list was given comes out of that list, also where an object keeps the list in a field, and an
+-- event that waits in the emitter's own list comes to the listeners of that emitter alone (queues.ts)
+ob_expected("queues.ts", 9, "A.hit").      ob_expected("queues.ts", 9, "List.shift").
+ob_expected("queues.ts", 10, "B.hit").     ob_expected("queues.ts", 10, "List.shift").
+ob_expected("queues.ts", 14, "A.hit").     ob_expected("queues.ts", 14, "Desk.take").
+ob_expected("queues.ts", 15, "B.hit").     ob_expected("queues.ts", 15, "Desk.take").
+ob_expected("queues.ts", 25, "A.hit").     ob_expected("queues.ts", 26, "B.hit").
+ob_expected("queues.ts", 29, "C.hit").     ob_expected("queues.ts", 29, "List.shift").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
