@@ -63,3 +63,16 @@ firstTwo([new Tool(), new Tool()], function by_element_beside(a, b) { return a.g
 const on = (x, fn) => fn(x);
 on(new Tool(), function by_beside(t) { return t.go(); });
 on(new Idle(), function none_beside(t) { return t.go(); });
+const append = (parent, ...children) => (children.length === 1 ? children[0] : parent);
+function by_rest_given_back() { append(new Idle(), new Tool()).go(); }
+function none_rest_given_back() { append(new Idle(), new Idle()).go(); append(new Tool(), new Idle()); }
+const all = (xs) => { for (const x of Array.isArray(xs) ? xs : [xs]) { x.go(); } };
+function by_one_or_many() { all([new Tool()]); }
+const named = (x) => { if (x instanceof Tool) { x.go(); } };
+function by_its_class() { named(new Tool()); }
+const failed = (e) => { if (e instanceof Error) { e.go(); } };
+class Broken extends Error { go() { plain(); } }
+function by_host_class() { failed(new Broken()); }
+class Never { go() { plain(); } }
+const last = (x) => { if (x instanceof Error) { x.go(); } };
+function none_host_class() { last(new Never()); }

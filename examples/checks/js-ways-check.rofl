@@ -6,3 +6,4 @@ jy_missing(N) :- fn_label[flow](F, N), "by" is str_pre(N, "_"), not jy_does(N).
 jy_extra(N)   :- jy_does(N), "none" is str_pre(N, "_").
 -- empty too: a number met where a text is looked for (number.js) is no text, not an unknown, which would stand in every answer
 jy_unknown(R) :- shrug[$kernel](R, fault, _).
+alarm(jy_missing).  alarm(jy_extra).
