@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../../../..');
-const js = path.join(root, 'domains/cs/software/code/js'), rofl = path.join(root, 'rust/target/release/rofl');
+const js = path.join(root, 'domains/cs/software/code/js'), rofl = path.join(root, 'rust/target', process.env.ROFL_PROFILE ?? 'release', 'rofl');
 const src: string[] = [], runs: string[] = [];
 let dir = '', sub = '.', out = '', model = '@js', again = false;
 for (let a = process.argv.slice(2), i = 0; i < a.length; i++) {

@@ -29,7 +29,7 @@ plain_t[walk](kw(X))           :- kw[walk](X).
 value_of[walk](A, VK, X)       :- does[walk](E, what(A)), may_be[flow](E, VK, X), value_kind[walk](VK).
 value_kind[walk](lit). value_kind[walk](node).
 lit_at[flow](A, V)             :- value_of[walk](A, lit, V), value_asked[flow](A).
-node_at[flow](A, N)            :- value_of[walk](A, node, N), value_asked[flow](A).
+node_at[flow](A, N)            :- value_of[walk](A, node, N), value_asked[flow](A), not getter[value](N, N).
 key_at_of[flow](R, K, VK, X)   :- value_of[walk](k(R, K), VK, X).
 this_holds[flow](W, Q, VK, X)  :- value_of[walk](m(W, Q), VK, X).
 
@@ -38,8 +38,16 @@ value_end[walk](E)      :- may_be[flow](E, lit, _).
 value_end[walk](E)      :- may_be[flow](E, node, E).
 free[walk](what(A))     :- does[walk](_, what(A)).
 free[walk](what(X))     :- kw[walk](X).
-j_what[walk](T, A)      :- tok[walk](T), jobs[walk](T, what(A)).
+j_what[walk](T, A)      :- tok_b[walk](T), jobs[walk](T, what(A)).
 lit_tok[walk](T)        :- j_what[walk](T, _).
+lit_tok[walk](rd(T, K)) :- rd_t[walk](rd(T, K)), lit_k[walk](T, K).
+lit_k[walk](T, K)       :- j_at[walk](T, K, X), jobs[walk](X, what(_)).
+lit_k[walk](T, K)       :- j_at[walk](T, K, X), jobs[walk](X, U), lit_tok[walk](U).
+lit_k[walk](T, K)       :- j_full[walk](T, U), lit_k[walk](U, K).
+lit_end[walk](E, R)     :- does[walk](E, R), rd_t[walk](R), lit_tok[walk](R), goes_from[walk](E).
+read_open[walk](R)         :- lit_end[walk](_, R).
+does[walk](E, what(A))  :- lit_end[walk](E, R), rd_in[walk](R, what(A)).
+does[walk](E, U)        :- lit_end[walk](E, R), rd_in[walk](R, U), lit_tok[walk](U).
 lit_tok[walk](T)        :- j_tok[walk](T, U), lit_tok[walk](U).
 value_end[walk](E)      :- no_object[walk](E).
 -- the value goes along the searches, once for all the places that write it: `said[walk](T, lit | node, V)`
@@ -49,13 +57,20 @@ asked_lit[walk](E, T)   :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E
 asked_lit[walk](E, T)   :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E).
 said[walk](T, VK, X)    :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_kind[walk](VK).
 said[walk](T, lit, K)   :- asked_lit[walk](E, T), one_name[walk](E, K).
-said[walk](U, VK, X)    :- said[walk](T, VK, X), j_tok[walk](T, U), lit_tok[walk](U).
-value_of[walk](A, VK, X) :- said[walk](T, VK, X), j_what[walk](T, A).
+value_of[walk](A, VK, X) :- said[walk](T, VK, X), what_in[walk](T, A).
+read_open[walk](R)         :- said[walk](R, _, _), rd_t[walk](R).
+read_open[walk](R)         :- read_open[walk](S), rd_in[walk](S, R), lit_tok[walk](R), rd_t[walk](R).
 -- where the question goes on from the place itself, the place is kept: a name that is no object, `x.toLowerCase()`
-open_lit[walk](E, T)    :- asked_lit[walk](E, T), no_object[walk](E).
-open_lit[walk](E, T)    :- asked_lit[walk](E, T), by_table[walk](E).
-open_lit[walk](E, U)    :- open_lit[walk](E, T), j_tok[walk](T, U), lit_tok[walk](U).
-does[walk](E, what(A))  :- open_lit[walk](E, T), j_what[walk](T, A).
+goes_from[walk](E)      :- no_object[walk](E).
+goes_from[walk](E)      :- by_table[walk](E), value_end[walk](E).
+open_lit[walk](E, T)    :- asked_lit[walk](E, T), tok_b[walk](T), goes_from[walk](E), not own_text[walk](E, T).
+-- (`return p`: each call is told its own argument, gives_text)
+own_text[walk](E, rt(F)) :- param[walk](E, F, _), no_object[walk](E).
+what_in[walk](T, A)     :- j_what[walk](T, A).
+what_in[walk](T, A)     :- j_tok[walk](T, U), what_in[walk](U, A).
+what_in[walk](R, A)     :- rd_in[walk](R, what(A)).
+what_in[walk](R, A)     :- rd_in[walk](R, U), lit_tok[walk](U), what_in[walk](U, A).
+does[walk](E, what(A))  :- open_lit[walk](E, T), what_in[walk](T, A).
 
 -- the class a class stands on, where the text does not say
 value_asked[flow](S)    :- base_asked[walk](_, S).
@@ -73,6 +88,9 @@ cfg_src[walk](E)        :- cfg_src[walk](X), takes[walk](E, X).
 cfg_put[walk](K)        :- has[walk](_, K, V), cfg_src[walk](V).
 busy[walk](N)           :- mem[walk](N, _, K), cfg_put[walk](K), not is_called[walk](N).
 is_called[walk](N)      :- callee[walk](_, N).
+cfg_kept[walk](O, K)     :- cfg_src[walk](V), has[walk](O, K, V).
+read_open[walk](R)         :- cfg_kept[walk](O, K), holds[walk](O, at(K, R)).
+cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, rd(T, K))), behind[walk](T, K, U), j_at[walk](U, K, to(N)), not is_called[walk](N).
 cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
 
 -- A is the field Key of `this` in the method M, read there or kept in a name

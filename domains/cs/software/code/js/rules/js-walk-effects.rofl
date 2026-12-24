@@ -35,9 +35,9 @@ te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once
 -- what is waited for is done by the one who waits
 te[walk](F, E) :- fe[walk](G, E), born_of[walk](G, A), does_it[walk](A, F).
 te[walk](w(T), E) :- fe[walk](G, E), born_of[walk](G, w(T)).
-te[walk](w(U), E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, U), waits[walk](U).
-te[walk](w(U), E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, wait(w(U))).
-te[walk](F, E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, wait(A)), does_it[walk](A, F).
+te[walk](w(U), E) :- fe[walk](w(T), E), w_in[walk](T, U), waits[walk](U).
+te[walk](w(U), E) :- fe[walk](w(T), E), w_in[walk](T, wait(w(U))).
+te[walk](F, E) :- fe[walk](w(T), E), w_in[walk](T, wait(A)), does_it[walk](A, F).
 born[walk](X) :- is_host[walk](X, _).
 host_at[walk](T, K, J) :- j_at[walk](T, K, J), host_k[walk](K).
 does[walk](X, at(K, J)) :- open[walk](X, T), is_host[walk](X, _), host_at[walk](T, K, J).
@@ -49,13 +49,17 @@ host_k[walk](K) :- cat[walk](_, K, _).
 known[walk](K) :- mem[walk](_, _, K).
 pkg_here[walk](X, S) :- external_value[flow](X, S), at[tree](X, _, _).
 pkg_here[walk](E, S) :- external_value[flow](X, S), may_be[flow](E, node, X).
-asked_of[walk](E, J) :- does[walk](E, J).
-asked_of[walk](C, J) :- result[walk](C, J).
-asked_of[walk](C, J) :- inner[walk](C, _, J).
+of_pkg[walk](E) :- pkg_here[walk](E, _).
+of_pkg[walk](E) :- pkg_of[walk](E, _).
+asked_of[walk](E, J) :- of_pkg[walk](E), does[walk](E, J).
+asked_of[walk](C, J) :- of_pkg[walk](C), result[walk](C, J).
+asked_of[walk](C, J) :- of_pkg[walk](C), inner[walk](C, _, J).
 pkg[walk](E, S) :- pkg_here[walk](E, S), asked_of[walk](E, _).
 -- its jobs are said of the package and not of each thing of it: the things of one package share nearly all of them
 pkg_job[walk](S, T) :- pkg[walk](E, S), asked_of[walk](E, T), full[walk](T).
 pkg_job[walk](S, U) :- pkg_job[walk](S, T), j_full[walk](T, U).
+pkg_job[walk](S, gu(U)) :- pkg_job[walk](S, gd(U)), plain_door[walk](U).
+pkg_job[walk](S, gu(U)) :- pkg_job[walk](S, gd(U)), host_door[walk](U).
 pkg_of[walk](N, S) :- pkg[walk](E, S), asked_of[walk](E, at(_, to(N))).
 pkg_of[walk](N, S) :- pkg_job[walk](S, U), j_at[walk](U, _, to(N)).
 pkg_of[walk](C, S) :- pkg_of[walk](N, S), callee[walk](C, N).

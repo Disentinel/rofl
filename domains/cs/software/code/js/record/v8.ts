@@ -23,6 +23,8 @@ const spelt = (v: unknown): string => {
   return Object.is(v, -0) ? '0' : String(v);
 };
 
+if (args.includes('--run') || args.includes('--again')) { (await import('./foreign.ts')).foreign(args); process.exit(0); }
+
 const rows = new Set<string>();
 for (const f of fs.readdirSync(dir).filter((x) => /\.[cm]?js$/.test(x)).sort()) {
   const at = (t: string) => `${JSON.stringify(f)}, ${JSON.stringify(t)}`;

@@ -23,56 +23,71 @@ Reads:
 - from js-answers, in the code: [unsure](js-answers.rofl.md#unsure)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [fn_node](js-callgraph.rofl.md#fn_node), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs), [type_word](js-callgraph.rofl.md#type_word)
-- from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-callgraph, in the flow: [call_open](js-callgraph.rofl.md#call_open), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concat, in the code: [plus_operand](js-concat.rofl.md#plus_operand)
-- from js-concat, in the flow: [concat_wanted](js-concat.rofl.md#concat_wanted), [may_be_form](js-concat.rofl.md#may_be_form), [may_be_text](js-concat.rofl.md#may_be_text), [parts](js-concat.rofl.md#parts)
-- from js-controlflow, in the code: [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
+- from js-concat, in the flow: [composed](js-concat.rofl.md#composed), [concat_wanted](js-concat.rofl.md#concat_wanted), [may_be_form](js-concat.rofl.md#may_be_form), [may_be_text](js-concat.rofl.md#may_be_text), [parts](js-concat.rofl.md#parts)
+- from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
 - from js-controlflow, in the flow: [rejected_need](js-controlflow.rofl.md#rejected_need), [takes_rejection](js-controlflow.rofl.md#takes_rejection), [then_call](js-controlflow.rofl.md#then_call), [thrown_need](js-controlflow.rofl.md#thrown_need)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [interpolated](js-dataflow.rofl.md#interpolated), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [obj_prop](js-dataflow.rofl.md#obj_prop), [own_name](js-dataflow.rofl.md#own_name), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [symbol_ref](js-dataflow.rofl.md#symbol_ref), [un_op](js-dataflow.rofl.md#un_op), [yield_back](js-dataflow.rofl.md#yield_back)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [class_like](js-dataflow.rofl.md#class_like), [converts](js-dataflow.rofl.md#converts), [decl_value](js-dataflow.rofl.md#decl_value), [delegates](js-dataflow.rofl.md#delegates), [elem_at](js-dataflow.rofl.md#elem_at), [entry_of](js-dataflow.rofl.md#entry_of), [gen_of](js-dataflow.rofl.md#gen_of), [host_src](js-dataflow.rofl.md#host_src), [keyed_on](js-dataflow.rofl.md#keyed_on), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [own_ctor](js-dataflow.rofl.md#own_ctor), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [thrown_in](js-dataflow.rofl.md#thrown_in), [write_misses](js-dataflow.rofl.md#write_misses), [yields](js-dataflow.rofl.md#yields)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [holds_break](js-dataflow.rofl.md#holds_break), [ident_in](js-dataflow.rofl.md#ident_in), [interpolated](js-dataflow.rofl.md#interpolated), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [obj_prop](js-dataflow.rofl.md#obj_prop), [own_name](js-dataflow.rofl.md#own_name), [param_wrap](js-dataflow.rofl.md#param_wrap), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_default](js-dataflow.rofl.md#pat_default), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [sw_case](js-dataflow.rofl.md#sw_case), [symbol_ref](js-dataflow.rofl.md#symbol_ref), [un_op](js-dataflow.rofl.md#un_op), [yield_back](js-dataflow.rofl.md#yield_back)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [both_arms](js-dataflow.rofl.md#both_arms), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [class_like](js-dataflow.rofl.md#class_like), [converts](js-dataflow.rofl.md#converts), [decl_value](js-dataflow.rofl.md#decl_value), [delegates](js-dataflow.rofl.md#delegates), [elem_at](js-dataflow.rofl.md#elem_at), [entry_of](js-dataflow.rofl.md#entry_of), [ext_call](js-dataflow.rofl.md#ext_call), [external_value](js-dataflow.rofl.md#external_value), [gen_of](js-dataflow.rofl.md#gen_of), [host_src](js-dataflow.rofl.md#host_src), [keyed_on](js-dataflow.rofl.md#keyed_on), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [mwrite_sum](js-dataflow.rofl.md#mwrite_sum), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_ctor](js-dataflow.rofl.md#own_ctor), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [thrown_in](js-dataflow.rofl.md#thrown_in), [write_misses](js-dataflow.rofl.md#write_misses), [yields](js-dataflow.rofl.md#yields)
 - from js-dataflow, in the main: [keyed_store](js-dataflow.rofl.md#keyed_store), [reorders](js-dataflow.rofl.md#reorders)
 - from js-effects, in the execution: [coerces](js-effects.rofl.md#coerces)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
-- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [invokes](js-named-calls.rofl.md#invokes), [known](js-named-calls.rofl.md#known), [mem](js-named-calls.rofl.md#mem), [need](js-named-calls.rofl.md#need), [open](js-named-calls.rofl.md#open), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result), [takes](js-named-calls.rofl.md#takes), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-host, in the code: [host_global_call](js-host.rofl.md#host_global_call)
+- from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
+- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [invokes](js-named-calls.rofl.md#invokes), [known](js-named-calls.rofl.md#known), [mem](js-named-calls.rofl.md#mem), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [puts](js-named-calls.rofl.md#puts), [result](js-named-calls.rofl.md#result), [takes](js-named-calls.rofl.md#takes), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [fn_class](js-prototypes.rofl.md#fn_class), [stands_on](js-prototypes.rofl.md#stands_on)
-- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name)
-- from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns)
+- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name), [value_write](js-structure.rofl.md#value_write)
+- from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
+- from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [handed_out](js-surface.rofl.md#handed_out)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
-- from js-text: [elem](js-text.rofl.md#elem), [has](js-text.rofl.md#has), [is_fn](js-text.rofl.md#is_fn), [literal_obj](js-text.rofl.md#literal_obj), [loop_decl](js-text.rofl.md#loop_decl), [ret](js-text.rofl.md#ret), [same](js-text.rofl.md#same), [supm](js-text.rofl.md#supm), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_pdef](js-text.rofl.md#x_pdef)
-- from js-walk: [asked](js-walk.rofl.md#asked), [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [builds](js-walk.rofl.md#builds), [captures](js-walk.rofl.md#captures), [captures_this](js-walk.rofl.md#captures_this), [given_list](js-walk.rofl.md#given_list), [has_ctor](js-walk.rofl.md#has_ctor), [hruns](js-walk.rofl.md#hruns), [j_at](js-walk.rofl.md#j_at), [j_tok](js-walk.rofl.md#j_tok), [list_op](js-walk.rofl.md#list_op), [look](js-walk.rofl.md#look), [obj_k](js-walk.rofl.md#obj_k), [out](js-walk.rofl.md#out), [ret_lit](js-walk.rofl.md#ret_lit), [super_in](js-walk.rofl.md#super_in), [via](js-walk.rofl.md#via)
+- from js-text: [elem](js-text.rofl.md#elem), [has](js-text.rofl.md#has), [is_fn](js-text.rofl.md#is_fn), [literal_obj](js-text.rofl.md#literal_obj), [loop_decl](js-text.rofl.md#loop_decl), [ret](js-text.rofl.md#ret), [same](js-text.rofl.md#same), [spread](js-text.rofl.md#spread), [supm](js-text.rofl.md#supm), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_pdef](js-text.rofl.md#x_pdef)
+- from js-walk: [asked](js-walk.rofl.md#asked), [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [builds](js-walk.rofl.md#builds), [captures](js-walk.rofl.md#captures), [captures_this](js-walk.rofl.md#captures_this), [given_list](js-walk.rofl.md#given_list), [has_ctor](js-walk.rofl.md#has_ctor), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [inst](js-walk.rofl.md#inst), [j_at](js-walk.rofl.md#j_at), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [list_op](js-walk.rofl.md#list_op), [look](js-walk.rofl.md#look), [obj_k](js-walk.rofl.md#obj_k), [open](js-walk.rofl.md#open), [out](js-walk.rofl.md#out), [rd_in](js-walk.rofl.md#rd_in), [ret_lit](js-walk.rofl.md#ret_lit), [super_in](js-walk.rofl.md#super_in), [tok](js-walk.rofl.md#tok), [via](js-walk.rofl.md#via)
 - from js-walk-throws: [on_reject](js-walk-throws.rofl.md#on_reject)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
-- from js-walk-values: [asked_lit](js-walk-values.rofl.md#asked_lit), [busy](js-walk-values.rofl.md#busy), [j_what](js-walk-values.rofl.md#j_what), [lit_tok](js-walk-values.rofl.md#lit_tok)
+- from js-walk-values: [asked_lit](js-walk-values.rofl.md#asked_lit), [busy](js-walk-values.rofl.md#busy), [j_what](js-walk-values.rofl.md#j_what), [lit_k](js-walk-values.rofl.md#lit_k), [lit_tok](js-walk-values.rofl.md#lit_tok)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="host_passes"></a>`host_passes`
+  - <a id="host_returns"></a>`host_returns`
+  - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
+  - <a id="nth"></a>`nth`
+  - <a id="parent"></a>`parent`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
+  - <a id="body"></a>`body`
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
+  - <a id="executes_if"></a>`executes_if`
+  - <a id="exits"></a>`exits`
   - <a id="extends"></a>`extends`
   - <a id="generator"></a>`generator`
+  - <a id="iterates"></a>`iterates`
   - <a id="key_expr"></a>`key_expr`
   - <a id="literal"></a>`literal`
+  - <a id="logical"></a>`logical`
   - <a id="optional"></a>`optional`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="ref"></a>`ref`
   - <a id="rest_elems"></a>`rest_elems`
   - <a id="rest_props"></a>`rest_props`
+  - <a id="spread_args"></a>`spread_args`
   - <a id="spread_elems"></a>`spread_elems`
+  - <a id="spread_props"></a>`spread_props`
   - <a id="super"></a>`super`
   - <a id="template"></a>`template`
   - <a id="template_part"></a>`template_part`
+  - <a id="tries"></a>`tries`
   - <a id="unary"></a>`unary`
 
 ## Words
@@ -478,6 +493,54 @@ Declared as facts:
   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T);
   - [`gives_none`](#gives_none)(F).
 
+> one that gives something back may also end without it: a bare `return`, or an end its last statement lets it reach
+
+`said`(T, `lit`, `undefined`) if all of:
+  - [`out`](js-walk.rofl.md#out)(F, T);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T);
+  - [`leaves_bare`](#leaves_bare)(F).
+
+<a id="leaves_bare"></a>`leaves_bare`(F) either:
+
+1. if all of:
+   - F [returns to its call](js-surface.rofl.md#call_returns) some node;
+   - F [is nearest to](#nearest_v) a node R;
+   - [`exits`](#exits)(R, `return`);
+   - unless [`returns`](js-dataflow.rofl.md#returns)(R, something) in the value;
+2. if all of:
+   - F [returns to its call](js-surface.rofl.md#call_returns) some node;
+   - F [is nearest to](#nearest_v) a node R;
+   - [`exits`](#exits)(R, `return`);
+   - [`body`](#body)(F, B);
+   - [`strict`](#strict)(B) in the tree;
+   - unless [`shut_end`](#shut_end)(B).
+
+<a id="shut_end"></a>`shut_end`(S) if a node S [completes abruptly](js-controlflow.rofl.md#completes_abruptly).
+
+`shut_end`(B) if all of:
+  - [`shut_end`](#shut_end)(S);
+  - [`nth`](#nth)(B, something, S);
+  - [`strict`](#strict)(B) in the tree;
+  - unless [`executes_if`](#executes_if)(S, something, something).
+
+`shut_end`(S) if all of:
+  - [`both_arms`](js-dataflow.rofl.md#both_arms)(S, C, D);
+  - [`shut_end`](#shut_end)(C);
+  - [`shut_end`](#shut_end)(D).
+
+`shut_end`(T) if all of:
+  - [`tries`](#tries)(T, B);
+  - [`shut_end`](#shut_end)(B);
+  - [`executes_if`](#executes_if)(H, B, `thrown`);
+  - [`shut_end`](#shut_end)(H).
+
+`shut_end`(S) if all of:
+  - [`sw_case`](js-dataflow.rofl.md#sw_case)(S, C);
+  - [`executes_if`](#executes_if)(C, something, `unmatched`);
+  - [`parent`](#parent)(C, X);
+  - [`shut_end`](#shut_end)(X);
+  - unless [`holds_break`](js-dataflow.rofl.md#holds_break)(S).
+
 `worth`(N, `undefined`) if [`deleted_at`](#deleted_at)(N).
 
 <a id="deleted_at"></a>`deleted_at`(N) if all of:
@@ -554,6 +617,13 @@ In the walk:
   - unless [`shares_key`](#shares_key)(C);
   - unless [`vague_map`](#vague_map)(X).
 
+<a id="stops"></a>`stops`(C) if all of:
+  - [`asked_what`](#asked_what)(C);
+  - [`keyed_by`](#keyed_by)(C, something, `get`, something);
+  - unless [`shares_key`](#shares_key)(C);
+  - unless [`other_key`](#other_key)(C);
+  - unless [`leads_on`](#leads_on)(C).
+
 <a id="keyed_by"></a>`keyed_by`(C, X, N, Y) either:
 
 1. if all of:
@@ -598,10 +668,16 @@ In the walk:
 
 <a id="received"></a>`received`(U) if [`object_of`](js-structure.rofl.md#object_of)(something, U).
 
-<a id="loose_key"></a>`loose_key`(X) if all of:
-  - [`keyed_by`](#keyed_by)(something, something, something, X);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(X, K, something);
-  - [`loose_kind`](#loose_kind)(K).
+<a id="loose_key"></a>`loose_key`(X) either:
+
+1. if all of:
+   - [`keyed_by`](#keyed_by)(something, something, something, X);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(X, K, something);
+   - [`loose_kind`](#loose_kind)(K);
+2. if all of:
+   - [`keyed_by`](#keyed_by)(something, something, something, X);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, N);
+   - [`composed`](js-concat.rofl.md#composed)(N).
 
 `loose_kind` includes `open`, `input`, `global`.
 
@@ -652,8 +728,9 @@ Declared as facts:
 1. if [`par_rest`](#par_rest)(something, R) and [`does`](js-named-calls.rofl.md#does)(R, at(K, J));
 2. if all of:
    - [`par_rest`](#par_rest)(something, R);
-   - [`open`](js-named-calls.rofl.md#open)(R, T);
-   - [`j_at`](js-walk.rofl.md#j_at)(T, K, J).
+   - [`at_obj`](js-named-calls.rofl.md#at_obj)(R, T);
+   - [`leads`](js-walk.rofl.md#leads)(T, K);
+   - J is rd(T, K).
 
 `does`(P, E) either:
 
@@ -788,6 +865,17 @@ In the walk:
   - [`j_tok`](js-walk.rofl.md#j_tok)(T, U);
   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(U).
 
+`unsure`(U), in the walk if all of:
+  - [`unsure`](js-answers.rofl.md#unsure)(R) in the walk;
+  - [`rd_in`](js-walk.rofl.md#rd_in)(R, U);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(U).
+
+In the flow:
+
+`value_unknown`(X) if [`unsure`](js-answers.rofl.md#unsure)(R) in the walk and [`rd_in`](js-walk.rofl.md#rd_in)(R, what(X)).
+
+In the walk:
+
 <a id="asked_what"></a>`asked_what`(E) either:
 
 1. if [`does`](js-named-calls.rofl.md#does)(E, what(something));
@@ -798,7 +886,7 @@ In the walk:
 1. if [`asked_what`](#asked_what)(E);
 2. if [`does`](js-named-calls.rofl.md#does)(E, at(something, T)) and [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T).
 
-<a id="stops"></a>`stops`(E) either:
+`stops`(E) either:
 
 1. if all of:
    - [`asked_far`](#asked_far)(E);
@@ -822,6 +910,16 @@ In the walk:
 4. if [`brings`](js-walk.rofl.md#brings)(E, something).
 
 <a id="says_some"></a>`says_some`(T) if [`said`](#said)(T, something, something).
+
+`says_some`(U) if all of:
+  - [`says_some`](#says_some)(T);
+  - [`j_tok`](js-walk.rofl.md#j_tok)(T, U);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(U).
+
+`says_some`(U) if all of:
+  - [`says_some`](#says_some)(R);
+  - [`rd_in`](js-walk.rofl.md#rd_in)(R, U);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(U).
 
 <a id="answered"></a>`answered`(E) either:
 
@@ -1517,7 +1615,7 @@ In the walk:
    - N is at(`each`, J);
 2. if all of:
    - [`moves_list`](#moves_list)(C, X);
-   - [`open`](js-named-calls.rofl.md#open)(C, T);
+   - [`open`](js-walk.rofl.md#open)(C, T);
    - [`j_at`](js-walk.rofl.md#j_at)(T, nth(something), J);
    - N is at(`each`, J).
 
@@ -1633,7 +1731,13 @@ Declared as facts:
    - [`node_of`](js-dataflow.rofl.md#node_of)(X, P);
    - [`literal_obj`](js-text.rofl.md#literal_obj)(P).
 
-<a id="holds_own"></a>`holds_own`(H, K) if [`has`](js-text.rofl.md#has)(H, K, something).
+<a id="holds_own"></a>`holds_own`(H, K) either:
+
+1. if [`has`](js-text.rofl.md#has)(H, K, something);
+2. if all of:
+   - [`puts`](js-named-calls.rofl.md#puts)(X, K, something);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, H);
+   - [`literal_obj`](js-text.rofl.md#literal_obj)(H).
 
 `does`(P, at(K, J)) if all of:
   - [`heir_of`](#heir_of)(H, P);
@@ -2285,4 +2389,324 @@ In the flow:
   - [`asked_what`](#asked_what)(E);
   - [`concat_wanted`](js-concat.rofl.md#concat_wanted)(E);
   - [`parts`](js-concat.rofl.md#parts)(E, something, P).
+
+> WHERE AN ANSWER LOOKED WHOLE AND WAS NOT, found by `npm run js:v8` over code nobody wrote for it.
+> what a function makes and gives back, beside the literals it may give back
+
+In the walk:
+
+`said`(T, `node`, E) if [`inst`](js-walk.rofl.md#inst)(o(something, something, E), T) and [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T).
+
+`value_of`(X, `node`, E) if [`inst`](js-walk.rofl.md#inst)(o(something, something, E), what(X)).
+
+> a sum is worked out by the text: with an operand that is also changed, handed in or no number, it may be more
+
+<a id="frail"></a>`frail`(X) if [`calc`](#calc)(X) and [`summed`](#summed)(X).
+
+`frail`(X) if [`calc`](#calc)(X), unless [`of_parts`](#of_parts)(X), unless [`lit_known`](#lit_known)(X).
+
+`frail`(X) if [`calc`](#calc)(X) and [`may_be`](js-api-effects.rofl.md#may_be)(X, `open`, something).
+
+`frail`(X) if all of:
+  - [`calc`](#calc)(X);
+  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+  - T is type_of(V);
+  - T differs from `int`.
+
+`frail`(X) if [`calc`](#calc)(X), [`calc_as`](#calc_as)(X, Y), and [`frail`](#frail)(Y).
+
+`frail`(E) if [`calc`](#calc)(E), [`operand`](#operand)(E, X), and [`frail`](#frail)(X).
+
+<a id="lit_known"></a>`lit_known`(X) if [`calc`](#calc)(X) and [`lit_of`](js-dataflow.rofl.md#lit_of)(X, something).
+
+`stops`(E) if [`asked_what`](#asked_what)(E), [`calc_kind`](#calc_kind)(E), and [`frail`](#frail)(E).
+
+> `o.k += v`: what is put there no text says
+
+`puts`(O, K, X) if [`mwrite_sum`](js-dataflow.rofl.md#mwrite_sum)(O, K, X).
+
+> a parameter written as a pattern takes its default where the call hands nothing
+
+`does`(D, J) if [`does`](js-named-calls.rofl.md#does)(R, J) and [`pat_default`](js-dataflow.rofl.md#pat_default)(R, D) in the walk.
+
+`pat_default`(R, D), in the walk if all of:
+  - [`par_pat`](#par_pat)(R);
+  - [`param_wrap`](js-dataflow.rofl.md#param_wrap)(something, something, W, R);
+  - [`assign`](#assign)(W, R, D).
+
+> a function that ends in a call of the host's, `return Object.freeze(o)`, is worth what that call is
+
+`does`(E, J) if all of:
+  - [`inner`](js-walk.rofl.md#inner)(E, something, J);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
+  - [`host_src`](js-dataflow.rofl.md#host_src)(E, something, something).
+
+`unsure`(J), in the walk either:
+
+1. if all of:
+   - [`inner`](js-walk.rofl.md#inner)(E, something, J);
+   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
+   - [`call_open`](js-callgraph.rofl.md#call_open)(E);
+2. if all of:
+   - [`inner`](js-walk.rofl.md#inner)(E, something, J);
+   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
+   - [`of_host`](#of_host)(E).
+
+<a id="of_host"></a>`of_host`(E) either:
+
+1. if an invocation E [is an external call of](js-dataflow.rofl.md#ext_call) some module;
+2. if all of:
+   - [`member_call`](js-callgraph.rofl.md#member_call)(E, something, K);
+   - [`lib_instance_member`](#lib_instance_member)(something, K);
+   - unless [`host_made`](#host_made)(E).
+
+<a id="host_made"></a>`host_made`(E) if [`host_src`](js-dataflow.rofl.md#host_src)(E, something, something).
+
+`does`(E, what(A)) if [`inner`](js-walk.rofl.md#inner)(E, something, what(A)).
+
+> `this.#n += v`: every write of a private name stands in its class
+
+`stops`(N) if all of:
+  - [`asked_what`](#asked_what)(N);
+  - N [binds privately to](js-dataflow.rofl.md#private_binds) a node M;
+  - L [binds privately to](js-dataflow.rofl.md#private_binds) M;
+  - [`open_write`](js-structure.rofl.md#open_write)(something, L).
+
+In the flow:
+
+`from_value`(N, R) if all of:
+  - N [binds privately to](js-dataflow.rofl.md#private_binds) a node M;
+  - L [binds privately to](js-dataflow.rofl.md#private_binds) M;
+  - [`value_write`](js-structure.rofl.md#value_write)(X, L, R);
+  - [`logical`](#logical)(X, something, something, something).
+
+> `xs.reduce((a, x) => { .. })` whose function gives nothing back
+
+In the walk:
+
+`worth`(C, `undefined`) if all of:
+  - [`member_call`](js-callgraph.rofl.md#member_call)(C, something, K);
+  - [`host_returns`](#host_returns)(`array`, K, `result`);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node H at 0;
+  - [`node_of`](js-dataflow.rofl.md#node_of)(H, F);
+  - [`gives_none`](#gives_none)(F).
+
+`asked_what`(E) if [`asked_lit`](js-walk-values.rofl.md#asked_lit)(E, something).
+
+`unsure`(T), in the walk if [`stops`](#stops)(E) and [`asked_lit`](js-walk-values.rofl.md#asked_lit)(E, T).
+
+> what the outside gives back may be anything, nothing too: `/a/.exec(s)`, `const { join } = require('path')`
+
+In the flow:
+
+`value_unknown`(X) if a node X [is found to point to](js-walk-values.rofl.md#node_at) a node N and [`from_outside`](#from_outside)(N).
+
+In the walk:
+
+`unsure`(T), in the walk if [`said`](#said)(T, `node`, N) and [`from_outside`](#from_outside)(N).
+
+> a getter is no value itself: `const { K } = C` where C says `static get K()`
+
+In the flow:
+
+`value_unknown`(X) if all of:
+  - [`value_of`](js-named-calls.rofl.md#value_of)(X, `node`, N);
+  - [`getter`](js-named-calls.rofl.md#getter)(N, N) in the value;
+  - [`value_asked`](js-api-effects.rofl.md#value_asked)(X).
+
+In the walk:
+
+<a id="from_outside"></a>`from_outside`(C) either:
+
+1. if a node C [comes out of](js-dataflow.rofl.md#external_value) some module;
+2. if a call C [calls the host global](js-host.rofl.md#host_global_call) some name of some host.
+
+> A PARAMETER NOBODY HANDED: undefined, for a call written with fewer arguments; unknown where no call is seen to hand it
+
+`said`(as(F, I), `lit`, `undefined`) if all of:
+  - [`tok`](js-walk.rofl.md#tok)(as(F, I));
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(as(F, I));
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - [`too_short`](#too_short)(C, I);
+  - unless [`defaulted`](#defaulted)(F, I).
+
+<a id="too_short"></a>`too_short`(C, I) if all of:
+  - [`arg_count`](js-surface.rofl.md#arg_count)(C, N);
+  - [`place_no`](js-named-calls.rofl.md#place_no)(I);
+  - I >= N;
+  - unless [`spread_args`](#spread_args)(C, something, something);
+  - unless [`hands_oddly`](#hands_oddly)(C).
+
+<a id="hands_oddly"></a>`hands_oddly`(C) if [`member_call`](js-callgraph.rofl.md#member_call)(C, something, "call" or "apply" or "bind").
+
+<a id="defaulted"></a>`defaulted`(F, I) if [`x_pdef`](js-text.rofl.md#x_pdef)(F, I, something).
+
+`stops`(E) if all of:
+  - [`asked_what`](#asked_what)(E);
+  - [`param`](js-named-calls.rofl.md#param)(E, F, I);
+  - unless [`says_some`](#says_some)(as(F, I));
+  - unless [`defaulted`](#defaulted)(F, I).
+
+> WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold
+
+`lands`(lv(`undefined`), J), in the walk if all of:
+  - [`asked`](js-walk.rofl.md#asked)(X, nth(I), J);
+  - [`written_len`](#written_len)(X, N);
+  - `int` is type_of(I);
+  - I >= N.
+
+<a id="written_len"></a>`written_len`(X, N) either:
+
+1. if all of:
+   - [`array`](#array)(X);
+   - N is the number of I such that ([`elem_at`](js-dataflow.rofl.md#elem_at)(X, I, something) in the walk);
+   - unless [`grows`](#grows)(X);
+2. if all of:
+   - [`array`](#array)(X);
+   - N is 0;
+   - unless [`grows`](#grows)(X);
+   - unless [`elem_at`](js-dataflow.rofl.md#elem_at)(X, something, something) in the walk.
+
+<a id="lacks"></a>`lacks`(O, J) either:
+
+1. if all of:
+   - [`asked`](js-walk.rofl.md#asked)(O, K, J);
+   - [`plain_lit`](#plain_lit)(O);
+   - `string` is type_of(K);
+   - unless [`holds_own`](#holds_own)(O, K);
+   - unless [`of_every`](#of_every)(K);
+   - unless [`with_else`](#with_else)(J);
+2. if all of:
+   - [`does`](js-named-calls.rofl.md#does)(O, T);
+   - [`plain_lit`](#plain_lit)(O);
+   - [`j_at`](js-walk.rofl.md#j_at)(T, K, J);
+   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
+   - `string` is type_of(K);
+   - unless [`holds_own`](#holds_own)(O, K);
+   - unless [`of_every`](#of_every)(K);
+   - unless [`else_given`](#else_given)(T, K);
+3. if all of:
+   - [`at_obj`](js-named-calls.rofl.md#at_obj)(O, T);
+   - [`plain_lit`](#plain_lit)(O);
+   - [`lit_k`](js-walk-values.rofl.md#lit_k)(T, K);
+   - `string` is type_of(K);
+   - J is rd(T, K);
+   - unless [`holds_own`](#holds_own)(O, K);
+   - unless [`of_every`](#of_every)(K);
+   - unless [`else_given`](#else_given)(T, K).
+
+`lands`(lv(`undefined`), J), in the walk if [`lacks`](#lacks)(O, J), unless [`spread_in`](#spread_in)(O).
+
+> (`{ ...base, k: v }` asks base for k and has its own: whether base is asked for itself the job does not say)
+
+`unsure`(J), in the walk if all of:
+  - [`lacks`](#lacks)(O, J);
+  - [`spread_in`](#spread_in)(O);
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J).
+
+<a id="spread_in"></a>`spread_in`(O) if [`spread`](js-text.rofl.md#spread)(something, X) and [`node_of`](js-dataflow.rofl.md#node_of)(X, O).
+
+> (`{ port = 80 }`: a name with a default never holds it)
+
+<a id="else_given"></a>`else_given`(as(F, I), K) if all of:
+  - [`param`](js-named-calls.rofl.md#param)(F, I, R) in the value;
+  - [`pattern_prop`](#pattern_prop)(R, K, N);
+  - [`with_else`](#with_else)(to(N)).
+
+<a id="with_else"></a>`with_else`(E) either:
+
+1. if all of:
+   - [`pat_in`](js-dataflow.rofl.md#pat_in)(something, something, N);
+   - [`assign`](#assign)(something, N, something);
+   - E is to(N);
+2. if [`pat_default`](js-dataflow.rofl.md#pat_default)(W) and E is to(W).
+
+<a id="plain_lit"></a>`plain_lit`(O) if all of:
+  - [`literal_obj`](js-text.rofl.md#literal_obj)(O);
+  - unless [`spread_props`](#spread_props)(O, something, something);
+  - unless [`heir_of`](#heir_of)(O, something);
+  - unless [`open_keyed`](#open_keyed)(O).
+
+<a id="open_keyed"></a>`open_keyed`(O) either:
+
+1. if all of:
+   - [`literal_obj`](js-text.rofl.md#literal_obj)(O);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
+   - [`object_of`](js-structure.rofl.md#object_of)(L, X);
+   - [`open_key`](js-dataflow.rofl.md#open_key)(L) in the walk;
+   - [`assign`](#assign)(something, L, something);
+2. if [`obj_prop`](js-dataflow.rofl.md#obj_prop)(O, P, something) and [`key_expr`](#key_expr)(P, something).
+
+<a id="of_every"></a>`of_every`(K) if [`lib_instance_member`](#lib_instance_member)("Object", K).
+
+`of_every` includes "constructor", "__proto__".
+
+`may_be` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| lv(`undefined`) | `lit` | `undefined` |
+
+> a call is worth what its function gives back, and which function that is may itself be unknown: `re.exec(s)` where one test put an
+> `exec` of its own on some object
+
+`stops`(C) either:
+
+1. if [`asked_what`](#asked_what)(C) and [`call_open`](js-callgraph.rofl.md#call_open)(C);
+2. if all of:
+   - [`asked_what`](#asked_what)(C);
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N);
+   - [`param`](js-named-calls.rofl.md#param)(N, something, something).
+
+> a function handed to the outside, `t.throws(merge.bind(null, 1))`, is called there with what nobody sees
+
+`stops`(E) if all of:
+  - [`asked_what`](#asked_what)(E);
+  - [`param`](js-named-calls.rofl.md#param)(E, F, something);
+  - [`handed_out`](js-surface.rofl.md#handed_out)(F) in the walk.
+
+`handed_out`(F), in the walk either:
+
+1. if all of:
+   - [`goes_out`](#goes_out)(Y);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, F);
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+2. if all of:
+   - [`goes_out`](#goes_out)(Y);
+   - [`member_call`](js-callgraph.rofl.md#member_call)(Y, X, "bind");
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+3. if all of:
+   - [`goes_out`](#goes_out)(Y);
+   - [`member_call`](js-callgraph.rofl.md#member_call)(Y, X, "bind");
+   - [`mem`](js-named-calls.rofl.md#mem)(X, something, K);
+   - [`puts`](js-named-calls.rofl.md#puts)(something, K, V);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(V, F);
+   - F is a [function](js-callgraph.rofl.md#fn_node).
+
+<a id="goes_out"></a>`goes_out`(X) either:
+
+1. if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`call_open`](js-callgraph.rofl.md#call_open)(C);
+2. if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and C [is an external call of](js-dataflow.rofl.md#ext_call) some module.
+
+> a list written in sight may grow where its name is put to a place, `xs[xs.length] = v`, or handed on
+
+`grows`(Y) either:
+
+1. if all of:
+   - [`lists`](#lists)(X, Y);
+   - [`object_of`](js-structure.rofl.md#object_of)(L, X);
+   - [`computed_key`](js-dataflow.rofl.md#computed_key)(L, something);
+   - [`assign`](#assign)(something, L, something);
+2. if all of:
+   - [`lists`](#lists)(X, Y);
+   - [`ref`](#ref)(X, something);
+   - unless [`received`](#received)(X);
+   - unless [`only_walked`](#only_walked)(X).
+
+<a id="only_walked"></a>`only_walked`(X) either:
+
+1. if [`loop_decl`](js-text.rofl.md#loop_decl)(something, X);
+2. if [`iterates`](#iterates)(something, something, X);
+3. if [the pattern source](js-dataflow.rofl.md#pattern_source) of some node is X.
 

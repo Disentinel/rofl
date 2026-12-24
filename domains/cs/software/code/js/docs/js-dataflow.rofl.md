@@ -1065,6 +1065,14 @@ In the flow:
    - I < K;
    - K <= J.
 
+> `for (j = 0; j < n; j++)`: the first part runs once, whatever else the loop holds comes round to every read in it
+
+`write_between`(W, X, E) if all of:
+  - [`overwrites`](#overwrites)(D, X, E, L, something, something);
+  - [`repeats`](#repeats)(L, something);
+  - [`own_write`](#own_write)(D, W);
+  - [`inside`](#inside)(L, W).
+
 > (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
 > handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
 > body runs, so it counts wherever it stands, unless a step up to I names one

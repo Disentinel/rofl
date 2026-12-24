@@ -12,7 +12,7 @@
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 0 | 53 | 2 | 316 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 99 | 36 | 1 | 30 | 0 | 134 | 17 | 2 | 12 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 276 | 101 | 68 | 23 | 11 | 361 | 35 | 5 | 29 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1592 | 666 | 137 | 511 | 44 | 3094 | 291 | 13 | 77 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1593 | 666 | 137 | 511 | 44 | 3096 | 291 | 13 | 77 | 0 |
 | [js-effects](js-effects.rofl.md) | 241 | 136 | 112 | 20 | 6 | 345 | 27 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -24,23 +24,23 @@
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 273 | 147 | 104 | 38 | 0 | 406 | 39 | 5 | 22 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 434 | 191 | 0 | 181 | 2 | 871 | 64 | 1 | 16 | 0 |
-| [js-prototypes](js-prototypes.rofl.md) | 115 | 51 | 0 | 50 | 0 | 265 | 21 | 0 | 8 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 457 | 199 | 0 | 188 | 2 | 909 | 66 | 1 | 17 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 118 | 52 | 0 | 51 | 0 | 272 | 23 | 0 | 8 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 0 | 47 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 96 | 26 | 4 | 19 | 2 | 45 | 17 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 3 | 24 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 121 | 32 | 0 | 22 | 1 | 172 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 230 | 106 | 2 | 97 | 2 | 349 | 32 | 2 | 21 | 0 |
-| [js-types](js-types.rofl.md) | 143 | 65 | 1 | 63 | 5 | 350 | 27 | 1 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 233 | 108 | 2 | 99 | 2 | 359 | 33 | 2 | 21 | 0 |
+| [js-types](js-types.rofl.md) | 149 | 67 | 1 | 65 | 5 | 367 | 29 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 54 | 21 | 0 | 21 | 0 | 112 | 8 | 0 | 1 | 0 |
-| [js-walk-language](js-walk-language.rofl.md) | 568 | 180 | 3 | 153 | 2 | 1018 | 74 | 6 | 25 | 0 |
-| [js-walk-throws](js-walk-throws.rofl.md) | 57 | 19 | 0 | 19 | 0 | 135 | 15 | 0 | 0 | 0 |
-| [js-walk-values](js-walk-values.rofl.md) | 54 | 27 | 2 | 24 | 0 | 82 | 11 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 702 | 248 | 3 | 242 | 2 | 1541 | 139 | 0 | 10 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 58 | 22 | 0 | 22 | 0 | 118 | 9 | 0 | 1 | 0 |
+| [js-walk-language](js-walk-language.rofl.md) | 652 | 203 | 3 | 176 | 5 | 1211 | 89 | 7 | 37 | 0 |
+| [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 0 | 23 | 0 | 154 | 16 | 0 | 0 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 71 | 34 | 2 | 31 | 0 | 124 | 17 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 1040 | 349 | 5 | 340 | 2 | 2228 | 206 | 0 | 20 | 0 |
 
-1769 heads without a phrase across these files.
+1900 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1926,6 +1926,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `lib_call` in the code and in the typed
 - `part_at` in the walk and in the typed
 - `unknown_call` in the code and in the typed
+- `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
 - `handed_run` in the effect and in the walk
 - `own_name` in the code and in the walk
@@ -1934,10 +1935,15 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `is_param` in the flow and in the walk
 - `runs` in the code and in the walk
 - `made_of` in the flow and in the walk
+- `pat_default` in the code and in the walk
+- `handed_out` in the flow and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
 - `whole` in the fixpointplan and in the walk
+- `guard` in the race and in the walk
+- `assigned` in the code and in the walk
+- `guarded` in the code and in the walk
 - `outside` in the task and in the walk
 - `passes` in the field and in the walk
 - `carries` in the taint and in the walk

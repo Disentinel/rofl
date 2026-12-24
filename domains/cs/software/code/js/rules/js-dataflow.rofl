@@ -415,6 +415,8 @@ write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[fl
                                 step_in[code](S, W), seq_at[code](B, K, S), I < K, K <= J.
 write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[flow](D, W),
                                 seq_at[code](B, K, W), I < K, K <= J.
+-- `for (j = 0; j < n; j++)`: the first part runs once, whatever else the loop holds comes round to every read in it
+write_between[flow](W, A, E) :- overwrites[flow](D, A, E, L, _, _), repeats[value](L, _), own_write[flow](D, W), inside[tree](L, W).
 
 -- (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
 -- handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the

@@ -4,6 +4,7 @@
 --   v8_missed(F, T, V)   V8 has V at T, the model does not name it and does not say it is open: must be empty
 --   v8_open(F, T)        V8 has a value the model does not name, and it says so
 --   v8_whole(F, T)       every value V8 showed at T is named
+--   v8_sure(F, T)        so named, and the model says that is all there is
 --   v8_more(F, T, V)     the model names V too, which V8 did not show: the other branch, or a set wider than it need be
 --   v8_unrun(F, T)       a function V8 ran that the model runs nowhere
 --   v8_idle(F, T)        one the model runs and V8 did not
@@ -19,7 +20,9 @@ concat_wanted[flow](N) :- composed[flow](N).
 names[v8](F, T, V)      :- read_at[v8](F, T, A), lit_at[flow](A, V).
 names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), is_fn[walk](N).
 names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), class[value](N).
-names[v8](F, T, object) :- read_at[v8](F, T, A), node_at[flow](A, N), not is_fn[walk](N), not class[value](N), not made_text[v8](N).
+names[v8](F, T, object) :- read_at[v8](F, T, A), node_at[flow](A, N), not is_fn[walk](N), not class[value](N), not made_text[v8](N), not a_symbol[v8](N).
+names[v8](F, T, symbol) :- read_at[v8](F, T, A), node_at[flow](A, N), a_symbol[v8](N).
+a_symbol[v8](N)         :- own_symbol[code](N).
 names[v8](F, T, S)      :- read_at[v8](F, T, A), node_at[flow](A, N), may_be_text[flow](N, X), spelt[v8](X, S).
 made_text[v8](N)        :- composed[flow](N).
 -- a text the model joined, `cat(cat("a", "-"), 1)`, spelt out: a rule that joins may not read itself, so step by step
@@ -47,6 +50,7 @@ v8_missed(F, T, V)      :- short[v8](F, T, V), not unsure_at[v8](F, T).
 v8_open(F, T)           :- short[v8](F, T, _), unsure_at[v8](F, T).
 is_short[v8](F, T)      :- short[v8](F, T, _).
 v8_whole(F, T)          :- saw[v8](F, T, _), not is_short[v8](F, T).
+v8_sure(F, T)           :- v8_whole(F, T), not unsure_at[v8](F, T).
 v8_more(F, T, V)        :- names[v8](F, T, V), not saw[v8](F, T, V).
 
 runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), may_run[code](_, G).

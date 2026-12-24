@@ -117,6 +117,7 @@ does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).
 created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P), not twin_of[walk](C, _).
 does[walk](P, T)           :- created_from[walk](C, P), does[walk](C, T), full[walk](T).
+does[walk](P, R)           :- created_from[walk](C, P), does[walk](C, R), rd_t[walk](R).
 -- it is a thing, as a literal is: what is asked of the function that gives it back, or of the field that keeps it, is asked of it
 does[walk](C, J)           :- created_from[walk](C, _), from_call[walk](ret(F), C), out[walk](F, J).
 does[walk](C, J)           :- created_from[walk](C, _), result[walk](C, J), from_call[walk](key(_, _), C).
@@ -132,14 +133,16 @@ lands[walk](V, J)          :- does[walk](E, made(K, V)), new[walk](E, CD), need[
 does[walk](P, made(K, V))  :- does[walk](P, made(copied, S)), node_of[flow](S, L), has[walk](L, K, V).
 lands[walk](V, J)          :- does[walk](O, made(K, V)), this_asks[walk](O, K, J).
 this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does[walk](T, at(K, J)).
-this_asks[walk](O, K, J)   :- this_open[walk](O, T), j_at[walk](T, K, J), does[walk](O, made(K, _)).
+this_asks[walk](O, K, J)   :- in_literal[walk](X, O), of_this[walk](X, at(K, J)).
+this_asks[walk](O, K, rd(T, K)) :- this_open[walk](O, T), leads[walk](T, K), does[walk](O, made(K, _)).
 this_open[walk](O, T)      :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
 this_open[walk](O, as(F, -1)) :- does[walk](O, as(F, -1)), full[walk](as(F, -1)).
-this_open[walk](O, U)      :- this_open[walk](O, T), j_full[walk](T, U).
+rd_t[walk](rd(T, K))       :- this_asks[walk](_, K, rd(T, K)).
 -- the same where the object is there and is stood on `base` after: `Object.setPrototypeOf(instance, base)`
 does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P), not proto[walk](X, _).
 stood_on[walk](O, P)       :- does[walk](O, on(P)), literal_obj[walk](O).
 does[walk](P, at(K, J))    :- stood_on[walk](O, P), asked[walk](O, K, J).
-does[walk](P, T)           :- stood_on[walk](O, P), open[walk](O, T).
+does[walk](P, T)           :- stood_on[walk](O, P), at_obj[walk](O, T).
+does[walk](P, R)           :- stood_on[walk](O, P), does[walk](O, R), rd_t[walk](R).
 does[walk](P, made(K, V))  :- stood_on[walk](O, P), has[walk](O, K, V).
 does[walk](P, made(K, V))  :- stood_on[walk](O, P), written[walk](O, K, V).

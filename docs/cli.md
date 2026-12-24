@@ -2279,6 +2279,21 @@ branch, or a set wider than it need be); `v8_unrun` and `v8_idle`, a function ru
 it does not know by `value_unknown[flow](E)`: with no such row the values `lit_at[flow]` and `node_at[flow]` name for E
 are all there are. It answers for what is asked: conclude `value_asked[flow](E)`.
 
+Over code nobody marked, every expression says its value: a copy of the directory is rewritten (the text of the program
+stays where it was, each expression wrapped in a call that hands it on), each `--run` runs there, and what V8 showed at
+an expression of the `--src` files is set against what @js names at it:
+
+```
+npm run js:v8 -- ~/src/qs --src 'lib/*.js' --src 'test/*.js' --run "npx tape 'test/*.js'"
+npm run js:v8 -- ~/src/qs --again        # after a change of the rules: the kept run asked anew
+```
+
+It prints how many places were named whole, how many of them for certain (the model also says that is all), how many are
+open and how many missed; `OUT/values.txt` (`--out`, `.cache/js-values/NAME`) has a line for each: `missed`, `open`,
+`whole`, `sure` or `more`, the kind of the expression, file:line:column, the value and the code. Put the tests in `--src`
+as well, or what they hand the library is unknown. A place with more than eight values, or a text longer than eighty
+characters, is counted only by the values kept; a promise is asked for what it brings.
+
 ### The Rust model against a run: `npm run rs:record`
 
 What @rust says of a crate, set against what its own tests do. It needs `valgrind`, `objdump` and `cargo`:
