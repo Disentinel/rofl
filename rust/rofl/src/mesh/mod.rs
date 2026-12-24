@@ -29,7 +29,7 @@ mod tree;
 mod val;
 mod wfs;
 mod why;
-mod whynot;
+pub(crate) mod whynot;
 mod wn;
 mod world;
 
@@ -3530,13 +3530,9 @@ pub fn main(args: Vec<String>) {
         *HANDED_EXCISE.lock().unwrap() = told;
     }
     spill::report();
-    if let Some(&h) = prog.rel_ix.get(&("hole[$kernel]".to_string(), 2)).filter(|_| cut_by_wall(&prog)) {
+    if let Some(&h) = prog.rel_ix.get(&("hole[$kernel]".to_string(), 2)) {
         let d = val::dict();
         let rule = d.atom("$rule");
-        let mut holes: Vec<String> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| d.text(r[1])).collect();
-        holes.sort_unstable();
-        holes.dedup();
-        *RULE_HOLES.lock().unwrap() = holes;
         let mut holed: Vec<(String, String)> = results[prog.rels[h].fin.unwrap_or(h)].2.chunks(2).filter(|r| d.name_of(r[0]) == Some(rule)).filter_map(|r| {
             let Some(val::Entry::Func(_, args)) = d.get(r[0]) else { return None };
             let mut id = String::new();
@@ -3545,6 +3541,12 @@ pub fn main(args: Vec<String>) {
         }).collect();
         holed.sort_unstable();
         holed.dedup();
+        if cut_by_wall(&prog) {
+            let mut holes: Vec<String> = holed.iter().map(|x| x.1.clone()).collect();
+            holes.sort_unstable();
+            holes.dedup();
+            *RULE_HOLES.lock().unwrap() = holes;
+        }
         *RULE_HOLED.lock().unwrap() = holed;
     }
     // (a world of ticks is handed back as its last tick left it)

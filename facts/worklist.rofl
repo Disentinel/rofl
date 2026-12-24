@@ -5036,7 +5036,10 @@ work(w_rust_edit_of_a_scanned_folder,
 work_state(w_rust_edit_of_a_scanned_folder, open).
 work(w_unknown_stops_deltas_unsaid,
   "A WORLD THAT HOLDS ONE UNKNOWN TAKES NO EDIT BY DELTA, AND NOTHING SAYS SO TO THE ASKER (2026-12-24, f_rust_model_at_two_thousand_files). The live world writes `not by delta: the world holds unknowns` in its own stderr file, which goes when it ends; `rofl ask` starts a live world at each edit, waits for it whole and evaluates anew, at twice the cost of no live world. Next: the reason said by `rofl ask`, with the relation and the rule that made the unknown, and no live world started for a world whose kept image holds one. Worse than the edit: every question of such a world is answered after the whole of it is copied into the session (mesh/ask.rs, `shrugged`), twice the memory and the time (f_js_one_number_doubled_every_world); a relation that no unknown reaches could be answered from its rows.").
-work_state(w_unknown_stops_deltas_unsaid, open).
+work_state(w_unknown_stops_deltas_unsaid, done).
+work(w_unknown_takes_no_delta,
+  "A WORLD THAT HOLDS AN UNKNOWN IS EVALUATED ANEW AT EACH EDIT (2026-12-24, f_one_unknown_costs_what_reads_it). It is said now, with the rule's place, and no live world is raised for it, but the edit still costs the evaluation. Next: a delta that says the unknowns again, where the change reaches the rule that holed or a row left unknown: they are rows of their own sets (`usets`), so what a fact taken out held unknown is to be taken out as its rows are.").
+work_state(w_unknown_takes_no_delta, open).
 work(w_many_facts_come_by_delta_dearer_than_anew,
   "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes.").
 work_state(w_many_facts_come_by_delta_dearer_than_anew, open).

@@ -1284,6 +1284,18 @@ impl Session {
             .collect()
     }
 
+    /// The shrugs of `query` among `rows` of `shrug[$kernel]`, put in this session, which holds no more of their world.
+    pub(crate) fn shrugs_among(&mut self, rows: &[&[u64]], query: &str) -> Result<Vec<(Vec<String>, String)>, String> {
+        let (rel, book) = (self.eval.v.shrug, self.eval.v.kernel_persp);
+        for r in rows {
+            let args: Vec<Term> = r.iter().map(|v| crate::mesh::whynot::term(self, *v)).collect();
+            self.eval.store.put(&self.eval.h, rel, book, &args, 0);
+        }
+        let lit = self.one_lit(query)?;
+        let b = Bindings::of(&self.eval.h, &lit.args);
+        self.shrugs_for(&Question { query, rel: lit.rel, persp: self.eval.v.main, persp_opt: None, args: lit.args, b })
+    }
+
     /// The shrugs of a question: one per reading and reason where the answer does not hold, and a line for a wall that
     /// cut the world.
     fn shrugs_for(&mut self, question: &Question) -> Result<Vec<(Vec<String>, String)>, String> {

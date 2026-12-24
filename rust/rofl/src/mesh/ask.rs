@@ -31,13 +31,13 @@ use crate::session::Answer;
 use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
-/// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
+/// lattice, a tree's closure, an open answer, one of the kernel's), a set in the question, a
 /// question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
 /// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
 /// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).
 pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if q.contains('{') || (!cut && shrugged(rels)) {
+    if q.contains('{') {
         return None;
     }
     let mut h = Heap::default();
@@ -75,6 +75,7 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     let asked: Vec<&Rows> = rels.iter()
         .filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k))))
         .collect();
+    let shrugs = if cut { Vec::new() } else { shrugs(rels, &name, q)? };
     // (a relation the world does not know holds nothing, but under a cone it may be one the cone left out)
     if (asked.is_empty() && coned) || asked.iter().any(|r| !r.plain) {
         return None;
@@ -109,19 +110,38 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
-    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: cut })
+    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
 }
 
-/// Whether the world shrugs at something its rows may stand on. `sealed(provenance)` shrugs at itself (no witness
-/// leaves the world), which no row stands on: counted, it sent every question of a sealed world to the session, which
-/// copied the world into its store to answer it (vscode base+platform: 9 -> 13 GB past the evaluation).
-fn shrugged(rels: &[Rows]) -> bool {
+/// Whether the world holds an unknown: a shrug of anything but its own sealed witnesses.
+pub fn unknowns(rels: &[Rows]) -> bool {
     let d = val::dict();
-    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| {
-        let mut t = String::new();
-        d.canon(row[0], &mut t);
-        !t.starts_with("$sealed(")
-    }))
+    let sealed = d.atom("$sealed");
+    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| d.name_of(row[0]) != Some(sealed)))
+}
+
+/// What the world shrugs at in the answer of `q`, a question of `rel`: the shrugs that name the relation, said by a
+/// session that holds them alone. A shrug that names another relation, a rule or a cell is no part of this answer:
+/// what rests on it is named by a shrug of its own, `inherited`. One of them anywhere sent every question to the
+/// session with a copy of the world (eslint/lib: 6.6 -> 14.1 s, 1665 -> 2727 MB).
+fn shrugs(rels: &[Rows], rel: &str, q: &str) -> Option<Vec<(Vec<String>, String)>> {
+    let d = val::dict();
+    let names = |t: u64| {
+        let (t, args) = match d.get(t) {
+            Some(val::Entry::Func(n, a)) if a.len() == 2 && d.text(n).as_deref() == Some("in") => (a[1], d.get(a[1])),
+            e => (t, e),
+        };
+        match args {
+            Some(val::Entry::Func(n, a)) if a.len() == 1 && d.text(n).as_deref() == Some("every") => d.text(a[0]),
+            Some(val::Entry::Func(n, _)) => d.text(n),
+            _ => d.text(t),
+        }
+    };
+    let of: Vec<&[u64]> = rels.iter().filter(|r| r.name == "shrug[$kernel]" && r.arity == 3).flat_map(|r| r.rows.chunks(3)).filter(|r| names(r[0]).as_deref() == Some(rel)).collect();
+    if of.is_empty() {
+        return Some(Vec::new());
+    }
+    crate::session::Session::fresh(0).shrugs_among(&of, q).ok()
 }
 
 /// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.

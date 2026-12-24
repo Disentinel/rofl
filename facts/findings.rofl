@@ -17188,3 +17188,13 @@ finding_note(f_js_one_number_doubled_every_world, "TWO RULES OF @js TOOK THE LET
 addressed_by(f_js_one_number_doubled_every_world, "domains/cs/software/code/js/rules/js-named-calls.rofl").
 addressed_by(f_js_one_number_doubled_every_world, "domains/cs/software/code/js/rules/js-fields.rofl").
 addressed_by(f_js_one_number_doubled_every_world, "examples/checks/ways/src/number.js").
+finding(f_one_unknown_costs_what_reads_it, defect).
+recorded(f_one_unknown_costs_what_reads_it, "2026-12-24").
+finding_note(f_one_unknown_costs_what_reads_it, "ONE UNKNOWN ANYWHERE SENT EVERY QUESTION OF ITS WORLD THROUGH A COPY OF THE WORLD, AND NOBODY WAS TOLD WHICH RULE MADE IT. mesh/ask.rs answered no question from the rows once the world held a shrug, though the session it handed them to says a shrug beside an answer only where the shrug names the relation asked; the rows now answer every other relation, the kept file too. Over this repository's src (633 K facts) with one rule planted that takes a letter of a number: the first question 14.0 s and 2862 MB to 5.1 s and 1997 MB, the next one 14.9 s to 0.02, the same answer; 435 questions over 79 worlds that hold unknowns answer as before, 4710 shrugs among them. After an edit a live world was raised only to decline, and the run evaluated again beside it: it is not raised now. The rule is said on stderr by its file and line (`unknown: FILE:LINE: why`), and `rofl explain` lists it in a world no wall cut, where it was silent.").
+addressed_by(f_one_unknown_costs_what_reads_it, "rust/rofl/src/mesh/ask.rs").
+addressed_by(f_one_unknown_costs_what_reads_it, "rust/rofl/tests/unknown.rs").
+finding(f_a_kill_left_a_spill_file, defect).
+recorded(f_a_kill_left_a_spill_file, "2026-12-24").
+finding_note(f_a_kill_left_a_spill_file, "A PROCESS KILLED BETWEEN MAKING A SPILL FILE AND UNLINKING IT LEFT THE FILE ON THE DISK, up to a column's size, and the test of it tried two moments, so it was red now and then (main at edad15b and the pull request after it). Over kills at 20, 22, 24 ms and on, the 19th left a file. On Linux the file is now made without a name (O_TMPFILE), with the old way where the file system has none such; 120 moments leave nothing, and the test tries fifteen.").
+addressed_by(f_a_kill_left_a_spill_file, "rust/rofl/src/bin/rofl/seed.rs").
+addressed_by(f_a_kill_left_a_spill_file, "rust/rofl/tests/mesh_spill.rs").

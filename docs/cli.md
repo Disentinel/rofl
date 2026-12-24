@@ -890,7 +890,11 @@ asks a premise or a row a premise reads, as mesh counted them, and a rule's new 
 Each rule also says the steps of the budget its firings took (`budget`), the count the wall is met by: on mesh the facts
 the rule derived and the unknowns carried into the relation it concludes. A rule holed by a
 builtin's fault (`str_sub` at a negative index, `str_char` past the end) leaves what it concludes unknown, and the engine carries that
-unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. At a wall the
+unknown through every rule that reads it; those steps are the budget's and read no row a premise counts. Such a rule is
+listed whether or not a wall cut the world, and `rofl ask`, `why` and `whynot` say it on stderr when they evaluate:
+`unknown: FILE:LINE: a string builtin read a value that is not a string`. A question of a relation the unknown does not
+reach is answered from the rows as in any world; one it reaches says `? ... is a shrug` beside its answers. Mend it with a
+guard (`string is type_of(X)`): while it stands, every edit evaluates the world anew instead of taking a delta. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
 holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
 whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
