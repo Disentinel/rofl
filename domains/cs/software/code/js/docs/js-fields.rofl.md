@@ -39,9 +39,9 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
+- from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the flow:
@@ -81,7 +81,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="form_new"></a>`form_new`(X) if all of:
   - a node X [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](js-named-calls.rofl.md#callee)(X, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(X, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`form_global`](#form_global)(Name).
 
@@ -247,7 +247,7 @@ In the field:
 
 1. if all of:
    - a node O [is an object literal](js-dataflow.rofl.md#obj_lit);
-   - [`has`](js-text.rofl.md#has)(O, P) in the value;
+   - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - [`value`](#value)(P, V);
    - a node P [spells](js-structure.rofl.md#key_name) Key;
 2. if all of:

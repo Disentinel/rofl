@@ -238,6 +238,7 @@ ox_call_like(C) :- oxc_k[ast_oxc](C, new_expression).
 mark[value](C, call)      :- oxc_k[ast_oxc](C, call_expression).
 mark[value](C, call)      :- oxc_k[ast_oxc](C, import_expression).
 mark[value](C, construct) :- oxc_k[ast_oxc](C, new_expression).
+mark[value](E, jsx_element) :- oxc_k[ast_oxc](E, jsxelement).
 tagged[value](C, Tag, Q) :- oxc_k[ast_oxc](C, tagged_template_expression),
                             oxc_c[ast_oxc](C, tag, 0, Tag), oxc_c[ast_oxc](C, quasi, 0, Q).
 callee[value](C, N) :- ox_call_like(C), oxc_c[ast_oxc](C, callee, 0, N).

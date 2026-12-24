@@ -90,9 +90,24 @@ busy[walk](N)           :- mem[walk](N, _, K), cfg_put[walk](K), not is_called[w
 is_called[walk](N)      :- callee[walk](_, N).
 cfg_kept[walk](O, K)     :- cfg_src[walk](V), has[walk](O, K, V).
 read_open[walk](R)         :- cfg_kept[walk](O, K), holds[walk](O, at(K, R)).
-cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, rd(T, K))), behind[walk](T, K, U), j_at[walk](U, K, to(N)), not is_called[walk](N).
-cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
+cfg_field[taint](N, L)  :- cfg_has[taint](V, L), has[walk](O, K, V), holds[walk](O, at(K, rd(T, K))), behind[walk](T, K, U), j_at[walk](U, K, to(N)), not is_called[walk](N).
+cfg_field[taint](N, L)  :- cfg_has[taint](V, L), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
 
 -- A is the field Key of `this` in the method M, read there or kept in a name
 own_field[walk](A, M, K) :- this_read[code](A, M, K).
 own_field[walk](A, M, K) :- takes[walk](A, X), own_field[walk](X, M, K).
+
+-- a name of a list pattern only handed on, `([head]) => use(head)`, is no place of the list to the walk (mem of js-text.rofl);
+-- which value it is may be asked all the same, and is asked of the list
+does[walk](P, at(nth(I), what(A))) :- pattern_elem[value](P, I, T), does[walk](T, what(A)), not used_as[walk](T).
+
+-- WHAT A PATTERN LEAVES: `({ size, ...rest }) => inner(rest)`. The rest is asked for a key: that is the thing taken apart asked
+-- for it, unless the pattern has named the key itself; `[first, ...others]` has at the place N what the list has N places on
+left_over[walk](R, P)        :- rest_props[value](P, R).
+born[walk](R)                :- left_over[walk](R, _).
+does[walk](P, at(K, J))      :- left_over[walk](R, P), does[walk](R, at(K, J)), not named_in[walk](P, K).
+does[walk](P, at(K, rd(T, K))) :- left_over[walk](R, P), at_obj[walk](R, T), leads[walk](T, K), not named_in[walk](P, K).
+named_in[walk](P, K)         :- left_over[walk](_, P), prop_name[code](_, P, K).
+left_from[walk](R, P, I)     :- rest_elems[value](P, I, R).
+does[walk](P, at(each, J))   :- left_from[walk](R, P, _), does[walk](R, at(each, J)).
+does[walk](P, at(nth(M), J)) :- left_from[walk](R, P, I), does[walk](R, at(nth(N), J)), M is N + I.
