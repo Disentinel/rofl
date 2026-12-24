@@ -891,16 +891,6 @@ fn undefined_base(rel: &str, deps: &[(String, Vec<String>)], a: &Assembled, mode
     under(rel, deps, &|r| (!deps.iter().any(|d| d.0 == r) && !a.home.contains_key(r) && !model_rels.contains(r) && !declared.contains(r)).then(|| format!("it rests on {}, which nothing defines", spaced(r))), false, &mut seen)
 }
 
-/// A view's rules are kept apart from those the evaluation runs, and a view is solved where it is read: in a world asked a cone, one of
-/// the book and arity asked is no relation nothing can put a row in (the serve front refuses to say, the view's rows not kept there).
-fn viewed(f: &mut Session, rel: &str, book: Option<&str>, arity: usize) -> bool {
-    let r = f.eval.h.intern(rel);
-    if !f.eval.is_view(r) { return false; }
-    let book = book.map(|b| f.eval.h.intern(b));
-    let args: Vec<Term> = (0..arity).map(|i| f.eval.h.var(&format!("V_{i}"))).collect();
-    !f.eval.view_bodies(r, book, &args).is_empty()
-}
-
 /// A rule reading a relation at an arity or in a book nothing writes is empty for no reason in the code: said where the rule is.
 fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, outs: &mut [Out]) {
     for (i, x) in texts.iter().enumerate() {
@@ -913,7 +903,7 @@ fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, outs: &
                 let book = match l.book { Book::Named(b) => format!("[{}]", pr.h.name(b)), _ => String::new() };
                 let name = format!("{}{book}", pr.h.name(l.rel));
                 let lit = format!("{name}({})", vec!["_"; l.args.len()].join(", "));
-                if warned.contains(&lit) || viewed(f, pr.h.name(l.rel), match l.book { Book::Named(b) => Some(pr.h.name(b)), _ => None }, l.args.len()) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
+                if warned.contains(&lit) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
                 let n = l.args.len();
                 outs[i].notes.push(format!("the rule for {} reads {} with {n} argument{}, and nothing in the model can put a row there: {}",
                     spaced(pr.h.name(cl.head.rel)), plain(&name), if n == 1 { "" } else { "s" }, elsewhere(&format!("{name}("), model_and_cells).unwrap_or_else(|| "check the name, the book and the number of arguments".into())));

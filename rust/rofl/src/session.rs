@@ -1351,8 +1351,9 @@ impl Session {
         if cs.len() != 1 { return Err("ask takes exactly one literal".into()); }
         let (rel, persp, args) = self.lit_terms(&cs[0].head)?;
         let (mut arities, mut persps, mut any_persp) = (HashSet::new(), HashSet::new(), false);
-        for r in &self.eval.rules {
-            let head = &r.clause.head;
+        // (a view's rules are kept apart from those the evaluation runs)
+        for r in self.eval.rules.iter().map(|r| &r.clause).chain(self.eval.view_drules.iter().map(|r| &r.clause)) {
+            let head = &r.head;
             if head.rel != rel { continue; }
             arities.insert(head.args.len());
             match head.persp.as_atom() { Some(p) => { persps.insert(p); } None => any_persp = true }
