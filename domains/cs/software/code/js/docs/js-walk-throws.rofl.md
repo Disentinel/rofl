@@ -223,7 +223,9 @@ Reads:
   - [`waits`](#waits)(T);
   - [`x_async`](js-text.rofl.md#x_async)(F).
 
-`does`(E, T) if all of:
+> `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
+
+`does`(E, wait(w(T))) if all of:
   - [`out`](js-walk.rofl.md#out)(F, T);
   - [`waits`](#waits)(T);
   - [`src`](js-walk.rofl.md#src)(ret(F), E);
