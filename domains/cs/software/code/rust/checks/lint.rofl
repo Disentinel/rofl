@@ -5,6 +5,7 @@ shape_ok(shares, closure_wide_end, "small_set: the async blocks written in a spa
 shape_ok(by_equality, closure_wide_end, "small_set: the closure given to one find").
 shape_ok(speaks, closure_wide_end, "small_set: one arm of a match").
 shape_ok(told, closure_wide_end, "small_set: one closure given to map_err").
+shape_ok(hears, closure_wide_end, "small_set: the closure of one call that hears an error").
 shape_ok(drop_at, cross_product, "join_is_keyed: every premise is of the one `let` or `if let`, entered by its node").
 shape_ok(says_so, cross_product, "product_is_the_output: the few texts an error is told by, against every text of the program: what is asked is which holds which").
 shape_ok(err_from, instance_lost, "one_fact_of_the_class: B is bound by the match on the very call that ran G").
@@ -13,4 +14,11 @@ shape_ok(compared, twin_bodies, "two_words: the left side and the right side of 
 shape_ok(rs_fn, twin_bodies, "two_words: the shared body is one of the ways to run code (runner), a function; the other word has rows of its own").
 shape_ok(runner, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has rows of its own").
 lint_inside(T, X) :- cs_part(T), T = g(X).
+lint_inside(T, X) :- cs_part(T), T = at(X).
+lint_inside(T, X) :- cs_part(T), T = k(X, _).
+lint_inside(T, X) :- cs_part(T), T = k(_, X).
 shape_ok(base, instance_lost, "one_fact_of_the_class: the path a function gives is taken for one file whichever call; two calls with other arguments are then one place, an error counted in the 8 right of 13").
+lint_no_instance(lock_at, "the call that takes the lock and what it is taken of, both written at one place").
+shape_ok(switched, closure_wide_end, "small_set: the block of one `if` that asks a parameter").
+shape_ok(locks, instance_lost, "one_fact_of_the_class: a function locks a place of its own parameter; which value that is, each call says for itself (passed)").
+shape_ok(written_of, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: one that is made of what was read is enough").

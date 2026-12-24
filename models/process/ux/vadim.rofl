@@ -15,3 +15,15 @@ line(Who, Words, On, Off)  :- pushed(Who, _, Words), aligned(on, On), aligned(of
 beside(I, N)               :- agents_push(I, N).           -- what the agents push, by intent: laid beside, not summed up
 edb(shown).    -- (concern, yyyymmdd): the line was put before him that day
 shown(c_no_goal_line, 20261212).
+edb(refused).  -- (concern, what was to close it, yyyymmdd): he saw it and said no
+refused(c_no_goal_line, line, 20261224).
+
+-- 2026-12-24 09:23Z, why the line does not close it, his words; the day's report he asked for instead is to answer these
+concern(c_line_words, vadim, unclear, line, "строка слопным языком а не русским").
+concern(c_line_no_history, vadim, wrong, line, "не учитывает как приоритеты менялись").
+concern(c_line_stale, vadim, wrong, line, "ты говоришь устаревшие - ну такое себе").
+concern(c_line_no_progress, vadim, unknown, line, "нет какого то измеримого прогресса к цели, сколько шагов сделано и сколько осталось (сколько новых добавилось)").
+answers(C, day_report) :- concern(C, _, _, line, _).
+answers(c_no_goal_line, day_report).
+edb(form_ok).  -- (what was shown, his words, yyyymmdd): the form suits him; it closes no concern
+form_ok(day_report, "Годится!", 20261224).

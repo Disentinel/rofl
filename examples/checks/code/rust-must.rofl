@@ -5,3 +5,7 @@ must(waits_in_async, "lib.rs", 60).
 must(told_by_text, "lib.rs", 79).
 must(one_by_hash, "lib.rs", 91).
 must(one_by_hash, "lib.rs", 97).
+must(locked_twice, "lib.rs", 145).
+must(locked_twice, "lib.rs", 157).
+must(not_flushed, "lib.rs", 174).
+must(waits_in_async, "lib.rs", 189).

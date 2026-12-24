@@ -545,10 +545,13 @@ fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
 /// fired, which one of them could read.
 #[allow(clippy::too_many_arguments)]
 pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
+    // (the rules a question's cone left out read nothing)
+    let runs = |r: &&RRule| prog.coned.as_ref().is_none_or(|c| prog.rel_ix.get(&(r.head.rel.clone(), r.head.args.len())).is_none_or(|&i| c[i]));
+    let run: Vec<&RRule> = rules.iter().filter(runs).collect();
     let d = val::dict();
     // strict readers of unknown, by the relation of the atom they read
     let mut strict = Vec::new();
-    for r in rules {
+    for r in &run {
         for b in &r.body {
             match b {
                 RB::Neg(l) if l.rel.starts_with("unknown[") => strict.push(l.args.clone()),
@@ -557,7 +560,7 @@ pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             }
         }
     }
-    let reads_unknown = |rel: &str| rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
+    let reads_unknown = |rel: &str| run.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
         let mut v = Vec::new();
         reads(b, "unknown[", false, &mut v);
         !v.is_empty()
@@ -581,7 +584,7 @@ pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         return Some(format!("program rejected: unknown is read under not or in an aggregate of {w}, which itself reads unknown"));
     }
     let mut readers = Vec::new();
-    for r in rules {
+    for r in &run {
         r.body.iter().for_each(|b| reads(b, "shrug[$kernel]", false, &mut readers));
     }
     if readers.is_empty() {

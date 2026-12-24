@@ -318,6 +318,10 @@ fn a_name_the_world_lacks_evaluates_nothing() {
         let said = if q == "q(X)" { code == Some(0) && out.contains("X = 0") } else { code == Some(4) && (out.clone() + &err).contains("there is no relation nosuch") };
         assert!(said, "{q}: exit {code:?}\n{out}{err}");
     }
+    // nor is a world whose rules read its shrugs refused for what they, run by nobody, would have read
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/checks/agg-shrug-join.rofl"), w.dir.join("w.rofl")).unwrap();
+    let (code, out, err) = ask("nosuch(X)");
+    assert!(code == Some(4), "exit {code:?}\n{out}{err}");
     w.done();
 }
 
