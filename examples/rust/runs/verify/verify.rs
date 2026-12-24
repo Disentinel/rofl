@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, drops, fails, generics, library, macros, parsers, picks, rec, said, traits};
+use runs::{asked, asked_far, builds, calls, drops, fails, generics, holders, library, macros, parsers, picks, rec, said, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -83,6 +83,10 @@ fn main() {
         picks::handed_by_its_path(), picks::deep_in_a_field(), picks::through_a_pointer(), picks::by_self(),
         picks::an_error_of_the_library(), picks::a_byte_string(), picks::collected(), picks::taken_apart(),
         picks::from_one_macro(), picks::shown_over_a_parameter());
+    all!(holders::a_box_with_its_own(), holders::a_box_of_any(), holders::a_box_behind_a_trait(), holders::a_value_behind_a_trait(),
+        holders::equal_to_a_slice(), holders::equal_to_a_lent_text(), holders::an_iterator_joined(), holders::a_list_joined(),
+        holders::a_trait_by_its_path(), holders::a_bound_of_a_reference(), holders::a_clone_of_a_parameter(), holders::a_name_of_two_things(),
+        holders::an_import_switched_off(), holders::a_list_lent());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

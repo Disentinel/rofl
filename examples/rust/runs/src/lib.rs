@@ -8,6 +8,7 @@ pub mod calls;
 pub mod drops;
 pub mod fails;
 pub mod generics;
+pub mod holders;
 pub mod library;
 pub mod macros;
 pub mod parsers;

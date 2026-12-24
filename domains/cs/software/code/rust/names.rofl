@@ -189,7 +189,9 @@ need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_o
 need[rust](M, Name) :- need[rust](S, Name), only_mod[rust](S, Name), glob_of[rust](S, M), module[rust](M).
 need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[rust](M).
 need[rust](M, Name) :- member[type](_, P, Name), denotes[rust](P, M), module[rust](M).
-found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B).
+found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B), not off_import[rust](B).
+found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B), off_import[rust](B), not scope_has[rust](S, Name), not has_glob[rust](S).
+has_glob[rust](S) :- spread_props[value](W, 0, _), in_import[rust](_, W), in_scope[rust](S, W).
 found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](P, Name, B).
 glob_in[rust](U, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), denotes[rust](Q, M).
 glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), not twin_off[rust](U), in_scope[rust](S, W), denotes[rust](Q, M).
