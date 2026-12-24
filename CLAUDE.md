@@ -249,6 +249,10 @@ it**: its command, or one line saying it has none yet and which harness drives
 it. A capability that lives only in a script's header, a design note or a
 finding is not findable, and the next agent builds around it.
 
+A video explainer speaks: `python3 .claude/skills/video-explainer/voice.py LINES VIDEO OUT.mp4` lays a Russian voice over
+it, offline and without a key: a light one by default, a live one like a recording by `--voice FILE`; how to write the
+lines is in the SKILL.md beside it.
+
 ## A rule changed is explained at once
 
 Decided by the owner, 2026-12-02. After changing the rules of a model, and before a world is first evaluated, run
