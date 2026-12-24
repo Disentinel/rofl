@@ -181,10 +181,11 @@ function linted(dirs: string[]): World[] {
   const files = (l: Lib): string[] => fs.readFileSync(path.join(l.dir, l.list), 'utf8').split('\n').map((f) => f.trim())
     .filter((f) => f && !f.startsWith('--') && !f.endsWith('boot.rofl')).map((f) => path.join(l.dir, f));
   const lint = lib.find((l) => l.domain === 'cs/software/lint')!, roles = lib.find((l) => l.domain === 'cs/software/code/roles')!;
+  // (`cap`: a library cut short is one half linted, so a cut is a red and no expected end)
   return lib.filter((l) => l !== roles && l !== lint).map((l) => {
     const all = below(l), judged = all.includes(roles);
     return {
-      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
+      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 8_000_000, cap: 200_000_000,
       files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
     };
   });

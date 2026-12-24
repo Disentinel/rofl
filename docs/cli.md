@@ -56,8 +56,10 @@ passed through.
 **A why over a corpus answers, or says where it stopped.** It walks the proof with a stack of its own, as deep as the
 derivations go, and reads what the proof goes through, from the kept world in place. Each fact is told by its lowest
 derivation where at most a million facts are read to rank them; past that by the first one found, which read only what
-was derived before it, so the proof is whole and not the shortest, and its last line says so: `[not the shortest: a
-limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached (exit 0). One
+was derived before it, so the proof is whole and perhaps not the shortest, and its last line says so: `[perhaps not the
+shortest: a limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached
+(exit 0). It is close: of 30 facts of the value walk over 399 files of vscode told both ways, 22 proofs are as deep and
+the others at most 29 % deeper (2026-12-24). One
 answer tells 64 MB of text; a longer proof ends in `[partial: the proof is longer than the 64 MB one answer tells; it
 goes on with: why F]` with the question that goes on from there, exit 5. Over 2405 files of vscode with `@js`
 (2026-12-23, 19 GB kept) a `why` through the value walk takes 26 s, a `whynot` 15 s; before, the first overflowed the

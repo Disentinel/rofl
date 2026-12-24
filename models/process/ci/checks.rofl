@@ -11,7 +11,6 @@ check_is_no_gate("speccheck", "npm test runs it with --check").
 check_is_no_gate("test:dist", "scripts/npm_check.ts holds the packages, and test:vscode the extension").
 check_is_no_gate("test:dist:vscode", "a person's, before a release: it needs VS Code").
 
-check_waits("whycheck", w_check_whycheck_does_not_end, "does not end in 25 minutes").
 check_waits("refine", w_check_refine_measures_nothing, "red: measures nothing on mesh").
 check_waits("test:cut", w_check_notebook_hosts_drifted, "red: 4 of 10").
 check_waits("test:english", w_check_notebook_hosts_drifted, "red: 2 of 40").

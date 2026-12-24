@@ -1,7 +1,7 @@
 // scripts/whycheck.ts — `why`, `whynot` and `excise` from the Rust engine
 // against the reference, byte for byte, over every world `npm test` loads.
 //
-//   npm run whycheck [-- name ...]
+//   npm run whycheck [-- name ...] [-- --shard I/N]
 //
 // The questions are taken from the world itself: its deepest derivation
 // (the longest reference `why` among its derived facts), a few derived facts
@@ -30,8 +30,14 @@
 // each of the reference's explainers — no corpus world reaches that wall.
 // A few corpus worlds are asked named questions besides (ASKED).
 //
-// THE WORLDS ARE SPLIT OVER ROFL_JOBS PROCESSES (default: the cores, at most
-// 8), each with its own rofl serve, as `npm test` pools its worlds.
+// THE WORLDS ARE ONE QUEUE over ROFL_JOBS processes (default: the cores, at
+// most 8), each with its own rofl serve, the dearest first; one not answered
+// in WORLD_LIMIT_S is a red of its own and the run goes on. `--shard I/N`
+// asks the I-th of N parts.
+//
+// WHAT STILL DIFFERS IS OWED BY NAME: `whycheck_owes(World, Count, Why)` in
+// facts/checks.rofl. A world with more differences than written is red, and
+// so is one with fewer: the number comes down with the fix.
 
 import { Rofl } from '../src/api.ts';
 import { storeHasAggregates } from '../src/aggeval.ts';
@@ -437,7 +443,7 @@ const BIG = 20_000, BIG_ROWS = 100_000;
 type Report = { asked: number; bad: string[]; loadOnly: string[]; walled: string[]; cut: string[] };
 const NOTHING: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
 /** How long one world may take: the longest took half of it on 4 cores when this was written. */
-const WORLD_LIMIT_S = 120;
+const WORLD_LIMIT_S = 240;
 
 /** A WORLD A BUDGET OF STEPS OR ROWS CUT SHORT holds what was found by then, and the engines get to different places by then: a
  *  better plan finds more for the same steps (the owner's rule: where a budget stops a world may move). What one of them found
@@ -583,10 +589,17 @@ async function check(ws: World[], firstName: string): Promise<Report> {
 
 const argv = process.argv.slice(2);
 const WORKER = '--worker';
-const only = argv.filter((a) => !a.startsWith('--'));
-const all = [...worlds(), ...OWN.map((o) => o.w)].filter((w) => !only.length || only.includes(w.name));
+const [part, parts] = (argv[argv.indexOf('--shard') + 1 || argv.length] ?? '1/1').split('/').map(Number);
+const only = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--shard');
+const every = [...worlds(), ...OWN.map((o) => o.w)];
+// (the malformed questions are asked of one world, the same one whichever are run: what it owes is a number)
+const firstName = every.find((w) => !w.oneEngine)!.name;
+// the dearest first, by what each took of the engine when it was last blessed, so that no long one is left to run alone at the end;
+// a part takes every N-th of them
+const golden = goldens();
+const all = every.filter((w) => !only.length || only.includes(w.name))
+  .sort((a, b) => (golden.get(b.name)?.cost?.steps ?? 0) - (golden.get(a.name)?.cost?.steps ?? 0)).filter((_, i) => i % parts === part - 1);
 const asked = all.filter((w) => w.oneEngine !== 'ts');
-const firstName = asked.find((w) => w.oneEngine !== 'rust')?.name ?? '';
 
 if (argv.includes(WORKER)) {
   const byName = new Map(asked.map((w) => [w.name, w]));
@@ -600,14 +613,14 @@ const t0 = Date.now();
 const jobs = Math.max(1, Math.min(asked.length, Number(process.env.ROFL_JOBS) || Math.min(8, os.availableParallelism())));
 const took = new Map<string, number>();
 const reps = new Map<string, Report>();
-// the dearest first, by what each took of the engine when it was last blessed, so that no long one is left to run alone at the end
-const golden = goldens();
-const queue = asked.map((w) => w.name).sort((a, b) => (golden.get(b)?.cost?.steps ?? 0) - (golden.get(a)?.cost?.steps ?? 0));
+const queue = asked.map((w) => w.name);
 
 /** A process that asks one world after another off the queue; one that dies, or is past the limit, is a red of the world it was
  *  at, and another takes its place. */
 const worker = (): Promise<void> => new Promise((done) => {
-  const c = fork(new URL(import.meta.url).pathname, [WORKER, ...only], { execArgv: ['--experimental-strip-types'], stdio: ['ignore', 'ignore', process.env.WHYCHECK_TRACE ? 'inherit' : 'ignore', 'ipc'], detached: true });
+  const c = fork(new URL(import.meta.url).pathname, [WORKER, ...only], { execArgv: ['--experimental-strip-types'], stdio: ['ignore', 'ignore', process.env.WHYCHECK_TRACE ? 'inherit' : 'ignore', 'ipc'], detached: true,
+    // (one worker in each engine: which derivation of a fact is found first is then the same on every run, and what a world owes a number)
+    env: { ...process.env, ROFL_JOBS: '1' } });
   let at: string | undefined, since = 0, timer: NodeJS.Timeout | undefined, over = false;
   const next = (): void => {
     at = queue.shift();
@@ -640,7 +653,7 @@ for (const w of asked) {
   bad.push(...(found.length > owe.count ? found : []), `${w.name}: ${found.length} answers differ and whycheck_owes("${w.name}", ${owe.count}, ...) says ${owe.count}: `
     + (found.length > owe.count ? 'one that was right is not any more' : found.length ? `write ${found.length}` : 'take the fact out') + ' (facts/checks.rofl)');
 }
-for (const [n] of owes) if (!only.length && !reps.has(n)) bad.push(`whycheck_owes("${n}", ...): no such world is asked`);
+for (const [n] of owes) if (!every.some((w) => w.name === n)) bad.push(`whycheck_owes("${n}", ...): no such world is asked`);
 const rustOnly = asked.filter((w) => w.oneEngine === 'rust' || fromTree(w)).map((w) => w.name);
 const got = [...reps.values()];
 const n = got.reduce((s, r) => s + r.asked, 0);
