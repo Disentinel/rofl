@@ -17,6 +17,9 @@ use std::sync::atomic::Ordering::Relaxed;
 
 const RESERVE_MIN: i64 = 256 << 20;
 
+/// The limit is this process's alone (`ulimit`): the end of another process gives it nothing.
+static ALONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn whose(w: String) {
     *MEMORY_WHOSE.lock().unwrap() = w;
 }
@@ -170,6 +173,7 @@ fn started_under(than: i64) -> Option<Measure> {
         }
     };
     used()?;
+    ALONE.store(true, Relaxed);
     whose(format!("the limit this process was started under (ulimit {}, {})", if space { "-v" } else { "-d" }, crate::load::gb(limit)));
     let may = limit - (limit / 4).max(RESERVE_MIN.min(limit / 2));
     Some(Box::new(move || used().map(|u| (u, may, limit, u))))
@@ -219,7 +223,7 @@ pub fn watch(answers: Option<bool>) {
                 MEMORY_EDGE.store(edge, Relaxed);
                 MEMORY_OWN.store(mine, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
-                if answers.is_some() && used >= may / 8 * 7 { crate::kept::lower_oldest(); }
+                if answers.is_some() && used >= may / 8 * 7 && !ALONE.load(Relaxed) { crate::kept::lower_oldest(); }
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
                     let answered = crate::load::ANSWERED.load(Relaxed);

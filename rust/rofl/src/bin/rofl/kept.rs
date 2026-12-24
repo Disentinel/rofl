@@ -578,6 +578,7 @@ pub fn lower_oldest() {
         if let Some(p) = others.iter().find(|p| lower(p)) {
             eprintln!("the memory is short: the live world asked longest ago is lowered ({})", p.display());
         }
+        std::thread::sleep(std::time::Duration::from_secs(1));
         AT_IT.store(false, Relaxed);
     });
 }
