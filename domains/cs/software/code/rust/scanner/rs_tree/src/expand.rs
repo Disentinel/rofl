@@ -363,6 +363,8 @@ fn fragment(kind: &str, ts: &[T]) -> Option<usize> {
             (true, _) => 1,
             _ => 0,
         }),
+        // no value begins so: `> $x:expr` is another arm's
+        "expr" | "expr_2021" if [">", ">=", "=", "==", "=>", "->", "@", "?", "+", "/", "%", "^", ":", ".", "~", ","].iter().any(|s| is(first, s)) => None,
         "expr" | "expr_2021" | "stmt" => {
             let (mut i, mut depth) = (0, 0i32);
             while let Some(t) = ts.get(i) {

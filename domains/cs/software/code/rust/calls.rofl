@@ -157,7 +157,9 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
 -- a function kept in a field, `Tera { escape: html }`, then `(self.escape)(x)`: of all that are put in that field
-given_run[rust](C, G)  :- callee[value](C, F), ty[rust](F, fnt(N)), kept_fn[rust](N, G).
+given_run[rust](C, G)  :- callee[value](C, F), ty[rust](F, T), fnt_of[rust](T, N), kept_fn[rust](N, G).
+fnt_of[rust](fnt(N), N) :- kept_fn[rust](N, _).
+fnt_of[rust](sub(T, P, X), N) :- sub_ty[rust](T, P, X), fnt_of[rust](T, N).
 kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), names_fn[rust](V, G).
 kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), ref[value](V, _), denotes[rust](V, Q), fn_given[rust](Q, G).
 put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, V), field_type[rust](S, Key, N),
