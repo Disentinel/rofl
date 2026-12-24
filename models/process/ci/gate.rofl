@@ -4,6 +4,10 @@
 -- is red unless models/process/ci/accepted.rofl accepts it: a decision, and it shows up as a diff.
 
 edb(ci_accepted).
+edb(check_script).
+edb(ci_runs).
+edb(check_waits).
+edb(check_is_no_gate).
 
 -- the worth of a wall second against the pool's CPU: a change may add this much to a gate's wall unaccepted
 growth_allowed(30).
@@ -42,6 +46,13 @@ broken("one run per commit", W, "") :- doubled(W).
 broken("TypeScript past the cap", W, "") :- ts_heavy(W, _, _).
 broken("a fault runs away", B, W) :- runaway(B, W, _).
 broken("the breaks grow", "breaks", "") :- breaks_growth(S), growth_allowed(A), S > A.
+-- A CHECK NOBODY RUNS rots unseen: of the npm scripts that check, half were in no workflow on 2026-12-23, and most of
+-- those were red or dead. One no workflow runs says why in models/process/ci/checks.rofl, and is struck out when one does.
+check_said(N) :- check_waits(N, _, _).
+check_said(N) :- check_is_no_gate(N, _).
+broken("a check nobody runs", N, "") :- check_script(N), not ci_runs(N, _), not check_said(N).
+broken("a check said to wait runs", N, W) :- check_waits(N, _, _), ci_runs(N, W).
+broken("a check said that is not there", N, "") :- check_said(N), not check_script(N).
 red(I, A, B) :- broken(I, A, B), not ci_accepted(I, A, B).
 
 not_priced("a proof main did not run", B, W) :- added(B, W), not added_ms(B, W, _).

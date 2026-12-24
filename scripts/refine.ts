@@ -43,7 +43,7 @@ const ask = (files: string[], qs: string[], walls: string[] = []): Row[][] => {
   const t0 = Date.now();
   const run = spawnSync(RUST, ['load', '--json', ...walls, ...qs.flatMap((q) => ['--ask', q]), ...files], { encoding: 'utf8', maxBuffer: 1 << 28 });
   lastMs = Date.now() - t0;
-  if (run.status !== 0 && run.status !== 5) throw new Error(`rofl load exited ${run.status}: ${run.stderr}`);
+  if (run.status !== 0 && run.status !== 5) throw new Error(`rofl load exited ${run.status}: ${run.stderr || run.stdout.slice(0, 2000)}`);
   return run.stdout.trim().split('\n').map((l) => {
     const a = JSON.parse(l);
     if (a.partial) throw new Error(`${qs.join(', ')}: partial, ${a.shrugs?.[0]?.line ?? 'a wall'}`);

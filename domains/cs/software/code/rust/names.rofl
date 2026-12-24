@@ -88,7 +88,12 @@ rs_mod_split(Root, Home, Name) :- program[tree](Root, File), rs_file_last(File, 
 rs_mod_split(Root, "", Name) :- program[tree](Root, File), rs_file_last(File, "mod.rs"), S is str_segs(File, "/"), S = 2,
                                 Name is str_seg(File, "/", 0).
 mod_file[rust](M, Root) :- module_ref[value](M, Name), in_module[rust](P, M), mod_home[rust](P, Home),
-                           rs_mod_split(Root, Home, Name).
+                           rs_mod_split(Root, Home, Name), not mod_path[rust](M, _).
+-- `#[path = "unit/golden.rs"] mod golden;`: the file it names, from beside the file it stands in
+mod_file[rust](M, Root) :- mod_path[rust](M, Path), in_module[rust](P, M), rs_beside[rust](P, Dir), File is concat(Dir, Path), program[tree](Root, File).
+mod_path[rust](M, Path) :- module_ref[value](M, _), decorated[value](A, M), key[value](A, "path"), child[ast_rs](A, value, 0, L), attr[ast_rs](L, value, Path).
+rs_beside[rust](Root, Dir) :- mod_path[rust](M, _), in_module[rust](Root, M), program[tree](Root, File), rs_file_last(File, Last), L is str_len(File), N is str_len(Last), D is L - N,
+                              Dir is str_sub(File, 0, D).
 mod_parent[rust](C, P) :- mod_file[rust](M, C), in_module[rust](P, M).
 mod_parent[rust](C, P) :- module[rust](C), in_module[rust](P, C).
 has_parent[rust](C)    :- mod_parent[rust](C, _).
@@ -152,15 +157,6 @@ found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), not scope_h
 glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](_, W), in_scope[rust](S, W), denotes[rust](Q, M).
 found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).
-
--- what the body of a macro calls, from the root of the macro's own crate
-macro_at[rust](M, R) :- body_call[rust](M, _, _), in_module[rust](Mod, M), crate_root[rust](Mod, R).
-need[rust](R, F)     :- body_call[rust](M, "", F), macro_at[rust](M, R).
-need[rust](R, Mod)   :- body_call[rust](M, Mod, _), Mod != "", macro_at[rust](M, R).
-need[rust](D, F)     :- macro_mod[rust](_, D, F).
-macro_mod[rust](M, D, F) :- macro_at[rust](M, R), body_call[rust](M, Mod, F), Mod != "", found[rust](R, Mod, B), bind_decl[rust](B, D), module[rust](D).
-macro_runs[rust](M, G) :- body_call[rust](M, "", F), macro_at[rust](M, R), found[rust](R, F, B), bind_decl[rust](B, G).
-macro_runs[rust](M, G) :- macro_mod[rust](M, D, F), found[rust](D, F, B), bind_decl[rust](B, G).
 
 -- ===================================================================== WHAT A BINDING STANDS FOR
 import_leaf[rust](B) :- named[rust](B, _), in_import[rust](_, B).

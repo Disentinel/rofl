@@ -140,7 +140,7 @@ swallowed[error](C, ok) :- std_call[rust](C, R, "ok"), bad_may[error](R, err).
 swallowed[error](C, default) :- std_call[rust](C, R, Name), rs_defaults(Name), bad_may[error](R, err).
 edb(rs_defaults).
 rs_defaults("unwrap_or"). rs_defaults("unwrap_or_default"). rs_defaults("unwrap_or_else"). rs_defaults("map_or"). rs_defaults("map_or_else").
-swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), assign[value](L, P, V), rs_k[ast_rs](P, wildcard_pattern), bad_may[error](V, err).
+swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), assign[value](L, P, V), rs_k[ast_rs](P, wildcard), bad_may[error](V, err).
 swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, pattern, 0, P), rs_text[ast_rs](P, "_"), assign[value](L, _, V),
                                 bad_may[error](V, err).
 

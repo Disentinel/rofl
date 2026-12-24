@@ -10,6 +10,8 @@
 //   world_in_tree(W)                 a world npm test loads
 //   world_facts(W, N)                the facts of its state
 //   world_rust_only(W)               check_opt(W, one_engine, rust)
+//   check_script(N)                  an npm script that checks: its name says test or check, or its file takes --check or --break
+//   ci_runs(N, W)                    the workflow W runs it, by its name or by its file
 //   break_reads(B, W)                a break of scripts/agg_breaks.ts and a proof it must turn red
 //   break_capped(B, W)               that proof run under the cap of steps, the sign being the cut
 //   break_kind(B, K)                 switch (brk! in the Rust engine) | edit (a .rofl copied) | ts (src/ copied)
@@ -45,6 +47,13 @@ for (const b of BREAKS) {
   for (const [w, sign] of Object.entries(b.expect)) { fact('break_reads', b.id, w); if (sign === CUT) fact('break_capped', b.id, w); }
 }
 for (const [w, t] of Object.entries(TESTS)) fact('proof_test', w, t);
+const scripts = Object.entries((JSON.parse(fs.readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts)
+  .map(([n, cmd]) => ({ n, files: [...cmd.matchAll(/[\w./-]+\.(?:ts|sh)\b/g)].map((m) => m[0]).filter((f) => fs.existsSync(f)) }));
+const text = (f: string): string => fs.readFileSync(f, 'utf8');
+const says = (t: string, n: string, files: string[]): boolean => new RegExp(`(npm run (-s )?|'run', '|npm )${n}(?![\\w:-])`).test(t) || files.some((f) => t.includes(`${f} `) || t.includes(`${f}\n`) || t.includes(`'${f}'`));
+for (const { n, files } of scripts) if (/test|check/.test(n) || files.some((f) => /'--(check|break)'/.test(text(f)))) fact('check_script', n);
+// a comment of a workflow runs nothing
+for (const w of fs.readdirSync('.github/workflows')) { const t = text(`.github/workflows/${w}`).replace(/^\s*#.*$/gm, ''); for (const { n, files } of scripts) if (says(t, n, files)) fact('ci_runs', n, w); }
 const bt = arg('--breaks-times');
 if (bt) {
   for (const [k, ms] of Object.entries(JSON.parse(fs.readFileSync(bt, 'utf8')) as Record<string, number>).sort()) {

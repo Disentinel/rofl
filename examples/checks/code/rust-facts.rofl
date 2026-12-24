@@ -384,6 +384,7 @@ attr[ast_rs]("n260be813d5b95d26_3ea46ee6af9b", text, "k").
 child[ast_rs]("n260be813d5b95d26_6f3e39ebc916", value, 0, "n260be813d5b95d26_e1218feaad35").
 node[ast_rs]("n260be813d5b95d26_e1218feaad35", macro_invocation, "lib.rs").
 line[ast_rs]("n260be813d5b95d26_e1218feaad35", 17).
+attr[ast_rs]("n260be813d5b95d26_e1218feaad35", token, ";").
 child[ast_rs]("n260be813d5b95d26_e1218feaad35", arg, 0, "n260be813d5b95d26_e2f541953081").
 node[ast_rs]("n260be813d5b95d26_e2f541953081", integer_literal, "lib.rs").
 line[ast_rs]("n260be813d5b95d26_e2f541953081", 17).
