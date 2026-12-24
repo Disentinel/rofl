@@ -18,9 +18,9 @@ Work in this order:
 
 2. `python3 .claude/skills/video-explainer/voice.py lines.txt > timed.txt` writes the same lines with the seconds at which
    each starts when they are spoken one after another. Lay the scenes out by those.
-3. Make the video without sound and without captions. The cheap way: a page with a canvas and a function `draw(t)` that
-   draws the whole picture at second `t`, a Playwright script that steps `t` and saves `toDataURL('image/jpeg')`, and
-   ffmpeg over the frames. Look at a few frames before making them all.
+3. Make the video without sound and without captions. Draw it in the look the owner chose: copy neon/example.html and
+   read neon/README.md; `node neon/film.cjs scenes.html timed.txt silent.mp4` films it. Look at a few frames before
+   making them all.
 4. `python3 .claude/skills/video-explainer/voice.py timed.txt video.mp4 out.mp4` lays the voice over it.
    Give the same `--voice` as in step 2. Where a line is longer than its scene, the scene is slowed to fit, so an existing
    video can be voiced without its sources.
@@ -44,8 +44,8 @@ Two voices:
 
 - **The quick one**, by default: a light woman's voice for everyday explainers, ten seconds for a two-minute video. It is
   Silero v5.6, CC BY-NC: for explaining, not for the site, an advertisement or anything sold.
-- **The actor**, `--voice FILE`: alive and emotional, for a video the owner asked for to share, or when there is time to
-  make it well. It speaks like the recording in FILE and takes over its manner: five to fifteen seconds of clean speech
+- **The actor**, `--voice FILE`: alive and emotional, for a video the owner will watch when there is time to make it well.
+  For a video to publish the owner records the speech: give them the text, fit the scenes to what they send. It speaks like the recording in FILE and takes over its manner: five to fifteen seconds of clean speech
   without music, the exact words in a `.txt` of the same name beside it. The model is VoxCPM2, Apache-2.0.
 
 The actor takes about five seconds of a four-core cloud machine for each second of speech, about ten minutes for a
