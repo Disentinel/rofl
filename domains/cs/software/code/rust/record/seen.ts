@@ -17,10 +17,17 @@ export function seen(log: string, dir: string, tree: string) {
     else if (m[6]) nameOf.set(m[6], m[7]);
     else text.set(m[8], m[9]);
   }
+  const code = new Map<string, string[]>();
+  const source = (f: string, l: number, to = l) => {
+    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
+    return code.get(f)!.slice(l - 1, to).join('\n').trim();
+  };
   const fns = new Map<string, Fn[]>(), byId = new Map<string, Fn>();
   for (const [id, f] of file) {
     const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!)?.replace("r#", "") ?? '?' };
-    byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
+    byId.set(id, fn);
+    // one a macro of another package wrote stands at the call and is no function of these lines
+    if (source(f, fn.from, fn.to).match(/\w+/g)?.includes(fn.name)) (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
   }
   // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
   const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), usual = new Map<string, string>(), kids = new Map<string, string[]>();
@@ -71,7 +78,7 @@ export function seen(log: string, dir: string, tree: string) {
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
-  const named = (every: Fn[], whole: string) => { const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+  const named = (every: Fn[], whole: string) => { const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : /-\d+\.\d/.test(every[0].file) ? every.filter((x) => !x.within) : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
     const full = wholeWord(sym), twin = full && of.find((x) => x.of === w && x.self === full);
     if (twin) return twin;
     // two types of one name are told apart by the module
@@ -79,11 +86,6 @@ export function seen(log: string, dir: string, tree: string) {
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
   const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
-  const code = new Map<string, string[]>();
-  const source = (f: string, l: number) => {
-    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
-    return code.get(f)![l - 1]?.trim() ?? '';
-  };
   const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>(), through = new Set<string>();
   for (const p of fs.readdirSync(log)) {
     const ids = { f: new Map<string, string>(), n: new Map<string, string>() }, lines = new Map<string, Set<number>>(), calls: [string, number, string, number, string][] = [], goes = new Map<string, Set<string>>();
@@ -115,7 +117,7 @@ export function seen(log: string, dir: string, tree: string) {
         const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
         const some = all.filter((x) => x.name === name);
-        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
+        which.set(key, some.length > 1 ? named(some, path) : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
       }
       return which.get(key);
     };
