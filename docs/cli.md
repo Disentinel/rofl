@@ -230,7 +230,8 @@ fact the asker writes, `seek[search]("hash string").`, in a file of the world; `
 and reaches as members, its types, its strings and its operators, cut at a change of case and at any sign; a word
 weighs about log2 of the functions over those that hold it, three times in the name and twice as a binding. No
 embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
-constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
+constant of the asked literal because an aggregate cannot be unfolded at a call site; `rofl ask 'does[search]("hash
+string", Rank, F)'` writes the fact by itself, in `.rofl/near.rofl`; a file of questions is taken by
 delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
 
 **A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
@@ -1356,6 +1357,14 @@ each call written in the function named Name and what the model says of it, `"do
 has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
 `"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
 empty `effect_of` is read so without reading the code.
+An effect is said of the one who asks for it. `retry(save)` does what `save` does, and `retry` and its other callers do
+not; a listener put into one emitter, or an option one object was made with, is done by who fires that object and by no
+other user of the class. What a library does with a function it is handed is a table in
+domains/cs/software/code/js/rules/js-libraries.rofl (lodash, react, react-query, redux, mobx, p-retry): `lib_gives(P, F, I)`
+the call gives a function that runs argument I, `lib_runs(P, F, I, at_once|later)`, `lib_runs_key(P, F, K)` an option; a row
+of your own in a file beside `@js` adds a library (`lib_gives("my-utils", "throttled", 0).`), and a redux thunk runs where it
+is dispatched. A message to another thread, process or window (`worker.postMessage`, `process.send`, electron's `ipcRenderer`)
+is the effect `msg_send`, area `ipc`. Checked by `npm test` as `js_libraries` and `js_emitters`.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
@@ -1399,19 +1408,34 @@ that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, T
 `unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
 an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
 `swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
-`process.exit`. Not followed: a promise kept in a variable and awaited later. It
+`process.exit`. It
 costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
 Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
 Where one `throw` ends: `rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl` names the try that catches
-each `throw` written in the function f (an anonymous one is `(anonymous)`), in its own body or around a call of f at any
-depth, an awaited async call too; `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
+each `throw` written in the function f (one in an unnamed callback or executor is said of the named function around it),
+in its own body or around a call of f at any depth, an awaited async call too; `caught_by[error]("f", Throw, Catch,
+Then)` names the `catch` clause or the `.catch(h)` itself and what it does: `stops`, or throws on, the `same` error or a
+new one (`wrapped`); `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
 above: an exported one, a callback the event loop runs (`setTimeout`), or one nothing in the corpus calls. A
-`reject(e)` in the executor of a `new Promise` f makes, or a throw there, is one of f's throws: `rejected_by[flow](X, V)`
-follows the promise through what returns it, `await` and `.then`/`.finally`, and a try around the `await`, `.catch(h)`
-or `.then(f, h)` catches it; a promise dropped on the floor lets it out. A function handed to a call the model does
-not see into is claimed neither way. It rides `thrown_by[flow]` and adds no costly rule
-(`rofl explain`); on excalidraw's 549 files it answers 181 throws in 25 s cold, 1 s from the live world. Checked by
+`reject(e)` in the executor of a `new Promise` f makes, or a throw there, and `Promise.reject(e)`, is one of f's throws.
+A promise is followed as any value is, through names, fields, patterns, arguments and results, to the place that waits
+for it: a try around the `await`, `.catch(h)` or `.then(f, h)` takes the rejection; a promise dropped on the floor lets
+it out. A generator throws where its elements are asked for: the loop, `yield*`, `.next()`. A function handed to a call the model does
+not see into is claimed neither way. What if f began to throw: `rofl ask
+'would_catch[error]("f", Call, Catch, Then)'` (`rofl ask` says the name as the fact `began_to_throw[error]("f").`; a
+world of your own writes it itself): for each call of f, the handler a throw would come to from there and what
+it does, or the entry it `gets out` of. The way up is kept once for all throws (`up[walk]`, js-walk-throws.rofl), and
+`throw_caught`, `throw_out`, `caught_by` and `thrown_by[flow]` are views over it: no row for each function and throw.
+Checked by
 `npm test` as `js_throws` over `examples/checks/throws/src`.
+**JSX** is read by `@js` itself (`domains/cs/software/code/js/rules/js-jsx.rofl`): `<App onSave={f}>text</App>` runs
+App with `{ onSave: f, children: text }`, a function or a class (its `render` and the methods React calls on it), through
+`memo`, `forwardRef`, `<Menu.Item>` and `{...props}` alike, so `callers[code]("App", Site, In)` names its elements and
+f is run where App runs `onSave`. Such an error leaves by React: no `try` around the element catches it. Where the
+program has a `jsx-runtime` module of its own, an element is a call of that. What a render makes the browser do is `@react`.
+Checked by `npm test` as `js_handed` and `js_own_jsx`.
+What else hands a function on, a promise (`resolve`, `reject`, `then`), a table of handlers, a tag, a pattern, is in
+`js-walk-forms.rofl`; `examples/notebook/forms.rofl.md` lists the forms, and V8 judges it (`npm run test:nb -- --only forms`).
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`

@@ -32,11 +32,10 @@ Reads:
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
-- from js-walk, in the walk: [gives](js-walk.rofl.md#gives)
-- from js-walk-effects, in the walk: [o_site](js-walk-effects.rofl.md#o_site)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives), [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
@@ -146,7 +145,7 @@ Declared as facts:
 <a id="gives_global"></a>`gives_global`(V, Name) either:
 
 1. if a node V [may be](#may_be) as `global` Name;
-2. if [`gives`](js-walk.rofl.md#gives)(V, X) in the value and [`gives_global`](#gives_global)(X, Name).
+2. if [`gives`](js-walk-effects.rofl.md#gives)(V, X) in the value and [`gives_global`](#gives_global)(X, Name).
 
 > a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 
@@ -165,22 +164,22 @@ Declared as facts:
 
 > a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
 
-<a id="ext_site"></a>An invocation is an outside call if [`callee`](js-named-calls.rofl.md#callee)(it, something) in the value and it neither [runs the function](js-callgraph.rofl.md#runs) some function nor [means the file](js-modules.rofl.md#module_target) some file.
+<a id="ext_site"></a>An invocation is an outside call if [`callee`](js-jsx.rofl.md#callee)(it, something) in the value and it neither [runs the function](js-callgraph.rofl.md#runs) some function nor [means the file](js-modules.rofl.md#module_target) some file.
 
 <a id="api_call"></a>`api_call`(C, R, K) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`api_root`](#api_root)(F, R, K).
 
 `api_call`(C, R, Key) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_root`](#api_root)(X, R, "").
 
 `api_call`(C, T, Key) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_root`](#api_root)(X, R, K);
   - K differs from "";
@@ -188,7 +187,7 @@ Declared as facts:
 
 `api_call`(C, R, Key) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_via`](#api_via)(X, R);
   - unless [`fn_invoker`](#fn_invoker)(Key).
@@ -199,14 +198,14 @@ Declared as facts:
 
 1. if all of:
    - an invocation C [is an outside call](#ext_site);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
    - [`member`](#member)(F, X, M);
    - [`fn_invoker`](#fn_invoker)(M);
    - [`member`](#member)(X, Y, K);
    - [`api_via`](#api_via)(Y, R);
 2. if all of:
    - an invocation C [is an outside call](#ext_site);
-   - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
    - [`member`](#member)(F, X, M);
    - [`fn_invoker`](#fn_invoker)(M);
    - [`member`](#member)(X, Y, K);
@@ -217,7 +216,7 @@ Declared as facts:
 
 `api_call`(C, T, Key) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`member`](#member)(X, Y, K1);
   - [`api_root`](#api_root)(Y, R, "");
@@ -237,7 +236,7 @@ In the effect:
 
 `api_call`(C, T, Key) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, S, Key);
   - [`super`](#super)(S);
   - [`inside`](#inside)(M, S);
@@ -262,7 +261,7 @@ In the effect:
 
 <a id="api_mcall"></a>`api_mcall`(C, T, M) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
   - a node X [holds the node](js-dataflow.rofl.md#node_of) V;
   - [`made_as`](#made_as)(V, T);
@@ -273,7 +272,7 @@ In the effect:
 
 `api_mcall`(C, T, M) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
   - a node X [is declared of the library](js-callgraph.rofl.md#declared_lib) T;
   - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, M, something);
@@ -285,7 +284,7 @@ In the flow:
 
 <a id="may_be"></a>A node may be as `node` it if all of:
   - [`construct`](#construct)(it);
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - unless Name [is a global](#lib_global) since some release with some form.
 
@@ -316,7 +315,7 @@ In the effect:
 
 `api_mcall`(C, T, M) if all of:
   - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, F) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
   - [`prim_read`](#prim_read)(X, T);
   - unless [`api_call`](#api_call)(C, something, something).

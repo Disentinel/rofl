@@ -33,12 +33,14 @@ Reads:
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
+- from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
+- from js-text, in the walk: [ret](js-text.rofl.md#ret)
 - from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
@@ -429,7 +431,7 @@ In the typed:
 
 1. if all of:
    - [`type_word_at`](js-callgraph.rofl.md#type_word_at)(Y);
-   - [`callee`](js-named-calls.rofl.md#callee)(Y, W) in the type;
+   - [`callee`](js-jsx.rofl.md#callee)(Y, W) in the type;
    - [`ref`](#ref)(W, "Record") in the type;
    - a node Y [has the type argument](js-callgraph.rofl.md#arg_type) at 1 a node X;
 2. if all of:
@@ -460,14 +462,14 @@ In the typed:
 
 <a id="by_iface"></a>`by_iface`(C, Y, H, S) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - [`place`](#place)(N, Y);
   - a node Y [names the type](js-callgraph.rofl.md#names_type) H;
   - [`call_sig`](#call_sig)(H, S).
 
 <a id="call_sig"></a>`call_sig`(H, S) if all of:
   - a type H [owns members declared as types](js-callgraph.rofl.md#type_owner);
-  - [`has`](js-text.rofl.md#has)(H, S) in the type;
+  - [`has`](js-jsx.rofl.md#has)(H, S) in the type;
   - [`oxc_k`](#oxc_k)(S, `tscall_signature_declaration`).
 
 <a id="sig_param"></a>A node S takes the parameter at an index I a node X either:
@@ -642,7 +644,7 @@ In the typed:
    - [`call`](#call)(G);
    - an invocation G [is handed](js-structure.rofl.md#arg_node) at an index J a node O;
    - O [reads](js-dataflow.rofl.md#ident_in) Name in File;
-   - [`callee`](js-named-calls.rofl.md#callee)(G, GN) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(G, GN) in the value;
    - GN [sees the declaration](js-dataflow.rofl.md#sees_decl) F;
    - [`guard_of`](#guard_of)(F, J, T);
    - How is `truthy`.
@@ -739,7 +741,7 @@ In the typed:
 1. if [`obj_method`](js-dataflow.rofl.md#obj_method)(O, M) and [`key`](#key)(M, Key);
 2. if all of:
    - O [is an object literal](js-dataflow.rofl.md#obj_lit);
-   - [`has`](js-text.rofl.md#has)(O, P) in the value;
+   - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - [`key`](#key)(P, Key);
    - [`value`](#value)(P, M);
    - M is a [function](js-callgraph.rofl.md#fn_node).
@@ -751,12 +753,12 @@ In the typed:
 > that inherits it is named only at a call whose object is of that class, or whose receiver is declared so.
 
 <a id="owner_label"></a>`owner_label`(M, Q) if all of:
-  - [`written_in`](#written_in)(K, Key, M);
+  - [`written_in`](js-errors.rofl.md#written_in)(K, Key, M) in the typed;
   - [`below`](#below)(T, K);
   - a node T [declares the type](js-callgraph.rofl.md#type_decl) Name in some file;
   - Q is concat(Name, concat(".", Key)).
 
-<a id="written_in"></a>`written_in`(K, Key, M) either:
+`written_in`(K, Key, M), in the typed either:
 
 1. if [`own_method`](#own_method)(K, Key, M);
 2. if [`impl`](#impl)(K, Key, M) and K [is an object literal](js-dataflow.rofl.md#obj_lit).
@@ -771,7 +773,7 @@ In the typed:
 
 1. if [`heir_run`](#heir_run)(to(N), CD, Key) and [`getkey`](js-walk.rofl.md#getkey)(Key);
 2. if all of:
-   - N [reads the key](js-named-calls.rofl.md#mem) of a node X Key;
+   - N [reads the key](js-jsx.rofl.md#mem) of a node X Key;
    - [`getkey`](js-walk.rofl.md#getkey)(Key);
    - X [holds the node](js-dataflow.rofl.md#node_of) made(something, CD);
    - [`impl`](#impl)(CD, Key, something);
@@ -801,11 +803,11 @@ In the typed:
    - [`meets`](js-walk.rofl.md#meets)(any(K), M, T);
    - [`impl`](#impl)(CD, Key, M);
    - a class CD [stands on](js-walk.rofl.md#above) a class K;
-   - some node [makes an object of](js-named-calls.rofl.md#new) CD;
+   - some node [makes an object of](js-jsx.rofl.md#new) CD;
    - unless [`own_method`](#own_method)(CD, Key, M).
 
 `heir_at`(E, CD, "constructor") if all of:
-  - a node E [makes an object of](js-named-calls.rofl.md#new) a class CD;
+  - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
   - [`impl`](#impl)(CD, "constructor", M);
   - unless [`own_method`](#own_method)(CD, "constructor", M).
 

@@ -116,17 +116,22 @@ fn of_the_project(files: &[String]) -> bool {
 
 /// The function name a question asks by, where it asks by one.
 fn name_asked(q: &str) -> Option<&str> {
-    const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
-        "throw_caught[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
+    const BY_NAME: [&str; 11] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
+        "throw_caught[error](\"", "caught_by[error](\"", "would_catch[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
     let rest = BY_NAME.iter().find_map(|r| q.trim().strip_prefix(r))?;
     let rest = if q.starts_with("fn_label") { rest.split_once('"')?.1 } else { rest };
     let name = rest.split('"').next()?;
     (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')).then_some(name)
 }
 
+/// The questions whose first word the rules take as a fact: the answer, and the fact it is asked by.
+const ASKED_BY_FACT: [(&str, &str); 3] =
+    [("near_name[code]", "near[search]"), ("does[search]", "seek[search]"), ("would_catch[error]", "began_to_throw[error]")];
+
 /// `near_name[code]("x", ..)` is asked with `x` said as a fact, in a file beside the project's world.
 fn near_file(q: &str, files: &[String]) -> Option<String> {
-    let name = q.trim().strip_prefix("near_name[code](\"")?.split('"').next()?;
+    let (fact, rest) = ASKED_BY_FACT.iter().find_map(|(r, f)| Some((f, q.trim().strip_prefix(r)?.strip_prefix("(\"")?)))?;
+    let name = rest.split('"').next()?;
     let dir = match project_world() {
         Some(w) => std::path::Path::new(&w).parent()?.to_path_buf(),
         None => {
@@ -137,7 +142,7 @@ fn near_file(q: &str, files: &[String]) -> Option<String> {
         }
     };
     let file = dir.join("near.rofl");
-    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("near[search]({name:?}).\n")));
+    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("{fact}({name:?}).\n")));
     written.map_err(|e| eprintln!("{}: {e}", file.display())).ok()?;
     Some(file.to_string_lossy().into_owned())
 }

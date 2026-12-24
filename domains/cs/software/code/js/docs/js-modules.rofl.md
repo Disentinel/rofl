@@ -29,11 +29,10 @@ Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
-- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
+- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="attr"></a>`attr`
@@ -165,9 +164,24 @@ Declared as facts:
 
 <a id="require_site"></a>A node is a require site if all of:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) "require" in some file;
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
   - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
+
+> ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
+
+A node is a require site if all of:
+  - [`makes_require`](#makes_require)(G);
+  - a node D [binds](js-dataflow.rofl.md#binder) Name to a node G in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node N;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
+  - [`call`](#call)(it);
+  - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
+
+<a id="makes_require"></a>`makes_require`(G) either:
+
+1. if [`callee`](js-jsx.rofl.md#callee)(G, N) in the value and [`ref`](#ref)(N, "createRequire");
+2. if [`callee`](js-jsx.rofl.md#callee)(G, N) in the value and [`member`](#member)(N, something, "createRequire").
 
 <a id="module_site"></a>A node N is a module site of a form K either:
 
@@ -479,7 +493,7 @@ Declared as facts:
 2. if [`module_ref`](#module_ref)(X, S) in the type and [`at`](#at)(X, F, something);
 3. if all of:
    - [`ref`](#ref)(N, "require");
-   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
    - [`nth`](#nth)(C, 0, Y);
    - [`literal`](#literal)(Y, S);
    - `string` is type_of(S);
@@ -773,22 +787,22 @@ Declared as facts:
 
 1. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the value;
+   - [`has`](js-jsx.rofl.md#has)(Ns, Sp) in the value;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 2. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the type;
+   - [`has`](js-jsx.rofl.md#has)(Ns, Sp) in the type;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 3. if all of:
-   - [`has`](js-text.rofl.md#has)(something, M) in the value;
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the value;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
    - [`parent`](#parent)(E, Sp);
 4. if all of:
-   - [`has`](js-text.rofl.md#has)(something, M) in the type;
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the type;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
@@ -796,11 +810,11 @@ Declared as facts:
 
 <a id="export_value_spec"></a>`export_value_spec`(E, Sp) either:
 
-1. if a node E [has the export specifier](#export_spec) Sp and [`has`](js-text.rofl.md#has)(something, Sp) in the value;
+1. if a node E [has the export specifier](#export_spec) Sp and [`has`](js-jsx.rofl.md#has)(something, Sp) in the value;
 2. if all of:
    - a node E [has the export specifier](#export_spec) Sp;
    - [`parent`](#parent)(Sp, M);
-   - [`has`](js-text.rofl.md#has)(something, M) in the value.
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the value.
 
 <a id="spec_external"></a>A node Sp exports as X either:
 
@@ -880,7 +894,7 @@ In the code:
 
 <a id="export_default_site"></a>E is a default export site if all of:
   - [`program`](#program)(Ns, something);
-  - [`has`](js-text.rofl.md#has)(Ns, E) in the value;
+  - [`has`](js-jsx.rofl.md#has)(Ns, E) in the value;
   - [`key`](#key)(E, "default");
   - [`parent`](#parent)(Ns, E).
 
@@ -1180,7 +1194,7 @@ In the code:
 1. if [`export_member`](js-callgraph.rofl.md#export_member)(File, Name, M);
 2. if all of:
    - [`program`](#program)(P, File);
-   - [`has`](js-text.rofl.md#has)(P, M) in the type;
+   - [`has`](js-jsx.rofl.md#has)(P, M) in the type;
    - [`key`](#key)(M, Name) in the type.
 
 <a id="import_of"></a>`import_of`(T, Name) if all of:

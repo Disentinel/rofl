@@ -11,7 +11,12 @@ export class LocalDriver implements StorageDriver {
   }
 }
 export class S3Driver implements StorageDriver {
+  private options: any;
+  constructor(options: any) { this.options = options; }
   async delete(params: { path: string }): Promise<void> {}
+  bucket(): string { return join(this.options.bucket, 'b'); }
+  region(): string { return join(this.options.region, 'r'); }
+  both(): string { const { bucket, region } = this.options; return join(region, bucket); }
 }
 export class LambdaDriver implements LogicDriver {
   async delete(id: string): Promise<void> {}

@@ -19,6 +19,19 @@ ident_without_role[audit](K, F) :- child[ast_oxc](P, F, _, X), node[ast_oxc](X, 
 
 -- THE KINDS THAT STAND IN NO ROLE, each with its reason
 no_role[ast_oxc](expression_statement, "stepped through: the expression is the step").
+no_role[ast_oxc](jsxopening_element, "dissolved: the props of its element, js-jsx.rofl").
+no_role[ast_oxc](jsxattribute, "dissolved: a prop of its element, js-jsx.rofl").
+no_role[ast_oxc](jsxspread_attribute, "dissolved: props spread into those of its element, js-jsx.rofl").
+no_role[ast_oxc](jsxidentifier, "dissolved: the name of a tag or of a prop").
+no_role[ast_oxc](jsxnamespaced_name, "dissolved: the name of a tag or of a prop").
+no_role[ast_oxc](jsxmember_expression, "dissolved: what its element is of, js-jsx.rofl").
+no_role[ast_oxc](jsxexpression_container, "stepped through: the expression is the prop or the child").
+no_role[ast_oxc](jsxspread_child, "stepped through: the expression is the child").
+no_role[ast_oxc](jsxopening_fragment, "a bracket").
+no_role[ast_oxc](jsxclosing_fragment, "a bracket").
+no_role[ast_oxc](jsxclosing_element, "a bracket").
+no_role[ast_oxc](jsxempty_expression, "nothing is written").
+no_role[ast_oxc](jsxtext, "a text the page shows").
 no_role[ast_oxc](labeled_statement, "stepped through: the label is on the statement").
 no_role[ast_oxc](spread_element, "stepped through: the spread is a role of the parent").
 no_role[ast_oxc](binding_rest_element, "dissolved: rest_params, rest_props or rest_elems of its parent").

@@ -12,7 +12,8 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
   rofl ask 'callees[code]("f", Site, Callee)'                  what f calls
   rofl ask 'defined[code]("f", D)'                             where f is defined, with its text
   rofl ask 'near_name[code]("handelRequest", Name, D)'         a name misspelt (said too under an empty answer)
-  rofl ask 'throw_caught[error]("f", Throw, Try)'              where an error thrown in f is caught
+  rofl ask 'caught_by[error]("f", Throw, Catch, Then)'         the catch an error thrown in f comes to, and whether it
+                                                               `stops` there or is thrown on (`same`, `wrapped`)
   rofl ask 'effect_of[effect](F, net_request)'                 what reaches the network (disk_write, sleep, ...)
   rofl ask 'effect_why[effect]("f", Site, Says, What)'         what f does outside, call by call, or why nothing
   rofl ask 'sends[field]("fetch", Call, Path, Value)'          what a request sends, field by field
@@ -34,10 +35,9 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl scan DIR --out code.rofl @rust                           Rust facts for @rust
   rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript    tree-sitter facts for the code graph
                                                                 (every language under DIR without --lang)
-  echo 'seek[search]("hash string").' > q.rofl          WHERE IS X DONE, by words, instead of grep: the ten
-  rofl ask 'does[search](Q, Rank, F)' @js code.rofl q.rofl   functions whose names, calls, members, strings and
-                                 operators best match, each with its text (q.rofl: one such line a question, the dot
-                                 included; several questions in one run)
+  rofl ask 'does[search]("hash string", Rank, F)' @js code.rofl   WHERE IS X DONE, by words, instead of grep: the ten
+                                 functions whose names, calls, members, strings and operators best match, each with its
+                                 text (several questions in one run: a file of `seek[search]("..").` lines, and Q free)
   rofl ask 'defined[code]("f", D)' @js code.rofl              where f is defined, with its text: whole up to 30 lines,
                                  else its signature (a function, method, class, interface, type)
   rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl   every call of a function named f and the function it
@@ -56,6 +56,8 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl   where each `throw` in f is caught, up the calls;
                                  `throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above;
                                  a `reject(e)` in the `new Promise` that f makes is a throw too (.catch, .then(f, h))
+  rofl ask 'would_catch[error]("f", Call, Catch, Then)' @js code.rofl   if f BEGAN TO THROW, who would catch it,
+                                 call by call
   The words of @js by task, one short chunk each (names, calls, outside, values, writes, modules, errors,
   effects), with rules to copy and change: domains/cs/software/code/js/glossary/README.md in the package.
   A rule of your own goes in a .rofl file beside code.rofl: `rofl ask 'mine(X)' @js mine.rofl code.rofl`.

@@ -13,7 +13,8 @@ output file filled in; paste them there.
     `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
     `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
     other line that writes it (imports, strings, docs, files not scanned). So send no grep of the name, with it or after it. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
-    - a throw in f, each `try` that catches it with what its `catch` does / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'
+    - a throw in f, each `try` that catches it with what its `catch` does / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'; the catch itself and whether it throws on: 'caught_by[error]("f", Throw, Catch, Then)'
+    - if f began to throw, who would catch it, call by call: rofl ask 'would_catch[error]("f", Call, Catch, Then)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
     - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
@@ -79,15 +80,13 @@ follow (`--json`: `places` has `"line"`, `"end"` and the lines in `"text"`):
         export const getCommonBounds = (
           elements: ElementsMapOrArray,
         ...
-**A function found by what it does: ask before you grep.** Write the question as words in a file and ask
+**A function found by what it does: ask before you grep.** Put the question in words into
 `does[search]`: each function's bag is its name, its parameters and locals, the names it calls and the members it
 reaches, its types, strings and operators, cut into words (`hashFontFamily` is hash, font, family), and the best ten
-come with their text. Several questions in one file are answered in one run; a new question is taken by delta in
-about 0.1 s.
+come with their text; the next question takes about 0.1 s.
 
-    $ echo 'seek[search]("hash string").' > q.rofl
-    $ rofl ask 'does[search](Q, Rank, F)' @js code.rofl q.rofl
-    Q = "hash string", Rank = 1, F = n4d81…_78rk0de5an9ma
+    $ rofl ask 'does[search]("hash string", Rank, F)' @js code.rofl
+    Rank = 1, F = n4d81…_78rk0de5an9ma
       F: packages/element/src/sceneElements.ts:38-45
         export const hashString = (s: string): number => {
         ...
