@@ -7,8 +7,7 @@
 
 box_impl[rust](Tr, W, I) :- impl_trait[rust](I, Tr), declared[value](I, N), callee[type](N, _), ty_head[rust](N, W), rs_box(W), arg_of[rust](N, _, A), written[rust](A, p(_)).
 box_method[rust](W, Name, G) :- box_impl[rust](_, W, I), impl_fn[rust](I, Name, G).
-box_method[rust](W, Name, G) :- box_impl[rust](Tr, W, I), has[value](Tr, G), key[value](G, Name), body[value](G, _), not has_impl_fn[rust](I, Name).
-has_impl_fn[rust](I, Name) :- impl_fn[rust](I, Name, _).
+box_method[rust](W, Name, G) :- box_impl[rust](Tr, W, I), has[value](Tr, G), key[value](G, Name), body[value](G, _), not impl_has[rust](I, Name).
 box_word[rust](W) :- box_impl[rust](_, W, _).
 
 box_type[rust](N, W) :- callee[type](N, _), ty_head[rust](N, W), box_word[rust](W).
@@ -20,7 +19,7 @@ boxed[rust](X, W) :- gives[value](X, Y), boxed[rust](Y, W).
 boxed[rust](X, W) :- unary[value](X, "&", Y), boxed[rust](Y, W).
 boxed[rust](X, W) :- callee[value](X, F), denotes[rust](F, G), fn_item[rust](G), gives_box[rust](G, W).
 boxed_at[rust](Q, W) :- declared[value](Q, N), box_type[rust](N, W).
-boxed_at[rust](Q, W) :- assign[value](_, Q, V), not says_type[rust](Q), boxed[rust](V, W).
+boxed_at[rust](Q, W) :- assign[value](_, Q, V), not said_type[rust](Q), boxed[rust](V, W).
 gives_box[rust](G, W) :- fn_item[rust](G), declared[value](G, N), box_type[rust](N, W).
 gives_box[rust](G, W) :- opaque_fn[rust](G), given_back[rust](G, V), boxed[rust](V, W).
 

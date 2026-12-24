@@ -15,8 +15,8 @@
 -- before(L), the scope around it less the names that pattern binds. The names of the standard library denote
 -- nothing here.
 --
--- extern_crate(Name, File): a crate of the tree that another names by Name, and the file of its root. The scanner says
--- it of the library of each Cargo.toml (crate_lib[ast_rs]); what it cannot see is given beside.
+-- extern_crate(Name, File): a crate of the tree that another names by Name, and the file of its root. The scanner reads them from each
+-- Cargo.toml.
 
 imports(rust, value). imports(rust, type). imports(rust, tree). imports(rust, main). imports(main, rust).
 imports(audit, rust).
@@ -238,7 +238,6 @@ denotes[rust](N, R) :- rs_k[ast_rs](N, K), rs_path_kind(K), not child[ast_rs](N,
 edb(rs_path_kind).
 rs_path_kind(scoped_identifier). rs_path_kind(scoped_type_identifier).
 crate_named[rust](Name, R) :- extern_crate(Name, File), program[tree](R, File).
-crate_named[rust](Name, R) :- crate_lib[ast_rs](R, Name).
 -- a path: a name of a module, a variant of an enum, a function of a type's impls
 rs_member(N, P, Name) :- member[value](N, P, Name).
 rs_member(N, P, Name) :- member[type](N, P, Name).

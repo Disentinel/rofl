@@ -54,16 +54,6 @@ pub fn manifest(file: &Path) -> Option<PathBuf> {
     file.ancestors().skip(1).map(|d| d.join("Cargo.toml")).find(|f| f.is_file())
 }
 
-/// The library of a `Cargo.toml`: the name others call it by, and the file of its root.
-pub fn library(toml: &str) -> Option<(String, String)> {
-    let said = |table: &str, key: &str| {
-        let mut lines = toml.lines().map(str::trim).skip_while(|l| *l != table).skip(1).take_while(|l| !l.starts_with('['));
-        lines.find_map(|l| Some(l.strip_prefix(key)?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?.split('"').next()?.to_string()))
-    };
-    let name = said("[lib]", "name").or_else(|| said("[package]", "name"))?;
-    Some((name.replace('-', "_"), said("[lib]", "path").unwrap_or("src/lib.rs".into())))
-}
-
 /// The library of the package of `toml` that `file` is a part of: what lies beside its root, but for the programs
 pub fn of_library(file: &Path, toml: &Path, libs: &HashMap<PathBuf, String>) -> Option<String> {
     let (root, name) = libs.iter().find(|(root, _)| toml.parent().is_some_and(|d| root.starts_with(d)) && root.parent().is_some_and(|d| file.starts_with(d)))?;
@@ -115,6 +105,29 @@ pub fn features(toml: &str) -> Vec<String> {
     }
     on.sort_unstable();
     on.into_iter().map(String::from).collect()
+}
+
+/// The manifests of the crates scanned: each folder's of the tree, and the nearest one above it.
+pub fn manifests(dir: &Path, dirs: &[String]) -> Vec<PathBuf> {
+    let Ok(abs) = dir.canonicalize() else { return Vec::new() };
+    let of = |d: &Path| Some(d.join("Cargo.toml")).filter(|f| f.is_file());
+    let mut out: Vec<PathBuf> = dirs.iter().filter_map(|d| of(&abs.join(d))).collect();
+    if of(&abs).is_none() {
+        out.extend(abs.ancestors().find_map(of));
+    }
+    out
+}
+
+/// The library a manifest makes: the name other crates call it by, and the file of its root.
+pub fn library(manifest: &Path) -> Option<(String, PathBuf)> {
+    let text = std::fs::read_to_string(manifest).ok()?;
+    let says = |section: &str, key: &str| {
+        let lines = text.lines().map(str::trim).skip_while(|l| *l != section).skip(1).take_while(|l| !l.starts_with('['));
+        let value = lines.filter_map(|l| l.strip_prefix(key)?.trim_start().strip_prefix('=')).next()?;
+        value.trim().strip_prefix('"')?.split('"').next().map(str::to_string)
+    };
+    let name = says("[lib]", "name").or_else(|| says("[package]", "name"))?.replace('-', "_");
+    Some((name, manifest.parent()?.join(says("[lib]", "path").unwrap_or("src/lib.rs".into()))))
 }
 
 /// the macros a text calls, as it writes them: `m`, `a::m`, `$crate::m`

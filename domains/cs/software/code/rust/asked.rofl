@@ -13,14 +13,15 @@
 
 asks_tr[rust](N, T, w(W), Name) :- lib_asks[rust](N, T, W, Name), word_has[rust](W, Name).
 asks_tr[rust](N, X, w(W), Name) :- lib_inside[rust](N, T, W, Name), comes_in[rust](T, W, X).
-asks_tr[rust](N, Y, w(W), Name) :- asked_of[rust](C, X, w(W), Name), rs_inward(W, Name), comes_in[rust](X, W, Y), lib_place[rust](C, N).
+asks_tr[rust](N, Y, w(W), Name) :- asks_on[rust](N, Y, W, Name).
+asks_on[rust](N, Y, W, Name) :- asked_of[rust](C, X, w(W), Name), rs_inward(W, Name), comes_in[rust](X, W, Y), lib_place[rust](C, N).
 lib_place[rust](C, N) :- method_at[rust](C, N, _).
 lib_place[rust](C, F) :- path_call[rust](C, _, _), callee[value](C, F).
 lib_place[rust](C, C) :- asks_tr[rust](C, _, w(_), _), not mark[value](C, call).
 asked_by_lib[rust](N) :- lib_asks[rust](N, _, _, _).
 asked_by_lib[rust](N) :- asked_inside[rust](N).
 asked_inside[rust](N) :- lib_inside[rust](N, _, _, _).
-asked_inside[rust](N) :- asked_of[rust](C, X, w(W), Name), rs_inward(W, Name), comes_in[rust](X, W, _), lib_place[rust](C, N).
+asked_inside[rust](N) :- asks_on[rust](N, _, _, _).
 asked_by_lib[rust](N) :- lib_place[rust](_, N).
 
 -- ===================================================================== WHAT A TYPE ASKS OF WHAT IT HOLDS
@@ -83,7 +84,7 @@ lib_inside[rust](N, T, W, Name) :- operates[rust](N, L, _, W), ty[rust](L, T), r
 lib_inside[rust](N, T, W, Name) :- operates[rust](N, _, R, W), ty[rust](R, T), rs_inward(W, Name).
 -- `vec![x; n]`
 lib_inside[rust](X, m("Vec", T), "Clone", "clone") :- vec_count[rust](M, _), nth[tree](M, 0, X), ty[rust](X, T).
-has_ty[rust](m("Vec", T)) :- vec_count[rust](M, _), nth[tree](M, 0, X), ty[rust](X, T).
+has_ty[rust](m("Vec", T)) :- lib_inside[rust](_, m("Vec", T), "Clone", _).
 -- a key by its hash or by its order
 lib_inside[rust](N, m("Vec", X), W, Name) :- method_at[rust](_, N, M), rs_by_key(M), at_ty[rust](N, T), keyed_by[rust](T, X, How), rs_key_asks(How, W), rs_inward(W, Name).
 has_ty[rust](m("Vec", X)) :- keyed_by[rust](_, X, _).
@@ -181,8 +182,7 @@ wanted[rust](E, X) :- is_open[rust](E), arg_env[rust](E, X).
 arg_env[rust](E, X) :- ty[rust](placed(E), X).
 read_at[rust](placed(E), T0, T) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, T0), open_ty[rust](T0), callee[value](C, N), at_ty[rust](N, T).
 wanted[rust](E, T) :- is_open[rust](E), rs_k[ast_rs](R, return_expression), nth[tree](R, _, E), fn_around[rust](F, R), declared[value](F, N), written[rust](N, T).
-wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), has[value](O, F), makes_open[rust](O, V), field_type[rust](V, Key, N), written[rust](N, T).
-makes_open[rust](O, V) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, V).
+wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), has[value](O, F), makes_of[rust](O, V), field_type[rust](V, Key, N), written[rust](N, T).
 -- `from: G::NodeId` of a graph that the call gives
 wanted[rust](E, Y) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
 wants_said[rust](X, N) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X).

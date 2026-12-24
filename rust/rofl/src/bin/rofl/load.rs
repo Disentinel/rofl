@@ -1161,6 +1161,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());
+        // (the last tick is evaluated for whatever else is asked: the world without the fact is compared as evaluated too)
+        if o.ticks > 0 { args.push("--last-evaluated".into()); }
     }
     // the cone of the question, where the session did not load the world to say it
     for r in question_rels(o).into_iter().flatten() {
@@ -1206,7 +1208,12 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
             _ => {}
         }
     }
-    let s = rofl::mesh::evaluate(asked);
+    let mut s = rofl::mesh::evaluate(asked);
+    // what is written only for a reader was written for these questions, at the tick the world went to
+    if let Some(s) = &mut s {
+        let names = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { l.split(['(', '[']).next().map(|n| n.trim().to_string()) } else { None });
+        s.eval.asked_views.extend(names.filter(|n| rofl::mesh::LEDGERS.iter().any(|l| l.0 == n)));
+    }
     let taken = rofl::mesh::TAKEN.lock().unwrap().take();
     let anew = match &taken {
         Some(Ok((n, from))) => {
@@ -1268,7 +1275,10 @@ fn scan_answers(img: &str) -> Option<(Vec<String>, crate::kept::Record)> {
         let rec = Session::rescan(&x.kind, &x.path, &x.text, x.cmd.clone());
         if rec.unit.starts_with("scan_failed(") { return None }
         let head = if rofl::rofl_parse::is_columns(&rec.unit) { format!("{}\n", rofl::rofl_parse::COLUMNS) } else { String::new() };
-        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + &rec.unit);
+        // (what the storeroom says of it above the facts is no fact: the same answer is the same file)
+        let mut unit = rec.unit.as_str();
+        while let Some((_, rest)) = unit.split_once('\n').filter(|(l, _)| l.starts_with("--")) { unit = rest; }
+        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + unit);
         if std::fs::read(&f).map_or(true, |was| was != text.as_bytes()) {
             let tmp = format!("{f}.{}", std::process::id());
             std::fs::write(&tmp, &text).and_then(|_| std::fs::rename(&tmp, &f)).ok()?;
@@ -1306,6 +1316,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     use std::os::unix::process::CommandExt;
     let img = image_path(slot);
     let sock = format!("{img}.live");
+    let wider = format!("{sock}.asks");
     if !start && !std::path::Path::new(&sock).exists() { return false }
     let Some((answers, kept)) = scan_answers(&img) else { return false };
     let files: Vec<String> = o.files.iter().chain(&answers).cloned().collect();
@@ -1320,6 +1331,14 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            // (raised with the cone it was kept with: its rules are then the ones kept, and nothing is evaluated; and
+            // with what a live world before it was asked and did not hold)
+            if let Some(mut asks) = question_rels(o) {
+                asks.extend(std::fs::read_to_string(&wider).unwrap_or_default().lines().map(String::from));
+                asks.sort();
+                asks.dedup();
+                args.extend(asks.into_iter().flat_map(|r| ["--asks".into(), r]));
+            }
             args.extend(["--resume".into(), img.clone()]);
             args.extend(files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
@@ -1381,7 +1400,15 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
-        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else { return false };
+        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else {
+            // (its cone is that of the questions before: the next one raised has this question's too)
+            if synced["coned"] == true {
+                let was = std::fs::read_to_string(&wider).unwrap_or_default();
+                let _ = std::fs::write(&wider, was + &question_rels(o).unwrap_or_default().join("\n") + "\n");
+                talk(serde_json::json!({ "op": "close" }), "could not end");
+            }
+            return false;
+        };
         let answer = rofl::session::Answer {
             vars: strs(&a["vars"]),
             rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),
@@ -1389,7 +1416,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             scanned: 0,
             probed: false,
             micros: 0,
-            shrugs: Vec::new(),
+            shrugs: a["shrugs"].as_array().map(|xs| xs.iter().filter_map(|x| Some((strs(&x[0]), x[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
             partial: false,
         };
         let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
@@ -1433,9 +1460,17 @@ fn move_live(_: &Opts, _: &str, _: &str) -> bool {
     false
 }
 
+/// What an excise took away and gave, and, where a wall cut one of the two worlds compared, what it spent.
+type Went = (Vec<String>, Vec<String>, Option<String>);
+
+/// What a world spent on the wall that cut it, as its keys name it (`shrug[$kernel]($adhoc,budget,spent(..))`).
+pub fn cut_at<'a>(keys: impl IntoIterator<Item = &'a String>) -> Option<String> {
+    keys.into_iter().find_map(|k| k.strip_prefix("shrug[$kernel]($adhoc,budget,").and_then(|r| r.strip_suffix(')')).map(str::to_string))
+}
+
 /// An excise of the world mesh evaluated: the world evaluated again without the base fact, and what that took away
 /// and gave.
-fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<String>), String>> {
+fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
     let mut args = MESH_ARGS.lock().unwrap().clone()?;
     let before = KEYS.lock().unwrap().clone()?;
     if let Err(e) = s.excisable(l) {
@@ -1444,19 +1479,37 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     // what the kernel gives, it gives again
     let k: String = l.chars().filter(|c| !c.is_whitespace()).collect();
     if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
-        return Some(Ok((Vec::new(), Vec::new())));
+        return Some(Ok((Vec::new(), Vec::new(), None)));
     }
     let hide = s.ledgers();
     let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
     let told = rofl::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
     if let Some((removed, added)) = told {
-        return Some(Ok((removed.iter().filter(shown).cloned().collect(), added.iter().filter(shown).cloned().collect())));
+        let sorted = |ks: &[String]| ks.iter().filter(shown).cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        return Some(Ok((sorted(&removed), sorted(&added), None)));
     }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);
-    rofl::mesh::evaluate(args);
-    let after = rofl::mesh::HANDED_KEYS.lock().unwrap().take()?;
-    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect())))
+    // (a world refused without the fact is what this question is told, not the end of the others)
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rofl::mesh::scoped(|| {
+            rofl::mesh::evaluate(args);
+            rofl::mesh::HANDED_KEYS.lock().unwrap().take()
+        })
+    }));
+    let after = match run {
+        Ok(keys) => keys?,
+        Err(p) => match p.downcast::<rofl::mesh::Quit>() {
+            Ok(q) if q.1.starts_with("refused: ") => return Some(Err(q.1.trim_start_matches("refused: ").trim_start_matches(&format!("retract {l}: ")).to_string())),
+            Ok(q) => {
+                eprintln!("{}", q.1);
+                std::process::exit(q.0)
+            }
+            Err(p) => std::panic::resume_unwind(p),
+        },
+    };
+    let short = cut_at(after.iter().chain(&before));
+    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect(), short)))
 }
 
 fn evaluate_world(o: &Opts, s: &mut Session) {
@@ -1721,7 +1774,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
-                let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
+                let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| cut_why(s), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
                 let places = match at {
                     Some(at) => sources().placed(at),
                     None => sources().places(s, &a),
@@ -1731,7 +1784,12 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) | Q::Whynot(l) | Q::WhynotAll(l) if s.outside(l).is_some() => {
+            let e = s.outside(l).unwrap_or_default();
+            refused = true;
+            (e.clone(), serde_json::json!({ "ok": false, "error": e }))
+        }
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).filter(|t| t.is_ok() || !s.on_demand(l)).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             // (a proof that stopped short says where and what goes on from there)
             Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
@@ -1749,12 +1807,15 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Ok((h, t)) => (t.clone(), serde_json::json!({ "ok": true, "holds": h, "text": t })),
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l)) {
-            Ok((removed, added)) => {
-                let t = if removed.is_empty() && added.is_empty() { "(no change)".into() } else {
-                    removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect::<Vec<_>>().join("\n")
-                };
-                (t, serde_json::json!({ "ok": true, "removed": removed, "added": added }))
+        Q::Excise(l) => match mesh_excise(s, l).unwrap_or_else(|| s.excise(l).map(|(r, a)| (r, a, None))) {
+            Ok((removed, added, short)) => {
+                partial = short.is_some();
+                let mut t: Vec<String> = removed.iter().map(|k| format!("- {k}")).chain(added.iter().map(|k| format!("+ {k}"))).collect();
+                if t.is_empty() {
+                    t.push("(no change)".into());
+                }
+                t.extend(short.map(|w| format!("[partial: a world stopped at its budget, {w}: what is said to go may still hold]")));
+                (t.join("\n"), serde_json::json!({ "ok": true, "removed": removed, "added": added, "partial": partial }))
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
@@ -1785,8 +1846,11 @@ fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     if *holds {
         return Some(Ok(text.to_string()));
     }
+    if text.trim_end() == rofl::mesh::UNGROUND {
+        return Some(Err(text.trim_end().to_string()));
+    }
     // a fact that does not hold is refused; a world without aggregates names the question as it was typed
-    let (k, _) = text.split_once(" does not hold; try: whynot ")?;
+    let Some((k, _)) = text.split_once(" does not hold; try: whynot ") else { return Some(if plain { Err(text.to_string()) } else { Ok(text.to_string()) }) };
     Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 

@@ -5,24 +5,20 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 
 ## Code questions about this tree: ask rofl before grep
 
-The engine's own code is a world ROFL answers. Scan it once (3 s; build the scanner once with
-`cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree):
+The engine's own code is a world ROFL answers, models/engine/code.world.rofl: it scans the sources itself and takes each
+edit of yours, so there is nothing to scan again (build its scanner once: `cargo build --release` in
+domains/cs/software/code/rust/scanner/rs_tree). Before any grep for a function's callers or callees, ask by name (`rofl`
+is on PATH: the npm package, or rust/target/release/rofl; each row prints File:Line and the line's text):
 
-    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ --columns > .rofl/engine.rofl
-    echo 'extern_crate("rofl", "rust/rofl/src/lib.rs").' >> .rofl/engine.rofl
-
-then, before any grep for a function's callers or callees, ask by name (`rofl` is on PATH: the npm package, or
-rust/target/release/rofl; each row prints File:Line and the line's text):
-
-    rofl ask 'callers[rust]("cut_why", Site, Caller)' @rust .rofl/engine.rofl    every call of a fn or method so named, and the fn it is in
-    rofl ask 'callees[rust]("cut_why", Site, Callee)' @rust .rofl/engine.rofl    every call written in it, and where the callee is defined
+    rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl    every call of a fn or method so named, and the fn it is in
+    rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl    every call written in it, and where the callee is defined
 
 Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
-The first question of a kind takes about 30 s, the next ones 0.1 s. TypeScript (src/, scripts/): `rofl scan src
+The first question takes about 25 s, the next ones 0.1 s, one after an edit about 3 s. TypeScript (src/, scripts/): `rofl scan src
 --out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
 
 Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
-`rofl ask 'check[check](What, At, With)' @rust_checks .rofl/engine.rofl` (`@js_checks` for TypeScript).
+`rofl ask 'check[check](What, At, With)' @rust_checks models/engine/code.world.rofl` (`@js_checks` for TypeScript).
 
 ## The goal
 
@@ -94,7 +90,7 @@ Before a brief goes to a worker, the coordinator answers these in it:
     npm run playground       the JS playground as static files in playground/dist: code on one side, a ROFL notebook of invariants over it on the other; `-- --standalone` for any web server
     npm run conform          `-- [--break sign|escape|rank|book|refusal] [files]`   the host of ring 1 checked against examples/ring1/host.rofl, clause by clause; `--break` spoils one duty so the check is seen to fail
     npm run nb               -- <file.rofl.md> [--json] [--cell N] [--all]   run a notebook (`--all`: every answer, and every why's proof whole instead of the value's steps and the proof with its side conditions counted, docs/md-world.md); runs go to a kept kernel started on first use, and the world is kept on disk by the notebook's path, so a new process takes it on by delta; `ROFL_NB_DAEMON=0` runs in-process; `-- vocab [word]` lists the sentences a cell can use; `-- edit F --cell N [--lang L]` writes the new text of cell N from stdin and refuses, file untouched, unless it reads back as written. **Edit a `.rofl.md` only so**: VS Code opens it as a notebook, and `create_file` / `replace_string_in_file` / `edit_notebook_file` shred it or drop a cell's fence
-    npm run whycheck         `-- [world ...]`   `why`, `why all`, `whynot`, `excise` from `rofl serve` and `rofl load` against src/api.ts, byte for byte and refusals included, over every world `npm test` loads, aggregate worlds too, pooled over ROFL_JOBS processes; needs `cargo build --release` in rust/
+    npm run whycheck         `-- [world ...] [--shard I/N]`   `why`, `why all`, `whynot`, `excise`, `ask` from `rofl serve` and `rofl load` against src/api.ts, byte for byte and refusals included, over every world `npm test` loads, pooled over ROFL_JOBS processes, about 18 minutes on 4 cores (three jobs of CI); a difference known and not mended is `whycheck_owes(World, Count, Why)` of facts/checks.rofl, and a world with more of them, or fewer, is red; WHYCHECK_TRACE=1 names each question; needs `cargo build --release` in rust/
     npm run structures       `-- [--min-rows N] <files>`   the detection report: over boot.rofl and the files, read-only, which `function`, `tree ... closure`, `alias`, `ordered`, `sequence`, `span`, `equivalence` and `dag` declarations of docs/data-structures.md the data of a world would take, with the rows each saves and the near misses with their facts; `-- --check` runs the proof fixture against its committed report; needs `cargo build --release` in rust/
     npm run bench            `[-- --write]`   the reference benchmark: vscode at a pinned commit, the side-effect question, the median of three runs of each measure (the cone and the witnessed world at 250 files, adding a file and opening a kept world at 20) on the Rust release build, against the last version in facts/bench.rofl; `--write` appends this version's medians there. Run it on a quiet machine before a release
     npm run test:npm         the npm packages `npm run dist` packed (@grafema/rofl and this machine's @grafema/rofl-<os>-<cpu>), installed from the tarballs alone into an empty prefix with an empty HOME and no registry, and run from outside the tree: `rofl ask`, `rofl scan` and the JS model by `@js`, a kept world, `rofl-nb`, the library; and the faults that must be loud (no engine, an engine of another version, a tag of another version, a signal). Run it after touching scripts/dist.ts, npm/ or how the engine finds its tree
