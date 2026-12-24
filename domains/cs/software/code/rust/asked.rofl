@@ -248,6 +248,8 @@ rs_by_wish("into"). rs_by_wish("try_into"). rs_by_wish("parse"). rs_by_wish("col
 -- `x.into()`: the `From` of the type wanted, the one said for what x is
 turned[rust](C, N, G) :- method_at[rust](C, N, "into"), wanted[rust](C, T), sort_ty[rust](T, S), answer_fn[rust](w("From"), S, "from", G).
 turned[rust](C, N, G) :- method_at[rust](C, N, "into"), wanted[rust](C, V), var_ty[rust](V), fn_around[rust](F, C), stands[rust](F, V, X), sort_ty[rust](X, S), answer_fn[rust](w("From"), S, "from", G).
+-- `x.conv::<T>()` of the package tap is `Into::<T>::into(x)`
+turned[rust](C, N, G) :- method_at[rust](C, N, "conv"), far_trait[ast_rs]("Conv"), given_ty[rust](C, 0, A), written[rust](A, T), sort_ty[rust](T, S), answer_fn[rust](w("From"), S, "from", G).
 -- `width.into()` of a `width: impl Into<Options>`
 wanted[rust](C, T) :- method_at[rust](C, N, "into"), at_ty[rust](N, p(P)), into_bound[rust](P, "Into", T).
 wanted_in[rust](C, T) :- method_at[rust](C, N, "try_into"), at_ty[rust](N, p(P)), into_bound[rust](P, "TryInto", T).

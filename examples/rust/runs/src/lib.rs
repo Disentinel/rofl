@@ -5,6 +5,7 @@ pub mod asked_far;
 pub mod traits;
 pub mod builds;
 pub mod calls;
+pub mod chains;
 pub mod drops;
 pub mod fails;
 pub mod format;

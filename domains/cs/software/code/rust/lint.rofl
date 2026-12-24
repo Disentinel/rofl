@@ -79,6 +79,7 @@ lint_inside(T, X) :- cs_part(T), T = gs(_, X, _).
 lint_inside(T, X) :- cs_part(T), T = gs(_, _, X).
 lint_inside(T, X) :- cs_part(T), T = path(X).
 lint_inside(T, X) :- cs_part(T), T = thr(X).
+lint_inside(T, X) :- cs_part(T), T = ix(X).
 lint_inside(T, X) :- cs_part(T), T = placed(X).
 
 -- where the call or the object is lost, and why it stays
@@ -215,3 +216,7 @@ shape_ok(arg_by, word_first, "small_side: the arguments of a trait, a few, by th
 shape_ok(binds_ty, word_first, "small_side: the arguments of a trait, a few, by their number").
 shape_ok(late, word_first, "small_side: the arguments of a trait or a type, a few, by their number").
 shape_ok(type_shape, word_first, "small_side: a table of six rows, by the two ways to lend").
+shape_ok(derefs_into, word_first, "small_side: the types of the crate with a Deref, a few, by what it gives").
+shape_ok(sig_says, word_first, "small_side: what the signature of one function of another package says, a word or two").
+shape_ok(index_how, project_then_negate, "small_side: the sorts of value something is read by, a few in a crate").
+shape_ok(tcall, cross_product, "inside_a_term: the premises meet in the type T, whose word is tup(_), which the shape does not open").
