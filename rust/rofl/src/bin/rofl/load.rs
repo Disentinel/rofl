@@ -1660,7 +1660,7 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, withi
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
         Q::Ask(l) => match told_ask(l).map_or_else(|| s.ask(l).map(|a| (a, None)), |(a, at)| Ok((a, Some(at)))) {
-            Ok((a, at)) => {
+            Ok((mut a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
@@ -1678,9 +1678,13 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, withi
                     }
                 }
                 let checked = if beside.is_empty() { None } else { crate::mentions::check(l, &places, &asked, sources) };
-                let under = match &checked { Some(c) => c.runs.clone(), None => crate::mentions::exports(l, &a, &places, sources) };
-                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, &under);
+                let ex = if checked.is_some() { Default::default() } else { crate::mentions::exports(l, &a, &places, sources) };
+                let under = checked.as_ref().map_or(&ex.said, |c| &c.runs);
+                // (the rows of exports that code outside the scan may use are said apart, by name)
                 let mut js = serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() });
+                a.rows.retain(|r| !r.iter().any(|v| ex.outside.contains(v)));
+                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, under);
+                text.push_str(&ex.outside_said);
                 if let Some(c) = checked {
                     text.push_str("\n\n");
                     text.push_str(&c.said);

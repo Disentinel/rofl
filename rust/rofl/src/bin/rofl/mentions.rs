@@ -142,6 +142,7 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
     let line_of = |p: &Place| Some((p.at.first()?.clone(), p.at.get(1)?.parse::<usize>().ok()?));
     // the definitions, and which one each call runs where the name has several
     let mut runs: HashMap<String, Vec<String>> = HashMap::new();
+    let mut texts: BTreeMap<String, String> = BTreeMap::new();
     let mut defs: Vec<(String, usize)> = Vec::new();
     let mut others: Vec<(String, usize)> = Vec::new();
     for (i, (b, at)) in beside.iter().enumerate() {
@@ -154,14 +155,21 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
             defs.extend(line_of(p));
             if let [c, _] = &r[..] {
                 let first = p.text.as_deref().unwrap_or("").lines().next().unwrap_or("").trim().to_string();
-                runs.entry(c.clone()).or_default().push(format!("{}  {first}", p.at.join(":")));
+                runs.entry(c.clone()).or_default().push(p.at.join(":"));
+                texts.insert(p.at.join(":"), first);
             }
         }
     }
     defs.sort();
     defs.dedup();
-    let several = runs.values().flatten().collect::<HashSet<_>>().len() > 1;
-    let runs = if several { runs.into_iter().map(|(c, mut d)| { d.sort(); d.dedup(); (c, format!("runs: {}", d.join(" | "))) }).collect() } else { HashMap::new() };
+    // (which one is said at each row by its place, and what stands there once, under them)
+    let mut which = String::new();
+    if texts.len() > 1 {
+        which = format!("{} functions so named are run above:", texts.len());
+        for (at, t) in &texts { which.push_str(&format!("\n  {at}  {t}")); }
+        which.push_str("\n\n");
+    }
+    let runs = if texts.len() > 1 { runs.into_iter().map(|(c, mut d)| { d.sort(); d.dedup(); (c, format!("runs: {}", d.join(" | "))) }).collect() } else { HashMap::new() };
 
     // where the text has it
     let any = defs.first().map(|d| d.0.clone()).or_else(|| places.values().find_map(|p| p.at.first().cloned()));
@@ -197,7 +205,7 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
         let out = !scanned.is_empty() && !scanned.contains(&f);
         left.entry((k, out)).or_default().push((f, l, text));
     }
-    Some(Checked { runs, said: tell(rel, word, total, files.len(), in_rows, in_defs, &left), json: as_json(total, in_rows, in_defs, &left) })
+    Some(Checked { runs, said: which + &tell(rel, word, total, files.len(), in_rows, in_defs, &left), json: as_json(total, in_rows, in_defs, &left) })
 }
 
 fn lines(n: usize) -> String { format!("{n} line{}", if n == 1 { "" } else { "s" }) }
@@ -257,26 +265,37 @@ fn as_json(total: usize, in_rows: usize, in_defs: usize, left: &BTreeMap<(Kind, 
     serde_json::json!({ "lines": total, "in_rows": in_rows, "definitions": in_defs, "more": more })
 }
 
+/// What the text says of the rows of `unused_export`.
+#[derive(Default)]
+pub struct Exports {
+    /// by the place a row exports at
+    pub said: HashMap<String, String>,
+    /// of those, the ones that code the scan left out writes: their rows' places, and all of them in words
+    pub outside: HashSet<String>,
+    pub outside_said: String,
+}
+
 /// For the rows of `unused_export[code](Name, File, At, How)`, by the place each exports at: where the text still writes the
-/// name, in its own file and elsewhere. An export the model calls unused is one to delete where the text has it nowhere else.
-pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &mut Sources) -> HashMap<String, String> {
+/// name, in its own file and elsewhere. An export the model calls unused is one to delete where the text has it nowhere else;
+/// one that a file the scan left out writes is not known to be unused, and is said apart.
+pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &mut Sources) -> Exports {
     use std::io::Write;
-    let mut said = HashMap::new();
-    if !q.trim().starts_with("unused_export[code](") { return said; }
+    let mut ex = Exports::default();
+    if !q.trim().starts_with("unused_export[code](") { return ex; }
     let mut rows: Vec<(String, String, String, String)> = Vec::new();
     for (r, k) in a.rows.iter().zip(&a.keys) {
         let (Some(name), Some((v, p))) = (k.split('"').nth(1), r.iter().find_map(|v| places.get(v).map(|p| (v, p)))) else { continue };
         if let [f, l] = &p.at[..] { rows.push((name.into(), v.clone(), f.clone(), l.clone())); }
     }
-    let Some(first) = rows.first().and_then(|r| sources.path(&r.2)).and_then(|p| std::fs::canonicalize(p).ok()) else { return said };
+    let Some(first) = rows.first().and_then(|r| sources.path(&r.2)).and_then(|p| std::fs::canonicalize(p).ok()) else { return ex };
     let git = |dir: &Path, args: &[&str]| std::process::Command::new("git").arg("-C").arg(dir).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn();
-    let Some(top) = first.parent().and_then(|d| git(d, &["rev-parse", "--show-toplevel"]).ok()).and_then(|c| c.wait_with_output().ok()).filter(|o| o.status.success()) else { return said };
+    let Some(top) = first.parent().and_then(|d| git(d, &["rev-parse", "--show-toplevel"]).ok()).and_then(|c| c.wait_with_output().ok()).filter(|o| o.status.success()) else { return ex };
     let root = PathBuf::from(String::from_utf8_lossy(&top.stdout).trim().to_string());
-    let Ok(mut child) = git(&root, &["grep", "--untracked", "-nIwFz", "--no-color", "-f", "-", "--", ".", ":(exclude).rofl", ":(exclude)*.md"]) else { return said };
+    let Ok(mut child) = git(&root, &["grep", "--untracked", "-nIwFz", "--no-color", "-f", "-", "--", ".", ":(exclude).rofl", ":(exclude)*.md"]) else { return ex };
     let names: HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
     let words = names.iter().copied().collect::<Vec<_>>().join("\n") + "\n";
-    if child.stdin.take().is_none_or(|mut i| i.write_all(words.as_bytes()).is_err()) { return said; }
-    let Some(out) = child.wait_with_output().ok().filter(|o| o.status.code().is_some_and(|c| c < 2)) else { return said };
+    if child.stdin.take().is_none_or(|mut i| i.write_all(words.as_bytes()).is_err()) { return ex; }
+    let Some(out) = child.wait_with_output().ok().filter(|o| o.status.code().is_some_and(|c| c < 2)) else { return ex };
     let mut at: HashMap<&str, Vec<(String, String)>> = HashMap::new();
     for l in out.stdout.split(|b| *b == b'\n') {
         let p: Vec<_> = l.splitn(3, |b| *b == 0).map(String::from_utf8_lossy).collect();
@@ -286,6 +305,8 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
             if let Some(w) = names.get(w) { if seen.insert(*w) { at.entry(w).or_default().push((f.to_string(), n.to_string())); } }
         }
     }
+    let scanned = sources.scanned(&root);
+    let mut outside: Vec<String> = Vec::new();
     for (name, v, file, line) in &rows {
         let real = sources.path(file).and_then(|p| std::fs::canonicalize(p).ok()).and_then(|p| p.strip_prefix(&root).ok().map(|p| p.to_string_lossy().into_owned())).unwrap_or_default();
         let (own, mut other): (Vec<_>, Vec<_>) = at.get(name.as_str()).into_iter().flatten().partition(|(f, _)| *f == real);
@@ -297,7 +318,15 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
         if other.is_empty() { t.push_str("the name is written in no other file"); } else {
             t.push_str(&format!("the name is on {} of other files{}: {}{}", lines(other.len()), if tests == other.len() { ", all tests" } else { "" }, other.iter().take(4).map(|(f, l)| format!("{f}:{l}")).collect::<Vec<_>>().join(" "), if other.len() > 4 { " …" } else { "" }));
         }
-        said.insert(v.clone(), t);
+        let left: Vec<_> = other.iter().filter(|(f, _)| !is_test(f) && code_of(f) == Some("code") && !scanned.contains(f)).collect();
+        if !left.is_empty() && !scanned.is_empty() && ex.outside.insert(v.clone()) {
+            outside.push(format!("{name} ({file}:{line}): {} in {}:{}", lines(left.len()), left[0].0, left[0].1));
+        }
+        ex.said.insert(v.clone(), t);
     }
-    said
+    if !outside.is_empty() {
+        outside.sort();
+        ex.outside_said = format!("\n\nNOT KNOWN TO BE UNUSED, {}: no file of the scan uses them, and code the scan left out writes the name (a wider scan would tell):\n  {}", outside.len(), outside.join("\n  "));
+    }
+    ex
 }

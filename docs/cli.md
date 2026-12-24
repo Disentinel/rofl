@@ -153,7 +153,9 @@ an answer. A receiver often comes from the tests: scan them too. All of these ar
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
-name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
+name. A name that holds what a call gave back is asked as a function's name too
+(`updateScene = batched(fn)`, `const save = useCallback(fn)`): who calls it, what the function written in the wrapper calls,
+where it is. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
 that may run the delete of StorageDriver or of a class below it, and none of a `delete` of another type; the receiver
 is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
 what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
@@ -178,8 +180,9 @@ strings are listed with their lines (12 of a kind, 40 in all), the rest by file:
 text: "multi_line_with_matcher" is written on 15 lines in 2 files of this repository: 14 in the rows above, 1 of its definition. grep finds nothing more.
 ```
 
-A row says `runs:` where several functions have the name. `unused_export[code]` says at each row where the name is still
-written: in its own file, in no other, or on which lines. `--json` carries it as `"text"`. Nothing is said outside a git
+A row says `runs:`, the place of the function it runs, where several have the name. `unused_export[code]` says at each row
+where the name is still written: in its own file, in no other, or on which lines; an export whose name code outside the scan
+writes is listed apart, under NOT KNOWN TO BE UNUSED. `--json` carries it as `"text"`. Nothing is said outside a git
 repository. What is written with a name put together at run time (`'x' + name`) neither the model nor grep finds.
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,

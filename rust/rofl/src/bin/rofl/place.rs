@@ -5,6 +5,8 @@ use std::io::BufRead;
 
 /// A definition up to this many lines is said whole; a longer one by its signature.
 const SHORT: usize = 30;
+/// A line longer than this many letters is cut: past it a line is generated or data, and a call written on one line is whole.
+const WIDE: usize = 200;
 
 /// A place: the site's arguments (`[File, Line]`) and the text of its line where the file was found.
 pub struct Place {
@@ -59,7 +61,7 @@ impl Sources {
             self.lines.insert(file.to_string(), lines);
         }
         let l = self.lines[file].as_ref()?.get(line.checked_sub(1)?)?.trim();
-        Some(if l.chars().count() > 100 { format!("{}…", l.chars().take(100).collect::<String>()) } else { l.to_string() })
+        Some(if l.chars().count() > WIDE { format!("{}…", l.chars().take(WIDE).collect::<String>()) } else { l.to_string() })
     }
 
     pub fn places(&mut self, s: &mut rofl::session::Session, a: &rofl::session::Answer) -> HashMap<String, Place> {
