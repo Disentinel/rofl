@@ -520,8 +520,9 @@ live world is raised from the kept state and takes that edit as its first change
 stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
-A live world holds what the questions so far needed; one that needs more is evaluated by the run that asks, and the next
-live world holds that too:
+A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
+kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
+`_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
 stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
@@ -1694,6 +1695,17 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
+leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
+starts with From that itself runs a G of a file whose path starts with To
+(`rofl ask 'crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)' models/engine/code.world.rofl`). Name is a
+function's name, or the place of its `fn` for one of many so named: `at("rust/rofl/src/store.rs", 2340)`, which
+`callers[rust]` and `callees[rust]` take too. `reaches[rust](A, B)` says whether
+A leads to B, both given, and `rofl why 'reaches[rust]("main", at("rust/rofl/src/store/volume.rs", 215))' WORLD` is the calls
+from the one to the other. needs and needed_by follow the `drop` at the end of a scope, which is written nowhere; crosses
+leaves it out. They are answered at the question and never all kept (`domains/cs/software/code/rust/reach.rofl`); over 24
+functions of the engine picked at random they name 4 581 of the 4 583 pairs the compiler's own list of calls comes to.
+
 **Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
 `runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
 expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the

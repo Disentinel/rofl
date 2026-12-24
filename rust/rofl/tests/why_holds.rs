@@ -278,3 +278,42 @@ fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
     let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
     assert!(t.trim().ends_with("T = 2"), "{t}");
 }
+
+/// What a world given in columns (`rofl scan`, a scanner) answers on demand is asked, and told why, from its kept file
+/// without an evaluation: over a graph with cycles, whose proof goes round none.
+#[test]
+fn a_recursion_on_demand_is_told_from_the_kept_world() {
+    let edges = [("a", "b"), ("b", "c"), ("c", "a0"), ("a0", "c"), ("c", "b"), ("c", "z")];
+    let names = ["a", "b", "c", "a0", "z"];
+    let rows = |of: fn(&(&'static str, &'static str)) -> &'static str| edges.iter().map(|e| names.iter().position(|n| *n == of(e)).unwrap().to_string()).collect::<Vec<_>>().join(" ");
+    let facts = format!("-- rofl columns 1\nT {}\n{}\nR edge - 2 {}\n{}\n{}\n", names.len(), names.iter().map(|n| format!("s {n}")).collect::<Vec<_>>().join("\n"), edges.len(), rows(|e| e.0), rows(|e| e.1));
+    let f = write("facts.rofl", &facts);
+    let r = write("from.rofl", "from(N, Y) :- _ is type_of(N), edge(N, Y).\nfrom(N, Y) :- _ is type_of(N), edge(X, Y), from(N, X).\nlast(X) :- edge(_, X), X != \"c\".\n");
+    let tree = write("under.rofl", "once(X, Y) :- edge(X, Y), X = \"a\".\ntree once(X, Y) closure under.\nleaf(X) :- under(\"a\", X).\n");
+    let of = |rules: &str, verb: &str, q: &str| {
+        let cache = std::env::temp_dir().join(format!("rofl-why-holds-{}/called", std::process::id()));
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args([verb, q, rules, &f]).env("XDG_CACHE_HOME", cache).output().unwrap();
+        (String::from_utf8(o.stdout).unwrap().trim().to_string(), String::from_utf8(o.stderr).unwrap())
+    };
+    let all = "Y = \"a0\"\nY = \"b\"\nY = \"c\"\nY = \"z\"";
+    assert_eq!(of(&r, "ask", "from(\"a\", Y)").0, all);
+    let kept = |rules: &str, verb: &str, q: &str| {
+        let (out, err) = of(rules, verb, q);
+        assert!(err.contains("in place: nothing evaluated"), "{verb} {q}: {err}");
+        out
+    };
+    assert_eq!(kept(&r, "ask", "from(\"a\", Y)"), all);
+    let why = kept(&r, "why", "from(\"a\", \"z\")");
+    let through: Vec<&str> = why.lines().filter_map(|l| l.trim().strip_prefix("from[main](\"a\",")).filter_map(|l| l.split(')').next()).collect();
+    assert_eq!(through, ["\"z\"", "\"c\"", "\"b\""], "{why}");
+    assert!(kept(&r, "why", "from(\"a\", \"q\")").contains("does not hold"));
+    assert!(kept(&r, "whynot", "from(\"a\", \"q\")").contains("failed premise: edge[main]("));
+    // a question the kept rules leave out raises the world once, and the next such question walks it in place
+    let (out, err) = of(&r, "whynot", "last(\"c\")");
+    assert!(err.contains("the question's own rules conclude (1 rule in)"), "{err}");
+    assert_eq!(kept(&r, "whynot", "last(\"c\")"), out);
+    assert_eq!(kept(&r, "why", "from(\"a\", \"z\")"), why);
+    // and a world that declares a tree is walked in place as any other
+    assert_eq!(of(&tree, "ask", "leaf(X)").0, "X = \"b\"");
+    assert!(kept(&tree, "why", "leaf(\"b\")").contains("under[main](\"a\",\"b\")"));
+}
