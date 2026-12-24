@@ -487,6 +487,7 @@ ty[rust](M, s("Vec", none)) :- macro_word[rust](M, "vec!"), not nth[tree](M, 0, 
 -- `vec![x; n]`
 vec_count[rust](M, E) :- macro_word[rust](M, "vec!"), attr[ast_rs](M, token, ";"), nth[tree](M, 1, E).
 ty[rust](M, s("String", none)) :- macro_word[rust](M, "format!").
+ty[rust](M, s("Value", none)) :- macro_word[rust](M, "json!"), not expanded[ast_rs](M).
 ty[rust](M, s("bool", none)) :- macro_word[rust](M, "matches!").
 macro_word[rust](M, W) :- callee[value](M, N), ref[value](N, W), rs_k[ast_rs](M, macro_invocation).
 edb(rs_ctor_of).
