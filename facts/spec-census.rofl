@@ -200,6 +200,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivati
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_question_answered_on_demand_runs_what_its_rules_read", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "one_world_says_one_thing", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "a_name_the_world_lacks_evaluates_nothing", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_1_of_4", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_2_of_4", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_the_tree_3_of_4", test).
@@ -234,6 +235,7 @@ check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_t
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_does_tool_is_not_sent_by_evaluation", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_server_that_is_not_there_is_said", test).
+check[checks]("rust/rofl/tests/mcp.rs", "two_relations_of_one_answer_are_refused_by_name", test).
 check[checks]("rust/rofl/tests/mesh_cluster.rs", "several_processes_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_lan.rs", "processes_found_on_broadcast_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_and_answers_whole", test).
@@ -300,6 +302,7 @@ check[checks]("rust/rofl/tests/structure.rs", "a_function_declared_into_an_evalu
 check[checks]("rust/rofl/tests/structures.rs", "proposes_exactly_the_right_declarations", test).
 check[checks]("rust/rofl/tests/structures.rs", "lists_the_near_misses_with_their_facts", test).
 check[checks]("rust/rofl/tests/structures.rs", "the_text_is_the_committed_report", test).
+check[checks]("rust/rofl/tests/structures.rs", "a_value_another_took_the_place_of_is_no_fact", test).
 check[checks]("rust/rofl/tests/sub_scale.rs", "pareto_fronts_are_the_fronts_of_every_simple_path", test).
 check[checks]("rust/rofl/tests/sub_scale.rs", "a_dominance_on_a_total_order_is_the_min_lattice", test).
 check[checks]("rust/rofl/tests/sub_scale.rs", "a_dominance_through_plain_relations_is_the_min_lattice", test).
@@ -908,6 +911,7 @@ check[checks]("facts/goldens.rofl", "agg_slo_demo", world).
 check[checks]("facts/goldens.rofl", "agg_sub_budget", world).
 check[checks]("facts/goldens.rofl", "agg_sub_demo", world).
 check[checks]("facts/goldens.rofl", "agg_sub_eval", world).
+check[checks]("facts/goldens.rofl", "agg_sub_fault_pair", world).
 check[checks]("facts/goldens.rofl", "agg_sub_holes", world).
 check[checks]("facts/goldens.rofl", "agg_sub_order_demo", world).
 check[checks]("facts/goldens.rofl", "agg_sub_order_eval", world).

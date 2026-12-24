@@ -87,6 +87,11 @@ impl Image {
         of.peek().is_some() && of.all(|r| !r.outside)
     }
 
+    /// Whether the world has the relation `name` at all, held or left out by its cone.
+    pub fn knows(&self, name: &str) -> bool {
+        self.rels.iter().any(|r| r.name.split('[').next() == Some(name))
+    }
+
     /// What its `r`-th relation was kept told by, where that is `name` of `arity`.
     pub fn told_by(&self, r: usize, name: &str, arity: usize) -> Told {
         self.rels.get(r).filter(|x| x.name == name && x.arity == arity).map_or_else(Told::default, |x| x.told)

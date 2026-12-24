@@ -650,6 +650,16 @@ fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
     }
 }
 
+/// Whether a relation of the kernel's is asked, beside those a session reads after every evaluation.
+fn asks_of_kernel(ask: &[String]) -> bool {
+    let mut h = crate::term::Heap::default();
+    let v = crate::reflect::Vocab::new(&mut h);
+    ask.iter().filter(|a| !["scan_request", "want_of", "permit"].contains(&a.as_str())).any(|a| {
+        let s = h.intern(a);
+        v.is_reserved(s) || a.starts_with('$')
+    })
+}
+
 impl Program {
     /// The wall refused a fact of `rel`: its stratum and every one above it are cut.
     pub fn cut(&self, rel: usize) {
@@ -1331,9 +1341,11 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
+            let of_kernel = asks_of_kernel(ask);
             let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
-            // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
-            if !ask.is_empty() {
+            // a relation the engine writes itself, which no rule here speaks of, keeps every rule; a name the world
+            // does not have keeps none, and is said at once
+            if !ask.is_empty() || !of_kernel {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
                 p.stratify_cut()?;
                 p.cone(&ask);

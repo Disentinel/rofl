@@ -306,16 +306,36 @@ fn one_world_says_one_thing() {
     }
 }
 
+/// A name no rule, fact or `edb` has is said at once, over a world with no end and over one kept, and the world kept
+/// answers what it did.
+#[test]
+fn a_name_the_world_lacks_evaluates_nothing() {
+    let w = Asked::new("lacks");
+    std::fs::write(w.dir.join("w.rofl"), "edb(s). s(0).\np(X) :- s(X).\np(Y) :- p(X), Y is X + 1.\nq(X) :- s(X).\n").unwrap();
+    let ask = |q: &str| w.run("kept", &["ask", q, "w.rofl"], ENDS);
+    for q in ["nosuch(X)", "q(X)", "nosuch(X)", "q(X)"] {
+        let (code, out, err) = ask(q);
+        let said = if q == "q(X)" { code == Some(0) && out.contains("X = 0") } else { code == Some(4) && (out.clone() + &err).contains("there is no relation nosuch") };
+        assert!(said, "{q}: exit {code:?}\n{out}{err}");
+    }
+    w.done();
+}
+
 /// Every `shards`-th world of `examples/checks` from the `shard`-th: three edits, its statements in two files, the
 /// plain facts apart, as a live world takes them; `sealed`, keeping no derivation, as mesh/layers.rs takes them.
-fn of_the_tree(shard: usize, shards: usize, sealed: bool) {
+fn of_the_tree(shard: u64, shards: u64, sealed: bool) {
     let checks = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/checks");
     let mut files: Vec<PathBuf> = std::fs::read_dir(checks).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "rofl") && std::fs::metadata(p).unwrap().len() < 8_000).collect();
     files.sort();
     let (mut bad, mut asked) = (Vec::new(), 0);
-    for (k, f) in files.iter().enumerate().filter(|(k, _)| k % shards == shard) {
+    for f in files {
         let name = f.file_name().unwrap().to_string_lossy().into_owned();
-        let Ok(text) = std::fs::read_to_string(f) else { continue };
+        // (by its name: a world added does not deal the others other edits)
+        let k = name.bytes().fold(0u64, |k, b| k.wrapping_mul(31).wrapping_add(b as u64));
+        if k % shards != shard {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
         let all = statements(&text);
         let heads: Vec<String> = all.iter().filter(|s| s.contains(":-")).filter_map(|s| {
             let l = s.lines().find(|l| l.contains(":-"))?;
@@ -328,7 +348,7 @@ fn of_the_tree(shard: usize, shards: usize, sealed: bool) {
         if NOT_ONE_ANSWER.contains(&name.as_str()) || heads.is_empty() {
             continue;
         }
-        let r = &mut Rng(k as u64);
+        let r = &mut Rng(k);
         let fact = |s: &String| !s.contains(":-") && s.lines().any(|l| l.contains('(') && l.trim_end().ends_with(").") && l.starts_with(|c: char| c.is_ascii_lowercase()) && !["edb(", "tree ", "sealed", "function ", "lattice ", "import"].iter().any(|d| l.starts_with(d)));
         let w = Asked::new(&format!("tree-{sealed}-{name}"));
         let mut out = vec![false; all.len()];

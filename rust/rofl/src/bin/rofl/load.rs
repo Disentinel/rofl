@@ -570,8 +570,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         print_state(&o, &mut s, cut);
     }
     let (refused, partial) = answers(&mut s, &o, cut, o.kept.clone().or(slot).filter(|_| from_disk));
-    keep_image();
+    // (a refused question asked no rule: a world kept without them would be raised whole for the next one)
     if refused { std::process::exit(QUESTION_REFUSED); }
+    keep_image();
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
     drop(s);
     say_near(&o);
@@ -819,6 +820,9 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
         // (under a cone the rows hold `scan_failed` only where a scan failed: every run asks it, `--asked`)
         let none_failed = record.is_some_and(|r| r.scans.iter().all(|sc| !sc.failed));
         let a = rofl::mesh::ask::answer(&rels, img.coned, false, l).or_else(|| (l == SCAN_FAILED && (img.coned || none_failed)).then(|| rofl::mesh::ask::empty(l)).flatten());
+        // (a name the world has nowhere, in its cone or out, holds no row: `cannot` says so)
+        let name = l.split(['(', '[']).next().unwrap_or(l).trim();
+        let a = a.or_else(|| (l != SCAN_FAILED && !img.knows(name) && !rofl::reflect::kernel_name(name) && !name.starts_with('$')).then(|| rofl::mesh::ask::empty(l)).flatten());
         let Some(a) = a else { return false };
         let at = rofl::mesh::ask::places(&rels, &a, l);
         told.push((l.to_string(), a, at));

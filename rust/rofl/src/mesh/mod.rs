@@ -1723,6 +1723,11 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // a level or a round run for another evaluation, with nothing of what is asked, is read by that one: it keeps every rule
+    let is_asked = |n: &str| ask.iter().any(|a| a == n || n.split('[').next() == Some(a));
+    if !first && !rules.iter().any(|r| is_asked(&r.head.rel)) && !facts.iter().any(|f| is_asked(&f.0)) {
+        ask.clear();
+    }
     // the stock evaluator over a stratum table the program gives: a negation inside its own recursion is cut, its
     // answer undecided, and what rests on it unknown
     if strata && knob("MESH_CUT_NEG").is_some() {
