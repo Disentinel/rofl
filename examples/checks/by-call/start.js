@@ -10,5 +10,7 @@ import './src/emits.js';
 import './src/looked-at.js';
 import './src/tables.js';
 import './src/statics.js';
+import './src/kinds.js';
+import './src/cloned.js';
 import './src/own.cjs';
 import './src/kept.js';

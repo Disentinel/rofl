@@ -3,7 +3,8 @@
 -- unknown length, a thing one function makes and another adds members to, a function wrapped in another, a function expression
 -- by its own name, a file imported from the folder the tsconfig builds into (start.js; build/ is not there), the listeners of an
 -- emitter, a function chosen by how many parameters it has, members of a table copied one by one under their names, `this` of a static
--- method, a parameter that may keep what came in, another object made of the class of `this`, a place counted up to.
+-- method, a parameter that may keep what came in, another object made of the class of `this`, a place counted up to,
+-- a function chosen by whether it is `async`, a class made where it is handed, a symbol the program shares, what a package's clone gives back.
 -- `bc_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bc_ran("src/grown.js", 9, "src/grown.js", 3).  bc_ran("src/grown.js", 13, "src/grown.js", 8).  bc_ran("src/grown.js", 14, "src/grown.js", 2).
@@ -42,6 +43,16 @@ bc_ran("src/kept.js", 4, "src/kept.js", 7).  bc_ran("src/kept.js", 7, "src/kept.
 bc_ran("src/kept.js", 10, "src/kept.js", 11).  bc_ran("src/kept.js", 11, "src/kept.js", 9).  bc_ran("src/kept.js", 11, "src/kept.js", 10).
 bc_ran("src/kept.js", 14, "src/kept.js", 12).  bc_ran("src/kept.js", 14, "src/kept.js", 13).  bc_ran("src/kept.js", 15, "src/kept.js", 14).
 bc_ran("src/kept.js", 17, "src/kept.js", 16).
+bc_ran("src/kinds.js", 3, "src/kinds.js", 5).  bc_ran("src/kinds.js", 3, "src/kinds.js", 6).  bc_ran("src/kinds.js", 4, "src/kinds.js", 2).
+bc_ran("src/kinds.js", 4, "src/kinds.js", 3).  bc_ran("src/kinds.js", 5, "src/kinds.js", 3).  bc_ran("src/kinds.js", 5, "src/kinds.js", 4).
+bc_ran("src/kinds.js", 5, "src/kinds.js", 7).  bc_ran("src/kinds.js", 5, "src/kinds.js", 8).  bc_ran("src/kinds.js", 6, "src/kinds.js", 5).
+bc_ran("src/kinds.js", 7, "src/kinds.js", 5).  bc_ran("src/kinds.js", 8, "src/kinds.js", 5).  bc_ran("src/kinds.js", 9, "src/kinds.js", 5).
+bc_ran("src/kinds.js", 11, "src/kinds.js", 11).  bc_ran("src/kinds.js", 12, "src/kinds.js", 12).  bc_ran("src/kinds.js", 13, "src/kinds.js", 11).
+bc_ran("src/kinds.js", 13, "src/kinds.js", 12).  bc_ran("src/kinds.js", 14, "src/kinds.js", 13).  bc_ran("src/kinds.js", 15, "src/kinds.js", 13).
+bc_ran("src/kinds.js", 19, "src/kinds.js", 18).  bc_ran("src/kinds.js", 20, "src/kinds.js", 19).  bc_ran("src/kinds.js", 22, "src/kinds.js", 23).
+bc_ran("src/kinds.js", 24, "src/kinds.js", 22).  bc_ran("src/kinds.js", 25, "src/kinds.js", 22).  bc_ran("src/kinds.js", 23, "src/kinds.js", 22).  bc_ran("src/cloned.js", 3, "src/cloned.js", 4).
+bc_ran("src/cloned.js", 5, "src/cloned.js", 3).  bc_ran("src/cloned.js", 6, "src/cloned.js", 4).  bc_ran("src/cloned.js", 7, "src/cloned.js", 3).
+bc_ran("src/cloned.js", 8, "src/cloned.js", 3).  bc_ran("src/cloned.js", 10, "src/cloned.js", 9).
 bc_ran("start.js", 3, "src/hello.js", 1).
 bc_call(C) :- call[value](C).
 bc_call(C) :- construct[value](C).

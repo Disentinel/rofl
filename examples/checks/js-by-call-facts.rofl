@@ -3,6 +3,223 @@
 -- world js_by_call reads (examples/checks/js-by-call-check.rofl). Regenerate when the scanner moves.
 -- rofl columns 1
 -- rofl columns 1
+T 194
+a n15df6d2e553da53c_root
+a program
+s src/cloned.js
+i 1
+a n15df6d2e553da53c_no25krd9lsnb6
+a comment
+a kind
+s Line
+a comments
+i 0
+a n15df6d2e553da53c_mk6kfkdu08gdd
+a import_declaration
+i 2
+a import_kind
+s Value
+a n15df6d2e553da53c_i4fm8vc3nudc9
+a import_specifier
+a n15df6d2e553da53c_nmir21a8kerec
+a identifier_name
+a name
+s clone
+a imported
+a n15df6d2e553da53c_dl1s7ob4q9om5
+a binding_identifier
+a local
+a specifiers
+a n15df6d2e553da53c_2jlm72ebktk6e
+a string_literal
+a value
+s @hapi/hoek
+a source
+a body
+a n15df6d2e553da53c_1pvbjk4mj6432
+a class
+i 3
+a n15df6d2e553da53c_tiu5cdterdjk6
+s Base
+a id
+a n15df6d2e553da53c_7or4q3uaqs192
+a class_body
+a n15df6d2e553da53c_8eiscgj4v81dc
+a method_definition
+a type
+s MethodDefinition
+s Method
+a computed
+a false
+a static
+a n15df6d2e553da53c_jqbu63b5e5h3f
+s kind
+a key
+a n15df6d2e553da53c_i6cjn65tri2q6
+a function
+a n15df6d2e553da53c_m2mrquf51kug
+a formal_parameters
+s UniqueFormalParameters
+a params
+a n15df6d2e553da53c_j4jlbcu9ncoob
+a function_body
+a n15df6d2e553da53c_4205g4vm2ohr9
+a return_statement
+a n15df6d2e553da53c_1ni8qfki3kabd
+a call_expression
+a optional
+a n15df6d2e553da53c_dc3vp0n2lvg75
+a static_member_expression
+a n15df6d2e553da53c_prn4qbudq0fge
+a this_expression
+a object
+a n15df6d2e553da53c_cc1jtnk9fbi57
+s told
+a property
+a callee
+a argument
+a statements
+s FunctionExpression
+a generator
+a async
+a declare
+a n15df6d2e553da53c_94c3h1vrdc885
+a n15df6d2e553da53c_61m1ragklm03
+s again
+a n15df6d2e553da53c_m0jsr9tj598ie
+a n15df6d2e553da53c_l75psahraqo4f
+a n15df6d2e553da53c_0ts1577pqpf02
+a n15df6d2e553da53c_eukv63ggct0q8
+a variable_declaration
+s Const
+a n15df6d2e553da53c_pf6vssrlv8l61
+a variable_declarator
+a n15df6d2e553da53c_rh5o2hv7tbcu4
+s next
+a n15df6d2e553da53c_77jirvl6q5jlc
+a n15df6d2e553da53c_9a3iujmfj9ca2
+a identifier_reference
+a n15df6d2e553da53c_0p9egqrdfbug
+a arguments
+a init
+a declarations
+a n15df6d2e553da53c_guag79hm7fn1c
+a expression_statement
+a n15df6d2e553da53c_q9o8kj24jq251
+a assignment_expression
+a operator
+s Assign
+a n15df6d2e553da53c_k954ln915m5ca
+a n15df6d2e553da53c_avacgfjv9m844
+a n15df6d2e553da53c_p3pmtv9kevi36
+s flag
+a left
+a n15df6d2e553da53c_p97l6bad98pp8
+a arrow_function_expression
+a n15df6d2e553da53c_aiim9ru18of6a
+s ArrowFormalParameters
+a n15df6d2e553da53c_otj6vvah7kfeb
+a right
+a expression
+a n15df6d2e553da53c_vhtes7tr0722f
+a n15df6d2e553da53c_cpgldkgielfa2
+s ClassDeclaration
+a n15df6d2e553da53c_mqi6m1o2gpoge
+i 4
+a n15df6d2e553da53c_9mv43nk317qa7
+s Text
+a n15df6d2e553da53c_uevcsjlb0h185
+a heritage_expression
+a n15df6d2e553da53c_fl85ofpopu1i8
+a n15df6d2e553da53c_jmboqr4vf9esf
+a n15df6d2e553da53c_j06juq725clb9
+a n15df6d2e553da53c_0lerrohpfs5v8
+a n15df6d2e553da53c_87r63lqr7qmt3
+a n15df6d2e553da53c_2gtdeb5r5785d
+a n15df6d2e553da53c_abonkf6k1o1qa
+a n15df6d2e553da53c_iqqkfo7t1vnt5
+s text
+a n15df6d2e553da53c_a10f2abj34u1d
+i 5
+a n15df6d2e553da53c_q3dq1nsklteie
+a n15df6d2e553da53c_b5f98sfnh702a
+a n15df6d2e553da53c_52ng1uh77qiqc
+a n15df6d2e553da53c_jjsnkv3ocdnp6
+a n15df6d2e553da53c_pub1le1sp60p1
+a new_expression
+a n15df6d2e553da53c_5q0s07adfkiac
+a n15df6d2e553da53c_o6lvvni6fuhm9
+a n15df6d2e553da53c_d52oh2b799qo1
+i 6
+a n15df6d2e553da53c_s3jarlkoujlq
+a n15df6d2e553da53c_lq1ue401pev54
+a n15df6d2e553da53c_jsj0oq4rgo7he
+a n15df6d2e553da53c_aq6lij82kr9s
+a n15df6d2e553da53c_a4l6pa1r6a5qc
+i 7
+a n15df6d2e553da53c_co6tpa008iepf
+a n15df6d2e553da53c_lp24jhtt7c27c
+a n15df6d2e553da53c_l474700bv1n85
+a n15df6d2e553da53c_042ao38hhgrf7
+a n15df6d2e553da53c_vm1092tn9ffo
+i 8
+a n15df6d2e553da53c_praihuj3dckq7
+a n15df6d2e553da53c_64glvbumo9pr1
+a n15df6d2e553da53c_qsdgv374b8ntc
+a n15df6d2e553da53c_lmrkkgk1usmv3
+a n15df6d2e553da53c_tlf0vtqcbn0f7
+i 9
+a n15df6d2e553da53c_pi51sv4bl50bd
+a n15df6d2e553da53c_rrikcrtiba844
+s table
+a n15df6d2e553da53c_2v8f0r6rbiqi8
+a n15df6d2e553da53c_a8c8pdrffkp3d
+a n15df6d2e553da53c_3jbo8fvslg086
+a object_expression
+a n15df6d2e553da53c_anb7teoqvcc7
+a object_property
+s Init
+a method
+a n15df6d2e553da53c_428ho0a91v5tf
+s row
+a n15df6d2e553da53c_50os562qrsh07
+a n15df6d2e553da53c_t0prbc1qsnt06
+a n15df6d2e553da53c_uifh6b5iggasc
+s cell
+a n15df6d2e553da53c_hpucqei43ddjd
+a n15df6d2e553da53c_gpo9mn2h204o
+a n15df6d2e553da53c_t3tjftbgmcv91
+a properties
+a n15df6d2e553da53c_amevm1nts1jca
+i 10
+a n15df6d2e553da53c_dqgcisis1nj1a
+a n15df6d2e553da53c_nkrf2f027vdla
+a n15df6d2e553da53c_5i9vnmvk0gnl
+a n15df6d2e553da53c_24usm7sjogi0e
+a n15df6d2e553da53c_6pme4prht0vq4
+a n15df6d2e553da53c_75pjdocl8hmn5
+R node ast_oxc 3 96
+0 4 a f h m q w z 12 14 1c 1f 1h 1l 1n 1p 1s 1u 1x 27 28 2a 2b 2c 2d 2g 2i 2k 2l 2n 2r 2t 2x 2y 2z 32 34 36 39 3a 3c 3e 3g 3i 3j 3k 3l 3m 3n 3o 3p 3r 3t 3u 3v 3w 3x 3z 40 41 43 44 45 46 47 49 4a 4b 4c 4d 4f 4g 4h 4i 4j 4l 4m 4o 4p 4q 4s 4w 4y 4z 50 52 53 54 56 58 59 5a 5b 5c 5d
+1 5 b g i n r x n 13 15 i 1g 1i 1m 1o 1q 1t 1v i 15 i 1g 1i 1m 2e 2h n 1q 2m 1v 2s 2u 1t 2m i 33 1i r 1o 2m x n 2m 13 15 i 1g 1i 1m 1o r 2e 2h n 1q 1t 3y 2m i 2s 1q 1t 2m i 2s 1q 1t 2m i 2s 1q 1t 2m i 2e 2h n 1q 2m 4r 4t i 4r 4t i 33 1i r 2s 1q 1t 1t 2m i i
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 96
+0 4 a f h m q w z 12 14 1c 1f 1h 1l 1n 1p 1s 1u 1x 27 28 2a 2b 2c 2d 2g 2i 2k 2l 2n 2r 2t 2x 2y 2z 32 34 36 39 3a 3c 3e 3g 3i 3j 3k 3l 3m 3n 3o 3p 3r 3t 3u 3v 3w 3x 3z 40 41 43 44 45 46 47 49 4a 4b 4c 4d 4f 4g 4h 4i 4j 4l 4m 4o 4p 4q 4s 4w 4y 4z 50 52 53 54 56 58 59 5a 5b 5c 5d
+3 3 c c c c c y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y y 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3s 3s 3s 3s 3s 3s 3s 3s 42 42 42 42 42 48 48 48 48 48 4e 4e 4e 4e 4e 4k 4k 4k 4k 4k 4k 4k 4k 4k 4k 4k 4k 4k 4k 57 57 57 57 57 57 57
+R attr ast_oxc 3 104
+4 a f h m q z 14 14 14 14 1c 1h 1p 1s 1x 1f 1f 1f 1f 14 27 27 27 27 28 2b 2d 2d 2i 2k 2l 2t 2x 2y 2z 34 36 32 3a 2a 2a 2a 2a 27 w w 3e 3g 3j 3j 3j 3j 3k 3m 3p 3l 3l 3l 3l 3j 3c 3c 3r 3r 3u 3v 3w 3z 40 43 44 45 46 49 4a 4b 4c 4f 4g 4h 4i 4j 4j 4m 4o 4p 4s 4s 4s 4w 4z 4z 4z 50 53 54 52 58 59 5a 5b 5c 5d
+6 d d j j s j 16 6 19 1b j 6 1r 1r j 16 24 25 26 1r 16 6 19 1b j 6 6 26 j 1r j 2v 1r j j 6 s 25 j 16 24 25 26 1r 16 26 j j 16 6 19 1b j 6 s 16 24 25 26 1r 16 26 6 26 j 1r 1r j j 1r 1r j j 1r 1r j j 1r 1r j j 6 26 j 1r j 6 4v 19 j 6 4v 19 j 6 s 25 1r 1r 1r j j j
+7 e e k k t 10 17 18 1a 1a 1d 1j 1a 1a 1y 23 1a 1a 1a 1a 17 18 1a 1a 29 1j 2f 1a 2j 1a k 2w 1a 2j 30 35 30 1a 2j 23 1a 1a 1a 1a 3b 1a 3f 10 17 18 1a 1a 1y 1j 3q 23 1a 1a 1a 1a 3b 1a 2f 1a 3q 1a 1a 3f 29 1a 1a 3q 1y 1a 1a 3q 30 1a 1a 3q 1d 2f 1a 4n 1a k 4u 1a 1a 4x 4u 1a 1a 51 35 51 1a 1a 1a 1a 4n 4x 51
+R child ast_oxc 4 95
+0 f f a a 0 w 14 1f 1s 1s 1p 1n 1l 1f 14 12 27 2a 2g 2k 2k 2g 2d 2c 2x 2x 2t 32 32 2t 2r 2c 39 2c 2a 27 12 w 0 3c 3c 3j 3l 3o 3n 3l 3j 3i 3c 0 3t 3x 3w 3w 3v 3t 3r 0 44 44 43 41 0 4a 4a 49 47 0 4g 4g 4f 4d 0 4l 4o 4s 4z 52 52 4z 4y 4s 4q 4o 4l 4j 0 5a 5a 59 59 58 56 0
+8 l o p u v 11 1e 1k 1w 1z 20 21 22 v s v 1e 1k 11 20 2o 2p 2q 22 1w 1z 31 1k v 37 38 22 21 22 v s v v v 11 3h 1e 1k 21 22 v s v v v 11 20 1w 1z 20 2p 2q v 1w 1z 20 38 v 1w 1z 20 38 v 1w 1z 20 38 v 11 20 1e 1e 1k v s 55 s 55 2o 2p 2q v 1w 1z 1w 1z 20 38 v
+9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 c 9 9 3 9 3 9 9 9 9 9 9 9 9 9 9 c 9 9 9 9 9 9 9 y 9 9 9 9 3d 9 9 9 9 3s 9 9 9 9 42 9 9 9 9 9 9 9 9 9 9 9 9 9 48 9 9 9 9 9 9 4e
+4 h m f q a z 1c 1h 1u 1x 1s 1p 1n 1l 1f 14 28 2b 2i 2l 2n 2k 2g 2d 2y 2z 2x 34 36 32 2t 2r 3a 39 2c 2a 27 12 w 3e 3g 3k 3m 3p 3o 3n 3l 3j 3i 3c 3u 3z 3x 40 3w 3v 3t 3r 45 46 44 43 41 4b 4c 4a 49 47 4h 4i 4g 4f 4d 4m 4p 4w 50 53 54 52 4z 4y 4s 4q 4o 4l 4j 5b 5c 5a 5d 59 58 56
+R end ast_oxc 2 10
+w 14 1f 27 2a 32 3c 3j 3l 52
+y y y y y y 3d 3d 3d 4k
+R file ast_oxc 2 1
+0
+2
 T 203
 a n3f5ccf28f4c759bd_root
 a program
@@ -1287,6 +1504,452 @@ R child ast_oxc 4 170
 R end ast_oxc 2 14
 a 1p 2u 3e 3m 3t 3z 42 4y 5f 5m 5p 6x 77
 d 1e 2d 3h 3g 3g 3h 3h 4s 57 5j 5q 6n 6n
+R file ast_oxc 2 1
+0
+2
+T 423
+a n792961f3a5cda4c4_root
+a program
+s src/kinds.js
+i 1
+a n792961f3a5cda4c4_ke9qng5engnr1
+a comment
+a kind
+s Line
+a comments
+i 0
+a n792961f3a5cda4c4_je95lqkiq1br7
+a variable_declaration
+i 2
+s Const
+a declare
+a false
+a n792961f3a5cda4c4_m8h1l6e3gd0e9
+a variable_declarator
+a n792961f3a5cda4c4_pifdo8d2dk9h7
+a binding_identifier
+a name
+s isAsync
+a id
+a n792961f3a5cda4c4_4rn11eho4fad4
+a arrow_function_expression
+a n792961f3a5cda4c4_ja44g3d3qo8u8
+a formal_parameters
+s ArrowFormalParameters
+a n792961f3a5cda4c4_pctjapk3u7r19
+a formal_parameter
+a optional
+a readonly
+a n792961f3a5cda4c4_td6a435dj3v44
+s f
+a pattern
+a items
+a params
+a n792961f3a5cda4c4_n4ktfvmtvktl2
+a binary_expression
+a operator
+s StrictEquality
+a n792961f3a5cda4c4_d3qjmup6h8bp
+a computed_member_expression
+a n792961f3a5cda4c4_5utaoo8ma75m2
+a identifier_reference
+a object
+a n792961f3a5cda4c4_48gckki3td6pb
+a static_member_expression
+a n792961f3a5cda4c4_jst04vct3hnlf
+s Symbol
+a n792961f3a5cda4c4_i9pd4af1nke87
+a identifier_name
+s toStringTag
+a property
+a expression
+a left
+a n792961f3a5cda4c4_75aqgtqjkn2l
+a string_literal
+a value
+s AsyncFunction
+a right
+a body
+a async
+a init
+a declarations
+a n792961f3a5cda4c4_ihgo0kbqd2n61
+i 3
+a n792961f3a5cda4c4_2o5061a9200g2
+a n792961f3a5cda4c4_kui8p2gj37ta4
+s later
+a n792961f3a5cda4c4_nbfpsgeiq5aic
+a n792961f3a5cda4c4_m0q3j9icichcf
+a n792961f3a5cda4c4_0i9v6pviq1329
+a n792961f3a5cda4c4_87sil1l10p5ha
+a n792961f3a5cda4c4_k0rk1br35hos8
+a n792961f3a5cda4c4_dnb06doprt81e
+a n792961f3a5cda4c4_gs52hs1h9snd1
+a n792961f3a5cda4c4_lj963l8hnd1i4
+s v
+a n792961f3a5cda4c4_r3mar3c3fubh
+a n792961f3a5cda4c4_v7qlhnl58i73b
+s done
+a n792961f3a5cda4c4_hrdm5knn03tu2
+a call_expression
+a n792961f3a5cda4c4_3lbt4nhbn8fae
+a n792961f3a5cda4c4_djr7e17asm805
+a n792961f3a5cda4c4_2huak4ejltun4
+a callee
+a n792961f3a5cda4c4_78n64mr10a3m1
+a arguments
+a n792961f3a5cda4c4_4e0c9aqpmm407
+s then
+a n792961f3a5cda4c4_2qlc3i4kfct34
+a n792961f3a5cda4c4_to6olpnvbfsgf
+a n792961f3a5cda4c4_t34cc432ihd43
+a n792961f3a5cda4c4_thpi90fs4g4c9
+s r
+a n792961f3a5cda4c4_35jmchmh1onr9
+a n792961f3a5cda4c4_c5n7osgd3tja1
+a n792961f3a5cda4c4_4olj0pr8pchda
+a n792961f3a5cda4c4_qcc8snlod2rq6
+i 4
+a n792961f3a5cda4c4_f432l2h7kcc15
+a n792961f3a5cda4c4_pibo39om9qfvd
+s wrap
+a n792961f3a5cda4c4_028s94dsboqq1
+a n792961f3a5cda4c4_dcrckd1oo707f
+a n792961f3a5cda4c4_fkht9tjjgcid2
+a n792961f3a5cda4c4_e0g9tq69f1fi8
+a n792961f3a5cda4c4_0g6btpj48ada3
+a conditional_expression
+a n792961f3a5cda4c4_c0jnjbk6kjnc9
+a n792961f3a5cda4c4_81mea1lk7dfs8
+a n792961f3a5cda4c4_h0a33tmtfp03b
+a test
+a n792961f3a5cda4c4_qcmcvus907c39
+a n792961f3a5cda4c4_joeg9jkulnk47
+a n792961f3a5cda4c4_qbj85hlrs7oka
+a consequent
+a n792961f3a5cda4c4_2cd8iqf8nrumf
+a alternate
+a n792961f3a5cda4c4_ldhj6cdps67a3
+i 5
+a n792961f3a5cda4c4_3g3v36htst6uc
+a n792961f3a5cda4c4_qag5d1r1vp2sa
+s run
+a n792961f3a5cda4c4_6ol2jlguoltr2
+a n792961f3a5cda4c4_7d9mmduc4qivb
+a n792961f3a5cda4c4_rs6d0f186fe8c
+a n792961f3a5cda4c4_l3kilqt32hsg7
+a n792961f3a5cda4c4_q198oq04k2emb
+a n792961f3a5cda4c4_ko6a2n9mqr5c
+a n792961f3a5cda4c4_3qf75ugbpk79f
+a n792961f3a5cda4c4_o0bg5kbhnkb79
+a n792961f3a5cda4c4_vru0opdejkaq2
+a numeric_literal
+a n792961f3a5cda4c4_ua2tmgsf9q4ub
+a n792961f3a5cda4c4_80l14q35p9u2
+a n792961f3a5cda4c4_ilg5k3pf7e8a
+a n792961f3a5cda4c4_1amj0fr2emb3a
+a n792961f3a5cda4c4_2esnrb99qudp1
+a n792961f3a5cda4c4_u1cv4mbg227n
+a expression_statement
+i 6
+a n792961f3a5cda4c4_3fbbpcpc8njhd
+a n792961f3a5cda4c4_u9ol31mmeg7q
+a n792961f3a5cda4c4_2c4d2v3kkhub9
+a n792961f3a5cda4c4_sir48a8fm7sed
+a n792961f3a5cda4c4_s5ine5lasat5c
+a n792961f3a5cda4c4_5fh395tliak6c
+a n792961f3a5cda4c4_21oo9trqf2qc4
+s Addition
+a n792961f3a5cda4c4_siio64beu8ci4
+a n792961f3a5cda4c4_rbqnlatrgv0e
+a true
+a n792961f3a5cda4c4_g4bhqadgtd5m1
+i 7
+a n792961f3a5cda4c4_2rcojfvdk43oc
+a n792961f3a5cda4c4_ad9quf21ak6oe
+a n792961f3a5cda4c4_8cnsgfv6n01ce
+a n792961f3a5cda4c4_67vcl5b48rta7
+a n792961f3a5cda4c4_52nj52724eha5
+a n792961f3a5cda4c4_r3kh3ffh8lsn9
+a n792961f3a5cda4c4_iiihqn3f1nl47
+a n792961f3a5cda4c4_qs68nnj9kdcf9
+a n792961f3a5cda4c4_l04c910cd3nba
+a n792961f3a5cda4c4_aruehp923shi2
+a n792961f3a5cda4c4_6qhnkiu90mcb9
+a n792961f3a5cda4c4_q1bftd3q62u45
+i 8
+a n792961f3a5cda4c4_g43uvvia01tkd
+a n792961f3a5cda4c4_v7vdes60jm3bd
+s named
+a n792961f3a5cda4c4_q3q530e49qeec
+a n792961f3a5cda4c4_k01e445pmn6cf
+a n792961f3a5cda4c4_brlfqbgtutqk7
+a n792961f3a5cda4c4_d8ma61hpku92a
+s name
+a n792961f3a5cda4c4_opsuj4l9e5j6c
+a n792961f3a5cda4c4_cvhp8oorff8ta
+a n792961f3a5cda4c4_oj7p2icjao9k3
+a n792961f3a5cda4c4_c57b28200akje
+a n792961f3a5cda4c4_h4kbmflt4a4m9
+a n792961f3a5cda4c4_mn9rnprq4qbgf
+a n792961f3a5cda4c4_7uvhsi2fukiac
+a n792961f3a5cda4c4_gcmbnp5sfqmv3
+a n792961f3a5cda4c4_qmqrj176sk8mf
+a n792961f3a5cda4c4_aiphpan7cpu9c
+i 9
+a n792961f3a5cda4c4_5327211mcigkc
+a n792961f3a5cda4c4_nq9co2g3vs21
+a n792961f3a5cda4c4_vrik4c7a9ci1a
+a n792961f3a5cda4c4_426h0t696nvpe
+a n792961f3a5cda4c4_ajqobfj3l59l2
+a n792961f3a5cda4c4_pae5p1huhf5d8
+s bind
+a n792961f3a5cda4c4_1cv4d2arnovu5
+a null_literal
+a n792961f3a5cda4c4_juqfnsn74n6r1
+s bound
+a n792961f3a5cda4c4_a1gvrjutvcmr2
+a class
+i 11
+a n792961f3a5cda4c4_h232pvae1o6ue
+s Copy
+a n792961f3a5cda4c4_3s1fp22220chc
+a class_body
+a n792961f3a5cda4c4_6rpt19phvc776
+a method_definition
+a type
+s MethodDefinition
+s Constructor
+a computed
+a static
+a n792961f3a5cda4c4_o5101eounv0o5
+s constructor
+a key
+a n792961f3a5cda4c4_7lqfjk43drmi1
+a function
+a n792961f3a5cda4c4_icffch0kd8na5
+s UniqueFormalParameters
+a n792961f3a5cda4c4_8b40hle3t00s9
+a function_body
+a n792961f3a5cda4c4_7hp70b564q3r9
+a n792961f3a5cda4c4_3hs6c1jghq6ia
+a assignment_expression
+s Assign
+a n792961f3a5cda4c4_8t2q45pfgucjb
+a n792961f3a5cda4c4_r8c7pnl92qa79
+a this_expression
+a n792961f3a5cda4c4_mnut8lg147ise
+s at
+a n792961f3a5cda4c4_73h6t54vkp3o2
+a n792961f3a5cda4c4_uquobls8qvq84
+a n792961f3a5cda4c4_5h1mn8aulvrmb
+s copy
+a statements
+s FunctionExpression
+a generator
+a n792961f3a5cda4c4_9k5vlbi78cbmd
+s Method
+a n792961f3a5cda4c4_ildh16hvckjja
+s does
+a n792961f3a5cda4c4_kpf01u87oseqf
+a n792961f3a5cda4c4_7s2dkslqela77
+a n792961f3a5cda4c4_k2qgtt5dckvp2
+a n792961f3a5cda4c4_khust2js6jlaa
+a return_statement
+a n792961f3a5cda4c4_fvd3l8rl0oi57
+a n792961f3a5cda4c4_no3ko6gco2pq6
+a n792961f3a5cda4c4_481g6tt7j1be3
+a n792961f3a5cda4c4_nfd3bt0pbgevf
+a argument
+s ClassDeclaration
+a n792961f3a5cda4c4_3ejdesl2satpf
+i 12
+a n792961f3a5cda4c4_6dc72utahos93
+s Paste
+a n792961f3a5cda4c4_ihsm6ni48koqb
+a n792961f3a5cda4c4_om9li8a52erd5
+a n792961f3a5cda4c4_ueev0qriuocce
+a n792961f3a5cda4c4_fgc602dus6b5b
+a n792961f3a5cda4c4_0gncuplq1ljs8
+a n792961f3a5cda4c4_acebgfotsp9v2
+a n792961f3a5cda4c4_tppemerlrlac3
+a n792961f3a5cda4c4_2un5rk1nif361
+a n792961f3a5cda4c4_mhf2j9m2jvqi9
+a n792961f3a5cda4c4_6crikolfa2d12
+a n792961f3a5cda4c4_rl8ca62d3djl7
+s put
+a n792961f3a5cda4c4_updu7b8uimje3
+a n792961f3a5cda4c4_7t0j6vih302df
+a n792961f3a5cda4c4_1tv09bleir6ad
+s paste
+a n792961f3a5cda4c4_iucqou6oj3go3
+a n792961f3a5cda4c4_vbno8ngqmj438
+a n792961f3a5cda4c4_9gpt63lu18p
+a n792961f3a5cda4c4_mf76hphpsg5de
+a n792961f3a5cda4c4_79m1og8np3g02
+a n792961f3a5cda4c4_aon36resornve
+a n792961f3a5cda4c4_672gm4jpu6fpe
+a n792961f3a5cda4c4_mglgm6ao6oef5
+a n792961f3a5cda4c4_14ukffhl1khga
+a n792961f3a5cda4c4_v1cvm8ahgo20b
+a n792961f3a5cda4c4_bv1i9988a5205
+i 13
+a n792961f3a5cda4c4_si5uisbjlajm8
+s register
+a n792961f3a5cda4c4_rossf6vkbdc5c
+s FormalParameter
+a n792961f3a5cda4c4_ieukr41433rgc
+a n792961f3a5cda4c4_ad7kjo4f3rp72
+s Kind
+a n792961f3a5cda4c4_0h9kaco3jodde
+a n792961f3a5cda4c4_r33lf76ohf91f
+a n792961f3a5cda4c4_cnkf1vqdknfe9
+a n792961f3a5cda4c4_nndku31pi1lt
+s kind
+a n792961f3a5cda4c4_v8tjhgb9i54o2
+a new_expression
+a n792961f3a5cda4c4_0cd7uhis656af
+a n792961f3a5cda4c4_8dl0ent7cebl
+a n792961f3a5cda4c4_lto5bag8rf4o5
+a n792961f3a5cda4c4_1nf1l177ob2e9
+a n792961f3a5cda4c4_4kn7hq37p98sb
+a n792961f3a5cda4c4_hsk424910omo9
+s FunctionDeclaration
+i 10
+a n792961f3a5cda4c4_rnh3gq3hkv8eb
+i 14
+a n792961f3a5cda4c4_ejt4ae0687t91
+a n792961f3a5cda4c4_jhbc75pmjk2td
+a n792961f3a5cda4c4_msohabdhpjd67
+a n792961f3a5cda4c4_7b5p8efko01v7
+i 15
+a n792961f3a5cda4c4_fo8qo1e7nceaf
+a n792961f3a5cda4c4_ptahi69pheso8
+a n792961f3a5cda4c4_scco1c4t9vop8
+a n792961f3a5cda4c4_rqonpr07jq87a
+i 17
+a n792961f3a5cda4c4_6mtavj9salv4e
+a n792961f3a5cda4c4_e74nmtkgsonj8
+s shown
+a n792961f3a5cda4c4_nem3qaifemvm3
+a n792961f3a5cda4c4_6iaritgpcl01a
+a n792961f3a5cda4c4_8gh49bs79god1
+a n792961f3a5cda4c4_j9o8p8kj30ks8
+s for
+a n792961f3a5cda4c4_qijbt89bdar3a
+s kinds.shown
+a n792961f3a5cda4c4_i0tkvrjerm3be
+i 18
+a n792961f3a5cda4c4_cvr189q89h6p2
+a n792961f3a5cda4c4_l1154i5caa6ib
+s page
+a n792961f3a5cda4c4_iis5og5n2hem1
+a object_expression
+a n792961f3a5cda4c4_de7jmgimthqrb
+a object_property
+s Init
+a method
+a n792961f3a5cda4c4_a24ruickmetk8
+a n792961f3a5cda4c4_n4cgu1knpr3pe
+a n792961f3a5cda4c4_3ses4dbo4jc52
+a n792961f3a5cda4c4_fdq96o01s68df
+s title
+a n792961f3a5cda4c4_i3i9kn1fg46td
+a n792961f3a5cda4c4_vp0s19nf4pm92
+a n792961f3a5cda4c4_fi4oi57v62lm9
+a properties
+a n792961f3a5cda4c4_hnrbfdj73hqgd
+i 19
+a n792961f3a5cda4c4_4k8lugp047k5d
+a n792961f3a5cda4c4_2909mudnin09b
+a n792961f3a5cda4c4_jqetqf0ujvt9f
+a n792961f3a5cda4c4_uok6ds7ko81ae
+a n792961f3a5cda4c4_30f8ek5m3tkh3
+a n792961f3a5cda4c4_1ik8si5vpr39
+s thing
+a n792961f3a5cda4c4_edi0lgboqc30f
+a n792961f3a5cda4c4_9q0i18uo72k5f
+a n792961f3a5cda4c4_g9fcvdep8op5b
+a n792961f3a5cda4c4_vmeqt3crh8hm2
+a n792961f3a5cda4c4_cue2p2qvql3u
+a n792961f3a5cda4c4_bol29vtfvni1
+a n792961f3a5cda4c4_bg3s6hrm13vt7
+a n792961f3a5cda4c4_27rc9gukl1j81
+a n792961f3a5cda4c4_ctpp1qehd6c75
+a n792961f3a5cda4c4_pqkp1vs1lgpo8
+a n792961f3a5cda4c4_4bdgl551njc85
+i 20
+a n792961f3a5cda4c4_n4iv5tfg6ss85
+a n792961f3a5cda4c4_9h1g1n2usnjad
+a n792961f3a5cda4c4_3fmas36h1kurb
+i 16
+a n792961f3a5cda4c4_7obljmqv0cm02
+i 22
+a n792961f3a5cda4c4_iin7gef0lvl51
+a n792961f3a5cda4c4_pfo3kd0p1ijna
+s double
+a n792961f3a5cda4c4_90chlgac9j945
+a n792961f3a5cda4c4_ga69p9b5tsiq7
+a n792961f3a5cda4c4_ndp9c3ua4chl8
+a n792961f3a5cda4c4_ge3hhpbrfbgq8
+s x
+a n792961f3a5cda4c4_1imtpv4d67tc4
+a n792961f3a5cda4c4_i1rnid8in5u92
+a n792961f3a5cda4c4_d8khsr03jv36a
+s Multiplication
+a n792961f3a5cda4c4_ung0f3fbulh98
+a n792961f3a5cda4c4_gkv0ikfag0q39
+a n792961f3a5cda4c4_koe2s773q7s
+a n792961f3a5cda4c4_qnoelk8ta4s5d
+i 23
+a n792961f3a5cda4c4_489sq69vtvsl9
+a n792961f3a5cda4c4_i9dg5pbfa0h26
+a array_pattern
+a n792961f3a5cda4c4_buj7au97tfu4d
+s first
+a elements
+a n792961f3a5cda4c4_tldpb0s6n8ah3
+s second
+a n792961f3a5cda4c4_sc007ukefpgr
+a n792961f3a5cda4c4_jstc27g3tu7l5
+a n792961f3a5cda4c4_okdv896qrplp6
+a array_expression
+a n792961f3a5cda4c4_bmbgobka4pcs6
+a n792961f3a5cda4c4_snjt12kfi7mq4
+a n792961f3a5cda4c4_ifnvtmvjvhju5
+a n792961f3a5cda4c4_g6fe6o4pfsue4
+a n792961f3a5cda4c4_vd6b3gompnpeb
+a n792961f3a5cda4c4_151p1n0knlk37
+a n792961f3a5cda4c4_872cva6viuac2
+s map
+a n792961f3a5cda4c4_i8qs6n3imppj2
+a n792961f3a5cda4c4_5t31vcjts9oq8
+i 24
+a n792961f3a5cda4c4_4psptq1n3vs4a
+a n792961f3a5cda4c4_kqhuh32ceds32
+a n792961f3a5cda4c4_0g0tcmqlvj6l
+i 25
+a n792961f3a5cda4c4_sc6s9rkar68i2
+a n792961f3a5cda4c4_ndh6q9vhcv7c5
+R node ast_oxc 3 273
+0 4 a g i n p s w 11 15 17 1a 1c 1e 1k 1t 1v 1w 1y 1z 20 21 22 23 24 25 27 28 2a 2c 2d 2e 2g 2i 2k 2l 2m 2n 2p 2q 2r 2s 2u 2v 2x 2y 2z 30 31 33 34 35 37 38 39 3b 3d 3f 3g 3i 3j 3k 3l 3m 3n 3o 3p 3q 3s 3t 3u 3v 3w 3x 40 41 42 43 44 45 46 48 49 4b 4d 4e 4f 4g 4h 4i 4j 4k 4l 4m 4n 4o 4q 4r 4t 4u 4v 4w 4y 4z 50 51 52 53 54 55 56 57 59 5a 5b 5c 5d 5e 5g 5i 5k 5n 5p 5r 5y 61 63 65 67 68 6b 6c 6e 6g 6h 6i 6n 6p 6r 6s 6t 6u 6w 6x 6y 6z 72 74 76 77 78 79 7a 7b 7c 7d 7e 7f 7g 7i 7j 7k 7m 7n 7o 7p 7q 7r 7s 7t 7u 7v 7w 7y 80 82 83 85 86 87 88 8a 8c 8d 8e 8f 8g 8h 8k 8m 8n 8o 8p 8r 8s 8t 8u 8w 8x 8z 90 91 92 94 96 98 99 9b 9d 9h 9i 9j 9k 9m 9n 9o 9q 9s 9t 9u 9v 9w 9x 9z a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 ab ac ad af ah ai ak al am an ap aq ar at au av aw ay az b1 b4 b6 b7 b8 ba bb bc bd be bf bg bi bj bl bm bn bp bq
+1 5 b h j o q t j 12 16 18 1b 18 1f 1l b h j o q t j o q t j t j 2b 1b 2b 18 18 1f o q t j 2b 18 18 b h j o q t j 32 2b 18 18 2b 18 18 18 b h j o q t j 2b 2b 18 18 3r o q t j 18 3y 2b 18 o q t j 12 18 3r 3y 2b 18 o q t j t j 2b 18 18 b h j o q t j t j t j 2b 18 12 18 18 3y 2b 18 2b 1b 18 1f 5h 1l 5l j 5q 5s 1f 62 q 66 3y 69 1b 6d 1f o q 1l 5s 1f 62 q 66 6v 2b 1b 6d 1f 5l j 5q 5s 1f 62 q 66 3y 69 1b 6d 1f o q 1l 5s 1f 62 q 66 6v 2b 1b 6d 1f 62 j q t j 66 b h j 8b 18 6v 2b 1b 18 1f 3y 2b 18 18 3y 2b 18 18 b h j 2b 1b 18 1f 1l b h j 9c 9e 18 9c 9e 1f o q 1l b h j o q t j 2b 1b 16 18 2b 1b 18 1f 1l 1f 3y 2b 18 18 b h j o q t j o q 12 2b 18 3r b h b0 j j 2b 1b b9 o q 3r o q 3r 1f 18 3y 2b 18 3y 2b 18
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 273
+0 4 a g i n p s w 11 15 17 1a 1c 1e 1k 1t 1v 1w 1y 1z 20 21 22 23 24 25 27 28 2a 2c 2d 2e 2g 2i 2k 2l 2m 2n 2p 2q 2r 2s 2u 2v 2x 2y 2z 30 31 33 34 35 37 38 39 3b 3d 3f 3g 3i 3j 3k 3l 3m 3n 3o 3p 3q 3s 3t 3u 3v 3w 3x 40 41 42 43 44 45 46 48 49 4b 4d 4e 4f 4g 4h 4i 4j 4k 4l 4m 4n 4o 4q 4r 4t 4u 4v 4w 4y 4z 50 51 52 53 54 55 56 57 59 5a 5b 5c 5d 5e 5g 5i 5k 5n 5p 5r 5y 61 63 65 67 68 6b 6c 6e 6g 6h 6i 6n 6p 6r 6s 6t 6u 6w 6x 6y 6z 72 74 76 77 78 79 7a 7b 7c 7d 7e 7f 7g 7i 7j 7k 7m 7n 7o 7p 7q 7r 7s 7t 7u 7v 7w 7y 80 82 83 85 86 87 88 8a 8c 8d 8e 8f 8g 8h 8k 8m 8n 8o 8p 8r 8s 8t 8u 8w 8x 8z 90 91 92 94 96 98 99 9b 9d 9h 9i 9j 9k 9m 9n 9o 9q 9s 9t 9u 9v 9w 9x 9z a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 ab ac ad af ah ai ak al am an ap aq ar at au av aw ay az b1 b4 b6 b7 b8 ba bb bc bd be bf bg bi bj bl bm bn bp bq
+3 3 c c c c c c c c c c c c c c 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 1u 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 2t 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3z 3z 3z 3z 3z 3z 3z 3z 3z 3z 4c 4c 4c 4c 4c 4c 4c 4c 4c 4c 4c 4c 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 4p 58 58 58 58 58 58 58 58 58 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 5m 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 73 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 7x 8l 8l 8l 8l 8q 8q 8q 8q 8v 8v 8v 8v 8v 8v 8v 8v 97 97 97 97 97 97 97 97 97 97 97 97 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r 9r aa aa aa aa ag ag ag ag ag ag ag ag ag ag ag ag ag ax ax ax ax ax ax ax ax ax ax ax ax ax ax ax ax bk bk bk bo bo bo
+R attr ast_oxc 3 295
+4 a a i p s s w 11 15 17 1a 1c 1e 1k n 1t 1t 1w 1z 20 20 21 23 24 24 25 27 27 28 2a 2c 2d 2e 2g 2i 2l 2m 2m 2n 2p 2q 2r 2k 22 1y 2s 2s 2v 2y 2z 2z 30 33 34 35 37 38 39 3b 2x 3d 3d 3g 3j 3k 3k 3l 3m 3n 3o 3p 3q 3t 3u 3u 3v 3w 3s 3i 40 41 43 44 44 45 46 48 49 42 4d 4e 4g 4h 4h 4i 4j 4j 4k 4l 4m 4n 4f 4o 4o 4r 4u 4v 4v 4w 4y 4y 4z 50 50 51 52 53 54 55 56 4t 59 5a 5b 5c 5d 5e 5i 5n 5r 5r 5r 5r 5y 63 68 6b 6e 6h 6i 6g 61 61 61 61 5r 6n 6n 6n 6n 6p 6s 6w 6x 6z 6r 6r 6r 6r 6n 5k 5k 74 77 77 77 77 78 7a 7d 7e 7g 7j 7k 7i 79 79 79 79 77 7m 7m 7m 7m 7n 7p 7s 7t 7v 7o 7o 7o 7o 7m 72 72 7y 80 82 82 83 86 86 88 8c 8e 8f 8g 8h 7w 7w 7w 7w 8m 8n 8o 8r 8s 8t 8u 8u 8x 8z 90 91 92 94 96 96 99 9d 9d 9d 9h 9j 9j 9j 9k 9n 9o 9m 9q 9q 9t 9v 9w 9w 9x 9z a0 a1 a2 a3 a4 a5 a6 a7 a8 9u ab ac ad af af ai al am am an aq ar at au av ap ak aw aw b1 b4 b6 b7 bb bc ba be bf bd bg bi bl bm bp bq
+6 6 e k 6 u v k 13 u k u k k 1m 1q 6 e k 6 u v k 6 u v k u v k u u u k k k 6 u v k u k k 1q 1q 1q 6 e k 6 u v k u k k u k k k 1q 6 e k 6 u v k u u k k 1m 6 u v k k 1q 1q u k 6 u v k 13 k 1m 1q u k 6 u v k u v k u k k 1q 6 e k 6 u v k u v k u v k u k 13 k k 1q u k u u k k 1m k 5t 6 5w 5x k 6 13 u k 6 1m 1q 5t 6m 1q e u 5t 6 5w 5x k 6 u u k 5t 6m 1q e u 5t e k 5t 6 5w 5x k 6 13 u k 6 1m 1q 5t 6m 1q e u 5t 6 5w 5x k 6 u u k 5t 6m 1q e u 5t e k 6 u v k 6 e k k u u k k 5t 6m 1q e u k k u k k 6 e k u u k k 1m 6 e k 6 9g 5w k 6 9g 5w k 6 1m 1q 6 e k 6 u v k u u u k u u k k 1m k 1q u k k 6 e k 6 u v k 6 13 u k 1m 1q 1q 6 e k k u u 6 1m 1q 6 1m 1q k k u k u k
+7 d f l r f f x 14 f x f 1d 1g 1n f d f 1x r f f x r f f 26 f f 29 f f f x 26 2j r f f 2o f 29 2o f f f d f 2w r f f x f l x f 1x x x f d f 3h r f f x f f 2w x 3 r f f 2o 2o f f f 3h r f f 26 47 26 3 4a f 3h r f f 26 f f 29 f 29 26 f d f 4s r f f 4x f f 26 f f 29 f 29 47 4x 26 f f 3h f f 4s 5f 5j 5o 5u 5v f f 5z 64 6a f 6f r 6j f 6l f f f f 5u 6o f f 6q 64 f f 6f 6l f f f f 71 f 75 5u 5v f f 5z 64 6a f 7h r 7l f 6l f f f f 5u 6o f f 6q 64 f f 7h 6l f f f f 71 f 7z 81 f f 84 d f 89 84 f f 89 6q 8i f f f f 7z 5o f 7z 75 d f 8y f f 1d 93 95 d f 9a 9f f 4a 8y 9f f f 9l r 9a f d f 9l r f f 9y f f f 9y f f 1d 93 95 9l f f 9l 9a d f aj r f f ao r as f ao c f f d f b2 b5 f f r 3 f r c f bh aj f b2 f b5
+R child ast_oxc 4 272
+0 g s p n 15 1a 1a 15 11 11 n g a 0 1v 20 1z 1y 24 23 27 23 22 2d 2d 2c 2c 2a 2m 2l 2k 2p 2p 2k 2a 22 1y 1v 1t 0 2u 2z 2y 2x 33 33 31 37 37 31 31 2x 2u 2s 0 3f 3k 3j 3i 3n 3n 3m 3m 3u 3t 3s 3s 3m 3i 3f 3d 0 40 44 43 42 46 46 42 40 3x 0 4d 4h 4g 4j 4g 4f 4l 4l 4f 4d 4b 0 4q 4v 4u 4y 4u 50 4u 4t 52 54 54 52 4t 4q 4o 0 59 5c 5c 5b 5b 5b 59 57 0 5k 5r 61 6b 6b 68 6g 6g 68 67 65 61 5r 5p 6n 6r 6x 6x 6w 6u 6t 6r 6n 5p 5k 0 72 77 79 7e 7e 7d 7i 7i 7d 7c 7b 79 77 76 7m 7o 7t 7t 7s 7r 7q 7o 7m 76 72 0 7w 82 80 7w 87 8a 87 86 85 8f 8f 8e 8d 85 7w 0 8m 8m 8k 0 8r 8r 8p 0 8w 90 90 8z 8z 8w 8u 0 98 9d 9j 9m 9m 9j 9i 9d 9b 98 96 0 9s 9w 9v 9u a1 a4 a4 a3 a3 a1 a0 a0 9z 9u 9s 9q 0 ab ab a9 0 ah am al ak ap at ar ar ap ak ah af 0 az az ay ba ba b8 bd bd b8 b7 b7 b6 b6 ay aw 0 bl bj 0 bp bn 0
+8 m y z 10 19 19 1h 1i 1j 1o 1p 1r 1s 1p m y z 10 y z y z 10 2f 2h 19 1h 2f y z 10 2f 2h 1p 2h 1p 1p 1r 1s 1p m y z 10 2f 2h 36 2f 2h 3a 3c 1p 1r 1s 1p m y z 10 2f 2h 2f 2h y z 10 1p 2h 1p 1r 1s 1p 2f y z 10 1j 1o 1p 2h 1i 1p 2f y z y z 10 2f 2h 1p 2h 1i 1p m y z y z y z 10 2f 1j 1o 2h 1p 1r 1s 1p 2f 19 1h 2f 2h 2h 2h 1i 1p m 60 10 19 1h 1j 10 1p 1o 1i 6k 1p 1m 1p 60 10 19 1h 2f 70 6k 1p 1m 1p 1p 1p m 60 10 19 1h 1j 10 1p 1o 1i 6k 1p 1m 1p 60 10 19 1h 2f 70 6k 1p 1m 1p 1p 1p m y z 10 m 2f 1r 1s 6k 19 1h 2f 70 6k 1p 1p 2f 2h 1i 1p 2f 2h 1i 1p m 19 1h 2f 2h 1r 1s 1p m 60 60 10 1p 1m 9p 1m 9p 1r 1s 1p m y z 10 19 19 1h 2f 2h 1i 19 1h 2f 1p 1r 1s 1p 2f 2h 1i 1p m y z 10 10 2f 1j 1o 1p 1p 1r 1s 1p b3 b3 m 10 1p b3 10 1p b3 19 1h 2f 2h 1r 1s 1p 2f 1i 1p 2f 1i 1p
+9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 9 9 9 9 9 9 9 9 9 9 9 9 9 c 9 9 9 9 9 9 9 9 9 9 9 9 3 9 9 9 1u 9 9 9 9 9 9 9 9 9 2t 9 9 9 9 3 9 9 9 9 9 9 3e 9 9 9 9 3 9 c 9 9 9 9 9 9 9 9 3z 9 9 9 9 9 3 9 9 4c 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 4p 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 58 9 9 9 9 9 9 9 9 9 9 9 9 9 3 9 8j 9 9 9 5m 9 9 9 73 9 9 9 9 9 9 9 7x 9 9 9 9 9 9 9 9 9 9 9 8l 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 8q 9 9 9 ae 9 9 9 9 9 9 9 9 9 9 9 9 8v 9 3 9 9 9 9 9 9 3 9 9 9 9 9 9 97 9 9 9r 9 9 aa
+4 i w s p 17 1c 1e 1a 15 1k 11 n g a 1w 21 20 1z 25 24 28 27 23 2e 2g 2d 2i 2c 2n 2m 2l 2q 2r 2p 2k 2a 22 1y 1v 1t 2v 30 2z 2y 34 35 33 38 39 37 3b 31 2x 2u 2s 3g 3l 3k 3j 3o 3p 3n 3q 3v 3u 3t 3w 3s 3m 3i 3f 3d 41 45 44 43 48 49 46 42 40 3x 4e 4i 4h 4k 4j 4g 4m 4n 4l 4f 4d 4b 4r 4w 4v 4z 4y 51 50 4u 53 55 56 54 52 4t 4q 4o 5a 5d 5e 5c 5g 5i 5b 59 57 5n 5y 63 6c 6e 6b 6h 6i 6g 68 67 65 61 5r 6p 6s 6y 6z 6x 6w 6u 6t 6r 6n 5p 5k 74 78 7a 7f 7g 7e 7j 7k 7i 7d 7c 7b 79 77 7n 7p 7u 7v 7t 7s 7r 7q 7o 7m 76 72 7y 83 82 80 88 8c 8a 87 86 8g 8h 8f 8e 8d 85 7w 8n 8o 8m 8k 8s 8t 8r 8p 8x 91 92 90 94 8z 8w 8u 99 9h 9k 9n 9o 9m 9j 9i 9d 9b 98 96 9t 9x 9w 9v a2 a5 a6 a4 a7 a3 a1 a8 a0 9z 9u 9s 9q ac ad ab a9 ai an am al aq au at av ar ap ak ah af b1 b4 az bb bc ba be bf bd b8 bg b7 bi b6 ay aw bm bl bj bq bp bn
+R end ast_oxc 2 29
+n 1y 22 2k 2x 3i 3s 42 4f 4t 5k 5r 61 6g 6n 6r 72 77 79 7i 7m 7o 7w 9m 9u ak ap ba bd
+c 1u 1u 1u 2t 3e 3e 3z 4c 4p 5m 5m 5m 5m 5m 5m 73 73 73 73 73 73 7x 97 9r ag ag ax ax
 R file ast_oxc 2 1
 0
 2
@@ -2750,7 +3413,7 @@ c c 1w 29 2s 32
 R file ast_oxc 2 1
 0
 2
-T 87
+T 95
 a na32491fa91f54820_root
 a program
 s start.js
@@ -2830,42 +3493,52 @@ a na32491fa91f54820_rf442hjt5c8b6
 i 12
 a na32491fa91f54820_1733u3fsa3qhd
 s ./src/statics.js
-a na32491fa91f54820_svmqjf744lik8
+a na32491fa91f54820_n22qu4bo02of
 i 13
+a na32491fa91f54820_masn1v0g68b7c
+s ./src/kinds.js
+a na32491fa91f54820_rlnt4hiicu8f7
+i 14
+a na32491fa91f54820_mc6p4sfrq66hf
+s ./src/cloned.js
+a na32491fa91f54820_svmqjf744lik8
+i 15
 a na32491fa91f54820_tehc03u8hrsvf
 s ./src/own.cjs
 a na32491fa91f54820_4nkq0uqlh7h7b
-i 14
+i 16
 a na32491fa91f54820_5od0m55gjt70e
 s ./src/kept.js
-R node ast_oxc 3 32
-0 4 a f h m q w z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d
-1 5 b g i n r x 10 14 b r b r b r b r b r b r b r b r b r b r b r
-2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
-R line ast_oxc 2 32
-0 4 a f h m q w z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d
-3 3 c c c c c y y y 18 18 1c 1c 1g 1g 1k 1k 1o 1o 1s 1s 1w 1w 20 20 24 24 28 28 2c 2c
-R attr ast_oxc 3 30
-4 a f h m q z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d
-6 d d j j s 11 j d s d s d s d s d s d s d s d s d s d s d s
-7 e e k k t 12 k e 1a e 1e e 1i e 1m e 1q e 1u e 1y e 22 e 26 e 2a e 2e
-R child ast_oxc 4 31
-0 f f a a 0 z w 0 17 0 1b 0 1f 0 1j 0 1n 0 1r 0 1v 0 1z 0 23 0 27 0 2b 0
-8 l o p u v 15 16 v u v u v u v u v u v u v u v u v u v u v u v
-9 9 9 9 9 9 9 9 3 9 c 9 y 9 18 9 1c 9 1g 9 1k 9 1o 9 1s 9 1w 9 20 9 24
-4 h m f q a 13 z w 19 17 1d 1b 1h 1f 1l 1j 1p 1n 1t 1r 1x 1v 21 1z 25 23 29 27 2d 2b
+R node ast_oxc 3 36
+0 4 a f h m q w z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d 2f 2h 2j 2l
+1 5 b g i n r x 10 14 b r b r b r b r b r b r b r b r b r b r b r b r b r
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 36
+0 4 a f h m q w z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d 2f 2h 2j 2l
+3 3 c c c c c y y y 18 18 1c 1c 1g 1g 1k 1k 1o 1o 1s 1s 1w 1w 20 20 24 24 28 28 2c 2c 2g 2g 2k 2k
+R attr ast_oxc 3 34
+4 a f h m q z 13 17 19 1b 1d 1f 1h 1j 1l 1n 1p 1r 1t 1v 1x 1z 21 23 25 27 29 2b 2d 2f 2h 2j 2l
+6 d d j j s 11 j d s d s d s d s d s d s d s d s d s d s d s d s d s
+7 e e k k t 12 k e 1a e 1e e 1i e 1m e 1q e 1u e 1y e 22 e 26 e 2a e 2e e 2i e 2m
+R child ast_oxc 4 35
+0 f f a a 0 z w 0 17 0 1b 0 1f 0 1j 0 1n 0 1r 0 1v 0 1z 0 23 0 27 0 2b 0 2f 0 2j 0
+8 l o p u v 15 16 v u v u v u v u v u v u v u v u v u v u v u v u v u v
+9 9 9 9 9 9 9 9 3 9 c 9 y 9 18 9 1c 9 1g 9 1k 9 1o 9 1s 9 1w 9 20 9 24 9 28 9 2c
+4 h m f q a 13 z w 19 17 1d 1b 1h 1f 1l 1j 1p 1n 1t 1r 1x 1v 21 1z 25 23 29 27 2d 2b 2h 2f 2l 2j
 R file ast_oxc 2 1
 0
 2
-T 30
+T 34
 s .
 s src
+s cloned.js
 s emits.js
 s globals.js
 s grown.js
 s handlers.js
 s hello.js
 s kept.js
+s kinds.js
 s last.js
 s looked-at.js
 s own.cjs
@@ -2875,12 +3548,14 @@ s uses.js
 s wrapped.js
 s start.js
 s build
+s src/cloned.js
 s src/emits.js
 s src/globals.js
 s src/grown.js
 s src/handlers.js
 s src/hello.js
 s src/kept.js
+s src/kinds.js
 s src/last.js
 s src/looked-at.js
 s src/own.cjs
@@ -2891,15 +3566,15 @@ s src/wrapped.js
 R has_dir fs 2 1
 0
 1
-R has_file fs 2 14
-1 1 1 1 1 1 1 1 1 1 1 1 1 0
-2 3 4 5 6 7 8 9 a b c d e f
+R has_file fs 2 16
+1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0
+2 3 4 5 6 7 8 9 a b c d e f g h
 R built_dir fs 3 1
 0
-g
+i
 1
 R ts_config fs 1 1
 0
-R ts_scope fs 2 14
-h i j k l m n o p q r s t f
-0 0 0 0 0 0 0 0 0 0 0 0 0 0
+R ts_scope fs 2 16
+j k l m n o p q r s t u v w x h
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
