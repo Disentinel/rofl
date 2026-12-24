@@ -5090,3 +5090,12 @@ work_state(w_own_rule_gets_no_text_check, open).
 work(w_explain_ask_finds_no_project_world,
   "`rofl explain --ask Q` WITH NO FILE DOES NOT READ THE PROJECT'S WORLD (2026-12-24): it says `101 facts, 0 steps` where `rofl ask Q` finds .rofl/world.rofl; and with @rust it says boot.rofl refused, which means nothing to the reader. Next: the same finding of the world as ask, exit 3 where there is none.").
 work_state(w_explain_ask_finds_no_project_world, open).
+work(w_js_hyper_does_not_end,
+  "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
+work_state(w_js_hyper_does_not_end, open).
+work(w_js_skips_code_in_node_modules,
+  "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
+work_state(w_js_skips_code_in_node_modules, open).
+work(w_checks_flag_that_stops_the_call,
+  "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
+work_state(w_checks_flag_that_stops_the_call, open).

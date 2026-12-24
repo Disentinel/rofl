@@ -814,3 +814,5 @@ bet(t_ring_once, "a ring of dependencies is kept once, not copied into every val
 bet(t_layers_reuse, "a kept world reuses the layers an edit does not touch; the first edit is a delta (thread «Не пересчитывать слои между прогонами»)").  aims_at(t_layers_reuse, js_rust_max).  forecast(t_layers_reuse, m_vscode_files_held, up).
 bet(t_why_scale, "why, whynot and excise answer over large worlds instead of dying (thread «Починить rofl why на больших мирах»)").  aims_at(t_why_scale, js_rust_max).  forecast(t_why_scale, m_vscode_files_held, up).
 bet(t_js_foreign, "@js checked against real test runs of other repositories and taught what it missed (thread «Научить модель JS чужому коду»)").  aims_at(t_js_foreign, js_rust_max).  forecast(t_js_foreign, m_vscode_files_held, up).
+-- what the push of 2026-12-23 set aside for now (his words 16:38Z and 17:21Z): beating codegraph, other languages
+settles(d_push_1223, compete).  settles(d_push_1223, stdlib).
