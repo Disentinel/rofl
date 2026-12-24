@@ -101,7 +101,7 @@ impl Image {
     /// The relations `keep` does not take are no more told by their hashes: a wall or an unknown left them less
     /// than their rules say.
     pub fn told(&mut self, keep: impl Fn(usize) -> bool) {
-        self.rels.iter_mut().enumerate().filter(|(r, _)| !keep(*r)).for_each(|(_, x)| x.sig = 0);
+        self.rels.iter_mut().enumerate().filter(|(r, x)| x.sig != 0 && !keep(*r)).for_each(|(_, x)| x.sig = 0);
     }
 
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
