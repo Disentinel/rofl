@@ -1,0 +1,1201 @@
+-- types.rofl — THE TYPE AN EXPRESSION OF RUST HAS, read from the roles and names.rofl, and the calls that follow from it:
+-- the method a receiver's own type has, and the calls the compiler writes in (`*x`, `x[i]`, `a == b`, a method found
+-- through Deref).
+--
+--   ty[rust](E, T)              the expression, pattern or binding E has the type T
+--   written[rust](N, T)         the type written at the node N is T
+--   tcall[rust](C, G)           the method call C runs G, a method of the type its receiver has
+--   implicit[rust](N, G, How)   the compiler calls G at N: deref, index, operator, iterate
+--   std_recv[rust](C, W, Name)  the method Name is called on a value of the type W, which is not of this crate
+--   untyped[audit](C, Name)     the receiver of this method call has no known type
+--
+-- A TYPE IS A TERM OVER THE NODE IT IS WRITTEN AT, so there are as many as the text writes, and what stands between two
+-- of them only borrows or owns (`&`, `Box`, `Rc`, `Arc`, a lock's guard) is left out, as a method call looks through it:
+--   t(D, G)         the crate's struct, enum or trait D, its arguments at G (`none` where it takes none)
+--   s(W, G)         a type of another crate, by its word W, its arguments at G
+--   a(N)            the slice, array or tuple type at N;  te(E) the tuple written at E
+--   m(W, X)         W of X, where the text writes no type: what `x.iter()` gives is m("Iter", X)
+--   m2(W, X, Y)     the same with two: m2("Tuple", K, V) is what a map's iterator gives
+--   p(P)            the type parameter P; p(F) the `Self` of the trait's function F
+--   pj(P, Name)     what the parameter P calls Name (`G::NodeId`);  as(Tr, Name) what a type that answers Tr calls it
+--   fnt(N)          the function type at N;  cl(C) the closure C;  it(G) the function G named and not called
+--   gs(D, J, X)     the crate's D, its J-th argument X, the others not known
+--   sub(T, P, X)    T, written where P is a parameter, with P the type X;  unk for X where a call does not say it
+-- A generic type stays one term an application, and a parameter is read where it is asked (`rsub`), so a type that holds
+-- itself (`Node<T> { next: Option<Box<Node<T>>> }`) is still one.
+--
+-- A parameter stands for the types the calls in sight give it, function by function (WHAT A TYPE PARAMETER STANDS FOR,
+-- below): `stands`, and `sent`, the function of the type that came. Where none came the call is not known: `unsure`.
+
+-- ===================================================================== TYPES WRITTEN
+edb(rs_erased).      -- a pointer or a guard: a method call looks through it
+rs_erased("Box"). rs_erased("Rc"). rs_erased("Arc"). rs_erased("Ref"). rs_erased("RefMut"). rs_erased("MutexGuard").
+rs_erased("RwLockReadGuard"). rs_erased("RwLockWriteGuard"). rs_erased("Cow"). rs_erased("Pin"). rs_erased("ManuallyDrop"). rs_erased("NonNull").
+lifetime_arg[rust](G, I) :- mark[type](G, call), nth[tree](G, I, L), rs_k[ast_rs](L, lifetime).
+lifetimes[rust](G, N) :- mark[type](G, call), N is count(I : lifetime_arg[rust](G, I)).
+tyarg[rust](G, J, A) :- lifetimes[rust](G, N), nth[tree](G, I, A), I >= N, J is I - N.
+ty_applied[rust](T) :- callee[type](_, T).
+ty_leaf[rust](T) :- ty_named[rust](T), not ty_applied[rust](T).
+nearest in_impl[rust](I, N) of parent[tree](I, N) where impl[rust](I).
+impl_assoc[rust](I, Name, T) :- has_item[rust](I, A), assign[type](A, B, T), binds[type](B, Name).
+has_item[rust](I, A) :- in_impl[rust](I, A), decl[type](A, alias).
+
+written[rust](N, T) :- unary[type](N, _, X), written[rust](X, T).
+written[rust](G, T) :- callee[type](G, H), std_word[rust](H, W), rs_erased(W), tyarg[rust](G, 0, A), written[rust](A, T).
+written[rust](T, t(D, none)) :- ty_leaf[rust](T), denotes[rust](T, D), own_type[rust](D), not ref[type](T, "Self").
+written[rust](G, t(D, G)) :- callee[type](G, H), denotes[rust](H, D), own_type[rust](D).
+written[rust](G, t(D, G)) :- alias_use[rust](G, _, T2), written[rust](T2, t(D, _)).
+written[rust](T, p(P)) :- ty_leaf[rust](T), denotes[rust](T, P), decl[type](P, param).
+written[rust](T, X) :- ref[type](T, "Self"), in_impl[rust](I, T), declared[value](I, Tn), written[rust](Tn, X).
+written[rust](T, t(D, none)) :- ref[type](T, "Self"), denotes[rust](T, D), decl[type](D, trait), not in_member[rust](T).
+written[rust](T, p(F)) :- ref[type](T, "Self"), member_around[rust](F, T).
+in_member[rust](T) :- member_around[rust](_, T).
+written[rust](T, X) :- in_impl[rust](I, T), member[type](T, P, Name), says_self[rust](P), impl_assoc[rust](I, Name, T2),
+                       written[rust](T2, X).
+says_self[rust](P) :- ref[type](P, "Self").
+-- said by another impl of the same type: `Self::Output` in an IndexMut, `Self::NodeId` of a trait this one stands on
+written[rust](T, X) :- impl_assoc[rust](I2, Name, T2), impl_type[rust](I2, D), impl_type[rust](I, D), in_impl[rust](I, T), member[type](T, P, Name),
+                       says_self[rust](P), not impl_says[rust](I, Name), written[rust](T2, X).
+impl_says[rust](I, Name) :- impl_assoc[rust](I, Name, _).
+says_self[rust](P) :- ref[value](P, "Self").
+-- `G::Edges`, `<G as Tr>::Edges` of a type parameter G: what each type that answers a bound of G says it is
+proj[rust](T, P, Name) :- member[type](T, Pn, Name), denotes[rust](Pn, P), decl[type](P, param).
+proj[rust](T, P, Name) :- member[type](T, B, Name), rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, Q), child[ast_rs](Q, type, 0, Pn),
+                          denotes[rust](Pn, P), decl[type](P, param).
+is_proj[rust](T) :- proj[rust](T, _, _).
+-- and what is asked of it where it is written: `where I::Item: IntoWeightedEdge`; pj(P, Name) is that type of P
+written[rust](T, pj(P, Name)) :- proj[rust](T, P, Name).
+written[rust](G, V) :- callee[type](G, H), is_proj[rust](H), written[rust](H, V).          -- `Self::Style<'_>`
+proj[rust](T, F, Name) :- on_path[rust](T, B, Name), says_self[rust](B), member_around[rust](F, T).
+proj[rust](T, F, Name) :- on_path[rust](T, B, Name), rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, Q), child[ast_rs](Q, type, 0, Sn), says_self[rust](Sn),
+                          member_around[rust](F, T).
+-- a function a trait has or asks for: its `Self` is a parameter of its own, p(F)
+nearest member_around[rust](F, N) of parent[tree](F, N) where trait_member[rust](F).
+trait_member[rust](F) :- member_of[rust](_, F, _).
+member_of[rust](Tr, F, Name) :- is_trait[rust](Tr), has[value](Tr, F), key[value](F, Name), fn_item[rust](F).
+member_of[rust](Tr, S, Name) :- is_trait[rust](Tr), has[type](Tr, S), key[type](S, Name).
+-- what is asked of it, by the text or by the trait that has it: pj_bound(P, Name, U)
+pj_bound[rust](P, Name, U) :- proj_bound[rust](P, Name, U).
+pj_bound[rust](P, Name, U) :- assoc_of[rust](P, Name, A), bound[type](A, U).
+assoc_of[rust](P, Name, A) :- bound_key[rust](P, K0), above[rust](K0, Tr), assoc_type[rust](Tr, Name, A).
+has_pj[rust](P, Name) :- proj[rust](_, P, Name).
+-- `T: RTreeObject<Envelope = Self>`: what T calls Envelope is what the bound says
+at_ty[rust](N, Y) :- at_ty[rust](N, pj(P, As)), bound_is[rust](P, As, Y).
+bound_is[rust](P, As, Y) :- bounded[rust](P, U), child[ast_rs](U, type_arguments, 0, Ta), child[ast_rs](Ta, c, _, B), rs_k[ast_rs](B, type_binding),
+                            rs_c[ast_rs](B, name, 0, N), rs_text[ast_rs](N, As), child[ast_rs](B, type, 0, T2), written[rust](T2, Y).
+has_pj[rust](P, Name) :- has_ty[rust](pj(P, Name)).
+near_ty[rust](N, B) :- at_ty[rust](N, pj(P, As)), pj_bound[rust](P, As, U), written[rust](U, B).
+proj_bound[rust](P, Name, U) :- bound[type](T, U), proj[rust](T, P, Name).
+acall[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, pj(P, As)), pj_bound[rust](P, As, U), denotes[rust](U, Tr), method[rust](Tr, Name, G).
+acall[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, pj(P, As)), pj_bound[rust](P, As, U), type_word[rust](U, W), not denoted[rust](U), answers[rust](W, I),
+                     impl_fn[rust](I, Name, G).
+elem_in[rust](p(P), pj(P, "Item")) :- is_param_ty[rust](p(P)), bound_key[rust](P, w(W)), rs_class(W, iter).
+elem_in[rust](pj(P, As), X) :- pj_elem[rust](P, As, X), not is_as[rust](X).
+elem_in[rust](pj(P, As), pj(P, Name)) :- pj_elem[rust](P, As, as(_, Name)).
+pj_elem[rust](P, As, X) :- pj_bound[rust](P, As, U), written[rust](U, s(W, G)), elem_said[rust](G, X).
+elem_said[rust](G, X) :- written[rust](G, s(_, G)), nth[tree](G, _, B), value[type](B, V), written[rust](V, X).
+is_as[rust](as(Tr, Name)) :- written[rust](_, as(Tr, Name)).
+is_proj[rust](T) :- member[type](T, P, _), says_self[rust](P).
+is_proj[rust](T) :- as_type[rust](T, _, _).
+-- as(Tr, Name): what a type that answers the trait Tr calls Name, known by what the trait asks of it (`type Scalar: Num`):
+-- `P::Scalar` of `P: Point`, `Self::Scalar` in the trait, `<X as Point>::Scalar`, and one after another, `T::Envelope::Point`
+written[rust](T, as(Tr, Name)) :- as_type[rust](T, Tr, Name).
+as_type[rust](T, Tr, Name) :- on_path[rust](T, B, Name), base_answers[rust](B, Tr), assoc_type[rust](Tr, Name, _), not stands_alone[rust](T).
+stands_alone[rust](T) :- proj[rust](T, _, _).
+base_answers[rust](B, Tr) :- proj[rust](B, P, Name), assoc_of[rust](P, Name, A), bound[type](A, U), denotes[rust](U, Tr), is_trait[rust](Tr).
+base_answers[rust](B, Tr) :- proj[rust](B, P, Name), proj_bound[rust](P, Name, U), denotes[rust](U, Tr), is_trait[rust](Tr).
+on_path[rust](T, B, Name) :- child[ast_rs](T, path, 0, B), rs_c[ast_rs](T, name, 0, N), rs_text[ast_rs](N, Name).
+base_answers[rust](B, Tr) :- denotes[rust](B, P), bounded[rust](P, U), denotes[rust](U, Tr), decl[type](Tr, trait).
+base_answers[rust](B, Tr) :- says_self[rust](B), in_trait[rust](Tr, B).
+base_answers[rust](B, Tr) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, Q), child[ast_rs](Q, alias, 0, U), denotes[rust](U, Tr), decl[type](Tr, trait).
+base_answers[rust](B, Tr) :- as_type[rust](B, Tr0, Name), assoc_type[rust](Tr0, Name, A), bound[type](A, U), denotes[rust](U, Tr), decl[type](Tr, trait).
+base_answers[rust](B, Up) :- base_answers[rust](B, Tr), extends[type](Tr, U), denotes[rust](U, Up), decl[type](Up, trait).
+nearest in_trait[rust](Tr, N) of parent[tree](Tr, N) where is_trait[rust](Tr).
+is_trait[rust](Tr) :- decl[type](Tr, trait).
+assoc_type[rust](Tr, Name, A) :- rs_k[ast_rs](A, associated_type), in_trait[rust](Tr, A), rs_c[ast_rs](A, name, 0, N), rs_text[ast_rs](N, Name).
+near_ty[rust](N, B) :- at_ty[rust](N, as(Tr, Name)), assoc_type[rust](Tr, Name, A), bound[type](A, U), written[rust](U, B).
+-- `T::Envelope::new()`, `<Self as PointExt>::distance_2(p, q)`: the function of the trait the path stands on
+acall[rust](C, G) :- path_call[rust](C, B, Name), base_answers[rust](B, Tr), method[rust](Tr, Name, G).
+path_call[rust](C, B, Name) :- callee[value](C, F), on_path[rust](F, B, Name).
+written[rust](T, X) :- ty_leaf[rust](T), denotes[rust](T, A), assign[type](A, _, T2), written[rust](T2, X).
+written[rust](G, s(W, G)) :- alias_use[rust](G, _, T2), written[rust](T2, s(W, _)).
+-- an alias with arguments, `DiGraph<N, E>` of `type DiGraph<N, E, Ix> = Graph<N, E, Directed, Ix>`: the type it stands for, whose
+-- arguments are the alias's own, or those given here
+written[rust](G, as(Tr, N)) :- alias_use[rust](G, _, T2), written[rust](T2, as(Tr, N)).
+alias_use[rust](G, A, T2) :- callee[type](G, H), denotes[rust](H, A), stands_for[rust](A, T2).
+stands_for[rust](A, T) :- assign[type](A, _, T).
+stands_for[rust](A, T) :- stands_for[rust](A, R), unary[type](R, _, T).          -- `type Node<'a> = &'a AstNode<'a>`
+is_alias_use[rust](G) :- alias_use[rust](G, _, _).
+arg_of[rust](G, J, A) :- tyarg[rust](G, J, A), not is_alias_use[rust](G).
+arg_of[rust](G, J, B) :- alias_use[rust](G, A, T2), arg_of[rust](T2, J, B), not alias_param[rust](A, B, _).
+arg_of[rust](G, J, X) :- alias_use[rust](G, A, T2), arg_of[rust](T2, J, B), alias_param[rust](A, B, I), tyarg[rust](G, I, X).
+alias_param[rust](A, B, I) :- decl[type](A, alias), param_at[rust](A, P, I), denotes[rust](B, P).
+written[rust](T, s(W, none)) :- ty_leaf[rust](T), std_word[rust](T, W).
+written[rust](G, s(W, G)) :- callee[type](G, H), std_word[rust](H, W), not rs_erased(W), not fn_type[rust](G).
+written[rust](N, a(N)) :- mark[type](N, array).
+written[rust](N, fnt(N)) :- fn_type[rust](N).
+fn_type[rust](N) :- param[type](N, _, _).
+fn_type[rust](N) :- rs_k[ast_rs](N, function_type).
+std_word[rust](T, W) :- type_word[rust](T, W), ty_named[rust](T), not denoted[rust](T), not is_proj[rust](T), W != "Self", W != "_".
+
+-- which types have a parameter in them
+open_node[rust](T) :- written[rust](T, p(_)).
+open_node[rust](T) :- written[rust](T, pj(_, _)).
+open_node[rust](P) :- open_node[rust](T), parent[tree](P, T), type_node[rust](P).
+type_node[rust](G) :- mark[type](G, call).
+type_node[rust](G) :- mark[type](G, array).
+type_node[rust](G) :- unary[type](G, _, _).
+type_node[rust](G) :- fn_type[rust](G).
+open_ty[rust](p(P)) :- written[rust](_, p(P)).
+open_ty[rust](pj(P, N)) :- written[rust](_, pj(P, N)).
+open_ty[rust](t(D, G)) :- written[rust](G, t(D, G)), open_node[rust](G).
+open_ty[rust](s(W, G)) :- written[rust](G, s(W, G)), open_node[rust](G).
+open_ty[rust](a(N))    :- written[rust](N, a(N)), open_node[rust](N).
+open_ty[rust](fnt(N))  :- written[rust](N, fnt(N)), open_node[rust](N).
+is_param_ty[rust](p(P)) :- written[rust](_, p(P)).
+is_param_ty[rust](p(F)) :- trait_member[rust](F).
+is_param_ty[rust](pj(P, N)) :- written[rust](_, pj(P, N)).
+
+-- the parameters of a type, and of the impls that name them again: P is the J-th argument of D
+own_param[rust](D, P) :- decl[type](P, param), parent[tree](D, P).
+nth_child[rust](P, I) :- decl[type](P, param), child[ast_rs](_, c, I, P).
+lifetime_before[rust](P, L) :- decl[type](P, param), child[ast_rs](Ps, c, I, P), child[ast_rs](Ps, c, J, L),
+                               rs_k[ast_rs](L, lifetime_parameter), J < I.
+param_at[rust](D, P, I) :- own_param[rust](D, P), nth_child[rust](P, I), not has_lifetime[rust](P).
+param_at[rust](D, P, J) :- own_param[rust](D, P), nth_child[rust](P, I), N is count(L : lifetime_before[rust](P, L)), J is I - N.
+dparam[rust](D, P, J) :- param_at[rust](D, P, J), own_type[rust](D).
+has_lifetime[rust](P) :- lifetime_before[rust](P, _).
+dparam[rust](D, P, J) :- impl_type[rust](I, D), impl_for[rust](I, Tn), tyarg[rust](Tn, J, A), written[rust](A, p(P)).
+impl_for[rust](I, Tn) :- impl[rust](I), declared[value](I, Tn).
+impl_for[rust](I, T)  :- impl_for[rust](I, R), unary[type](R, _, T).               -- `impl Sub for &Set<T>`
+
+-- a type argument
+targ[rust](s(W, G), J, X) :- written[rust](G, s(W, G)), arg_of[rust](G, J, A), written[rust](A, X).
+targ[rust](t(D, G), J, X) :- written[rust](G, t(D, G)), arg_of[rust](G, J, A), written[rust](A, X).
+targ[rust](t(D, G), J, X) :- written[rust](G, t(D, G)), default_arg[rust](D, J, A), not arg_of[rust](G, J, _), written[rust](A, X).
+default_arg[rust](D, J, A) :- param_at[rust](D, P, J), child[ast_rs](P, default_type, 0, A).                  -- `struct Set<T, S = RandomState>`
+targ[rust](gs(D, J, X), J, X) :- has_ty[rust](gs(D, J, X)).
+targ[rust](m(W, X), 0, X) :- has_ty[rust](m(W, X)).
+targ[rust](m2(W, X, Y), 0, X) :- has_ty[rust](m2(W, X, Y)).
+targ[rust](m2(W, X, Y), 1, Y) :- has_ty[rust](m2(W, X, Y)).
+targ[rust](sub(T, P, X), J, Z) :- sub_ty[rust](T, P, X), targ[rust](T, J, Z0), rsub[rust](Z0, P, X, Z).
+has_ty[rust](T) :- ty[rust](_, T).
+sub_ty[rust](T, P, X) :- has_ty[rust](sub(T, P, X)).   -- by the part, so that it is asked by one
+-- T with the parameter P as X, asked only for the pairs that meet
+want_sub[rust](Z0, P, X) :- sub_ty[rust](T, P, X), targ[rust](T, _, Z0).
+want_sub[rust](Z0, P, X) :- sub_ty[rust](T, P, X), elem_in[rust](T, Z0).
+want_sub[rust](Z0, P, X) :- sub_ty[rust](T, P, X), part[rust](T, _, Z0).
+rsub[rust](p(P), P, X, X) :- want_sub[rust](p(P), P, X).
+rsub[rust](pj(P, N), P, X, Y) :- want_sub[rust](pj(P, N), P, X), says[rust](X, N, Y).
+rsub[rust](T, P, X, T) :- want_sub[rust](T, P, X), not open_ty[rust](T).
+rsub[rust](T, P, X, sub(T, P, X)) :- want_sub[rust](T, P, X), open_ty[rust](T), not is_param_ty[rust](T).
+-- the type T0 written inside a type or an impl of D, read at a value of the type Rv
+env[rust](t(D, G), P, X) :- has_ty[rust](t(D, G)), dparam[rust](D, P, J), targ[rust](t(D, G), J, X).
+env[rust](sub(t(D, G), Q, Y), P, X) :- sub_ty[rust](t(D, G), Q, Y), dparam[rust](D, P, J), targ[rust](sub(t(D, G), Q, Y), J, X).
+env[rust](gs(D, J, X), P, X) :- has_ty[rust](gs(D, J, X)), dparam[rust](D, P, J).
+-- of an impl whose type holds the parameter one deeper (`impl<T> Node<RefCell<T>>`), and of an impl of another crate's type
+env[rust](T, P, X) :- head_of[rust](T, D), targ[rust](T, J, Y), targ[rust](Y, J2, X), dparam_in[rust](D, P, J, J2).
+env[rust](T, P, X) :- word_of[rust](T, W), targ[rust](T, J, X), wparam[rust](W, P, J).
+env[rust](T, P, X) :- std_kind[rust](T, seq), aparam[rust](P), elem_in[rust](T, X).
+env[rust](a(N), P, X) :- has_ty[rust](a(N)), aparam[rust](P), elem_in[rust](a(N), X).
+-- `impl<T, U> Rect<T> where T: Add<Output = U>`
+env[rust](T, Q, Y) :- env[rust](T, P, X), bound_binds[rust](P, As, p(Q)), says[rust](X, As, Y).
+wants_said[rust](X, As) :- env[rust](_, P, X), bound_binds[rust](P, As, _).
+says[rust](X, "Output", X) :- wants_said[rust](X, "Output"), std_kind[rust](X, num).
+dparam_in[rust](D, P, J, J2) :- impl_type[rust](I, D), impl_for[rust](I, Tn), arg_of[rust](Tn, J, A), written[rust](A, s(W, G)), arg_of[rust](G, J2, B), written[rust](B, p(P)).
+wparam[rust](W, P, J) :- impl_for[rust](I, Tn), std_applied[rust](Tn, W), arg_of[rust](Tn, J, A), written[rust](A, p(P)).
+std_applied[rust](G, W) :- callee[type](G, H), std_word[rust](H, W).
+aparam[rust](P) :- impl_for[rust](_, Tn), rs_k[ast_rs](Tn, array_type), nth[tree](Tn, 0, E), written[rust](E, p(P)).
+head_of[rust](gs(D, J, X), D) :- has_ty[rust](gs(D, J, X)).
+head_of[rust](t(D, G), D) :- has_ty[rust](t(D, G)).
+head_of[rust](t(D, G), D) :- written[rust](_, t(D, G)).
+head_of[rust](sub(t(D, G), Q, Y), D) :- sub_ty[rust](t(D, G), Q, Y).
+-- read_at(E, T0, Rv): E is of the type T0 as it is written in the text of Rv's own type or of an impl of it
+ty[rust](E, T0) :- read_at[rust](E, T0, _), not open_ty[rust](T0).
+ty[rust](E, X)  :- read_at[rust](E, p(P), Rv), env[rust](Rv, P, X).
+ty[rust](E, Y)  :- read_at[rust](E, pj(P, N), Rv), env[rust](Rv, P, X), says[rust](X, N, Y).
+ty[rust](E, sub(T0, P, X)) :- read_at[rust](E, T0, Rv), speaks_of[rust](T0, P), env[rust](Rv, P, X).
+-- of a value whose arguments are not known, the type as it is written, its parameters open
+ty[rust](E, sub(T0, P, unk)) :- read_at[rust](E, T0, t(_, none)), speaks_of[rust](T0, P).
+-- speaks_of(T, P): the type T is written with the parameter P inside it
+speaks_of[rust](T, P) :- written_at[rust](G, T), names_param[rust](G, P).
+written_at[rust](G, t(D, G)) :- written[rust](G, t(D, G)).
+written_at[rust](G, s(W, G)) :- written[rust](G, s(W, G)).
+written_at[rust](G, a(G))    :- written[rust](G, a(G)).
+written_at[rust](G, fnt(G))  :- written[rust](G, fnt(G)).
+names_param[rust](G, P) :- type_node[rust](G), parent[tree](G, A), written[rust](A, p(P)).
+names_param[rust](G, P) :- type_node[rust](G), parent[tree](G, A), written[rust](A, pj(P, _)).
+names_param[rust](G, P) :- type_node[rust](G), parent[tree](G, A), names_param[rust](A, P).
+
+-- the parts of a tuple, and what a container gives one by one
+part[rust](a(N), I, X) :- rs_k[ast_rs](N, tuple_type), nth[tree](N, I, A), written[rust](A, X).
+part[rust](te(E), I, X) :- has_ty[rust](te(E)), nth[tree](E, I, A), ty[rust](A, X).
+part[rust](m2("Tuple", X, Y), 0, X) :- has_ty[rust](m2("Tuple", X, Y)).
+part[rust](m2("Tuple", X, Y), 1, Y) :- has_ty[rust](m2("Tuple", X, Y)).
+part[rust](sub(T, P, X), I, Z) :- sub_ty[rust](T, P, X), part[rust](T, I, Z0), rsub[rust](Z0, P, X, Z).
+
+elem_in[rust](T, X) :- std_kind[rust](T, seq), targ[rust](T, 0, X).
+elem_in[rust](T, X) :- std_kind[rust](T, table), targ[rust](T, 0, X).
+elem_in[rust](T, m2("Tuple", K, V)) :- std_kind[rust](T, map), targ[rust](T, 0, K), targ[rust](T, 1, V).
+elem_in[rust](a(N), X) :- rs_k[ast_rs](N, array_type), nth[tree](N, 0, E), written[rust](E, X).
+elem_in[rust](T, X) :- std_kind[rust](T, opt), targ[rust](T, 0, X).
+elem_in[rust](s(W, G), X) :- written[rust](G, s(W, G)), nth[tree](G, _, B), value[type](B, V), written[rust](V, X).
+elem_in[rust](p(P), X) :- is_param_ty[rust](p(P)), bounded[rust](P, U), written[rust](U, T), elem_in[rust](T, X).
+elem_in[rust](T, X) :- head_of[rust](T, D), impl_type[rust](I, D), impl_assoc[rust](I, "Item", T2), written[rust](T2, X).
+elem_in[rust](sub(T, P, X), Z) :- sub_ty[rust](T, P, X), elem_in[rust](T, Z0), rsub[rust](Z0, P, X, Z).
+
+-- the kinds of the standard library's types, by which its methods are told apart
+edb(rs_class).
+rs_class("Vec", seq). rs_class("VecDeque", seq). rs_class("HashSet", seq). rs_class("BTreeSet", seq). rs_class("BinaryHeap", seq).
+rs_class("Iter", seq). rs_class("IntoIter", seq). rs_class("Peekable", seq). rs_class("Rev", seq). rs_class("Coll", seq).
+rs_class("Receiver", seq). rs_class("LinkedList", seq).
+rs_class("Iterator", iter). rs_class("IntoIterator", iter). rs_class("DoubleEndedIterator", iter). rs_class("ExactSizeIterator", iter).
+rs_class("HashMap", map). rs_class("BTreeMap", map). rs_class("Map", map).
+rs_class("HashTable", table). rs_class("OccupiedEntry", taken). rs_class("SlotMap", slots). rs_class("DenseSlotMap", slots). rs_class("SecondaryMap", slots). rs_class("Option", opt). rs_class("Result", res). rs_class("LockResult", res).
+rs_class("String", str). rs_class("str", str). rs_class("RefCell", cell). rs_class("Cell", copy). rs_class("Mutex", lock). rs_class("RwLock", lock).
+rs_class("OnceCell", once). rs_class("OnceLock", once). rs_class("LazyLock", once). rs_class("Entry", entry). rs_class("JoinHandle", join). rs_class("ScopedJoinHandle", join).
+rs_class("u8", num). rs_class("u16", num). rs_class("u32", num). rs_class("u64", num). rs_class("u128", num). rs_class("usize", num).
+rs_class("i8", num). rs_class("i16", num). rs_class("i32", num). rs_class("i64", num). rs_class("i128", num). rs_class("isize", num).
+rs_class("f32", num). rs_class("f64", num). rs_class("char", num). rs_class("bool", bool). rs_class("Duration", num). rs_class("Instant", num).
+std_kind[rust](s(W, G), K) :- has_ty[rust](s(W, G)), rs_class(W, K).
+std_kind[rust](s(W, G), K) :- written[rust](G, s(W, G)), rs_class(W, K).
+std_kind[rust](m(W, X), K) :- has_ty[rust](m(W, X)), rs_class(W, K).
+std_kind[rust](m2(W, X, Y), K) :- has_ty[rust](m2(W, X, Y)), rs_class(W, K).
+std_kind[rust](a(N), iter) :- rs_k[ast_rs](N, array_type).
+std_kind[rust](sub(T, P, X), K) :- sub_ty[rust](T, P, X), std_kind[rust](T, K).
+-- a map or a list collected: which of the two it is the text says elsewhere
+std_kind[rust](m("Coll", m2("Tuple", X, Y)), map) :- has_ty[rust](m("Coll", m2("Tuple", X, Y))).
+
+-- ===================================================================== THE TYPE OF A PLACE
+-- a declared type of `_` says nothing, and the value beside it does
+ty[rust](P, T) :- declared[value](P, N), place[rust](P), written[rust](N, T).
+place[rust](P) :- declared[value](P, _), not impl[rust](P), not fn_node[rust](P).
+fn_node[rust](F) :- fn_item[rust](F).
+fn_node[rust](F) :- body[value](F, _).
+ty[rust](P, T) :- assign[value](_, P, V), not ref[value](P, _), not member[value](P, _, _), not hoisted_place[rust](P), ty[rust](V, T).
+hoisted_place[rust](N) :- assign[value](C, N, _), hoisted[value](C, _).
+ty[rust](P, X) :- iterates[value](_, P, V), ty[rust](V, T), elem_in[rust](T, X).
+ty[rust](F, T) :- binds[value](F, "self"), has[value](I, F), declared[value](I, Tn), written[rust](Tn, T).
+ty[rust](F, p(F)) :- binds[value](F, "self"), trait_fn[rust](F).
+-- the parts of a pattern
+ty[rust](X, T) :- taken_part[rust](T0, I, X), part[rust](T0, I, T).
+taken_part[rust](T0, I, X) :- tuple_part[rust](P, I, X), ty[rust](P, T0).
+tuple_part[rust](P, I, X) :- pattern_elem[value](P, I, X), not destructs[value](P, _).
+ty[rust](X, T) :- pattern_elem[value](P, _, X), rs_k[ast_rs](P, slice_pattern), ty[rust](P, T0), elem_in[rust](T0, T).
+ty[rust](X, T) :- taken_arg[rust](T0, J, X), targ[rust](T0, J, T).
+taken_arg[rust](T0, J, X) :- ctor_part[rust](P, J, X), ty[rust](P, T0).
+ctor_part[rust](P, J, X) :- destructs[value](P, C), ref[value](C, W), rs_ctor_arg(W, J), pattern_elem[value](P, 0, X).
+edb(rs_ctor_arg).
+rs_ctor_arg("Some", 0). rs_ctor_arg("Ok", 0). rs_ctor_arg("Err", 1).
+read_at[rust](X, T0, Rv) :- pattern_elem[value](P, I, X), crate_ctor[rust](P, V), has[type](V, F), key[type](F, I), value[type](F, N),
+                            written[rust](N, T0), ty[rust](P, Rv).
+read_at[rust](X, T0, Rv) :- pattern_prop[value](P, Key, X), crate_ctor[rust](P, V), field_type[rust](V, Key, N), written[rust](N, T0), ty[rust](P, Rv).
+ty[rust](X, T) :- binary[value](P, Op, X, _), rs_pat_op(Op), ty[rust](P, T).
+ty[rust](X, T) :- binary[value](P, Op, _, X), rs_pat_op(Op), ty[rust](P, T).
+
+-- ===================================================================== THE TYPE OF AN EXPRESSION
+ty[rust](N, T) :- ref[value](N, _), denotes[rust](N, B), typed_place[rust](B), ty[rust](B, T).
+typed_place[rust](B) :- names_a[rust](B).
+typed_place[rust](F) :- binds[value](F, "self").
+ty[rust](N, T) :- is_value[rust](N), denotes[rust](N, C), const_at[rust](C, B), ty[rust](B, T).
+const_at[rust](C, B) :- assign[value](C, B, _), hoisted[value](C, _).
+const_at[rust](C, B) :- assign[value](C, B, _), has[value](_, C).
+ty[rust](B, T) :- set_later[rust](B, V), ty[rust](V, T).
+set_later[rust](B, V) :- assign[value](_, P, V), ref[value](P, _), denotes[rust](P, B), target[value](_, B).      -- `let x; x = v`
+ty[rust](N, it(G)) :- ref[value](N, _), denotes[rust](N, G), fn_item[rust](G), not mark[value](N, this).
+ty[rust](N, it(G)) :- member[value](N, _, _), denotes[rust](N, G), fn_item[rust](G), not behind_own[rust](N, G).
+ty[rust](N, t(E, none)) :- denotes[rust](N, V), variant_of[rust](V, E), is_value[rust](N).
+ty[rust](N, t(S, none)) :- denotes[rust](N, S), decl[type](S, struct), is_value[rust](N), not callee_node[rust](N).
+is_value[rust](N) :- ref[value](N, _).
+is_value[rust](N) :- member[value](N, _, _).
+ty[rust](O, T) :- mark[value](O, object), declared[value](O, N), written[rust](N, T).
+ty[rust](O, t(E, none)) :- makes_variant[rust](O, _, E).
+ty[rust](C, t(S, none)) :- makes_struct[rust](C, S).
+-- a macro whose body ends in its last argument gives what that is
+ty[rust](C, T) :- gives_last[rust](C, A), ty[rust](A, T).
+gives_last[rust](C, A) :- callee[value](C, F), denotes[rust](F, M), hands_last[rust](M), nth[tree](C, I, A), J is I + 1, not nth[tree](C, J, _).
+-- `Read(&x)` of `struct Read<T>(T)`: the struct with its parameter known
+ty[rust](C, gs(S, J, X)) :- built_of[rust](C, S, P, A), dparam[rust](S, P, J), ty[rust](A, X).
+built_of[rust](C, S, P, A) :- makes_struct[rust](C, S), nth[tree](C, I, A), has[type](S, F), key[type](F, I), value[type](F, N), written[rust](N, p(P)).
+built_of[rust](O, S, P, V) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S), field_type[rust](S, Key, N), written[rust](N, p(P)),
+                              has[value](O, F), key[value](F, Key), value[value](F, V).
+ty[rust](X, s("str", none))   :- literal[value](X, V), string is type_of(V), not rs_k[ast_rs](X, char_literal).
+ty[rust](X, s("char", none))  :- rs_k[ast_rs](X, char_literal).
+ty[rust](X, s("usize", none)) :- rs_k[ast_rs](X, integer_literal).
+ty[rust](X, s("f64", none))   :- rs_k[ast_rs](X, float_literal).
+ty[rust](X, s("bool", none))  :- rs_k[ast_rs](X, boolean_literal).
+ty[rust](X, te(X)) :- rs_k[ast_rs](X, tuple_expression).
+ty[rust](X, m("Vec", T)) :- rs_k[ast_rs](X, array_expression), nth[tree](X, _, E), ty[rust](E, T).
+ty[rust](Cl, cl(Cl)) :- rs_k[ast_rs](Cl, closure_expression).
+ty[rust](M, m("Vec", T)) :- macro_word[rust](M, "vec!"), nth[tree](M, _, E), ty[rust](E, T).
+ty[rust](M, s("String", none)) :- macro_word[rust](M, "format!").
+ty[rust](M, s("bool", none)) :- macro_word[rust](M, "matches!").
+macro_word[rust](M, W) :- callee[value](M, N), ref[value](N, W), rs_k[ast_rs](M, macro_invocation).
+edb(rs_ctor_of).
+rs_ctor_of("Some", "Option"). rs_ctor_of("Ok", "Result").
+ty[rust](C, m(W, T)) :- callee[value](C, F), ref[value](F, N), rs_ctor_of(N, W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+-- `std::iter::once(&x)`
+ty[rust](C, m("Iter", T)) :- callee[value](C, F), rs_path_end[rust](F, W), rs_iter_of(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+edb(rs_iter_of).
+rs_iter_of("once"). rs_iter_of("repeat"). rs_iter_of("repeat_n").
+-- what hands its part on
+ty[rust](N, T) :- gives[value](N, X), ty[rust](X, T).
+ty[rust](N, T) :- unary[value](N, Op, X), rs_same_type(Op), ty[rust](X, T).
+edb(rs_same_type).
+rs_same_type("&"). rs_same_type("*"). rs_same_type("-"). rs_same_type("!").
+ty[rust](N, T) :- rs_k[ast_rs](N, type_cast_expression), declared[value](N, X), written[rust](X, T).
+ty[rust](N, X) :- rs_k[ast_rs](N, try_expression), passes[value](N, E), ty[rust](E, T), targ[rust](T, 0, X).
+ty[rust](N, T) :- arith[rust](N, L, _), ty[rust](L, T), not_crate[rust](T).
+arith[rust](N, L, R) :- binary[value](N, Op, L, R), rs_arith(Op), not assign[value](N, _, _).
+edb(rs_arith).
+rs_arith("+"). rs_arith("-"). rs_arith("*"). rs_arith("/"). rs_arith("%"). rs_arith("|"). rs_arith("&"). rs_arith("^").
+rs_arith("<<"). rs_arith(">>").
+not_crate[rust](T) :- std_kind[rust](T, num).
+not_crate[rust](T) :- std_kind[rust](T, str).
+not_crate[rust](T) :- std_kind[rust](T, bool).
+ty[rust](N, s("bool", none)) :- binary[value](N, Op, _, _), rs_compare(Op, _).
+edb(rs_compare).
+rs_compare("==", "PartialEq"). rs_compare("!=", "PartialEq"). rs_compare("<", "PartialOrd"). rs_compare(">", "PartialOrd").
+rs_compare("<=", "PartialOrd"). rs_compare(">=", "PartialOrd").
+ty[rust](N, s("bool", none)) :- logical[value](N, _, _, _).
+ty[rust](N, m("Iter", T)) :- rs_k[ast_rs](N, range_expression), nth[tree](N, _, L), ty[rust](L, T).
+is_range[rust](N) :- rs_k[ast_rs](N, range_expression).
+
+-- ===================================================================== A FIELD, A METHOD, AN INDEX: THROUGH DEREF
+-- a crate's type with an impl of Deref is looked through as `&` is, where it has no such member of its own
+deref_to[rust](D, G, N) :- impl_type[rust](I, D), trait_word[rust](I, "Deref"), impl_assoc[rust](I, "Target", N), impl_fn[rust](I, "deref", G).
+trait_word[rust](I, W) :- implements[value](I, Tn), type_word[rust](Tn, W).
+impl_fn[rust](I, Name, G) :- has[value](I, G), key[value](G, Name).
+-- the member N asks for Key on X; what it is asked of, one step after another
+asks_of[rust](N, X, Key) :- rs_k[ast_rs](N, field_expression), member[value](N, X, Key).
+at_ty[rust](N, T) :- asks_of[rust](N, X, _), ty[rust](X, T).
+has_member[rust](D, Key) :- has_field[rust](D, Key).
+has_member[rust](D, Key) :- has_method[rust](D, Key).
+through[rust](N, G, T) :- at_ty[rust](N, T), asks_of[rust](N, _, Key), head_of[rust](T, D), not has_member[rust](D, Key), deref_to[rust](D, G, _).
+read_at[rust](thr(N), T0, T) :- through[rust](N, _, T), head_of[rust](T, D), deref_to[rust](D, _, Tn), written[rust](Tn, T0).
+at_ty[rust](N, T) :- ty[rust](thr(N), T).
+
+read_at[rust](N, T0, T) :- at_ty[rust](N, T), asks_of[rust](N, _, Key), head_of[rust](T, D), field_type[rust](D, Key, F), written[rust](F, T0).
+ty[rust](N, X) :- at_ty[rust](N, T), asks_of[rust](N, _, I), int is type_of(I), part[rust](T, I, X).
+-- a bound names the trait a value of a parameter answers
+near_ty[rust](N, B) :- at_ty[rust](N, p(P)), bound_ty[rust](P, B).
+near_ty[rust](N, T) :- at_ty[rust](N, T).
+bound_ty[rust](P, B) :- bounded[rust](P, U), written[rust](U, B).
+bound_ty[rust](F, t(Tr, none)) :- in_trait_fn[rust](Tr, F).
+bounded[rust](P, U) :- bound[type](P, U), decl[type](P, param).
+bounded[rust](P, U) :- bound[type](T, U), denotes[rust](T, P), decl[type](P, param).
+
+method_at[rust](C, N, Name) :- callee[value](C, N), asks_of[rust](N, _, Name).
+tmay[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, T), head_of[rust](T, D), not is_trait[rust](D), first_method[rust](D, Name, G).
+acall[rust](C, G) :- method_at[rust](C, N, Name), near_ty[rust](N, T), head_of[rust](T, D), is_trait[rust](D), method[rust](D, Name, G).
+-- in a generic function the text sees only what the bound says: `edge.weight()` of `G: IntoEdges` is the trait's, though the
+-- type that comes has a `weight` of its own
+tmay[rust](C, G) :- method_at[rust](C, N, Name), asks_of[rust](N, X, _), by_bound[rust](X), at_ty[rust](N, T), head_of[rust](T, D), own_fn[rust](D, Name, _), of_trait_fn[rust](D, Name, G).
+by_bound[rust](X) :- ref[value](X, _), denotes[rust](X, Q), declared[value](Q, N), written[rust](N, V), is_param_ty[rust](V).
+by_bound[rust](X) :- ref[value](X, _), denotes[rust](X, P), by_bound[rust](P).
+by_bound[rust](X) :- member[value](X, O, F), mark[value](O, this), in_impl[rust](I, X), impl_type[rust](I, D), field_type[rust](D, F, N), written[rust](N, V), is_param_ty[rust](V).
+by_bound[rust](C) :- method_at[rust](C, N, _), asks_of[rust](N, X, _), by_bound[rust](X).
+by_bound[rust](P) :- assign[value](_, P, V), by_bound[rust](V).
+by_bound[rust](P) :- iterates[value](_, P, V), by_bound[rust](V).
+by_bound[rust](Q) :- method_at[rust](C, N, _), asks_of[rust](N, X, _), by_bound[rust](X), nth[tree](C, _, Cl), param[value](Cl, _, Q).
+-- what a trait may answer with, acall: every function so named of the types that answer the bound. It names no call; it is what
+-- `unsure` says where no type came
+acall[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, p(P)), param_fn[rust](P, Name, G).
+asks_param[rust](P, Name) :- method_at[rust](_, N, Name), at_ty[rust](N, p(P)).
+asks_param[rust](P, Name) :- param_path[rust](_, P, Name).
+param_path[rust](C, P, Name) :- callee[value](C, F), member[value](F, Pn, Name), denotes[rust](Pn, P), decl[type](P, param).
+param_fn[rust](P, Name, G) :- param_path[rust](_, P, Name), bounded[rust](P, U), denotes[rust](U, Tr), decl[type](Tr, trait), method[rust](Tr, Name, G).
+param_fn[rust](P, Name, G) :- asks_param[rust](P, Name), bound_word[rust](P, W), answers[rust](W, I), impl_fn[rust](I, Name, G).
+param_fn[rust](P, Name, G) :- asks_param[rust](P, Name), bound_word[rust](P, W), not word_has[rust](W, Name), answers[rust](W, I), impl_type[rust](I, D),
+                              method[rust](D, Name, G).
+bound_word[rust](P, W) :- bounded[rust](P, U), type_word[rust](U, W), not denoted[rust](U).
+answers[rust](W, I)    :- implements[value](I, Tn), type_word[rust](Tn, W), not denoted[rust](Tn).
+word_has[rust](W, Name) :- answers[rust](W, I), impl_fn[rust](I, Name, _).
+-- a trait of the crate answered by a type of another (`impl Store for Vec<u8>`), and the impl of a type a macro wrote out
+tmay[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, T), word_of[rust](T, W), foreign_method[rust](W, Name, G).
+-- `w: &mut dyn Write`, `w: impl Write`: a trait of another crate, answered by types of this one
+acall[rust](C, G) :- method_at[rust](C, N, Name), near_ty[rust](N, s(W, _)), answers[rust](W, I), impl_fn[rust](I, Name, G).
+-- a number written plain is of the type that has the method: `5.0.maybe_min(x)` with an impl for f32
+tmay[rust](C, G) :- method_at[rust](C, N, Name), asks_of[rust](N, X, _), rs_number(K), rs_k[ast_rs](X, K), foreign_method[rust](W, Name, G), rs_class(W, num).
+foreign_method[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), written[rust](Tn, T), word_of[rust](T, W),
+                                    impl_fn[rust](I, Name, G).
+-- a trait answered for every type (`impl<It: Iterator> IntoVec for It`): asked of a type that has no such method of its own
+tcall[rust](C, G) :- at_ty[rust](N, T), head_of[rust](T, D), method_at[rust](C, N, Name), blanket[rust](Name, G), not has_method[rust](D, Name).
+tcall[rust](C, G) :- at_ty[rust](N, T), word_of[rust](T, W), method_at[rust](C, N, Name), blanket[rust](Name, G), not word_method[rust](W, Name), not std_method(Name, _), not rs_said(_, Name).
+word_method[rust](W, Name) :- foreign_fn[rust](W, Name, _).
+tcall[rust](C, G) :- at_ty[rust](N, V), var_ty[rust](V), method_at[rust](C, N, Name), blanket[rust](Name, G), not says_name[rust](V, Name).
+blanket[rust](Name, G) :- implements[value](I, _), declared[value](I, Tn), denotes[rust](Tn, P), decl[type](P, param), impl_fn[rust](I, Name, G), not lends_on[rust](I).
+blanket[rust](Name, G) :- implements[value](I, Tn), declared[value](I, X), denotes[rust](X, P), decl[type](P, param), denotes[rust](Tn, Tr), decl[type](Tr, trait),
+                          has[value](Tr, G), key[value](G, Name), not lends_on[rust](I).
+-- `impl<X: Src> Src for &X` answers for what answers already
+lends_on[rust](I) :- lends[rust](I, _, _).
+lends[rust](I, P, Tr) :- impl_trait[rust](I, Tr), declared[value](I, Tn), written[rust](Tn, p(P)), bounded[rust](P, U), denotes[rust](U, Tr).
+bound_has[rust](P, Name) :- bounded[rust](P, U), denotes[rust](U, Tr), has_method[rust](Tr, Name).
+bound_has[rust](P, Name) :- bound_word[rust](P, W), word_has[rust](W, Name).
+-- `Default::default()` where a type is asked for: the function of the impl of that type
+pmay[rust](C, G) :- by_place[rust](C, W, Name), expects[rust](C, T), head_of[rust](T, D), impl_type[rust](I, D), trait_word[rust](I, W), impl_fn[rust](I, Name, G).
+acall[rust](C, G) :- by_place[rust](C, W, Name), expects[rust](C, p(P)), bound_word[rust](P, W), answers[rust](W, I), impl_fn[rust](I, Name, G).
+by_place[rust](C, W, Name) :- callee[value](C, F), member[value](F, Tn, Name), rs_path_end[rust](Tn, W), answers_any[rust](W).
+answers_any[rust](W) :- trait_word[rust](_, W).
+expects[rust](C, T) :- assign[value](_, P, C), declared[value](P, N), written[rust](N, T).
+expects[rust](C, T) :- spread_props[value](O, _, C), declared[value](O, N), written[rust](N, T).      -- `Style { size, ..Default::default() }`
+expects[rust](C, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, C),
+                       field_type[rust](S, Key, N), written[rust](N, T).
+expects[rust](A, T) :- call_arg[rust](_, G, I, A), mark[value](A, call), gen_arg[rust](G, I, T), not open_ty[rust](T).
+word_of[rust](s(W, G), W) :- has_ty[rust](s(W, G)).
+word_of[rust](s(W, G), W) :- written[rust](G, s(W, G)).
+word_of[rust](s(W, none), W) :- written[rust](_, s(W, none)).
+word_of[rust](m(W, X), W) :- has_ty[rust](m(W, X)).
+word_of[rust](m2(W, X, Y), W) :- has_ty[rust](m2(W, X, Y)).
+word_of[rust](a(N), "[]") :- mark[type](N, array).
+word_of[rust](a(N), "()") :- rs_k[ast_rs](N, tuple_type).
+word_of[rust](te(X), "()") :- has_ty[rust](te(X)).
+word_of[rust](sub(T, P, X), W) :- sub_ty[rust](T, P, X), word_of[rust](T, W).
+std_recv[rust](C, W, Name) :- method_at[rust](C, N, Name), near_ty[rust](N, T), word_of[rust](T, W), not foreign_method[rust](W, Name, _).
+type_known[rust](C) :- tcall[rust](C, _).
+type_known[rust](C) :- acall[rust](C, _).
+type_known[rust](C) :- std_recv[rust](C, _, _).
+type_known[rust](C) :- method_at[rust](C, N, Name), near_ty[rust](N, T), head_of[rust](T, D), not has_method[rust](D, Name).
+untyped[audit](C, Name) :- method_at[rust](C, _, Name), not type_known[rust](C).
+
+-- ===================================================================== WHAT A CALL GIVES
+pmay[rust](C, G) :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G), not trait_fn[rust](G), not behind_own[rust](F, G).
+-- `Graph::new()` is the type's own `new`, not the one of a trait it answers
+behind_own[rust](F, G) :- denotes[rust](F, G), of_trait_fn[rust](D, Name, G), own_fn[rust](D, Name, G2), denotes[rust](F, G2).
+of_trait_fn[rust](D, Name, G) :- impl_type[rust](I, D), of_trait[rust](I), impl_fn[rust](I, Name, G).
+acall[rust](C, G) :- param_path[rust](C, P, Name), param_fn[rust](P, Name, G).        -- `T::name()`
+pcall[rust](C, G) :- param_path[rust](C, P, Name), blanket[rust](Name, G), not bound_has[rust](P, Name).
+pmay[rust](C, G) :- callee[value](C, F), member[value](F, Tn, Name), std_owner[rust](Tn, W), foreign_fn[rust](W, Name, G).     -- `i32::from_bits(n)`
+foreign_fn[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), type_word[rust](Tn, W), not denoted[rust](Tn), impl_fn[rust](I, Name, G).
+pcall[rust](C, G) :- callee[value](C, F), ty[rust](F, it(G)), fn_item[rust](G), not denotes[rust](F, G).        -- a function kept in a local: `let t = Term::int; t(1)`
+ty[rust](C, T0) :- crun[rust](C, G), declared[value](G, N), written[rust](N, T0), not open_ty[rust](T0).
+-- a type that speaks of no parameter of the function called, only of its impl's (`Dfs::new(g)` gives a Dfs), as it is written
+-- with its parameters as this call gives them; unk where it does not say, so that the callee's own name for one never leaves it
+ty[rust](C, sub(T0, P, unk)) :- impl_gives[rust](C, T0, P).
+ty[rust](C, sub(T0, P, X))   :- impl_gives[rust](C, T0, P), binds_ty[rust](C, P, X).
+ty[rust](C, sub(T0, P, X))   :- path_ty[rust](C, Z), impl_gives[rust](C, T0, P), env[rust](Z, P, X).
+impl_gives[rust](C, T0, P) :- pcall[rust](C, G), declared[value](G, N), written[rust](N, T0), not speaks_own[rust](T0, G), speaks_of[rust](T0, P).
+has_ty[rust](X) :- path_ty[rust](_, X).
+-- `let mut t = RTree::new(); t.insert(p)`: what a later call gives a parameter the constructor left open
+ty[rust](B, gs(D, J, X)) :- left_open[rust](B, D, J), used_on[rust](C, B), binds_ty[rust](C, P, X), dparam[rust](D, P, J), sort_ty[rust](X, _).
+left_open[rust](B, D, J) :- ty[rust](B, sub(t(D, _), P, unk)), names_a[rust](B), dparam[rust](D, P, J).
+names_a[rust](B) :- named[rust](B, _).
+-- `let mut to = vec![None; n]; walk(&mut to)`: a list made empty is of the type of the place it is handed to
+ty[rust](B, T) :- made_open[rust](B), named_by[rust](B, A), handed_as[rust](A, T).
+made_open[rust](B) :- names_a[rust](B), not said_type[rust](B), ty[rust](B, T), holds_open[rust](T).
+made_open[rust](B) :- names_a[rust](B), not said_type[rust](B), assign[value](_, B, N), ref[value](N, "None").
+ty[rust](M, m("Vec", s("Option", none))) :- macro_word[rust](M, "vec!"), nth[tree](M, 0, N), ref[value](N, "None").
+-- and what a method of another crate, or a closure, made: of the type of the crate it is handed as
+ty[rust](B, T) :- made_far[rust](B), named_by[rust](B, A), handed_as[rust](A, T), head_of[rust](T, D), not is_trait[rust](D).
+made_far[rust](B) :- names_a[rust](B), not said_type[rust](B), assign[value](_, B, C), callee[value](C, F), ref[value](F, _), denotes[rust](F, L), names_a[rust](L).
+made_far[rust](B) :- names_a[rust](B), not said_type[rust](B), assign[value](_, B, C), method_at[rust](C, _, Name), not crate_method[rust](Name).
+crate_method[rust](Name) :- impl_fn[rust](_, Name, _).
+crate_method[rust](Name) :- key_says[rust](_, Name).
+said_type[rust](B) :- declared[value](B, _).
+holds_open[rust](s(W, none)) :- rs_holds(W).
+holds_open[rust](m(W, s(W2, none))) :- has_ty[rust](m(W, s(W2, none))), rs_holds(W2).
+edb(rs_holds).
+rs_holds("Vec"). rs_holds("Option"). rs_holds("HashMap"). rs_holds("HashSet"). rs_holds("BTreeMap"). rs_holds("BTreeSet"). rs_holds("VecDeque"). rs_holds("BinaryHeap").
+named_by[rust](B, A) :- call_arg[rust](_, _, _, A), ref[value](A, _), denotes[rust](A, B).
+named_by[rust](B, A) :- call_arg[rust](_, _, _, A), unary[value](A, _, R), ref[value](R, _), denotes[rust](R, B).
+handed_as[rust](A, T) :- call_arg[rust](_, G, I, A), gen_arg[rust](G, I, T), not open_ty[rust](T).
+handed_as[rust](A, sub(T, P, X)) :- call_arg[rust](C, G, I, A), named_by[rust](_, A), gen_arg[rust](G, I, T), speaks_of[rust](T, P), fn_param[rust](G, P), binds_ty[rust](C, P, X).
+used_on[rust](C, B) :- method_at[rust](C, N, _), asks_of[rust](N, R, _), ref[value](R, _), denotes[rust](R, B).
+speaks_own[rust](T, G) :- speaks_of[rust](T, P), fn_param[rust](G, P).
+crun[rust](C, G) :- pcall[rust](C, G).
+crun[rust](C, G) :- tcall[rust](C, G).
+read_at[rust](C, T0, T) :- tcall[rust](C, G), callee[value](C, N), at_ty[rust](N, T), declared[value](G, R), written[rust](R, T0), open_ty[rust](T0).
+-- what the trait itself says its method gives, one it only asks for too (`fn nth(&self, i: usize) -> Self::Scalar;`)
+asks_sig[rust](C, Z, S) :- asks_tr[rust](C, Z, K, Name), member_of[rust](K, S, Name).
+gives_self[rust](C, T0, S, Z) :- asks_sig[rust](C, Z, S), declared[value](S, R), written[rust](R, T0).
+gives_self[rust](C, T0, S, Z) :- asks_sig[rust](C, Z, S), declared[type](S, R), written[rust](R, T0).
+ty[rust](C, T0) :- gives_self[rust](C, T0, _, _), not open_ty[rust](T0).
+ty[rust](C, Z)  :- gives_self[rust](C, p(S), S, Z).
+ty[rust](C, Y)  :- gives_self[rust](C, pj(S, N), S, Z), says[rust](Z, N, Y).
+ty[rust](C, sub(T0, S, Z)) :- gives_self[rust](C, T0, S, Z), speaks_of[rust](T0, S).
+-- of a trait of another crate the text has no signature: what the function sent gives
+read_at[rust](C, T0, X) :- asked_of[rust](C, X, K, Name), unseen_key[rust](K), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G), declared[value](G, R), written[rust](R, T0).
+unseen_key[rust](any). unseen_key[rust](w(W)) :- key_at[rust](_, w(W)).
+-- says(X, Name, Y): the type X calls Name Y
+says[rust](p(Q), N, pj(Q, N)) :- wants_said[rust](p(Q), N).
+says[rust](pj(Q, M), N, as(Tr, N)) :- wants_said[rust](pj(Q, M), N), pj_bound[rust](Q, M, U), key_at[rust](U, K0), above[rust](K0, Tr), assoc_type[rust](Tr, N, _).
+says[rust](t(D, G), N, as(Tr, N)) :- wants_said[rust](t(D, G), N), is_trait[rust](D), above[rust](D, Tr), assoc_type[rust](Tr, N, _).      -- `tree: &mut impl Layout`
+says[rust](as(Tr0, M), N, as(Tr, N)) :- wants_said[rust](as(Tr0, M), N), assoc_type[rust](Tr0, M, A), bound[type](A, U), key_at[rust](U, K0), above[rust](K0, Tr), assoc_type[rust](Tr, N, _).
+says[rust](X, N, Y) :- said_by[rust](X, N, _, Y), not open_ty[rust](Y).
+says[rust](X, N, Y) :- said_by[rust](X, N, I, p(P)), impl_env[rust](I, X, P, Y).
+says[rust](X, N, Y) :- said_by[rust](X, N, I, pj(P, M)), impl_env[rust](I, X, P, Z), says[rust](Z, M, Y).
+says[rust](X, N, sub(T0, P, Y)) :- said_by[rust](X, N, I, T0), speaks_of[rust](T0, P), impl_env[rust](I, X, P, Y).
+says[rust](X, "Item", Y) :- wants_said[rust](X, "Item"), elem_in[rust](X, Y), sort_ty[rust](X, w(_)).
+said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), said_for[rust](I, S), impl_assoc[rust](I, N, T2), written[rust](T2, T0).
+said_by[rust](X, N, I, T0) :- wants_said[rust](X, N), sort_ty[rust](X, S), every_takes[rust](I, S), impl_assoc[rust](I, N, T2), impl_key[rust](I, K), not key_sort[rust](K, S), written[rust](T2, T0).
+impl_env[rust](I, X, P, X) :- said_by[rust](X, _, I, _), for_every[rust](I, P).
+impl_env[rust](I, X, P, Y) :- said_by[rust](X, _, I, _), env[rust](X, P, Y), own_param[rust](I, P).
+wants_said[rust](X, N) :- want_sub[rust](pj(P, N), P, X).
+wants_said[rust](X, N) :- read_at[rust](_, pj(P, N), Rv), env[rust](Rv, P, X).
+wants_said[rust](Z, N) :- gives_self[rust](_, pj(S, N), S, Z).
+wants_said[rust](X, N) :- has_pj[rust](P, N), stands_any[rust](p(P), X).
+wants_said[rust](X, N) :- gives_proj[rust](_, P, N, C), binds_ty[rust](C, P, X).
+wants_said[rust](Z, M) :- said_by[rust](X, _, I, pj(P, M)), impl_env[rust](I, X, P, Z).
+gives_proj[rust](G, P, N, C) :- crun[rust](C, G), declared[value](G, R), written[rust](R, pj(P, N)), self_or_own[rust](G, P).
+self_or_own[rust](G, P) :- fn_param[rust](G, P).
+self_or_own[rust](G, P) :- of_self[rust](G, P).
+ty[rust](C, Y) :- binds_ty[rust](C, P, X), gives_proj[rust](_, P, N, C), says[rust](X, N, Y).
+-- the call C gives the function's own parameter P the type X: by an argument that is a P, holds P's, or gives a P
+gen_arg[rust](G, I, T) :- param[value](G, I, Q), declared[value](Q, N), written[rust](N, T).
+binds_ty[rust](C, P, X) :- call_arg[rust](C, G, I, A), gen_arg[rust](G, I, p(P)), ty[rust](A, X).
+binds_ty[rust](C, P, X) :- gen_elem[rust](G, I, P), call_arg[rust](C, G, I, A), ty[rust](A, T), elem_in[rust](T, X).
+binds_ty[rust](C, P, X) :- ty[rust](A, T), call_arg[rust](C, G, I, A), gen_targ[rust](G, I, J, P), targ[rust](T, J, X).
+binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, B), ty[rust](B, X).
+binds_ty[rust](C, P, X) :- crun[rust](C, G), given_ty[rust](C, J, A), param_at[rust](G, P, J), fn_item[rust](G), written[rust](A, X).      -- `f::<A>(x)`
+-- the `Self` of a trait's own function, and the parameter an impl for every type is of
+binds_ty[rust](C, P, X) :- tcall[rust](C, G), of_self[rust](G, P), method_at[rust](C, N, _), at_ty[rust](N, X).
+binds_ty[rust](C, P, p(Q)) :- pcall[rust](C, G), of_self[rust](G, P), param_path[rust](C, Q, _).
+-- `G: Visitable<Map = VM>`: what the call gives G says what VM is
+binds_ty[rust](C, Q, Y) :- binds_ty[rust](C, P, X), bound_binds[rust](P, As, p(Q)), says[rust](X, As, Y).
+wants_said[rust](X, As) :- binds_ty[rust](_, P, X), bound_binds[rust](P, As, _).
+of_self[rust](G, G) :- trait_fn[rust](G).
+of_self[rust](G, P) :- for_every[rust](I, P), impl_fn[rust](I, _, G).
+gen_elem[rust](G, I, P) :- gen_arg[rust](G, I, T), elem_in[rust](T, p(P)).
+gen_targ[rust](G, I, J, P) :- gen_arg[rust](G, I, T), targ[rust](T, J, p(P)).
+gen_gives[rust](G, I, P) :- gen_arg[rust](G, I, T), fn_sig[rust](T, S), declared[type](S, R), written[rust](R, p(P)).
+ty[rust](C, X) :- crun[rust](C, G), gives_param[rust](G, P), binds_ty[rust](C, P, X).
+gives_param[rust](G, P) :- written[rust](N, p(P)), declared[value](G, N), fn_item[rust](G).
+ty[rust](C, sub(T0, P, X)) :- crun[rust](C, G), gives_open[rust](G, T0, P), binds_ty[rust](C, P, X).
+ty[rust](C, sub(T0, P, unk)) :- gives_open[rust](G, T0, P), crun[rust](C, G).
+gives_open[rust](G, T0, P) :- self_or_own[rust](G, P), declared[value](G, N), written[rust](N, T0), speaks_of[rust](T0, P).
+fn_param[rust](G, P) :- decl[type](P, param), parent[tree](G, P), fn_item[rust](G).
+call_arg[rust](C, G, I, A) :- tcall[rust](C, G), nth[tree](C, I, A).
+call_arg[rust](C, G, I, A) :- acall[rust](C, G), callee_dot[rust](C), nth[tree](C, I, A).
+call_arg[rust](C, S, I, A) :- asks_sig[rust](C, _, S), callee_dot[rust](C), nth[tree](C, I, A).
+call_arg[rust](C, G, I, A) :- acall[rust](C, G), not callee_dot[rust](C), not binds[value](G, "self"), nth[tree](C, I, A).
+call_arg[rust](C, G, I, A) :- acall[rust](C, G), not callee_dot[rust](C), binds[value](G, "self"), nth[tree](C, J, A), J > 0, I is J - 1.
+callee_dot[rust](C) :- method_at[rust](C, _, _).
+call_arg[rust](C, G, I, A) :- pcall[rust](C, G), not binds[value](G, "self"), nth[tree](C, I, A).
+call_arg[rust](C, G, I, A) :- pcall[rust](C, G), binds[value](G, "self"), nth[tree](C, J, A), J > 0, I is J - 1.
+-- a closure called, and a function handed in
+ty[rust](C, T) :- callee[value](C, F), ty[rust](F, cl(Cl)), body[value](Cl, B), ty[rust](B, T).
+ty[rust](C, T) :- callee[value](C, F), ty[rust](F, Ft), fn_sig[rust](Ft, N), declared[type](N, R), written[rust](R, T).
+fn_sig[rust](fnt(N), N) :- written[rust](N, fnt(N)).
+fn_sig[rust](p(P), N) :- bounded[rust](P, N), fn_type[rust](N).
+fn_sig[rust](m(W, fnt(N)), N) :- has_ty[rust](m(W, fnt(N))).
+-- the parameters of a closure given to a function of the crate: what the function's own text says it hands them
+ty[rust](Q, T) :- handed_ty[rust](Q, T), not open_ty[rust](T).
+handed_ty[rust](Q, T) :- handed_to[rust](_, _, Q, T).
+ty[rust](Q, T) :- handed_to[rust](_, G, Q, T), open_ty[rust](T), not speaks_own[rust](T, G), not is_param_ty[rust](T).
+ty[rust](Q, X) :- handed_to[rust](C, _, Q, p(P)), binds_ty[rust](C, P, X).
+ty[rust](Q, Y) :- handed_to[rust](C, _, Q, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
+wants_said[rust](X, N) :- handed_to[rust](C, _, Q, pj(P, N)), binds_ty[rust](C, P, X).
+ty[rust](Q, sub(T0, P, X)) :- handed_to[rust](C, G, Q, T0), speaks_of[rust](T0, P), fn_param[rust](G, P), binds_ty[rust](C, P, X).
+read_at[rust](Q, T0, T) :- handed_to[rust](C, _, Q, T0), open_ty[rust](T0), method_at[rust](C, N, _), near_ty[rust](N, T).
+handed_to[rust](C, G, Q, T) :- call_arg[rust](C, G, I, Cl), param[value](Cl, J, Q), gen_hands[rust](G, I, J, T).
+gen_hands[rust](G, I, J, T) :- gen_arg[rust](G, I, Ft), fn_sig[rust](Ft, S), param[type](S, J, R), written[rust](R, T).
+-- a constructor of another crate: `Vec::new()`, `HashMap::with_capacity(n)`, `String::from(s)`
+ty[rust](C, s(W, none)) :- callee[value](C, F), member[value](F, P, Name), rs_makes(Name), std_owner[rust](P, W), not denoted[rust](F).
+-- `T::default()` where the compiler wrote the impl
+ty[rust](C, t(D, none)) :- callee[value](C, F), member[value](F, P, "default"), not denoted[rust](F), denotes[rust](P, D), own_type[rust](D).
+-- `std::mem::take(&mut x)` gives what was at x
+ty[rust](C, T) :- callee[value](C, F), member[value](F, P, Name), rs_mem(Name), rs_path_end[rust](P, "mem"), not denoted[rust](F),
+                  nth[tree](C, 0, A), ty[rust](A, T).
+rs_path_end[rust](P, W) :- ref[value](P, W).
+rs_path_end[rust](P, W) :- member[value](P, _, W).
+-- `NotNan::new(x).unwrap()`: a constructor that may fail gives the type it is asked of
+ty[rust](C, s(W, none)) :- method_at[rust](C, N, Name), rs_takes_out(Name), asks_of[rust](N, X, _), callee[value](X, F), member[value](F, P, Made), rs_makes(Made),
+                           std_owner[rust](P, W), not denoted[rust](F), not rs_class(W, _).
+edb(rs_takes_out).
+rs_takes_out("unwrap"). rs_takes_out("expect").
+edb(rs_mem).
+rs_mem("take"). rs_mem("replace").
+edb(rs_makes).
+-- `T::max_value()`, `T::Scalar::zero()`: of a trait of another crate, a value of the type it is asked of
+ty[rust](C, V) :- path_call[rust](C, B, Name), rs_of_self(Name), written[rust](B, V), var_ty[rust](V), not says_name[rust](V, Name).
+has_ty[rust](V) :- path_call[rust](_, B, _), written[rust](B, V).
+edb(rs_of_self).
+rs_of_self("default"). rs_of_self("zero"). rs_of_self("one"). rs_of_self("max_value"). rs_of_self("min_value"). rs_of_self("infinity"). rs_of_self("from").
+rs_makes("new"). rs_makes("from"). rs_makes("default"). rs_makes("with_capacity"). rs_makes("with_hasher"). rs_makes("now"). rs_makes("from_iter").
+std_owner[rust](P, W) :- ref[value](P, W), not denoted[rust](P), not rs_erased(W).
+std_owner[rust](P, W) :- member[value](P, _, W), not denoted[rust](P), not rs_erased(W).
+ty[rust](C, T) :- callee[value](C, F), member[value](F, P, Name), rs_keeps(Name), ref[value](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+edb(rs_keeps).
+rs_keeps("new"). rs_keeps("new_unchecked"). rs_keeps("clone"). rs_keeps("make_mut"). rs_keeps("from"). rs_keeps("pin"). rs_keeps("unwrap_or_clone"). rs_keeps("as_ref"). rs_keeps("leak").
+ty[rust](C, m("Option", T)) :- callee[value](C, F), member[value](F, P, "get_mut"), ref[value](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+ty[rust](C, T) :- callee[value](C, F), member[value](F, P, "map"), ref[value](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 1, Cl), body[value](Cl, B), ty[rust](B, T).
+ty[rust](C, m(W, T)) :- callee[value](C, F), member[value](F, P, "new"), ref[value](P, W), rs_wraps(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+edb(rs_wraps).
+rs_wraps("RefCell"). rs_wraps("Cell"). rs_wraps("Mutex"). rs_wraps("RwLock").
+-- a list made empty holds what is put in it
+ty[rust](B, m(W, T)) :- ty[rust](B, s(W, none)), rs_class(W, seq), place_in[rust](B, A), ty[rust](A, T).
+place_in[rust](B, A) :- method_at[rust](C, N, Put), rs_puts(Put, I), asks_of[rust](N, R, _), ref[value](R, _), denotes[rust](R, B), nth[tree](C, I, A).
+edb(rs_puts).
+rs_puts("push", 0). rs_puts("push_back", 0). rs_puts("push_front", 0).
+ty[rust](B, m2("Map", K, V)) :- ty[rust](B, s(W, none)), rs_class(W, map), put_in[rust](B, Ka, Va), ty[rust](Ka, K), ty[rust](Va, V).
+put_in[rust](B, K, V) :- method_at[rust](C, N, "insert"), asks_of[rust](N, R, _), ref[value](R, _), denotes[rust](R, B), nth[tree](C, 0, K), nth[tree](C, 1, V).
+
+-- ===================================================================== THE METHODS OF THE STANDARD LIBRARY, BY WHAT THEY GIVE
+--   same       the receiver's type                 elem      what the receiver holds
+--   iter       Iter of what it holds               opt_elem  Option of what it holds
+--   arg(I)     the receiver's I-th argument        opt_arg(I) Option of it         iter_arg(I) Iter of it
+--   word(W)    the type W                          fn        what the closure given gives; opt_fn, iter_fn, res_fn: in that
+--   fn_elem    Iter of what is in what it gives    given(I)  the I-th argument's type
+edb(rs_gives).
+rs_gives(any, "clone", same). rs_gives(any, "to_owned", same). rs_gives(any, "as_ref", same). rs_gives(any, "as_mut", same).
+rs_gives(any, "borrow", same). rs_gives(any, "borrow_mut", same). rs_gives(any, "to_string", word("String")). rs_gives(any, "by_ref", same).
+rs_gives(any, "as_ptr", same). rs_gives(any, "as_mut_ptr", same). rs_gives(seq, "as_ptr", elem). rs_gives(seq, "as_mut_ptr", elem).
+rs_gives(any, "cmp", word("Ordering")). rs_gives(any, "deref", same).
+rs_gives(any, "max", same). rs_gives(any, "min", same). rs_gives(any, "to_mut", same). rs_gives(any, "into_owned", same).
+rs_gives(seq, "iter", iter). rs_gives(seq, "iter_mut", iter). rs_gives(seq, "into_iter", iter). rs_gives(seq, "drain", iter).
+rs_gives(seq, "rev", iter). rs_gives(seq, "skip", iter). rs_gives(seq, "take", iter). rs_gives(seq, "filter", iter). rs_gives(seq, "chain", iter).
+rs_gives(seq, "cloned", iter). rs_gives(seq, "copied", iter). rs_gives(seq, "peekable", iter). rs_gives(seq, "step_by", iter).
+rs_gives(seq, "take_while", iter). rs_gives(seq, "skip_while", iter). rs_gives(seq, "inspect", iter). rs_gives(seq, "cycle", iter).
+rs_gives(seq, "fuse", iter). rs_gives(seq, "difference", iter). rs_gives(seq, "intersection", iter). rs_gives(seq, "union", iter).
+rs_gives(seq, "range", iter). rs_gives(seq, "to_vec", list). rs_gives(seq, "as_slice", list). rs_gives(seq, "split_off", list).
+rs_gives(seq, "into_boxed_slice", list). rs_gives(seq, "as_deref", list). rs_gives(seq, "concat", elem). rs_gives(seq, "collect", coll).
+rs_gives(seq, "chunks", iter_list). rs_gives(seq, "windows", iter_list). rs_gives(seq, "chunks_exact", iter_list). rs_gives(seq, "split", iter_list).
+rs_gives(seq, "chunks_mut", iter_list). rs_gives(seq, "chunk_by", iter_list).
+rs_gives(seq, "next", opt_elem). rs_gives(seq, "next_back", opt_elem). rs_gives(seq, "last", opt_elem). rs_gives(seq, "first", opt_elem).
+rs_gives(seq, "peek", opt_elem). rs_gives(seq, "pop", opt_elem). rs_gives(seq, "pop_front", opt_elem). rs_gives(seq, "pop_back", opt_elem).
+rs_gives(seq, "front", opt_elem). rs_gives(seq, "back", opt_elem). rs_gives(seq, "find", opt_elem). rs_gives(seq, "nth", opt_elem).
+rs_gives(seq, "get", opt_elem). rs_gives(seq, "get_mut", opt_elem). rs_gives(seq, "last_mut", opt_elem). rs_gives(seq, "first_mut", opt_elem).
+rs_gives(seq, "max", opt_elem). rs_gives(seq, "min", opt_elem). rs_gives(seq, "max_by_key", opt_elem). rs_gives(seq, "min_by_key", opt_elem).
+rs_gives(seq, "max_by", opt_elem). rs_gives(seq, "min_by", opt_elem). rs_gives(seq, "reduce", opt_elem). rs_gives(seq, "next_if", opt_elem).
+rs_gives(seq, "remove", elem). rs_gives(seq, "swap_remove", elem). rs_gives(seq, "sum", elem). rs_gives(seq, "recv", res_elem).
+rs_gives(seq, "enumerate", numbered). rs_gives(seq, "zip", zipped). rs_gives(seq, "flatten", flat). rs_gives(seq, "map", iter_fn).
+rs_gives(seq, "filter_map", fn_elem). rs_gives(seq, "flat_map", fn_elem). rs_gives(seq, "find_map", fn). rs_gives(seq, "map_while", fn_elem).
+rs_gives(seq, "fold", given(0)). rs_gives(seq, "len", word("usize")). rs_gives(seq, "count", word("usize")). rs_gives(seq, "join", word("String")).
+rs_gives(seq, "split_at", list_pair). rs_gives(seq, "split_at_mut", list_pair). rs_gives(seq, "position", opt_num). rs_gives(seq, "is_empty", word("bool")). rs_gives(seq, "contains", word("bool")).
+rs_gives(seq, "any", word("bool")). rs_gives(seq, "all", word("bool")). rs_gives(seq, "split_first", opt_elem). rs_gives(seq, "partition", halves).
+rs_gives(map, "get", opt_arg(1)). rs_gives(map, "get_mut", opt_arg(1)). rs_gives(map, "remove", opt_arg(1)). rs_gives(map, "insert", opt_arg(1)).
+rs_gives(map, "keys", iter_arg(0)). rs_gives(map, "into_keys", iter_arg(0)). rs_gives(map, "values", iter_arg(1)).
+rs_gives(map, "values_mut", iter_arg(1)). rs_gives(map, "into_values", iter_arg(1)). rs_gives(map, "iter", iter). rs_gives(map, "iter_mut", iter).
+rs_gives(map, "into_iter", iter). rs_gives(map, "drain", iter). rs_gives(map, "range", iter). rs_gives(map, "entry", entry).
+rs_gives(map, "first_key_value", opt_elem). rs_gives(map, "last_key_value", opt_elem). rs_gives(map, "pop_first", opt_elem).
+rs_gives(map, "len", word("usize")). rs_gives(map, "contains_key", word("bool")). rs_gives(map, "is_empty", word("bool")).
+rs_gives(entry, "or_insert", arg(0)). rs_gives(entry, "or_insert_with", arg(0)). rs_gives(entry, "or_default", arg(0)). rs_gives(entry, "and_modify", same).
+rs_gives(opt, "unwrap", arg(0)). rs_gives(opt, "expect", arg(0)). rs_gives(opt, "unwrap_or", arg(0)). rs_gives(opt, "unwrap_or_else", arg(0)).
+rs_gives(opt, "unwrap_or_default", arg(0)). rs_gives(opt, "unwrap_or", given(0)). rs_gives(opt, "ok_or", res_arg(0)). rs_gives(opt, "ok_or_else", res_arg(0)).
+rs_gives(opt, "take", same). rs_gives(opt, "cloned", same). rs_gives(opt, "copied", same). rs_gives(opt, "filter", same). rs_gives(opt, "or", same).
+rs_gives(opt, "or_else", same). rs_gives(opt, "as_deref", same). rs_gives(opt, "as_deref_mut", same). rs_gives(opt, "replace", same).
+rs_gives(opt, "get_or_insert_with", arg(0)). rs_gives(opt, "get_or_insert", arg(0)). rs_gives(opt, "insert", arg(0)). rs_gives(opt, "iter", iter).
+rs_gives(opt, "into_iter", iter). rs_gives(opt, "map", opt_fn). rs_gives(opt, "and_then", fn). rs_gives(opt, "map_or", fn). rs_gives(opt, "map_or_else", fn).
+rs_gives(opt, "flatten", arg(0)). rs_gives(opt, "zip", opt_zip). rs_gives(opt, "is_some", word("bool")). rs_gives(opt, "is_none", word("bool")).
+rs_gives(opt, "is_some_and", word("bool")). rs_gives(opt, "is_none_or", word("bool")). rs_gives(opt, "transpose", flip).
+rs_gives(res, "unwrap", arg(0)). rs_gives(res, "expect", arg(0)). rs_gives(res, "unwrap_or", arg(0)). rs_gives(res, "unwrap_or_else", arg(0)).
+rs_gives(res, "unwrap_or_default", arg(0)). rs_gives(res, "ok", opt_arg(0)). rs_gives(res, "err", opt_arg(1)). rs_gives(res, "unwrap_err", arg(1)). rs_gives(res, "expect_err", arg(1)).
+rs_gives(res, "map_err", res_arg(0)). rs_gives(res, "map", res_fn). rs_gives(res, "and_then", fn). rs_gives(res, "or_else", same).
+rs_gives(res, "is_ok", word("bool")). rs_gives(res, "is_err", word("bool")). rs_gives(res, "iter", iter).
+rs_gives(cell, "borrow", arg(0)). rs_gives(cell, "borrow_mut", arg(0)). rs_gives(cell, "into_inner", arg(0)). rs_gives(cell, "take", arg(0)).
+rs_gives(cell, "get_mut", arg(0)). rs_gives(cell, "replace", arg(0)). rs_gives(copy, "get", arg(0)). rs_gives(copy, "take", arg(0)). rs_gives(copy, "replace", arg(0)).
+rs_gives(lock, "lock", res_arg(0)). rs_gives(lock, "read", res_arg(0)). rs_gives(lock, "write", res_arg(0)). rs_gives(lock, "try_lock", res_arg(0)).
+rs_gives(lock, "into_inner", res_arg(0)). rs_gives(lock, "get_mut", res_arg(0)).
+rs_gives(once, "get", opt_arg(0)). rs_gives(once, "get_or_init", arg(0)). rs_gives(once, "get_mut", opt_arg(0)). rs_gives(once, "take", opt_arg(0)).
+rs_gives(join, "join", res_arg(0)).
+rs_gives(slots, "get", opt_arg(1)). rs_gives(slots, "get_mut", opt_arg(1)). rs_gives(slots, "remove", opt_arg(1)). rs_gives(slots, "insert", arg(0)).
+rs_gives(slots, "keys", iter_arg(0)). rs_gives(slots, "values", iter_arg(1)). rs_gives(slots, "values_mut", iter_arg(1)). rs_gives(slots, "len", word("usize")).
+rs_gives(taken, "get", arg(0)). rs_gives(taken, "get_mut", arg(0)). rs_gives(taken, "into_mut", arg(0)).
+rs_gives(table, "find", opt_elem). rs_gives(table, "find_mut", opt_elem). rs_gives(table, "find_entry", opt_elem). rs_gives(table, "insert_unique", elem). rs_gives(table, "iter", iter). rs_gives(table, "iter_mut", iter). rs_gives(table, "drain", iter).
+rs_gives(table, "len", word("usize")). rs_gives(table, "is_empty", word("bool")).
+rs_gives(bool, "then", opt_fn). rs_gives(bool, "then_some", opt_given).
+rs_gives(str, "as_str", word("str")). rs_gives(str, "trim", word("str")). rs_gives(str, "trim_start", word("str")). rs_gives(str, "trim_end", word("str")).
+rs_gives(str, "trim_end_matches", word("str")). rs_gives(str, "trim_start_matches", word("str")). rs_gives(str, "trim_matches", word("str")).
+rs_gives(str, "to_lowercase", word("String")). rs_gives(str, "to_uppercase", word("String")). rs_gives(str, "replace", word("String")).
+rs_gives(str, "replacen", word("String")). rs_gives(str, "repeat", word("String")). rs_gives(str, "len", word("usize")).
+rs_gives(str, "split", iter_word("str")). rs_gives(str, "lines", iter_word("str")). rs_gives(str, "split_whitespace", iter_word("str")).
+rs_gives(str, "splitn", iter_word("str")). rs_gives(str, "rsplit", iter_word("str")). rs_gives(str, "split_terminator", iter_word("str")).
+rs_gives(str, "chars", iter_word("char")). rs_gives(str, "bytes", iter_word("u8")). rs_gives(str, "as_bytes", iter_word("u8")).
+rs_gives(str, "into_bytes", iter_word("u8")). rs_gives(str, "strip_prefix", opt_word("str")). rs_gives(str, "strip_suffix", opt_word("str")).
+rs_gives(str, "find", opt_num). rs_gives(str, "rfind", opt_num). rs_gives(str, "get", opt_word("str")). rs_gives(str, "pop", opt_word("char")).
+rs_gives(str, "split_once", opt_pair("str")). rs_gives(str, "rsplit_once", opt_pair("str")). rs_gives(str, "char_indices", iter_numbered("char")).
+rs_gives(str, "starts_with", word("bool")). rs_gives(str, "ends_with", word("bool")). rs_gives(str, "is_empty", word("bool")). rs_gives(str, "contains", word("bool")).
+rs_gives(num, N, same) :- rs_num_same(N).
+edb(rs_num_same).
+rs_num_same("saturating_sub"). rs_num_same("saturating_add"). rs_num_same("wrapping_add"). rs_num_same("wrapping_mul"). rs_num_same("wrapping_sub").
+rs_num_same("rotate_left"). rs_num_same("div_ceil"). rs_num_same("next_power_of_two"). rs_num_same("pow"). rs_num_same("abs"). rs_num_same("clamp").
+
+-- what a method gives by the kind of its receiver: what is said of the kind, or of every type where the kind says nothing.
+-- Settled here for every kind, so that nothing is denied inside the recursion of the types
+rs_kind(K) :- rs_class(_, K).
+rs_kind(own).
+rs_kind(own_iter).
+rs_said(K, Name) :- rs_gives(K, Name, _).
+rs_said(iter, Name) :- rs_said(seq, Name).
+rs_said(own_iter, Name) :- rs_said(seq, Name).
+gives_by(K, Name, How) :- rs_gives(K, Name, How), rs_kind(K).
+gives_by(iter, Name, How) :- rs_gives(seq, Name, How).
+gives_by(own_iter, Name, How) :- rs_gives(seq, Name, How).
+gives_by(K, Name, How) :- rs_kind(K), rs_gives(any, Name, How), not rs_said(K, Name).
+hands_by(K, Name, I, What) :- rs_hands(K, Name, I, What).
+hands_by(iter, Name, I, What) :- rs_hands(seq, Name, I, What).
+hands_by(own_iter, Name, I, What) :- rs_hands(seq, Name, I, What).
+own_kind[rust](D, own) :- own_type[rust](D), not makes_items[rust](D).
+own_kind[rust](D, own_iter) :- makes_items[rust](D).
+makes_items[rust](D) :- impl_type[rust](I, D), impl_assoc[rust](I, "Item", _).
+-- a receiver of the crate has the methods of the library its own do not take the place of
+std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_ty[rust](N, T), std_kind[rust](T, K), not ours_on[rust](K, Name).
+ours_on[rust](K, Name) :- impl_key[rust](I, w(W)), has[value](I, G), name[value](G, Name), rs_class(W, K), not rs_iter_kind(K).
+edb(rs_iter_kind).
+rs_iter_kind(seq). rs_iter_kind(iter).
+std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_ty[rust](N, T), head_of[rust](T, D), not is_trait[rust](D), not has_method[rust](D, Name), own_kind[rust](D, K).
+std_at[rust](C, T, own, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, T), head_of[rust](T, D), is_trait[rust](D), not has_method[rust](D, Name).
+-- `x.clone()` of a type known by its bounds is of that type
+ty[rust](C, V) :- method_at[rust](C, N, Name), at_ty[rust](N, V), var_ty[rust](V), gives_by(own, Name, same), not says_name[rust](V, Name).
+var_ty[rust](p(P)) :- has_ty[rust](p(P)).
+var_ty[rust](pj(P, As)) :- has_ty[rust](pj(P, As)).
+var_ty[rust](as(Tr, As)) :- has_ty[rust](as(Tr, As)).
+std_op[rust](C, T, How) :- std_at[rust](C, T, K, Name), gives_by(K, Name, How).
+
+ty[rust](C, T) :- std_op[rust](C, T, same).
+ty[rust](C, p(P)) :- method_at[rust](C, N, "into_iter"), at_ty[rust](N, p(P)).
+ty[rust](C, X) :- std_op[rust](C, T, elem), elem_in[rust](T, X).
+ty[rust](C, m("Iter", X)) :- std_op[rust](C, T, iter), elem_in[rust](T, X).
+ty[rust](C, m("Vec", X)) :- std_op[rust](C, T, list), elem_in[rust](T, X).
+ty[rust](C, m2("Tuple", m("Vec", X), m("Vec", X))) :- std_op[rust](C, T, list_pair), elem_in[rust](T, X).
+ty[rust](C, m("Coll", X)) :- std_op[rust](C, T, coll), elem_in[rust](T, X).
+ty[rust](C, m("Iter", m("Vec", X))) :- std_op[rust](C, T, iter_list), elem_in[rust](T, X).
+ty[rust](C, m("Option", X)) :- std_op[rust](C, T, opt_elem), elem_in[rust](T, X).
+ty[rust](C, m("Result", X)) :- std_op[rust](C, T, res_elem), elem_in[rust](T, X).
+ty[rust](C, m2("Tuple", m("Coll", X), m("Coll", X))) :- std_op[rust](C, T, halves), elem_in[rust](T, X).
+ty[rust](C, m("Iter", m2("Tuple", s("usize", none), X))) :- std_op[rust](C, T, numbered), elem_in[rust](T, X).
+ty[rust](C, m("Iter", m2("Tuple", X, Y))) :- std_op[rust](C, T, zipped), elem_in[rust](T, X), nth[tree](C, 0, A), ty[rust](A, T2), elem_in[rust](T2, Y).
+ty[rust](C, m("Option", m2("Tuple", X, Y))) :- std_op[rust](C, T, opt_zip), elem_in[rust](T, X), nth[tree](C, 0, A), ty[rust](A, T2), elem_in[rust](T2, Y).
+ty[rust](C, m("Iter", Y)) :- std_op[rust](C, T, flat), elem_in[rust](T, X), elem_in[rust](X, Y).
+ty[rust](C, X) :- std_op[rust](C, T, arg(I)), targ[rust](T, I, X).
+ty[rust](C, m("Option", X)) :- std_op[rust](C, T, opt_arg(I)), targ[rust](T, I, X).
+ty[rust](C, m("Result", X)) :- std_op[rust](C, T, res_arg(I)), targ[rust](T, I, X).
+ty[rust](C, m("Iter", X)) :- std_op[rust](C, T, iter_arg(I)), targ[rust](T, I, X).
+ty[rust](C, m("Entry", X)) :- std_op[rust](C, T, entry), targ[rust](T, 1, X).
+ty[rust](C, m("Result", m("Option", Y))) :- std_op[rust](C, T, flip), targ[rust](T, 0, X), targ[rust](X, 0, Y).
+ty[rust](C, s(W, none)) :- std_op[rust](C, _, word(W)).
+ty[rust](C, m("Iter", s(W, none))) :- std_op[rust](C, _, iter_word(W)).
+ty[rust](C, m("Option", s(W, none))) :- std_op[rust](C, _, opt_word(W)).
+ty[rust](C, m("Option", s("usize", none))) :- std_op[rust](C, _, opt_num).
+ty[rust](C, m("Option", m2("Tuple", s(W, none), s(W, none)))) :- std_op[rust](C, _, opt_pair(W)).
+ty[rust](C, m("Iter", m2("Tuple", s("usize", none), s(W, none)))) :- std_op[rust](C, _, iter_numbered(W)).
+ty[rust](C, X) :- std_op[rust](C, _, given(I)), nth[tree](C, I, A), ty[rust](A, X).
+ty[rust](C, m("Option", X)) :- std_op[rust](C, _, opt_given), nth[tree](C, 0, A), ty[rust](A, X).
+-- the closure, or the function, given last
+fn_gives[rust](C, X) :- std_op[rust](C, _, How), nth[tree](C, _, Cl), ty[rust](Cl, cl(Cl)), body[value](Cl, B), ty[rust](B, X), rs_by_fn(How).
+fn_gives[rust](C, X) :- std_op[rust](C, _, How), nth[tree](C, _, A), ty[rust](A, it(G)), declared[value](G, N), written[rust](N, X), rs_by_fn(How).
+edb(rs_by_fn).
+rs_by_fn(fn). rs_by_fn(opt_fn). rs_by_fn(iter_fn). rs_by_fn(res_fn). rs_by_fn(fn_elem).
+ty[rust](C, X) :- std_op[rust](C, _, fn), fn_gives[rust](C, X).
+ty[rust](C, m("Option", X)) :- std_op[rust](C, _, opt_fn), fn_gives[rust](C, X).
+ty[rust](C, m("Iter", X)) :- std_op[rust](C, _, iter_fn), fn_gives[rust](C, X).
+ty[rust](C, m("Result", X)) :- std_op[rust](C, _, res_fn), fn_gives[rust](C, X).
+ty[rust](C, m("Iter", Y)) :- std_op[rust](C, _, fn_elem), fn_gives[rust](C, X), elem_in[rust](X, Y).
+
+-- the parameters of a closure given to a method of the standard library
+edb(rs_hands).       -- rs_hands(Kind, Name, I, What): the closure's I-th parameter
+rs_hands(seq, N, 0, elem) :- rs_each(N).
+edb(rs_each).
+rs_each("map"). rs_each("for_each"). rs_each("filter"). rs_each("filter_map"). rs_each("flat_map"). rs_each("any"). rs_each("all").
+rs_each("position"). rs_each("rposition"). rs_each("find"). rs_each("find_map"). rs_each("take_while"). rs_each("skip_while"). rs_each("map_while").
+rs_each("select_nth_unstable_by"). rs_each("select_nth_unstable_by_key"). rs_each("max_by_key"). rs_each("min_by_key"). rs_each("sort_by_key"). rs_each("sort_unstable_by_key"). rs_each("partition"). rs_each("retain").
+rs_each("inspect"). rs_each("sort_by"). rs_each("sort_unstable_by"). rs_each("max_by"). rs_each("min_by"). rs_each("dedup_by_key").
+rs_each("dedup_by"). rs_each("partition_point"). rs_each("binary_search_by"). rs_each("binary_search_by_key"). rs_each("retain_mut").
+rs_each("sort_by_cached_key"). rs_each("next_if"). rs_each("reduce"). rs_each("chunk_by").
+rs_hands(seq, "sort_by", 1, elem). rs_hands(seq, "sort_unstable_by", 1, elem). rs_hands(seq, "select_nth_unstable_by", 1, elem). rs_hands(seq, "max_by", 1, elem). rs_hands(seq, "min_by", 1, elem).
+rs_hands(seq, "dedup_by", 1, elem). rs_hands(seq, "reduce", 1, elem). rs_hands(seq, "chunk_by", 1, elem).
+rs_hands(seq, "fold", 1, elem). rs_hands(seq, "try_fold", 1, elem). rs_hands(seq, "fold", 0, given(0)). rs_hands(seq, "try_fold", 0, given(0)).
+rs_hands(opt, "map", 0, arg(0)). rs_hands(opt, "and_then", 0, arg(0)). rs_hands(opt, "is_some_and", 0, arg(0)). rs_hands(opt, "is_none_or", 0, arg(0)).
+rs_hands(opt, "filter", 0, arg(0)). rs_hands(opt, "map_or", 0, arg(0)). rs_hands(opt, "map_or_else", 0, arg(0)). rs_hands(opt, "inspect", 0, arg(0)).
+rs_hands(res, "map", 0, arg(0)). rs_hands(res, "and_then", 0, arg(0)). rs_hands(res, "is_ok_and", 0, arg(0)). rs_hands(res, "map_err", 0, arg(1)).
+rs_hands(res, "unwrap_or_else", 0, arg(1)). rs_hands(res, "or_else", 0, arg(1)). rs_hands(res, "map_or", 0, arg(0)).
+rs_hands(table, N, 0, elem) :- rs_probe(N).           -- hashbrown's table: what finds an entry by its hash asks the closure of each
+edb(rs_probe).
+rs_probe("find"). rs_probe("find_mut"). rs_probe("find_entry"). rs_probe("entry"). rs_probe("insert_unique"). rs_probe("retain"). rs_probe("reserve").
+rs_probe("shrink_to"). rs_probe("shrink_to_fit"). rs_probe("extract_if").
+rs_hands(map, "retain", 0, arg(0)). rs_hands(map, "retain", 1, arg(1)). rs_hands(entry, "and_modify", 0, arg(0)).
+cparam[rust](Q, T, What) :- std_at[rust](C, T, K, Name), hands_by(K, Name, J, What), nth[tree](C, _, Cl), param[value](Cl, J, Q).
+ty[rust](Q, X) :- cparam[rust](Q, T, elem), elem_in[rust](T, X).
+ty[rust](Q, X) :- cparam[rust](Q, T, arg(I)), targ[rust](T, I, X).
+ty[rust](Q, X) :- given_param[rust](Q, A), ty[rust](A, X).
+given_param[rust](Q, A) :- std_at[rust](C, _, K, Name), hands_by(K, Name, J, given(I)), nth[tree](C, _, Cl), param[value](Cl, J, Q), nth[tree](C, I, A).
+
+-- ===================================================================== THE CALLS THE COMPILER WRITES
+-- `x.f`, `x.m()` where x's own type has neither: its Deref; `*x` of such a type
+implicit[rust](N, G, deref) :- through[rust](N, G, _).
+-- `bit(&self.dead, i)` where `bit` takes `&[u32]` and `dead` only derefs to it
+implicit[rust](A, G, deref) :- coerced[rust](A, D), deref_to[rust](D, G, _).
+coerced[rust](X, D) :- given_back[rust](G, X), declared[value](G, R), written[rust](R, T0), derefs_to_sort[rust](T0), ty[rust](X, T), head_of[rust](T, D), derefs[rust](D).
+given_back[rust](G, B) :- fn_item[rust](G), body[value](G, B).
+given_back[rust](G, X) :- given_back[rust](G, N), gives[value](N, X).
+coerced[rust](A, D) :- arg_ty[rust](A, F, I, D), gen_arg[rust](F, I, T0), derefs_to_sort[rust](T0).
+arg_ty[rust](A, G, I, D) :- call_arg[rust](_, G, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
+derefs[rust](D) :- deref_to[rust](D, _, _).
+derefs_to_sort[rust](a(N)) :- written[rust](N, a(N)).
+derefs_to_sort[rust](s("str", none)) :- written[rust](_, s("str", none)).
+implicit[rust](N, G, deref) :- unary[value](N, "*", X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _).
+implicit[rust](N, G, deref) :- member_expr[value](N, X, _), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _), not indexed[rust](D).
+implicit[rust](V, G, deref) :- iterates[value](_, _, V), unary[value](V, "&", X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _), not iterable[rust](D).
+-- where the place is written, or lent to be written, the same of DerefMut
+implicit[rust](N, G2, deref) :- implicit[rust](N, _, deref), deref_mut_of[rust](N, G2), written_through[rust](N).
+deref_mut_of[rust](N, G) :- unary[value](N, "*", X), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, "DerefMut", G).
+deref_mut_of[rust](N, G) :- through[rust](N, _, T), head_of[rust](T, D), op_impl[rust](D, "DerefMut", G).
+deref_mut_of[rust](N, G) :- member_expr[value](N, X, _), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, "DerefMut", G).
+written_through[rust](N) :- assign[value](_, N, _).
+written_through[rust](N) :- rs_k[ast_rs](R, reference_expression), attr[ast_rs](R, token, "mut"), unary[value](R, _, N).
+written_through[rust](N) :- callee[value](_, N), member[value](N, _, Name), rs_writes(Name).
+written_through[rust](N) :- callee[value](_, N), member[value](N, _, Name), lent_mut[rust](Name).
+lent_mut[rust](Name) :- method_name[rust](Name, G), rs_mut_self[ast_rs](G).
+written_through[rust](N) :- written_through[rust](M), member[value](M, N, _).
+written_through[rust](N) :- written_through[rust](M), member_expr[value](M, N, _).
+edb(rs_writes).
+rs_writes("push"). rs_writes("insert"). rs_writes("extend"). rs_writes("extend_from_slice"). rs_writes("pop"). rs_writes("clear"). rs_writes("truncate").
+rs_writes("resize"). rs_writes("iter_mut"). rs_writes("get_mut"). rs_writes("retain"). rs_writes("sort"). rs_writes("sort_unstable"). rs_writes("drain").
+rs_writes("reserve"). rs_writes("dedup"). rs_writes("fill"). rs_writes("swap"). rs_writes("remove"). rs_writes("copy_from_slice"). rs_writes("last_mut").
+rs_writes("as_mut_slice"). rs_writes("append"). rs_writes("sort_by"). rs_writes("sort_by_key"). rs_writes("chunks_mut"). rs_writes("split_off").
+
+op_impl[rust](D, Tr, G) :- impl_type[rust](I, D), trait_word[rust](I, Tr), has[value](I, G), fn_item[rust](G).
+indexed[rust](D) :- op_impl[rust](D, "Index", _).
+iterable[rust](D) :- op_impl[rust](D, "IntoIterator", _).
+-- `x[i]`: the impl whose index is of i's type, by a range or not
+implicit[rust](N, G, index) :- index_of[rust](N, D), op_impl[rust](D, Tr, G), rs_index(Tr), index_use[rust](N, Tr), index_fn[rust](G, K), index_by[rust](N, K).
+index_of[rust](N, D) :- member_expr[value](N, X, _), ty[rust](X, T), head_of[rust](T, D), indexed[rust](D).
+edb(rs_index).
+rs_index("Index"). rs_index("IndexMut").
+index_use[rust](N, "IndexMut") :- index_of[rust](N, _), written_through[rust](N).
+index_use[rust](N, "Index") :- index_of[rust](N, _), not written_through[rust](N).
+index_use[rust](N, "Index") :- index_of[rust](N, D), not op_impl[rust](D, "IndexMut", _).
+index_by[rust](N, range) :- member_expr[value](N, _, I), is_range[rust](I).
+index_by[rust](N, one)   :- member_expr[value](N, _, I), not is_range[rust](I).
+index_fn[rust](G, range) :- index_param[rust](G, Tn), range_ty[rust](Tn).
+index_fn[rust](G, one)   :- index_param[rust](G, Tn), not range_ty[rust](Tn).
+index_param[rust](G, Tn) :- rs_index(Tr), op_impl[rust](_, Tr, G), param[value](G, 0, P), declared[value](P, Tn).
+range_ty[rust](Tn) :- type_word[rust](Tn, W), rs_range_word(W).
+edb(rs_range_word).
+rs_range_word("Range"). rs_range_word("RangeTo"). rs_range_word("RangeFrom"). rs_range_word("RangeFull"). rs_range_word("RangeInclusive").
+read_at[rust](N, T0, T) :- implicit[rust](N, G, index), member_expr[value](N, X, _), ty[rust](X, T), declared[value](G, R), written[rust](R, T0).
+-- an element of what has no Index of the crate
+ty[rust](N, X) :- member_expr[value](N, O, I), not is_range[rust](I), ty[rust](O, T), index_elem[rust](T, X).
+ty[rust](N, m("Vec", X)) :- member_expr[value](N, O, I), is_range[rust](I), ty[rust](O, T), index_elem[rust](T, X).
+ty[rust](N, T) :- member_expr[value](N, O, I), is_range[rust](I), ty[rust](O, T), std_kind[rust](T, str).
+index_elem[rust](T, X) :- std_kind[rust](T, seq), elem_in[rust](T, X).
+index_elem[rust](T, X) :- std_kind[rust](T, iter), elem_in[rust](T, X).
+index_elem[rust](T, X) :- std_kind[rust](T, map), targ[rust](T, 1, X).
+index_elem[rust](T, X) :- std_kind[rust](T, slots), targ[rust](T, 1, X).
+index_elem[rust](T, X) :- head_of[rust](T, D), not indexed[rust](D), deref_to[rust](D, _, Tn), written[rust](Tn, T0), elem_in[rust](T0, X), not open_ty[rust](X).
+index_elem[rust](T, X) :- head_of[rust](T, D), not indexed[rust](D), deref_to[rust](D, _, Tn), written[rust](Tn, T0), elem_in[rust](T0, p(P)), env[rust](T, P, X).
+
+-- `slots[id]` where the crate says how a list is read by its own index: `impl<T> Index<StateID> for [T]`
+implicit[rust](N, G, index) :- member_expr[value](N, X, I), index_ours[rust](D, Tr, G), head_of[rust](T, D), ty[rust](I, T), ty[rust](X, Tx), std_kind[rust](Tx, K), K != map,
+                               lent_as[rust](N, Tr).
+index_ours[rust](D, Tr, G) :- impl[rust](I), trait_word[rust](I, Tr), rs_index(Tr), declared[value](I, Tn), not denoted[rust](Tn), impl_fn[rust](I, _, G), param[value](G, 0, P),
+                              declared[value](P, In), denotes[rust](In, D).
+lent_as[rust](N, "IndexMut") :- member_expr[value](N, _, _), written_through[rust](N).
+lent_as[rust](N, "Index") :- member_expr[value](N, _, _), not written_through[rust](N).
+-- an operator over a type of the crate
+edb(rs_op_trait).
+rs_op_trait("+", "Add"). rs_op_trait("-", "Sub"). rs_op_trait("*", "Mul"). rs_op_trait("/", "Div"). rs_op_trait("%", "Rem").
+rs_op_trait("|", "BitOr"). rs_op_trait("&", "BitAnd"). rs_op_trait("^", "BitXor").
+implicit[rust](N, G, operator) :- operates[rust](N, L, _, Tr), ty[rust](L, T), head_of[rust](T, D), op_impl[rust](D, Tr, G), not one_of_many[rust](G).
+-- of several (`impl PartialEq<str> for Slice`, `impl PartialEq<Rope> for Slice`) the one said for what stands on the right
+implicit[rust](N, G, operator) :- operates[rust](N, L, R, Tr), sort_at[rust](L, S), op_for[rust](S, Tr, S2, G), sort_at[rust](R, S2), not not_as[rust](N, G).
+-- a text is a `&str` where nothing takes the reference off: `rope == "x"` is of the impl for `&str`, not of the one for `str`
+not_as[rust](N, G) :- operates[rust](N, L, _, Tr), op_text[rust](G, Tr, left, K), text_as[rust](L, K2), K != K2.
+not_as[rust](N, G) :- operates[rust](N, _, R, Tr), op_text[rust](G, Tr, right, K), text_as[rust](R, K2), K != K2.
+text_as[rust](X, str) :- operand[rust](X), unary[value](X, "*", _).
+text_as[rust](X, ref) :- operand[rust](X), not unary[value](X, "*", _).
+op_text[rust](G, Tr, left, K)  :- trait_word[rust](I, Tr), many_for[rust](I), has[value](I, G), declared[value](I, N), text_kind[rust](N, K).
+op_text[rust](G, Tr, right, K) :- trait_word[rust](I, Tr), many_for[rust](I), has[value](I, G), implements[value](I, Tn), tyarg[rust](Tn, 0, N), text_kind[rust](N, K).
+text_kind[rust](N, str) :- ref[type](N, "str").
+text_kind[rust](N, ref) :- unary[type](N, _, S), ref[type](S, "str").
+text_kind[rust](N, cow) :- type_word[rust](N, "Cow").
+operates[rust](N, L, R, Tr) :- binary[value](N, Op, L, R), rs_compare(Op, Tr).
+operates[rust](N, L, R, Tr) :- binary[value](N, Op, L, R), rs_op_trait(Op, Tr), not assign[value](N, _, _).
+operates[rust](N, L, R, Tr) :- binary[value](N, Op, L, R), rs_op_trait(Op, Tr0), assign[value](N, _, _), Tr is concat(Tr0, "Assign").
+operates[rust](L, L, R, "PartialEq") :- macro_word[rust](M, W), rs_asserts(W), nth[tree](M, 0, L), nth[tree](M, 1, R).
+-- the sort of a type: the crate's own by its declaration, another by its word; a number written plain is of any
+sort_at[rust](X, d(D)) :- operand[rust](X), ty[rust](X, T), head_of[rust](T, D).
+sort_at[rust](X, w(W)) :- operand[rust](X), ty[rust](X, T), word_of[rust](T, W).
+sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](_, _, w(W), _), rs_class(W, num).
+sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](w(W), _, _, _), rs_class(W, num).
+edb(rs_number).
+rs_number(integer_literal). rs_number(float_literal).
+operand[rust](L) :- operates[rust](_, L, _, _).
+operand[rust](R) :- operates[rust](_, _, R, _).
+op_for[rust](S, Tr, S2, G) :- op_rhs[rust](I, Tr, S2), said_for[rust](I, S), has[value](I, G), fn_item[rust](G), many_for[rust](I).
+op_rhs[rust](I, Tr, S2) :- trait_word[rust](I, Tr), implements[value](I, Tn), tyarg[rust](Tn, 0, A), sort_of[rust](A, S2).
+op_rhs[rust](I, Tr, S)  :- trait_word[rust](I, Tr), implements[value](I, Tn), rs_op_word(Tr), not tyarg[rust](Tn, 0, _), said_for[rust](I, S).
+said_for[rust](I, S)    :- declared[value](I, Tn), sort_of[rust](Tn, S).
+sort_of[rust](N, d(D))  :- written[rust](N, t(D, _)).
+sort_of[rust](N, w(W))  :- written[rust](N, s(W, _)).
+sort_of[rust](N, w("[]")) :- written[rust](N, a(_)).
+one_of_many[rust](G) :- op_for[rust](_, _, _, G).
+-- an impl for a type of another crate, or one of several of the crate's own
+many_for[rust](I) :- impl[rust](I), not impl_type[rust](I, _).
+many_for[rust](I) :- impl_type[rust](I, D), impl_type[rust](I2, D), I != I2, trait_word[rust](I, Tr), trait_word[rust](I2, Tr), rs_op_word(Tr).
+rs_op_word(Tr) :- rs_compare(_, Tr).
+rs_op_word(Tr) :- rs_op_trait(_, Tr).
+rs_op_word(X)  :- rs_op_trait(_, Tr), X is concat(Tr, "Assign").
+-- `write!(out, ..)` calls write_fmt of what it writes to
+implicit[rust](A, G, operator) :- written_to[rust](A), ty[rust](A, T), head_of[rust](T, D), method[rust](D, "write_fmt", G).
+aimplicit[rust](A, G, operator) :- written_to[rust](A), ty[rust](A, p(P)), bounded[rust](P, U), denotes[rust](U, Tr), method[rust](Tr, "write_fmt", G).
+written_to[rust](A) :- macro_word[rust](M, W), rs_formats(W), nth[tree](M, 0, A).
+edb(rs_formats).
+rs_formats("write!"). rs_formats("writeln!").
+edb(rs_asserts).
+rs_asserts("assert_eq!"). rs_asserts("assert_ne!"). rs_asserts("debug_assert_eq!"). rs_asserts("debug_assert_ne!").
+read_at[rust](N, T0, T) :- implicit[rust](N, G, operator), arith[rust](N, L, _), ty[rust](L, T), declared[value](G, R), written[rust](R, T0).
+-- `for x in it`: the crate's own iterator
+implicit[rust](V, G, iterate) :- iterates[value](_, _, V), ty[rust](V, T), head_of[rust](T, D), op_impl[rust](D, "Iterator", G), key[value](G, "next").
+implicit[rust](V, G, iterate) :- iterates[value](_, _, V), ty[rust](V, T), head_of[rust](T, D), op_impl[rust](D, "IntoIterator", G).
+aimplicit[rust](V, G, iterate) :- iterates[value](_, _, V), ty[rust](V, p(P)), rs_loops(M), param_fn[rust](P, M, G).
+asks_param[rust](P, M) :- iterates[value](_, _, V), ty[rust](V, p(P)), rs_loops(M).
+edb(rs_loops).
+rs_loops("next"). rs_loops("into_iter").
+-- `x[i]` where x is of a type parameter
+aimplicit[rust](N, G, index) :- index_param_of[rust](N, P, M), param_fn[rust](P, M, G).
+asks_param[rust](P, M) :- index_param_of[rust](_, P, M).
+index_param_of[rust](N, P, "index_mut") :- member_expr[value](N, X, _), ty[rust](X, p(P)), written_through[rust](N).
+index_param_of[rust](N, P, "index") :- member_expr[value](N, X, _), ty[rust](X, p(P)), not written_through[rust](N).
+ty[rust](N, T0) :- index_param_of[rust](N, P, M), param_fn[rust](P, M, G), declared[value](G, R), written[rust](R, T0).
+
+-- ===================================================================== WHAT A TYPE PARAMETER STANDS FOR
+-- A generic function is compiled once for each type it is called with, so a call on a value of its parameter T runs the
+-- function of the types that came for T, and of no other type that answers the bound. A type comes the way a value does,
+-- by one call: from the argument, from the receiver's own arguments, from the caller's own parameter.
+--
+--   stands[rust](V, X)      V, a type known by what is asked of it, is X in some call: p(P) a parameter, p(F) the `Self` of
+--                           the trait's function F, pj(P, Name) what P calls Name, as(Tr, Name)
+--   asks_tr[rust](C, V, K, Name)  the call C asks of a V the function Name of the trait K (a trait of the crate, w(W) of another)
+--   sent[rust](C, G)        C runs G, the function of a type that came
+--   acall[rust](C, G)       C asks a trait for a function, and G is one of those that answer it
+--   unsure[rust](C, G)      and no type came for what C asks: G is one it may run, and nothing here says that it does
+in_trait_fn[rust](Tr, F) :- has[value](Tr, F), is_trait[rust](Tr), fn_item[rust](F).
+trait_fn[rust](F) :- in_trait_fn[rust](_, F).
+
+-- the traits asked, by a key: a trait of the crate, or the word of another's
+key_at[rust](U, Tr)   :- denotes[rust](U, Tr), is_trait[rust](Tr).
+key_at[rust](U, w(W)) :- type_word[rust](U, W), ty_named[rust](U), not denoted[rust](U).
+key_at[rust](U, w(W)) :- callee[type](U, T), key_at[rust](T, w(W)).                    -- `IntoNeighbors<NodeId = N>`
+impl_key[rust](I, K)  :- implements[value](I, Tn), key_at[rust](Tn, K).
+above[rust](K, K)     :- key_at[rust](_, K).
+above[rust](K, K2)    :- above[rust](K, K1), extends[type](K1, U), key_at[rust](U, K2).
+key_says[rust](Tr, Name) :- member_of[rust](Tr, _, Name).
+key_says[rust](w(W), Name) :- word_has[rust](W, Name).
+declares[rust](K0, Name, K) :- above[rust](K0, K), key_says[rust](K, Name).
+
+-- what answers: the impl of the trait for the sort of a type, the trait's own function where the impl has none
+answer_fn[rust](K, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), impl_fn[rust](I, Name, G).
+answer_fn[rust](K, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), in_trait_fn[rust](K, G), key[value](G, Name), not impl_has[rust](I, Name).
+impl_has[rust](I, Name) :- impl_fn[rust](I, Name, _).
+key_sort[rust](K, S)    :- impl_key[rust](I, K), said_for[rust](I, S).
+-- an impl for every type, asked where the type has none of its own
+every_fn[rust](K, I, Name, G) :- for_every[rust](I, _), impl_key[rust](I, K), impl_fn[rust](I, Name, G).
+every_fn[rust](K, I, Name, G) :- for_every[rust](I, _), impl_key[rust](I, K), in_trait_fn[rust](K, G), key[value](G, Name), not impl_has[rust](I, Name).
+for_every[rust](I, P) :- implements[value](I, _), declared[value](I, Tn), written[rust](Tn, p(P)), not lends_on[rust](I).
+-- and only a type that answers what the impl asks of it: `impl<P: Point> RTreeObject for P` is no impl of a Line
+every_takes[rust](I, S) :- for_every[rust](I, _), any_sort[rust](S), not every_bars[rust](I, S).
+every_takes[rust](I, S) :- for_every[rust](I, _), not every_asks[rust](I, _), sort_ty[rust](_, S).
+every_bars[rust](I, S) :- every_asks[rust](I, K), any_sort[rust](S), not key_sort[rust](K, S).
+every_asks[rust](I, K) :- for_every[rust](I, P), bound_key[rust](P, K), is_trait[rust](K), not for_all[rust](K).
+for_all[rust](K) :- for_every[rust](I, _), impl_key[rust](I, K).
+sort_ty[rust](cl(C), fn) :- has_ty[rust](cl(C)).
+sort_ty[rust](it(G), fn) :- has_ty[rust](it(G)).
+any_sort[rust](S) :- key_sort[rust](_, S).
+sort_ty[rust](T, d(D)) :- head_of[rust](T, D), not is_trait[rust](D).
+sort_ty[rust](T, w(W)) :- word_of[rust](T, W).
+sort_ty[rust](T, w("[]")) :- std_kind[rust](T, seq).                -- a list is lent as a slice, and `[a, b]` is typed as one
+
+-- what is asked
+asks_tr[rust](C, V, K, Name) :- at_ty[rust](N, V), method_at[rust](C, N, Name), var_asks[rust](V, Name, K).
+bound_says[rust](p(P), Name, K) :- bound_key[rust](P, K0), declares[rust](K0, Name, K).
+bound_says[rust](pj(P, As), Name, K) :- pj_bound[rust](P, As, U), key_at[rust](U, K0), declares[rust](K0, Name, K).
+bound_says[rust](as(Tr, As), Name, K) :- assoc_type[rust](Tr, As, A), bound[type](A, U), key_at[rust](U, K0), declares[rust](K0, Name, K).
+var_asks[rust](V, Name, K) :- bound_says[rust](V, Name, K).
+var_asks[rust](t(Tr, none), Name, K) :- is_trait[rust](Tr), declares[rust](Tr, Name, K).           -- `dyn Tr`
+var_asks[rust](s(W, G), Name, w(W)) :- has_ty[rust](s(W, G)), word_has[rust](W, Name).             -- `dyn Write`
+bound_key[rust](P, K)  :- bounded[rust](P, U), key_at[rust](U, K).
+bound_key[rust](F, Tr) :- in_trait_fn[rust](Tr, F).
+-- `T::name()`, `Self::name()`, `Tr::name(x)`, `<T as Tr>::name()`
+-- a trait the text does not show (another crate's, or one a macro wrote): by its word, and where the bounds in sight do not
+-- say which trait has Name, by any that the type that came answers
+asks_tr[rust](C, T, w(W), Name) :- path_call[rust](C, B, Name), ref[value](B, W), not denoted[rust](B), word_has[rust](W, Name), nth[tree](C, 0, A), ty[rust](A, T).
+asks_tr[rust](C, V, any, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, V), hides[rust](V), trait_name[rust](Name), not says_name[rust](V, Name).
+asks_tr[rust](C, p(P), any, Name) :- param_path[rust](C, P, Name), hides[rust](p(P)), trait_name[rust](Name), not says_name[rust](p(P), Name).
+hides[rust](p(P)) :- bound_key[rust](P, K0), above[rust](K0, w(_)).
+hides[rust](pj(P, As)) :- proj[rust](_, P, As), not pj_seen[rust](P, As).
+hides[rust](pj(P, As)) :- bound_key[rust](P, K0), above[rust](K0, w(_)), assoc_name[rust](As), not pj_seen[rust](P, As).
+pj_seen[rust](P, As) :- pj_bound[rust](P, As, _).
+assoc_name[rust](As) :- impl_assoc[rust](_, As, _).
+says_name[rust](V, Name) :- bound_says[rust](V, Name, _).
+trait_name[rust](Name) :- answer_fn[rust](_, _, Name, _).
+answer_fn[rust](any, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), impl_fn[rust](I, Name, G).
+answer_fn[rust](any, S, Name, G) :- impl_key[rust](I, K), said_for[rust](I, S), in_trait_fn[rust](K, G), key[value](G, Name), not impl_has[rust](I, Name).
+key_sort[rust](any, S) :- answer_fn[rust](any, S, _, _).
+asks_tr[rust](C, p(P), w(W), Name) :- by_place[rust](C, W, Name), expects[rust](C, p(P)).
+asks_tr[rust](C, p(P), K, Name) :- param_path[rust](C, P, Name), var_asks[rust](p(P), Name, K).
+asks_tr[rust](C, p(F), K, Name) :- path_call[rust](C, B, Name), says_self[rust](B), fn_around[rust](F, C), var_asks[rust](p(F), Name, K).
+asks_tr[rust](C, T, K, Name) :- path_call[rust](C, B, Name), denotes[rust](B, Tr), is_trait[rust](Tr), not says_self[rust](B), declares[rust](Tr, Name, K), nth[tree](C, 0, A), ty[rust](A, T).
+asks_tr[rust](C, T, K, Name) :- path_call[rust](C, B, Name), as_trait[rust](B, Tn, Tr), declares[rust](Tr, Name, K), written[rust](Tn, T).
+as_trait[rust](B, Tn, Tr) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, Q), child[ast_rs](Q, alias, 0, U), denotes[rust](U, Tr), is_trait[rust](Tr), child[ast_rs](Q, type, 0, Tn).
+acall[rust](C, G) :- path_call[rust](C, B, Name), denotes[rust](B, Tr), is_trait[rust](Tr), method[rust](Tr, Name, G).
+asks_tr[rust](C, V, K, Name) :- path_call[rust](C, B, Name), written[rust](B, V), is_pj_ty[rust](V), var_asks[rust](V, Name, K).
+is_pj_ty[rust](pj(P, N)) :- proj[rust](_, P, N).
+is_pj_ty[rust](as(Tr, N)) :- as_type[rust](_, Tr, N).
+asks_tr[rust](C, V, K, Name) :- path_call[rust](C, B, Name), denotes[rust](B, Tr), is_trait[rust](Tr), not says_self[rust](B), declares[rust](Tr, Name, K), expects[rust](C, V), no_self[rust](K, Name).
+no_self[rust](K, Name) :- member_of[rust](K, S, Name), not takes_self[rust](S).
+takes_self[rust](S) :- rs_k[ast_rs](P, self_parameter), child[ast_rs](Ps, c, 0, P), child[ast_rs](S, parameters, 0, Ps).
+-- what the compiler asks: an index, a loop, an operator
+asks_tr[rust](V, p(P), K, M) :- iterates[value](_, _, V), ty[rust](V, p(P)), rs_loops(M), var_asks[rust](p(P), M, K).
+asks_tr[rust](N, p(P), K, M) :- index_param_of[rust](N, P, M), var_asks[rust](p(P), M, K).
+asks_tr[rust](A, p(P), K, "write_fmt") :- written_to[rust](A), ty[rust](A, p(P)), var_asks[rust](p(P), "write_fmt", K).
+
+-- what is sent for it
+smay[rust](C, G) :- asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G).
+sent[rust](C, G) :- asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not key_sort[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S).
+-- the impl is not in the text (a macro wrote it), and the type answers all the same: what the trait itself has for it
+sent[rust](C, G) :- hidden_impl[rust](C, K, Name), in_trait_fn[rust](K, G), key[value](G, Name).
+hidden_impl[rust](C, K, Name) :- asked_of[rust](C, X, K, Name), is_trait[rust](K), sort_ty[rust](X, S), not key_sort[rust](K, S), not for_all[rust](K).
+asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), own_var[rust](F, V), stands[rust](F, V, X).
+asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), far_var[rust](F, V), stands_any[rust](V, X).
+asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, X, K, Name), sort_ty[rust](X, S), key_sort[rust](K, S).
+
+-- A type that answers one trait several times (`From<u64>` and `From<usize>`, `MaybeMath<f32>` and `MaybeMath<Option<f32>>`)
+-- runs the function of the impl that takes what this call gives
+tcall[rust](C, G) :- tmay[rust](C, G), not over[rust](G).
+tcall[rust](C, G) :- tmay[rust](C, G), over_fits[rust](C, G).
+pcall[rust](C, G) :- pmay[rust](C, G), not over[rust](G).
+pcall[rust](C, G) :- pmay[rust](C, G), over_fits[rust](C, G).
+sent[rust](C, G)  :- smay[rust](C, G), not over[rust](G).
+sent[rust](C, G)  :- smay[rust](C, G), over_fits[rust](C, G).
+acall[rust](C, G) :- over_may[rust](C, G).
+over_may[rust](C, G) :- tmay[rust](C, G), over[rust](G).
+over_may[rust](C, G) :- pmay[rust](C, G), over[rust](G).
+over_may[rust](C, G) :- smay[rust](C, G), over[rust](G).
+over[rust](G) :- over_of[rust](S, K, Name, G), over_of[rust](S, K, Name, G2), over_takes[rust](G, S1), over_takes[rust](G2, S2), S1 != S2.
+over_of[rust](S, K, Name, G) :- said_for[rust](I, S), impl_key[rust](I, K), impl_fn[rust](I, Name, G).
+over_takes[rust](G, S) :- over_of[rust](_, _, _, G), param[value](G, 0, Q), declared[value](Q, N), sort_of[rust](N, S).
+over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), arg_sort[rust](A, S), over_takes[rust](G, S).
+over_fits[rust](C, G) :- over_may[rust](C, G), not over_takes[rust](G, _).
+over_arg[rust](C, G, A) :- over_may[rust](C, G), callee_dot[rust](C), nth[tree](C, 0, A).
+over_arg[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), not binds[value](G, "self"), nth[tree](C, 0, A).
+over_arg[rust](C, G, A) :- over_may[rust](C, G), not callee_dot[rust](C), binds[value](G, "self"), nth[tree](C, 1, A).
+arg_sort[rust](A, S) :- over_arg[rust](_, _, A), ty[rust](A, T), sort_ty[rust](T, S).
+arg_sort[rust](A, S) :- arg_var[rust](A, F, V), stands[rust](F, V, X), sort_ty[rust](X, S).
+arg_var[rust](A, F, V) :- over_arg[rust](_, _, A), ty[rust](A, V), var_ty[rust](V), fn_around[rust](F, A).
+arg_sort[rust](A, w("Vec")) :- over_arg[rust](_, _, A), macro_word[rust](A, "vec!").
+arg_sort[rust](A, w(W)) :- over_arg[rust](_, _, A), rs_number(K), rs_k[ast_rs](A, K), rs_class(W, num).
+
+-- the calls that are sure, by which a type comes
+goes[rust](C, G) :- crun[rust](C, G).
+goes[rust](C, G) :- sent[rust](C, G).
+param_of[rust](G, P) :- self_or_own[rust](G, P).
+param_of[rust](G, P) :- has[value](I, G), impl[rust](I), own_param[rust](I, P), fn_item[rust](G).
+-- a parameter of the function F, or of the impl it is in, is said for F alone: the impl's other functions are called for others
+own_var[rust](F, p(P))     :- frame_var[rust](F, p(P)), param_of[rust](F, P).
+own_var[rust](F, pj(P, N)) :- frame_var[rust](F, pj(P, N)), param_of[rust](F, P).
+far_var[rust](F, p(P))     :- frame_var[rust](F, p(P)), not param_of[rust](F, P).
+far_var[rust](F, pj(P, N)) :- frame_var[rust](F, pj(P, N)), not param_of[rust](F, P).
+far_var[rust](F, as(T, N)) :- frame_var[rust](F, as(T, N)).
+far_var[rust](F, t(T, none)) :- frame_var[rust](F, t(T, none)), is_trait[rust](T).
+far_var[rust](F, s(W, G))  :- frame_var[rust](F, s(W, G)), answers[rust](W, _).
+frame_var[rust](F, V) :- asks_tr[rust](C, V, _, _), fn_around[rust](F, C).
+frame_var[rust](F, U) :- comes[rust](_, _, F, U).
+
+-- comes(G, V, F, U): a call in F gives V, a parameter of G, the type U, as F writes it
+stands[rust](G, V, U) :- comes[rust](G, V, _, U), sort_ty[rust](U, _).
+stands[rust](G, V, X) :- from_own[rust](G, V, F, U), stands[rust](F, U, X).
+stands[rust](G, V, X) :- from_far[rust](G, V, U), stands_any[rust](U, X).
+from_own[rust](G, V, F, U) :- comes[rust](G, V, F, U), own_var[rust](F, U).
+from_far[rust](G, V, U)    :- comes[rust](G, V, F, U), far_var[rust](F, U).
+stands_any[rust](V, X) :- stands[rust](_, V, X).
+comes[rust](G, p(P), F, X) :- binds_ty[rust](C, P, X), goes[rust](C, G), param_of[rust](G, P), fn_around[rust](F, C).
+comes[rust](G, p(P), F, X) :- fits[rust](G, F, p(P), X), param_of[rust](G, P).
+comes[rust](dyn, t(Tr, none), F, X) :- fits[rust](_, F, t(Tr, none), X), is_trait[rust](Tr).
+comes[rust](dyn, s(W, G), F, X) :- fits[rust](_, F, s(W, G), X), answers[rust](W, _).
+-- fits(G, F, T0, X): a value F has of the type X stands where G, or a place, has T0 written; what is in T0 is what is there in X
+fits[rust](G, F, T0, Z) :- called_on[rust](C, G, Z), has[value](I, G), impl_written[rust](I, T0), fn_around[rust](F, C).
+fits[rust](G, F, T0, X) :- goes[rust](C, G), call_arg[rust](C, G, I, A), gen_arg[rust](G, I, T0), fit_ty[rust](T0), ty[rust](A, X), fn_around[rust](F, C).
+fits[rust](G, F, T0, X) :- goes[rust](C, G), expects[rust](C, X), declared[value](G, R), written[rust](R, T0), open_ty[rust](T0), fn_around[rust](F, C).
+fits[rust](G, F, T0, X) :- goes[rust](C, G), path_ty[rust](C, X), has[value](I, G), impl_written[rust](I, T0), fn_around[rust](F, C).
+fits[rust](place, F, T0, X) :- lands[rust](E, T0), fit_ty[rust](T0), ty[rust](E, X), fn_around[rust](F, E).
+fits[rust](G, F, T1, X1) :- fits[rust](G, F, T0, X), targ[rust](T0, J, T1), fit_ty[rust](T1), targ[rust](X, J, X1).
+fits[rust](G, F, T1, X1) :- fits[rust](G, F, T0, X), part[rust](T0, J, T1), fit_ty[rust](T1), part[rust](X, J, X1).
+fits[rust](G, F, T1, X1) :- fits[rust](G, F, a(N), X), elem_in[rust](a(N), T1), fit_ty[rust](T1), elem_in[rust](X, X1).
+-- `Func: SelectionFunction<T>`: what the bound gives the trait's own parameters, and the impl that answers has there
+fits[rust](G, F, T0, X) :- sent[rust](C, G), asks_tr[rust](C, V, K, _), asks_with[rust](V, K, J, X), impl_with[rust](G, K, J, T0), fn_around[rust](F, C).
+asks_with[rust](p(P), K, J, X) :- bounded[rust](P, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
+asks_with[rust](pj(P, As), K, J, X) :- pj_bound[rust](P, As, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
+impl_with[rust](G, K, J, T0) :- implements[value](I, Tn), key_at[rust](Tn, K), arg_of[rust](Tn, J, A), written[rust](A, T0), open_ty[rust](T0), has[value](I, G).
+-- `G: Visitable<Map = VM>`: what came for G says what VM is
+fits[rust](G, F, T0, Y) :- bound_binds[rust](P, As, T0), stands[rust](G, p(P), X), says[rust](X, As, Y), F = far.
+impl_written[rust](I, T0) :- impl[rust](I), declared[value](I, Tn), written[rust](Tn, T0), open_ty[rust](T0).
+bound_binds[rust](P, As, T0) :- bound_is[rust](P, As, T0), open_ty[rust](T0).
+wants_said[rust](X, As) :- bound_binds[rust](P, As, _), stands_any[rust](p(P), X).
+has_ty[rust](X) :- stands_any[rust](_, X).
+has_ty[rust](X) :- says[rust](_, _, X).
+has_ty[rust](X) :- fits[rust](_, _, _, X).
+given_ty[rust](C, J, A) :- child[ast_rs](C, function, 0, N), rs_k[ast_rs](N, generic_function), child[ast_rs](N, type_arguments, 0, Ta), child[ast_rs](Ta, c, J, A).
+path_ty[rust](C, X) :- path_call[rust](C, B, _), written[rust](B, X).
+-- the types that hold a parameter, or a `dyn`
+fit_ty[rust](T) :- open_ty[rust](T).
+fit_ty[rust](T) :- dyn_node[rust](N), written[rust](N, T).
+dyn_node[rust](N) :- written[rust](N, t(Tr, _)), is_trait[rust](Tr).
+dyn_node[rust](N) :- written[rust](N, s(W, _)), answers[rust](W, _), not rs_class(W, _).
+dyn_node[rust](P) :- dyn_node[rust](T), parent[tree](P, T), type_node[rust](P).
+-- where a value is given a type by the place it goes to
+lands[rust](V, T) :- expects[rust](V, T).
+lands[rust](V, T) :- given_back[rust](G, V), declared[value](G, R), written[rust](R, T).
+lands[rust](A, T) :- makes_struct[rust](C, S), nth[tree](C, I, A), has[type](S, Fd), key[type](Fd, I), value[type](Fd, N), written[rust](N, T).
+lands[rust](A, X) :- method_at[rust](C, N, Put), rs_puts(Put, I), at_ty[rust](N, T), std_kind[rust](T, seq), targ[rust](T, 0, X), nth[tree](C, I, A).
+
+called_on[rust](C, G, Z) :- goes[rust](C, G), method_at[rust](C, N, _), at_ty[rust](N, Z).
+called_on[rust](C, G, X) :- sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G).
+called_on[rust](N, G, Z) :- implicit[rust](N, G, iterate), ty[rust](N, Z).
+called_on[rust](N, G, Z) :- through[rust](N, G, Z).
+called_on[rust](N, G, Z) :- implicit[rust](N, G, deref), unary[value](N, _, X), ty[rust](X, Z).
+called_on[rust](N, G, Z) :- implicit[rust](N, G, index), member_expr[value](N, X, _), ty[rust](X, Z).
+called_on[rust](N, G, Z) :- implicit[rust](N, G, operator), operates[rust](N, X, _, _), ty[rust](X, Z).
+-- what a call makes, the library may ask by the traits it has of its own: `made().collect()` runs its `next`
+called_on[rust](C, G, Z) :- made_own[rust](C, D, Z), lib_fn[rust](D, G).
+made_own[rust](C, D, Z) :- mark[value](C, call), ty[rust](C, Z), head_of[rust](Z, D), has_lib_fn[rust](D).
+has_lib_fn[rust](D) :- lib_fn[rust](D, _).
+lib_fn[rust](D, G) :- impl_type[rust](I, D), impl_key[rust](I, w(_)), has[value](I, G), fn_item[rust](G), has_own_param[rust](I).
+-- a parameter of the impl that the type it is asked on does not say
+ty[rust](C, sub(T0, P, unk)) :- tcall[rust](C, G), free_gives[rust](G, T0, P).
+free_gives[rust](G, T0, P) :- impl_fn[rust](I, _, G), impl[rust](I), own_param[rust](I, P), not said_param[rust](I, P), declared[value](G, R), written[rust](R, T0), speaks_of[rust](T0, P).
+said_param[rust](I, P) :- impl[rust](I), declared[value](I, Tn), written[rust](Tn, T0), speaks_of[rust](T0, P).
+has_own_param[rust](I) :- impl[rust](I), own_param[rust](I, _).
+-- `Self` of a trait's own function, and the parameter an impl for every type is of
+comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), answer_fn[rust](K, S, Name, G), fn_around[rust](F, C).
+comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), asked_of[rust](C, X, K, Name), sort_ty[rust](X, S), not key_sort[rust](K, S), every_fn[rust](K, I, Name, G), every_takes[rust](I, S), fn_around[rust](F, C).
+comes[rust](G, p(G), F, X) :- trait_fn[rust](G), tcall[rust](C, G), method_at[rust](C, N, _), at_ty[rust](N, X), sort_ty[rust](X, _), fn_around[rust](F, C).
+comes[rust](G, p(P), F, X) :- sent[rust](C, G), asked_of[rust](C, X, K, Name), every_fn[rust](K, I, Name, G), for_every[rust](I, P), sort_ty[rust](X, S), not key_sort[rust](K, S), every_takes[rust](I, S), fn_around[rust](F, C).
+-- `impl<A: Automaton> Automaton for &A`: what is asked of an Automaton is asked through it too, of the type that came
+comes[rust](G, p(P), F, X) :- hands_on[rust](Tr, P, Name, G), asked_of[rust](C, X, Tr, Name), sort_ty[rust](X, _), fn_around[rust](F, C).
+hands_on[rust](Tr, P, Name, G) :- lends[rust](I, P, Tr), impl_fn[rust](I, Name, G).
+-- and it is what a call runs where the parameter is lent what is a reference by itself: `find(&self, x)` in a method of `&self`
+sent[rust](C, G) :- asks_tr[rust](C, p(P), Tr, Name), lent_twice[rust](P), hands_on[rust](Tr, _, Name, G).
+lent_twice[rust](P) :- call_arg[rust](_, G, I, A), lends_param[rust](G, I, P), unary[value](A, "&", X), is_lent[rust](X).
+lent_twice[rust](P) :- call_arg[rust](_, G, I, A), lends_param[rust](G, I, P), ref[value](A, _), denotes[rust](A, Q), lent_of[rust](Q, P1), lent_twice[rust](P1).
+lends_param[rust](G, I, P) :- param[value](G, I, Q), lent_of[rust](Q, P).
+lent_of[rust](Q, P) :- declared[value](Q, N), unary[type](N, _, T), written[rust](T, p(P)).
+is_lent[rust](X) :- mark[value](X, this).
+is_lent[rust](X) :- ref[value](X, _), denotes[rust](X, Q), declared[value](Q, N), unary[type](N, _, _).
+-- a type made into a `dyn Tr` has the function of every type its parameters were given
+comes[rust](G, p(P), far, X) :- dyn_fn[rust](D, P, G), dyn_has[rust](D, P, X), sort_ty[rust](X, _).
+stands[rust](G, p(P), X) :- dyn_fn[rust](D, P, G), dyn_has[rust](D, P, U), var_ty[rust](U), stands_any[rust](U, X).
+dyn_has[rust](D, P, X) :- env[rust](T, P, X), head_of[rust](T, D), dyn_param[rust](D, P).
+dyn_param[rust](D, P) :- dyn_fn[rust](D, P, _).
+dyn_fn[rust](D, P, G) :- dyn_node[rust](N), written[rust](N, t(Tr, _)), is_trait[rust](Tr), impl_key[rust](I, Tr), impl_type[rust](I, D), impl_fn[rust](I, _, G), own_param[rust](I, P).
+-- what the type that came calls Name
+stands[rust](G, pj(P, As), X) :- stands[rust](G, p(P), Y), says[rust](Y, As, X0), solid_at[rust](X0, X), has_pj[rust](P, As).
+stands[rust](trait, as(Tr, As), X) :- impl_key[rust](I, Tr), impl_assoc[rust](I, As, T2), assoc_type[rust](Tr, As, _), written[rust](T2, X0), solid_at[rust](X0, X).
+solid_at[rust](X, X)  :- says[rust](_, _, X), sort_ty[rust](X, _).
+solid_at[rust](X, X)  :- assoc_says[rust](X), sort_ty[rust](X, _), not open_ty[rust](X).
+solid_at[rust](X0, X) :- says[rust](_, _, X0), stands_any[rust](X0, X).
+stands[rust](trait, as(Tr, As), Y) :- said_by[rust](X, As, I, T0), open_ty[rust](T0), impl_key[rust](I, Tr), assoc_type[rust](Tr, As, _), says[rust](X, As, Y0), solid_at[rust](Y0, Y).
+assoc_says[rust](X) :- impl_assoc[rust](_, _, T2), written[rust](T2, X).
+
+-- what no type came for
+came[rust](C) :- asked_of[rust](C, X, _, _), sort_ty[rust](X, _).
+goes_on[rust](C) :- goes[rust](C, _).
+unsure[rust](C, G) :- acall[rust](C, G), not goes_on[rust](C), not came[rust](C).
+unsure[rust](C, G) :- aimplicit[rust](C, G, _), not goes_on[rust](C), not came[rust](C).
+
+-- a type's own function goes before one of a trait
+first_method[rust](D, Name, G) :- own_fn[rust](D, Name, G).
+first_method[rust](D, Name, G) :- method[rust](D, Name, G), not is_trait[rust](D), not has_own[rust](D, Name).
+own_fn[rust](D, Name, G) :- impl_type[rust](I, D), not of_trait[rust](I), impl_fn[rust](I, Name, G), fn_item[rust](G).
+has_own[rust](D, Name) :- own_fn[rust](D, Name, _).
+of_trait[rust](I) :- implements[value](I, _).

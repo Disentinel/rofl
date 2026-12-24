@@ -1,0 +1,35 @@
+-- runs-oracle.rofl — WHO RUNS WHOM AND WHAT FAILS (types.rofl, calls.rofl, errors.rofl) AGAINST A PROGRAM THAT WAS RUN:
+-- examples/rust/runs, whose verify/ writes what happened into expected.rofl.
+--   call_missed(F, G)        F called G and the model does not say it
+--   call_extra(F, G)         the model says it, F ran, and it did not happen
+--   gave_missed(F, K)        F gave back a failure K the model does not say
+--   panic_missed(F, File, L) F panicked, and the model does not say that it may, or not at the line L
+--   fail_extra(F, What)      F ran and neither failed nor panicked, and the model says it may
+--   runs_score(H, M, X)      of what happened H said and M missed; X said and not seen
+imports(main, rust). imports(main, error). imports(main, value).
+ro_name(F, Name) :- fn_name[rust](F, Name), not ro_owned(F).
+ro_owned(F) :- impl_type[rust](I, _), has[value](I, F).
+ro_name(F, Text) :- impl_type[rust](I, S), has[value](I, F), key[value](F, Name), target[type](S, N), binds[type](N, T),
+                    Text is concat(T, concat("::", Name)).
+ro_call(A, B) :- fn_calls[rust](F, G), ro_name(F, A), ro_name(G, B).
+ro_ran(A) :- saw_call(A, _).
+ro_ran(A) :- saw_call(_, A).
+call_missed(A, B) :- saw_call(A, B), not ro_call(A, B).
+call_extra(A, B)  :- ro_call(A, B), ro_ran(A), not saw_call(A, B).
+ro_gives(A, K) :- raises[error](F, K), ro_name(F, A).
+gave_missed(A, K) :- saw_gave(A, K), not ro_gives(A, K).
+ro_panics(A) :- panics[error](F, _), ro_name(F, A).
+ro_panic_at(File, L) :- panic_at[error](N, _), line[ast_rs](N, L), program[tree](R, File), inside[tree](R, N).
+panic_missed(A, File, L) :- saw_panic(A, File, L), not ro_panics(A).
+panic_missed(A, File, L) :- saw_panic(A, File, L), not ro_panic_at(File, L).
+fail_extra(A, gives(K)) :- saw_fine(A), ro_gives(A, K).
+fail_extra(A, panics)   :- saw_fine(A), ro_panics(A).
+ro_all(call(A, B))     :- saw_call(A, B).
+ro_all(gave(A, K))     :- saw_gave(A, K).
+ro_all(panic(A, F, L)) :- saw_panic(A, F, L).
+ro_miss(call(A, B))     :- call_missed(A, B).
+ro_miss(gave(A, K))     :- gave_missed(A, K).
+ro_miss(panic(A, F, L)) :- panic_missed(A, F, L).
+ro_extra(call(A, B))    :- call_extra(A, B).
+ro_extra(fail(A, W))    :- fail_extra(A, W).
+runs_score(H, M, X) :- N is count(E : ro_all(E)), M is count(E2 : ro_miss(E2)), H is N - M, X is count(E3 : ro_extra(E3)).

@@ -120,7 +120,7 @@ opens[graph](P, V) :- opens[graph](P, U), reexports[graph](U, V).
 -- the scope the import is written in, where that scope does not declare them
 opens_holder[graph](S, D) :- spread_props[value](I, _, M), scope_of[code](I, S), denotes[graph](M, D), holder[graph](D).
 asks_member[graph](D, Name) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), opens_holder[graph](S, D).
-found[graph](N, G, import) :- look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name), opens_holder[graph](S, D),
+found[graph](N, G, import) :- opens_holder[graph](S, D), look[graph](N, S), reads[graph](N, Name), not declared_in[graph](S, Name),
                               method_of[graph](D, Name, G).
 -- a package that re-exports the members of a holder (reexport_holder[code]: `export default.*`) has them as its own members: read
 -- of it, and bare in the files of the package
@@ -128,7 +128,7 @@ unit_holder[graph](U, D) :- reexport_holder[code](M), file_of[code](M, P), unit[
 mod_member[graph](U, Key, X) :- unit_holder[graph](U, D), method_of[graph](D, Key, X).
 asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, mod(U)), unit_holder[graph](U, D).
 asks_member[graph](D, Name) :- at_root[graph](N, P), reads[graph](N, Name), unit[code](P, U), unit_holder[graph](U, D).
-found[graph](N, X, scope) :- at_root[graph](N, P), reads[graph](N, Name), unit[code](P, U), unit_holder[graph](U, D), method_of[graph](D, Name, X).
+found[graph](N, X, scope) :- unit_holder[graph](U, D), unit[code](P, U), at_root[graph](N, P), reads[graph](N, Name), method_of[graph](D, Name, X).
 
 -- where a method declared outside its type (receiver[code]) reads that type's members bare (receiver_scope[code]; C++'s `void T::m()`),
 -- as one written inside it
@@ -160,7 +160,7 @@ denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), has[value
 denotes[graph](N, inst(D)) :- mark[value](N, this), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D).
 -- `super` (mark super): a value of the class the class around extends
 denotes[graph](N, inst(B)) :- mark[value](N, super), fn_of[code](N, F), has[value](D, F), inherits[graph](D, B, extends).
-denotes[graph](N, inst(B)) :- mark[value](N, super), fn_of[code](N, F), receiver[code](F, T), name_of[graph](D, T), holder[graph](D),
+denotes[graph](N, inst(B)) :- holder[graph](D), name_of[graph](D, T), receiver[code](F, T), fn_of[code](N, F), mark[value](N, super),
                               inherits[graph](D, B, extends).
 -- a call that returns a value of what its receiver is: one the language says so of (keeps_site[code]: ObjC's alloc and init), or a
 -- call of a function declared so (keeps_recv[code]: ObjC's instancetype)
@@ -179,8 +179,8 @@ denotes[graph](N, X) :- member[value](N, _, _), denotes[graph](N, G), decl[value
 denotes[graph](E, X) :- passes[value](E, Y), denotes[graph](Y, X).
 -- a member of a module, of a class, of a value of a class
 denotes[graph](N, X) :- member[value](N, O, Key), denotes[graph](O, mod(U)), mod_member[graph](U, Key, X).
-denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, inst(D)), method_of[graph](D, Key, G).
-denotes[graph](N, G) :- member[value](N, O, Key), denotes[graph](O, D), holder[graph](D), method_of[graph](D, Key, G).
+denotes[graph](N, G) :- denotes[graph](O, inst(D)), member[value](N, O, Key), method_of[graph](D, Key, G).
+denotes[graph](N, G) :- denotes[graph](O, D), holder[graph](D), member[value](N, O, Key), method_of[graph](D, Key, G).
 -- a value: what a construction or the call of a class makes; a name or a member that holds one
 denotes_value[graph](C, inst(D)) :- callee[value](C, F), denotes[graph](F, D), holder[graph](D).
 -- the value a call returns: an instance of the class its function declares it returns, where what it calls is known by what
