@@ -309,7 +309,11 @@ fn main() {
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
     // stdout that takes no more, `print!` says by a panic of its own words: no fault of the engine
     let said = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |p| if stdout_failed(p.payload()).is_none() { said(p) }));
+    std::panic::set_hook(Box::new(move |p| {
+        if stdout_failed(p.payload()).is_none() { said(p) }
+        // (a worker that dies leaves the others waiting for what it never sends: the run ends with it)
+        if std::thread::current().name().is_some_and(|n| n.starts_with("timely:")) { std::process::exit(load::DEFECT) }
+    }));
     // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how
     if let Err(p) = std::panic::catch_unwind(|| run(args)) {
         match p.downcast::<rofl::mesh::Quit>() {

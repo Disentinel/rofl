@@ -31,7 +31,8 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, sum, ref rows) = results[r.fin.unwrap_or(i)];
         let outside = prog.coned.as_ref().is_some_and(|c| !c[i]) || prog.short.get(i).is_some_and(|s| *s);
-        let plain = !outside && !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@');
+        // (a closure walked over its tree holds its rows only where the walk wrote them out)
+        let plain = !outside && !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && (r.tree.is_none() || rows.len() == n * r.arity) && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@');
         Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, told: Told { sum, ..prog.sigs.get(i).copied().unwrap_or_default() } }
     }).collect()
 }
@@ -40,7 +41,7 @@ use crate::session::Answer;
 use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
-/// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
+/// lattice, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
 /// question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
 /// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
 /// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).

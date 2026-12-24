@@ -1267,6 +1267,8 @@ pub fn main(args: Vec<String>) {
     let mut reads_holes = false;
     // what this tick began with, staged by the one before: a tick that stages it again is quiescent
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
+    // whether this tick holds facts the next one does not
+    let mut holds = false;
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
     // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
     let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty());
@@ -1311,6 +1313,7 @@ pub fn main(args: Vec<String>) {
         });
         match loaded {
             Ok(mut w) => {
+                holds = if staged.is_some() { !staged_in.is_empty() } else { w.ticked };
                 if drop_n > 0 {
                     for (n, a, rows) in w.facts.iter().filter(|(n, a, _)| !shapes(n) && *a > 0) {
                         let gone: Vec<&[u64]> = rows.chunks(*a).filter(|r| picked(r, drop_n, &pick_pre)).collect();
@@ -1816,20 +1819,23 @@ pub fn main(args: Vec<String>) {
     }
     let mut prog = prog;
     if let Some(f) = &holed {
+        // a cell by its key: what is beside it is the value, one column of a lattice or the several of a front
+        let of_key = |prog: &Program, n: &str, ar: usize| prog.rels.iter().position(|r| r.name == n && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == ar);
         for (name, ar, rows) in wfs::read(f) {
             if let Some((&(_, w), &i)) = name.strip_prefix('*').and_then(|n| prog.rel_ix.iter().find(|x| x.0 .0 == n && prog.rels[*x.1].lat.is_some())) {
                 prog.held_holes.insert((i, Vec::new()));
                 facts.push((format!("?{}", &name[1..]), w, vec![eval::unk(); w]));
                 continue;
             }
-            if let Some(&i) = name.strip_prefix('!').and_then(|n| prog.rel_ix.get(&(n.to_string(), ar + 1))) {
+            if let Some(i) = name.strip_prefix('!').and_then(|n| of_key(&prog, n, ar)) {
                 prog.moot.extend(rows.chunks(ar.max(1)).map(|k| (i, k.to_vec())));
                 continue;
             }
-            let Some(&i) = prog.rel_ix.get(&(name.clone(), ar + 1)) else { continue };
+            let Some(i) = of_key(&prog, &name, ar) else { continue };
             for key in rows.chunks(ar.max(1)).filter(|_| ar > 0) {
                 prog.held_holes.insert((i, key.to_vec()));
-                facts.push((format!("?{name}"), ar + 1, key.iter().copied().chain([eval::unk()]).collect()));
+                let w = prog.rels[i].arity;
+                facts.push((format!("?{name}"), w, key.iter().copied().chain(std::iter::repeat_n(eval::unk(), w - ar)).collect()));
             }
         }
     }
@@ -3290,8 +3296,8 @@ pub fn main(args: Vec<String>) {
     let d = val::dict();
     let mut by_name: Vec<usize> = (0..prog.rels.len()).collect();
     by_name.sort_by(|&a, &b| (&prog.rels[a].name, prog.rels[a].arity).cmp(&(&prog.rels[b].name, prog.rels[b].arity)));
-    // a tick that stages nothing is quiescent: the world does not advance, and this evaluation is its state
-    if ticks > 0 && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
+    // a tick that holds nothing and stages nothing is quiescent: the world does not advance, and this evaluation is its state
+    if ticks > 0 && !holds && next_holes.lock().unwrap().is_empty() && !prog.rels.iter().enumerate().any(|(i, r)| r.name.contains("@next[") && results[i].0 > 0) {
         ticks = 0;
     }
     if ticks > 0 && staged.is_some() && next_holes.lock().unwrap().is_empty() {
@@ -4269,7 +4275,7 @@ fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> cr
             key.push(xs[0]);
             l = xs[1];
         }
-        if let Some(i) = prog.rels.iter().position(|r| r.name == name && r.lat.is_some() && r.arity == key.len() + 1) {
+        if let Some(i) = prog.rels.iter().position(|r| r.name == name && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == key.len()) {
             out.insert((i, key));
         }
     }

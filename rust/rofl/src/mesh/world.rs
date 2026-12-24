@@ -30,6 +30,8 @@ pub struct World {
     /// The relations answered on demand, by name and arity, and what their rules read: where no rule calls them, the
     /// world holds none of their rules, and a question of one is solved over what they read.
     pub on_demand: BTreeMap<(String, usize), Vec<String>>,
+    /// Whether it holds facts of its own tick, which the next one holds no more.
+    pub ticked: bool,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -547,10 +549,15 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     };
     let e = &s.eval;
     let h = &e.h;
-    // the base facts, by relation
+    // the base facts, by relation; the column form's are of the tick they are given in, as every fact told
+    if tick == Some(false) {
+        by.clear();
+    }
+    let mut ticked = by.values().any(|rows| !rows.is_empty());
     let mut vars = Vec::new();
     for f in e.store.all_facts() {
         let r = e.store.rec(f);
+        ticked |= tick.is_none() && r.flags() & crate::store::F_TICK != 0;
         // past a tick's boundary only the timeless facts stay
         if tick.is_some_and(|t| t != (r.flags() & crate::store::F_TICK != 0)) {
             continue;
@@ -942,7 +949,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

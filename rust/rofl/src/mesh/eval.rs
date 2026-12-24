@@ -2189,7 +2189,7 @@ impl Cx {
                 return;
             }
             // a held cell's values are kept to compare, never given
-            if prog.held_holes.contains(&(rel, key.clone())) {
+            if prog.held_holes.contains(&(rel, key.clone())) || prog.held_holes.contains(&(rel, Vec::new())) {
                 let front = self.fronts.entry((rel, key)).or_default();
                 if !front.iter().any(|y| y.as_slice() == row) {
                     front.push(row.to_vec());
@@ -2573,7 +2573,7 @@ impl Cx {
         let d = val::dict();
         for (rel, key) in keys {
             let doms = &prog.doms[&rel];
-            let held = prog.held_holes.contains(&(rel, key.clone()));
+            let held = prog.held_holes.contains(&(rel, key.clone())) || prog.held_holes.contains(&(rel, Vec::new()));
             let mut all: Vec<Vec<Val>> = self.fronts[&(rel, key.clone())].clone();
             all.extend(self.dom_seen.get(&(rel, key.clone())).into_iter().flatten().cloned());
             all.sort();
@@ -5515,6 +5515,8 @@ impl Worker {
                 None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
             };
             row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
+            // (a front's values take more columns than one)
+            row.resize(prog.rels[ag.into].arity, unk());
             if prog.edges_on {
                 let n = crate::mesh::shrug::node(&prog, ag.into, &row);
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));
