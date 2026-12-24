@@ -1541,6 +1541,10 @@ Declared as facts:
 
 `free`(at(K, T)) if [`does`](js-named-calls.rofl.md#does)(something, at(K, T)).
 
+`free`(at(K, T)) if [`socket`](#socket)(something, something, at(K, T)).
+
+`free`(back(T)) if [`socket`](#socket)(something, something, back(T)).
+
 `free`(back(T)) if [`does`](js-named-calls.rofl.md#does)(something, back(T)).
 
 `free`(put(K, V)) if [`does`](js-named-calls.rofl.md#does)(something, put(K, V)).

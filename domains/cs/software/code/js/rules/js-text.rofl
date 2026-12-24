@@ -179,7 +179,8 @@ in_field_fn[walk](S, P)    :- field_site[walk](_, P, S), nearest_v[flow](F, S), 
 x_fn[walk](S, CD)          :- field_site[walk](CD, P, S), not in_field_fn[walk](S, P).
 
 -- OF THE OUTSIDE: the names that are a value of the host, the calls that touch it in plain sight, the table of effects
-e_root[walk](X, T)   :- api_root[effect](X, T, "").
+-- `undefined` is a name of the host and no object: nothing is asked of it
+e_root[walk](X, T)   :- api_root[effect](X, T, ""), T != "undefined".
 e_root[walk](X, T)   :- api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
 e_root[walk](X, T)   :- api_via[effect](X, T).
 e_made[walk](C, T)   :- made_as[effect](C, T).
