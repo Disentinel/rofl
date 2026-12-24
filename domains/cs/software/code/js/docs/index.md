@@ -37,9 +37,9 @@
 | [js-walk-effects](js-walk-effects.rofl.md) | 56 | 22 | 0 | 22 | 0 | 111 | 9 | 0 | 1 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 68 | 23 | 0 | 23 | 0 | 154 | 16 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 71 | 34 | 2 | 31 | 0 | 123 | 17 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 978 | 335 | 5 | 327 | 0 | 2110 | 192 | 0 | 17 | 0 |
+| [js-walk](js-walk.rofl.md) | 982 | 337 | 5 | 329 | 0 | 2119 | 193 | 0 | 17 | 0 |
 
-1658 heads without a phrase across these files.
+1660 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1935,10 +1935,10 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `passes` in the field and in the walk
 - `runs` in the code and in the walk
 - `carries` in the taint and in the walk
+- `place` in the typed and in the walk
 - `rest_at` in the code and in the walk
 - `is_param` in the flow and in the walk
 - `own_key` in the flow and in the walk
-- `place` in the typed and in the walk
 - `given` in the typed and in the walk
 - `open_key` in the flow and in the walk
 

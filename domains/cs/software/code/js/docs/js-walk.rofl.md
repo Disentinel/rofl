@@ -15,7 +15,7 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-ambient, in the main: [primitive_prototype](js-ambient.rofl.md#primitive_prototype)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs), [type_name_at](js-callgraph.rofl.md#type_name_at)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs), [type_name_at](js-callgraph.rofl.md#type_name_at)
 - from js-callgraph, in the fixpointplan: [whole](js-callgraph.rofl.md#whole)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [names_lib](js-callgraph.rofl.md#names_lib)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
@@ -564,7 +564,7 @@ Declared as facts:
 
 `into`(O, N, L, T) if all of:
   - [`into`](#into)(O, M, I, T);
-  - [`hands_inside`](#hands_inside)(M, I, X);
+  - [`hands_inside`](#hands_inside)(something, M, I, X);
   - [`is_param`](js-dataflow.rofl.md#is_param)(X, N, L) in the walk.
 
 > inside the body the job stays with the object, `own(O, T)`, till it comes to a parameter of one of the object's methods
@@ -614,7 +614,7 @@ Declared as facts:
 
 `given_own`(O, Y, T) if all of:
   - [`into`](#into)(O, M, I, T);
-  - [`hands_inside`](#hands_inside)(M, I, Y);
+  - [`hands_inside`](#hands_inside)(something, M, I, Y);
   - unless [`a_param`](#a_param)(Y).
 
 `given_own`(O, X, T) if all of:
@@ -688,22 +688,41 @@ Declared as facts:
 `src`(P, Y) if [`src`](#src)(P, E) and [`back_to`](#back_to)(E, Y).
 
 > a method called on `this`, or `super(..)`: its parameter is what that call hands
+> What a class below hands up, `super(new Keyed())`, is in the field of its own objects, and not of every object of the class
 
-`src`(key(K, L), X) if all of:
+`src`(N, X) either:
+
+1. if all of:
+   - [`filled_in`](#filled_in)(K, L, M, I);
+   - [`hands_inside`](#hands_inside)(B, M, I, X);
+   - [`above`](#above)(K, B);
+   - N is key(K, L);
+2. if [`heir_fills`](#heir_fills)(B, L, X) and N is key(B, L).
+
+`place`(B, L), in the walk if [`heir_fills`](#heir_fills)(B, L, something).
+
+<a id="heir_fills"></a>`heir_fills`(B, L, X) if all of:
+  - [`filled_in`](#filled_in)(K, L, M, I);
+  - [`hands_inside`](#hands_inside)(B, M, I, X);
+  - [`above`](#above)(B, K).
+
+<a id="filled_in"></a>`filled_in`(K, L, M, I) if all of:
   - [`src`](#src)(key(K, L), E);
   - [`param`](js-named-calls.rofl.md#param)(E, M, I);
-  - [`member_fn`](js-prototypes.rofl.md#member_fn)(M);
-  - [`hands_inside`](#hands_inside)(M, I, X).
+  - [`member_fn`](js-prototypes.rofl.md#member_fn)(M).
 
-<a id="hands_inside"></a>`hands_inside`(M, I, X) if all of:
-  - [`on_this`](#on_this)(S);
+<a id="hands_inside"></a>`hands_inside`(B, M, I, X) if all of:
+  - [`on_this`](#on_this)(S, B);
   - [`runs`](js-callgraph.rofl.md#runs)(S, M) in the walk;
   - [`arg`](js-named-calls.rofl.md#arg)(S, I, X).
 
-<a id="on_this"></a>`on_this`(S) either:
+<a id="on_this"></a>`on_this`(S, B) either:
 
-1. if [`sup`](js-text.rofl.md#sup)(S);
-2. if [`callee`](js-named-calls.rofl.md#callee)(S, N) and [`own_key`](js-dataflow.rofl.md#own_key)(something, N, something) in the walk.
+1. if all of:
+   - [`sup`](js-text.rofl.md#sup)(S);
+   - G [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node S;
+   - [`ctor`](js-prototypes.rofl.md#ctor)(B, G);
+2. if [`callee`](js-named-calls.rofl.md#callee)(S, N) and [`own_key`](js-dataflow.rofl.md#own_key)(B, N, something) in the walk.
 
 <a id="kept"></a>`kept`(X, K, V) either:
 
