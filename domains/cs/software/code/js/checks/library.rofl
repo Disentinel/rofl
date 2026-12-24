@@ -1,0 +1,6 @@
+-- CHECKS OF JS/TS CODE: what `@js_checks` names (docs/cli.md, *Checks of code*). Errors the compiler lets through, as
+-- questions over @js; a world that does not name the library pays nothing for it.
+library(js_checks, "1.0.0").
+needs_engine(js_checks, "1.8.1").
+needs(js_checks, js, "^2.0").
+files(js_checks, "js_checks.files").

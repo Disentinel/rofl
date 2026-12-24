@@ -6835,6 +6835,80 @@ check_file("rust_taint", "domains/cs/software/code/rust/std/taint-oracle.rofl").
 check_file("rust_taint", "examples/rust/taint/expected.rofl").
 check_file("rust_taint", "examples/rust/taint/facts.rofl").
 check_opt("rust_taint", one_engine, rust).
+-- the checks of code (rust/checks, js/checks: check[check](What, At, With)) against the lines marked in examples/checks/code:
+-- `missed` and `made_up` of score.rofl stay empty; `npm run checks:fixture` writes the facts and the marks anew
+check_world("checks_rust").
+check_file("checks_rust", "domains/cs/software/code/roles/roles.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/names.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/types.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/calls.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/flow.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/qname.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/values.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/effects.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/strings.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/guards.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/summaries.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/drops.rofl").
+check_file("checks_rust", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/taint.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/errors.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/checks/checks.rofl").
+check_file("checks_rust", "examples/checks/code/rust-facts.rofl").
+check_file("checks_rust", "examples/checks/code/rust-must.rofl").
+check_file("checks_rust", "examples/checks/code/score.rofl").
+check_opt("checks_rust", one_engine, rust).
+check_world("checks_js").
+check_file("checks_js", "domains/cs/software/code/roles/roles.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/model-units.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("checks_js", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("checks_js", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("checks_js", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("checks_js", "domains/cs/software/code/concurrency/races.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-fields.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-search.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("checks_js", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("checks_js", "domains/cs/software/code/js/checks/checks.rofl").
+check_file("checks_js", "examples/checks/code/js-facts.rofl").
+check_file("checks_js", "examples/checks/code/js-must.rofl").
+check_file("checks_js", "examples/checks/code/score.rofl").
+check_opt("checks_js", one_engine, rust).
 -- @java against its oracle: methods of examples/java/oracle/src whose effects were written beforehand
 check_world("java_oracle").
 check_file("java_oracle", "domains/cs/software/code/roles/roles.rofl").

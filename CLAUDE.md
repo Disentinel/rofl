@@ -21,6 +21,9 @@ Same-named functions are told apart by the type of the receiver and the path, wh
 The first question of a kind takes about 30 s, the next ones 0.1 s. TypeScript (src/, scripts/): `rofl scan src
 --out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
 
+Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
+`rofl ask 'check[check](What, At, With)' @rust_checks .rofl/engine.rofl` (`@js_checks` for TypeScript).
+
 ## The goal
 
 Decided by the owner, 2026-10-21. Every brief and every acceptance is checked

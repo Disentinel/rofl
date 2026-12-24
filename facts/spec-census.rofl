@@ -685,12 +685,14 @@ check[checks]("facts/goldens.rofl", "lint_graph", world).
 check[checks]("facts/goldens.rofl", "lib_html", world).
 check[checks]("facts/goldens.rofl", "lint_java", world).
 check[checks]("facts/goldens.rofl", "lint_js", world).
+check[checks]("facts/goldens.rofl", "lint_js_checks", world).
 check[checks]("facts/goldens.rofl", "lint_kotlin", world).
 check[checks]("facts/goldens.rofl", "lint_php", world).
 check[checks]("facts/goldens.rofl", "lint_python", world).
 check[checks]("facts/goldens.rofl", "lint_react", world).
 check[checks]("facts/goldens.rofl", "lint_ruby", world).
 check[checks]("facts/goldens.rofl", "lint_rust", world).
+check[checks]("facts/goldens.rofl", "lint_rust_checks", world).
 check[checks]("facts/goldens.rofl", "lint_rust_std", world).
 check[checks]("facts/goldens.rofl", "lint_shell", world).
 check[checks]("facts/goldens.rofl", "lint_swift", world).
@@ -1033,6 +1035,8 @@ check[checks]("facts/goldens.rofl", "ast_within_readers", world).
 check[checks]("facts/goldens.rofl", "async_refused", world).
 check[checks]("facts/goldens.rofl", "budget_wall", world).
 check[checks]("facts/goldens.rofl", "c_oracle", world).
+check[checks]("facts/goldens.rofl", "checks_js", world).
+check[checks]("facts/goldens.rofl", "checks_rust", world).
 check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).
