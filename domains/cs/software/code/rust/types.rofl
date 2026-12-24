@@ -671,6 +671,7 @@ near_std[rust](N, T) :- at_ty[rust](N, T).
 bound_ty[rust](P, B) :- bounded[rust](P, U), written[rust](U, B).
 bound_ty[rust](F, t(Tr, none)) :- in_trait_fn[rust](Tr, F).
 bounded[rust](P, U) :- bound[type](P, U), decl[type](P, param).
+bounded[rust](P, T) :- bounded[rust](P, U), rs_k[ast_rs](U, higher_ranked_trait_bound), child[ast_rs](U, type, 0, T).      -- `A: for<'a> FromValue<'a>`
 bounded[rust](P, U) :- is_anon[rust](P), unary[type](P, "impl", U).
 bounded[rust](P, U) :- anon_bound[rust](P, U).
 bounded[rust](P, U) :- bound[type](T, U), denotes[rust](T, P), decl[type](P, param).
@@ -896,6 +897,17 @@ binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl)
 binds_ty[rust](C, P, s("()", none)) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, B), gives_none[rust](B).
 -- `walk(&mut visit)` of a `visit: F`, `F: FnMut(E) -> C`: what the parameter says it gives
 binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, A), ty[rust](A, p(F)), fn_sig[rust](p(F), S), declared[type](S, R), written[rust](R, X).
+-- `impl<F, A, R> Filter<A, R> for F where F: Fn(A, &State) -> R`: a trait every function of a shape answers. What is handed where
+-- the trait is asked says the trait's A and R by its own arguments and by what it gives
+binds_ty[rust](C, P, X) :- wants_shape[rust](C, A, P, K, J), shape_of[rust](K, J, N), named_arg[rust](A, H), gen_arg[rust](H, N, X).
+binds_ty[rust](C, P, X) :- wants_shape[rust](C, A, P, K, J), shape_of[rust](K, J, out), named_arg[rust](A, H), declared[value](H, R), written[rust](R, X).
+binds_ty[rust](C, P, X) :- wants_shape[rust](C, A, P, K, J), shape_of[rust](K, J, N), closure[rust](A), gen_arg[rust](A, N, X).
+binds_ty[rust](C, P, X) :- wants_shape[rust](C, A, P, K, J), shape_of[rust](K, J, out), closure[rust](A), body[value](A, B), ty[rust](B, X).
+binds_ty[rust](C, P, X) :- wants_shape[rust](C, A, P, K, J), ty[rust](A, p(F)), asks_with[rust](p(F), K, J, X).
+wants_shape[rust](C, A, P, K, J) :- shape_of[rust](K, J, _), asks_with[rust](p(F), K, J, p(P)), gen_arg[rust](G, I, p(F)), call_arg[rust](C, G, I, A).
+shape_of[rust](K, J, N)   :- shape_impl[rust](I, K, S), implements[value](I, Tn), arg_of[rust](Tn, J, A), written[rust](A, p(Q)), param[type](S, N, T), written[rust](T, p(Q)).
+shape_of[rust](K, J, out) :- shape_impl[rust](I, K, S), implements[value](I, Tn), arg_of[rust](Tn, J, A), written[rust](A, p(Q)), declared[type](S, R), written[rust](R, p(Q)).
+shape_impl[rust](I, K, S) :- for_every[rust](I, F), impl_key[rust](I, K), fn_sig[rust](p(F), S).
 gives_none[rust](B) :- body[value](Cl, B), closure[rust](Cl), rs_k[ast_rs](B, block), not gives_some[rust](B), not returns_some[rust](Cl).
 gives_some[rust](B) :- gives[value](B, _).
 returns_some[rust](Cl) :- in_closure[rust](Cl, R), returns[value](R, _).
@@ -1806,6 +1818,10 @@ fits[rust](G, F, T1, X1) :- fits[rust](G, F, T0, X), part[rust](T0, J, T1), fit_
 fits[rust](G, F, T1, X1) :- fits[rust](G, F, a(N), X), elem_in[rust](a(N), T1), fit_ty[rust](T1), elem_in[rust](X, X1).
 -- `Func: SelectionFunction<T>`: what the bound gives the trait's own parameters, and the impl that answers has there
 fits[rust](G, F, T0, X) :- sent[rust](C, G), asks_tr[rust](C, V, K, _), asks_with[rust](V, K, J, X), impl_with[rust](G, K, J, T0), fn_around[rust](F, C).
+-- `f: F`, `F: Filter<A, R>`: `f.call(a)` gives what the bound says for the trait's R
+ty[rust](C, X)             :- asks_tr[rust](C, V, K, Name), trait_gives[rust](K, Name, p(P), P, J), asks_with[rust](V, K, J, X).
+ty[rust](C, sub(T0, P, X)) :- asks_tr[rust](C, V, K, Name), trait_gives[rust](K, Name, T0, P, J), T0 != p(P), asks_with[rust](V, K, J, X).
+trait_gives[rust](K, Name, T0, P, J) :- is_trait[rust](K), param_at[rust](K, P, J), has[value](K, G), key[value](G, Name), declared[value](G, R), written[rust](R, T0), speaks_of[rust](T0, P).
 asks_with[rust](p(P), K, J, X) :- bounded[rust](P, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
 asks_with[rust](pj(P, As), K, J, X) :- pj_bound[rust](P, As, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
 impl_with[rust](G, K, J, T0) :- implements[value](I, Tn), key_at[rust](Tn, K), arg_of[rust](Tn, J, A), written[rust](A, T0), open_ty[rust](T0), has[value](I, G).
