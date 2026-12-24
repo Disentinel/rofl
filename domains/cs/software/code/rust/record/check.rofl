@@ -10,6 +10,9 @@ n[seen](found, F, L, G)  :- run[ran](F, L, G, _), names[seen](F, G).
 n[seen](missed, F, L, G) :- run[ran](F, L, G, _), not names[seen](F, G).
 n[seen](admits, F, L, G) :- n[seen](missed, F, L, G), fn_name[seen](G, Name), untyped[audit](C, Name), line[ast_rs](C, L), fn_around[rust](F, C).
 
+-- a line a macro wrote is, to the compiler, the line of the macro's body
+names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[rust](F, C), written[ast_rs](C, _, L, _), fn_item[rust](G).
+
 ran_line[seen](F, L)     :- run[ran](F, L, _, _).
 ran_pair[seen](F, G)     :- run[ran](F, _, G, _).
 n[seen](unseen, F, L, G) :- names_at[seen](F, L, G), ran_line[seen](F, L), not ran_pair[seen](F, G).

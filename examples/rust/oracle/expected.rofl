@@ -20,3 +20,7 @@ expect("oracle::sys::quit", proc_exit).
 expect("oracle::sys::load_all", disk_read).
 expect("oracle::sys::read_line", stdin).
 expect("oracle::sys::sleep_a_bit", sleep).
+-- an OpenOptions opens for what that one object was told, on the chain or by a statement; `.write(false)` tells it nothing
+expect("oracle::sys::append_log", disk_write).
+expect("oracle::sys::touch", disk_write).
+expect("oracle::sys::readable", disk_read).

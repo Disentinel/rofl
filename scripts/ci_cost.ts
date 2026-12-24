@@ -38,7 +38,7 @@ try {
 } catch (e) { console.error(`no prices from main: ${(e as Error).message.split('\n')[0]}`); }
 const args = from ? ['--times', path.join(prices, 'world-times.tsv'), '--breaks-times', path.join(prices, 'agg-breaks-times.json')] : [];
 files.push(write('cost.rofl', run('node', ['--experimental-strip-types', '--no-warnings', 'scanners/ci_cost.ts', ...args])));
-files.push(...['cost.rofl', 'gate.rofl', 'accepted.rofl'].map((f) => path.join(ROOT, 'models/process/ci', f)));
+files.push(...['cost.rofl', 'gate.rofl', 'accepted.rofl', 'checks.rofl'].map((f) => path.join(ROOT, 'models/process/ci', f)));
 
 const r = new Rofl();
 r.load(fs.readFileSync(path.join(ROOT, 'boot.rofl'), 'utf8'));

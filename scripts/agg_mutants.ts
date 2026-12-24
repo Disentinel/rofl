@@ -109,12 +109,13 @@ const M: Mutant[] = [
   { expect: 'work_sweeps_nocolumn', world: 'rules_agg', edits: [add('work_sweeps(w_agg_ts, nocol).')] },
   { expect: 'held_unknown', world: 'rules_agg', edits: [add('held(w_nope, "x").')] },
   // the planted faults against the source and the ledger (agg_breaks_census)
-  { expect: 'switch_unplanted', world: 'agg_breaks_census', edits: [{ file: CENSUS, replace: ['switch_site("mono", "rust/rofl/src/engine.rs").', ''] }] },
+  { expect: 'switch_unplanted', world: 'agg_breaks_census', edits: [{ file: CENSUS, replace: ['switch_site("adapter_lost_answered", "rust/rofl/src/adapter.rs").', ''] }] },
   { expect: 'site_orphan', world: 'agg_breaks_census', edits: [add('switch_site("ghost", "rust/rofl/src/engine.rs").', CENSUS)] },
   { expect: 'site_not_switch', world: 'agg_breaks_census', edits: [add('switch_site("no_unbound", "rust/rofl/src/engine.rs").', CENSUS)] },
   { expect: 'brk_expects_nothing', world: 'agg_breaks_census', edits: [add('brk("lonely"). brk_kind("lonely", switch). switch_site("lonely", "rust/rofl/src/engine.rs").', CENSUS)] },
   { expect: 'proof_world_unbroken', world: 'agg_breaks_census', edits: [add('proof_world("agg_nobody_breaks").', CENSUS)] },
-  { expect: 'proof_world_unbroken', world: 'agg_breaks_census', edits: [{ file: CENSUS, replace: ['brk_expects("why_all_digest", "agg_cell_why").', ''] }, { file: CENSUS, replace: ['brk_expects("digest_off", "agg_cell_why").', ''] }, { file: CENSUS, replace: ['brk_expects("ts_digest_off", "agg_cell_why").', ''] }] },
+  { expect: 'proof_world_unbroken', world: 'agg_breaks_census', edits: [{ file: CENSUS, replace: ['brk_expects("ts_digest_off", "agg_cell_why").', ''] }] },
+  { expect: 'blind_but_broken', world: 'agg_breaks_census', edits: [add('proof_world_blind("agg_cell_why").', CENSUS)] },
   // CONTROLS: a cell closed as the registry says, and an item closed by its world
   { expect: null, world: 'agg_proofs', edits: [reg('count', 'strata', 'proves_refusal("agg_t", count).'), add('handled(agg, count, strata, "agg_t").')] },
   { expect: null, world: 'agg_proofs', edits: [reg('order_lattice', 'strata', 'proves_recursion("agg_t", order_lattice).'), add('handled(agg, order_lattice, strata, "agg_t").')] },

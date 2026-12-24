@@ -191,6 +191,8 @@ declared[value](F, T)  :- rs_fn(F), child[ast_rs](F, return_type, 0, T).
 -- a function of an impl or a trait is a member with a key; any other introduces its name where it stands
 rs_member(Owner, X) :- child[ast_rs](DL, c, _, X), rs_k[ast_rs](DL, declaration_list), child[ast_rs](Owner, body, 0, DL),
                        rs_k[ast_rs](Owner, OK), rs_owner_kind(OK).
+-- a macro standing there writes members of the same owner
+rs_member(Owner, X) :- rs_member(Owner, M), expanded[ast_rs](M), child[ast_rs](M, arg, _, X).
 edb(rs_owner_kind).
 rs_owner_kind(impl_item). rs_owner_kind(trait_item).
 rs_member_fn(F) :- rs_member(_, F), rs_k[ast_rs](F, function_item).
@@ -396,26 +398,9 @@ bound[type](T, U)     :- rs_k[ast_rs](W, where_predicate), child[ast_rs](W, left
 decl[value](M, macro) :- rs_k[ast_rs](M, macro_definition).
 target[value](M, N)   :- rs_k[ast_rs](M, macro_definition), child[ast_rs](M, name, 0, N).
 binds[value](N, Name) :- rs_id(N, T, macro_definition, name), Name is concat(T, "!").
--- body_call[rust](M, Mod, Name): the body of the macro M, tokens, calls `$crate::Mod::Name(..)`; Mod is "" for `$crate::Name(..)`
-body_call[rust](M, "", F)  :- crate_token[ast_rs](T, I), J is I + 1, token_named[ast_rs](T, J, F), K is I + 2, token_group[ast_rs](T, K), of_macro[ast_rs](M, T).
-body_call[rust](M, Mod, F) :- crate_token[ast_rs](T, I), J is I + 1, token_named[ast_rs](T, J, Mod), K is I + 2, token_named[ast_rs](T, K, F),
-                              L is I + 3, token_group[ast_rs](T, L), of_macro[ast_rs](M, T).
--- hands_last[rust](M): the body of M ends in the last of its arguments (`{ .. ; $orig }`, `f($orig)`)
-hands_last[rust](M) :- a_macro[ast_rs](M), child[ast_rs](M, c, _, Ru), child[ast_rs](Ru, right, 0, R), ends_in[ast_rs](R, V),
-                       child[ast_rs](Ru, left, 0, P), ends_in[ast_rs](P, V).
-ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, metavariable), rs_text[ast_rs](X, V).
-ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_tree), ends_in[ast_rs](X, V).
-ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_binding_pattern), child[ast_rs](X, name, 0, N), rs_text[ast_rs](N, V).
-last_token[ast_rs](T, X) :- rs_tokens(K), rs_k[ast_rs](T, K), child[ast_rs](T, c, I, X), J is I + 1, not child[ast_rs](T, c, J, _).
-edb(rs_tokens).
-rs_tokens(token_tree). rs_tokens(token_tree_pattern).
 -- a macro under `#[cfg(feature = "F")]`: another, under `not(..)`, stands for it in a build without F
 gated[rust](M) :- decorated[value](At, M), key[value](At, "cfg"), a_macro[ast_rs](M), child[ast_rs](At, arg, _, X), rs_k[ast_rs](X, assignment_expression),
                   child[ast_rs](X, left, 0, L), rs_text[ast_rs](L, "feature").
-crate_token[ast_rs](T, I)     :- rs_k[ast_rs](X, metavariable), rs_text[ast_rs](X, "$crate"), child[ast_rs](T, c, I, X).
-token_named[ast_rs](T, I, W)  :- crate_token[ast_rs](T, _), child[ast_rs](T, c, I, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, W).
-token_group[ast_rs](T, I)     :- crate_token[ast_rs](T, _), child[ast_rs](T, c, I, X), rs_k[ast_rs](X, token_tree).
-nearest of_macro[ast_rs](M, T) of parent[tree](M, T) where a_macro[ast_rs](M).
 a_macro[ast_rs](M) :- rs_k[ast_rs](M, macro_definition).
 
 edb(rs_seen_kind).
@@ -433,6 +418,9 @@ rs_attr_on(A, X)   :- rs_attr_next(A, X), not rs_k[ast_rs](X, attribute_item).
 rs_attr_on(A, X)   :- rs_attr_next(A, Y), rs_k[ast_rs](Y, attribute_item), rs_attr_on(Y, X).
 decorated[value](At, X) :- rs_attr_on(A, Y), unwrapped[ast_rs](Y, X), child[ast_rs](A, c, 0, At).
 key[value](At, Name)    :- rs_k[ast_rs](At, attribute), child[ast_rs](At, c, 0, N), rs_text[ast_rs](N, Name).
+-- `#[tokio::test]` by its two names
+key[value](At, Name)    :- rs_k[ast_rs](At, attribute), child[ast_rs](At, c, 0, N), rs_k[ast_rs](N, scoped_identifier), child[ast_rs](N, path, 0, P), rs_text[ast_rs](P, A),
+                           child[ast_rs](N, name, 0, B), rs_text[ast_rs](B, T), Name is concat(A, concat("::", T)).
 -- a bare word among its arguments is that word: `cfg(test)`
 literal[value](N, Name) :- rs_id(N, Name, attribute, arg).
 

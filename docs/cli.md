@@ -205,7 +205,7 @@ byte over every world `npm test` loads, refusals included.
 
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,
-`{"ok":true,"text"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
+`{"ok":true,"text","partial"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
 `{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
@@ -1626,7 +1626,7 @@ nothing outside (they build without an operating system), nor does what std defi
 standard stream has the effect `rs_io` gives. A method call is typed from what made its receiver (a std call's return
 type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
 is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
-`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 24 pass, 0 unknown, 0 wrong of 24.
 **What a Rust function does with its inputs**: `summary[rust](F, In, Out)` of `@rust`
 (`domains/cs/software/code/rust/summaries.rofl`, over flow.rofl's `copy` and `wrap`), said once for every call of F: the
 value its input In (a parameter's pattern, `self` as F itself, a field `fld(S, Key)` it reads) is given may be, unchanged
@@ -1649,9 +1649,13 @@ runs what the types that come to T answer: a type is led from each call of the g
 arguments, the fields and the closures. Where none comes nothing is named: `unknown_call[rust](C, Why)`, Why being
 `param` (no call brings a type), `argument` (the impl is picked by an argument of no known type), `impl` (the type is known
 and no impl of the crate answers) or `receiver`, and the functions it may be are `callers_unsure[rust](Name, C, F)`. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
-owned the value. Against the calls rustc lists for this engine, 10 259 of 10 436; against a run under callgrind 5 261 of
-5 284; against the tests of thirteen crates of other people, 97 to 100 %, and of what it names there 0 to 11 % is a call
-the compiler never wrote (*The Rust model against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
+owned the value. What a `macro_rules!` of the tree writes is code as any other: `rs_tree` writes each call of it out
+(`expanded[ast_rs]`), functions, impls, methods inside an impl, statements, a macro in a macro, only the arm the call takes,
+and each node stands at the line of the call, with its lines in the macro's body as `written[ast_rs](N, File, From, To)`; a
+macro of another package (`tokio::select!`) keeps its arguments only. Against the calls rustc lists for this engine, 10 283
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of thirteen crates of other people, 97 to 100 %,
+21 195 of 21 487 calls in all, and of what it names there 0 to 12 % is a call the compiler never wrote (*The Rust model
+against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
 not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
@@ -1659,7 +1663,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 105, 0, 1).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 120, 0, 2).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

@@ -71,24 +71,9 @@ jobs:
             domains/cs/software/code/graph/scanner/ts_tree
             domains/cs/software/code/rust/scanner/rs_tree
       - run: cd rust && cargo build --release
-      # THE SERVE PROTOCOL'S OWN TESTS, on every pull request: `edit` (facts and rules out), a watch's changes, each
-      # held to the world evaluated whole; a kept world taking edits by delta into its file; the detection report. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
-      # names it, in the breaks job, which a pull request does not run. Seconds; the release library above is reused.
-      - name: serve tests (rust)
-        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule --test kept_delta --test kept_layers --test kept_random --test why_bins --test structures --test view_ask --test world_file --test why_scale
-      # ONE WORLD ON SEVERAL PROCESSES: a world run as 2 and as 3 processes on localhost answers as one process does.
-      # Every run is killed past its limit, so a hang between processes (the lock-order deadlock of 65d93761) fails
-      # the step in seconds instead of holding the job.
-      - name: mesh on several processes (rust)
-        timeout-minutes: 5
-        run: cd rust && cargo test --release -p rofl --test mesh_cluster
       # the scanners of the libraries: oxc_scan, which `rofl scan` and the JS worlds run (domains/cs/software/code/js/scanner/cli.ts),
       # ts_tree and rs_tree, which the npm packages below carry
       - run: for m in $(find domains -path '*/scanner/*/Cargo.toml' -not -path '*/target/*'); do (cd $(dirname $m) && cargo build --release) || exit 1; done
-      # A KEPT WORLD AFTER EVERY KIND OF EDIT, a JS source among them (it runs the scanners above): each answer is the
-      # one of the world evaluated anew, and an edit of a file goes by delta. Red on main for weeks where no job ran it.
-      - name: kept worlds (rust)
-        run: cd rust && cargo test --release -p rofl --test kept --test stages
       # THE KEEP, AND WHERE IT IS NOT TRUSTED. `npm test` reads back a world's answer kept under the hash of everything
       # it is a function of (scripts/keep.ts), so a pull request runs warm on the keep of earlier runs. A wrongly kept
       # answer that equals the golden would turn a real regression green, so a push to main and a release tag run COLD,
@@ -155,6 +140,60 @@ jobs:
       - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
       - run: npm run test:nb
         env: { ROFL_PROFILE: fast }
+
+  # EVERY CARGO TEST. scripts/cargo_check.ts asks cargo which there are, so a new test file is run by being there; one known
+  # red is named in it beside its worklist item, and the list is exact. Two parts on two runners, the engine and the tests
+  # built once on each with the `fast` profile (the same answers): beside `node`, which takes longer than either.
+  cargo:
+    needs: model
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: cargo-tests }
+      - run: npm run test:cargo -- --shard ${{ matrix.part }}/2
+
+  # THE CHECKS OF AN NPM SCRIPT EACH, on the `fast` build: a script that checks and that no workflow runs is red in `model`
+  # unless models/process/ci/checks.rofl says why. Each is a step of its own, and a red one does not stop the next.
+  checks:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - run: npm run textcheck
+      - { run: npm run test:engine, if: '!cancelled()' }
+      - { run: npm run test:agg, if: '!cancelled()' }
+      - { run: npm run test:roles, if: '!cancelled()' }
+      - { run: npm run test:declared, if: '!cancelled()' }
+      - { run: npm run structures -- --check, if: '!cancelled()' }
+      - { run: npm run conform, if: '!cancelled()' }
+      # the demos by their stdout: a change of what an explanation says is blessed with `npm run bless -- --hosts`
+      - { run: npm run test:hosts, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
 
   # THE ENGINE'S CODE READS AS RUST. Every target of the crate clean under clippy, a warning a red; the lints the
   # style overrules are in rust/rofl/Cargo.toml, [lints.clippy], each with its reason. The toolchain is pinned so
@@ -323,7 +362,7 @@ jobs:
   # tarball's, is refused first.
   release:
     if: startsWith(github.ref, 'refs/tags/rofl-nb-')
-    needs: [node, vsix]
+    needs: [node, cargo, checks, vsix]
     runs-on: ubuntu-latest
     permissions: { contents: write, id-token: write }
     environment: marketplace-publish
