@@ -55,7 +55,7 @@ bc_ran("src/kinds.js", 24, "src/kinds.js", 22).  bc_ran("src/kinds.js", 25, "src
 bc_ran("src/cloned.js", 5, "src/cloned.js", 3).  bc_ran("src/cloned.js", 6, "src/cloned.js", 4).  bc_ran("src/cloned.js", 7, "src/cloned.js", 3).
 bc_ran("src/cloned.js", 8, "src/cloned.js", 3).  bc_ran("src/cloned.js", 10, "src/cloned.js", 9).
 bc_ran("src/twice.js", 4, "src/twice.js", 3).  bc_ran("src/twice.js", 4, "src/twice.js", 9).  bc_ran("src/twice.js", 7, "src/twice.js", 4).
-bc_ran("src/twice.js", 9, "src/twice.js", 5).  bc_ran("src/twice.js", 11, "src/twice.js", 10).
+bc_ran("src/twice.js", 9, "src/twice.js", 5).  bc_ran("src/twice.js", 11, "src/twice.js", 10).  bc_ran("src/twice.js", 11, "src/twice.js", 11).
 bc_ran("src/twice.js", 24, "src/twice.js", 13).  bc_ran("src/twice.js", 27, "src/twice.js", 24).
 bc_ran("src/twice.js", 28, "src/twice.js", 25).  bc_ran("src/twice.js", 29, "src/twice.js", 26).  bc_ran("src/twice.js", 30, "src/twice.js", 27).
 bc_ran("start.js", 3, "src/hello.js", 1).
