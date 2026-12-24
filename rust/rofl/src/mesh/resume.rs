@@ -641,7 +641,7 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     }
     for k in 0..nu {
         let t = c.text()?;
-        if other.is_none() && !prog.rules.get(k).is_some_and(|r| instance(prog, r) == t) {
+        if other.is_none() && prog.rules.get(k).is_none_or(|r| instance(prog, r) != t) {
             other = Some(t);
         }
     }
