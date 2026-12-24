@@ -4,5 +4,5 @@ library(rust, "1.1.0").
 needs_engine(rust, "1.8.1").
 needs(rust, roles, "^1.0").
 files(rust, "rust.files").
--- what turns a directory of Rust into the facts the model reads: scanner/rs_tree (tree-sitter), `rs_tree DIR PREFIX`
-scanner(rust, "rs_tree", text).
+-- what turns a directory of Rust into the facts the model reads: scanner/rs_tree (tree-sitter), `rs_tree DIR PREFIX --columns`
+scanner(rust, "rs_tree --columns", columns).

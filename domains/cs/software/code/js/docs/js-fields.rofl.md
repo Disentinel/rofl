@@ -151,6 +151,7 @@ Declared as facts:
   - [`sends_top`](#sends_top)(C, Key, V);
   - [`fields_here`](#fields_here)(V, K2, V2);
   - [`call_name`](#call_name)(C, Name);
+  - `string` is type_of(Key);
   - `string` is type_of(K2);
   - P0 is concat(Key, ".");
   - Path is concat(P0, K2).

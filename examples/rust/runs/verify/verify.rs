@@ -1,8 +1,8 @@
 // Runs every function of ../src and prints what happened, the text of ../expected.rofl after its header: who ran whom
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
-// of here beside it, which names the package a macro of src/macros.rs is of.
-use runs::{asked, asked_far, calls, drops, fails, generics, macros, rec, said, traits};
+// and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
+use runs::{asked, asked_far, builds, calls, drops, fails, format, generics, holders, library, macros, parsers, picks, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -25,7 +25,7 @@ impl<T> Kind for Option<T> {
     }
 }
 macro_rules! plain { ($($t:ty),+) => { $(impl Kind for $t { fn kind(&self) -> Option<&'static str> { None } })+ } }
-plain!(i64, usize, bool, String);
+plain!(i64, u32, u64, usize, bool, String);
 
 fn run<T: Kind>(name: &str, f: impl FnOnce() -> T + UnwindSafe) {
     match catch_unwind(f) {
@@ -70,6 +70,29 @@ fn main() {
         generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(), generics::by_an_impl_for_any(),
     );
     all!(asked::by_the_reference(), asked::a_self_with_its_type(), asked::a_trait_in_sight(), asked::one_behind_another(), asked::the_other_behind_another(), asked::a_generic_handed_by_its_name(), asked_far::a_trait_out_of_sight());
+    all!(library::a_clone_derived(), library::two_compared(), library::a_default_derived(), library::a_debug_derived(), library::a_list_of_one(),
+        library::found_in_a_list(), library::a_key(), library::into_a_parameter(), library::into_a_field(), library::into_what_is_given_back(),
+        library::into_what_is_used_later(), library::into_by_the_caller(), library::into_a_variant(), library::parsed(), library::turned_over(),
+        library::gone_over(), library::gathered(), library::looked_ahead(), library::a_closure_in_a_name(),
+        builds::by_a_feature(), builds::by_the_build(), builds::by_a_glob(), builds::by_another_name(), builds::by_self_of_the_library(),
+        parsers::run_by_the_library(), parsers::asked_in_a_closure());
+    all!(picks::held_whole(), picks::held_by_a_reference(), picks::held_to_be_changed(), picks::read_through(),
+        picks::written_through(), picks::not_seen_from_here(), picks::seen_inside(), picks::equal_over_a_parameter(),
+        picks::one_of_a_row(), picks::some_of_a_row(), picks::up_to_and_with(), picks::by_what_it_gives(),
+        picks::filled_later(), picks::an_impl_for_all(), picks::an_impl_for_one(), picks::a_function_in_a_field(),
+        picks::handed_by_its_path(), picks::deep_in_a_field(), picks::through_a_pointer(), picks::by_self(),
+        picks::an_error_of_the_library(), picks::a_byte_string(), picks::collected(), picks::taken_apart(),
+        picks::from_one_macro(), picks::shown_over_a_parameter());
+    all!(holders::a_box_with_its_own(), holders::a_box_of_any(), holders::a_box_behind_a_trait(), holders::a_value_behind_a_trait(),
+        holders::equal_to_a_slice(), holders::equal_to_a_lent_text(), holders::an_iterator_joined(), holders::a_list_joined(),
+        holders::a_trait_by_its_path(), holders::a_bound_of_a_reference(), holders::a_clone_of_a_parameter(), holders::a_name_of_two_things(),
+        holders::an_import_switched_off(), holders::a_list_lent());
+    all!(shapes::a_visitor_that_says_nothing(), shapes::a_visitor_that_stops(), shapes::a_function_for_a_filter(), shapes::a_closure_for_a_filter(),
+        shapes::a_map_of_pairs(), shapes::a_trait_by_its_whole_name());
+    all!(ways::a_channel_that_says_its_type(), ways::a_channel_known_by_what_is_sent(), ways::a_thread_local(), ways::a_closure_that_takes_a_slice(),
+        ways::a_closure_that_takes_a_closure(), ways::given_a_value_later(), ways::what_a_scope_gives(), ways::a_name_a_macro_gives(),
+        ways::a_cell_by_its_whole_name(), ways::a_type_by_its_other_name());
+    all!(format::a_struct_written(), format::a_struct_read(), format::a_list_of_none(), format::a_text_that_is_no_guide());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

@@ -222,6 +222,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "a_dependency_comes_first_and_once
 check[checks]("rust/rofl/tests/libraries.rs", "a_name_two_domains_answer_is_refused_and_a_domain_is_not", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_highest_version_that_meets_every_requirement_is_taken", test).
 check[checks]("rust/rofl/tests/libraries.rs", "the_same_version_is_the_trees_own", test).
+check[checks]("rust/rofl/tests/libraries.rs", "a_file_two_trees_share_is_read_once", test).
 check[checks]("rust/rofl/tests/libraries.rs", "requirements_no_version_meets_are_refused_naming_who_made_them", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused", test).
 check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_refused_saying_both", test).
@@ -229,6 +230,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is
 check[checks]("rust/rofl/tests/live_clock.rs", "a_live_world_past_its_last_epoch_refuses_a_change_and_still_answers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "questions_asked_at_once_start_one_live_world", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_unknowns_is_not_raised_at_every_edit", test).
+check[checks]("rust/rofl/tests/live_one.rs", "an_edit_while_a_live_world_is_raised_is_taken", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
@@ -320,6 +322,7 @@ check[checks]("rust/rofl/tests/tree.rs", "every_pattern_a_question_can_ask_is_an
 check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_concluded_from_keeps_its_rows", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
+check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_is_said_where_it_is_and_costs_no_other_question", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
@@ -385,6 +388,8 @@ check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_hands_its_scanner_t
 check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_answers_the_same_when_asked_again", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out", test).
 check[checks]("rust/rofl/tests/world_file.rs", "under_a_limit_of_the_shell_the_engine_ends_in_words", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_world_that_scans_takes_its_edits_live", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_live_world_is_raised_with_the_cone_kept_and_widened_by_what_it_is_asked", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
 check[checks]("facts/goldens.rofl", "blam", world).
@@ -1262,6 +1267,7 @@ check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "ruby_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_oracle", world).
+check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).
@@ -1365,6 +1371,7 @@ test_file[checks]("rust/rofl/tests/tag_scale.rs").
 test_file[checks]("rust/rofl/tests/threshold.rs").
 test_file[checks]("rust/rofl/tests/ticks.rs").
 test_file[checks]("rust/rofl/tests/tree.rs").
+test_file[checks]("rust/rofl/tests/unknown.rs").
 test_file[checks]("rust/rofl/tests/view_ask.rs").
 test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").

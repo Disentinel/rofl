@@ -5133,9 +5133,14 @@ check_file("product_rofl", "facts/worklist.rofl").
 check_world("gates_rust").
 check_file("gates_rust", "domains/cs/software/code/roles/roles.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/cfg.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/names.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/types.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/shown.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/asked.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/boxed.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/parsers.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/serde.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/calls.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/drops.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/flow.rofl").
@@ -5149,9 +5154,14 @@ check_opt("gates_rust", one_engine, rust).
 check_world("parity_rs_instances").
 check_file("parity_rs_instances", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/flow.rofl").
@@ -5169,9 +5179,14 @@ check_opt("parity_rs_instances", one_engine, rust).
 check_world("parity_rs_keyed").
 check_file("parity_rs_keyed", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/flow.rofl").
@@ -5189,9 +5204,14 @@ check_opt("parity_rs_keyed", one_engine, rust).
 check_world("parity_rs_strings").
 check_file("parity_rs_strings", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/flow.rofl").
@@ -5209,9 +5229,14 @@ check_opt("parity_rs_strings", one_engine, rust).
 check_world("parity_rs_guards").
 check_file("parity_rs_guards", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/flow.rofl").
@@ -5229,9 +5254,14 @@ check_opt("parity_rs_guards", one_engine, rust).
 check_world("parity_rs_service").
 check_file("parity_rs_service", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/flow.rofl").
@@ -5296,9 +5326,14 @@ check_file("parity_polyglot", "domains/cs/software/web/js/rules/fetch.rofl").
 check_file("parity_polyglot", "domains/cs/software/web/js/rules/express.rofl").
 check_file("parity_polyglot", "domains/cs/software/web/rules/service.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/flow.rofl").
@@ -5316,9 +5351,14 @@ check_opt("parity_polyglot", one_engine, rust).
 check_world("parity_rs_calls").
 check_file("parity_rs_calls", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/flow.rofl").
@@ -6957,9 +6997,14 @@ check_opt("pypi_derive", one_engine, rust).
 check_world("crates_derive").
 check_file("crates_derive", "domains/cs/software/code/roles/roles.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/cfg.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/names.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/types.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/shown.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/asked.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/boxed.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/parsers.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/serde.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/calls.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/drops.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/flow.rofl").
@@ -6978,9 +7023,14 @@ check_opt("crates_derive", one_engine, rust).
 check_world("rust_oracle").
 check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/flow.rofl").
@@ -7001,9 +7051,14 @@ check_opt("rust_oracle", one_engine, rust).
 check_world("rust_runs").
 check_file("rust_runs", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/flow.rofl").
@@ -7021,6 +7076,26 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
 check_file("rust_runs", "examples/rust/runs/expected.rofl").
 check_file("rust_runs", "examples/rust/runs/facts.rofl").
 check_opt("rust_runs", one_engine, rust).
+check_opt("rust_runs", space, 2000000).
+
+check_world("rust_package").
+check_file("rust_package", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/cfg.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/serde.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_package", "examples/rust/whole/expected.rofl").
+check_file("rust_package", "examples/rust/whole/facts.rofl").
+check_opt("rust_package", one_engine, rust).
 -- what a Rust function does with its inputs (rust/summaries.rofl, summary[rust]) against examples/rust/summaries: what
 -- each function of src/ hands from a parameter, self or a field to its result, a field, a &mut parameter or an effect's
 -- argument, said in expected.rofl before the rules and asserted by verify/ under cargo run; sum_score(H, M, W, N). Rust
@@ -7028,9 +7103,14 @@ check_opt("rust_runs", one_engine, rust).
 check_world("rust_summaries").
 check_file("rust_summaries", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/flow.rofl").
@@ -7054,9 +7134,14 @@ check_opt("rust_summaries", one_engine, rust).
 check_world("rust_taint").
 check_file("rust_taint", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/flow.rofl").
@@ -7079,6 +7164,7 @@ check_opt("rust_taint", one_engine, rust).
 check_world("checks_rust").
 check_file("checks_rust", "domains/cs/software/code/roles/roles.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/cfg.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/names.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/types.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/calls.rofl").
