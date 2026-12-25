@@ -7,7 +7,7 @@ use crate::mesh::val::{self, Val};
 use crate::reflect::{BodyElem, Lit, Temporal};
 use crate::term::{Heap, TermK};
 use std::collections::{BTreeMap, BTreeSet};
-use crate::mesh::HashMap;
+use hashbrown::HashTable;
 
 pub struct World {
     pub rules: Vec<RRule>,
@@ -32,6 +32,8 @@ pub struct World {
     pub on_demand: BTreeMap<(String, usize), Vec<String>>,
     /// Whether it holds facts of its own tick, which the next one holds no more.
     pub ticked: bool,
+    /// The facts to take out that no file gave: each the retraction, its relation and its row. A world below may.
+    pub not_given: Vec<(String, String, Vec<Val>)>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -70,33 +72,45 @@ pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::
 pub static JSON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
-/// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
-/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
-/// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
-fn tree_holds(rows: &[&[Val]]) -> bool {
-    let mut up: HashMap<Val, Val> = HashMap::with_capacity_and_hasher(rows.len(), Default::default());
-    for r in rows {
-        if *up.entry(r[1]).or_insert(r[0]) != r[0] {
-            return false;
+/// The first row of each key, by its number: five bytes a row, the rows read where they lie.
+fn first_rows(rows: &[Val], ar: usize, key: &[usize], mut again: impl FnMut(&[Val], &[Val]) -> bool) -> Option<HashTable<u32>> {
+    let at = |i: u32| &rows[i as usize * ar..][..ar];
+    let hash = |r: &[Val]| val::fin(key.iter().fold(7, |h, &k| val::mix(h, r[k])));
+    let mut seen: HashTable<u32> = HashTable::with_capacity(rows.len() / ar);
+    for (i, r) in rows.chunks(ar).enumerate() {
+        match seen.find(hash(r), |&j| key.iter().all(|&k| at(j)[k] == r[k])) {
+            Some(&j) if !again(at(j), r) => return None,
+            Some(_) => {}
+            None => {
+                seen.insert_unique(hash(r), i as u32, |&j| hash(at(j)));
+            }
         }
     }
-    let mut mark: HashMap<Val, usize> = HashMap::with_capacity_and_hasher(up.len(), Default::default());
-    for (stamp, &n) in up.keys().enumerate() {
-        let mut x = Some(n);
+    Some(seen)
+}
+
+/// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
+fn tree_holds(rows: &[Val]) -> bool {
+    let Some(up) = first_rows(rows, 2, &[1], |a, b| a[0] == b[0]) else { return false };
+    let row_of = |c: Val| up.find(val::fin(val::mix(7, c)), |&j| rows[j as usize * 2 + 1] == c).copied();
+    // by row, the walk that came to its child first
+    let mut mark = vec![0u32; rows.len() / 2];
+    for i in 0..mark.len() as u32 {
+        let mut x = row_of(rows[i as usize * 2 + 1]);
         while let Some(y) = x {
-            match mark.get(&y) {
-                Some(&m) if m == stamp => return false,
-                Some(_) => break,
-                None => {
-                    mark.insert(y, stamp);
-                    x = up.get(&y).copied();
-                }
+            match mark[y as usize] {
+                0 => mark[y as usize] = i + 1,
+                m if m == i + 1 => return false,
+                _ => break,
             }
+            x = row_of(rows[y as usize * 2]);
         }
     }
     true
 }
 
+/// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
+/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
 pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
     let d = val::dict();
     let canon = |v: Val| {
@@ -117,14 +131,17 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
         books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
         for (name, ar, rows) in books {
             let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
-            let rows: Vec<&[Val]> = rows.chunks(ar.max(1)).collect();
+            let holds = match p.tree {
+                _ if rows.is_empty() || ar == 0 => true,
+                true => tree_holds(rows) || brk!("tree_check_off" => true; false),
+                false => brk!("function_check_off" => true; false) || first_rows(rows, ar, &p.key, |a, b| p.to.iter().all(|&k| a[k] == b[k])).is_some(),
+            };
+            if holds {
+                continue;
+            }
+            let rows: Vec<&[Val]> = rows.chunks(ar).collect();
             let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
             if !p.tree {
-                let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::default();
-                let pick = |r: &[Val], at: &[usize]| at.iter().map(|&i| r[i]).collect::<Vec<Val>>();
-                if brk!("function_check_off" => true; false) || rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
-                    continue;
-                }
                 let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
                 for r in &rows {
                     by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
@@ -134,9 +151,6 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
                     let v: Vec<&String> = v.iter().collect();
                     return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
                 }
-                continue;
-            }
-            if tree_holds(&rows) || brk!("tree_check_off" => true; false) {
                 continue;
             }
             let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -367,6 +381,10 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
 /// The column form's rows are not read, but those that shape the program: a why walks them in the image kept.
 pub static SKIM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The relations a world walked in place was given facts of (`resume::given`): its scans answered them once, and are
+/// not asked again.
+pub static GIVEN_ONCE: std::sync::Mutex<Vec<(String, usize)>> = std::sync::Mutex::new(Vec::new());
+
 /// A ground fact taken out of the rows the column form gave, if it is one of them.
 fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {
     let Ok(l) = e.parse_lit(q) else { return false };
@@ -427,6 +445,9 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // the column form's rows, read here and not by the session (a tick's own facts are none of them); the file is
     // mapped, so its text is the system's cache and never the heap's
     let mut by: BTreeMap<(String, usize), Vec<Val>> = BTreeMap::new();
+    if SKIM.load(std::sync::atomic::Ordering::Relaxed) {
+        by.extend(GIVEN_ONCE.lock().unwrap().iter().filter(|g| !super::shapes(&g.0)).map(|g| (g.clone(), Vec::new())));
+    }
     let native = !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true);
     let mut read = |p: &std::path::Path| -> Result<String, String> {
         let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());
@@ -510,6 +531,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
     // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
     let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
+    let mut not_given = Vec::new();
     // (a retraction writes every `asserted_by` row a load left noted, to find the fact's: a world with a fact out
     // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them)
     let ab = s.eval.v.asserted_by;
@@ -529,14 +551,24 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
         if !take_out(&mut s.eval, q, &mut by) {
-            s.retract(q).map_err(|e| format!("retract {q}: {e}"))?;
+            match s.retract(q) {
+                Err(e) if e.starts_with("no such fact") => {
+                    let l = s.eval.parse_lit(q).map_err(|e| format!("retract {q}: {e}"))?;
+                    let h = &s.eval.h;
+                    let book = l.persp.as_atom().map_or("main", |b| h.name(b));
+                    not_given.push((format!("{q}: {e}"), rel_name(h.name(l.rel), book), l.args.iter().map(|a| super::wn::val_of(h, *a)).collect()));
+                }
+                r => {
+                    r.map_err(|e| format!("retract {q}: {e}"))?;
+                }
+            }
         }
     }
     if let Some(noted) = noted {
         let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
         s.eval.store.remove_many(&written);
     }
-    of_session(s, by, again, tick)
+    Ok(World { not_given, ..of_session(s, by, again, tick)? })
 }
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
@@ -891,7 +923,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     for r in &unsafe_rules {
         rb_rels(&r.body, on_demand.entry((r.head.rel.clone(), r.head.args.len())).or_default());
     }
-    skipped += demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
+    demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
     let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
     if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
         refused.push(e);
@@ -954,16 +986,16 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked, not_given: Vec::new() })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
 /// A reader's literal with the positions its premises before it bind is a call, `$call<mask>|<rel>(those)`, concluded
 /// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
-/// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
-fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
+/// unbound cannot be answered so, and the rule is left out for it.
+fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) {
     if unsafe_rules.is_empty() {
-        return 0;
+        return;
     }
     let on_demand: BTreeSet<String> = unsafe_rules.iter().map(|r| r.head.rel.clone()).collect();
     // a call names the positions it binds and those it asks equal (`p(X, X)`): `$call<mask>[=i.j]*|<rel>`
@@ -1149,7 +1181,6 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
         }
     }
     rules.extend(made);
-    unsafe_rules.iter().filter(|u| !rules.iter().any(|r| r.text == u.text)).count()
 }
 
 fn rb_reads(b: &RB, prefix: &str) -> bool {

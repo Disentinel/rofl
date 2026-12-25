@@ -59,6 +59,11 @@ reexport_site[code](E, reexport_all)   :- static_source[code](E, Src, _), spread
 require_site[code](C) :- free_global[code](N, "require", _),
                          callee[value](C, N), call[value](C),
                          argument_at[code](C, 0, _).
+-- ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
+require_site[code](C) :- makes_require[code](G), binder[code](D, Name, G, File), binder_read[code](D, Name, File, N),
+                         callee[value](C, N), call[value](C), argument_at[code](C, 0, _).
+makes_require[code](G) :- callee[value](G, N), ref[value](N, "createRequire").
+makes_require[code](G) :- callee[value](G, N), member[value](N, _, "createRequire").
 
 module_site[code](N, K) :- import_site[code](N, K).
 module_site[code](N, K) :- reexport_site[code](N, K).
@@ -150,6 +155,9 @@ walk[code](I, K1, C) :- walk[code](I, K, D), site_source[code](I, S),
                         str_seg[code](S, K, Seg), Seg != ".", Seg != "..", Seg != "",
                         dir_at[code](D, Seg, C), K1 is K + 1.
 
+-- `../build/lib/x.js`, where the tsconfig builds into `build` and build was not scanned: the source it is built from
+walk[code](I, K1, C) :- walk[code](I, K, D), walk_seg[code](I, K, Seg), built_dir[fs](D, Seg, C), not has_dir[fs](D, Seg), K1 is K + 1.
+
 resolved_import[code](I, T) :- walk[code](I, K, D), site_source[code](I, S),
                                str_seg[code](S, K, Seg), file_at[code](D, Seg, T),
                                N is K + 1, N is str_segs(S, "/").
@@ -205,6 +213,12 @@ ts_candidate[code](I, T, R) :- walk[code](I, N, D), site_source[code](I, S), N i
 ts_passed_over[code](I, R) :- ts_candidate[code](I, _, R), ts_candidate[code](I, _, R2), R2 < R.
 ts_resolved[code](I, T)    :- ts_candidate[code](I, T, R), not ts_passed_over[code](I, R).
 
+-- `require('../..')`, a folder with a manifest of its own: the file its package.json names, before the folder's index
+folder_cand[code](D, T, R2)  :- pkg_target[fs](D, "", R, P), bare_probe(X, K), T is concat(P, X), file_at[code](_, _, T), R2 is R * 100 + K.
+folder_passed[code](D, R)    :- folder_cand[code](D, _, R), folder_cand[code](D, _, R2), R2 < R.
+folder_main[code](D, T)      :- folder_cand[code](D, T, R), not folder_passed[code](D, R).
+ts_candidate[code](I, T, 19) :- walk[code](I, N, D), site_source[code](I, S), N is str_segs(S, "/"), folder_main[code](D, T).
+
 module_target[code](I, T) :- resolved_import[code](I, T).
 module_target[code](I, T) :- ts_resolved[code](I, T), not resolved_import[code](I, _).
 module_target[code](I, T) :- bare_resolved[code](I, T).
@@ -223,6 +237,8 @@ edb(pkg_target).
 edb(ts_config).
 edb(ts_scope).
 edb(ts_path).
+-- `built_dir[fs](Dir, Name, Source)`: a tsconfig builds into the folder Name of Dir what stands in Source
+edb(built_dir).
 edb(pkg_import).
 edb(pkg_scope).
 
@@ -592,7 +608,10 @@ import_attr_unread[audit](A) :- node[ast_oxc](A, import_attribute, _),
 -- file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 -- the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 --   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
---                                              `unused` nobody can, `public` only a package's entry offers it
+--                                              `unused` nobody can, `public` only a package's entry offers it,
+--                                              `read_whole` none by its name, and somebody reads the module whole, who may
+--                                              take any of them (`ns[k]`, `require`, ns handed on)
+--   read_whole[code](File, N)   the module File is read whole at N
 export_at[code](File, Name, M) :- export_member[code](File, Name, M).
 export_at[code](File, Name, M) :- program[tree](P, File), has[type](P, M), key[type](M, Name).
 
@@ -600,18 +619,21 @@ import_of[code](T, Name) :- import_spec[code](D, Sp), spec_imported[code](Sp, Na
                             module_target[code](D, T).
 -- `import * as ns` uses what is read off it (`ns.f`); ns read any other way (handed on, spread, `ns[k]`) uses it whole
 ns_read[code](D, T, E) :- imports_ns[code](Local, D, File), module_target[code](D, T), top_read[code](E, Local, File),
-                          not inside[tree](D, E).
+                          not inside[tree](D, E), not of_type_only[code](E).
+-- (`typeof ns` in a type names the module and reads nothing of it)
+of_type_only[code](E)  :- unary[type](_, "typeof", E).
 ns_key_read[code](E)   :- ns_read[code](_, _, E), member[value](_, E, _).
 import_of[code](T, Key) :- ns_read[code](_, T, E), member[value](_, E, Key).
-whole_import[code](T) :- ns_read[code](_, T, E), not ns_key_read[code](E).
+whole_import[code](T) :- read_whole[code](T, _).
+read_whole[code](T, E) :- ns_read[code](_, T, E), not ns_key_read[code](E).
 -- `const { Promises } = await import("./pfs")` uses the names it takes apart
 dyn_key[code](I, Key) :- import_site[code](I, dynamic_import), awaits[value](A, I), decl_value[flow](D, A),
                          declarator_id[code](D, R), pattern_prop[value](R, Key, _).
 dyn_taken[code](I)    :- dyn_key[code](I, _).
 import_of[code](T, Key) :- dyn_key[code](I, Key), module_target[code](I, T).
-whole_import[code](T) :- import_site[code](I, dynamic_import), module_target[code](I, T), not dyn_taken[code](I).
-whole_import[code](T) :- require_site[code](I), module_target[code](I, T).
-whole_import[code](T) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp), spec_internal[code](Sp, "*"),
+read_whole[code](T, I) :- import_site[code](I, dynamic_import), module_target[code](I, T), not dyn_taken[code](I).
+read_whole[code](T, I) :- require_site[code](I), module_target[code](I, T).
+read_whole[code](T, E) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp), spec_internal[code](Sp, "*"),
                          module_target[code](E, T).
 
 -- a re-export hands the name it offers back to the file it names
@@ -632,7 +654,7 @@ export_used[code](T, Name, public) :- offers_all[code](F), reexport_whole[code](
                                       Name != "default".
 export_used[code](T, Int, How)     :- export_used[code](F, Ext, How), reexport_name[code](F, Ext, T, Int).
 export_used[code](T, Name, How)    :- export_used[code](F, Name, How), reexport_whole[code](F, T), Name != "default".
-used_by_corpus[code](F, Name) :- export_used[code](F, Name, corpus).
+used_by_corpus[code](F, Name) :- used_by_name[code](F, Name).
 used_by_corpus[code](F, Name) :- whole_import[code](F), export_at[code](F, Name, _).
 used_by_outside[code](F, Name) :- export_used[code](F, Name, public).
 
@@ -640,3 +662,5 @@ unused_export[code](Name, File, At, unused) :- export_at[code](File, Name, At), 
                                                not used_by_outside[code](File, Name).
 unused_export[code](Name, File, At, public) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
                                                used_by_outside[code](File, Name).
+unused_export[code](Name, File, At, read_whole) :- whole_import[code](File), export_at[code](File, Name, At), not used_by_name[code](File, Name).
+used_by_name[code](File, Name) :- export_used[code](File, Name, corpus).

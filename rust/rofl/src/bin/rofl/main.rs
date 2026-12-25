@@ -21,12 +21,14 @@
 //! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
+mod around;
 mod bugreport;
 mod cannot;
 mod delta;
 mod explain;
 mod kept;
 mod load;
+mod mentions;
 mod memory;
 mod progress;
 mod nb;
@@ -120,19 +122,33 @@ fn same_world(w: &str, args: &[String]) -> Option<Vec<String>> {
     Some(flags.into_iter().cloned().chain(world).collect())
 }
 
+/// Whether the files a question names are libraries alone, each of them already in the project's world: `ask Q @js` in a
+/// project scanned over @js is asked of the project, where the library by itself holds no code and would answer "(empty)".
+fn of_the_project(files: &[String]) -> bool {
+    let Some(world) = project_world() else { return false };
+    if files.is_empty() || !files.iter().all(|f| f.starts_with('@')) { return false }
+    let has = listed(vec![world]);
+    listed(files.to_vec()).iter().all(|f| has.contains(f))
+}
+
 /// The function name a question asks by, where it asks by one.
 fn name_asked(q: &str) -> Option<&str> {
-    const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
-        "throw_caught[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
+    const BY_NAME: [&str; 11] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
+        "throw_caught[error](\"", "caught_by[error](\"", "would_catch[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
     let rest = BY_NAME.iter().find_map(|r| q.trim().strip_prefix(r))?;
     let rest = if q.starts_with("fn_label") { rest.split_once('"')?.1 } else { rest };
     let name = rest.split('"').next()?;
     (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')).then_some(name)
 }
 
+/// The questions whose first word the rules take as a fact: the answer, and the fact it is asked by.
+const ASKED_BY_FACT: [(&str, &str); 3] =
+    [("near_name[code]", "near[search]"), ("does[search]", "seek[search]"), ("would_catch[error]", "began_to_throw[error]")];
+
 /// `near_name[code]("x", ..)` is asked with `x` said as a fact, in a file beside the project's world.
 fn near_file(q: &str, files: &[String]) -> Option<String> {
-    let name = q.trim().strip_prefix("near_name[code](\"")?.split('"').next()?;
+    let (fact, rest) = ASKED_BY_FACT.iter().find_map(|(r, f)| Some((f, q.trim().strip_prefix(r)?.strip_prefix("(\"")?)))?;
+    let name = rest.split('"').next()?;
     let dir = match project_world() {
         Some(w) => std::path::Path::new(&w).parent()?.to_path_buf(),
         None => {
@@ -143,18 +159,31 @@ fn near_file(q: &str, files: &[String]) -> Option<String> {
         }
     };
     let file = dir.join("near.rofl");
-    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("near[search]({name:?}).\n")));
+    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("{fact}({name:?}).\n")));
     written.map_err(|e| eprintln!("{}: {e}", file.display())).ok()?;
     Some(file.to_string_lossy().into_owned())
 }
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
-fn run(args: Vec<String>) {
+fn run(mut args: Vec<String>) {
     // (the curve cuts the world file's own scans, so it reads the world file before it is named by its files)
     if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
         return scale::main(args[1..].to_vec());
     }
     let named_world = args.iter().any(|a| a.starts_with('@') || a.starts_with("enox://") || a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl"));
+    let asks = args.first().is_some_and(|a| matches!(a.as_str(), "ask" | "why" | "whynot" | "excise"));
+    let files = args.iter().skip(1).filter(|a| !a.starts_with("--")).skip(1).cloned().collect::<Vec<_>>();
+    let library_said = asks && of_the_project(&files);
+    let named_world = named_world && !library_said;
+    if library_said { args.retain(|a| !files.contains(a)); }
+    // (and `rofl explain` with no file explains the project's world, as `ask` asks it)
+    if args.first().is_some_and(|a| a == "explain") {
+        let files: Vec<String> = args[1..].iter().filter(|a| a.starts_with('@') || std::path::Path::new(a.as_str()).is_file()).cloned().collect();
+        if files.is_empty() || of_the_project(&files) {
+            args.retain(|a| !files.contains(a));
+            args.extend(project_world());
+        }
+    }
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {
@@ -188,7 +217,7 @@ fn run(args: Vec<String>) {
             // a question that names no library and no world is asked of the project's, the files it names after the world's
             if !named_world {
                 match project_world() {
-                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); }
+                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); args = listed(args); }
                     None if !args.iter().any(|a| std::path::Path::new(a).is_file()) => {
                         eprintln!("rofl {cmd}: no file named, and no .rofl/world.rofl here or above: `rofl scan DIR --out .rofl/code.rofl` writes one");
                         std::process::exit(load::USAGE);
@@ -196,6 +225,7 @@ fn run(args: Vec<String>) {
                     None => {}
                 }
             }
+            args[0] = place::Sources::of(&args[1..], &[]).in_words_of_the_scan(&args[0]);
             if cmd == "ask" {
                 if let Some(f) = near_file(&args[0], &args[1..]) {
                     if !args.contains(&f) { args.push(f); }

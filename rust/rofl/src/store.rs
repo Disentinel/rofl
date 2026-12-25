@@ -2335,6 +2335,12 @@ impl Store {
         self.put(h, rel, persp, args, flags).1
     }
 
+    /// The fact is given, not only derived.
+    pub fn give(&mut self, id: FactId) {
+        let f = self.facts.rec(id).flags();
+        self.facts.set_flags(id, f | F_BASE);
+    }
+
     /// `add`, and the fact's id whether it was new or not.
     pub fn put(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8) -> (FactId, bool) {
         let mut revived = false;

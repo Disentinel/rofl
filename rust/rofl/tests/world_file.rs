@@ -97,3 +97,79 @@ fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A world that scans stays live like one of files: each scan's answer is a file of it, told again when a source
+/// moved. Edited, added to, a scan asked anew by what an edit said, a scan that fails: every answer as from nothing.
+#[test]
+fn a_world_that_scans_takes_its_edits_live() {
+    let dir = std::env::temp_dir().join(format!("rofl-world-live-{}", std::process::id()));
+    let (cache, src) = (dir.join("cache"), dir.join("src"));
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(dir.join("scan.sh"), "[ -f \"$1/broken\" ] && exit 1\necho \"-- reads: $1\"\nfor f in \"$1\"/*.txt; do echo \"-- reads: $f\"; echo \"word(\\\"$(cat \"$f\")\\\").\"; done\n").unwrap();
+    std::fs::write(dir.join("rules.rofl"), "seen(X) :- word(X), not hushed(X).\nhushed(\"hush\").\nscan_request(toy, \"more\") :- word(\"more\").\n").unwrap();
+    std::fs::write(dir.join("world.rofl"), format!("loads(\"rules.rofl\").\nscanner(toy, \"sh {}\").\nscan_root(toy, \"src\").\n", dir.join("scan.sh").display())).unwrap();
+    std::fs::create_dir_all(dir.join("more")).unwrap();
+    std::fs::write(dir.join("more/z.txt"), "deep").unwrap();
+    std::fs::write(src.join("a.txt"), "alpha").unwrap();
+    let ask = |cache: &std::path::Path| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", cache).args(["ask", "seen(X)", "world.rofl"]).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).into_owned(), o.status.code(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let mut live = Vec::new();
+    let mut wrong = Vec::new();
+    ask(&cache);
+    for (i, (file, text)) in [("a.txt", "beta"), ("a.txt", "gamma"), ("b.txt", "delta"), ("a.txt", "hush"), ("b.txt", "more"), ("a.txt", "omega"), ("b.txt", "less"), ("broken", ""), ("a.txt", "last")].iter().enumerate() {
+        std::fs::write(src.join(file), text).unwrap();
+        let (got, code, said) = ask(&cache);
+        let (want, code_new, _) = ask(&dir.join(format!("fresh-{i}")));
+        if (&got, code) != (&want, code_new) {
+            wrong.push(format!("{i} {file}={text}: {got:?} {code:?}, from nothing {want:?} {code_new:?}; {said}"));
+        }
+        if said.contains("the live world took") && said.contains("src\"] by delta") {
+            live.push(i);
+        }
+    }
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", &cache).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!([1, 2, 3].iter().all(|i| live.contains(i)), "taken live: {live:?}");
+}
+
+/// The first edit is taken by a world raised from the kept one with the cone it was kept with, a name of two arities
+/// asked by one of them alone; a question outside that cone ends it, and the next one raised holds both.
+#[test]
+fn a_live_world_is_raised_with_the_cone_kept_and_widened_by_what_it_is_asked() {
+    let dir = std::env::temp_dir().join(format!("rofl-world-cone-{}", std::process::id()));
+    let cache = dir.join("cache");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "edb(word).\nseen(X) :- word(X), not off(X).\noff(X) :- word(X), word(no(X)).\noff(N, X) :- many(N), word(X).\nmany(N) :- N is count(X : word(X)).\nlong(X, N) :- off(N, X).\n").unwrap();
+    let ask = |cache: &std::path::Path, q: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", cache).args(["ask", q, "rules.rofl", "facts.rofl"]).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let said_by_live = || {
+        let worlds = std::fs::read_dir(cache.join("rofl/worlds")).unwrap();
+        worlds.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".live.err")).map(|e| std::fs::read_to_string(e.path()).unwrap()).collect::<String>()
+    };
+    let steps = [("word(a).", "seen(X)"), ("word(a). word(b).", "seen(X)"), ("word(a). word(b).", "long(X, N)"), ("word(a). word(c). word(d).", "long(X, N)"), ("word(a). word(c). word(no(a)).", "seen(X)"), ("word(c).", "long(X, N)")];
+    let mut wrong = Vec::new();
+    let mut raised = String::new();
+    let mut last = String::new();
+    for (i, (facts, q)) in steps.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), format!("{facts}\n")).unwrap();
+        let (got, said) = ask(&cache, q);
+        let (want, _) = ask(&dir.join(format!("fresh-{i}")), q);
+        if got != want {
+            wrong.push(format!("{i} {facts} {q}: {got:?}, from nothing {want:?}; {said}"));
+        }
+        if i == 1 {
+            raised = said_by_live();
+        }
+        last = said;
+    }
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", &cache).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(raised.contains("raised from the kept world"), "{raised}");
+    assert!(last.contains("the live world took") && !last.contains("could not answer"), "{last}");
+}

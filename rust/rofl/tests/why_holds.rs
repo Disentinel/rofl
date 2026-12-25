@@ -137,7 +137,7 @@ fn an_edge_with_an_unknown_end_leaves_unknown_what_it_may_reach_and_no_more() {
         let (_, t) = rofl(&args);
         let told: Vec<&str> = t.split("\n\n").map(str::trim).collect();
         assert!(told[0].starts_with("X = b\nX = c\n? X = _  reach(a, _) is a shrug: "), "{t}");
-        assert!(told[1].starts_with("? true  reach(c, _) is a shrug: "), "{t}");
+        assert!(told[1].starts_with("? true  reach(c, b) is a shrug: "), "{t}");
         assert_eq!(told[2..5], ["D = y", "D = y", "true"], "{t}");
     }
     let (_, t) = rofl(&["load", "--whynot", "reach(c, b)", &f]);
@@ -269,7 +269,7 @@ fn an_excise_refused_leaves_the_other_questions_their_answers() {
     let r = t.lines().find_map(|l| l.strip_prefix("R = ")).expect(&t);
     let (code, t) = rofl(&["load", "--excise", &format!("read[profile]({r},2,0)"), "--ask", "edb(rule)", &fs[0], &fs[1]]);
     assert_eq!(code, 4, "{t}");
-    assert!(t.starts_with("error: no such fact: ") && t.ends_with("true\n\n"), "{t}");
+    assert!(t.contains(" is not a base fact") && t.ends_with("true\n\n"), "{t}");
 }
 
 #[test]
@@ -277,4 +277,94 @@ fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
     let f = write("ledger-tick.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
     let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
     assert!(t.lines().next().is_some_and(|l| l.ends_with("T = 2")), "{t}");
+}
+
+#[test]
+fn a_run_with_explain_keeps_the_derivations_of_the_ticks_before() {
+    let f = write("ledger-explain.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--explain", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
+    assert!(["T = 0", "T = 1", "T = 2"].iter().all(|x| t.contains(x)), "{t}");
+}
+
+const HOLE: &str = "k(a, 1). k(b, oops).\nw(X, Y)@next :- k(X, N), Y is N + 1.\nr(X) :- w(X, Y), Y > 0.\nr1(X)@next :- r(X).\nk(c, Y)@next :- k(a, N), Y is N + 1.\n";
+
+#[test]
+fn what_the_first_tick_left_unknown_is_not_a_fact_of_the_ticks_after() {
+    let f = write("hole-ticks.rofl", HOLE);
+    let row = |v: &Value| -> Vec<String> {
+        let mut r: Vec<String> = v["rows"].as_array().unwrap_or(&vec![]).iter().map(|x| x.to_string()).collect();
+        r.sort();
+        r
+    };
+    for ticks in 0..3 {
+        // serve that ticked and serve that was raised at the tick say one thing
+        let mut reqs = vec![json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": HOLE })];
+        reqs.extend((0..ticks).map(|_| json!({ "op": "tick", "session": 1 })));
+        reqs.push(json!({ "op": "ask", "session": 1, "query": "shrug[$kernel](A, B, C)" }));
+        let asked = row(serve(&reqs).last().unwrap());
+        let (_, t) = rofl(&["load", "--ticks", &ticks.to_string(), "--ask", "shrug[$kernel](A, B, C)", &f]);
+        let loaded = t.lines().filter(|l| l.starts_with("A = ")).count();
+        assert_eq!(asked.len(), loaded, "tick {ticks}: {asked:?}\n{t}");
+    }
+}
+
+#[test]
+fn a_call_of_a_proof_is_proved_and_no_engine_word_is_said() {
+    let f = write("open-proof.rofl", "n(a). n(b). m(b).\np(X, Y) :- m(X).\nq(X) :- n(X), p(X, c).\n");
+    let (code, t) = rofl(&["load", "--why", "q(b)", &f]);
+    assert_eq!(code, 0, "{t}");
+    assert!(t.contains("m[main](b) [axiom]") && !t.contains("[builtin]"), "{t}");
+}
+
+#[test]
+fn a_why_that_is_no_literal_is_refused() {
+    let f = write("unparsed.rofl", "p() :- q(a).\nq(a).\n");
+    assert_eq!(rofl(&["load", "--why", "p", &f]).0, 4);
+    assert_eq!(rofl(&["load", "--why", "p()", &f]).0, 0);
+}
+
+#[test]
+fn a_group_a_hole_holds_is_a_cell() {
+    let f = write("held-cell.rofl", "m(g1, 1). m(g2, oops).\nv(G, Y) :- m(G, X), Y is X + 1.\nc(G, N) :- N is count(Y : v(G, Y)).\n");
+    let (_, t) = rofl(&["load", "--ask", "agg_sealed[$kernel](C, R, N)", &f]);
+    assert!(t.contains("$cons(g1,$nil)") && t.contains("$cons(g2,$nil)"), "{t}");
+}
+
+/// What a world given in columns (`rofl scan`, a scanner) answers on demand is asked, and told why, from its kept file
+/// without an evaluation: over a graph with cycles, whose proof goes round none.
+#[test]
+fn a_recursion_on_demand_is_told_from_the_kept_world() {
+    let edges = [("a", "b"), ("b", "c"), ("c", "a0"), ("a0", "c"), ("c", "b"), ("c", "z")];
+    let names = ["a", "b", "c", "a0", "z"];
+    let rows = |of: fn(&(&'static str, &'static str)) -> &'static str| edges.iter().map(|e| names.iter().position(|n| *n == of(e)).unwrap().to_string()).collect::<Vec<_>>().join(" ");
+    let facts = format!("-- rofl columns 1\nT {}\n{}\nR edge - 2 {}\n{}\n{}\n", names.len(), names.iter().map(|n| format!("s {n}")).collect::<Vec<_>>().join("\n"), edges.len(), rows(|e| e.0), rows(|e| e.1));
+    let f = write("facts.rofl", &facts);
+    let r = write("from.rofl", "from(N, Y) :- _ is type_of(N), edge(N, Y).\nfrom(N, Y) :- _ is type_of(N), edge(X, Y), from(N, X).\nlast(X) :- edge(_, X), X != \"c\".\n");
+    let tree = write("under.rofl", "once(X, Y) :- edge(X, Y), X = \"a\".\ntree once(X, Y) closure under.\nleaf(X) :- under(\"a\", X).\n");
+    let of = |rules: &str, verb: &str, q: &str| {
+        let cache = std::env::temp_dir().join(format!("rofl-why-holds-{}/called", std::process::id()));
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args([verb, q, rules, &f]).env("XDG_CACHE_HOME", cache).output().unwrap();
+        (String::from_utf8(o.stdout).unwrap().trim().to_string(), String::from_utf8(o.stderr).unwrap())
+    };
+    let all = "Y = \"a0\"\nY = \"b\"\nY = \"c\"\nY = \"z\"";
+    assert_eq!(of(&r, "ask", "from(\"a\", Y)").0, all);
+    let kept = |rules: &str, verb: &str, q: &str| {
+        let (out, err) = of(rules, verb, q);
+        assert!(err.contains("in place: nothing evaluated"), "{verb} {q}: {err}");
+        out
+    };
+    assert_eq!(kept(&r, "ask", "from(\"a\", Y)"), all);
+    let why = kept(&r, "why", "from(\"a\", \"z\")");
+    let through: Vec<&str> = why.lines().filter_map(|l| l.trim().strip_prefix("from[main](\"a\",")).filter_map(|l| l.split(')').next()).collect();
+    assert_eq!(through, ["\"z\"", "\"c\"", "\"b\""], "{why}");
+    assert!(kept(&r, "why", "from(\"a\", \"q\")").contains("does not hold"));
+    assert!(kept(&r, "whynot", "from(\"a\", \"q\")").contains("failed premise: edge[main]("));
+    // a question the kept rules leave out raises the world once, and the next such question walks it in place
+    let (out, err) = of(&r, "whynot", "last(\"c\")");
+    assert!(err.contains("the question's own rules conclude (1 rule in)"), "{err}");
+    assert_eq!(kept(&r, "whynot", "last(\"c\")"), out);
+    assert_eq!(kept(&r, "why", "from(\"a\", \"z\")"), why);
+    // and a world that declares a tree is walked in place as any other
+    assert_eq!(of(&tree, "ask", "leaf(X)").0, "X = \"b\"");
+    assert!(kept(&tree, "why", "leaf(\"b\")").contains("under[main](\"a\",\"b\")"));
 }

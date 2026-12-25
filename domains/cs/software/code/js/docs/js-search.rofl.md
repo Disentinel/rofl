@@ -30,8 +30,9 @@ default: search
 
 Reads:
 
-- from js-callgraph, in the code: [defined](js-callgraph.rofl.md#defined), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [type_decl](js-callgraph.rofl.md#type_decl)
-- from js-named-calls, in the walk: [does](js-named-calls.rofl.md#does)
+- from js-answers, in the code: [defined](js-answers.rofl.md#defined), [nn_name](js-answers.rofl.md#nn_name)
+- from js-callgraph, in the code: [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [type_decl](js-callgraph.rofl.md#type_decl)
+- from js-libraries, in the walk: [does](js-libraries.rofl.md#does)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -278,12 +279,12 @@ What this file calls a node, and what each word stands for:
 <a id="word_in"></a>`word_in`(Q, W, F, K) either:
 
 1. if all of:
-   - [`does`](js-named-calls.rofl.md#does)(Q, something, F) in the search;
+   - [`does`](js-libraries.rofl.md#does)(Q, something, F) in the search;
    - [`sr_holds`](#sr_holds)(Q, I, F, K);
    - [`sr_q`](#sr_q)(Q, I, N);
    - W is the substring of Q from I of length N;
 2. if all of:
-   - [`does`](js-named-calls.rofl.md#does)(Q, something, F) in the search;
+   - [`does`](js-libraries.rofl.md#does)(Q, something, F) in the search;
    - [`sr_holds`](#sr_holds)(Q, I, F, `op`);
    - [`sr_q_op`](#sr_q_op)(Q, I, W);
    - K is `op`.
@@ -295,10 +296,10 @@ What this file calls a node, and what each word stands for:
 
 In the code:
 
-<a id="nn_name"></a>`nn_name`(N) either:
+`nn_name`(N) either:
 
 1. if some function [answers to](js-callgraph.rofl.md#fn_name) a name N and `string` is type_of(N);
-2. if [`type_decl`](js-callgraph.rofl.md#type_decl)(something, N, something) and `string` is type_of(N).
+2. if some node [declares the type](js-callgraph.rofl.md#type_decl) N in some file and `string` is type_of(N).
 
 > (nothing is cut while no name is asked: a world evaluated whole pays nothing for this)
 
@@ -306,7 +307,11 @@ In the search:
 
 <a id="nn_src"></a>`nn_src`(S) either:
 
-1. if [`nn_asked`](#nn_asked)(something), [`nn_name`](#nn_name)(S), L is the length of S, and L < 100;
+1. if all of:
+   - [`nn_asked`](#nn_asked)(something);
+   - [`nn_name`](js-answers.rofl.md#nn_name)(S);
+   - L is the length of S;
+   - L < 100;
 2. if [`nn_asked`](#nn_asked)(S).
 
 <a id="nn_asked"></a>`nn_asked`(Q) if [`near`](#near)(Q), L is the length of Q, and L < 100.
@@ -336,7 +341,7 @@ In the search:
   - [`nn_asked`](#nn_asked)(Q);
   - [`nn_gram`](#nn_gram)(Q, G);
   - [`nn_gram`](#nn_gram)(S, G);
-  - [`nn_name`](#nn_name)(S).
+  - [`nn_name`](js-answers.rofl.md#nn_name)(S).
 
 <a id="nn_both"></a>`nn_both`(Q, S, N) if [`nn_share`](#nn_share)(Q, S, something) and N is the number of G such that ([`nn_share`](#nn_share)(Q, S, G)).
 
@@ -354,7 +359,7 @@ In the code:
   - [`nn_best`](#nn_best)(Q, V);
   - [`nn_score`](#nn_score)(Q, Name, V);
   - Name differs from Q;
-  - [`defined`](js-callgraph.rofl.md#defined)(Name, D).
+  - [`defined`](js-answers.rofl.md#defined)(Name, D).
 
 > an answer says each function whole (bin/rofl/place.rs)
 

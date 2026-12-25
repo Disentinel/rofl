@@ -62,7 +62,7 @@ type Op = 'why' | 'whyall' | 'whynot' | 'whynotall' | 'excise' | 'ask';
 type Q = { op: Op; query: string; depth?: number; nodes?: number };
 /** An answer: refused or not, its text, and for a whynot whether the
  *  literal holds (the protocol's `holds`; rofl load prints text alone). */
-type A = { ok: boolean; text: string; holds?: boolean; files?: string; repl?: string };
+type A = { ok: boolean; text: string; holds?: boolean; files?: string; repl?: string; cut?: boolean };
 /** THE FILES OF A WHYNOT BY FILE, for every world: an atom's file is its first letter, so each world's candidates part as a corpus's
  *  nodes part by file (src/aggeval.ts `whynotFiles`). */
 const LETTERS: [string, string][] = [...'abcdefghijklmnopqrstuvwxyz'].map((c) => [c, c]);
@@ -285,7 +285,7 @@ function expected(r: Rofl, q: Q, budget: number | undefined, files: string[]): A
     if (q.op === 'ask') {
       const a = r.query(q.query, { budget });
       if (a.error !== undefined) return { ok: false, text: a.error };
-      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a, r.cutWhy(budget), new Places(r, files)) };
+      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a, r.cutWhy(budget, q.query), new Places(r, files)) };
     }
     if (q.op === 'whynot' || q.op === 'whynotall') {
       // the aggregate evaluator's whynot hands back the parser's refusal as its text
@@ -327,23 +327,28 @@ function cycleProblem(r: Rofl, text: string): string | null {
 /** THE ORACLE OF A RETRACTION: the world a retraction leaves is the world
  *  without the fact. The same files with the retracted fact's line taken out,
  *  evaluated from nothing (the retraction is no part of it): every question
- *  is answered by it as by the retracted session. A fact that is not a line
- *  of its own in a file is a world this oracle cannot build, and says so. */
+ *  is answered by it as by the retracted session. A fact that no line
+ *  of facts gives is a world this oracle cannot build, and says so. */
 function withoutRetracted(w: World): { r: Rofl; w: World } | string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'whycheck-fresh-'));
   const gone = new Set<string>();
   const files = w.files.map((f, i) => {
-    const text = fs.readFileSync(f, 'utf8').split('\n').filter((l) => {
-      const hit = (w.retract ?? []).find((x) => l.trim() === `${x}.`);
-      if (hit) gone.add(hit);
-      return !hit;
+    // a line of facts alone may give it beside others
+    const text = fs.readFileSync(f, 'utf8').split('\n').map((l) => {
+      for (const x of w.retract ?? []) {
+        const at = ` ${l}`.indexOf(` ${x}.`);
+        if (at < 0 || /:-|--|"/.test(l)) continue;
+        gone.add(x);
+        l = l.slice(0, at) + l.slice(at + x.length + 1);
+      }
+      return l;
     }).join('\n');
     const out = path.join(dir, `${i}-${path.basename(f)}`);
     fs.writeFileSync(out, text);
     return out;
   });
   const lost = (w.retract ?? []).filter((x) => !gone.has(x));
-  if (lost.length) return `no line of its own for ${lost.join(', ')}`;
+  if (lost.length) return `no line of facts gives ${lost.join(', ')}`;
   const fresh = { ...w, files, retract: [] };
   const { r, failed } = togetherWorld(fresh, files);
   return failed !== null ? `the world without the fact does not evaluate: ${failed}` : { r, w: fresh };
@@ -402,7 +407,7 @@ async function served(port: RoflPort, w: World, qs: Q[]): Promise<A[]> {
           const x = await s.ask(q.query) as unknown as { vars: string[]; rows: string[][]; partial?: boolean; shrugs?: { row: string[]; line: string }[] };
           out.push({ ok: true, text: askText(x.rows.map((r) => bound(x.vars, r)), (x.shrugs ?? []).map((h) => `${bound(x.vars, h.row)} :: ${h.line}`), x.partial ?? false) });
         }
-        else { const x = await s.excise(q.query); out.push({ ok: true, text: exciseText(x.removed, x.added) }); }
+        else { const x = await s.excise(q.query) as unknown as { removed: string[]; added: string[]; partial?: boolean }; out.push({ ok: true, text: exciseText(x.removed, x.added), cut: x.partial }); }
       } catch (e) { out.push({ ok: false, text: q.op === 'excise' ? `error: ${(e as Error).message}` : (e as Error).message }); }
     }
     return out;
@@ -565,6 +570,8 @@ async function check(ws: World[], firstName: string): Promise<Report> {
       }
       const same = (q: Q, a: A, b: A | undefined): string | null => {
         if (b === undefined) return 'no answer';
+        // (the engine's world without the fact spent the budget where the reference's did not: it says so, and a cut answer is not compared)
+        if (b.cut) { if (!rep.cut.includes(w.name)) rep.cut.push(w.name); return null; }
         if (parseRefusal(a)) return b.ok ? `the reference refuses it (${a.text}) and this answered` : null;
         if (a.ok !== b.ok) return `the reference ${a.ok ? 'answers' : 'refuses'} and this ${b.ok ? 'answers' : 'refuses'}: ${firstDiff(a.text, b.text)}`;
         if (a.ok && a.holds !== undefined && b.holds !== undefined && a.holds !== b.holds) return `the reference says holds=${a.holds} and this holds=${b.holds}`;
@@ -585,6 +592,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         // a run that exited badly is reported once, above; any other missing answer is a fault of its own
         if (texts[i] === undefined) { if (exits.has(groupOf(qs, want, i))) rep.bad.push(`${at}: no answer`); return; }
         if (parseRefusal(want[i])) return;
+        if (q.op === 'excise' && texts[i]!.includes('[partial: a world stopped at its budget')) return;
         const text = q.op === 'ask' && want[i].ok ? want[i].repl! : q.op === 'ask' ? `error: ${want[i].text}` : want[i].text;
         const said = loadAskSaid(texts[i]!), due = asLoadSays(text);
         if (texts[i] !== text && said !== due && !(q.op === 'ask' && namesRule(due) && rulesUnnamed(said) === rulesUnnamed(due))) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);

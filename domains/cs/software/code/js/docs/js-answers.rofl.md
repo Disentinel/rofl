@@ -1,6 +1,6 @@
 ---
 world: js-answers
-books: code, effect, error, flow, typed, value, walk
+books: code, effect, flow, tree, typed, value, walk
 default: code
 ---
 
@@ -12,25 +12,35 @@ default: code
 Reads:
 
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
-- from js-callgraph: [call_site](js-callgraph.rofl.md#call_site), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph: [call_site](js-callgraph.rofl.md#call_site), [callee_of](js-callgraph.rofl.md#callee_of), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [written_arg](js-callgraph.rofl.md#written_arg)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow: [only_written](js-controlflow.rofl.md#only_written)
-- from js-dataflow: [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global)
+- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [class_slot](js-dataflow.rofl.md#class_slot), [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
-- from js-errors, in the error: [throw_fn](js-errors.rofl.md#throw_fn)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
+- from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
+- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
+- from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the walk: [x_cb](js-text.rofl.md#x_cb)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
-- from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns), [sets](js-walk.rofl.md#sets)
-- from js-walk-effects, in the walk: [de](js-walk-effects.rofl.md#de), [pkg_of](js-walk-effects.rofl.md#pkg_of), [te](js-walk-effects.rofl.md#te)
-- from js-walk-throws, in the walk: [is_try](js-walk-throws.rofl.md#is_try), [starts](js-walk-throws.rofl.md#starts)
+- from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
+- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
+- from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
-  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
+  - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
+- from outside these files, in the tree:
+  - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="throws"></a>`throws`
+  - <a id="value"></a>`value`
 
 ## Words
+
+What this file calls a node, and what each word stands for:
+
+| word | stands for |
+|---|---|
+| a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
@@ -41,12 +51,21 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 1. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`callee`](js-named-calls.rofl.md#callee)(C, something);
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-3. if all of:
+2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+> `s.emit('open', a)` runs what `s.on('open', h)` was handed
+
+`walked`(C, F) either:
+
+1. if all of:
+   - [`told_at`](js-named-calls.rofl.md#told_at)(X, C);
+   - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
+   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
+2. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`new`](js-named-calls.rofl.md#new)(C, something);
+   - C [makes an object of](js-jsx.rofl.md#new) some class;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 > `x.size` where size is a getter runs it
@@ -59,10 +78,10 @@ In the walk:
 
 1. if all of:
    - [`enters`](js-named-calls.rofl.md#enters)(N, G);
-   - [`getter`](js-named-calls.rofl.md#getter)(G);
+   - G [is a getter](js-named-calls.rofl.md#getter);
    - [`a_mem`](js-walk.rofl.md#a_mem)(N);
    - unless a member N [is only written](js-controlflow.rofl.md#only_written);
-2. if [`sets`](js-walk.rofl.md#sets)(N, G).
+2. if [`sets`](js-walk-throws.rofl.md#sets)(N, G).
 
 In the code:
 
@@ -77,9 +96,64 @@ In the code:
    - [`owner_label`](js-types.rofl.md#owner_label)(G, B);
    - X [is nearest to](#nearest_v) a node N.
 
+<a id="runs_named"></a>`runs_named`(B, N, G) if [`read_runs`](#read_runs)(N, G) and [`fn_label`](js-surface.rofl.md#fn_label)(G, B).
+
+> A NAME THAT HOLDS WHAT A CALL GAVE BACK (`updateScene = batched(fn)`, `const save = useCallback(fn)`) is a function's name to who
+> reads it: its calls are those that run what the call W gave, and those of the variable itself; what it calls is what the
+> function written in W calls.
+
+<a id="given_name"></a>`given_name`(W, N, D) either:
+
+1. if D [binds](js-dataflow.rofl.md#binder) N to a node W in some file and W [is a call site](js-callgraph.rofl.md#call_site) in some file;
+2. if all of:
+   - [`class_slot`](js-dataflow.rofl.md#class_slot)(something, D);
+   - [`value`](#value)(D, W);
+   - a call W [is a call site](js-callgraph.rofl.md#call_site) in some file;
+   - D [spells](js-structure.rofl.md#key_name) N;
+3. if all of:
+   - some node [has the property](js-dataflow.rofl.md#obj_prop) D holding a node W;
+   - W [is a call site](js-callgraph.rofl.md#call_site) in some file;
+   - D [spells](js-structure.rofl.md#key_name) N.
+
+<a id="given_run"></a>`given_run`(W, C) either:
+
+1. if [`given_name`](#given_name)(W, something, something) and an invocation W [is asked of its result](js-named-calls.rofl.md#result) run(C);
+2. if all of:
+   - [`given_name`](#given_name)(W, something, D);
+   - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
+   - [the callee](js-callgraph.rofl.md#callee_of) of C is E.
+
+<a id="given_fn"></a>`given_fn`(W, a [function](js-callgraph.rofl.md#fn_node) F) if [`given_name`](#given_name)(W, something, something) and a call W [is written as the argument](js-callgraph.rofl.md#written_arg) at some index F.
+
+`callers`(N, C, X) either:
+
+1. if all of:
+   - [`given_name`](#given_name)(W, N, something);
+   - [`given_run`](#given_run)(W, C);
+   - X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+2. if all of:
+   - [`given_name`](#given_name)(W, N, something);
+   - [`given_run`](#given_run)(W, C);
+   - a node C [runs at the top of](js-callgraph.rofl.md#top_call) X.
+
+`runs_named`(N, C, D) if [`given_name`](#given_name)(W, N, D) and [`given_run`](#given_run)(W, C).
+
+<a id="callees"></a>`callees`(N, C, Y) if all of:
+  - [`given_name`](#given_name)(W, N, something);
+  - [`given_fn`](#given_fn)(W, F);
+  - [`inside`](#inside)(F, C);
+  - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) Y.
+
+<a id="defined"></a>`defined`(N, D) either:
+
+1. if [`given_name`](#given_name)(W, N, D) and [`given_run`](#given_run)(W, something);
+2. if [`given_name`](#given_name)(W, N, D) and [`given_fn`](#given_fn)(W, something).
+
+<a id="nn_name"></a>`nn_name`(N) if [`given_name`](#given_name)(something, N, something) and `string` is type_of(N).
+
 `walked`(C, F) if all of:
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, F);
-  - [`x_cb`](js-text.rofl.md#x_cb)(C, I, `at_once`);
+  - [`x_cb`](js-libraries.rofl.md#x_cb)(C, I, `at_once`);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 In the effect:
@@ -97,12 +171,34 @@ In the walk:
 
 <a id="fn_or_file"></a>`fn_or_file`(F) either:
 
-1. if [`fn_value`](js-surface.rofl.md#fn_value)(F);
+1. if F [is a function value](js-surface.rofl.md#fn_value);
 2. if some node [runs at the top of](js-callgraph.rofl.md#top_call) F.
 
 In the effect:
 
 <a id="handed_run"></a>`handed_run`(C, G) if [`handed_run`](#handed_run)(C, G) in the walk.
+
+> WHAT IS DONE BY CODE THE FUNCTION DOES NOT NAME is not in effect_of. `open_call[effect](C, G)`: C runs what the function was
+> handed or keeps, or waits for it, and G is one of the several it may be; which one, the caller knows. `heard[effect](C, G, E)`: C, on the very
+> object it is called on, runs the listener G, and G does E.
+
+<a id="open_call"></a>`open_call`(C, G) either:
+
+1. if [`open_call`](#open_call)(C) in the walk and [`answer`](js-walk-effects.rofl.md#answer)(C, G);
+2. if [`open_call`](#open_call)(C) in the walk and [`runs_kept`](js-walk-effects.rofl.md#runs_kept)(C, G);
+3. if [`open_wait`](js-walk-effects.rofl.md#open_wait)(C) and [`awaited`](js-walk-effects.rofl.md#awaited)(C, G).
+
+<a id="heard"></a>`heard`(C, G, E) if [`heard`](#heard)(C, G) in the walk and [the effect](#effect_of) of G is an effect E.
+
+> one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
+
+<a id="by_other"></a>`by_other`(F, C, E) either:
+
+1. if all of:
+   - [`open_call`](#open_call)(C, G);
+   - [the effect](#effect_of) of G is an effect E;
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+2. if [`heard`](#heard)(C, something, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F).
 
 > a call that runs code of a package the corpus does not hold
 
@@ -111,34 +207,56 @@ In the code:
 <a id="external_call"></a>An invocation C calls the library S either:
 
 1. if C [comes out of](js-dataflow.rofl.md#external_value) S and C [is a call site](js-callgraph.rofl.md#call_site) in some file;
-2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and [`callee`](js-named-calls.rofl.md#callee)(C, something).
+2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and C [calls what is at](js-jsx.rofl.md#callee) some node.
 
-> the way of a throw, from where it stands up to the try that takes it, walked for the throw that is asked
+> THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
+> program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
+> keeps it once, `from_hub`, and a way that comes to it stops there. `ends(S, N)`: the throw at S comes to N.
 
 In the walk:
 
+<a id="n_throws"></a>`n_throws`(N) if N is the number of S such that ([`starts`](js-walk-throws.rofl.md#starts)(S, something)).
+
+<a id="ways_on"></a>`ways_on`(F, N) if [`up`](js-types.rofl.md#up)(something, F) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(G, F) in the walk).
+
+<a id="comes_by"></a>`comes_by`(F, N) if [`up`](js-types.rofl.md#up)(F, something) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(F, G) in the walk).
+
+<a id="hub"></a>`hub`(F) if all of:
+  - [`ways_on`](#ways_on)(F, X);
+  - [`comes_by`](#comes_by)(F, B);
+  - W is X * B;
+  - [`n_throws`](#n_throws)(N);
+  - W > N.
+
+<a id="from"></a>`from`(X, N) either:
+
+1. if [`starts`](js-walk-throws.rofl.md#starts)(something, X) and N is X;
+2. if [`from`](#from)(X, F) and [`up`](js-types.rofl.md#up)(N, F) in the walk, unless [`hub`](#hub)(F).
+
+<a id="from_hub"></a>`from_hub`(H, G) either:
+
+1. if [`hub`](#hub)(H) and [`up`](js-types.rofl.md#up)(G, H) in the walk;
+2. if [`from_hub`](#from_hub)(H, F) and [`up`](js-types.rofl.md#up)(G, F) in the walk.
+
+`ends` of S and N is read through its rules and never stored.
+
 <a id="ends"></a>`ends`(S, N) either:
 
-1. if [`starts`](js-walk-throws.rofl.md#starts)(S, N);
-2. if [`ends`](#ends)(S, F) and [`up`](js-types.rofl.md#up)(N, F) in the walk.
+1. if [`starts`](js-walk-throws.rofl.md#starts)(S, X) and [`from`](#from)(X, N);
+2. if all of:
+   - [`starts`](js-walk-throws.rofl.md#starts)(S, X);
+   - [`from`](#from)(X, H);
+   - [`hub`](#hub)(H);
+   - [`from_hub`](#from_hub)(H, N).
 
-In the error:
-
-<a id="throw_caught"></a>`throw_caught`(Fn, S, T) if all of:
-  - [`throw_fn`](js-errors.rofl.md#throw_fn)(S, something, Fn);
-  - [`ends`](#ends)(S, T);
-  - [`is_try`](js-walk-throws.rofl.md#is_try)(T).
+`thrown_by` of F and V is read through its rules and never stored.
 
 In the flow:
 
 <a id="thrown_by"></a>F throws out a node V if all of:
   - [`throws`](#throws)(S, V);
   - [`ends`](#ends)(S, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F).
-
-In the error:
-
-<a id="called_in_corpus"></a>`called_in_corpus`(F) if [`runs`](js-callgraph.rofl.md#runs)(something, F) in the walk.
+  - F [is a function value](js-surface.rofl.md#fn_value).
 
 > A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
 > step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
@@ -153,16 +271,16 @@ In the code:
 In the walk:
 
 <a id="unknown_at"></a>`unknown_at`(C, R) if all of:
-  - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
-  - unless an invocation C [may run](#may_run) some function;
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R some key;
+  - unless C [may run](#may_run) some function;
   - unless C [calls the library](#external_call) some module;
   - unless [`host_receiver`](#host_receiver)(R);
-  - unless [`call_effect`](js-api-effects.rofl.md#call_effect)(C, something);
+  - unless C [has the effect of its api](js-api-effects.rofl.md#call_effect) some effect;
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 <a id="host_receiver"></a>`host_receiver`(R) either:
 
-1. if [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, something);
+1. if a node R [is declared of the library](js-callgraph.rofl.md#declared_lib) some prototype;
 2. if [`host_list`](js-walk.rofl.md#host_list)(R).
 
 > `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
@@ -172,8 +290,8 @@ In the walk:
 <a id="lost_at"></a>`lost_at`(R, N) either:
 
 1. if [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk and N is `param`;
-2. if [`mem`](js-named-calls.rofl.md#mem)(R, something, K) and N is field(K);
-3. if [`callee`](js-named-calls.rofl.md#callee)(R, something), X is R, and N is result(X).
+2. if R [reads the key](js-jsx.rofl.md#mem) of some node a key K and N is field(K);
+3. if R [calls what is at](js-jsx.rofl.md#callee) some node, X is R, and N is result(X).
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 

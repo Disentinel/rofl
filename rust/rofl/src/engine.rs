@@ -29,6 +29,7 @@ mod labeled;
 mod joinplan;
 mod vclosure;
 mod alias;
+pub mod judged;
 mod view;
 mod prov;
 mod resume;
@@ -1662,13 +1663,6 @@ impl Eval {
         self.lat.pass.conflict_marks.insert(marker, parties);
     }
 
-    /// A lattice cell left unknown, reached by `rule` from the cell `from`, for an engine that evaluates elsewhere.
-    pub fn cell_reached(&mut self, cell: (Sym, Sym, &[Term]), from: (Sym, Sym, &[Term]), rule: Sym) {
-        let f = Unknown::Cell((from.0, from.1, from.2.into()));
-        self.lat.carry.unknown.entry(f.clone()).or_insert(None);
-        self.lat.carry.unknown.insert(Unknown::Cell((cell.0, cell.1, cell.2.into())), Some((f, rule)));
-    }
-
     /// An unknown (a cell, or a tuple) reached by `rule` from another, for an engine that evaluates elsewhere.
     pub fn unknown_via(&mut self, to: (bool, Sym, Sym, &[Term]), from: (bool, Sym, Sym, &[Term]), rule: Sym) {
         let mk = |(c, r, b, a): (bool, Sym, Sym, &[Term])| match (c, a.is_empty()) {
@@ -2406,6 +2400,12 @@ impl Eval {
             self.h = h;
             return answer.clone();
         }
+        let kept = judged::file(&h, &judged);
+        if let Some(a) = kept.as_deref().and_then(|p| judged::read(&mut h, p)) {
+            self.safety_memo = Some(Rc::new((judged, a.clone(), None)));
+            self.h = h;
+            return a;
+        }
         let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
         let h = std::mem::take(&mut sub.h);
         self.kernel_unrun = Some(Rc::new(sub.clone()));
@@ -2427,6 +2427,9 @@ impl Eval {
             self.diags.push(e.clone());
         }
         let answer = self.read_answer(&mut h, pol, rules, &lattices);
+        if let (Some(p), None) = (&kept, &err) {
+            judged::write(&h, p, &answer);
+        }
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
@@ -5424,32 +5427,6 @@ pub struct WhynotFile {
 }
 
 impl Eval {
-    /// Some answer of `lit` the walk left unknown, `unknown`, that no shrug row names.
-    pub fn unknown_answers_named(&mut self, lit: &Lit, unknown: &[Lit]) -> bool {
-        let uv = self.unk.unknown_value;
-        let heads: Vec<Vec<Term>> = unknown.iter().map(|u| u.args.iter().map(|a| if self.h.is_ground(*a) { *a } else { uv }).collect()).collect();
-        self.unknown_heads_unnamed(lit, &heads, !heads.is_empty())
-    }
-
-    /// Some head of `lit` left unknown (each its known values, `unknown_value` elsewhere) that no shrug row of it
-    /// names; with no head, whether an unknown was read and no shrug row of it stands.
-    fn unknown_heads_unnamed(&mut self, lit: &Lit, heads: &[Vec<Term>], asked: bool) -> bool {
-        let uv = self.unk.unknown_value;
-        let rows: Vec<Vec<Term>> = self
-            .shrugs_of(lit)
-            .into_iter()
-            .filter_map(|(f, _)| match self.store.args(f)[0].kind() {
-                TermK::Func(i) if self.h.fname(i) == lit.rel => Some(self.h.fargs(i).to_vec()),
-                _ => None,
-            })
-            .collect();
-        if heads.is_empty() {
-            return asked && rows.is_empty();
-        }
-        let names = |row: &[Term], head: &[Term]| row.len() == head.len() && row.iter().zip(head).all(|(r, h)| *r == uv || r == h);
-        heads.iter().any(|h| !rows.iter().any(|r| names(r, h)))
-    }
-
     /// A `why` is of a ground literal: its book, when it is one, and the
     /// refusal the reference gives (src/api.ts `why`) when it is not. The one
     /// check, made by `Session::why` before the world is evaluated and by

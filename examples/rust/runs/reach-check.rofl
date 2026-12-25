@@ -1,0 +1,30 @@
+-- reach-check.rofl — THE WORDS OF rust/reach.rofl AGAINST THE SAME SAID WITHOUT THEM: over every function of
+-- examples/rust/runs, whose calls the oracle holds to a run (std/runs-oracle.rofl).
+--   reach_missed(How, F, G)  the closure of the calls says it and the word does not;  reach_extra: the other way round
+--   reach_seen(How, N)       how many pairs were compared, so that an empty answer is not two silences
+imports(main, rust). imports(main, tree).
+rch(F, G) :- fn_calls[rust](F, G).
+rch(F, G) :- rch(F, H), fn_calls[rust](H, G).
+rch_at(F, at(File, L)) :- fn_item[rust](F), at[tree](F, File, L).
+rch_want(needs, N, G)     :- rch(F, G), fn_name[rust](F, N).
+rch_want(needed_by, N, F) :- rch(F, G), fn_name[rust](G, N).
+rch_want(needs_at, A, G)  :- rch(F, G), rch_at(F, A).
+rch_said(needs, N, G)     :- fn_name[rust](_, N), needs[rust](N, G).
+rch_said(needed_by, N, F) :- fn_name[rust](_, N), needed_by[rust](N, F).
+rch_said(needs_at, A, G)  :- rch_at(_, A), needs[rust](A, G).
+-- (every call written in the files so begun, one the end of a scope alone runs left out)
+-- (both by their places; and the one call by the place of what it runs)
+rch_want(by_places, A, B) :- rch(F, G), rch_at(F, A), rch_at(G, B).
+rch_said(by_places, A, B) :- rch_at(_, A), rch_at(_, B), reaches[rust](A, B).
+rch_want(one_call, A, F)  :- fn_calls[rust](F, G), rch_at(G, A).
+rch_said(one_call, A, F)  :- callers[rust](A, _, F), rch_at(_, A).
+rch_part("asked"). rch_part("calls"). rch_part("builds").
+rch_want(crosses, A, at(F, G)) :- rch_part(A), fn_calls[rust](F, G), fn_name[rust](F, _), at[tree](F, File, _), N is str_len(A), A is str_sub(File, 0, N),
+                                  not rch_dropped(F, G).
+rch_said(crosses, A, at(F, G)) :- rch_part(A), crosses[rust](A, "", F, G).
+rch_dropped(F, G) :- drops[rust](C, G), fn_around[rust](F, C), not rch_written(F, G).
+rch_written(F, G) :- calls[rust](C, G, _), fn_around[rust](F, C).
+reach_missed(How, N, G) :- rch_want(How, N, G), not rch_said(How, N, G).
+reach_extra(How, N, G)  :- rch_said(How, N, G), not rch_want(How, N, G).
+reach_seen(How, K) :- rch_how(How), K is count(p(N, G) : rch_said(How, N, G)).
+rch_how(needs). rch_how(needed_by). rch_how(needs_at). rch_how(crosses). rch_how(by_places). rch_how(one_call).

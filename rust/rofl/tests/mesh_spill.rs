@@ -6,6 +6,9 @@
 //! world partial with a sentence naming the disk, never a kill. Spill files leave nothing in their directory. A
 //! cluster of two processes, one of them budgeted, answers as one process.
 //! Every interval the runs wait on is set to milliseconds (`ROFL_WATCH_MS=1`); each run is bounded by `LIMIT`.
+#[path = "common/ports.rs"]
+mod ports;
+use ports::ports;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -266,24 +269,6 @@ fn a_world_in_columns_answers_as_its_text_and_spills() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// Two free ports, `p` and `p + 1`, for each of `n` processes.
-fn ports(n: usize) -> Vec<u16> {
-    let mut out = Vec::new();
-    let mut held = Vec::new();
-    while out.len() < n {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let p = l.local_addr().unwrap().port();
-        if p < u16::MAX && !out.iter().any(|&q: &u16| q.abs_diff(p) < 2) {
-            if let Ok(l2) = std::net::TcpListener::bind(("127.0.0.1", p + 1)) {
-                out.push(p);
-                held.push(l2);
-            }
-        }
-        held.push(l);
-    }
-    out
-}
-
 #[test]
 fn a_cluster_spills_each_process_on_its_own() {
     let d = dir("two");
@@ -306,19 +291,54 @@ fn a_cluster_spills_each_process_on_its_own() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A process killed while it spills leaves no file: each is unlinked as it is made.
+/// A process killed while it spills leaves no file, whenever the kill comes: a file never has a name.
 #[test]
 fn a_killed_spill_leaves_no_file() {
     let d = dir("kill");
     let file = world(&d);
     let spill = d.join("spill");
     std::fs::create_dir_all(&spill).unwrap();
-    for after in [30, 120] {
+    for after in (20..140).step_by(8) {
         let mut k = spawn(&file, &budget(&spill), None);
         std::thread::sleep(Duration::from_millis(after));
         let _ = k.kill();
         let _ = k.wait();
         assert_eq!(std::fs::read_dir(&spill).unwrap().count(), 0, "a kill after {after} ms left spill files");
     }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A question over a world whose explanations fit neither the memory nor the disk, no file of its own kept elsewhere.
+fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Output {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+    c.args([verb, "q(n1)"]).arg(file).env("XDG_CACHE_HOME", dir).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY");
+    if small {
+        c.env("ROFL_MEMORY", "150M").env("ROFL_SPILL_RESERVE", "100T");
+    }
+    c.output().unwrap()
+}
+
+#[test]
+fn explanations_that_do_not_fit_are_left_out_and_said() {
+    let d = dir("unproved");
+    let file = d.join("w.rofl");
+    let mut text = String::from("edb(e).\nr(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\nq(X) :- r(X, X).\n");
+    for i in 0..900 {
+        (1..4).for_each(|k| text += &format!("e(n{i}, n{}).\n", (i + k * 7) % 900));
+    }
+    std::fs::write(&file, text).unwrap();
+    let said = |o: &std::process::Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    let left_out = "it is answered without them";
+    let (code, whole, err) = said(&asked("ask", &file, &d.join("roomy"), false));
+    assert!(code == Some(0) && !err.contains(left_out), "a world that fits: {err}");
+    let (code, out, err) = said(&asked("ask", &file, &d.join("small"), true));
+    assert!(code == Some(0) && err.contains(left_out), "a world that does not: {code:?} {err}");
+    assert_eq!(out, whole);
+    // kept so, it is asked again without an evaluation
+    let (code, out, err) = said(&asked("ask", &file, &d.join("small"), true));
+    assert!(code == Some(0) && err.contains("nothing evaluated") && out == whole, "{err}");
+    // a question that reads them is not answered as though it had them
+    let (code, out, _) = said(&asked("why", &file, &d.join("small"), true));
+    assert!(code == Some(5) && out.starts_with("[partial: "), "{code:?} {out}");
     let _ = std::fs::remove_dir_all(&d);
 }

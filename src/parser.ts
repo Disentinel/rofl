@@ -589,7 +589,10 @@ export function isColumns(src: string): boolean {
   return false;
 }
 
-export function fromColumns(src: string): string {
+export const fromColumns = (src: string): string => columnFacts(src).join('\n');
+
+/** The facts of a text in the column form, one an element. */
+export function columnFacts(src: string): string[] {
   const lines = src.split('\n'), out: string[] = [];
   let table: string[] = [];
   const term = (e: string) => {
@@ -607,7 +610,7 @@ export function fromColumns(src: string): string {
     const head = book === '-' ? rel : `${rel}[${book}]`;
     for (let r = 0; r < Number(rows); r++) out.push(`${head}(${cols.map((c) => c[r]).join(', ')}).`);
   }
-  return out.join('\n');
+  return out;
 }
 
 /** Parse a single literal (for queries: ?, why, whynot, excise). */

@@ -106,6 +106,28 @@ said(first.status === 0 && first.stdout === rows, `rofl ${jsq.map((a) => a.inclu
 said(second.status === 0 && second.stdout === first.stdout && kept !== '' && after === kept && second.ms < first.ms / 2 && third.ms > 2 * second.ms && third.stdout === first.stdout, 'the same question again, answered from the kept world under ~/.cache/rofl/worlds',
   `${(second.ms / 1000).toFixed(2)} s against ${(first.ms / 1000).toFixed(2)} s, and ${(third.ms / 1000).toFixed(2)} s once the kept world is deleted; the kept worlds ${kept ? (after === kept ? `the same ${kept.split(',').length} kept, none added` : `${kept} then ${after}`) : 'absent'}`);
 
+// a folder of a package is resolved by the package.json above it, and says under an answer what grep of the name would add
+const pkg = path.join(work, 'pkg');
+mkdirSync(path.join(pkg, 'src/lib'), { recursive: true });
+writeFileSync(path.join(pkg, 'package.json'), '{ "name": "pkg", "imports": { "#lib/*": "./src/lib/*.js" } }');
+writeFileSync(path.join(pkg, 'src/main.js'), "import { greet } from '#lib/greet';\ngreet('world');\n");
+writeFileSync(path.join(pkg, 'src/lib/greet.js'), "export function greet(who) { return 'hello ' + who; }\n");
+writeFileSync(path.join(pkg, 'README.md'), 'call greet\n');
+spawnSync('git', ['init', '-q'], { cwd: pkg });
+run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl'], pkg, env);
+const under = run('rofl', ['ask', 'callers[code]("greet", Site, Caller)'], pkg, env);
+said(under.status === 0 && under.stdout.includes("main.js:2  greet('world');") && under.stdout.includes('in comments and docs, in files the scan left out: README.md:1'),
+  'rofl scan src, under a package.json with "imports"', `exit ${under.status}, ${JSON.stringify(under.stdout)}${under.stderr.slice(0, 300)}`);
+
+// a crate: rs_tree beside the engine, the crate's name from its Cargo.toml
+const crate = path.join(work, 'crate');
+mkdirSync(path.join(crate, 'src'), { recursive: true });
+writeFileSync(path.join(crate, 'Cargo.toml'), '[package]\nname = "crate"\n');
+writeFileSync(path.join(crate, 'src/lib.rs'), 'pub fn f() -> u32 { 1 }\npub fn g() -> u32 { f() }\n');
+const crateScan = run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl', '@rust'], crate, env);
+const calls = run('rofl', ['ask', 'callers[rust]("f", Site, Caller)'], crate, env);
+said(calls.status === 0 && calls.stdout.includes('lib.rs:2  pub fn g()'), 'rofl scan src @rust, then callers[rust]', `exit ${crateScan.status} ${calls.status}, ${JSON.stringify(calls.stdout)}${calls.stderr.slice(0, 300)}`);
+
 // a world that scans for itself, `scanner(js, "rofl scan src")` as docs/cli.md says: with rofl on PATH it answers; called by its full path
 // with no rofl on PATH, the scanner cannot be started, and the answer is partial with the failure said, never whole and empty
 writeFileSync(path.join(work, 'w.rofl'), 'scanner(js, "rofl scan src").\nscan_request(js, "main.js").\nscan_request(js, F) :- depends[code](_, F).\n');
@@ -125,6 +147,17 @@ writeFileSync(path.join(py, 'world.rofl'), 'uses("cs/software/code/graph").\nsca
 const graph = run('rofl', ['ask', 'symbol[graph](D, function, N)', 'world.rofl'], py, env);
 said(graph.status === 0 && graph.stdout.includes('N = "f"') && graph.stdout.includes('N = "g"'), 'a world of @cs/software/code/graph scans Python with the ts_tree beside the engine',
   `exit ${graph.status}, ${JSON.stringify(graph.stdout)}${graph.stderr ? ` stderr ${JSON.stringify(graph.stderr.slice(0, 300))}` : ''}`);
+// two crates in one folder (@rust, rs_tree beside the engine): a call from one to the other is named by what their
+// Cargo.toml say, and what `skip` names is not read
+const rs = path.join(work, 'rs');
+for (const [f, text] of [['a-lib/Cargo.toml', '[package]\nname = "a-lib"\n'], ['a-lib/src/lib.rs', 'pub fn f() {}\n'], ['b/Cargo.toml', '[package]\nname = "b"\n'],
+  ['b/src/main.rs', 'fn main() {\n    a_lib::f();\n}\n'], ['gen/x.rs', 'fn made() {\n    a_lib::f();\n}\n'], ['world.rofl', 'uses(rust).\nscan_root(rust, ".").\nskip(rust, "gen/**").\n']]) {
+  mkdirSync(path.dirname(path.join(rs, f)), { recursive: true });
+  writeFileSync(path.join(rs, f), text);
+}
+const crates = run('rofl', ['ask', 'callers[rust]("f", Site, F)', 'world.rofl'], rs, env);
+said(crates.status === 0 && crates.stdout.includes('b/src/main.rs:2') && !crates.stdout.includes('gen/x.rs'), 'a world of @rust names a call from one crate to another and leaves out what it skips',
+  `exit ${crates.status}, ${JSON.stringify(crates.stdout)}${crates.stderr ? ` stderr ${JSON.stringify(crates.stderr.slice(0, 300))}` : ''}`);
 // a slice beside the outline of another: the declarations of the one asked about and none of the calls in their bodies
 mkdirSync(path.join(py, 'lib')); writeFileSync(path.join(py, 'lib/b.py'), 'from a import g\n\ndef h():\n    return g()\n');
 for (const [dir, ...more] of [['src'], ['lib', '--outline']]) run('rofl', ['scan', dir, `${dir}/`, '--out', `${dir}.rofl`, ...more, '@cs/software/code/graph'], py, env);

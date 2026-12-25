@@ -52,8 +52,8 @@ Reads:
 - from js-effects: [eff_lt](js-effects.rofl.md#eff_lt), [eff_row](js-effects.rofl.md#eff_row)
 - from js-globals: [constructible_form](js-globals.rofl.md#constructible_form)
 - from js-host, in the code: [host_module_call](js-host.rofl.md#host_module_call), [member_effect](js-host.rofl.md#member_effect)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-modules: [host_module](js-modules.rofl.md#host_module)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -204,7 +204,7 @@ In the flow:
 
 <a id="amb_global_member"></a>Key is selected on the global Name if all of:
   - a node O [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+  - a node M [reads a key of](js-structure.rofl.md#object_of) O;
   - M [selects](js-dataflow.rofl.md#selects) Key;
   - some host [attributes the global](#host_global_effect) Name to some effect;
   - unless [`host_global_member`](#host_global_member)(something, Name, something).
@@ -257,9 +257,8 @@ A call
 
 A call reaches the surface Name if all of:
   - it [is unresolved](js-callgraph.rofl.md#unresolved_call) with some shape;
-  - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - a node O [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
+  - [the callee](js-callgraph.rofl.md#callee_of) of it [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - Name [is an ambient global](#ambient_global).
 
 > 5b. A plain call of an ambient global — `fetch(u)`, `BigInt(n)`.
@@ -279,7 +278,7 @@ A call
 
 <a id="amb_construct"></a>A node constructs the ambient global Name if all of:
   - it [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - Name [is an ambient global](#ambient_global);
   - unless it [is resolved](js-callgraph.rofl.md#resolved_site).
@@ -354,7 +353,7 @@ In the flow:
 <a id="amb_proto_recv"></a>A [member access](js-dataflow.rofl.md#member_node_v) has the receiver prototype P if all of:
   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
   - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
-  - [`object_of`](js-structure.rofl.md#object_of)(it, O).
+  - it [reads a key of](js-structure.rofl.md#object_of) O.
 
 In the audit:
 

@@ -39,7 +39,7 @@ pub fn main(args: Vec<String>) {
     }
     // (a carry of what is not known begins where a rule was holed: a builtin's fault, a promise withdrawn)
     let holes: Vec<(Sym, Sym)> = if on_mesh {
-        rofl::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).filter(|_| carried > 0).collect()
+        rofl::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).collect()
     } else {
         s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
     };
@@ -112,7 +112,7 @@ pub fn main(args: Vec<String>) {
             }
         }
         if !holes.is_empty() {
-            println!("\nwhat the carry took unknown began where these rules were holed:");
+            println!("\nwhat is unknown began where these rules were holed:");
             for (r, why) in holes.iter().take(5) {
                 match at.get(r) {
                     Some(w) => println!("  {}:{} ({why})\n    {}", w.file, w.line, rofl_parse::rule_line(&s.eval.h, &w.clause), why = s.eval.h.name(*why)),

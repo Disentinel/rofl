@@ -29,11 +29,10 @@ Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
-- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
+- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="attr"></a>`attr`
@@ -59,6 +58,7 @@ Reads:
   - <a id="ref"></a>`ref`
   - <a id="spread_props"></a>`spread_props`
   - <a id="target"></a>`target`
+  - <a id="unary"></a>`unary`
   - <a id="value"></a>`value`
 
 ## Words
@@ -164,9 +164,24 @@ Declared as facts:
 
 <a id="require_site"></a>A node is a require site if all of:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) "require" in some file;
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
-  - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
+  - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
+
+> ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
+
+A node is a require site if all of:
+  - [`makes_require`](#makes_require)(G);
+  - a node D [binds](js-dataflow.rofl.md#binder) Name to a node G in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node N;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
+  - [`call`](#call)(it);
+  - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
+
+<a id="makes_require"></a>`makes_require`(G) either:
+
+1. if [`callee`](js-jsx.rofl.md#callee)(G, N) in the value and [`ref`](#ref)(N, "createRequire");
+2. if [`callee`](js-jsx.rofl.md#callee)(G, N) in the value and [`member`](#member)(N, something, "createRequire").
 
 <a id="module_site"></a>A node N is a module site of a form K either:
 
@@ -192,7 +207,7 @@ A site
 1. if [`static_source`](#static_source)(I, Src, something);
 2. if [`module_ref`](#module_ref)(I, something), [`call`](#call)(I), and [`nth`](#nth)(I, 0, Src);
 3. if [`module_expr`](#module_expr)(I, Src);
-4. if I [is a require site](#require_site) and [`argument_at`](js-structure.rofl.md#argument_at)(I, 0, Src).
+4. if I [is a require site](#require_site) and I [is given](js-structure.rofl.md#argument_at) at 0 Src.
 
 <a id="site_source"></a>The source text of a site I is S either:
 
@@ -315,6 +330,17 @@ A site
   - Seg differs from "";
   - D [holds the directory](#dir_at) Seg being C;
   - K1 is K + 1.
+
+> `../build/lib/x.js`, where the tsconfig builds into `build` and build was not scanned: the source it is built from
+
+A site
+
+- walks at a step K1 to a directory C if all of:
+  - it [walks](#walk) at a step K to a directory D;
+  - [`walk_seg`](#walk_seg)(it, K, Seg);
+  - [`built_dir`](#built_dir)(D, Seg, C);
+  - K1 is K + 1;
+  - unless D [holds the directory](#has_dir) Seg.
 - <a id="resolved_import"></a>resolves to the file T if all of:
   - it [walks](#walk) at a step K to a directory D;
   - [the source text](#site_source) of it is S;
@@ -441,6 +467,28 @@ A site
   - R2 < R.
 - <a id="ts_resolved"></a>names under typescript T if it [may name under typescript](#ts_candidate) T at a rank R, unless it [passes over under typescript](#ts_passed_over) R.
 
+> `require('../..')`, a folder with a manifest of its own: the file its package.json names, before the folder's index
+
+<a id="folder_cand"></a>`folder_cand`(D, T, R2) if all of:
+  - [`pkg_target`](#pkg_target)(D, "", R, P);
+  - [`bare_probe`](#bare_probe)(X, K);
+  - a file T is concat(P, X);
+  - some directory [holds the file](#file_at) some text being T;
+  - R2 is R * 100 + K.
+
+<a id="folder_passed"></a>`folder_passed`(D, R) if all of:
+  - [`folder_cand`](#folder_cand)(D, something, R);
+  - [`folder_cand`](#folder_cand)(D, something, R2);
+  - R2 < R.
+
+<a id="folder_main"></a>`folder_main`(D, T) if [`folder_cand`](#folder_cand)(D, T, R), unless [`folder_passed`](#folder_passed)(D, R).
+
+A site may name under typescript T at 19 if all of:
+  - it [walks](#walk) at a step N to a directory D;
+  - [the source text](#site_source) of it is S;
+  - N is the number of segments of S split by "/";
+  - [`folder_main`](#folder_main)(D, T).
+
 <a id="module_target"></a>A site I means the file T either:
 
 1. if I [resolves to the file](#resolved_import) T;
@@ -464,6 +512,12 @@ Declared as facts:
 - <a id="ts_config"></a>`ts_config` — no rows: declared so a rule may read it
 - <a id="ts_scope"></a>`ts_scope` — rows from the rules in this file
 - <a id="ts_path"></a>`ts_path` — no rows: declared so a rule may read it
+
+> `built_dir[fs](Dir, Name, Source)`: a tsconfig builds into the folder Name of Dir what stands in Source
+
+Declared as facts:
+
+- <a id="built_dir"></a>`built_dir` — no rows: declared so a rule may read it
 - <a id="pkg_import"></a>`pkg_import` — no rows: declared so a rule may read it
 - <a id="pkg_scope"></a>`pkg_scope` — no rows: declared so a rule may read it
 
@@ -478,7 +532,7 @@ Declared as facts:
 2. if [`module_ref`](#module_ref)(X, S) in the type and [`at`](#at)(X, F, something);
 3. if all of:
    - [`ref`](#ref)(N, "require");
-   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
    - [`nth`](#nth)(C, 0, Y);
    - [`literal`](#literal)(Y, S);
    - `string` is type_of(S);
@@ -772,22 +826,22 @@ Declared as facts:
 
 1. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the value;
+   - [`has`](js-jsx.rofl.md#has)(Ns, Sp) in the value;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 2. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the type;
+   - [`has`](js-jsx.rofl.md#has)(Ns, Sp) in the type;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 3. if all of:
-   - [`has`](js-text.rofl.md#has)(something, M) in the value;
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the value;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
    - [`parent`](#parent)(E, Sp);
 4. if all of:
-   - [`has`](js-text.rofl.md#has)(something, M) in the type;
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the type;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
@@ -795,11 +849,11 @@ Declared as facts:
 
 <a id="export_value_spec"></a>`export_value_spec`(E, Sp) either:
 
-1. if a node E [has the export specifier](#export_spec) Sp and [`has`](js-text.rofl.md#has)(something, Sp) in the value;
+1. if a node E [has the export specifier](#export_spec) Sp and [`has`](js-jsx.rofl.md#has)(something, Sp) in the value;
 2. if all of:
    - a node E [has the export specifier](#export_spec) Sp;
    - [`parent`](#parent)(Sp, M);
-   - [`has`](js-text.rofl.md#has)(something, M) in the value.
+   - [`has`](js-jsx.rofl.md#has)(something, M) in the value.
 
 <a id="spec_external"></a>A node Sp exports as X either:
 
@@ -879,7 +933,7 @@ In the code:
 
 <a id="export_default_site"></a>E is a default export site if all of:
   - [`program`](#program)(Ns, something);
-  - [`has`](js-text.rofl.md#has)(Ns, E) in the value;
+  - [`has`](js-jsx.rofl.md#has)(Ns, E) in the value;
   - [`key`](#key)(E, "default");
   - [`parent`](#parent)(Ns, E).
 
@@ -1167,7 +1221,10 @@ In the audit:
 > file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 > the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 >   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
->                                              `unused` nobody can, `public` only a package's entry offers it
+>                                              `unused` nobody can, `public` only a package's entry offers it,
+>                                              `read_whole` none by its name, and somebody reads the module whole, who may
+>                                              take any of them (`ns[k]`, `require`, ns handed on)
+>   read_whole[code](File, N)   the module File is read whole at N
 
 In the code:
 
@@ -1176,7 +1233,7 @@ In the code:
 1. if [`export_member`](js-callgraph.rofl.md#export_member)(File, Name, M);
 2. if all of:
    - [`program`](#program)(P, File);
-   - [`has`](js-text.rofl.md#has)(P, M) in the type;
+   - [`has`](js-jsx.rofl.md#has)(P, M) in the type;
    - [`key`](#key)(M, Name) in the type.
 
 <a id="import_of"></a>`import_of`(T, Name) if all of:
@@ -1191,13 +1248,20 @@ In the code:
   - Local [imports the namespace](js-dataflow.rofl.md#imports_ns) at a site D in File;
   - D [means the file](#module_target) T;
   - a node E [is read at the top of](js-dataflow.rofl.md#top_read) Local and File;
-  - unless [`inside`](#inside)(D, E).
+  - unless [`inside`](#inside)(D, E);
+  - unless [`of_type_only`](#of_type_only)(E).
+
+> (`typeof ns` in a type names the module and reads nothing of it)
+
+<a id="of_type_only"></a>`of_type_only`(E) if [`unary`](#unary)(something, "typeof", E) in the type.
 
 <a id="ns_key_read"></a>`ns_key_read`(E) if [`ns_read`](#ns_read)(something, something, E) and [`member`](#member)(something, E, something).
 
 `import_of`(T, Key) if [`ns_read`](#ns_read)(something, T, E) and [`member`](#member)(something, E, Key).
 
-<a id="whole_import"></a>`whole_import`(T) if [`ns_read`](#ns_read)(something, T, E), unless [`ns_key_read`](#ns_key_read)(E).
+<a id="whole_import"></a>`whole_import`(T) if [`read_whole`](#read_whole)(T, something).
+
+<a id="read_whole"></a>`read_whole`(T, E) if [`ns_read`](#ns_read)(something, T, E), unless [`ns_key_read`](#ns_key_read)(E).
 
 > `const { Promises } = await import("./pfs")` uses the names it takes apart
 
@@ -1205,14 +1269,14 @@ In the code:
   - a node I [is an import site](#import_site) of `dynamic_import`;
   - [`awaits`](#awaits)(X, I);
   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
-  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, R);
+  - D [binds the pattern](js-dataflow.rofl.md#declarator_id) R;
   - [`pattern_prop`](#pattern_prop)(R, Key, something).
 
 <a id="dyn_taken"></a>`dyn_taken`(I) if [`dyn_key`](#dyn_key)(I, something).
 
 `import_of`(T, Key) if [`dyn_key`](#dyn_key)(I, Key) and a site I [means the file](#module_target) T.
 
-`whole_import`(T) either:
+`read_whole`(T, I) either:
 
 1. if all of:
    - a node I [is an import site](#import_site) of `dynamic_import`;
@@ -1220,10 +1284,10 @@ In the code:
    - unless [`dyn_taken`](#dyn_taken)(I);
 2. if a node I [is a require site](#require_site) and I [means the file](#module_target) T;
 3. if all of:
-   - a node E [is a reexport site](#reexport_site) of `reexport_named`;
-   - E [has the export specifier](#export_spec) Sp;
+   - a node I [is a reexport site](#reexport_site) of `reexport_named`;
+   - I [has the export specifier](#export_spec) Sp;
    - Sp [exports the local](#spec_internal) "*";
-   - E [means the file](#module_target) T.
+   - I [means the file](#module_target) T.
 
 > a re-export hands the name it offers back to the file it names
 
@@ -1274,7 +1338,7 @@ In the code:
 
 <a id="used_by_corpus"></a>`used_by_corpus`(F, Name) either:
 
-1. if [`export_used`](#export_used)(F, Name, `corpus`);
+1. if [`used_by_name`](#used_by_name)(F, Name);
 2. if [`whole_import`](#whole_import)(F) and [`export_at`](#export_at)(F, Name, something).
 
 <a id="used_by_outside"></a>`used_by_outside`(F, Name) if [`export_used`](#export_used)(F, Name, `public`).
@@ -1290,7 +1354,14 @@ In the code:
    - [`export_at`](#export_at)(File, Name, At);
    - [`used_by_outside`](#used_by_outside)(File, Name);
    - N is `public`;
-   - unless [`used_by_corpus`](#used_by_corpus)(File, Name).
+   - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
+3. if all of:
+   - [`whole_import`](#whole_import)(File);
+   - [`export_at`](#export_at)(File, Name, At);
+   - N is `read_whole`;
+   - unless [`used_by_name`](#used_by_name)(File, Name).
+
+<a id="used_by_name"></a>`used_by_name`(File, Name) if [`export_used`](#export_used)(File, Name, `corpus`).
 
 > 1 trailing comments on rule lines are not carried over.
 
