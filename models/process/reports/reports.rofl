@@ -1,0 +1,86 @@
+-- models/process/reports/reports.rofl — the way of a finding of @js_checks / @rust_checks from a suspicion to a request
+-- in the project it was found in. A finding goes on by what was shown of it, never by a word that a step is done; and
+-- nothing leaves without the owner's yes to that one finding. The cases are in cases.rofl, the story of each in cases/;
+-- one that may be a hole and is not mended yet is never written into this tree, which is public.
+--   rofl ask 'next_step(B, Do)' models/process/reports/reports.rofl models/process/reports/cases.rofl
+--                                 what each case waits for; `may_post(B, Story)` what there is to tell of, `why` of either
+
+edb(bug).            -- bug(B, Project, Check, At): what the check named
+edb(aims_at).        -- aims_at(Project, Branch, Commit): the branch its requests go to, as of the last look
+edb(takes_none).     -- takes_none(Project, Why): its rules refuse a request found this way
+edb(asks_first).     -- asks_first(Project, What): what its rules ask before a request ("an issue", "a signed agreement")
+edb(asked_first).    -- asked_first(B, What, Url)
+edb(seen_at).        -- seen_at(B, Commit): the code is still so in that commit
+edb(gone_at).        -- gone_at(B, Commit, By): it was mended there
+edb(searched).       -- searched(B, What, Commit): their issues and requests were read for it
+edb(told_already).   -- told_already(B, Url): somebody said it before
+edb(fails_live).     -- fails_live(B, Script, Commit, Saw): the project's own code was run and did the wrong thing
+edb(test_red).       -- test_red(B, Test, Commit): a test of the project's own runner, red before the change
+edb(test_green).     -- test_green(B, Test, Commit): and green after it
+edb(own_tests).      -- own_tests(B, Commit, Failed): the project's tests with the change; Failed beyond those red without it
+edb(film).           -- film(B, File): the explanation
+edb(story).          -- story(B, File): the case told, with the code, the question and how to see it
+edb(letter).         -- letter(B, File): the text of the request, by the project's template
+edb(risky).          -- risky(B, Why): it may be a hole: by the project's private channel, never in the open
+edb(yes).            -- yes(B, Message): the owner's word on this one
+edb(sent).           -- sent(B, Url)
+edb(ended).          -- ended(B, How): merged | refused
+
+-- what was shown holds for the commit it was shown on: when the branch moves on, it is to be shown again
+now(B, C) :- bug(B, P, _, _), aims_at(P, _, C).
+dead(B, "mended there already") :- now(B, C), gone_at(B, C, _).
+dead(B, "said by somebody else") :- told_already(B, _).
+dead(B, "the project takes none") :- bug(B, P, _, _), takes_none(P, _).
+dead(B, How) :- ended(B, How).
+
+need("look at the branch", 1).
+need("search their issues", 2).
+need("see it fail live", 3).
+need("a test red before", 4).
+need("green after", 5).
+need("their own tests", 6).
+need("the film", 7).
+need("the letter", 8).
+need("what they ask first", 9).
+
+has(B, "look at the branch") :- now(B, C), seen_at(B, C).
+has(B, "search their issues") :- now(B, C), searched(B, _, C).
+has(B, "see it fail live") :- now(B, C), fails_live(B, _, C, _).
+has(B, "a test red before") :- now(B, C), test_red(B, _, C).
+has(B, "green after") :- now(B, C), test_red(B, T, C), test_green(B, T, C).
+has(B, "their own tests") :- now(B, C), own_tests(B, C, 0).
+has(B, "the film") :- film(B, _).
+has(B, "the letter") :- letter(B, _).
+unasked(B, W) :- bug(B, P, _, _), asks_first(P, W), not asked_first(B, W, _).
+has(B, "what they ask first") :- bug(B, _, _, _), not unasked(B, _).
+
+alive(B) :- bug(B, _, _, _), not dead(B, _), not sent(B, _).
+lacks(B, N, S) :- alive(B), need(S, N), not has(B, S).
+first_lack(B, N) :- lacks(B, N, _), N is min(X : lacks(B, X, _)).
+whole(B) :- alive(B), not lacks(B, _, _).
+
+-- to ask them first is itself to go outside: it waits for the same yes
+next_step(B, S) :- first_lack(B, N), N < 9, need(S, N).
+next_step(B, "the owner's yes") :- first_lack(B, 9), not yes(B, _).
+next_step(B, "the owner's yes") :- whole(B), not yes(B, _).
+next_step(B, W) :- first_lack(B, 9), yes(B, _), unasked(B, W).
+next_step(B, "send it") :- may_send(B).
+next_step(B, "wait for their answer") :- sent(B, _), not ended(B, _).
+next_step(B, "nothing") :- dead(B, _), not sent(B, _).
+
+may_send(B) :- whole(B), yes(B, _), not risky(B, _), not waits_its_turn(B, _).
+may_send_privately(B) :- whole(B), yes(B, _), risky(B, _), not waits_its_turn(B, _).
+next_step(B, "send it by their private channel") :- may_send_privately(B).
+
+next_step(B, "wait: another of ours is open there") :- waits_its_turn(B, _), yes(B, _).
+
+-- one at a time in one project: the next waits for the answer to the last
+waits_its_turn(B, A) :- whole(B), bug(B, P, _, _), bug(A, P, _, _), A != B, sent(A, _), not ended(A, _).
+
+-- WHAT THERE IS TO TELL OF, sent or not: it was seen to fail, and it is no hole
+may_post(B, F) :- story(B, F), fails_live(B, _, _, _), not risky(B, _).
+-- somebody else found the same without us: a check that names what people mend
+met_by_others(B, U) :- told_already(B, U).
+
+-- THE INVARIANT: nothing was sent without the owner's yes
+broken("sent without a yes", B) :- sent(B, _), not yes(B, _).

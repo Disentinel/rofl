@@ -323,6 +323,11 @@ impl Eval {
         self.store.vciters = Some(Rc::new(crate::store::VCiters { rows: rows.concat().into(), ..Default::default() }));
     }
 
+    /// Whether this relation is a closure the session answers from its tree.
+    pub fn vclosure_walks(&self, rel: Sym) -> bool {
+        self.vc.vclosure_for(rel).is_some()
+    }
+
     /// The rows a question about a relation is answered with when the relation is a closure answered from its tree; None when it is not.
     pub fn vclosure_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Term, Term)>> {
         let ci = self.vc.vclosure_for(rel)?;

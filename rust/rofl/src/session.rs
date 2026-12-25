@@ -97,6 +97,22 @@ pub struct Session {
     /// The wants sent to each capability since the evaluation began, against its `max_wants`, and whether one was held
     /// for being over it
     pub sent: (std::collections::HashMap<String, i64>, bool),
+    /// What its ticks began with, by key: the facts it was given, in any of them, and those the last one staged.
+    pub ticked: Ticked,
+}
+
+#[derive(Clone, Default)]
+pub struct Ticked {
+    given: std::collections::BTreeSet<String>,
+    staged: std::collections::BTreeSet<String>,
+}
+
+impl Ticked {
+    /// The tick that held `now` went on to one that begins with `staged`.
+    fn went(&mut self, now: &std::collections::BTreeSet<String>, staged: std::collections::BTreeSet<String>) {
+        self.given.extend(now.difference(&self.staged).cloned());
+        self.staged = staged;
+    }
 }
 
 /// What [`Session::retract_delta`] did: the cells brought to their new state,
@@ -239,7 +255,7 @@ impl Session {
     pub fn open(seed_json: &str, budget: i64) -> Result<Session, String> {
         let mut l = crate::load(seed_json, budget)?;
         l.eval.store.journal.seeded();
-        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// A world from a kept image (`crate::image`): an evaluated world opens evaluated.
@@ -256,7 +272,7 @@ impl Session {
         if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
-        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
@@ -336,7 +352,7 @@ impl Session {
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
         }
-        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// AN EMPTY WORLD with the kernel's bootstrap tables and nothing else —
@@ -348,12 +364,12 @@ impl Session {
         let v = Vocab::new(&mut h);
         let mut store = Store::new();
         bootstrap_kernel(&mut h, &v, &mut store);
-        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
     }
 
     /// A session over an evaluator already made (the kernel's policy, handed to another engine).
     pub fn of_eval(eval: Eval) -> Session {
-        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
     }
 
     /// A world of one's own, as a LAYER over this one. The first fork freezes
@@ -365,7 +381,7 @@ impl Session {
         self.eval.settle_provenance();
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
-        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone() }
     }
 
     /// Add base facts, written as ROFL. What they add is not visible to a
@@ -1037,6 +1053,7 @@ impl Session {
             let st = &mut self.eval.store;
             let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
             st.remove_many(&ended);
+            self.ticked.went(&now, Default::default());
             (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
             self.eval.store.tick = at + 1;
             self.eval.store.journal.tick(at + 1);
@@ -1053,11 +1070,13 @@ impl Session {
                 staged.push((lit.rel, p, lit.args));
             }
             // (a tick that stages what it began with is quiescent: the world stays at it)
-            if staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect::<std::collections::BTreeSet<_>>() == now {
+            let keys: std::collections::BTreeSet<String> = staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect();
+            if keys == now {
                 advanced = false;
                 (self.eval.mesh_tick_at, self.eval.mesh_from) = (at, from);
                 self.eval.store.dirty = true;
             } else {
+                self.ticked.went(&now, keys);
                 // (the facts told for the tick that ended end with it; who told them stays)
                 self.eval.settle_assertions();
                 let st = &mut self.eval.store;
@@ -1100,6 +1119,7 @@ impl Session {
         }
         let question = self.question(query)?;
         let rel = question.rel;
+        self.rows_of_view(rel)?;
         // ASKING A SEALED BODY REFUSES, as src/api.ts `query` does: a hole named for the question, and a partial answer
         if crate::program::sealed_rels(&mut self.eval).contains(&rel) {
             return Ok(self.sealed_answer(&question.args, t0));
@@ -1196,6 +1216,32 @@ impl Session {
         let question = self.question(query)?;
         let found = self.scan_stored(&question);
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
+    /// A view asked of a world is evaluated once with its rows stored, as `rofl ask` stores them: every question of it
+    /// after is answered as of any relation. True where it is a view: only the world evaluated here holds its rows.
+    fn rows_of_view(&mut self, rel: Sym) -> Result<bool, String> {
+        self.settle()?;
+        if self.eval.is_view(rel) {
+            let name = self.eval.h.name(rel).to_string();
+            self.eval.asked_views.push(name);
+            self.eval.reprepare();
+            self.eval.held = None;
+            self.eval.mesh_kept = Err("evaluated again with the rows of a view");
+            self.eval.store.dirty = true;
+            self.settle()?;
+            return Ok(true);
+        }
+        Ok(self.eval.asked_views.iter().any(|n| n == self.eval.h.name(rel)) && crate::structure::viewed(&self.eval.h, &self.eval.v, &mut self.eval.store).contains(&rel))
+    }
+
+    /// Whether `query` asks a view, its rows then stored.
+    pub fn of_view(&mut self, query: &str) -> Result<bool, String> {
+        match self.one_lit(query) {
+            Ok(l) => self.rows_of_view(l.rel),
+            // (a question that is no literal is refused where it is answered)
+            Err(_) => Ok(false),
+        }
     }
 
     /// The answers of a call left unknown, as shrug rows that rest on the roots of what each read; and how many read
@@ -1682,7 +1728,8 @@ impl Session {
         self.eval.store.unordered = false;
         let (id, key) = self.ground_fact(query, "excise")?;
         let Some(id) = id else { return Err(format!("{key} is not a base fact")) };
-        if !self.eval.store.rec(id).base() {
+        // (what a tick staged is a rule's conclusion, unless the world was given it too, in this tick or one before)
+        if !self.eval.store.rec(id).base() || self.ticked.staged.contains(&key) && !self.ticked.given.contains(&key) {
             return Err(format!("{key} is not a base fact"));
         }
         self.settle()?;
@@ -1737,6 +1784,8 @@ impl Session {
                 }
             }
         }
+        // (told again, it is a fact given)
+        self.ticked.staged.remove(&key);
         Ok(id)
     }
 
@@ -1858,6 +1907,7 @@ impl Session {
     pub fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         let lit = self.one_lit(query)?;
         self.ground_lit(&lit)?;
+        self.rows_of_view(lit.rel)?;
         self.explaining()?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
@@ -2170,6 +2220,7 @@ impl Session {
     pub fn whynot(&mut self, query: &str, b: &WhynotBounds) -> Result<(bool, String), String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
         if self.eval.held.as_ref().is_some_and(|h| h.witnessed() && !h.explains(query)) {
@@ -2190,6 +2241,7 @@ impl Session {
     pub fn whynot_files_over(&mut self, held: Option<&crate::mesh::held::Held>, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         let rows = match held {
             Some(h) => h.whynot_files(&mut self.eval, &lit, b, vols, None),
@@ -2202,6 +2254,7 @@ impl Session {
     pub fn whynot_in(&mut self, query: &str, b: &WhynotBounds, file: &str) -> Result<WhynotFile, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
+        self.rows_of_view(lit.rel)?;
         self.cone_holds(&lit)?;
         let mut rows = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))?;
         rows.pop().ok_or_else(|| format!("{query}: a wall met before the file"))

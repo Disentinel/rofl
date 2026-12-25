@@ -211,7 +211,7 @@ fn what_is_written_only_for_a_reader_is_written_for_a_question() {
     for (q, n) in asks {
         for _ in 0..2 {
             let (_, t) = rofl(&["ask", q, &f]);
-            assert_eq!(t.trim().lines().count(), n, "{q}: {t}");
+            assert_eq!(t.trim().lines().filter(|l| !l.starts_with(' ')).count(), n, "{q}: {t}");
         }
         let s = serve(&[json!({"op": "fresh"}), json!({"op": "load", "session": 1, "rofl": text}), json!({"op": "evaluate", "session": 1}), json!({"op": "ask", "session": 1, "query": q})]);
         assert_eq!(s[3]["rows"].as_array().map(Vec::len), Some(n), "{q}: {s:?}");
@@ -276,7 +276,7 @@ fn an_excise_refused_leaves_the_other_questions_their_answers() {
 fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
     let f = write("ledger-tick.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
     let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
-    assert!(t.trim().ends_with("T = 2"), "{t}");
+    assert!(t.lines().rfind(|l| l.starts_with("B = ")).is_some_and(|l| l.ends_with("T = 2")), "{t}");
 }
 
 #[test]
@@ -367,4 +367,23 @@ fn a_recursion_on_demand_is_told_from_the_kept_world() {
     // and a world that declares a tree is walked in place as any other
     assert_eq!(of(&tree, "ask", "leaf(X)").0, "X = \"b\"");
     assert!(kept(&tree, "why", "leaf(\"b\")").contains("under[main](\"a\",\"b\")"));
+}
+
+/// A fact two rules staged is cited by both once its tick is over, each derivation at the tick it holds in.
+#[test]
+fn a_past_fact_names_every_rule_that_held_it() {
+    let f = write("held-twice.rofl", "edb(a). edb(b).\na(1). b(1).\na(X)@next :- a(X).\nb(X)@next :- b(X).\nh(X)@next :- a(X).\nh(X)@next :- b(X).\nlast(X)@next :- h(X).\n");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--why", "last(1)", &f]);
+    let past = t.lines().nth(1).unwrap_or_default();
+    assert!(past.trim_start().starts_with("h[main](1)  <= r") && past.contains(", r") && past.ends_with("@tick 1 [past tick]"), "{t}");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--why-all", "h(1)", &f]);
+    assert!(t.lines().any(|l| l.starts_with("  #2 <= r") && l.ends_with("@tick 2 [another derivation]")), "{t}");
+}
+
+/// A cell decided though a member's group is not known says the unknown it does not depend on.
+#[test]
+fn a_cell_decided_over_an_unknown_says_so() {
+    let f = write("same-under.rofl", "edb(la). edb(big).\nbig(1152921504606846975).\nla(g1, a, 5).\nl(G, X, V) :- la(G, X, V).\nl(G, c, 4) :- big(B), G is B + 1.\nn(G, S) :- S is sum(W ; X : l(G, X, W)).\ntot(S) :- S is sum(N ; G : n(G, N)).\n");
+    let (_, t) = rofl(&["load", "--why", "tot(9)", &f]);
+    assert!(t.contains("[aggregate: no member known, the same under every value of _[l(_, c, 4).0], sealed n]"), "{t}");
 }

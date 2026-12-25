@@ -598,6 +598,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if refused { std::process::exit(QUESTION_REFUSED); }
     keep_image();
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
+    if cut && raise(&o) {
+        eprintln!("[partial: {}]", cut_why(&s));
+        std::process::exit(PARTIAL);
+    }
     drop(s);
     say_near(&o);
 }
@@ -833,6 +837,12 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
     let asked = to_read(o);
     let rels = if o.out.is_some() || o.state { img.rows() } else { img.rows_for(&asked) };
     if let Some(f) = &o.out {
+        // (a relation another question's cone left out, or cut to what its rules read, is evaluated for this one)
+        let names: Vec<String> = asked.iter().skip(1).flat_map(|l| heads_of(l)).collect();
+        let of = |m: &str| rels.iter().filter(|r| r.name.split('[').next() == Some(m)).collect::<Vec<_>>();
+        if img.coned && names.iter().any(|m| of(m).is_empty() || of(m).iter().any(|r| r.outside)) {
+            return false;
+        }
         *VOLUME_WRITTEN.lock().unwrap() = Some(volume_to(o, f, &rels));
         return true;
     }
@@ -1156,6 +1166,9 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
     const FAR: usize = 8;
     let dir = std::path::Path::new(slot).parent()?;
     let now: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
+    fn bytes<'a>(fs: impl Iterator<Item = &'a &'a str>) -> u64 {
+        fs.filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum()
+    }
     let mut best: Option<(std::time::SystemTime, String, Vec<String>)> = None;
     for e in std::fs::read_dir(dir).ok()?.flatten() {
         let p = e.path();
@@ -1172,10 +1185,9 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
         if away > FAR && away * FAR > now.len().max(was.len()) {
             continue;
         }
-        // (and more of it stays than moves: another project's facts beside the same library are another world, and to take
-        // the one out and the other in costs far more than to evaluate it)
-        let size = |fs: &mut dyn Iterator<Item = &&str>| fs.filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum::<u64>();
-        if size(&mut now.symmetric_difference(&was)) > size(&mut now.intersection(&was)) {
+        // (two projects over one library share its files and not their facts: where more would come and go than stays,
+        // each keeps a world of its own; a file gone from the disk is of no world that can be asked again)
+        if away > 0 && bytes(now.symmetric_difference(&was)) > bytes(now.intersection(&was)) {
             continue;
         }
         let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
@@ -1204,8 +1216,6 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());
-        // (the last tick is evaluated for whatever else is asked: the world without the fact is compared as evaluated too)
-        if o.ticks > 0 { args.push("--last-evaluated".into()); }
     }
     // the cone of the question, where the session did not load the world to say it
     for r in question_rels(o).into_iter().flatten() {
@@ -1718,13 +1728,14 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut found = Vec::new();
     if let Some(f) = &o.out {
-        return (write_volume(o, f, kept.as_deref()), partial);
+        let (refused, short) = write_volume(o, f, kept.as_deref());
+        return (refused, partial | short);
     }
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     let (qs, beside) = o.qs.split_at(o.qs.len() - o.beside);
     for q in qs {
-        let (text, js, bad, part) = answer(s, q, beside, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
+        let (text, js, bad, part) = answer(s, q, beside, &o.files, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
@@ -1798,10 +1809,11 @@ fn refuse_unknown(o: &Opts) -> bool {
 }
 
 /// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names
-/// beside its other files and reads without the lexer (docs/cli.md, *A volume of conclusions*). Whether it was refused.
-fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
-    if let Some(refused) = VOLUME_WRITTEN.lock().unwrap().take() {
-        return refused;
+/// beside its other files and reads without the lexer (docs/cli.md, *A volume of conclusions*). Whether it was refused, and whether something asked is
+/// unknown, which no row says.
+fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> (bool, bool) {
+    if let Some(how) = VOLUME_WRITTEN.lock().unwrap().take() {
+        return how;
     }
     let held = rofl::mesh::HANDED_ROWS.lock().unwrap();
     let read;
@@ -1811,11 +1823,11 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
             let world = world_words(o);
             let Some(p) = o.kept.clone().or_else(|| kept.map(String::from)).or_else(|| question_slot(o, &world).map(|p| image_path(&p))) else {
                 eprintln!("error: --out found no rows of the world to write");
-                return true;
+                return (true, false);
             };
             read = match rofl::mesh::image::read(&p) {
                 Ok(img) => img,
-                Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return true; }
+                Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return (true, false); }
             };
             read.rows()
         }
@@ -1823,17 +1835,24 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
     volume_to(o, f, &rels)
 }
 
-/// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused.
-static VOLUME_WRITTEN: std::sync::Mutex<Option<bool>> = std::sync::Mutex::new(None);
+/// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused, and short.
+static VOLUME_WRITTEN: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
 
-fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> bool {
+fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> (bool, bool) {
     let qs: Vec<&str> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.as_str()) } else { None }).collect();
     match rofl::mesh::ask::volume(rels, &qs) {
-        Ok((text, n)) => match std::fs::write(f, text) {
-            Ok(()) => { eprintln!("wrote {f}: {n} rows"); false }
-            Err(e) => { eprintln!("error: {f}: {e}"); true }
+        Ok((text, n, unknown)) => match std::fs::write(f, text) {
+            Ok(()) => {
+                eprintln!("wrote {f}: {n} rows");
+                if !unknown.is_empty() {
+                    eprintln!("not in it, being unknown ({}):", unknown.len());
+                    unknown.iter().take(5).for_each(|l| eprintln!("  {l}"));
+                }
+                (false, !unknown.is_empty())
+            }
+            Err(e) => { eprintln!("error: {f}: {e}"); (true, false) }
         },
-        Err(e) => { eprintln!("error: {e}"); true }
+        Err(e) => { eprintln!("error: {e}"); (true, false) }
     }
 }
 
@@ -1860,7 +1879,7 @@ fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
 
 /// One question answered: its text, its `rofl serve` answer, whether it was refused, and whether it is partial.
 /// `beside`, the questions asked beside it for the reading of its answer (mentions.rs).
-fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
+fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], files: &[String], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
@@ -1870,10 +1889,11 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, withi
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| cut_why(s), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
                 let sources = sources();
-                let places = match at {
+                let mut places = match at {
                     Some(at) => sources.placed(at),
                     None => sources.places(s, &a),
                 };
+                crate::place::rules(files, &a, &mut places);
                 let mut asked = Vec::new();
                 for b in beside {
                     let Q::Ask(b) = b else { continue };
@@ -1987,9 +2007,8 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
 fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
     let sources = load_sources(o, true);
     let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| read(o.json, f)))).collect();
-    let (mut args, clock) = world_args(o, &["--profile-hand"]);
-    // (the tick profiled is the last)
-    if o.ticks > 0 { args.push("--last-evaluated".into()); }
+    // (a file refused ends the run, as `rofl ask` ends: a world short of its rules is another world, and its costs another's)
+    let (mut args, clock) = world_args(o, &[if o.json { "--door-json" } else { "--door" }, "--profile-hand"]);
     // (after the world's files: boot.rofl is refused where any comes before it)
     args.extend(o.files.iter().cloned());
     if let Some(rels) = question_rels(o) {

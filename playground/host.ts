@@ -393,8 +393,13 @@ export class Host {
     lap('read');
     // what the notebook introduces is its own: every sentence it declares or names from its words, and every datalog head no sentence says
     // an anchor that names a relation of a world the notebook reads (`<a id="uncovered">` over spat.rofl) gives it a sentence: that one stays the world's
-    const own = new Set(learned.flatMap((l) => /^phrase\((\w+),/.exec(l)?.[1] ?? []).filter((r) => !DRAWN.has(r) && (this.foreign.has(r) || !this.worldRels.has(r))));
-    for (const p of parts) if (p.c.form !== 'md' && !p.c.prose) { try { for (const cl of parseProgram(p.clauses)) if (!(cl as { want?: boolean }).want && !cl.head.perspExplicit && !this.said.has(cl.head.rel) && !WRITTEN.has(cl.head.rel) && !DRAWN.has(cl.head.rel) && (this.foreign.has(cl.head.rel) || !this.worldRels.has(cl.head.rel))) own.add(cl.head.rel); } catch {} }
+    // a name the model has in one book of its own alone, and says in no sentence, is another relation than the notebook's, unless a cell `extends` it
+    // (an anchor concludes nothing)
+    const concluded = new Set([...read.flatMap((r) => r?.defined ?? []), ...parts.flatMap((p) => p.c.form === 'md' ? [] : [...p.clauses.matchAll(/^([a-z_]\w*)\(/gm)].map((m) => m[1]))]);
+    const extended = new Set(parts.flatMap((p) => p.asks).filter((x) => x.kind === 'extends').map((x) => x.lit));
+    const free = (r: string) => !DRAWN.has(r) && (this.foreign.has(r) || !this.worldRels.has(r) || concluded.has(r) && !this.said.has(r) && !extended.has(r) && Object.hasOwn(this.home, r) && this.home[r] !== 'main');
+    const own = new Set(learned.flatMap((l) => /^phrase\((\w+),/.exec(l)?.[1] ?? []).filter(free));
+    for (const p of parts) if (p.c.form !== 'md' && !p.c.prose) { try { for (const cl of parseProgram(p.clauses)) if (!(cl as { want?: boolean }).want && !cl.head.perspExplicit && !this.said.has(cl.head.rel) && !WRITTEN.has(cl.head.rel) && free(cl.head.rel)) own.add(cl.head.rel); } catch {} }
     const names = [...own].map((r) => r.startsWith(OWN) ? r.slice(OWN.length) : r).join('|');   // a datalog cell names a sentence's relation by its words
     const owned = (t: string) => pictured(!names ? t : t.replace(new RegExp(`(?<![\\w$])(${names})(?=\\()`, 'g'), `${OWN}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${names})([,)])`, 'g'), `$1(${OWN}$2$3`), this.pictures);
     this.reown = owned;
