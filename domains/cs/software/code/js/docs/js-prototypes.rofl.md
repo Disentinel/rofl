@@ -38,8 +38,6 @@ Reads:
   - <a id="member_expr"></a>`member_expr`
   - <a id="ref"></a>`ref`
   - <a id="spread_elems"></a>`spread_elems`
-- from outside these files:
-  - <a id="of_corpus"></a>`of_corpus`
 
 ## Words
 
@@ -376,11 +374,9 @@ G is a member of a class if all of:
 
 `lands`(V, J), in the walk if [`outside_put`](js-named-calls.rofl.md#outside_put)(C, K, V) and [`asked_outside`](#asked_outside)(C, K, J).
 
-<a id="asked_outside"></a>`asked_outside`(C, K, J) if [`made_outside`](#made_outside)(C) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
+<a id="asked_outside"></a>`asked_outside`(C, K, J) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
 
-`outside_put`(C, K, V) if [`made_outside`](#made_outside)(C) and a node C [is asked](js-bundles.rofl.md#does) put(K, V).
-
-<a id="made_outside"></a>`made_outside`(C) if [`call`](#call)(C), unless [`of_corpus`](#of_corpus)(C).
+`outside_put`(C, K, V) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) put(K, V).
 
 > the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 
@@ -392,8 +388,6 @@ G is a member of a class if all of:
 
 > ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 > call gave back, and on no other thing `create` makes
-
-`made_outside`(C) if [`filled_with`](js-walk.rofl.md#filled_with)(C, something, something) and [`call`](#call)(C).
 
 A node is asked a job J if [`grown`](#grown)(it, F) and F [hands out](js-walk.rofl.md#out) J.
 
