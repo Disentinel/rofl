@@ -22,11 +22,6 @@ function by_rest_of_the_arguments() { gather(new Tool())[0].go(); }
 const rest = (...ts) => ts[1];
 function none_rest_of_the_arguments() { rest(new Tool(), new Idle()).go(); }
 
-function pair(...args) { let owner, t; if (args.length === 1) { [t] = args; } else { [owner, t] = args; } return { owner, t }; }
-function by_count_of_arguments() { pair(new Tool()).t.go(); pair(new Idle(), new Idle()); }
-function single(...args) { let t; if (args.length === 1) { [t] = args; } return t; }
-function none_count_of_arguments() { single(new Tool(), new Idle()).go(); }
-
 class Swapped {
   now = new Set(); next = new Set(); idle = new Set();
   add(t, i) { this.next.add(t); this.idle.add(i); }
@@ -43,9 +38,6 @@ const create = (Class, x) => new Class(x);
 class Made { constructor(t) { t.go(); } }
 class Quiet { constructor(t) {} }
 create(Made, new Tool());
-const spread = (list) => run(...list);
-const run = (t) => t.go();
-function by_list_as_arguments() { spread([new Tool()]); }
 
 const keep = (world) => { if (!world.kept) { world.kept = { go() { new Tool().go(); } }; } return world.kept; };
 const kept = keep(globalThis);

@@ -219,16 +219,8 @@ does[walk](E, J) :- socket[walk](F, I, J), hands[walk](F, I, E).
 born[walk](U) :- rest[walk](U, _, _).
 thing[walk](U) :- rest[walk](U, _, _).
 has_k[walk](U, each) :- rest[walk](U, _, _).
-lands[walk](A, T) :- asked[walk](U, each, T), rest_of[walk](U, C, P), arg[walk](C, I, A), I >= P.
-lands[walk](A, T) :- asked[walk](U, nth(K), T), rest_of[walk](U, C, P), I is P + K, arg[walk](C, I, A).
--- `if (args.length === 2) { [event, read] = args } else { [owner, event, read] = args }`: each reads the calls with its count
-rest_of[walk](U, C, P) :- rest[walk](U, F, P), runs[walk](C, F), not counted_at[walk](U, _, _, _).
-rest_of[walk](U, C, P) :- rest[walk](U, F, P), counted_at[walk](U, F, N, truthy), runs[walk](C, F), count_told[walk](C, N).
-rest_of[walk](U, C, P) :- rest[walk](U, F, P), counted_at[walk](U, F, N, falsy), runs[walk](C, F), count_told[walk](C, M), M != N.
-rest_of[walk](U, C, P) :- rest[walk](U, F, P), runs[walk](C, F), spread_args[value](C, _, _).
-count_told[walk](C, N) :- arg_count[code](C, N), not spread_args[value](C, _, _).
-counted_at[walk](U, F, N, How) :- rest[walk](U, F, P), executes_if[value](S, G, How), inside[tree](S, U), counts_rest[walk](G, F, P, K), N is P + K.
-counts_rest[walk](G, F, P, K) :- binary[value](G, "===", L, X), literal[value](X, K), mem[walk](L, U, "length"), rest[walk](U, F, P).
+lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), runs[walk](C, F), arg[walk](C, I, A), I >= P.
+lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
 
 -- WHERE A PLACE TAKES ITS VALUE FROM, inside the class: a place is what a function gives back, or a key of a class
 src[walk](ret(F), E) :- ret[walk](F, E).
