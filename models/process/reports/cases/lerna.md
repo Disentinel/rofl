@@ -15,6 +15,9 @@ this.tracker.removeListener("change", this.showProgress.bind(this));   // anothe
 
 **What the authors know**: nothing found.
 
+**Who meets it**: nobody today. Only their tests call `disableProgress`; Lerna switches the bar on once a run.
+No request is worth their time.
+
 ## Пост
 
 Повесили слушателя, сняли слушателя. Слушатель на месте.

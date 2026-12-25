@@ -13,6 +13,7 @@ edb(asked_first).    -- asked_first(B, What, Url)
 edb(seen_at).        -- seen_at(B, Commit): the code is still so in that commit
 edb(gone_at).        -- gone_at(B, Commit, By): it was mended there
 edb(searched).       -- searched(B, What, Commit): their issues and requests were read for it
+edb(met_by_nobody).  -- met_by_nobody(B, Why): true of the code, and no way a person takes comes there
 edb(told_already).   -- told_already(B, Url): somebody said it before
 edb(fails_live).     -- fails_live(B, Script, Commit, Saw): the project's own code was run and did the wrong thing
 edb(test_red).       -- test_red(B, Test, Commit): a test of the project's own runner, red before the change
@@ -30,6 +31,7 @@ edb(ended).          -- ended(B, How): merged | refused
 now(B, C) :- bug(B, P, _, _), aims_at(P, _, C).
 dead(B, "mended there already") :- now(B, C), gone_at(B, C, _).
 dead(B, "said by somebody else") :- told_already(B, _).
+dead(B, "nobody meets it") :- met_by_nobody(B, _).
 dead(B, "the project takes none") :- bug(B, P, _, _), takes_none(P, _).
 dead(B, How) :- ended(B, How).
 

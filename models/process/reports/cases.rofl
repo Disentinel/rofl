@@ -33,6 +33,9 @@ told_already(insomnia_restore, "https://github.com/Kong/insomnia/pull/10575").
 told_already(joplin_fetch, "https://github.com/laurent22/joplin/issues/16392").
 told_already(excalidraw_link, "https://github.com/excalidraw/excalidraw/pull/12592").
 told_already(lychee_style, "https://github.com/lycheeverse/lychee/pull/2380").
+-- who comes there, looked at before a request is written, 2026-12-25
+met_by_nobody(lerna_listeners, "disableProgress is called by their tests alone").
+met_by_nobody(firebase_missing_file, "read only after package.json was seen to exist, under internaltesting").
 seen_at(hoppscotch_tooltip, "e285fd03b4").
 seen_at(insomnia_restore, "4b31dc089c").
 seen_at(joplin_fetch, "46a239878e").
