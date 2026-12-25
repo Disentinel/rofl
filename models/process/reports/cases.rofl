@@ -49,7 +49,7 @@ searched(uptime_kuma_answers, "return await notification", "90ad84f78c").
 
 test_red(hoppscotch_tooltip, "HoppPredefinedVariables.spec.ts", "e285fd03b4").
 test_green(hoppscotch_tooltip, "HoppPredefinedVariables.spec.ts", "e285fd03b4").
-fails_live(hoppscotch_tooltip, "their plugin in Chromium, ten hovers", "e285fd03b4", "1 0 1 0 1 0 1 0 1 0").
+fails_live(hoppscotch_tooltip, "hoppscotch.io in Chromium, ten hovers", "e285fd03b4", "1 0 1 0 1 0 1 0 1 0").
 fails_live(insomnia_restore, "see/insomnia.mjs", "4b31dc089c", "of 25 files restored: 17, 1, 1").
 fails_live(joplin_fetch, "see/joplin.mjs", "46a239878e", "asked 1 of 3").
 fails_live(joplin_queue, "see/joplin.mjs", "46a239878e", "tried 1 of 3").
@@ -72,3 +72,7 @@ own_tests(hoppscotch_tooltip, "e285fd03b4", 0).
 -- the letters and the films lie with the project's files, out of this tree, until they are sent
 film(hoppscotch_tooltip, "pipeline/hoppscotch/tooltip-every-second-time.mp4").
 letter(hoppscotch_tooltip, "pipeline/hoppscotch/issue.md").
+
+asked_first(hoppscotch_tooltip, "an issue or a word with the owners before a change", "https://github.com/hoppscotch/hoppscotch/issues/6956").
+yes(hoppscotch_tooltip, "the owner, 2026-12-25: both, by the browser").
+sent(hoppscotch_tooltip, "https://github.com/hoppscotch/hoppscotch/pull/6957").

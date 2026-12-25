@@ -1,6 +1,6 @@
 # Hoppscotch: the tooltip that comes every second time
 
-`pattern_remembers` · branch `next`, 2026-12-24 · the editor's plugin in Chromium
+`pattern_remembers` · branch `next`, 2026-12-25 · hoppscotch.io in Chromium
 
 You hover `<<$guid>>` and a tooltip says what it is. You hover again: nothing. Ten hovers: `1 0 1 0 1 0 1 0 1 0`.
 
@@ -21,7 +21,9 @@ without it. Ten hovers then give `1 1 1 1 1 1 1 1 1 1`.
 
 **What the authors know**: the same mistake for environment variables (`<<host>>`: the tooltip, a pasted cURL, the
 inspector) was found by another person and merged on 2026-12-14,
-[#6563](https://github.com/hoppscotch/hoppscotch/pull/6563). This is its twin, left behind. Not told yet.
+[#6563](https://github.com/hoppscotch/hoppscotch/pull/6563). This is its twin, left behind. Told on 2026-12-25:
+[#6956](https://github.com/hoppscotch/hoppscotch/issues/6956), the fix in
+[#6957](https://github.com/hoppscotch/hoppscotch/pull/6957).
 
 ## Пост
 
