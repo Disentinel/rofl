@@ -35,8 +35,7 @@
 
 import { Rofl } from '../src/api.ts';
 import { parseProgram } from '../src/parser.ts';
-import { canonClauseSets } from '../src/unify.ts';
-import { ruleIdOf, BUDGET_REASON, SPACE_REASON, ARITH_TYPE_REASON, ARITH_ZERO_REASON, ARITH_OVERFLOW_REASON,
+import { BUDGET_REASON, SPACE_REASON, ARITH_TYPE_REASON, ARITH_ZERO_REASON, ARITH_OVERFLOW_REASON,
   STR_TYPE_REASON, STR_INDEX_REASON, STR_SEP_REASON, ATOM_NAME_REASON, SEALED_REASON } from '../src/reflect.ts';
 import { reasonOf } from '../src/shrug.ts';
 import * as fs from 'node:fs';

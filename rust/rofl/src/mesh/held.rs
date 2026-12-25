@@ -183,7 +183,7 @@ impl Drop for Kept {
 pub fn bare_name_in_other_books(prog: &Program, name: &str) -> Option<String> {
     let mut books: Vec<&str> = Vec::new();
     for r in prog.rels.iter() {
-        let (n, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        let (n, book) = crate::mesh::val::book_of(&r.name);
         if n != name { continue; }
         if book == "main" { return None; }
         if !books.contains(&book) { books.push(book); }

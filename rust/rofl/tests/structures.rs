@@ -99,3 +99,9 @@ fn the_text_is_the_committed_report() {
     }
     assert_eq!(text, std::fs::read_to_string(&path).unwrap());
 }
+
+#[test]
+fn a_value_another_took_the_place_of_is_no_fact() {
+    let r = report("structures_beaten.rofl");
+    assert!(r.proposals.iter().any(|p| p.starts_with("function best(A, to B).")), "{:?} {:?}", r.proposals, r.near);
+}

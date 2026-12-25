@@ -1,0 +1,5 @@
+must(guard_missing, "post.rs", 4).
+must(condition_shorter, "post.rs", 19).
+must(same_code, "post.rs", 33).
+must(guard_missing, "store.ts", 3).
+must(condition_shorter, "store.ts", 14).

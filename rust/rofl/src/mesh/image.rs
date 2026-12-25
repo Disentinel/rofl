@@ -103,6 +103,11 @@ impl Image {
         self.rels.iter().take(prog.rels.len()).enumerate().find(|(i, r)| r.outside && read(*i) && !same(*i, r) && !unfolded(*i, r)).map(|x| x.1.name.as_str())
     }
 
+    /// Whether the world has the relation `name` at all, held or left out by its cone.
+    pub fn knows(&self, name: &str) -> bool {
+        self.rels.iter().any(|r| r.name.split('[').next() == Some(name))
+    }
+
     /// What its `r`-th relation was kept told by, where that is `name` of `arity`.
     pub fn told_by(&self, r: usize, name: &str, arity: usize) -> Told {
         self.rels.get(r).filter(|x| x.name == name && x.arity == arity).map_or_else(Told::default, |x| x.told)
@@ -242,15 +247,6 @@ impl Image {
     }
 }
 
-fn text(out: &mut Vec<u64>, s: &str) {
-    out.push(s.len() as u64);
-    out.extend(s.as_bytes().chunks(8).map(|c| {
-        let mut w = [0u8; 8];
-        w[..c.len()].copy_from_slice(c);
-        u64::from_le_bytes(w)
-    }));
-}
-
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
 pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[super::store::Words]) -> Vec<u64> {
@@ -262,7 +258,7 @@ pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[super
 pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [super::store::Words]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
-    text(&mut head, note);
+    super::resume::text(&mut head, note);
     head.push(coned as u64 | (aged as u64) << 1);
     // every value the rows name, and every value those name, once: the rows shared among the threads, each block's
     // values kept only where no block before it named them (whole vscode: 6 GB of them, block by block)
@@ -322,7 +318,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
         None => sum_of(state.iter().map(|w| &w[..])),
     });
     for (r, s) in rels.iter().zip(&sums) {
-        text(&mut head, r.name);
+        super::resume::text(&mut head, r.name);
         head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1 | (r.settled as u64) << 2, r.read_by, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));

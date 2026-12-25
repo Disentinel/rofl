@@ -9,7 +9,7 @@ pub fn survey(files: &[String]) {
     let texts: Vec<String> = files.iter().map(super::text_of_file).collect();
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     if let Err((i, d)) = s.load_each(&refs, None) {
-        eprintln!("{} refused: {}", files[i], d.join("; "));
+        eprintln!("{} refused: {}", files[i], crate::session::few(&d, "; "));
         return;
     }
     let e = &s.eval;

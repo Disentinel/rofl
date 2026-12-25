@@ -5,7 +5,7 @@
 
 import {
   type Term, type Subst, type ArithFail, mka, mks, mkv, mkf, mki, canonTerm, fnv1a,
-  walk, evalArith, ARITH_UNBOUND, ARITH_TYPE, ARITH_ZERO, ARITH_OVERFLOW,
+  walk, evalArith, ARITH_UNBOUND, ARITH_TYPE,
 } from './unify.ts';
 import { tokenize } from './tokens.ts';
 import { type Clause, type Lit, type BodyElem, type Temporal, litsOf, annotateAggs } from './unify.ts';
@@ -478,18 +478,6 @@ export const STR_TYPE_REASON = 'str_type_error';
 export const STR_INDEX_REASON = 'str_index_error';
 export const STR_SEP_REASON = 'str_empty_separator';
 export const ATOM_NAME_REASON = 'atom_unwritable';
-
-/** The atom a failure code is reported as, in one place, so the evaluator's
- *  hole emitter does not grow a branch per operation. */
-export function holeReasonOf(code: number): string {
-  if (code === ARITH_ZERO) return ARITH_ZERO_REASON;
-  if (code === ARITH_OVERFLOW) return ARITH_OVERFLOW_REASON;
-  if (code === STR_TYPE) return STR_TYPE_REASON;
-  if (code === STR_INDEX) return STR_INDEX_REASON;
-  if (code === STR_SEP) return STR_SEP_REASON;
-  if (code === ATOM_NAME) return ATOM_NAME_REASON;
-  return ARITH_TYPE_REASON;
-}
 
 /** A string operand: a string, a variable bound to one, or a nested
  *  destructor call. Anything else is a type error EXCEPT an unbound variable,

@@ -1,0 +1,7 @@
+-- examples/checks/code/twins-score.rofl — @twins AGAINST THE LINES THAT MUST BE NAMED, `// !NAME` in twins/, as score.rofl does it.
+imports(main, twin).
+named(What, File, Line)       :- apart[twin](What, At, _), place[twin](At, File, Line).
+named(same_code, File, Line)  :- same_code[twin](_, At, _), place[twin](At, File, Line).
+missed(What, File, Line)      :- must(What, File, Line), not named(What, File, Line).
+made_up(What, File, Line)     :- named(What, File, Line), not must(What, File, Line).
+alarm(missed). alarm(made_up).

@@ -1389,6 +1389,16 @@ impl Server {
     }
 }
 
+/// A client that is killed while a request evaluates is not seen by the loop that reads its requests, and the evaluation
+/// would go on for nobody: the process ends once whoever read its answers is gone.
+#[cfg(unix)]
+fn ends_with_its_reader() {
+    let mut out = libc::pollfd { fd: 1, events: 0, revents: 0 };
+    // SAFETY: one pollfd, owned by this frame.
+    while unsafe { libc::poll(&mut out, 1, -1) } < 0 || out.revents == 0 {}
+    std::process::exit(0)
+}
+
 /// `rofl serve FILE...` serves a world: the files loaded and evaluated as session 1 before the first request, which
 /// another world's `rofl` adapter asks (src/adapter.rs `Served`).
 pub fn main(files: Vec<String>) {
@@ -1418,6 +1428,8 @@ pub fn main(files: Vec<String>) {
         }
         srv.keep(w);
     }
+    #[cfg(unix)]
+    std::thread::spawn(ends_with_its_reader);
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {

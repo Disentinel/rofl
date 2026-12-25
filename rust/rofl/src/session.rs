@@ -1117,17 +1117,12 @@ impl Session {
         if joins(query) {
             return Err(format!("ask takes one literal, and `{}` joins several: write the join as a rule in a file of the world, `q(X) :- a(X), b(X).` with the variables you want in the head, and ask `q(X)` with that file", query.trim()));
         }
-        let src = format!("{}.", query.trim().trim_end_matches('.'));
-        let cs = rofl_parse::parse(&mut self.eval.h, &src)?;
-        if cs.len() != 1 || !cs[0].body.is_empty() || cs[0].lattice.is_some() {
-            return Err("ask takes exactly one literal".into());
-        }
-        let lit = &cs[0].head;
-        let (rel, persp, args) = self.lit_terms(lit)?;
+        let question = self.question(query)?;
+        let rel = question.rel;
         self.rows_of_view(rel)?;
         // ASKING A SEALED BODY REFUSES, as src/api.ts `query` does: a hole named for the question, and a partial answer
         if crate::program::sealed_rels(&mut self.eval).contains(&rel) {
-            return Ok(self.sealed_answer(&args, t0));
+            return Ok(self.sealed_answer(&question.args, t0));
         }
         // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
         self.settle()?;
@@ -1149,12 +1144,6 @@ impl Session {
             a.partial |= self.eval.store.tick > 0;
             return Ok(a);
         }
-        let persp_opt = match lit.book {
-            Book::Bare => None,
-            _ => Some(persp),
-        };
-        let b = Bindings::of(&self.eval.h, &args);
-        let question = Question { query, rel, persp, persp_opt, args, b };
 
         let mut partial = self.eval.store.partial_eval;
         let mut unknown = Vec::new();
@@ -1193,12 +1182,7 @@ impl Session {
         if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel).is_some() {
             return None;
         }
-        let cs = rofl_parse::parse(&mut self.eval.h, &format!("{}.", query.trim().trim_end_matches('.'))).ok()?;
-        let lit = &cs[0].head;
-        let (rel, persp, args) = self.lit_terms(lit).ok()?;
-        let persp_opt = (!matches!(lit.book, Book::Bare)).then_some(persp);
-        let b = Bindings::of(&self.eval.h, &args);
-        let question = Question { query, rel, persp, persp_opt, args, b };
+        let question = self.question(query).ok()?;
         let got = answers(&mut self.eval, &el)?;
         // (what it does not know, the world raised whole names)
         if !got.unknown.is_empty() || got.wall.is_some() {
@@ -1208,10 +1192,8 @@ impl Session {
         Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
     }
 
-    /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
-    /// kept rows answers of the facts the rows do not hold.
-    pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
-        let t0 = std::time::Instant::now();
+    /// The one literal `query` is, read.
+    fn question<'q>(&mut self, query: &'q str) -> Result<Question<'q>, String> {
         let src = format!("{}.", query.trim().trim_end_matches('.'));
         let cs = rofl_parse::parse(&mut self.eval.h, &src)?;
         if cs.len() != 1 || !cs[0].body.is_empty() || cs[0].lattice.is_some() {
@@ -1224,7 +1206,14 @@ impl Session {
             _ => Some(persp),
         };
         let b = Bindings::of(&self.eval.h, &args);
-        let question = Question { query, rel, persp, persp_opt, args, b };
+        Ok(Question { query, rel, persp, persp_opt, args, b })
+    }
+
+    /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
+    /// kept rows answers of the facts the rows do not hold.
+    pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
+        let t0 = std::time::Instant::now();
+        let question = self.question(query)?;
         let found = self.scan_stored(&question);
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
     }
@@ -2182,7 +2171,7 @@ impl Session {
         }
         // a scanner that writes columns makes the whole of them columns, the others' text read as text there
         if cols { src.insert_str(0, &format!("{}\n", crate::rofl_parse::COLUMNS)); }
-        self.load_delta(&src, None).map_err(|d| format!("a scanner's facts were refused: {}", d.join("; ")))?;
+        self.load_delta(&src, None).map_err(|d| format!("a scanner's facts were refused: {}", few(&d, "; ")))?;
         Ok(todo.len())
     }
 
@@ -2195,7 +2184,7 @@ impl Session {
         }
         self.profiled = true;
         let src = self.eval.profile_text();
-        self.load_delta(&src, None).map_err(|d| format!("the profile's facts were refused: {}", d.join("; ")))?;
+        self.load_delta(&src, None).map_err(|d| format!("the profile's facts were refused: {}", few(&d, "; ")))?;
         Ok(1)
     }
 
@@ -2464,16 +2453,28 @@ fn scan_path(p: &str) -> String {
     std::env::current_dir().map_or_else(|_| p.to_string(), |d| d.join(p).to_string_lossy().into_owned())
 }
 
+/// The refusals of one text as a person reads them: a file of facts may be refused at every line for one reason.
+pub fn few(said: &[String], sep: &str) -> String {
+    const N: usize = 8;
+    let more = if said.len() > N { format!("{sep}and {} more", said.len() - N) } else { String::new() };
+    said[..said.len().min(N)].join(sep) + &more
+}
+
+/// The names in the directory `p`, a line each in their order, a directory's with a slash.
+pub fn names_in(p: &std::path::Path) -> Option<String> {
+    let mut names: Vec<String> = std::fs::read_dir(p).ok()?.flatten().map(|e| {
+        let dir = e.file_type().is_ok_and(|t| t.is_dir());
+        format!("{}{}", e.file_name().to_string_lossy(), if dir { "/" } else { "" })
+    }).collect();
+    names.sort();
+    Some(names.join("\n"))
+}
+
 /// A file by its bytes, a directory by the names in it, nothing for a path that is gone.
 fn scan_stamp(p: &str) -> String {
     let p = std::path::Path::new(p);
-    if let Ok(d) = std::fs::read_dir(p) {
-        let mut names: Vec<String> = d.flatten().map(|e| {
-            let dir = e.file_type().is_ok_and(|t| t.is_dir());
-            format!("{}{}", e.file_name().to_string_lossy(), if dir { "/" } else { "" })
-        }).collect();
-        names.sort();
-        return crate::store::fnv64(&names.join("\n"));
+    if let Some(names) = names_in(p) {
+        return crate::store::fnv64(&names);
     }
     std::fs::read(p).map_or_else(|_| "gone".into(), |b| crate::store::fnv64(&String::from_utf8_lossy(&b)))
 }

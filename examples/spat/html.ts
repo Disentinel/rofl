@@ -17,7 +17,7 @@ import type { Rofl } from '../../src/api.ts';
 import {
   blocks, holes, chains, whoWasBusy, ownerOf, table, index,
   ru, hhmm, dayOrder, gridOf, runs,
-  type Block, type Hole,
+  type Block,
 } from './spat.ts';
 
 const esc = (s: string): string =>

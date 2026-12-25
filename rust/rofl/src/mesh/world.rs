@@ -510,13 +510,13 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             Err((i, d)) => {
                 // (at the door the run ends, said as `rofl load` says a file refused)
                 if DOOR.load(std::sync::atomic::Ordering::Relaxed) {
-                    let m = format!("{} refused:\n  {}", files[refs[i].0], d.join("\n  "));
+                    let m = format!("{} refused:\n  {}", files[refs[i].0], crate::session::few(&d, "\n  "));
                     if JSON.load(std::sync::atomic::Ordering::Relaxed) {
                         println!("{}", serde_json::json!({ "ok": false, "error": m, "exit": 2 }));
                     }
                     super::quit(2, m);
                 }
-                eprintln!("{} refused: {}", files[refs[i].0], d.join("; "));
+                eprintln!("{} refused: {}", files[refs[i].0], crate::session::few(&d, "; "));
                 REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
                 refs.remove(i);
             }
