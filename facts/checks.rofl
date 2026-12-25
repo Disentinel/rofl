@@ -3234,7 +3234,9 @@ check_file("lint_silent", "examples/checks/lint-silent.rofl").
 check_world("concat_books").
 check_file("concat_books", "examples/checks/concat-books.rofl").
 check_file("concat_books", "examples/checks/concat-books-refused.rofl").
+check_file("concat_books", "examples/checks/concat-books-2-refused.rofl").
 check_refuses("concat_books", "concat-books-refused.rofl").
+check_refuses("concat_books", "concat-books-2-refused.rofl").
 check_world("safety_names").
 check_file("safety_names", "examples/checks/safety-names.rofl").
 -- and so do the checks of a recursion through a lattice (f_the_lattice_check_goes_by_the_book)

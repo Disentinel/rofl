@@ -291,6 +291,8 @@ brk("lattice_misuse_ignored"). brk_kind("lattice_misuse_ignored", kernel).
 brk_expects("lattice_misuse_ignored", "agg_cell_safety").
 brk("lattice_book_forgotten"). brk_kind("lattice_book_forgotten", kernel).
 brk_expects("lattice_book_forgotten", "lattice_books").
+brk("lattice_arity_forgotten"). brk_kind("lattice_arity_forgotten", kernel).
+brk_expects("lattice_arity_forgotten", "lattice_books").
 brk("lattice_any_book_unread"). brk_kind("lattice_any_book_unread", kernel).
 brk_expects("lattice_any_book_unread", "lattice_books").
 brk("lattice_lt_as_gt"). brk_kind("lattice_lt_as_gt", kernel).

@@ -5198,7 +5198,10 @@ work_closed_by(w_engine_lattice_check_ignores_the_book, "safety.rofl").
 work_closed_by(w_engine_lattice_check_ignores_the_book, "examples/checks/lattice-books.rofl").
 work(w_engine_safety_checks_ignore_the_arity,
   "THE CHECKS OF A RECURSION GO BY NAME AND BOOK AND FORGET THE ARITY (2026-12-25). `said(X, walk) :- q(X). d(X, 0) :- said(X, walk). said(X) :- d(X, D), D = 1.` with `lattice d(F, min D)` is refused though said/1 and said/2 are two relations to the ranking (engine/books.rs), and so is a `concat` over a chain hit/1, url, hit/2. Next: the arity of a literal said to safety.rofl by both engines (a literal is `$lit(Rel, Book, Args, Tense)`, its arguments a list, whose length no cheap rule counts), read in lat_meet and unb_meets.").
-work_state(w_engine_safety_checks_ignore_the_arity, open).
+work_state(w_engine_safety_checks_ignore_the_arity, done).
+work_closed_by(w_engine_safety_checks_ignore_the_arity, "safety.rofl").
+work_closed_by(w_engine_safety_checks_ignore_the_arity, "examples/checks/lattice-books.rofl").
+work_closed_by(w_engine_safety_checks_ignore_the_arity, "examples/checks/concat-books.rofl").
 work(w_js_branch_by_the_kind_of_a_function,
   "A BRANCH BY WHETHER A FUNCTION IS `async` TAKES BOTH WAYS (2026-12-24). async: `isAsync(fn) ? asyncify(fn) : fn`, where isAsync reads `fn[Symbol.toStringTag]`. The text of a function says whether it is async, so one way is dead for each that comes; the walk sends every function down both, and about 80 of the 170 names no test saw over async are this. Next: a test of the kind of a function, by the function that came, as `f.length === 2` is (`by_length`, js-walk.rofl).").
 work_state(w_js_branch_by_the_kind_of_a_function, done).

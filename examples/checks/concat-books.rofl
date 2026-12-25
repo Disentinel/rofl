@@ -7,3 +7,8 @@ cb_url(U) :- cb_hit(H), U is concat(H, "/x").
 cb_hit[taint](U) :- cb_url(U).
 alarm(cb_not_made).
 cb_not_made(H) :- cb_host(H), U is concat(H, "/x"), not cb_url(U).
+-- the same chain through one name with two arities
+cb_seen(H) :- cb_host(H).
+cb_path(U) :- cb_seen(H), U is concat(H, "/y").
+cb_seen(U, taint) :- cb_path(U).
+cb_not_made(H) :- cb_host(H), U is concat(H, "/y"), not cb_seen(U, taint).
