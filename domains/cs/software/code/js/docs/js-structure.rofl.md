@@ -26,11 +26,11 @@ Reads:
 - from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
+- from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
-  - <a id="strict"></a>`strict`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
@@ -130,10 +130,13 @@ What this file calls a node, and what each word stands for:
 
 <a id="seq_at"></a>A node B runs in order at an index I a step S either:
 
-1. if [`nth`](#nth)(B, I, S), [`strict`](#strict)(B), and [`parent`](#parent)(B, S);
+1. if all of:
+   - [`nth`](#nth)(B, I, S);
+   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
+   - [`parent`](#parent)(B, S);
 2. if all of:
    - [`nth`](#nth)(B, I, X);
-   - [`strict`](#strict)(B);
+   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
    - [`parent`](#parent)(S, X);
    - [`parent`](#parent)(B, S);
    - unless [`executes_if`](#executes_if)(S, X, `matches`).

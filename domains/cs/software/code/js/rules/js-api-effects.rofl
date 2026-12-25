@@ -45,7 +45,11 @@ api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
 
 -- a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
-ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _), not module_target[code](C, _).
+ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _), not module_target[code](C, _), not own_new[effect](C).
+-- `new B()` of a class of the program that writes no constructor runs nothing outside, unless it stands on a class of the outside
+own_new[effect](E)      :- new_of[flow](E, CD), class_like[flow](CD), not stands_out[effect](CD).
+stands_out[effect](CD)  :- extends[value](CD, _), not super_of[flow](CD, _).
+stands_out[effect](CD)  :- super_of[flow](CD, S), stands_out[effect](S).
 api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
@@ -74,6 +78,9 @@ made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
 made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
 api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), node_of[flow](X, V),
                               made_as[effect](V, T), not api_call[effect](C, _, _).
+-- what a method that gives its own object back hands on (`createHash(a).update(b).digest()`)
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), api_mcall[effect](X, T, K),
+                              api_itself(T, K), not api_call[effect](C, _, _).
 -- a value the program declares to be a runtime type the table has rows for (`ws: WebSocket`, a field `ws: WebSocket |
 -- null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
 api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), declared_lib[flow](X, T),
@@ -95,6 +102,7 @@ api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
 api_at[effect](C, R, K) :- o_site[walk](C, R, K), api_row[effect](R, K), not api_here[effect](C).
 api_row[effect](R, K) :- api_effect(javascript, R, K, _).
 api_row[effect](R, K) :- api_effect(javascript, R, "*", _), o_site[walk](_, R, K).
+api_row[effect](R, K) :- api_none(javascript, R, K), o_site[walk](_, R, K).
 api_here[effect](C) :- api_call[effect](C, _, _).
 api_here[effect](C) :- api_mcall[effect](C, _, _).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E), not arg_decides[effect](C).

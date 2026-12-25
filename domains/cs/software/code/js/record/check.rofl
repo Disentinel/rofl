@@ -48,6 +48,8 @@ host_does[seen](H, K, E) :- did[ran](_, H, K, _), table[seen](H, T), e_eff[walk]
 host_does[seen]("", K, E) :- did[ran](_, "", K, _), e_eff[walk](K, "", E).
 shown[seen](no_table, H, K)     :- did[ran](_, H, K, _), not has_table[seen](H, K).
 has_table[seen](H, K)    :- host_does[seen](H, K, _).
+has_table[seen](H, K)    :- did[ran](_, H, K, _), table[seen](H, T), api_none(javascript, T, K).
+has_table[seen]("", K)   :- did[ran](_, "", K, _), api_none(javascript, K, "").
 did_e[seen](F, E, How)   :- did[ran](F, H, K, How), host_does[seen](H, K, E).
 shown[seen](effect_found, F, E)  :- did_e[seen](F, E, direct), effect_of[effect](F, E).
 shown[seen](effect_missed, F, E) :- did_e[seen](F, E, direct), not effect_of[effect](F, E).

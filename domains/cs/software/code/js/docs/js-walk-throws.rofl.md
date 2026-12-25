@@ -22,7 +22,8 @@ Reads:
 - from js-named-calls: [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-text: [dropped](js-text.rofl.md#dropped), [is_fn](js-text.rofl.md#is_fn), [keyed_set](js-text.rofl.md#keyed_set), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [stored_at](js-text.rofl.md#stored_at), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_iter](js-text.rofl.md#x_iter), [x_nargs](js-text.rofl.md#x_nargs), [x_refuse](js-text.rofl.md#x_refuse), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [above_said](js-walk.rofl.md#above_said), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok_b](js-walk.rofl.md#tok_b)
+- from js-walk: [above_said](js-walk.rofl.md#above_said), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [tok_b](js-walk.rofl.md#tok_b)
+- from js-walk-language: [src](js-walk-language.rofl.md#src)
 
 ## Words
 
@@ -214,7 +215,7 @@ A node X is asked a job N either:
 
 A node is asked wait(A) if all of:
   - F [hands out](js-walk.rofl.md#out) wait(A);
-  - ret(F) [is filled from](js-walk.rofl.md#src) it;
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) it;
   - it [calls what is at](js-jsx.rofl.md#callee) a node N;
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 
@@ -471,7 +472,7 @@ A node X is asked a job Y either:
 A node is asked wait(w(a job T)) if all of:
   - F [hands out](js-walk.rofl.md#out) T;
   - [`waits`](#waits)(T);
-  - ret(F) [is filled from](js-walk.rofl.md#src) it;
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) it;
   - it [calls what is at](js-jsx.rofl.md#callee) a node N;
   - [`of_own`](js-walk.rofl.md#of_own)(N).
 

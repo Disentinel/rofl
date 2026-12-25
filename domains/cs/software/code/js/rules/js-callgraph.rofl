@@ -633,6 +633,12 @@ held[flow](A) :- placed[flow](A), assigned[code](_, _, _, A, _).
 held[flow](A) :- placed[flow](A), nth[tree](C, _, A), not spread_args[value](C, _, A), callee[value](C, CE),
                  whole_expr[flow](CE).
 held[flow](V) :- placed[flow](V), stored_in[flow](V, _).
+-- `() => m.set(k, v)` gives the Map to whoever calls it, and a caller that is a statement of its own drops it
+held[flow](A) :- placed[flow](A), returns[flow](F, A), arg_at[flow](C, I, F), runs[code](C, G), param[value](G, I, _),
+                 not result_kept[code](G, I).
+held[flow](A) :- placed[flow](A), returns[flow](F, A), arg_at[flow](C, 0, F), callee[value](C, N), prop_name[code](N, _, "forEach").
+result_kept[code](G, I)    :- param[value](G, I, P), binds[value](P, N), param_use[flow](G, N, U), U != P, not dropped_call[code](U).
+dropped_call[code](U)      :- callee[value](C, U), discards[value](_, C).
 -- a member of an object literal holds the value as long as the literal is not open
 literal_part[flow](O, P) :- obj_lit[code](O), parent[tree](O, P).
 held[flow](P) :- placed[flow](P), literal_part[flow](_, P).

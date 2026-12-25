@@ -1,0 +1,61 @@
+-- js-v8-check.rofl — THE MODEL AGAINST V8 (world js_v8; `npm run js:v8`). The programs of examples/checks/v8/src say
+-- `use("tag", x)` where a value is read and `hit("tag")` where a function runs; examples/checks/js-v8-saw.rofl holds what
+-- V8 showed there: saw[v8](File, Tag, What), What a value or `fn` or `object`, and ran[v8](File, Tag).
+--   v8_missed(F, T, V)   V8 has V at T, the model does not name it and does not say it is open: must be empty
+--   v8_open(F, T)        V8 has a value the model does not name, and it says so
+--   v8_whole(F, T)       every value V8 showed at T is named
+--   v8_sure(F, T)        so named, and the model says that is all there is
+--   v8_more(F, T, V)     the model names V too, which V8 did not show: the other branch, or a set wider than it need be
+--   v8_unrun(F, T)       a function V8 ran that the model runs nowhere
+--   v8_idle(F, T)        one the model runs and V8 did not
+imports(v8, main). imports(v8, value). imports(v8, code). imports(v8, flow). imports(v8, tree). imports(v8, walk).
+
+told[v8](C, Name, F, Tag) :- callee[value](C, U), ref[value](U, Name), tells[v8](Name), argument_at[code](C, 0, T),
+                             literal[value](T, Tag), at[tree](C, F, _).
+tells[v8]("use"). tells[v8]("hit").
+read_at[v8](F, T, A)  :- told[v8](C, "use", F, T), argument_at[code](C, 1, A).
+value_asked[flow](A)  :- read_at[v8](_, _, A).
+concat_wanted[flow](N) :- composed[flow](N).
+
+names[v8](F, T, V)      :- read_at[v8](F, T, A), lit_at[flow](A, V).
+names[v8](F, T, B)      :- read_at[v8](F, T, A), two_ways[flow](A), opposite(B, _).
+names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), is_fn[walk](N).
+names[v8](F, T, fn)     :- read_at[v8](F, T, A), node_at[flow](A, N), class[value](N).
+names[v8](F, T, object) :- read_at[v8](F, T, A), node_at[flow](A, N), not is_fn[walk](N), not class[value](N), not made_text[v8](N), not a_symbol[v8](N).
+names[v8](F, T, symbol) :- read_at[v8](F, T, A), node_at[flow](A, N), a_symbol[v8](N).
+a_symbol[v8](N)         :- own_symbol[code](N).
+names[v8](F, T, S)      :- read_at[v8](F, T, A), node_at[flow](A, N), may_be_text[flow](N, X), spelt[v8](X, S).
+made_text[v8](N)        :- composed[flow](N).
+-- a text the model joined, `cat(cat("a", "-"), 1)`, spelt out: a rule that joins may not read itself, so step by step
+part[v8](X)          :- made_text[v8](N), may_be_text[flow](N, X).
+part[v8](A)          :- part[v8](cat(A, _)).
+inner[v8](cat(A, B)) :- part[v8](cat(A, B)), part[v8](A), A = cat(_, _).
+joined[v8](cat(A, B))    :- part[v8](cat(A, B)).
+spelt[v8](X, S)          :- part[v8](X), not joined[v8](X), S is concat("", X).
+spelt1[v8](cat(A, B), S) :- part[v8](cat(A, B)), not inner[v8](cat(A, B)), S is concat(A, B).
+spelt2[v8](cat(A, B), S) :- inner[v8](cat(A, B)), spelt1[v8](A, L), S is concat(L, B).
+spelt3[v8](cat(A, B), S) :- inner[v8](cat(A, B)), spelt2[v8](A, L), S is concat(L, B).
+spelt4[v8](cat(A, B), S) :- inner[v8](cat(A, B)), spelt3[v8](A, L), S is concat(L, B).
+spelt5[v8](cat(A, B), S) :- inner[v8](cat(A, B)), spelt4[v8](A, L), S is concat(L, B).
+spelt6[v8](cat(A, B), S) :- inner[v8](cat(A, B)), spelt5[v8](A, L), S is concat(L, B).
+spelt[v8](X, S) :- spelt1[v8](X, S).
+spelt[v8](X, S) :- spelt2[v8](X, S).
+spelt[v8](X, S) :- spelt3[v8](X, S).
+spelt[v8](X, S) :- spelt4[v8](X, S).
+spelt[v8](X, S) :- spelt5[v8](X, S).
+spelt[v8](X, S) :- spelt6[v8](X, S).
+
+short[v8](F, T, V)      :- saw[v8](F, T, V), not names[v8](F, T, V).
+unsure_at[v8](F, T)     :- read_at[v8](F, T, A), value_unknown[flow](A).
+v8_missed(F, T, V)      :- short[v8](F, T, V), not unsure_at[v8](F, T).
+v8_open(F, T)           :- short[v8](F, T, _), unsure_at[v8](F, T).
+is_short[v8](F, T)      :- short[v8](F, T, _).
+v8_whole(F, T)          :- saw[v8](F, T, _), not is_short[v8](F, T).
+v8_sure(F, T)           :- v8_whole(F, T), not unsure_at[v8](F, T).
+v8_more(F, T, V)        :- names[v8](F, T, V), not saw[v8](F, T, V).
+
+runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), may_run[code](_, G).
+runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), enters[walk](_, G).
+runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), hruns[walk](_, _, G).
+v8_unrun(F, T)          :- ran[v8](F, T), not runs_in[v8](F, T).
+v8_idle(F, T)           :- runs_in[v8](F, T), not ran[v8](F, T).

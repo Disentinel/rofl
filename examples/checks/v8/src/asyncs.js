@@ -1,0 +1,12 @@
+// what comes later
+const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms)); const fail = (m) => Promise.reject(new Error(m));
+(async () => {
+  use('waited', await wait(1, 'w1')); try { await fail('f1'); } catch (e) { use('caught', e.message); } finally { use('fin', 'fv'); }
+  const [a, b] = await Promise.all([wait(1, 'pa'), 'pb']); use('allA', a); use('allB', b); use('race', await Promise.race([wait(1, 'fast'), wait(20, 'slow')])); use('any', await Promise.any([fail('x'), wait(1, 'anyv')]));
+  const st = await Promise.allSettled([fail('s1'), Promise.resolve('s2')]); use('status0', st[0].status); use('reason', st[0].reason.message); use('settled', st[1].value);
+  use('chain', await Promise.resolve('c').then((v) => v + '1').then((v) => v + '2')); use('recovered', await fail('r').catch((e) => 'got ' + e.message)); use('finally', await Promise.resolve('kept').finally(() => 'dropped')); use('thenSkip', await fail('q').then(() => 'no', (e) => e.message));
+  async function* ag() { yield 'ag1'; yield 'ag2'; } const seen = []; for await (const v of ag()) seen.push(v); use('agFirst', seen[0]); use('agLast', seen[1]); for await (const v of [Promise.resolve('fa')]) use('forAwait', v);
+  const { promise, resolve } = Promise.withResolvers(); resolve('wr'); use('withRes', await promise); const thenable = { then(ok) { ok('tb'); } }; use('thenable', await thenable); let state = 'init'; const p = (async () => { await null; state = 'done'; })(); use('stateBefore', state); await p; use('stateAfter', state);
+  const results = await Promise.all(['i1', 'i2'].map(async (x) => x + 'r')); use('mapAsync', results[1]); class Q { constructor() { this.q = []; } add(f) { return new Promise((r) => { this.q.push(() => r(f())); }); } run() { while (this.q.length) this.q.shift()(); } } const q = new Q(); const pr = q.add(() => 'job'); q.run(); use('queued', await pr);
+  const retry = async (f, n) => { for (let i = 0; i < n; i++) { try { return await f(i); } catch { } } return 'gave up'; }; use('retried', await retry(async (i) => { if (i < 1) throw 1; return 'ok' + i; }, 3)); const cbStyle = (v, cb) => cb(null, v); use('promised', await new Promise((res, rej) => cbStyle('cbv', (e, v) => (e ? rej(e) : res(v))))); const cache = new Map(); const load = (k) => { if (!cache.has(k)) cache.set(k, wait(1, k + 'L')); return cache.get(k); }; use('cached', await load('k')); async function nested() { return wait(1, 'nv'); } use('nestedAsync', await nested()); use('awaitPlain', await 'plain');
+})();

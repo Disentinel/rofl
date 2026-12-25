@@ -1999,10 +1999,23 @@ impl Program {
     }
 
     /// Why the rules have no layers, as the current engine says it: an aggregate through its own conclusion, else the
-    /// shortest cycle through a negation from the least relation on one. Relations by name, a book's and the
-    /// engine's own relations seen through.
+    /// shortest cycle through a negation from the least relation on one. The engine's own relations are
+    /// seen through.
     fn stall(&self) -> String {
-        let base = |r: usize| self.rels[r].name.split('[').next().unwrap_or("").to_string();
+        let bare = |n: &str| n.split('[').next().unwrap_or("").to_string();
+        // (with its book and its arity where the name has several of them: they are several relations)
+        let mut named: BTreeMap<String, std::collections::BTreeSet<(&str, usize)>> = BTreeMap::new();
+        for r in &self.rels {
+            named.entry(bare(&r.name)).or_default().insert((&r.name, r.arity));
+        }
+        let base = |r: usize| {
+            let (x, n) = (&self.rels[r], bare(&self.rels[r].name));
+            match &named[&n] {
+                s if s.len() == 1 => n,
+                s if s.iter().all(|(_, a)| *a == x.arity) => x.name.clone(),
+                _ => format!("{}/{}", x.name, x.arity),
+            }
+        };
         let own = |r: usize| self.rels[r].name.starts_with('$');
         // the edges by rule: a reader, what it reads and how (0 plain, 1 under a negation, 2 under an aggregate)
         let mut edges: Vec<(usize, usize, u8)> = Vec::new();

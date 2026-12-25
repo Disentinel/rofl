@@ -87,6 +87,7 @@ walked[walk](X)            :- loop_decl[walk](_, X).
 walked[walk](X)            :- by_number[walk](_, X).
 walked[walk](X)            :- member_call[flow](_, X, W), walks_all[walk](W).
 names_in[walk](L, K)       :- array_elem[flow](L, _, E), array[value](L), lit_of[flow](E, K).
+names_in[walk](L, K)       :- after_spread[flow](L, E), array[value](L), lit_of[flow](E, K).
 -- `[...METHODS, 'all']`, METHODS a list of this file or of another
 names_in[walk](L, K)       :- spread_elems[value](L, _, X), array[value](L), names_of[walk](X, M), names_in[walk](M, K).
 names_of[walk](X, M)       :- names_from[walk](X, M), array[value](M).

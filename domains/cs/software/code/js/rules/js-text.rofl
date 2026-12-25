@@ -28,6 +28,7 @@ takes[walk](E, X) :- awaits[value](E, X).
 takes[walk](U, E) :- bare_binder[code](D, N, File), decl_value[flow](D, E), binder_read[code](D, N, File, U), not yielded_to[walk](D, E).
 -- what a loop gets from a generator belongs to the object the generator was run on (js-walk.rofl, A GENERATOR GIVES BACK A LIST)
 yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), yielded[walk](_, E).
+yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), spread_elems[value](_, _, E).
 takes[walk](E, X) :- assign[value](E, _, X), plain_assign[flow](E).
 -- `return cached ??= make()`
 takes[walk](E, X) :- logical[value](E, _, _, X), assign[value](E, _, _).
@@ -57,7 +58,7 @@ imp[walk](E, V)   :- cjs_default[code](E, _), may_be[flow](E, node, V).
 -- what a call of the host gives back is known where it stands: `m.get(this)`, `Object.freeze(o)`
 imp[walk](C, V) :- call[value](C), not settled[walk](C, _), may_be[flow](C, node, V), V != C.
 -- `const secret = new WeakMap()` is a private field of the objects it is asked with: what `get` gives is what `set` put
-takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"), arg_at[flow](S, 1, V).
+takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"), arg_at[flow](S, 1, V), not other_key[walk](C).
 weak_call[walk](C, D, K) :- decl_value[flow](D, X), new_of[code](X, "WeakMap", _), sees_binder[code](R, D), member_call[flow](C, R, K).
 imp[walk](M, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V).
 -- `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
@@ -76,7 +77,8 @@ arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not o
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
-hands[walk](F, I, E) :- host_hands[flow](F, I, E).
+-- (`[...xs].map(f)` hands f what xs holds and not xs)
+hands[walk](F, I, E) :- host_hands[flow](F, I, E), not spread_elems[value](_, _, E).
 mem[walk](N, O, K)   :- object_of[code](N, O), selects[flow](N, K).
 -- a list taken apart by place, `const [map, extra] = build(cb)`, `for (const [k, f] of rows)`, `rows.map(([k, f]) => ..)`: the
 -- pattern is the list, as `{ a }` is the object, and the name at the place I is what the list holds there.
@@ -91,7 +93,7 @@ used_as[walk](T)        :- read_as[walk](T, U), array_elem[flow](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), obj_prop[code](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), iterates[value](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), returns[flow](_, U).
-read_as[walk](T, U)     :- pat_local[code](D, L, T, File), binder_read[code](D, L, File, U).
+read_as[walk](T, U)     :- names_a_use[walk](T, U).
 read_as[walk](T, U)     :- param_local[code](F, L, T), param_use[flow](F, L, U).
 known[walk](nth(I))     :- pattern_elem[value](_, I, _).
 puts[walk](O, K, V)  :- mwrite_at[flow](O, K, V).
@@ -118,7 +120,9 @@ has[walk](O, K, V)   :- obj_prop[code](O, P, V), key_name[code](P, K).
 has[walk](O, K, M)   :- obj_method[code](O, M), key_name[code](M, K).
 literal_obj[walk](O) :- obj_lit[code](O).
 spread[walk](O, A)   :- spread_of[code](O, A).
-elem[walk](A, E)     :- array_elem[flow](A, _, E), array[value](A).
+-- (`[...xs]` holds what xs holds and not xs)
+elem[walk](A, E)     :- elem_at[walk](A, _, E), array[value](A).
+elem[walk](A, E)     :- after_spread[flow](A, E).
 elof[walk](U, X)     :- head_writes[flow](S, _, D, X), for_of[code](S), binder_read[code](D, _, _, U).
 -- a list written in sight of the loop, or at the very call that runs it (`each(['a', 'b'], f)`, `each_of`). A list that
 -- comes from further, out of a field or through another parameter, is filled by strangers, and a loop over it would give
@@ -135,7 +139,7 @@ says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string i
 says_symbol[walk](P) :- symbol_key[code](P, _).
 says_symbol[walk](P) :- symbol_ref[code](P, _).
 elof_at[walk](N, K)  :- member_expr[value](N, _, _), selects[flow](N, K), int is type_of(K).
-elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A).
+elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A), not spread_elems[value](A, _, E).
 modm[walk](P, K, V)  :- module_object[flow](P, _), member_value[flow](P, K, V).
 modm[walk](NS, K, V) :- ts_namespace[code](NS), member_value[flow](NS, K, V).
 
@@ -258,6 +262,11 @@ dk_reach[walk](E, X) :- dec_param[walk](_, _, E), takes[walk](E, X).
 dk_reach[walk](E, Y) :- dk_reach[walk](E, X), takes[walk](X, Y).
 di_key[walk](K) :- dk_reach[walk](_, K), call[value](K).
 di_key[walk](E) :- dec_param[walk](_, _, E), call[value](E).
+-- (a key no parameter is decorated with, `get(ILog)` alone, is one by who made it)
+di_key[walk](K) :- key_maker[walk](F), run_named[walk](K, F).
+key_maker[walk](F) :- di_key[walk](K), run_named[walk](K, F).
+run_named[walk](K, F) :- callee[value](K, N), takes[walk](N, F), is_fn[walk](F).
+run_named[walk](K, F) :- callee[value](K, N), imp[walk](N, F), is_fn[walk](F).
 kref[walk](K, K) :- di_key[walk](K).
 kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
 pkey[walk](F, I, K) :- dec_param[walk](F, I, E), kref[walk](E, K).
@@ -280,5 +289,7 @@ new_seen[walk](S, C) :- di_made[walk](S, C).
 new_at[walk](S) :- di_made[walk](S, _).
 arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.
-takes[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
+-- the function it runs gives back whatever it is asked for: the call asks its own key and not the function
+takes[walk](S, V) :- under_key[walk](S, V).
+under_key[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
 runs_plain[walk](S, M) :- di_made[walk](S, C), ctor[walk](C, M).
