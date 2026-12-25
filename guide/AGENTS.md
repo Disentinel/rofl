@@ -43,12 +43,13 @@ output file filled in; paste them there.
 
 ## The engine: which model, what it costs
 
-`rofl --help` says this in short, and `rofl VERB --help` each verb's flags. Two models read code:
+`rofl --help` says this in short, and `rofl VERB --help` each verb's flags. Three models read code:
 
 | model | scan | ask | knows | scan, first ask, every ask after (2 GB, 2 cores) |
 |---|---|---|---|---|
 | `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files: 0.1 s, 1.2 s and 0.4 GB, 0.2 s; 160 files: 0.6 s, 11 s and 1.9 GB, 0.1 s |
 | `@js` | `rofl scan DIR --out code.rofl` | `defined[code]("f", D)`, `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files: 0.3 s, 4.3 s and 1.6 GB, 0.2 s; 99 files: 1 s, 8.6 s and 2.0 GB, 0.1 s |
+| `@rust` | `rofl scan DIR --out code.rofl @rust` | `callers[rust]("f", Site, Caller)`, `callees[rust]`, `uses[rust]`, `defined[rust]("f", D)` | Rust: types, generics by instance, macros, errors | not measured in 2 GB; 878 files on 4 cores: 17 s and 4.4 GB the first ask |
 
 (Measured 2026-12-23 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
 A call graph is the first; what a call does outside (a process, a file written, a socket) is the second. Without
@@ -102,6 +103,11 @@ of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a fi
 `action.perform()`) does not take on the effects of all it is ever handed: the call that hands it a function does
 that function's effects;
 `call_effect[effect](C, E)` the call that does it. Read the code at the place given only when the line is not enough.
+
+**After a change, or in a review, ask the checks**: `rofl ask 'check[check](What, At, With)' @js_checks code.rofl` (`@rust_checks`
+for Rust) names the places where data is lost or work stands still and no compiler says so. Open each place before you
+report it: about a third are real; `aside[check](What, At, With, Why)` holds what is most often harmless. No row proves nothing
+(docs/cli.md, *Checks of code*).
 
 **When no relation answers the task, write the rule.** The words of `@js` are in short chunks by task, so read the
 index and the one chunk the task needs: domains/cs/software/code/js/glossary/README.md (names, calls, outside calls

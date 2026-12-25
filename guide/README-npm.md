@@ -30,6 +30,8 @@ The engine comes in a package of its own for each platform
     rofl ask 'depends[code](F, G)' @js code.rofl         # the rows, one a line; --json for one JSON line
     rofl why 'flows[code]("api/server.js", "api/users.js")' @js code.rofl
     rofl ask 'call_effect[effect](C, E)' @js code.rofl   # what each call does outside: disk_write, proc_spawn, net_listen, ...
+    rofl ask 'check[check](What, At, With)' @js_checks code.rofl      # data lost or work standing still that no compiler reports
+    rofl scan src --out rs.rofl @rust                                 # Rust: callers[rust], callees[rust], uses[rust]; checks in @rust_checks
     rofl scan src --out g.rofl @cs/software/code/graph                # the lighter code graph, 22 languages by tree-sitter
     rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph g.rofl
 
