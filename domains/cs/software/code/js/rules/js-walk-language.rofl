@@ -377,7 +377,8 @@ piece_to[walk](E, S, N)      :- cut_text[walk](E, Op, S), cut_op(Op), lit_operan
 piece_to[walk](E, S, J)      :- cut_text[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
 worth[walk](E, T)          :- piece_from[walk](E, S, I), piece_to[walk](E, S, J), I <= J, L is J - I, T is str_sub(S, I, L).
 edb(cut_op). cut_op("slice"). cut_op("substring").
-pair_in[walk](E, Op, S, P) :- text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _), not any_with_any[walk](E).
+pair_in[walk](E, Op, S, P) :- sought(Op), text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _), not any_with_any[walk](E).
+edb(sought). sought("includes"). sought("indexOf"). sought("startsWith"). sought("endsWith").
 worth[walk](E, true)       :- pair_in[walk](E, "includes", S, P), N is str_segs(S, P), N > 1.
 worth[walk](E, false)      :- pair_in[walk](E, "includes", S, P), 1 is str_segs(S, P).
 worth[walk](E, N)          :- pair_in[walk](E, "indexOf", S, P), K is str_segs(S, P), K > 1, T is str_pre(S, P), N is str_len(T).
@@ -556,8 +557,7 @@ stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), may_b
 stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), value_unknown[flow](P).
 
 -- what `p.then((v) => ..)` hands on is what p is worth; `Promise.allSettled(xs)` hands a record of each
--- (asked for a text or a number alone: with things it is one more way round the ring for every promise, and the whole vscode did not end)
-does[walk](X, J)           :- then_hands[walk](U, X), does[walk](U, J), lit_tok[walk](J).
+-- (asked what it is and nothing else: with every question it is one more way round the ring for every promise, and the whole vscode did not end)
 does[walk](X, what(A))     :- then_hands[walk](U, X), does[walk](U, what(A)).
 leads_on[walk](U)          :- then_hands[walk](U, _).
 then_hands[walk](U, X)     :- then_call[flow](M, X, "then"), arg_node[code](M, 0, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
@@ -579,8 +579,7 @@ near_copy[walk](X, Y)      :- host_src[flow](X, same, Y).
 near_copy[walk](X, Y)      :- x_comb[walk](X, "all"), arg_at[flow](X, 0, Y).
 near_copy[walk](X, Y)      :- member_call[flow](X, Y, G), gives_list(G).
 
--- an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it (a text or a number, as above)
-framed[walk](B, top, J)    :- result[walk](C, J), lit_tok[walk](J), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
+-- an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it (asked what it is, as above)
 framed[walk](B, top, what(A)) :- result[walk](C, what(A)), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
 -- `Old.call(this, v)` in a class written as a function is its `super(v)`
 sup[walk](C)               :- invokes[walk](C, _, "call"), arg_at[flow](C, 0, T), this_of[walk](T, F), fn_class[walk](F).
