@@ -5006,10 +5006,12 @@ work(w_js_lists_in_options,
 work_state(w_js_lists_in_options, open).
 work(w_rule_name_taken_twice,
   "A RULE WRITTEN UNDER A NAME THE BOOK ALREADY HAS JOINS IT IN SILENCE (2026-12-24). A trial rule `key_open[walk](B, V)` met the relation `key_open[walk](N, KN)` of the same file, 300 lines above, which means something else: the arity is the same, nothing warned, vscode did not finish and knex gained 9 calls by luck. Next: a lint shape, a relation concluded in two places of one model whose columns are of different kinds (the types of w_rofl_types would say it), or at least by rules far apart under two headings.").
-work_state(w_rule_name_taken_twice, open).
+work_state(w_rule_name_taken_twice, done).
+work_closed_by(w_rule_name_taken_twice, "domains/cs/software/lint/names.rofl").
 work(w_rule_reads_what_nobody_concludes,
   "A PREMISE NOBODY CONCLUDES IS SEEN BY AN AUDIT NOBODY ASKS (2026-12-24). Three rules of js-named-calls.rofl and js-text.rofl read `lit_of[code]`, which is `literal[value]` in this book and `lit_of[flow]` in another: no rule and no fact ever says it. Plain, the rule is dead; negated, the condition always holds, and the world answers all the same. `undefined_premise[audit]` of boot.rofl says exactly this about a world, yet the lint of a language model, which is run after every change of a rule, never asks it, and the census of a golden moves by one among fifty. The lint of js should name such a premise with the nearest name that lives, with a row and a reason where a world truly goes without it.").
-work_state(w_rule_reads_what_nobody_concludes, open).
+work_state(w_rule_reads_what_nobody_concludes, done).
+work_closed_by(w_rule_reads_what_nobody_concludes, "domains/cs/software/lint/names.rofl").
 work(w_js_objects_only_a_test_hands_in,
   "CALLS WHOSE OBJECT ONLY A TEST HANDS IN ARE COUNTED AS MISSED (2026-12-23). Of some 1370 calls missed over six repositories about 260 start from a value that enters by an exported function nobody in the sources calls (a handler, a mock agent, a reducer): the code alone cannot say it. `npm run js:record` should set them apart (`call_from_outside`), so that the share it prints is of what can be known.").
 work_state(w_js_objects_only_a_test_hands_in, open).
@@ -5365,3 +5367,9 @@ work_state(w_a_limit_met_between_two_looks, open).
 work(w_js_values_cost_a_third_of_the_whole_vscode,
   "WHAT `@js` SAYS OF VALUES COSTS A THIRD OF THE WHOLE OF src/vs (2026-12-25): 6352 files take 1005 M firings where main with #649 takes 698 M, and 674 s on 4 cores where it takes 592. It ends (the news of the ring 46 million at round 100, 86 million at 150, 103 million at the end), and names 66 more real calls over the 2405 files, 81 s where they took 63. Left to look at, by /root/.cache/rofl/runs/*.jsonl of such a run: promise_in 1.8 -> 7.3 M rows, runs_in 2.4 -> 6.7 M, rd_un 1.0 -> 3.3 M, asks_what and what_in 4 M together, which only `not_there` and the unknowns read.").
 work_state(w_js_values_cost_a_third_of_the_whole_vscode, open).
+work(w_web_rust_on_a_process,
+  "A RUST SERVICE IS PUT ON NO PROCESS (2026-12-25). domains/cs/software/web/rules/service.rofl places a file on the process that runs it by `corpus_file[code]`, `nearest_fn[code]`, `top_call[code]`, `ex_path[flow]` and `str_value[flow]`, words only the JS model says. Over @web_rust these rules never fire, so a request of a Rust service reaches no handler of another. Next: say the five for Rust, or have service.rofl read the roles both models have.").
+work_state(w_web_rust_on_a_process, open).
+work(w_lint_takes_a_name_inside_a_term_for_a_word,
+  "THE LINT TAKES A NODE THAT COMES OUT OF A TERM FOR A WORD (2026-12-25). In `py_cls(C) :- py_inst(_, C)`, where the class was put in as `inst(C)`, sorts.rofl has nothing to go by and settles on `word`; `name_twice` had to be told so for py_up and py_down. Treating such a name as of no known sort was tried and opened some 25 new alarms of `instances_meet`, each to be read. Next: let `lint_inside` carry the sort of what a term holds.").
+work_state(w_lint_takes_a_name_inside_a_term_for_a_word, open).

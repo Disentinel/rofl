@@ -63,3 +63,6 @@ mark_sort(this, place). mark_sort(super, place). mark_sort(template, place).
 -- a literal is a word in every model
 lint_inside(T, X) :- cs_part(T), T = lit(X).
 lint_word(R, V)   :- cs_slot(R, _, _, T), T = lit($var(V)).
+-- the audit of the vocabulary names every role in every world, and a language has the ones it has
+lint_vocabulary(roled). lint_vocabulary(plays).
+lint_role_book(value). lint_role_book(type). lint_role_book(tree).

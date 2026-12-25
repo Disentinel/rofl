@@ -200,4 +200,5 @@ api_argc(cpp, O, ">>", 1, E) :- cxx_stream(O, E).
 
 -- THE WORK LIST: a public function or member a program can call whose body libstdc++'s sources here do not show
 cxx_unsaid[effect](C, N) :- cxx_decl(C, N, Lo, Hi, _, pub), cxx_pub_name(N), not cxx_has_body(C, N).
-cxx_has_body(C, N) :- cxx_def(_, _, O, N, _, _), cxx_fn_of(O, C).
+cxx_has_body(C, N) :- cxx_def(_, _, O, N, _, _), cxx_ty(O, K), cxx_ty(C, K).
+cxx_has_body("", N) :- cxx_free_def(_, _, _, N).
