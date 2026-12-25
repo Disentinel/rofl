@@ -8,6 +8,9 @@
 //! lock-order deadlock 65d93761 took out), the runs of several processes hang and this test fails by its limit;
 //! with the first process given only the rows of the others and not their values, terms made in another process
 //! print as `?0x...` and it fails on them.
+#[path = "common/ports.rs"]
+mod ports;
+use ports::ports;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -50,24 +53,6 @@ fn world(dir: &Path) -> PathBuf {
     let p = dir.join("cluster.rofl");
     std::fs::write(&p, out).unwrap();
     p
-}
-
-/// Two free ports, `p` and `p + 1`, for each of `n` processes.
-fn ports(n: usize) -> Vec<u16> {
-    let mut out = Vec::new();
-    let mut held = Vec::new();
-    while out.len() < n {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let p = l.local_addr().unwrap().port();
-        if p < u16::MAX && !out.iter().any(|&q: &u16| q.abs_diff(p) < 2) {
-            if let Ok(l2) = std::net::TcpListener::bind(("127.0.0.1", p + 1)) {
-                out.push(p);
-                held.push(l2);
-            }
-        }
-        held.push(l);
-    }
-    out
 }
 
 const PRINT: [&str; 3] = ["reach[main]", "step[main]", "same[main]"];

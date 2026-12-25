@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg6");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg9");
 
 enum Words {
     /// A world evaluated: each relation holds its own.
@@ -32,7 +32,9 @@ struct Rel {
     name: String,
     arity: usize,
     plain: bool,
+    settled: bool,
     outside: bool,
+    read_by: u64,
     n: usize,
     at: Range<usize>,
     /// Its rows, where the world was evaluated and not read from a file.
@@ -68,15 +70,15 @@ pub struct Image {
 impl Image {
     /// The rows mesh derived, taken.
     pub fn of(prog: &super::plan::Program, mut results: Vec<(usize, u64, Vec<u64>)>) -> Image {
-        let plain: Vec<(bool, bool, Told)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.outside, r.told)).collect();
+        let plain: Vec<(bool, bool, bool, u64, Told)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.settled, r.outside, r.read_by, r.told)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
         let mut rels: Vec<Rel> = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let own = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
-            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, outside: plain[i].1, n, at: 0..0, own, sum: None, told: plain[i].2, whole: OnceLock::new() }
+            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, settled: plain[i].1, outside: plain[i].2, read_by: plain[i].3, n, at: 0..0, own, sum: None, told: plain[i].4, whole: OnceLock::new() }
         }).collect();
-        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, outside: prog.coned.is_some(), n: 0, at: 0..0, own: Vec::new(), sum: None, told: Told::default(), whole: OnceLock::new() }));
+        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, at: 0..0, own: Vec::new(), sum: None, told: Told::default(), whole: OnceLock::new() }));
         Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), vals: None }
     }
 
@@ -90,6 +92,15 @@ impl Image {
     pub fn holds(&self, name: &str) -> bool {
         let mut of = self.rels.iter().filter(|r| r.name.split('[').next() == Some(name)).peekable();
         of.peek().is_some() && of.all(|r| !r.outside)
+    }
+
+    /// A relation the cone of `prog` reads that it does not hold as that cone reads it: left out by the cone it was
+    /// kept under, or cut to what other readers match. One no rule concludes, unfolded where it is asked, holds no rows.
+    pub fn lacks(&self, prog: &super::plan::Program) -> Option<&str> {
+        let read = |i: usize| prog.coned.as_ref().is_none_or(|c| c[i]);
+        let same = |i: usize, r: &Rel| r.read_by != 0 && prog.read_by.get(i) == Some(&r.read_by);
+        let unfolded = |i: usize, r: &Rel| super::wn::unfolds(prog, r.name.split('[').next().unwrap_or(&r.name)) && !prog.rules.iter().any(|x| x.head.rel == i);
+        self.rels.iter().take(prog.rels.len()).enumerate().find(|(i, r)| r.outside && read(*i) && !same(*i, r) && !unfolded(*i, r)).map(|x| x.1.name.as_str())
     }
 
     /// Whether the world has the relation `name` at all, held or left out by its cone.
@@ -163,7 +174,7 @@ impl Image {
     pub fn rows_of(&self, keep: impl Fn(&str) -> bool) -> Vec<Rows<'_>> {
         self.rels.iter().enumerate().filter(|(_, r)| keep(&r.name)).map(|(i, r)| {
             let rows = self.at(i);
-            Rows { name: &r.name, arity: r.arity, plain: r.plain, outside: r.outside, n: r.n, rows, told: r.told }
+            Rows { name: &r.name, arity: r.arity, plain: r.plain, settled: r.settled, outside: r.outside, read_by: r.read_by, n: r.n, rows, told: r.told }
         }).collect()
     }
 
@@ -308,7 +319,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     });
     for (r, s) in rels.iter().zip(&sums) {
         super::resume::text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1 | (r.settled as u64) << 2, r.read_by, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
@@ -436,9 +447,9 @@ pub fn read(path: &str) -> Result<Image, String> {
     let mut rels = Vec::with_capacity(nr.min(1 << 20));
     for _ in 0..nr {
         let name = text(&mut take)?;
-        let (arity, how, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
+        let (arity, how, read_by, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
         let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
-        rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, own: Vec::new(), sum: Some(s), told, whole: OnceLock::new() });
+        rels.push(Rel { name, arity, plain: how & 1 != 0, settled: how & 4 != 0, outside: how & 2 != 0, read_by, n, at: take(len)?, own: Vec::new(), sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;

@@ -4693,7 +4693,8 @@ work_state(w_agents_skip_the_world, done).
 -- 2026-12-20: `rofl ask L` with no library and no world named asks .rofl/world.rofl here or in the nearest folder above (as git finds .git); `rofl scan DIR --out .rofl/F` writes it (uses(js), loads("F")); the CLAUDE.md lines name no path. Clean rerun (trpc + Actual, 24 Sonnet agents): no agent said the world was missing (was 3 of 8). A live world started with a world file loaded its library twice (every structure refused, a question 131 s): fixed, a file is listed once.
 work(w_one_live_world_for_two_projects,
   "ONE LIVE WORLD SERVES TWO PROJECTS AND SWAPS ITS FILES (held-out clean run, 2026-12-20). Two projects scanned with the same library on one machine (trpc, Actual's client) share the slot of the live world: a question in the other project makes it take that project's files, 75 to 120 s, and the next question back costs the same again. Agents in two projects at once would pay it on every switch. Next: a live world per world file (or per set of data files), as many as memory holds, the oldest stopped first.").
-work_state(w_one_live_world_for_two_projects, open).
+work_state(w_one_live_world_for_two_projects, done).
+work_closed_by(w_one_live_world_for_two_projects, "rust/rofl/src/bin/rofl/load.rs").
 work(w_agents_skip_rofl_on_flow_questions,
   "AGENTS ASK ROFL ON NAME QUESTIONS AND GREP THE REST (held-out clean run, 2026-12-20). With the world found by itself, 3 of 8 ROFL agents asked rofl first (both name-definition-callers batches, one effects batch), against 6 of 8 codegraph agents with a 6-line block; the batches of exceptions, request fields, field writes, dead code, effects and timers were answered by grep and reading, right. The ROFL block is 17 lines, codegraph's 6. Next: measure a short block (four questions, the rest in `rofl --help`) and one that names the kinds of question grep answers badly.").
 work_state(w_agents_skip_rofl_on_flow_questions, done).
@@ -4739,7 +4740,8 @@ work(w_unused_export_not_in_block,
 work_state(w_unused_export_not_in_block, done).
 work(w_explicit_world_file_evaluates_anew,
   "NAMING THE PROJECT'S OWN WORLD FILE EVALUATES A SECOND WORLD (hard bench rerun, 2026-12-20). `rofl ask L @js .rofl/code.rofl` in a directory whose .rofl/world.rofl loads the same code.rofl is another file list, so it evaluates a new world next to the live one: on the 1018-file vscode slice the second world ran out of memory and the agent fell back to grep (vscode batch 3 lost, 204 s). The CLAUDE lines now say name no file. Next: an explicit list equal to the project world's files answers from that world.").
-work_state(w_explicit_world_file_evaluates_anew, open).
+work_state(w_explicit_world_file_evaluates_anew, done).
+work_closed_by(w_explicit_world_file_evaluates_anew, "rust/rofl/src/bin/rofl/main.rs").
 work(w_callers_event_once_listener,
   "CALLERS MISS A LISTENER SUBSCRIBED THROUGH Event.once (hard bench rerun, 2026-12-20). On vscode batch 3 the ROFL agent found by grep 2 onWillShutdown listeners (Event.once(lifecycle.onWillShutdown)(...), a globalKeybindings listener) that callers and uses did not name: the event is handed to a wrapper and the listener is called by what the wrapper returns. Next: follow an event handed to Event.once/Event.map/Event.filter to the listener given to the result.").
 work_state(w_callers_event_once_listener, open).
@@ -4837,10 +4839,12 @@ work(w_rs_ring1_code_nobody_calls,
 work_state(w_rs_ring1_code_nobody_calls, done).
 work(w_mesh_print_leaves_out_let_go,
   "`rofl mesh --print R` AND THE STATE OF `rofl load` LEAVE A RELATION OUT IN SILENCE (2026-12-23). A relation of a lower stage nothing above reads is let go (mesh/mod.rs, let_go), and it is matched by its bare name, so R[book] printed is an empty list with no word said; `--ask` answers it, and MESH_REQ_ROUND=1 keeps it. call_arg[code] of parity_polyglot is out of the state so. Next: a relation asked for by --print is kept, and the state says what it left out.").
-work_state(w_mesh_print_leaves_out_let_go, open).
+work_state(w_mesh_print_leaves_out_let_go, done).
+work_closed_by(w_mesh_print_leaves_out_let_go, "rust/rofl/src/mesh/mod.rs").
 work(w_lint_blind_inside_a_term,
   "THE LINT TAKES PREMISES THAT MEET ONLY INSIDE A TERM FOR A CROSS PRODUCT, AND MISSES ONE THAT IS (2026-12-23). `env(gs(D, J, X), P, X) :- has_ty(gs(D, J, X)), dparam(D, P, J)` is called one and is joined by D and J; `ran(W, _), kput(_, lit(L), _, _)` was one, over 9 M rows, and was not named. And an alarm names the relation and the shape, not the rule: a relation of 60 rules is read whole to find it. Next: cs_slotvar opens a term, and the alarm carries the rule's file and line.").
-work_state(w_lint_blind_inside_a_term, open).
+work_state(w_lint_blind_inside_a_term, done).
+work_closed_by(w_lint_blind_inside_a_term, "domains/cs/software/lint/shapes.rofl").
 work(w_rust_model_does_not_drop,
   "THE CALLS A SCOPE'S END WRITES (2026-12-23). `Drop::drop` of a value that goes out of scope is a call of the crate @rust does not say, so what a drop does outside (a file removed, a socket closed) and a panic in it are not of the function that owned the value. starts[rust] takes each such `drop` for a beginning. Next: the drop at the end of the scope that owns a value of a known type, with a case in examples/rust/runs.").
 work_state(w_rust_model_does_not_drop, done).
@@ -4870,7 +4874,8 @@ work_state(w_rust_closure_of_another_crates_parser, done).
 work_closed_by(w_rust_closure_of_another_crates_parser, "domains/cs/software/code/rust/parsers.rofl").
 work(w_mesh_promise_by_bare_name_panics,
   "A `function` DECLARED FOR ONE BOOK IS HELD OVER EVERY BOOK'S RELATION OF THAT BARE NAME, AND PANICS WHERE ITS ARITY IS LESS (2026-12-23). mesh/world.rs, the check of promises: `function binder(..)` of @js met binder[rust](B) of one column in a world that reads both models, and the engine died with `index out of bounds: the len is 1 but the index is 1`; of the same arity it would refuse a true world. Next: a promise is of the relation in the book it is declared for, and a world of two models with one bare name in both is a test.").
-work_state(w_mesh_promise_by_bare_name_panics, open).
+work_state(w_mesh_promise_by_bare_name_panics, done).
+work_closed_by(w_mesh_promise_by_bare_name_panics, "rust/rofl/src/mesh/plan.rs").
 work(w_js_walk_rules_enter_by_a_key,
   "FOUR RULES OF THE WALK ENTER A JOIN BY A KEY'S NAME (2026-12-23). The lint's word_first names meets, runs_on (twice) and does of js-walk.rofl: a new object reads every call of its key, and `_register` is a key of 7.2 M rows over 2405 files of vscode. The order that starts from the node: meets [class_of, need, look, member_or_fn]; runs_on(O, ..) [called, class_of, call_key, look, bound, runs]; runs_on(any(CD), ..) [called, runs, call_key, look_below, bound]; does [in_place, per_call, j_at]. Left to the work on w_js_walk_whole_corpus, which rewrites these rules. Next: write them so, measure over 2405 files, take the three `unread` rows out of js/lint.rofl.").
 work_state(w_js_walk_rules_enter_by_a_key, open).
@@ -4879,14 +4884,16 @@ work(w_graph_and_rust_rules_enter_by_a_word,
 work_state(w_graph_and_rust_rules_enter_by_a_word, open).
 work(w_explain_json_says_ok_over_a_refused_file,
   "`rofl explain --json` ANSWERS ok: true WHEN A RULE FILE WAS REFUSED (2026-12-23). The refusal is on stderr alone; the JSON profiles the world without that file, so a reader of the JSON compares two different models. It also says of every world that boot.rofl was refused ($kernel_authority comes too late), which teaches to ignore the line. Next: the refused files in the JSON and ok: false; no such line for boot.rofl.").
-work_state(w_explain_json_says_ok_over_a_refused_file, open).
+work_state(w_explain_json_says_ok_over_a_refused_file, done).
+work_closed_by(w_explain_json_says_ok_over_a_refused_file, "rust/rofl/src/bin/rofl/load.rs").
 work(w_js_throws_are_a_pair_for_each_function_and_throw,
   "THE LARGEST TABLES OF @js OUTSIDE THE WALK ARE FUNCTION TIMES THROW (2026-12-23). Over 2405 vscode files thrown_by and rejected_by hold 8.2 M rows each and throw_out 5.9 M, and their layer takes 14 s of 160: functions that call one another in a ring all let out the same throws, and each keeps its own copy. Beside them the engine's inside[tree] is 19 M rows, every node with each of its ancestors. Next: a ring stored once (the engine), then these read through it; and the readers of inside that only want the nearest function moved off it.").
 work_state(w_js_throws_are_a_pair_for_each_function_and_throw, done).
 -- 2026-12-24: thrown_by, throw_out and throw_caught are views over one way of errors in the walk (js-walk-throws.rofl), and a throw that many functions let out is kept once at a hub (js-answers.rofl): the same answers over 2405 vscode files.
 work(w_nb_name_of_a_books_relation,
   "A NOTEBOOK'S OWN WORD IS REFUSED WHEN THE MODEL HAS IT IN ANY BOOK (2026-12-23). A cell that concludes `called(Name)`, `known(Tag)` or `at(L, K, C)` in main is left out with `the conclusion lands in the model's own sentence`, since the model has a relation of that name in a book of its own (called[walk], known[walk], at[tree]). So a notebook that worked stops when the model gains an inner relation: six of examples/notebook did when @js became the walk. Compare the name with its book, or only with the relations of the vocabulary.").
-work_state(w_nb_name_of_a_books_relation, open).
+work_state(w_nb_name_of_a_books_relation, done).
+work_closed_by(w_nb_name_of_a_books_relation, "rust/rofl/src/md/nb.rs").
 work(w_kotlin_outline_is_whole,
   "THE OUTLINE OF KOTLIN IS THE WHOLE (2026-12-23). ts_tree --outline leaves out the field `body` of a function; Kotlin's grammar names no such field (function_body is a plain child), so nothing is left out. Say the kind of a body per language, in the table of kinds.").
 work_state(w_kotlin_outline_is_whole, open).
@@ -5006,6 +5013,8 @@ work(w_js_objects_only_a_test_hands_in,
 work_state(w_js_objects_only_a_test_hands_in, open).
 work(w_mesh_nested_terms_share_a_hash,
   "TWO DIFFERENT TERMS NESTED DEEP GET ONE HASH AND THE ENGINE PANICS (2026-12-23). A rule that wraps a term in itself without end (`jobs(nm(T), nm(U))` over its own conclusions) ran 200 000 rounds and stopped with `two values share the hash ... Func(..) and Func(..)` (mesh/val.rs, Dict::put), exit by panic. Some hundred thousand 61-bit hashes should not meet: `mix`, a rotate, a xor and one multiply per word, is likely weak on chains of one-argument terms. Next: count collisions over chains f(f(...a)) of different leaves; and an endless nesting should be refused by name, as a wall is.").
+work_state(w_mesh_nested_terms_share_a_hash, done).
+work_closed_by(w_mesh_nested_terms_share_a_hash, "rust/rofl/src/mesh/val.rs").
 work_state(w_mesh_nested_terms_share_a_hash, open).
 work(w_rust_error_of_a_handed_function,
   "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").
@@ -5021,7 +5030,8 @@ work(w_js_v8_super_is_the_base_class,
 work_state(w_js_v8_super_is_the_base_class, done).
 work(w_js_model_is_refused_by_typescript,
   "A NOTEBOOK OVER @js IS REFUSED BY THE TYPESCRIPT ENGINE (2026-12-23, since PR 598): `nothing on the cycle from_call -> result -> of -> keyed -> di_create -> arg -> el_mem -> own_key[walk] -> of_own -/-> from_call can be settled first`, on small.rofl.md and side-effects.rofl.md. The Rust engine answers both. The extension and the playground fall back to TypeScript where they have no Rust binary, and there a notebook over JS code now says this and answers nothing. Next: of_own[walk] split so that the cycle is not there, or the fallback says that @js needs the Rust engine.").
-work_state(w_js_model_is_refused_by_typescript, open).
+work_state(w_js_model_is_refused_by_typescript, done).
+work_closed_by(w_js_model_is_refused_by_typescript, "scripts/nb_check.ts").
 work(w_js_walk_element_handed_on,
   "AN ELEMENT OF A LIST THAT IS ONLY HANDED ON IS NOT FOLLOWED (2026-12-23). `for (const t of made()) use(t)`, where the list was filled in a function: the walk asks the list for its element only where the element is used as an object on the spot (used_here, js-walk.rofl), so what `use` does to t finds no object. vscode, 2405 files: 85 real calls of 30 575 (toString, isEnabled, execute, dispatchServerAction). Asked everywhere, lists of ids carry strings as if they were objects: the links between searches 144 K -> 855 K, and 3603 files with the tests do not finish in 1000 s. Next: a list known to hold strings is not asked for objects; then every other one can be. The same for an element used under its name: `m.get(k)!.hit()`, `const q = m.get(k); q.hit()` of a map filled in a function are said unknown. Following the name (named_use: takes(U, X) from a `get`, `pop` or `at` whose name is called or read) finds 17 real calls more at 2405 files of vscode and doubles the links between searches (j_tok 146 K to 297 K), one wide fan: about 250 fields, each now asked by the same 500 places. Next: find the one element that opens the fan.").
 work_state(w_js_walk_element_handed_on, open).
@@ -5141,6 +5151,21 @@ work(w_down_says_nothing_of_a_busy_world,
 work_state(w_down_says_nothing_of_a_busy_world, open).
 work(w_explain_goes_on_past_a_refused_file,
   "`rofl explain @LIB F` GOES ON WHERE A FILE OF THE LIBRARY WAS REFUSED (2026-12-24): stderr says `refused: line N`, the profile is of a world without that file's rules, and the exit code is 0. An agent reads a fast world where there is a broken one. Next: exit 2, as `rofl ask` does.").
+work_state(w_explain_goes_on_past_a_refused_file, done).
+work_closed_by(w_explain_goes_on_past_a_refused_file, "rust/rofl/src/bin/rofl/load.rs").
+work(w_engines_name_other_unknowns,
+  "THE TWO ENGINES NAME AN UNKNOWN BY DIFFERENT PLACES (random worlds, 2026-12-24). Over some 2000 made worlds the rows of both engines agree on every path, and in a few of a hundred the names of what is unknown do not: a count whose member has no known group is told by mesh as `$cell(R,K,0,$cons($unknown_value,$nil))` and by TypeScript by `$nil` or not at all, and after a tick a fault left out is `support_withdrawn` in one and `fault_left_out` in the other. Nobody is told a wrong fact by it; `why` of an unknown names a cell more. Next: one name for the cell of no known group, in both.").
+work_state(w_engines_name_other_unknowns, open).
+work(w_out_of_a_lattice_is_refused,
+  "A LATTICE CANNOT BE SAVED AS A VOLUME BY A QUESTION, NOR A VIEW ASKED OF `rofl serve` WITHOUT THE SESSION (random worlds, 2026-12-24). `rofl ask --out V` of a lattice is refused (exit 4), and `{\"op\":\"ask\"}` of a view answers `a view mesh's rows cannot answer` where `rofl ask` answers it. Both are said aloud. Next: a volume takes the settled values of a lattice as rows, and serve unfolds the view as ask does.").
+work_state(w_out_of_a_lattice_is_refused, done).
+work_closed_by(w_out_of_a_lattice_is_refused, "rust/rofl/src/mesh/ask.rs").
+work(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve,
+  "A VALUE STAGED INTO A LATTICE CELL THAT CANNOT FOLD IT IS SAID AS A ROW IN `rofl serve` (random worlds, 2026-12-24). `lattice best(A, min C). best(Y, Y)@next :- n(Y).` with n of atoms: after a tick `ask best(X, Y)` of serve gives the row and the shrug of the same cell, where `rofl ask --ticks 1` gives the shrug alone. The tick puts what it staged into the session as given facts, whatever the cell made of them. Next: the row read from what mesh closed.").
+work_state(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, open).
+work(w_unknowns_over_several_processes,
+  "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Looked at again 2026-12-24: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process, so each needs an exchange of its own every round. Over 180 random worlds two processes answered as one or refused aloud. Next: the unknown rows travel as the known ones do.").
+work_state(w_unknowns_over_several_processes, open).
 work_state(w_explain_goes_on_past_a_refused_file, open).
 work(w_rust_calls_through_a_guard,
   "CALLS @rust DOES NOT NAME, FOUND BY ASKING `unused_fn[code]` OF THE ENGINE AND READING EACH (2026-12-24): a function said to be called by nobody is called (1) on what a RefCell of the crate's own type gives, `nodes.borrow_mut().labelled(..)` of md/nb.rs; (2) on an element of a guard a macro opened, `a[st].changed(e)` under `read_all!` in mesh/eval.rs; (3) `s.read_kept(at)` of mesh/resume.rs and `img.names().zip(..)` of mesh/mod.rs, the receiver bound in a `let ... else` or a closure; (4) as an impl of a trait called through `dyn` (bin/rofl/remote.rs, wire.rs) or named only inside the body of a macro (`$crate::breaks::active()`). Next: a case of each in examples/rust/runs.").

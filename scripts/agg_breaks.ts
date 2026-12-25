@@ -5088,7 +5088,7 @@ export const BREAKS: Break[] = [
   "id": "phrase_function_key_lost",
   "what": "rofl render writes a function without its key: `has one V.` for `has one V for each N`",
   "expect": {
-   "ds_function_phrase": "key () has two values"
+   "ds_function_phrase": "decl_lost"
   }
  },
  {

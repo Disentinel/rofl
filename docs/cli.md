@@ -509,7 +509,7 @@ ask`, which keeps it by itself, or kept at a name by `rofl load --kept F`.
 
 **A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
-relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+relation by `rofl mesh`) and names the hole `budget_exhausted`. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
@@ -563,6 +563,10 @@ a change of how a world is kept or taken on.
 **A lattice read by its own recursion keeps the history of its changes**: after a delta its rows are those of a fresh
 run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
 lattice is evaluated from the files first, so it says what a fresh run says.
+
+**Two projects over one library each keep a world, and a live world, of their own**: a world is taken on from a kept one
+of another list of files only where more of its bytes stay than come and go. Naming the project's own files one by one
+(`rofl ask L @js .rofl/code.rofl` beside a `.rofl/world.rofl` that loads the same) is asking the project's world, said on stderr.
 
 **An edit leaves the world live**, of facts, of rules or of a source a scan read, whatever the world holds,
 `sealed(provenance)` and `asks` too. The live world is raised from the kept state and takes that edit as its first change
@@ -783,6 +787,8 @@ site, so an answer read from the volume names `File:Line` and its text as one fr
 lexer, so a conclusion computed once is a base fact of the next world: a million rows of facts take 1.0 s to read in
 columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18). From a kept world
 (`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
+Of a lattice the settled values go, one a cell. What the question leaves unknown is no row and so not in V: it is said
+on stderr, a line each, and the exit is 5.
 
 **Several volumes, one world.** Volumes are files of a world like any other: name them, or list them in a world
 file. `loads(DIR)` in a world file loads every `.rofl` file and every volume under DIR (a file that opens with the header
@@ -833,7 +839,8 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or over Timely's channels with
 `ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
 their pages and words to one another instead of polling a store, and a run waits until every engine has connected
-(src/bin/rofl/wire.rs). **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
+(src/bin/rofl/wire.rs). Name ports the system does not give to
+connections (on Linux below 32768): an engine that calls one before its owner listens may be given it to call from, and all wait. **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
 src/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
 (Ed25519, made at the first run and kept in `~/.config/rofl/node.key`) listens at a free port, signed, and answers
 each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
@@ -965,7 +972,8 @@ views unfold, and is named once, where it is written, its steps the sum of its c
 premises of its dearest copy (vscode/src/vs/base: `keyed_put` 396 M steps in 9 copies, no copy dear enough alone to be
 named). `--ask L` evaluates only the cone of the question, as `rofl ask`
 does; with no `--ask` every layer runs, so such a run leaves half of the free disk alone and stops there as at any wall, where
-before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
+before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3); one a file of
+which does not read is not explained at all (exit 2, `"ok":false`), since a world short of its rules is another world. `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
@@ -1108,7 +1116,8 @@ A rule that reads a relation at an arity no rule concludes and no fact has, wher
 said on stderr and run: `diag: arity: RULE reads has_lit/2, which no rule concludes and no fact has; its rules
 conclude it at 1`. The literal matches no row, so a negated one is always true; the other arity may be a form the
 data brings, so the world is not refused.
-A state dump of a cut world exits 0; its holes are in the dump.
+A state dump of a cut world exits 0; its holes are in the dump. `rofl load --kept F` of a world a wall cut keeps none
+and prints no state, so it exits 5 and says the wall.
 
 ## Model libraries
 
@@ -2706,7 +2715,8 @@ read or conclude `[B]`, and below them every rule concluding what one of them re
 downward, so it reads nothing the rest concludes (`engine/stages.rs`). It is evaluated first and whole; what it
 concluded outside `[B]` and a rule above it reads are its lemmas, kept as given facts; `[B]`'s facts are dropped, and
 so is what it concluded that nothing above reads; the rest of the program is evaluated over the lemmas. A question
-about a dropped relation is refused, naming why (exit 4), never answered empty. The answers are the whole world's. The JS model cuts oxc's raw tree,
+about a dropped relation is refused, naming why (exit 4), never answered empty; one let go because nothing above reads it is
+answered, and `rofl load` prints it with the rest of the state. The answers are the whole world's. The JS model cuts oxc's raw tree,
 `cut[fixpointplan](ast_oxc)` in domains/cs/software/code/js/oxc-roles.rofl: about 390 rules below (a relation is below or above
 whole: every rule concluding one goes with the first taken), the roles and a few more above.
 stderr says it: `diag: stage: N rules below, L lemmas, D facts of [B] cut, U nothing above reads; widest below: …`, the last naming the
@@ -2762,7 +2772,7 @@ them and the rest wait for it.
 line on stdin, one answer a line on stdout.
 
     {"op":"edit","path":F,"rofl":TEXT}   file F of the world now reads TEXT  -> {"ok":true,"out":N,"added":M,"ms":T,"read_ms":R}
-    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
+    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it; of a world loaded and not evaluated yet, the rows given, and "evaluated":false says so (`state` too)
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
     {"op":"steps"}                       the steps every worker fired since the world began and the rows their joins read; an edit's and files' answer says its own as `steps` and `reads`
