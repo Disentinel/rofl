@@ -276,7 +276,7 @@ fn an_excise_refused_leaves_the_other_questions_their_answers() {
 fn what_is_written_for_a_question_is_of_the_tick_it_is_asked_at() {
     let f = write("ledger-tick.rofl", "e(0).\ne(Y)@next :- e(X), Y is X + 1.\np(X) :- e(X).\n");
     let (_, t) = rofl(&["load", "--ticks", "2", "--ask", "derived_by($fact(p, B, L), R, T)", &f]);
-    assert!(t.lines().next().is_some_and(|l| l.ends_with("T = 2")), "{t}");
+    assert!(t.lines().rfind(|l| l.starts_with("B = ")).is_some_and(|l| l.ends_with("T = 2")), "{t}");
 }
 
 #[test]

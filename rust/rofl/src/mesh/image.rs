@@ -95,11 +95,12 @@ impl Image {
     }
 
     /// A relation the cone of `prog` reads that it does not hold as that cone reads it: left out by the cone it was
-    /// kept under, or cut to what other readers match.
+    /// kept under, or cut to what other readers match. One no rule concludes, unfolded where it is asked, holds no rows.
     pub fn lacks(&self, prog: &super::plan::Program) -> Option<&str> {
         let read = |i: usize| prog.coned.as_ref().is_none_or(|c| c[i]);
         let same = |i: usize, r: &Rel| r.read_by != 0 && prog.read_by.get(i) == Some(&r.read_by);
-        self.rels.iter().take(prog.rels.len()).enumerate().find(|(i, r)| r.outside && read(*i) && !same(*i, r)).map(|x| x.1.name.as_str())
+        let unfolded = |i: usize, r: &Rel| super::wn::unfolds(prog, r.name.split('[').next().unwrap_or(&r.name)) && !prog.rules.iter().any(|x| x.head.rel == i);
+        self.rels.iter().take(prog.rels.len()).enumerate().find(|(i, r)| r.outside && read(*i) && !same(*i, r) && !unfolded(*i, r)).map(|x| x.1.name.as_str())
     }
 
     /// What its `r`-th relation was kept told by, where that is `name` of `arity`.

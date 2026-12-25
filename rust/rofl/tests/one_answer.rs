@@ -112,15 +112,18 @@ impl Serve {
         std::thread::spawn(move || BufReader::new(out).lines().map_while(Result::ok).try_for_each(|l| tx.send(l)));
         Serve(c, inp, rx)
     }
-    fn says(&mut self, mut request: serde_json::Value) -> serde_json::Value {
+    fn says(&mut self, request: serde_json::Value) -> serde_json::Value {
+        let v = self.told(request.clone());
+        assert_eq!(v["ok"], true, "{request}: {v}");
+        v
+    }
+    fn told(&mut self, mut request: serde_json::Value) -> serde_json::Value {
         if request["session"].is_null() {
             request["session"] = 1.into();
         }
         writeln!(self.1, "{request}").unwrap();
         let said = self.2.recv_timeout(ENDS).unwrap_or_else(|_| panic!("rofl serve does not answer {request}"));
-        let v: serde_json::Value = serde_json::from_str(&said).unwrap();
-        assert_eq!(v["ok"], true, "{request}: {said}");
-        v
+        serde_json::from_str(&said).unwrap()
     }
     fn state(&mut self) -> BTreeSet<String> {
         own(self.says(serde_json::json!({ "op": "state" }))["state"].as_str().unwrap())
@@ -428,7 +431,7 @@ fn an_opened_tree_that_loses_its_edges_keeps_no_closure() {
 #[test]
 fn an_excise_after_a_tick_or_an_opening_is_of_that_world() {
     let d = Dir::new("excise-later");
-    d.write("w.rofl", "e(a).\ne(b).\ne(X)@next :- e(X).\nr(X) :- e(X).\n");
+    d.write("w.rofl", "e(a).\ne(b).\ne(X)@next :- e(X).\nr(X) :- e(X).\nf(X)@next :- e(X).\n");
     let gone = serde_json::json!(["e[main](a)", "r[main](a)"]);
     let excise = |session: u32| serde_json::json!({ "op": "excise", "session": session, "query": "e(a)" });
     let mut s = Serve::over(&d, "w.rofl");
@@ -436,6 +439,9 @@ fn an_excise_after_a_tick_or_an_opening_is_of_that_world() {
     s.says(serde_json::json!({ "op": "keep", "path": d.0.join("kept") }));
     s.says(serde_json::json!({ "op": "tick" }));
     assert_eq!(s.says(excise(1))["removed"], gone);
+    // (a fact only a tick staged is a rule's conclusion)
+    let staged = s.told(serde_json::json!({ "op": "excise", "query": "f(a)" }));
+    assert!(staged.to_string().contains("f[main](a) is not a base fact"), "{staged}");
     s.says(serde_json::json!({ "op": "open", "keptPath": d.0.join("kept") }));
     let opened = s.says(excise(2));
     assert_eq!(opened["removed"], gone, "{opened}");

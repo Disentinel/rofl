@@ -1269,6 +1269,15 @@ impl Program {
         self.coned = Some(need);
     }
 
+    /// The relations `ask` names: `name` in every book, `name[book]`, or `name[book]/N` of that many arguments alone.
+    pub fn named(&self, ask: &[String]) -> Vec<usize> {
+        let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
+        (0..self.rels.len()).filter(|&i| {
+            let r = &self.rels[i];
+            names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
+        }).collect()
+    }
+
     /// THE ROWS A RULE CAN EVER READ, by the constants in its premises: per relation, `None` where a reader may see any
     /// row (a premise with no constant, an aggregate, a tree, a lattice, what the host reads: `host`), else the
     /// patterns its rows must match, a row no pattern matches being one no rule can read nor any reader see through a
@@ -1452,12 +1461,7 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
-            // (`name[book]/N`: of that many arguments alone)
-            let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
-                let r = &p.rels[i];
-                names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
-            }).collect();
+            let ask = p.named(ask);
             // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
             if !ask.is_empty() {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it

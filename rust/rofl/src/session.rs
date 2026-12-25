@@ -97,6 +97,22 @@ pub struct Session {
     /// The wants sent to each capability since the evaluation began, against its `max_wants`, and whether one was held
     /// for being over it
     pub sent: (std::collections::HashMap<String, i64>, bool),
+    /// What its ticks began with, by key: the facts it was given, in any of them, and those the last one staged.
+    pub ticked: Ticked,
+}
+
+#[derive(Clone, Default)]
+pub struct Ticked {
+    given: std::collections::BTreeSet<String>,
+    staged: std::collections::BTreeSet<String>,
+}
+
+impl Ticked {
+    /// The tick that held `now` went on to one that begins with `staged`.
+    fn went(&mut self, now: &std::collections::BTreeSet<String>, staged: std::collections::BTreeSet<String>) {
+        self.given.extend(now.difference(&self.staged).cloned());
+        self.staged = staged;
+    }
 }
 
 /// What [`Session::retract_delta`] did: the cells brought to their new state,
@@ -239,7 +255,7 @@ impl Session {
     pub fn open(seed_json: &str, budget: i64) -> Result<Session, String> {
         let mut l = crate::load(seed_json, budget)?;
         l.eval.store.journal.seeded();
-        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// A world from a kept image (`crate::image`): an evaluated world opens evaluated.
@@ -256,7 +272,7 @@ impl Session {
         if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
-        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
@@ -336,7 +352,7 @@ impl Session {
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
         }
-        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default(), ticked: Default::default() })
     }
 
     /// AN EMPTY WORLD with the kernel's bootstrap tables and nothing else —
@@ -348,12 +364,12 @@ impl Session {
         let v = Vocab::new(&mut h);
         let mut store = Store::new();
         bootstrap_kernel(&mut h, &v, &mut store);
-        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
     }
 
     /// A session over an evaluator already made (the kernel's policy, handed to another engine).
     pub fn of_eval(eval: Eval) -> Session {
-        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
     }
 
     /// A world of one's own, as a LAYER over this one. The first fork freezes
@@ -365,7 +381,7 @@ impl Session {
         self.eval.settle_provenance();
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
-        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone() }
     }
 
     /// Add base facts, written as ROFL. What they add is not visible to a
@@ -1037,6 +1053,7 @@ impl Session {
             let st = &mut self.eval.store;
             let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
             st.remove_many(&ended);
+            self.ticked.went(&now, Default::default());
             (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
             self.eval.store.tick = at + 1;
             self.eval.store.journal.tick(at + 1);
@@ -1053,11 +1070,13 @@ impl Session {
                 staged.push((lit.rel, p, lit.args));
             }
             // (a tick that stages what it began with is quiescent: the world stays at it)
-            if staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect::<std::collections::BTreeSet<_>>() == now {
+            let keys: std::collections::BTreeSet<String> = staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect();
+            if keys == now {
                 advanced = false;
                 (self.eval.mesh_tick_at, self.eval.mesh_from) = (at, from);
                 self.eval.store.dirty = true;
             } else {
+                self.ticked.went(&now, keys);
                 // (the facts told for the tick that ended end with it; who told them stays)
                 self.eval.settle_assertions();
                 let st = &mut self.eval.store;
@@ -1720,7 +1739,8 @@ impl Session {
         self.eval.store.unordered = false;
         let (id, key) = self.ground_fact(query, "excise")?;
         let Some(id) = id else { return Err(format!("{key} is not a base fact")) };
-        if !self.eval.store.rec(id).base() {
+        // (what a tick staged is a rule's conclusion, unless the world was given it too, in this tick or one before)
+        if !self.eval.store.rec(id).base() || self.ticked.staged.contains(&key) && !self.ticked.given.contains(&key) {
             return Err(format!("{key} is not a base fact"));
         }
         self.settle()?;
@@ -1775,6 +1795,8 @@ impl Session {
                 }
             }
         }
+        // (told again, it is a fact given)
+        self.ticked.staged.remove(&key);
         Ok(id)
     }
 

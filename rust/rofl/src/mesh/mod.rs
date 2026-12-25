@@ -1838,7 +1838,7 @@ pub fn main(args: Vec<String>) {
     // a relation answered on demand is unfolded over a cone's rows where the cone was asked for all its rules read
     let mut unfolds: std::collections::HashSet<String> = on_demand.keys().map(|(n, _)| n.clone()).collect();
     if !ask.is_empty() {
-        let held = |r: &String| ask.iter().any(|a| a == r || r.split('[').next() == Some(a.as_str()));
+        let held = |r: &String| ask.iter().any(|a| a == r || a.strip_prefix(r.as_str()).is_some_and(|n| n.starts_with('/')) || r.split('[').next() == Some(a.as_str()));
         while let Some(n) = on_demand.iter().find(|((n, _), reads)| unfolds.contains(n) && !held(n) && reads.iter().any(|r| !held(r) && !unfolds.contains(r))).map(|x| x.0.0.clone()) {
             unfolds.remove(&n);
         }
@@ -2093,8 +2093,7 @@ pub fn main(args: Vec<String>) {
     // `asks(R)` is a session's, which answers every relation of the cone whole
     if verb_cone && prog.coned.is_some() && !state && !hand_state {
         // (what the host reads is asked: the questions, what places their values)
-        let host: Vec<usize> = (0..prog.rels.len()).filter(|&i| ask.iter().any(|a| *a == prog.rels[i].name || prog.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
-        let pats = prog.read_patterns(&host);
+        let pats = prog.read_patterns(&prog.named(&ask));
         let mut cut = vec![false; prog.rels.len()];
         for (name, ar, rows) in facts.iter_mut() {
             let Some(&i) = prog.rel_ix.get(&(name.clone(), *ar)) else { continue };
@@ -3147,19 +3146,13 @@ pub fn main(args: Vec<String>) {
                 })
                 .connect_loop(handle);
         });
-        // (a world that stays, or one of several processes, ends its process at a panic instead)
-        while !told_by_exit && w.has_dataflows() {
-            if left_off.0.load(std::sync::atomic::Ordering::Relaxed) {
+        // (a worker that leaves off says nothing more to those that wait for it: they leave off as it did. A world that
+        // stays, or one of several processes, ends its process at a panic instead, but inside another evaluation)
+        while (!told_by_exit || INNER.load(std::sync::atomic::Ordering::SeqCst) > 0) && w.has_dataflows() {
+            if left_off.0.load(std::sync::atomic::Ordering::Relaxed) || QUIT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
                 std::panic::resume_unwind(Box::new("another worker of the world left off"));
             }
             w.step_or_park(Some(std::time::Duration::from_millis(50)));
-        }
-        // (inside another evaluation a worker that quits unwinds, and says nothing more to those that wait for it: they
-        // quit as it did)
-        while INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 && w.step_or_park(Some(std::time::Duration::from_millis(50))) {
-            if QUIT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
-                std::panic::resume_unwind(Box::new(()));
-            }
         }
     })
     .unwrap();
