@@ -368,3 +368,22 @@ fn a_recursion_on_demand_is_told_from_the_kept_world() {
     assert_eq!(of(&tree, "ask", "leaf(X)").0, "X = \"b\"");
     assert!(kept(&tree, "why", "leaf(\"b\")").contains("under[main](\"a\",\"b\")"));
 }
+
+/// A fact two rules staged is cited by both once its tick is over, each derivation at the tick it holds in.
+#[test]
+fn a_past_fact_names_every_rule_that_held_it() {
+    let f = write("held-twice.rofl", "edb(a). edb(b).\na(1). b(1).\na(X)@next :- a(X).\nb(X)@next :- b(X).\nh(X)@next :- a(X).\nh(X)@next :- b(X).\nlast(X)@next :- h(X).\n");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--why", "last(1)", &f]);
+    let past = t.lines().nth(1).unwrap_or_default();
+    assert!(past.trim_start().starts_with("h[main](1)  <= r") && past.contains(", r") && past.ends_with("@tick 1 [past tick]"), "{t}");
+    let (_, t) = rofl(&["load", "--ticks", "2", "--why-all", "h(1)", &f]);
+    assert!(t.lines().any(|l| l.starts_with("  #2 <= r") && l.ends_with("@tick 2 [another derivation]")), "{t}");
+}
+
+/// A cell decided though a member's group is not known says the unknown it does not depend on.
+#[test]
+fn a_cell_decided_over_an_unknown_says_so() {
+    let f = write("same-under.rofl", "edb(la). edb(big).\nbig(1152921504606846975).\nla(g1, a, 5).\nl(G, X, V) :- la(G, X, V).\nl(G, c, 4) :- big(B), G is B + 1.\nn(G, S) :- S is sum(W ; X : l(G, X, W)).\ntot(S) :- S is sum(N ; G : n(G, N)).\n");
+    let (_, t) = rofl(&["load", "--why", "tot(9)", &f]);
+    assert!(t.contains("[aggregate: no member known, the same under every value of _[l(_, c, 4).0], sealed n]"), "{t}");
+}

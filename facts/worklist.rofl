@@ -5067,7 +5067,11 @@ work_state(w_why_says_no_of_an_unknown, done).
 work_closed_by(w_why_says_no_of_an_unknown, "rust/rofl/src/mesh/shrug.rs").
 work(w_whycheck_answers_worded_otherwise,
   "WHERE why AND whynot STILL SAY LESS THAN THE REFERENCE (2026-12-24). Of 500 answers told otherwise than by src/api.ts 138 are left, by world and with the side that is right in facts/checks.rofl, whycheck_owes; most are the engine's to keep. Two are its debt: an aggregate decided over an unknown member (`or(..) = true`) does not say `the same under every value of _[..]`, because the evaluation keeps the value and not what it was decided over (agg_label_holes); and a fact held at a past tick by two rules names one of them (ds_tree_tick, dtt_in). Next: the regions a cell was decided over kept beside its value, in the kept world too.").
-work_state(w_whycheck_answers_worded_otherwise, open).
+work_state(w_whycheck_answers_worded_otherwise, done).
+work_closed_by(w_whycheck_answers_worded_otherwise, "rust/rofl/src/mesh/why.rs").
+work(w_a_fact_staged_by_two_rules_tells_another_first,
+  "OF SEVERAL RULES THAT STAGED ONE FACT THE ENGINE TELLS ANOTHER THAN THE REFERENCE (2026-12-25). `w(X)@next :- v(X), go(). w(X)@next :- w(X).`, both firing at a tick: `why w(a)` at the next says `w(a) <= ` the second rule, src/api.ts the first written. Both hold, and once the tick is over both name every rule. No world of npm test shows it, so whycheck owes nothing. Next: the derivation a staged fact is told by is picked as src/aggeval.ts picks it, not by its height in the tick that staged it (mesh/why.rs, carried).").
+work_state(w_a_fact_staged_by_two_rules_tells_another_first, open).
 work(w_excise_names_other_rows,
   "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24): rows of a shrug the kernel writes (agg_lattice_eval, agg_int_range, sealed_provenance), of a tag's count (agg_tagc_phrase names `ptcr_all@count`, the reference's own inner row), and three it refuses aloud where the reference answers: a fact of the kernel's `edb` of a world below (agg_cell_wfs, agg_threshold_wfs) and a fact a tick carried (aub_held, agg_unknown_beside_hole), which no file gives, so nothing can be evaluated without it. By world in facts/checks.rofl, whycheck_owes. Next: an excise of a carried fact, taken out of what the tick before staged.").
 work_state(w_excise_names_other_rows, done).

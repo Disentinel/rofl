@@ -425,6 +425,9 @@ pub struct Program {
     pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
     /// A cell whose regions were more than the cap: how many.
     pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
+    /// An aggregate's group decided though members of it are not known, by its relation and key: the unknowns its value
+    /// is the same under every value of.
+    pub regions_decided: std::sync::Mutex<HashMap<(usize, Vec<Val>), Vec<Val>>>,
     /// The holes this tick made, which one a tick before may have made too.
     pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
