@@ -191,6 +191,16 @@ names_whom[walk](N)        :- runs_what[walk](_, N), cls[walk](N).
 hands_all[walk](C, D, F, P) :- spread_args[value](C, D, A), rest[walk](A, F, P), not invokes[walk](C, _, _).
 hands_all[walk](C, 0, F, P) :- invokes[walk](C, _, "apply"), arg_at[flow](C, 1, A), rest[walk](A, F, P).
 hands_all[walk](C, J, F, P) :- invokes[walk](C, _, "call"), spread_args[value](C, D, A), D > 0, J is D - 1, rest[walk](A, F, P).
+-- a list made elsewhere and handed whole, `new Ctor(...args)`, `Reflect.construct(ctor, args)`: the parameter I is its element there
+does[walk](A, at(nth(K), as(F, I))) :- whole_list[walk](C, D, A), runs[walk](C, F), tok[walk](as(F, I)), I >= D, K is I - D.
+does[walk](A, at(each, T)) :- whole_list[walk](C, _, A), rest_of[walk](U, C, _), asked[walk](U, each, T).
+-- (where the class or the function is itself handed in, `make(ctor, args) { new ctor(...args) }`, the list goes with it from the
+-- same call: joined here, every class made there would be asked the arguments of every other)
+whole_list[walk](C, D, A)  :- spread_args[value](C, D, A), not rest[walk](A, _, _), not invokes[walk](C, _, _), callee[value](C, N), not fills[walk](N),
+                              not param[walk](N, _, _).
+whole_list[walk](C, 0, A)  :- invokes[walk](C, _, "apply"), arg_at[flow](C, 1, A), not rest[walk](A, _, _).
+whole_list[walk](C, 0, A)  :- reflected[walk](C, X), arg_at[flow](C, 1, A), not rest[walk](A, _, _), not param[walk](X, _, _).
+obj_key[walk](nth(K))      :- whole_list[walk](_, _, _), place_no(K).
 edb(place_no).
 place_no(0). place_no(1). place_no(2). place_no(3). place_no(4). place_no(5).
 
@@ -230,6 +240,12 @@ class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
 lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
 looked[walk](T)            :- class_met[walk](_, T).
+-- `Reflect.construct(ctor, args)` runs the constructor of the class that came. The object it gives back is known where the class
+-- was handed in (js-text.rofl, A CONTAINER BY KEY): here every class ever made would be one
+callee[walk](E, X)         :- reflected[walk](E, X).
+reflects[walk](E, M)       :- reflected[walk](E, _), does[walk](CD, run(E)), cls[walk](CD), builds[walk](CD, M).
+reflected[walk](E, X)      :- callback_site[code](E, "Reflect", "construct"), arg_at[flow](E, 0, X).
+runs_plain[walk](E, M)     :- new_open[walk](E, _), does[walk](CD, run(E)), ctor[walk](CD, M).
 does[walk](CD, J)          :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
 stands_as[walk](O, B, B)   :- class_of[walk](O, B).
 stands_as[walk](any(B), B, CD) :- above[walk](CD, B).

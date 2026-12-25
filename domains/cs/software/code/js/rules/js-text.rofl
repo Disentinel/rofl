@@ -116,6 +116,8 @@ is_fn[walk](F)       :- fn_value[flow](F).
 dead[walk](C)        :- dead_site[code](C).
 has[walk](O, K, V)   :- obj_prop[code](O, P, V), key_name[code](P, K).
 has[walk](O, K, M)   :- obj_method[code](O, M), key_name[code](M, K).
+-- `{ [Kind.Ssh]: config }`
+has[walk](O, K, V)   :- obj_prop[code](O, P, V), key_expr[value](P, E), key_text_of[walk](E, K).
 literal_obj[walk](O) :- obj_lit[code](O).
 spread[walk](O, A)   :- spread_of[code](O, A).
 elem[walk](A, E)     :- array_elem[flow](A, _, E), array[value](A).
@@ -135,6 +137,9 @@ says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string i
 says_symbol[walk](P) :- symbol_key[code](P, _).
 says_symbol[walk](P) :- symbol_ref[code](P, _).
 elof_at[walk](N, K)  :- member_expr[value](N, _, _), selects[flow](N, K), int is type_of(K).
+-- `const [first, second] = pair`, `[event, read] = args`: each name is the element at its place (a pair a loop over a map gives
+-- is read with the map: js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD)
+at_place[walk](T, P, I) :- pattern_elem[value](P, I, T), pat_in[code](_, P, T), not loop_use[walk](P, _).
 elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A).
 modm[walk](P, K, V)  :- module_object[flow](P, _), member_value[flow](P, K, V).
 modm[walk](NS, K, V) :- ts_namespace[code](NS), member_value[flow](NS, K, V).
