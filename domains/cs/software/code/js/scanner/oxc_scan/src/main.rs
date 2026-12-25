@@ -21,29 +21,15 @@
 // Ids as scanners/js_ast.ts makes them: the file's prefix and a hash of the parent's id and the child's step (its
 // name when it has one, its shallow shape in a list, its field when single), so a node keeps its id when code is
 // added above it; the program itself is `<prefix>root`. Semantic slots (node_id, scope_id, symbol_id, reference_id) and the source text are left out.
+#[path = "../../../../graph/scanner/skip.rs"]
+mod skip;
+
 use oxc_scan::{q, scan, set_no_start, to_columns, P};
+use skip::skipped;
 use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-
-/// `--skip GLOB`: a path under DIR left out, as .gitignore reads a pattern: `*` and `?` within a name, `**` across
-/// folders; a pattern without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from DIR
-/// (`src/**/gen`). A folder skipped is not walked.
-fn skipped(rel: &str, skip: &[String]) -> bool {
-    fn glob(p: &[u8], s: &[u8]) -> bool {
-        match p {
-            [] => s.is_empty(),
-            [b'*', b'*', b'/', rest @ ..] => glob(rest, s) || (0..s.len()).any(|i| s[i] == b'/' && glob(rest, &s[i + 1..])),
-            [b'*', b'*', rest @ ..] => (0..=s.len()).any(|i| glob(rest, &s[i..])),
-            [b'*', rest @ ..] => (0..=s.len()).take_while(|&i| i == 0 || s[i - 1] != b'/').any(|i| glob(rest, &s[i..])),
-            [b'?', rest @ ..] => s.first().is_some_and(|&c| c != b'/') && glob(rest, &s[1..]),
-            [c, rest @ ..] => s.first() == Some(c) && glob(rest, &s[1..]),
-        }
-    }
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    skip.iter().any(|p| if p.contains('/') { glob(p.as_bytes(), rel.as_bytes()) } else { glob(p.as_bytes(), name.as_bytes()) })
-}
 
 fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
     dirs.push(dir.to_string());

@@ -48,7 +48,7 @@ for (const d of dirs) for (const f of walk(d)) {
   const label = path.join(d, f), root = path.dirname(d);
   const r = spawnSync(OXC, ['--no-start', root, path.join(path.basename(d), f)], { encoding: 'utf8', maxBuffer: 1 << 30 });
   if (r.status !== 0) { console.error(`${label}: ${r.stderr}`); process.exit(70); }
-  const facts = r.stdout.split('\n').filter((l) => l && !l.startsWith('-- reads:'));
+  const facts = r.stdout.split('\n').filter((l) => l && !/^-- (reads|root):/.test(l));
   const out = path.join(tmp, `${files.length}.rofl`);
   fs.writeFileSync(out, facts.join('\n') + '\n');
   const prefix = /^node\[ast_oxc\]\((n[0-9a-f]{16})_root/.exec(facts[0])?.[1] ?? '';

@@ -122,11 +122,16 @@ callees[code](A, C, T)  :- fn_label[flow](X, A), inside[tree](X, C), api_full[ef
 -- why a function named Name has the effects it has, or none: each call written in it and what the model says of it, so
 -- that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
 -- of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
+-- "one of several does" (the call runs what the function was handed or keeps, and one of the functions it may be has
+-- What), "a listener does" (the object it is called on holds a listener that has What), neither of them in effect_of,
 -- "unknown" (What the API no table says, or "" where the model does not know what the call runs), "unknown through"
 -- (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
 effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), call_effect[effect](C, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
-                                                  effect_of[effect](G, E).
+                                                  not open_call[walk](C), effect_of[effect](G, E).
+effect_why[effect](Name, C, "one of several does", E) :- fn_label[flow](F, Name), does_it[walk](C, F),
+                                                         open_call[effect](C, G), effect_of[effect](G, E).
+effect_why[effect](Name, C, "a listener does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), heard[effect](C, _, E).
 effect_why[effect](Name, C, "nothing outside", G) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
                                                      not effect_of[effect](G, _), not unknown_depth[effect](G, _).
 effect_why[effect](Name, C, "unknown through", U) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
@@ -136,17 +141,19 @@ effect_why[effect](Name, C, "nothing outside", T) :- fn_label[flow](F, Name), ne
 effect_why[effect](Name, C, "unknown", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
                                              not api_said[effect](C), T is concat(R, concat(".", K)).
 effect_why[effect](Name, C, "unknown", "") :- fn_label[flow](F, Name), nearest_fn[code](F, C), ext_site[effect](C),
-                                              not api_at[effect](C, _, _).
+                                              not api_at[effect](C, _, _), not runs_here[code](C, _).
 
 blind_call[effect](C) :- api_at[effect](C, _, _), not api_said[effect](C).
-blind_call[effect](C) :- ext_site[effect](C), not api_at[effect](C, _, _).
+blind_call[effect](C) :- ext_site[effect](C), not api_at[effect](C, _, _), not runs_here[code](C, _).
+blind_in[effect](F, C) :- nearest_fn[code](F, C), blind_call[effect](C).
+blind_in[effect](F, C) :- by_other[effect](F, C, _).
 -- how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
 -- function keeps only its nearest ones and not every unknown of the program it reaches
 lattice unknown_depth(F, min D).
-unknown_depth[effect](F, 0) :- nearest_fn[code](F, C), blind_call[effect](C).
+unknown_depth[effect](F, 0) :- blind_in[effect](F, _).
 unknown_depth[effect](F, D) :- runs_now[code](C, G), not handed_run[effect](C, G), nearest_fn[code](F, C),
                                unknown_depth[effect](G, E), D is E + 1.
-unknown_below[effect](F, C) :- unknown_depth[effect](F, 0), nearest_fn[code](F, C), blind_call[effect](C).
+unknown_below[effect](F, C) :- blind_in[effect](F, C).
 unknown_below[effect](F, U) :- unknown_step[effect](F, G), unknown_below[effect](G, U).
 unknown_step[effect](F, G)  :- unknown_depth[effect](F, D), E is D - 1, nearest_fn[code](F, C), runs_now[code](C, G),
                                not handed_run[effect](C, G), unknown_depth[effect](G, E).

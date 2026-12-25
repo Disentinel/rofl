@@ -36,8 +36,9 @@ super_call[seen](C)      :- supm[walk](N, _), callee[walk](C, N).
 from_above[seen](C, F)   :- super_call[seen](C), inside[tree](B, C), super_of[flow](B, S), above_said[walk](S, A), field[walk](A, _, F).
 
 -- THROWS
-shown[seen](throw_found, S, T)  :- caught[ran](S, T), throw_caught[error](_, S, T).
-shown[seen](throw_missed, S, T) :- caught[ran](S, T), not throw_caught[error](_, S, T).
+said_so[seen](S, T)       :- caught[ran](S, T), throw_caught[error](_, S, T).
+shown[seen](throw_found, S, T)  :- said_so[seen](S, T).
+shown[seen](throw_missed, S, T) :- caught[ran](S, T), not said_so[seen](S, T).
 shown[seen](throw_unseen, S, T) :- thrown[ran](S, _), throw_caught[error](_, S, T), not caught[ran](S, T).
 
 -- EFFECTS, of the hosts the model has a table for
@@ -52,6 +53,9 @@ has_table[seen]("", K)   :- did[ran](_, "", K, _), api_none(javascript, K, "").
 did_e[seen](F, E, How)   :- did[ran](F, H, K, How), host_does[seen](H, K, E).
 shown[seen](effect_found, F, E)  :- did_e[seen](F, E, direct), effect_of[effect](F, E).
 shown[seen](effect_missed, F, E) :- did_e[seen](F, E, direct), not effect_of[effect](F, E).
+-- of the missed: said at a call of F as done by code F does not name; or the nearest call below F that nobody knows is said
+shown[seen](effect_by_other, F, E) :- shown[seen](effect_missed, F, E), by_other[effect](F, _, E).
+shown[seen](effect_open, F, E)     :- shown[seen](effect_missed, F, E), not by_other[effect](F, _, E), unknown_below[effect](F, _).
 -- done by a package, whose code the model was not given
 shown[seen](package_effect, F, E) :- did_e[seen](F, E, package), not did_e[seen](F, E, direct).
 shown[seen](effect_unseen, F, E)  :- entered[ran](F, _), effect_of[effect](F, E), is_effect[seen](E), not did_e[seen](F, E, direct), not did_e[seen](F, E, package).

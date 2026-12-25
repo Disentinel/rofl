@@ -161,7 +161,6 @@ controlflow: a call is an exit
 
 controlflow: what propagates
   a function F may throw   (may_throw)
-  a function F throws out a node V   (thrown_by)
   a function F throws outright   (throws_outright)
 
 dataflow: the exception path
@@ -170,6 +169,9 @@ dataflow: the exception path
 
 effects: the join over a body
   a function F may throw without a latent exception   (may_throw_only)
+
+given facts
+  a function F throws out a node V   (thrown_by)
 
 9 sentences with "throw"
 ```

@@ -44,7 +44,7 @@ Reads:
   - <a id="runtime_version"></a>A runtime R is the version V of a runtime F (`runtime_version(R, F, V)`)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
 - from js-dataflow, in the code: [binder](js-dataflow.rofl.md#binder), [declarator_id](js-dataflow.rofl.md#declarator_id), [external_import](js-dataflow.rofl.md#external_import), [free_global](js-dataflow.rofl.md#free_global), [pat_in](js-dataflow.rofl.md#pat_in), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value), [external_value](js-dataflow.rofl.md#external_value), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [applies](js-dataflow.rofl.md#applies), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [external_value](js-dataflow.rofl.md#external_value), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-env: [reaches](js-env.rofl.md#reaches)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-modules, in the code: [builtin_canonical](js-modules.rofl.md#builtin_canonical), [import_ident_key](js-modules.rofl.md#import_ident_key)
@@ -65,6 +65,7 @@ What this file calls a node, and what each word stands for:
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
+- A node may be as `node` it if it [calls the host global](#host_global_call) some name of some host.
 - <a id="host_effect_used"></a>An effect is used by a host call if some call [has the host effect](#host_call_effect) it by some route.
 - <a id="runtime_has_release"></a>A runtime has a release if it [runs the release](#runtime_reaches_release) some release.
 
@@ -105,18 +106,18 @@ In the flow:
 
 <a id="builtin_ns"></a>A node is the builtin module of a spec Spec if it [comes out of](js-dataflow.rofl.md#external_value) it and [the canonical builtin](js-modules.rofl.md#builtin_canonical) of it is Spec.
 
-<a id="builtin_ns_at"></a>`builtin_ns_at`(O, Spec) if Y [is the builtin module](#builtin_ns) of a spec Spec and [`node_of`](js-dataflow.rofl.md#node_of)(O, Y).
+<a id="builtin_ns_at"></a>`builtin_ns_at`(O, Spec) if a node Y [is the builtin module](#builtin_ns) of a spec Spec and a node O [holds the node](js-dataflow.rofl.md#node_of) Y.
 
 `builtin_ns_at`(O, Sub) if all of:
-  - X [is a member of the builtin](#builtin_member) of a spec Spec Key;
+  - a node X [is a member of the builtin](#builtin_member) of a spec Spec Key;
   - [`host_member_module`](#host_member_module)(`node`, Spec, Key, Sub);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, X).
+  - a node O [holds the node](js-dataflow.rofl.md#node_of) X.
 
 <a id="builtin_member"></a>M is a member of the builtin of a spec Spec Key either:
 
 1. if all of:
    - [`builtin_ns_at`](#builtin_ns_at)(O, Spec);
-   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+   - M [reads a key of](js-structure.rofl.md#object_of) a node O;
    - M is a [member access](js-dataflow.rofl.md#member_node_v);
    - M [selects](js-dataflow.rofl.md#selects) Key;
 2. if all of:
@@ -150,8 +151,8 @@ A call
 
 - <a id="host_member_call"></a>calls the host member Key of Name in a host H if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - a node O [refers to the global](#host_global_ref) Name of H;
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [refers to the global](#host_global_ref) Name of H;
   - N [selects](js-dataflow.rofl.md#selects) Key.
 - <a id="host_global_call"></a>calls the host global Name of a host H if [the callee](js-callgraph.rofl.md#callee_of) of it [refers to the global](#host_global_ref) Name of H.
 
@@ -159,14 +160,12 @@ A call
 
 In the flow:
 
-`may_be`(C, `node`, C) if a call C [calls the host global](#host_global_call) some name of some host.
-
 In the code:
 
 <a id="host_module_call"></a>A call calls the module member Key of a spec Spec if all of:
-  - X [is a member of the builtin](#builtin_member) of Spec Key;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
-  - [the callee](js-callgraph.rofl.md#callee_of) of it is a node G.
+  - a node X [is a member of the builtin](#builtin_member) of Spec Key;
+  - a node G [holds the node](js-dataflow.rofl.md#node_of) X;
+  - [the callee](js-callgraph.rofl.md#callee_of) of it is G.
 
 > The union, with the receiver in the origin column: the canonical specifier
 > for a module, the global's own name for a member call, and the atom `itself`
@@ -432,25 +431,36 @@ In the flow:
 
 <a id="env_member"></a>`env_member`(a [member access](js-dataflow.rofl.md#member_node_v) M) if all of:
   - a node P [refers to the global](#host_global_ref) "process" of `node`;
-  - [`object_of`](js-structure.rofl.md#object_of)(M, P);
+  - M [reads a key of](js-structure.rofl.md#object_of) P;
   - M [selects](js-dataflow.rofl.md#selects) "env".
 
 <a id="env_object"></a>`env_object`(M) if [`env_member`](#env_member)(M).
 
-`env_object`(E) if [`node_of`](js-dataflow.rofl.md#node_of)(E, M) and [`env_member`](#env_member)(M).
+> handed to a function, `read(process.env)`, and given back by one, `const env = () => process.env`
 
-`env_object`(R) if all of:
-  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, R);
-  - [`pat_in`](js-dataflow.rofl.md#pat_in)(R, something, something);
-  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node Init;
-  - [`env_member`](#env_member)(Init).
+`env_object`(U) either:
 
-`env_object`(E) if all of:
-  - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
-  - D [binds](js-dataflow.rofl.md#binder) some name to a node Init in some file;
-  - [`env_object`](#env_object)(Init).
+1. if all of:
+   - [`env_object`](#env_object)(Y);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
+   - [`applies`](js-dataflow.rofl.md#applies)(C, F);
+   - F [takes](js-dataflow.rofl.md#param_of) Name at I;
+   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
+2. if all of:
+   - [`env_object`](#env_object)(X);
+   - F [returns](js-dataflow.rofl.md#returns) a node X;
+   - [`applies`](js-dataflow.rofl.md#applies)(U, F);
+3. if all of:
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) U;
+   - U [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and some target;
+   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node Init;
+   - [`env_member`](#env_member)(Init);
+4. if all of:
+   - a node U [sees](js-dataflow.rofl.md#sees_binder) D;
+   - D [binds](js-dataflow.rofl.md#binder) some name to a node Init in some file;
+   - [`env_object`](#env_object)(Init).
 
-<a id="env_key"></a>`env_key`(a [member access](js-dataflow.rofl.md#member_node_v) M) if [`env_object`](#env_object)(O) and [`object_of`](js-structure.rofl.md#object_of)(M, O).
+<a id="env_key"></a>`env_key`(a [member access](js-dataflow.rofl.md#member_node_v) M) if [`env_object`](#env_object)(O) and M [reads a key of](js-structure.rofl.md#object_of) a node O.
 
 <a id="env_written"></a>`env_written`(M) if [`env_key`](#env_key)(M) and [`assign_op`](js-structure.rofl.md#assign_op)(something, M, something).
 

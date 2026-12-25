@@ -2066,9 +2066,12 @@ big_index[code](B, I)       :- key_index[code](S, I), B = bigint(S).
 selects_c[flow](N, Key)     :- symbol_ref[code](P, Key), computed_key[code](N, P).
 -- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 -- same value wherever it flows and no other key
-own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+own_symbol[code](S, S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+-- (`Symbol.for('rec')` is the same symbol wherever the program says that name)
+own_symbol[code](S, symbol_for(N)) :- call[value](S), callee[value](S, G), prop_name[code](G, O, "for"), free_global[code](O, "Symbol", _), nth[tree](S, 0, A), literal[value](A, N).
+symbol_key[code](P, S) :- own_symbol[code](P, S), computed_key[code](_, P).
 symbol_key[code](P, S) :- sees_binder[code](P, D), symbol_decl[code](D, S).
-symbol_decl[code](D, S) :- assign[value](D, _, S), own_symbol[code](S).
+symbol_decl[code](D, K) :- assign[value](D, _, S), own_symbol[code](S, K).
 symbol_decl[code](D, S) :- assign[value](D, _, X), symbol_key[code](X, S).
 -- and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
 symbol_out[code](T, N, S) :- exports_value[code](X, N, T), symbol_or_name[code](X, S).
@@ -2077,7 +2080,7 @@ given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, 
 given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, X), sees_binder[code](X, D), assign[value](D, _, O).
 symbol_out[code](T, N, S) :- free_global[code](O, "exports", T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
 symbol_out[code](T, N, S) :- cjs_module_exports[code](O, T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
-symbol_or_name[code](S, S) :- own_symbol[code](S).
+symbol_or_name[code](S, K) :- own_symbol[code](S, K).
 symbol_or_name[code](X, S) :- symbol_key[code](X, S).
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](D, T), imports_name[code](L, N, D, File), ident_in[code](E, L, File).
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), required_as[code](D, C), pat_local[code](D, L, P, File),
@@ -2122,6 +2125,8 @@ object_of_class[flow](CD, CD) :- class_unset_field[flow](CD, _).
 may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
 -- a target with a default takes the default where the member is missing
 pat_default[code](W) :- pat_place[code](_, W), assign[value](W, _, _).
+-- ...declared, its target is the name itself and the default an assign onto it: `const { k = 5 } = o`
+pat_default[code](T) :- pat_place[code](_, T), assign[value](_, T, _).
 member_unset_written[flow](N) :- member_unset[flow](N, O, Key), member_value[flow](O, Key, _).
 
 -- WHEN A WRITE ONTO AN OBJECT HAS RUN (a view, like a Map's order): a key the
@@ -2696,16 +2701,21 @@ external_package[code](Spec, C, node_builtin) :- external_site[code](I, Spec), s
 -- method's name: `runs_coroutine(Pkg, Key, I)` runs the generator function at
 -- argument I as a coroutine, so a `yield p` in it is p's value, as an `await`
 -- is, and the call is what the generator returns; `returns_argument(Pkg, Key,
--- I)` is the argument I itself. Key `call` is the package called as it is,
+-- I)` is the argument I itself; `copies_argument(Pkg, Key, I)` is a new object
+-- with what the argument I holds, of the same prototype. Key `call` is the package called as it is,
 -- another a member of it, read off it or imported by name. A package used on
 -- one site only (a company's runner) gets its rows there, in the world that
 -- loads it.
 edb(runs_coroutine).
 runs_coroutine("co", call, 0).
 edb(returns_argument).
+edb(copies_argument).
+copies_argument("@hapi/hoek", "clone", 0). copies_argument("lodash", "clone", 0). copies_argument("lodash", "cloneDeep", 0).
+copies_argument("lodash.clonedeep", call, 0). copies_argument("klona", "klona", 0).
 
 contract_key(Pkg, Key) :- runs_coroutine(Pkg, Key, _).
 contract_key(Pkg, Key) :- returns_argument(Pkg, Key, _).
+contract_key(Pkg, Key) :- copies_argument(Pkg, Key, _).
 contract_pkg[flow](Spec, Pkg) :- external_package[code](Spec, Pkg, _), contract_key(Pkg, _).
 
 contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), contract_key(Pkg, call),

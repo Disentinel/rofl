@@ -75,7 +75,7 @@ carries[taint](E, L) :- carries[taint](X, L), gives[value](E, X).
 carries[taint](E, L) :- carries[taint](X, L), awaits[value](E, X).
 carries[taint](U, L) :- carries[taint](X, L), decl_value[flow](D, X), bare_binder[code](D, Name, File),
                         binder_read[code](D, Name, File, U).
-carries[taint](T, L) :- carries[taint](X, L), pat_src[flow](R, X), pat_in[code](R, _, T).
+carries[taint](T, L) :- carries[taint](X, L), whole[taint](L), pat_src[flow](R, X), pat_in[code](R, _, T).
 carries[taint](E, L) :- carries[taint](T, L), pat_local[code](D, Local, T, File), binder_read[code](D, Local, File, E).
 
 -- WHAT IS MADE FROM IT: a sum (a string joined), a template, a member read off it and a method called on it, what
@@ -83,13 +83,19 @@ carries[taint](E, L) :- carries[taint](T, L), pat_local[code](D, Local, T, File)
 carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", X, _).
 carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", _, X).
 carries[taint](E, L) :- carries[taint](X, L), template_part[value](E, _, X).
-carries[taint](M, L) :- carries[taint](O, L), object_of[code](M, O), not number_read[taint](M).
+carries[taint](M, L) :- carries[taint](O, L), whole[taint](L), object_of[code](M, O), not number_read[taint](M).
 carries[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
-carries[taint](O, L) :- carries[taint](X, L), obj_prop[code](O, _, X).
+carries[taint](O, L) :- carries[taint](X, L), said_of_all[taint](L), obj_prop[code](O, _, X).
 carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
 carries[taint](A, L) :- carries[taint](X, L), after_spread[flow](A, X).
 carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
                         not taint_cut(R, K), not taint_cut_root(R).
+-- an input makes tainted the whole object it is put in, a setting only the key it is put under (`of(Key, L)`, below)
+said_of_all[taint](src(S)) :- source[taint](S, _).
+said_of_all[taint](arg(F, I)) :- param_of[flow](F, I, _).
+whole[taint](L) :- said_of_all[taint](L).
+whole[taint](cfg(R)) :- config_read[taint](_, R).
+whole[taint](cfgin(R)) :- config_read[taint](_, R).
 number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).
 
 -- ACROSS A CALL OF THE CORPUS, by the callee's summary: the parameters its result carries, and the inputs it returns
@@ -120,7 +126,7 @@ tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), 
 -- setting. A constructor handed it is followed into (an instance keeps its settings); any other function handed it is
 -- a use, not followed (a logger or `resolve(p)` would carry it everywhere they are called). Its own labels, so what
 -- `tainted` says does not move: `cfg(R)` where it is read and returned, `cfgin(R)` inside an instance, which does not
--- go back out through a return.
+-- go back out through a return, and `of(Key, L)` on an object that holds it under Key.
 edb(config_getter).
 config_getter("get"). config_getter("getValue"). config_getter("getOrThrow"). config_getter("getOrDefault").
 config_getter("inspect").
@@ -143,20 +149,34 @@ cfg_key_param[taint](M) :- member_expr[value](M, _, K), param_use[flow](_, _, K)
 config_set[taint](Name, V) :- member_value[flow](_, Name, V), string is type_of(Name).
 
 carries[taint](R, cfg(R)) :- config_read[taint](_, R).
-cfg_at[taint](E, S) :- carries[taint](E, cfg(S)).
-cfg_at[taint](E, S) :- carries[taint](E, cfgin(S)).
+-- `cfg_has(E, L)`: E holds the setting, itself or under one key, as an instance or a constructor is handed it
+cfg_has[taint](E, cfgin(S)) :- carries[taint](E, cfg(S)).
+cfg_has[taint](E, cfgin(S)) :- carries[taint](E, cfgin(S)).
+cfg_has[taint](E, of(K, cfgin(S))) :- carries[taint](E, of(K, cfg(S))).
+cfg_has[taint](E, of(K, cfgin(S))) :- carries[taint](E, of(K, cfgin(S))).
+-- an object the setting is put in holds it under that key alone, and only a read of the key takes it out
+carries[taint](O, of(K, cfg(S))) :- carries[taint](X, cfg(S)), obj_prop[code](O, P, X), key_name[code](P, K).
+carries[taint](O, of(K, cfgin(S))) :- carries[taint](X, cfgin(S)), obj_prop[code](O, P, X), key_name[code](P, K).
+carries[taint](R, of(K, L)) :- carries[taint](X, of(K, L)), pat_src[flow](R, X).
+carries[taint](M, L) :- carries[taint](O, of(K, L)), object_of[code](M, O), selects[flow](M, K).
 carries[taint](C, cfg(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
+carries[taint](C, of(K, cfg(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, of(K, cfg(S))).
 carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), api_at[effect](C, R, K), taint_cut(R, K).
-carries[taint](U, cfgin(S)) :- cfg_at[taint](A, S), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
-                               param_of[flow](F, I, Name), param_use[flow](F, Name, U).
-cfg_field[taint](R, S) :- cfg_at[taint](V, S), member_value[flow](O, Key, V), node_of[flow](X, O),
+carries[taint](U, L) :- cfg_has[taint](A, L), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
+                        param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), node_of[flow](X, O),
                           object_of[code](R, X), selects[flow](R, Key), not callee[value](_, R).
-cfg_this_set[taint](CD, Key, S) :- cfg_at[taint](V, S), assign_op[code](_, L, V), member[value](L, T, Key), this[value](T),
+cfg_this_set[taint](CD, Key, L) :- cfg_has[taint](V, L), assign_op[code](_, To, V), member[value](To, T, Key), this[value](T),
                                    this_host[flow](M, T), class_method_of[flow](CD, M).
-cfg_field[taint](R, S) :- cfg_this_set[taint](CD, Key, S), class_method_of[flow](CD, M), this_host[flow](M, T),
+cfg_field[taint](R, L) :- cfg_this_set[taint](CD, Key, L), class_method_of[flow](CD, M), this_host[flow](M, T),
                           member[value](R, T, Key), not assign_op[code](_, R, _).
-carries[taint](R, cfgin(S)) :- cfg_field[taint](R, S).
+carries[taint](R, L) :- cfg_field[taint](R, L).
+-- where it is read back: the field that is the setting, or its key taken off the object that holds it
+cfg_back[taint](R, S) :- cfg_field[taint](R, cfgin(S)).
+cfg_back[taint](M, S) :- carries[taint](O, of(K, cfgin(S))), object_of[code](M, O), selects[flow](M, K), not callee[value](_, M).
+cfg_at[taint](E, S) :- cfg_has[taint](E, cfgin(S)).
+cfg_at[taint](E, S) :- cfg_has[taint](E, of(_, cfgin(S))).
 config_use[taint](Name, R, C) :- config_read[taint](Name, R), cfg_at[taint](A, R), arg_at[flow](C, _, A).
 config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, X, _), config_test(Op).
 config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, _, X), config_test(Op).
-config_use[taint](Name, R, U) :- config_read[taint](Name, R), cfg_field[taint](U, R).
+config_use[taint](Name, R, U) :- config_read[taint](Name, R), cfg_back[taint](U, R).

@@ -4,12 +4,14 @@ use super::plan::Program;
 use super::val;
 
 /// What a relation of a kept world is told by: the hash of all its rows follow from, that of its own rules and facts
-/// alone (0 where they do not say what it holds), and the hash of the rows in no order.
+/// alone (0 where they do not say what it holds), the hash of the rows in no order, and that of what a hole left unknown
+/// of it (0 where none of its rules met a hole).
 #[derive(Clone, Copy, Default)]
 pub struct Told {
     pub all: u64,
     pub own: u64,
     pub sum: u64,
+    pub unk: u64,
 }
 
 /// A relation as a question reads it: its name with its book, its arity, whether its rows are its answer as they
@@ -113,6 +115,13 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     let named: Vec<(String, crate::term::Sym)> = vars.iter().cloned().zip(syms.iter().copied()).collect();
     let shrugs = rels.iter().filter(|r| !cut && r.name == "shrug[$kernel]" && r.arity == 3).flat_map(|r| super::why::shrugs_asked(r.rows, &h, (&name, book.as_deref(), &lit.args), &named)).collect();
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
+}
+
+/// Whether the world holds an unknown: a shrug of anything but its own sealed witnesses.
+pub fn unknowns(rels: &[Rows]) -> bool {
+    let d = val::dict();
+    let sealed = d.atom("$sealed");
+    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| d.name_of(row[0]) != Some(sealed)))
 }
 
 /// The variables of a question in order of first appearance, and each of its arguments as a row's value is fitted to it.

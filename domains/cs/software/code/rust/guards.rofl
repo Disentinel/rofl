@@ -26,11 +26,11 @@ abrupt[code](X) :- diverges[code](X).
 
 -- a node completes abruptly when a part of it that always runs does; an `if` when both its arms do
 completes_abruptly[code](X) :- abrupt[code](X).
-completes_abruptly[code](P) :- completes_abruptly[code](X), parent[tree](P, X), always_runs_in[code](P, X).
+completes_abruptly[code](P) :- completes_abruptly[code](X), parent[tree](P, X), not executes_if[value](X, _, _), not repeats[value](P, X),
+                              not own_body[code](P, X).
 completes_abruptly[code](If) :- executes_if[value](C, G, truthy), parent[tree](If, C), executes_if[value](A, G, falsy),
                                 parent[tree](If, A), completes_abruptly[code](C), completes_abruptly[code](A).
-diverges[code](P) :- diverges[code](X), parent[tree](P, X), always_runs_in[code](P, X).
-always_runs_in[code](P, X) :- parent[tree](P, X), not executes_if[value](X, _, _), not repeats[value](P, X),
+diverges[code](P) :- diverges[code](X), parent[tree](P, X), not executes_if[value](X, _, _), not repeats[value](P, X),
                               not own_body[code](P, X).
 own_body[code](F, B) :- body[value](F, B).
 always_throws[code](F) :- fn_item[rust](F), body[value](F, B), diverges[code](B).
@@ -38,9 +38,7 @@ always_throws[code](F) :- fn_item[rust](F), body[value](F, B), diverges[code](B)
 -- ===================================================================== WHAT MAY LEAVE A BLOCK
 rs_block[code](Bk) :- rs_k[ast_rs](Bk, block).
 loop_node[code](L) :- repeats[value](L, _).
-body_owner[code](F) :- body[value](F, _).
 nearest in_loop[code](L, N) of parent[tree](L, N) where loop_node[code](L).
-nearest in_owner[code](F, N) of parent[tree](F, N) where body_owner[code](F).
 leaves_fn[code](X) :- exits[value](X, return).
 leaves_fn[code](X) :- diverges[code](X).
 leaves_fn[code](T) :- passes[value](T, E), returns[value](T, E).
@@ -49,8 +47,8 @@ leaves_loop[code](X) :- exits[value](X, continue).
 -- the step S of the block Bk may leave it: something in S leaves the function S is in, or a loop around Bk
 step_of[code](Bk, I, S) :- rs_block[code](Bk), nth[tree](Bk, I, S).
 may_leave[code](Bk, I) :- step_of[code](Bk, I, S), leaves_fn[code](S).
-may_leave[code](Bk, I) :- leaver[code](F, X), inside[tree](S, X), step_of[code](Bk, I, S), in_owner[code](F, S).
-leaver[code](F, X) :- leaves_fn[code](X), in_owner[code](F, X).
+may_leave[code](Bk, I) :- leaver[code](F, X), inside[tree](S, X), step_of[code](Bk, I, S), in_body[rust](F, S).
+leaver[code](F, X) :- leaves_fn[code](X), in_body[rust](F, X).
 may_leave[code](Bk, I) :- step_of[code](Bk, I, S), leaves_loop[code](S).
 may_leave[code](Bk, I) :- loop_leaver[code](L, X), inside[tree](S, X), step_of[code](Bk, I, S), not inside[tree](S, L), L != S.
 loop_leaver[code](L, X) :- leaves_loop[code](X), in_loop[code](L, X).
@@ -75,12 +73,14 @@ may_not_be_reached[code](F) :- fn_item[rust](F), not reached[code](F).
 -- where a run may start: `main`, a function that answers a trait of another crate (`Drop`, `Display`), what a static holds
 starts[rust](F) :- main_fn[code](F).
 starts[rust](F) :- has[value](I, F), fn_item[rust](F), implements[value](I, T), not denoted[rust](T).
-starts[rust](F) :- runs[rust](C, F), not in_a_fn[rust](C).
-in_a_fn[rust](C) :- fn_around[rust](_, C).
+starts[rust](F) :- runs[rust](C, F), not fn_around[rust](_, C).
 is_test[rust](F) :- decorated[value](A, F), test_attr[rust](A), fn_item[rust](F).
 used[rust](F, run)   :- starts[rust](F).
 used[rust](F, tests) :- is_test[rust](F).
 used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
+-- one of two under `#[cfg]`, by the other: `twin_of`; and the modules a `#[cfg] use self::std::*` picks from
+used[rust](F, Who)   :- twin_of[rust](F, G), used[rust](G, Who).
+used[rust](F, run)   :- twin_off[rust](W), glob_in[rust](W, M), in_module[rust](M, F), fn_item[rust](F).
 used_by_run[rust](F) :- used[rust](F, run).
 used_at_all[rust](F) :- used[rust](F, _).
 unused_fn[code](F, tests)  :- used[rust](F, tests), not used_by_run[rust](F), not is_test[rust](F).

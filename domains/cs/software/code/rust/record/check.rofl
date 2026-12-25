@@ -15,6 +15,7 @@ names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[ru
 
 ran_line[seen](F, L)     :- run[ran](F, L, _, _).
 ran_pair[seen](F, G)     :- run[ran](F, _, G, _).
+ran_pair[seen](F, G)     :- through[ran](F, _, G).
 n[seen](unseen, F, L, G) :- names_at[seen](F, L, G), ran_line[seen](F, L), not ran_pair[seen](F, G).
 n[seen](namesake, F, L, G) :- n[seen](unseen, F, L, G), fn_name[seen](G, Name), run[ran](F, L, H, _), fn_name[seen](H, Name).
 fn_name[seen](G, Name)   :- fn_item[rust](G), target[value](G, N), binds[value](N, Name).
@@ -32,6 +33,7 @@ n[seen](compiled, F, L, G) :- n[seen](unseen, F, L, G), built_pair[seen](F, G).
 -- a call the compiler cannot write by name: through `dyn`, and by the library of a function handed to it
 n[seen](indirect, F, L, G) :- n[seen](unseen, F, L, G), not built_pair[seen](F, G), by_table[seen](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
 by_table[seen](C, G) :- shown_at[rust](C), sent[rust](C, G).
+by_table[seen](C, G) :- asked_by_lib[rust](C), sent[rust](C, G).
 by_table[seen](C, G) :- given_run[rust](C, G), not crun_at[rust](C).
 by_table[seen](C, G) :- asks_tr[rust](C, t(Tr, none), _, _), is_trait[rust](Tr), sent[rust](C, G).
 by_table[seen](C, G) :- asks_tr[rust](C, s(W, _), w(W), _), sent[rust](C, G).
@@ -44,3 +46,12 @@ called_once[seen](G) :- run[ran](_, _, G, _).
 n[seen](unrun, F, L, G) :- n[seen](unseen, F, L, G), not entered[ran](G).
 -- a call the model says it may be, and not that it is
 n[seen](unsure, F, L, G) :- n[seen](missed, F, L, G), unsure[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
+-- a function the run entered and nothing in the model is said to call: not one of the tests, whose caller is the harness.
+-- It is what the record of direct calls cannot say, for between the two stands a function of no source (a derive, the library)
+n[seen](unled, G, 0, G) :- entered[ran](G), fn_item[rust](G), not led[seen](G), not is_test[rust](G), not is_main[seen](G).
+led[seen](G)     :- runs[rust](_, G).
+is_main[seen](G) :- fn_name[seen](G, "main").
+-- a function entered from the call at F, L through the library, or through what a derive wrote
+n[seen](led, F, L, G)    :- through[ran](F, L, G), names[seen](F, G).
+n[seen](behind, F, L, G) :- through[ran](F, L, G), not names[seen](F, G), not is_drop[seen](G).
+is_drop[seen](G) :- fn_name[seen](G, "drop").

@@ -168,6 +168,24 @@ api_effect(javascript, "dns", "getServers", os_info). api_effect(typescript, "dn
 api_effect(javascript, "dns/promises", "getServers", os_info). api_effect(typescript, "dns/promises", "getServers", os_info).
 -- node child_process
 api_effect(javascript, "child_process", "spawn", proc_spawn). api_effect(typescript, "child_process", "spawn", proc_spawn). api_effect(javascript, "child_process", "spawnSync", proc_spawn). api_effect(typescript, "child_process", "spawnSync", proc_spawn). api_effect(javascript, "child_process", "exec", proc_spawn). api_effect(typescript, "child_process", "exec", proc_spawn). api_effect(javascript, "child_process", "execSync", proc_spawn). api_effect(typescript, "child_process", "execSync", proc_spawn). api_effect(javascript, "child_process", "execFile", proc_spawn). api_effect(typescript, "child_process", "execFile", proc_spawn). api_effect(javascript, "child_process", "execFileSync", proc_spawn). api_effect(typescript, "child_process", "execFileSync", proc_spawn). api_effect(javascript, "child_process", "fork", proc_spawn). api_effect(typescript, "child_process", "fork", proc_spawn).
+-- a message to another thread, process or window: what is done there is that code's own, reached by its listener
+api_effect(javascript, "Worker", "postMessage", msg_send). api_effect(typescript, "Worker", "postMessage", msg_send).
+api_effect(javascript, "worker_threads.Worker", "postMessage", msg_send). api_effect(typescript, "worker_threads.Worker", "postMessage", msg_send).
+api_effect(javascript, "worker_threads.parentPort", "postMessage", msg_send). api_effect(typescript, "worker_threads.parentPort", "postMessage", msg_send).
+api_effect(javascript, "MessagePort", "postMessage", msg_send). api_effect(typescript, "MessagePort", "postMessage", msg_send).
+api_effect(javascript, "BroadcastChannel", "postMessage", msg_send). api_effect(typescript, "BroadcastChannel", "postMessage", msg_send).
+api_effect(javascript, "ServiceWorker", "postMessage", msg_send). api_effect(typescript, "ServiceWorker", "postMessage", msg_send).
+api_effect(javascript, "postMessage", "", msg_send). api_effect(typescript, "postMessage", "", msg_send).
+api_effect(javascript, "self", "postMessage", msg_send). api_effect(typescript, "self", "postMessage", msg_send).
+api_effect(javascript, "window", "postMessage", msg_send). api_effect(typescript, "window", "postMessage", msg_send).
+api_effect(javascript, "parent", "postMessage", msg_send). api_effect(typescript, "parent", "postMessage", msg_send).
+api_effect(javascript, "process", "send", msg_send). api_effect(typescript, "process", "send", msg_send).
+api_effect(javascript, "child_process.fork", "send", msg_send). api_effect(typescript, "child_process.fork", "send", msg_send).
+api_effect(javascript, "electron.ipcRenderer", "send", msg_send). api_effect(typescript, "electron.ipcRenderer", "send", msg_send).
+api_effect(javascript, "electron.ipcRenderer", "sendSync", msg_send). api_effect(typescript, "electron.ipcRenderer", "sendSync", msg_send).
+api_effect(javascript, "electron.ipcRenderer", "invoke", msg_send). api_effect(typescript, "electron.ipcRenderer", "invoke", msg_send).
+api_effect(javascript, "electron.ipcRenderer", "postMessage", msg_send). api_effect(typescript, "electron.ipcRenderer", "postMessage", msg_send).
+api_effect(javascript, "electron.ipcRenderer", "sendToHost", msg_send). api_effect(typescript, "electron.ipcRenderer", "sendToHost", msg_send).
 -- node process module and worker threads, cluster
 api_effect(javascript, "worker_threads", "Worker", thread_start). api_effect(typescript, "worker_threads", "Worker", thread_start). api_effect(javascript, "worker_threads", "fork", proc_spawn). api_effect(typescript, "worker_threads", "fork", proc_spawn).
 api_effect(javascript, "cluster", "Worker", proc_spawn). api_effect(typescript, "cluster", "Worker", proc_spawn). api_effect(javascript, "cluster", "fork", proc_spawn). api_effect(typescript, "cluster", "fork", proc_spawn).

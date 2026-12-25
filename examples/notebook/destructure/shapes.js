@@ -10,6 +10,10 @@ function withDefault({ port = 80 }) { use('default.port', port); }
 function plainDefault(port = 81) { use('plain.port', port); }
 function renamed({ port: p = 82 }) { use('renamed.p', p); }
 function parsed(raw) { use('parseInt', parseInt(raw, 10)); use('Number', Number(raw)); use('parseFloat', parseFloat(raw)); }
+class Slot { size; }
+const { size = 90 } = new Slot();
+function home(vars) { return vars.NB_HOME; }
+const everything = () => process.env;
 const arrow = ({ port }) => { use('arrow.port', port); };
 
 function declared() {
@@ -27,3 +31,5 @@ renamed({});
 parsed('9090');
 arrow({ port: 3030 });
 declared();
+use('field.size', size);
+function service() { home(process.env); everything().NB_USER; }

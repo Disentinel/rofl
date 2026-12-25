@@ -95,6 +95,16 @@ fn the_same_version_is_the_trees_own() {
     assert!(chosen[0].dir.starts_with(&here.0));
 }
 
+/// An engine newer than the checkout it is asked in: one library of each tree, and one file both name.
+#[test]
+fn a_file_two_trees_share_is_read_once() {
+    let (here, installed) = (Tree::new("share-here"), Tree::new("share-installed"));
+    here.lib("x", "x", "1.0.0", "needs(x, base, \"^1\").\n").lib("base", "base", "1.0.0", "");
+    installed.lib("x", "x", "1.1.0", "needs(x, base, \"^1\").\n").lib("base", "base", "1.0.0", "");
+    let files = files_of(&resolve(&[parse_ask("x").unwrap()], &[here.0.clone(), installed.0.clone()], "9.9.9").unwrap()).unwrap();
+    assert_eq!(files, [here.0.join("domains/base/base.rofl"), here.0.join("domains/shared.rofl"), installed.0.join("domains/x/x.rofl")]);
+}
+
 #[test]
 fn requirements_no_version_meets_are_refused_naming_who_made_them() {
     let t = Tree::new("conflict");

@@ -15,7 +15,7 @@ import {
   KERNEL_PERSP, resolveBook, resolveClauseBooks, isKernelLedger,
   SEALED_BODY, SEALED_HOLE, SEALED_REASON, sealedBodies, sealedRels, list as listT,
 } from './reflect.ts';
-import { SHRUG, shrugsOf, shrugLine, shrugAtom, shown } from './shrug.ts';
+import { SHRUG, shrugsOf, shrugsNaming, covered, rootsOf, shrugLine, shrugAtom, askedShrugs, shownAsked, unlabelled, shown } from './shrug.ts';
 import { AggEval, Rejected, Wall, checkAggregatesDoor, checkSetPatternsDoor, checkOrderableAgg,
   checkNextInBody, checkLatticeDecl, checkDominance, lowerOrder, type Unknown, type WhynotFile } from './aggeval.ts';
 import { encodeDominance } from './reflect.ts';
@@ -132,15 +132,29 @@ function aggConstructs(c: Clause): boolean {
   return c.body.some((b) => b.t === 'agg' || (b.t === 'bi' && (b.op === 'in' || b.op === 'subset' || (b.op === 'is' && b.r.k === 'f' && ivs.has(b.r.name)))));
 }
 
-/** Some answer of `lit` a question left unknown that no shrug row names (`query`). */
-function unknownAnswersUnnamed(store: FactStore, lit: Lit, asked: boolean, trail: Unknown[]): boolean {
+/** THE ANSWERS OF A CALL LEFT UNKNOWN THAT NO SHRUG ROW NAMES, as shrug rows that rest on the roots of what the question read
+ *  (rust/rofl `Session::unknown_answers`): the heads of the call the question made that the trail holds; a stored row names one when it
+ *  has its known values and leaves unknown at most what it leaves unknown. Null where nothing says their cause. */
+function unknownAnswers(store: FactStore, lit: Lit, asked: Unknown[], trail: Unknown[]): { args: Term[] }[] | null {
   const uv = (t: Term): boolean => t.k === 'a' && t.name === '$unknown_value';
+  const covers = (r: Term[], h: Term[]): boolean => r.length === h.length && r.every((t, i) => uv(t) || canonTerm(t) === canonTerm(h[i]));
+  const rows = shrugsOf(store, lit).flatMap(({ row }) => { const at = shrugAtom(row.args[0]); return at === null || at.args === null ? [] : [at.args]; });
   const heads = trail.flatMap((u) => (u.k === 'tuple' && u.rel === lit.rel && u.args.length === lit.args.length
-    && u.args.every((a, i) => !isGround(lit.args[i]) || uv(a) || canonTerm(a) === canonTerm(lit.args[i])) ? [u.args] : []));
-  const rows: Term[][] = [];
-  for (const { row } of shrugsOf(store, lit)) { const t = row.args[0]; if (t.k === 'f' && t.name === lit.rel) rows.push(t.args); }
-  if (heads.length === 0) return asked && rows.length === 0;
-  return heads.some((h) => !rows.some((r) => r.length === h.length && r.every((t, i) => uv(t) || canonTerm(t) === canonTerm(h[i]))));
+    && u.args.every((a, i) => !isGround(lit.args[i]) || uv(a) || canonTerm(a) === canonTerm(lit.args[i])) ? [u] : []));
+  if (heads.length === 0) return asked.length > 0 && rows.length === 0 ? null : [];
+  const unnamed = heads.filter((h) => !rows.some((r) => covers(r, h.args)));
+  if (unnamed.length === 0) return [];
+  const roots = new Map<string, Term>();
+  for (const u of asked) {
+    if (u.k !== 'tuple') continue;
+    for (const { row } of shrugsOf(store, { ...lit, rel: u.rel, persp: mka(u.persp), args: u.args })) for (const r of rootsOf(row.args)) roots.set(canonTerm(r), r);
+  }
+  if (roots.size === 0) return null;
+  const from = mkf('from', [[...roots.values()].reduceRight((l: Term, r) => mkf('$cons', [r, l]), mka('$nil'))]);
+  return unnamed.map((h) => {
+    const atom = h.args.length === 0 ? mka(h.rel) : mkf(h.rel, h.args);
+    return { args: [h.persp === MAIN ? atom : mkf('in', [mka(h.persp), atom]), mka('inherited'), from] };
+  });
 }
 /** `excise` under a cone that left rules out: what the fact supports through those rules is not in the world (rust/rofl `EXCISE_UNDER_ASKS`). */
 export const EXCISE_UNDER_ASKS = 'excise is not answered under asks: the rules the cone leaves out would lose what the fact supports too; drop the asks';
@@ -244,6 +258,7 @@ export class Rofl {
       evaluator: this.evaluator, retainTicks: this.retainTicks, space: this.space });
     r.stop = this.stop;
     r.store = this.store.clone();
+    r.given = new Set(this.given);
     return r;
   }
 
@@ -881,7 +896,10 @@ export class Rofl {
    *  asked at an arity or in a book none of those use. */
   /** Why the last answer may be short, as `rofl ask` says it (rust/rofl/src/bin/rofl/load.rs `cut_why`): the wall, and the
    *  flag that sets it. */
-  cutWhy(budget: number = DEFAULT_BUDGET): string {
+  cutWhy(budget: number = DEFAULT_BUDGET, text?: Ask): string {
+    const lit = text === undefined ? null : this.asked(text);
+    for (const b of lit === null ? [] : sealedBodies(this.store))
+      if (sealedRels(new Set([b])).has(lit!.rel)) return `the world says sealed(${b}), so it keeps no rows of this relation: ask the world without it`;
     const space = this.store.evalHoles.some((k) => this.store.facts.has(k) && /space_exhausted\)$/.test(k));
     return space ? `the row wall of ${this.space} rows that --space set was met; a larger --space goes further while memory holds`
       : `the step budget of ${budget} steps was spent; --budget sets it, a larger one goes further`;
@@ -964,11 +982,11 @@ export class Rofl {
     const vars = [...varsOf(lit.persp, varsOf(mkf('$t', lit.args)))].sort();
     let ms: { s: Subst }[] = [];
     // below a call, what a hole left unknown is no answer
-    let asked = false;
+    let asked: Unknown[] = [];
     let trail: Unknown[] = [];
     try {
       const [got, us, heads] = ev.questioned(budget, () => ev.answering(() => ev.matchPremise(lit, new Map(), 0, null) as unknown[]));
-      asked = us.length > 0;
+      asked = us;
       trail = heads;
       ms = got.map((m) => (Array.isArray(m) ? { s: m[0] as Subst } : m as { s: Subst }));
     } catch (e) {
@@ -983,22 +1001,30 @@ export class Rofl {
     const rows = new Map<string, QueryRow>();
     for (const m of ms) {
       const bindings: Record<string, string> = {};
-      for (const v of vars) bindings[v] = canonTerm(resolve({ k: 'v', name: v }, m.s));
+      for (const v of vars) { const t = resolve({ k: 'v', name: v }, m.s); bindings[v] = t.k === 'v' ? `?${v}` : canonTerm(t); }
       const rtext = vars.length === 0 ? 'true' : vars.map((v) => `${v} = ${bindings[v]}`).join(', ');
       if (!rows.has(rtext)) rows.set(rtext, { text: rtext, bindings });
     }
     const shrugs = new Map<string, ShrugAnswer>();
-    for (const { row, s } of shrugsOf(this.store, lit)) {
-      const bindings: Record<string, string> = {};
-      for (const v of vars) {
-        const t = resolve({ k: 'v', name: v }, s);
-        bindings[v] = t.k === 'v' ? '_' : /\$(unk|by)\(/.test(canonTerm(t)) ? shown(t) : canonTerm(t).replace(/\$unknown_value/g, '_');
-      }
+    const read = new Map<string, { bindings: Record<string, string>; asked: string; rows: Term[][] }>();
+    // (one the evaluation's own calls stored is said by the unknown answer it is one of)
+    const unknown = unknownAnswers(this.store, lit, asked, trail);
+    if (unknown === null) partial = true;
+    const own = shrugsNaming(unknown ?? [], lit);
+    const stored = shrugsOf(this.store, lit).filter(({ row }) => !own.some((u) => u.row.args[1].k === 'a' && canonTerm(u.row.args[1]) === canonTerm(row.args[1]) && covered(u.row.args[0], row.args[0])));
+    for (const { row, s } of [...stored, ...own]) {
+      const bindings = Object.fromEntries(vars.map((v) => [v, shown(unlabelled(resolve({ k: 'v', name: v }, s)))]));
       const rtext = vars.length === 0 ? 'true' : vars.map((v) => `${v} = ${bindings[v]}`).join(', ');
-      const reason = row.args[1].k === 'a' ? row.args[1].name : canonTerm(row.args[1]);
-      // one per reading and reason, the least line where several say it (`query`, rust/rofl/src/session.rs)
-      const line = shrugLine(row), prev = shrugs.get(rtext + '\u0000' + reason);
-      if (prev === undefined || line < prev.line) shrugs.set(rtext + '\u0000' + reason, { text: rtext, bindings, reason, line });
+      let e = read.get(rtext);
+      if (e === undefined) read.set(rtext, (e = { bindings, asked: shownAsked(lit, s), rows: [] }));
+      e.rows.push(row.args);
+    }
+    // one per reading and reason, with every root its rows rest on (`shrugs_asked`, rust/rofl/src/mesh/why.rs)
+    for (const [text, { bindings, asked: name, rows: named }] of read) {
+      for (const { reason, line } of askedShrugs(named, name)) {
+        const k = text + '\u0000' + reason, prev = shrugs.get(k);
+        if (prev === undefined || line < prev.line) shrugs.set(k, { text, bindings, reason, line });
+      }
     }
     // A WALL CUT THE WORLD: every answer that does not hold is no answer
     if (this.store.partialEval) {
@@ -1006,14 +1032,10 @@ export class Rofl {
         if (row.args[1].k !== 'a' || row.args[1].name !== 'budget' || shrugAtom(row.args[0]) !== null) continue;
         const bindings: Record<string, string> = Object.fromEntries(vars.map((v) => [v, '_']));
         const rtext = vars.length === 0 ? 'true' : vars.map((v) => `${v} = _`).join(', ');
-        shrugs.set(rtext + '\u0000budget', { text: rtext, bindings, reason: 'budget', line: shrugLine(row) });
+        shrugs.set(rtext + '\u0000budget', { text: rtext, bindings, reason: 'budget', line: shrugLine(row.args) });
         break;
       }
     }
-    // AN ANSWER LEFT UNKNOWN THAT NO SHRUG ROW NAMES: the rows may be short of it. The answers left unknown are the heads of the
-    // call the question made that the trail holds (or, with none, any unknown read); a shrug names one when it has its known
-    // values and leaves unknown at most what it leaves unknown (rust/rofl `Eval::unknown_answers_unnamed`)
-    if (unknownAnswersUnnamed(this.store, lit, asked, trail)) partial = true;
     return { rows: [...rows.keys()].sort().map((k) => rows.get(k)!), partial, unpopulatable,
              ...(shrugs.size > 0 ? { shrugs: [...shrugs.keys()].sort().map((k) => shrugs.get(k)!) } : {}) };
   }
@@ -1096,7 +1118,8 @@ export class Rofl {
     }
     const key = factKey(lit.rel, lit.persp.name, lit.args);
     const rec = this.store.get(key);
-    if (!rec || !rec.base) return { ok: false, removed: [], added: [], error: `${key} is not a base fact` };
+    // (what a tick staged is a rule's conclusion, unless the world was given it too, in this tick or one before)
+    if (!rec || !rec.base || (this.staged(rec) && !this.given.has(key))) return { ok: false, removed: [], added: [], error: `${key} is not a base fact` };
     try { this.ensure(budget, mka('$adhoc')); } catch (e) {
       if (e instanceof Rejected) return { ok: false, removed: [], added: [], error: e.message };
       throw e;
@@ -1116,9 +1139,11 @@ export class Rofl {
       if (e instanceof Rejected) return { ok: false, removed: [], added: [], error: e.message };
       throw e;
     }
+    // (nor the engine's own rows: a counting tag's derivations, `p@count`, and the hole a question met)
     const visible = (s: FactStore) => new Set(
       s.allFacts()
-        .filter((f) => !RESERVED.has(f.rel) && f.rel !== IFACE.stratum && f.rel !== IFACE.unstratified)
+        .filter((f) => !RESERVED.has(f.rel) && f.rel !== IFACE.stratum && f.rel !== IFACE.unstratified && !f.rel.includes('@')
+          && !(f.rel === SHRUG && f.args[0].k === 'f' && f.args[0].name === '$q'))
         .map((f) => f.key));
     const before = visible(this.store);
     const after = visible(scratch.store);
@@ -1130,6 +1155,14 @@ export class Rofl {
   // -------------------------------------------------------------------------
   // time
 
+  /** The facts of the ticks so far the world was given, by key: a rule may carry one on, and it is a given fact still. */
+  private given = new Set<string>();
+
+  /** Whether a tick staged this fact into the next one. */
+  private staged(rec: FactRec): boolean {
+    return this.store.tick > 0 && rec.scope === 'tick' && this.store.witnessOf(rec.key) !== undefined;
+  }
+
   /** Run the current tick to fixpoint, then advance if not quiescent.
    *  onFixpoint (the tick-boundary hook) observes the tick at fixpoint,
    *  before the world advances. */
@@ -1140,6 +1173,7 @@ export class Rofl {
     const { partial } = this.ensure(budget, holeId);
     if (partial) return { advanced: false, quiescent: false, partial: true };
     opts.onFixpoint?.(this);
+    for (const rec of this.store.allFacts()) if (rec.base && rec.scope === 'tick' && !this.staged(rec)) this.given.add(rec.key);
     return this.standing(budget).tickAdvance();
   }
 
@@ -1214,7 +1248,7 @@ export class Rofl {
     const any = mka('$any');
     for (const [rel, persp, args] of open) {
       const p = persp === null ? any : mka(persp);
-      this.store.add(V.hole, KERNEL_PERSP, [mkf('$below', [mka(rel), p, persp === null ? any : listT(args)]), mka('left_out_below')],
+      this.store.add(V.hole, KERNEL_PERSP, [mkf('$below', [mka(rel), p, persp === null ? any : listT(args.map(unlabelled))]), mka('left_out_below')],
         { scope: 'timeless', base: true, frozen: true });
     }
     this.store.dirty = true;

@@ -11,6 +11,23 @@ read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), no
 read_runs[walk](N, S) :- sets[walk](N, S).
 callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
 callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
+runs_named[code](B, N, G) :- read_runs[walk](N, G), fn_label[flow](G, B).
+-- A NAME THAT HOLDS WHAT A CALL GAVE BACK (`updateScene = batched(fn)`, `const save = useCallback(fn)`) is a function's name to who
+-- reads it: its calls are those that run what the call W gave, and those of the variable itself; what it calls is what the
+-- function written in W calls.
+given_name[code](W, N, D) :- binder[code](D, N, W, _), call_site[code](W, _).
+given_name[code](W, N, P) :- class_slot[code](_, P), value[value](P, W), call_site[code](W, _), key_name[code](P, N).
+given_name[code](W, N, P) :- obj_prop[code](_, P, W), call_site[code](W, _), key_name[code](P, N).
+given_run[code](W, C) :- given_name[code](W, _, _), result[walk](W, run(C)).
+given_run[code](W, C) :- given_name[code](W, _, D), sees_binder[code](E, D), callee_of[code](C, E).
+given_fn[code](W, F) :- given_name[code](W, _, _), written_arg[code](W, _, F), fn_node[code](F).
+callers[code](N, C, X) :- given_name[code](W, N, _), given_run[code](W, C), nearest_fn[code](X, C).
+callers[code](N, C, R) :- given_name[code](W, N, _), given_run[code](W, C), top_call[code](C, R).
+runs_named[code](N, C, D) :- given_name[code](W, N, D), given_run[code](W, C).
+callees[code](N, C, Y) :- given_name[code](W, N, _), given_fn[code](W, F), inside[tree](F, C), runs_now[code](C, Y).
+defined[code](N, D) :- given_name[code](W, N, D), given_run[code](W, _).
+defined[code](N, D) :- given_name[code](W, N, D), given_fn[code](W, _).
+nn_name[code](N) :- given_name[code](_, N, _), string is type_of(N).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
 runs_here[code](C, F) :- walked[code](C, F).
@@ -21,15 +38,35 @@ effect_of[effect](F, E) :- transitive_effect[effect](F, E).
 fn_or_file[walk](F) :- fn_value[flow](F).
 fn_or_file[walk](P) :- top_call[code](_, P).
 handed_run[effect](C, G) :- handed_run[walk](C, G).
+-- WHAT IS DONE BY CODE THE FUNCTION DOES NOT NAME is not in effect_of. `open_call[effect](C, G)`: C runs what the function was
+-- handed or keeps, or waits for it, and G is one of the several it may be; which one, the caller knows. `heard[effect](C, G, E)`: C, on the very
+-- object it is called on, runs the listener G, and G does E.
+open_call[effect](C, G) :- open_call[walk](C), answer[walk](C, G).
+open_call[effect](C, G) :- open_call[walk](C), runs_kept[walk](C, G).
+open_call[effect](A, G) :- open_wait[walk](A), awaited[walk](A, G).
+heard[effect](C, G, E)  :- heard[walk](C, G), effect_of[effect](G, E).
+-- one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
+by_other[effect](F, C, E) :- open_call[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F).
+by_other[effect](F, C, E) :- heard[effect](C, _, E), does_it[walk](C, F).
 -- a call that runs code of a package the corpus does not hold
 external_call[code](C, S) :- external_value[flow](C, S), call_site[code](C, _).
 external_call[code](C, S) :- pkg_of[walk](C, S), callee[walk](C, _).
--- the way of a throw, from where it stands up to the try that takes it, walked for the throw that is asked
-ends[walk](S, N) :- starts[walk](S, N).
-ends[walk](S, G) :- ends[walk](S, F), up[walk](G, F).
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
+-- THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
+-- program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
+-- keeps it once, `from_hub`, and a way that comes to it stops there. `ends(S, N)`: the throw at S comes to N.
+n_throws[walk](N)   :- N is count(S : starts[walk](S, _)).
+ways_on[walk](F, N) :- up[walk](_, F), N is count(G : up[walk](G, F)).
+comes_by[walk](F, N) :- up[walk](F, _), N is count(G : up[walk](F, G)).
+hub[walk](F)        :- ways_on[walk](F, A), comes_by[walk](F, B), W is A * B, n_throws[walk](N), W > N.
+from[walk](A, A)    :- starts[walk](_, A).
+from[walk](A, G)    :- from[walk](A, F), not hub[walk](F), up[walk](G, F).
+from_hub[walk](H, G) :- hub[walk](H), up[walk](G, H).
+from_hub[walk](H, G) :- from_hub[walk](H, F), up[walk](G, F).
+view ends(S, N).
+ends[walk](S, N)    :- starts[walk](S, A), from[walk](A, N).
+ends[walk](S, N)    :- starts[walk](S, A), from[walk](A, H), hub[walk](H), from_hub[walk](H, N).
+view thrown_by(F, V).
 thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F).
-called_in_corpus[error](F) :- runs[walk](_, F).
 -- A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
 -- step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
 unknown_call[code](C, Why) :- unknown_at[walk](C, R), lost_at[walk](R, Why).

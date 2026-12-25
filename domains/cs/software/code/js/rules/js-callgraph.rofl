@@ -331,6 +331,9 @@ calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File),
 -- with the line's text.
 callers[code](B, C, X) :- runs_now[code](C, Y), fn_label[flow](Y, B), nearest_fn[code](X, C).
 callers[code](B, C, R) :- runs_now[code](C, Y), fn_label[flow](Y, B), top_call[code](C, R).
+-- `runs_named[code]("f", Site, F)`: which of the functions named f the call at Site runs (the answer to `callers` says it where
+-- there are several)
+runs_named[code](B, C, Y) :- runs_now[code](C, Y), fn_label[flow](Y, B).
 callees[code](A, C, Y) :- fn_label[flow](X, A), inside[tree](X, C), runs_now[code](C, Y).
 -- `uses[code]("f", Site, User)`: every call of f, and every place f is written as a value and not called: handed to a
 -- call (`retry(f)`), put in an object (`{ getUrl }`, `export default { f }`), given as a default (`o.x ?? f`). What a
