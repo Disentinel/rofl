@@ -1699,5 +1699,5 @@ pub fn written(e: &mut Eval, sources: &[(String, String)], ids: &[Sym], copies: 
 }
 
 fn plain_rule(c: &rofl_parse::Clause) -> bool {
-    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == Tense::Now
+    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && matches!(c.head.tense, Tense::Now | Tense::Next)
 }

@@ -5138,6 +5138,18 @@ work_state(w_down_says_nothing_of_a_busy_world, open).
 work(w_explain_goes_on_past_a_refused_file,
   "`rofl explain @LIB F` GOES ON WHERE A FILE OF THE LIBRARY WAS REFUSED (2026-12-24): stderr says `refused: line N`, the profile is of a world without that file's rules, and the exit code is 0. An agent reads a fast world where there is a broken one. Next: exit 2, as `rofl ask` does.").
 work_state(w_explain_goes_on_past_a_refused_file, open).
+work(w_rust_calls_through_a_guard,
+  "CALLS @rust DOES NOT NAME, FOUND BY ASKING `unused_fn[code]` OF THE ENGINE AND READING EACH (2026-12-24): a function said to be called by nobody is called (1) on what a RefCell of the crate's own type gives, `nodes.borrow_mut().labelled(..)` of md/nb.rs; (2) on an element of a guard a macro opened, `a[st].changed(e)` under `read_all!` in mesh/eval.rs; (3) `s.read_kept(at)` of mesh/resume.rs and `img.names().zip(..)` of mesh/mod.rs, the receiver bound in a `let ... else` or a closure; (4) as an impl of a trait called through `dyn` (bin/rofl/remote.rs, wire.rs) or named only inside the body of a macro (`$crate::breaks::active()`). Next: a case of each in examples/rust/runs.").
+work_state(w_rust_calls_through_a_guard, open).
+work(w_rust_locals_of_a_recursive_function,
+  "A LOCAL OF A FUNCTION THAT CALLS ITSELF IS ONE NODE FOR EVERY CALL (2026-12-24). Asked which locks are taken in two orders, @rust answers with pairs of `main` of mesh/mod.rs, whose inner call locks its own `Mutex`, not the caller's: 100 % noise there. A question over locks can be saved only once a local is told apart by the call, or the recursion is said.").
+work_state(w_rust_locals_of_a_recursive_function, open).
+work(w_js_export_used_at_home,
+  "`unused_export[code]` OF @js NAMES AN EXPORT ITS OWN FILE USES BESIDE ONE NOBODY USES (2026-12-24). Over 275 files of this tree the dead ones (nine functions, deleted) had to be told apart by grep: the first only needs `export` taken off, the second is dead code. Asked again over 190 files: 341 rows, 7 dead; `export` taken off each row's line and `tsc --noUnusedLocals` told them apart in seconds. Next: the row says which.").
+work_state(w_js_export_used_at_home, open).
+work(w_unused_files_left,
+  "TWO FILES NO CODE IMPORTS, FOUND WITH THEIR DEAD EXPORTS (2026-12-24): domains/cs/software/code/js/scanner/oxc_code.ts (its readers js_lab, witness_check and volume_locality are gone) and runtime/tick.ts, `runInquiry`, which docs/language.md describes and nothing runs. The ledger and the document cite them. Next: delete the first; for the second decide whether the bounded inquiry loop is a promise, and then a world runs it.").
+work_state(w_unused_files_left, open).
 work(w_js_closures_of_one_maker_meet,
   "WHAT A MAKER'S CLOSURE IS HANDED MEETS WHAT ITS OTHER CLOSURES ARE (2026-12-24). async with its tests, about 200 of 274 missed calls: `initialParams(fn)` gives back `(...args) => { const callback = args.pop(); return fn.call(this, args, callback) }`, and `fn` is another function at every use, so to say what `fn` is handed the walk would have to keep which maker's call this closure is of. Passing it without that gives each use the callbacks of all (tried, the names no test saw grew by thousands), so today it is unknown. Next: the closure as a thing of its own call, as `wr(C)` is for a function wrapped whole (js-named-calls.rofl).").
 work_state(w_js_closures_of_one_maker_meet, open).
@@ -5211,6 +5223,12 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+work(w_rule_named_as_its_own_cause,
+  "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
+work_state(w_rule_named_as_its_own_cause, open).
+work(w_underscore_and_letter_is_an_atom,
+  "`owns(X, _Foo)` MATCHES NOTHING AND SAYS NOTHING (2026-12-24): a name of an underscore and letters is an atom in both engines, where Prolog and Datalog read a variable nobody uses. A person who comes from them, or an agent, writes it and is told `(empty)`. Next: a word of the parser or of @lint where such a name stands once in a rule and no fact holds it.").
+work_state(w_underscore_and_letter_is_an_atom, open).
 work(w_what_if_it_threw,
   "WHO WOULD CATCH IT IF f THREW (2026-12-24, task X3, the dearest of 12: 182 K tokens, 15 steps): throw_caught and throw_out answer for a throw that is written, and a person about to write one gets (empty). Next: the same path asked from the calls of f: at each, the try that would catch it, or the function it would get out of.").
 work_state(w_what_if_it_threw, done).

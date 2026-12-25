@@ -1,4 +1,5 @@
 //! What domains/cs/software/code/rust/checks says and what it keeps silent about; `// !NAME` marks a line it must name.
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -83,6 +84,38 @@ pub fn ask(id: u32) -> Option<u32> {
 // the text of another program, which this one cannot type
 pub fn locked(out: Result<u32, String>) -> bool {
     matches!(out, Err(e) if e.contains("database is locked"))
+}
+
+// whichever the hash gives first
+pub fn answers_in(rels: &HashSet<String>) -> Option<&String> {
+    rels.iter().find(|r| *r != "text") // !one_by_hash
+}
+
+// the busiest, of two as busy whichever the hash gives first
+pub fn busiest(steps: &HashMap<String, u64>) -> Vec<(&String, &u64)> {
+    let mut by: Vec<_> = steps.iter().collect();
+    by.sort_by_key(|x| std::cmp::Reverse(x.1)); // !one_by_hash
+    by
+}
+
+// of two as busy the first by name
+pub fn busiest_well(steps: &HashMap<String, u64>) -> Vec<(&String, &u64)> {
+    let mut by: Vec<_> = steps.iter().collect();
+    by.sort_by_key(|x| (std::cmp::Reverse(x.1), x.0));
+    by
+}
+
+// the only one, one looked for by what it equals, and whether there is one
+pub fn sole(rels: &HashSet<String>) -> Option<&String> {
+    if rels.len() == 1 { rels.iter().next() } else { None }
+}
+
+pub fn numbered(ids: &HashMap<String, u32>, n: u32) -> Option<&String> {
+    ids.iter().find(|(_, i)| **i == n).map(|(k, _)| k)
+}
+
+pub fn any_long(rels: &HashSet<String>) -> bool {
+    rels.iter().find(|r| r.len() > 9).is_some()
 }
 
 // a list made whole from elsewhere: what the old one held is not in it, and nothing is lost
