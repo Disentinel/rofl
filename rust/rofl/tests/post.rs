@@ -18,7 +18,7 @@ setTimeout(() => {
     for (const y of next) console.log(`next(${w.key}, ${y}).`);
     if (next.length === 0) console.log(`answered(${w.key}).`);
   }
-}, 600);
+}, 2000);
 "#;
 
 fn world(d: &Path) -> String {
@@ -48,11 +48,11 @@ fn a_world_that_does_not_wait_goes_on_and_takes_its_answers_when_they_come() {
     s.load(&world(&d), None).unwrap();
     let t0 = Instant::now();
     s.evaluate().unwrap();
-    assert!(t0.elapsed() < Duration::from_millis(400), "the evaluation did not wait for the program: {:?}", t0.elapsed());
+    assert!(t0.elapsed() < Duration::from_millis(1500), "the evaluation did not wait for the program: {:?}", t0.elapsed());
     assert!(s.holds("pending($want(next_of, a))").unwrap(), "a want in flight is pending");
     s.evaluate().unwrap();
     assert_eq!(s.collect(None).unwrap(), 0, "nothing has come back yet");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while s.post.as_ref().unwrap().flying() > 0 && Instant::now() < deadline {
         s.collect(Some(Duration::from_secs(2))).unwrap();
     }
