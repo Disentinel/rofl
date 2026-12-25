@@ -34,7 +34,7 @@ Reads:
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run), [walked](js-answers.rofl.md#walked)
 - from js-api-effects: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
-- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [reassigned](js-callgraph.rofl.md#reassigned)
+- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-concat: [mwrite](js-concat.rofl.md#mwrite)
 - from js-concurrency, in the race: [anew](js-concurrency.rofl.md#anew)
 - from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
@@ -53,6 +53,7 @@ Reads:
 - from js-text, in the walk: [setter](js-text.rofl.md#setter)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
+- from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-values: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the code:
   - <a id="keyed_upstream"></a>`keyed_upstream`
@@ -74,7 +75,6 @@ Reads:
   - <a id="parent"></a>`parent`
   - <a id="program"></a>`program`
   - <a id="span"></a>`span`
-  - <a id="strict"></a>`strict`
 - from outside these files, in the type:
   - <a id="access"></a>`access`
   - <a id="frozen"></a>`frozen`
@@ -870,7 +870,7 @@ In the flow:
   - X [stands in the function](#home_of) G;
   - [`body`](#body)(G, B);
   - [`nth`](#nth)(B, I, X);
-  - [`strict`](#strict)(B);
+  - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - unless [`mark`](#mark)(G, `async`);
   - unless [`mark`](#mark)(G, `generator`);
   - unless [`returns_before`](#returns_before)(B, I).
@@ -972,7 +972,7 @@ In the flow:
 1. if [`surely`](#surely)(D, C);
 2. if all of:
    - [`nth`](#nth)(C, something, T);
-   - [`strict`](#strict)(C);
+   - [`strict`](js-walk-language.rofl.md#strict)(C) in the tree;
    - [`surely`](#surely)(D, T);
    - unless [`executes_if`](#executes_if)(T, something, something).
 
@@ -1040,7 +1040,7 @@ In the flow:
   - a node D [is read by its own function at](#own_read) a node E;
   - [`surely`](#surely)(D, X);
   - [`nth`](#nth)(B, I, X);
-  - [`strict`](#strict)(B);
+  - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - a node B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
   - I < J;
   - S [runs within the step](js-structure.rofl.md#step_in) E.
@@ -1067,6 +1067,14 @@ In the flow:
    - a node B [runs in order](js-structure.rofl.md#seq_at) at an index K W;
    - I < K;
    - K <= J.
+
+> `for (j = 0; j < n; j++)`: the first part runs once, whatever else the loop holds comes round to every read in it
+
+`write_between`(W, X, E) if all of:
+  - [`overwrites`](#overwrites)(D, X, E, L, something, something);
+  - [`repeats`](#repeats)(L, something);
+  - a node D [is written by its own function at](#own_write) a node W;
+  - [`inside`](#inside)(L, W).
 
 > (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
 > handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
@@ -1095,7 +1103,7 @@ In the flow:
   - [`param_node`](#param_node)(F, something, something, P);
   - [`body`](#body)(F, B);
   - [`nth`](#nth)(B, I, X);
-  - [`strict`](#strict)(B);
+  - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - unless [`may_keep`](#may_keep)(P).
 
 > `inst ??= {}`: what came in may be there still
@@ -1488,7 +1496,7 @@ In the flow:
   - [`mx_read`](#mx_read)(N, D, Key);
   - [`mx_sure`](#mx_sure)(X, D, Key);
   - [`nth`](#nth)(B, I, X);
-  - [`strict`](#strict)(B);
+  - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - a node B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
   - I < J;
   - S [runs within the step](js-structure.rofl.md#step_in) N.
@@ -1986,10 +1994,33 @@ In the code:
 
 In the flow:
 
-<a id="array_elem"></a>A node Y has the element at an index I a node E either:
+<a id="array_elem"></a>A node has the element at an index I a node E if all of:
+  - [`array`](#array)(it);
+  - [`nth`](#nth)(it, I, E);
+  - [`parent`](#parent)(it, E);
+  - unless [`past_spread`](#past_spread)(it, I).
 
-1. if [`array`](#array)(Y), [`nth`](#nth)(Y, I, E), and [`parent`](#parent)(Y, E);
-2. if [`spread_elems`](#spread_elems)(Y, I, E).
+> after a spread the place of an element is not known: it is somewhere in the list
+
+In the code:
+
+<a id="past_spread"></a>`past_spread`(X, I) if all of:
+  - [`array`](#array)(X);
+  - [`spread_elems`](#spread_elems)(X, J, something);
+  - [`nth`](#nth)(X, I, something);
+  - J < I.
+
+In the flow:
+
+<a id="after_spread"></a>An invocation is past a spread at an index E if all of:
+  - [`past_spread`](#past_spread)(it, I);
+  - [`nth`](#nth)(it, I, E);
+  - [`parent`](#parent)(it, E);
+  - unless [`spread_elems`](#spread_elems)(it, I, something).
+
+<a id="elem_somewhere"></a>`elem_somewhere`(X, E) if an invocation X [is past a spread](#after_spread) at an index E.
+
+A node has the element at an index I a node X if [`spread_elems`](#spread_elems)(it, I, X).
 
 > the element of the array an expression holds, read where a rule asks: both readers know the expression
 
@@ -1999,15 +2030,50 @@ In the flow:
 
 > `list[0]`: a read by an index the layer knows is the element at that index
 
-`from_value`(N, E) if all of:
-  - [`member_cp`](#member_cp)(N, X, I);
-  - a node X [has the element](#array_elem) at an index I a node E;
-  - unless [`mem_misses`](#mem_misses)(E, N).
+`from_value`(N, E) either:
+
+1. if all of:
+   - [`member_cp`](#member_cp)(N, X, I);
+   - a node X [has the element](#array_elem) at an index I a node E;
+   - unless [`mem_misses`](#mem_misses)(E, N);
+   - unless [`reordered`](#reordered)(X);
+2. if all of:
+   - [`member_cp`](#member_cp)(N, X, I);
+   - `int` is type_of(I);
+   - [`reordered`](#reordered)(X);
+   - [`elem_any`](#elem_any)(X, E).
+
+`elem_somewhere`(Y, E) if all of:
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X "splice";
+  - X [holds the data](#data_of) Y;
+  - [`reordered`](#reordered)(Y);
+  - C [passes](#arg_at) a node E at an index I;
+  - I > 1.
+
+> `const xs = [..]; xs.sort()`: its places are no longer those it was written with
+
+In the code:
+
+<a id="reordered"></a>`reordered`(X) if all of:
+  - D [is a variable](#var_decl);
+  - [`assign`](#assign)(D, something, X);
+  - [`array`](#array)(X);
+  - a node O [sees](#sees_binder) D;
+  - some node [names the key](js-structure.rofl.md#prop_name) of O a key K;
+  - [`reorders`](#reorders)(K).
+
+`reorders` includes "sort", "reverse", "splice", "shift", "unshift", "copyWithin".
+
+Declared as facts:
+
+- <a id="reorders"></a>`reorders` — rows in this file
 
 > WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 > elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
 > `concat`, `Array.from`, `[...xs]`), or of an object's values or keys (`Object.values`, `Object.keys`). An
 > element of such an array is read at any index, walked by for-of, handed to a callback.
+
+In the flow:
 
 <a id="host_call_on"></a>`host_call_on`(C, O, Key, R) either:
 
@@ -2020,7 +2086,24 @@ In the flow:
    - M [selects](#selects) Key;
    - C [passes](#arg_at) a node R at 0.
 
-<a id="host_src"></a>`host_src`(C, What, R) if [`host_call_on`](#host_call_on)(C, O, Key, R) and [`host_returns`](#host_returns)(O, Key, What).
+<a id="host_src"></a>`host_src`(C, What, R) if all of:
+  - [`host_call_on`](#host_call_on)(C, O, Key, R);
+  - [`host_returns`](#host_returns)(O, Key, What);
+  - unless [`from_mapped`](#from_mapped)(C).
+
+> `Array.from(xs, f)` is a list of what f gives back
+
+`host_src`(C, `results`, R) if [`host_call_on`](#host_call_on)(C, "Array", "from", R) and [`from_mapped`](#from_mapped)(C).
+
+In the code:
+
+<a id="from_mapped"></a>`from_mapped`(C) if all of:
+  - a node N [names the key](js-structure.rofl.md#prop_name) of a node O "from";
+  - O [refers to the free](#free_global) "Array" in some file;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+  - an invocation C [is given](js-structure.rofl.md#argument_at) at 1 some node.
+
+In the flow:
 
 <a id="elem_any"></a>`elem_any`(X, E) either:
 
@@ -2039,7 +2122,7 @@ A node C may be as VK V either:
    - VK is `node`;
    - V is C.
 
-<a id="elem_somewhere"></a>`elem_somewhere`(C, E) either:
+`elem_somewhere`(C, E) either:
 
 1. if [`host_src`](#host_src)(C, `elements`, R) and a node R [has an element](#iter_elem) E;
 2. if [`concat_of`](#concat_of)(C, X) and [`elem_any`](#elem_any)(X, E).
@@ -2761,9 +2844,9 @@ Declared as facts:
 > stops at the first spread; a spread of an array this layer can see (a
 > literal, or a rest parameter) contributes element K at position J + K.
 
-<a id="after_spread"></a>An invocation is past a spread at an index I if all of:
-  - it [has a spread](#spread_arg) at an index J;
-  - it [is given](js-structure.rofl.md#argument_at) at I some node;
+`after_spread`(C, I), in the code if all of:
+  - an invocation C [has a spread](#spread_arg) at an index J;
+  - C [is given](js-structure.rofl.md#argument_at) at an index I some node;
   - J < I.
 
 > `o.p = v` calls the setter of p with v
@@ -2782,12 +2865,12 @@ In the flow:
    - N [is given](js-structure.rofl.md#argument_at) at X V;
    - unless [`dead_site`](#dead_site)(N);
    - unless [`spread_args`](#spread_args)(N, X, something);
-   - unless N [is past a spread](#after_spread) at X;
+   - unless [`after_spread`](#after_spread)(N, X) in the code;
 3. if all of:
    - [`spread_args`](#spread_args)(N, J, Y);
    - [the element](#elem_at) K of a node Y is V;
    - X is J + K;
-   - unless N [is past a spread](#after_spread) at an index J;
+   - unless [`after_spread`](#after_spread)(N, J) in the code;
    - unless [`dead_site`](#dead_site)(N).
 
 A [function](js-callgraph.rofl.md#fn_node) takes Name at an index I if all of:
@@ -2904,11 +2987,8 @@ In the code:
 > the callee IS, found through the value layer (`const assign = Object.assign`,
 > `const assign = require('object-assign')`) and never by the method's name.
 > 
-> A conversion keeps its argument's value as written: `parseInt("8080", 10)` and
-> `Number("8080")` are the literal "8080", which is what a reader asking which
-> port reaches a call wants and not the number V8 holds; the digits are the same.
-> A string that is no number is also kept, where V8 has NaN: a may-set that is
-> wrong only for a value the program does not use as a number.
+> A conversion of a number written in digits is that number: `parseInt("8080", 10)` and `Number("8080")` are 8080. Of any
+> other text (`"0x1f"`, `"12px"`, `"x"`) the model does not say.
 
 `keeps_argument` includes "parseInt", "parseFloat", "Number".
 
@@ -2933,10 +3013,21 @@ In the flow:
    - C [calls the static](js-globals.rofl.md#es_static_call) Key of Owner from some release;
    - [`call`](#call)(C).
 
-A node may be as `lit` a literal V if all of:
-  - [`converts`](#converts)(it);
-  - it [passes](#arg_at) a node X at 0;
-  - X [holds the literal](#lit_of) V.
+A node C may be as N a literal V either:
+
+1. if all of:
+   - [`converts`](#converts)(C);
+   - C [passes](#arg_at) a node X at 0;
+   - X [holds the literal](#lit_of) V;
+   - `int` is type_of(V);
+   - N is `lit`;
+2. if all of:
+   - [`converts`](#converts)(C);
+   - C [passes](#arg_at) a node X at 0;
+   - X [holds the literal](#lit_of) S;
+   - `string` is type_of(S);
+   - [`key_index`](js-structure.rofl.md#key_index)(S, V);
+   - N is `lit`.
 
 Declared as facts:
 

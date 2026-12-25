@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
+- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at)
@@ -28,7 +28,8 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
-- from js-walk: [asked](js-walk.rofl.md#asked), [asks_by](js-walk.rofl.md#asks_by), [filled_with](js-walk.rofl.md#filled_with), [from_call](js-walk.rofl.md#from_call), [in_literal](js-walk.rofl.md#in_literal), [need_any](js-walk.rofl.md#need_any), [obj_new](js-walk.rofl.md#obj_new), [of_this](js-walk.rofl.md#of_this), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src)
+- from js-walk: [asked](js-walk.rofl.md#asked), [asks_by](js-walk.rofl.md#asks_by), [filled_with](js-walk.rofl.md#filled_with), [from_call](js-walk.rofl.md#from_call), [in_literal](js-walk.rofl.md#in_literal), [need_any](js-walk.rofl.md#need_any), [obj_new](js-walk.rofl.md#obj_new), [of_this](js-walk.rofl.md#of_this), [out](js-walk.rofl.md#out)
+- from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
@@ -331,10 +332,16 @@ G is a member of a class if all of:
 2. if [`by_number`](#by_number)(something, X);
 3. if some invocation [calls a member](js-callgraph.rofl.md#member_call) of X a key W and [`walks_all`](#walks_all)(W).
 
-<a id="names_in"></a>`names_in`(L, K) if all of:
-  - a node L [has the element](js-dataflow.rofl.md#array_elem) at some index a node E;
-  - [`array`](#array)(L);
-  - E [holds the literal](js-dataflow.rofl.md#lit_of) K.
+<a id="names_in"></a>`names_in`(L, K) either:
+
+1. if all of:
+   - a node L [has the element](js-dataflow.rofl.md#array_elem) at some index a node E;
+   - [`array`](#array)(L);
+   - E [holds the literal](js-dataflow.rofl.md#lit_of) K;
+2. if all of:
+   - an invocation L [is past a spread](js-dataflow.rofl.md#after_spread) at an index E;
+   - [`array`](#array)(L);
+   - E [holds the literal](js-dataflow.rofl.md#lit_of) K.
 
 > `[...METHODS, 'all']`, METHODS a list of this file or of another
 
@@ -466,7 +473,7 @@ A node P is asked a job N either:
 3. if all of:
    - a node C [is asked](js-bundles.rofl.md#does) made(K, V);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - ret(F) [is filled from](js-walk.rofl.md#src) P;
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) P;
    - N is made(K, V).
 
 > `const st = Object.create(table[name])`: down to whatever lies in the table, through the askers of it; there it may be an

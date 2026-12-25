@@ -28,6 +28,7 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [written](js-text.rofl.md#written), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_refuse](js-text.rofl.md#x_refuse), [x_then](js-text.rofl.md#x_then), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [asked](js-walk.rofl.md#asked), [empty_object](js-walk.rofl.md#empty_object), [host_list](js-walk.rofl.md#host_list), [list_call](js-walk.rofl.md#list_call), [list_op](js-walk.rofl.md#list_op), [own_mem](js-walk.rofl.md#own_mem)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
+- from js-walk-language: [by_caller](js-walk-language.rofl.md#by_caller)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject), [settles](js-walk-throws.rofl.md#settles)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
@@ -48,7 +49,8 @@ Phrases this file defines in one step, each by the sentence it stands for:
 A node is asked a job J if all of:
   - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 0);
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 it;
-  - a node C [is asked](js-bundles.rofl.md#does) J.
+  - a node C [is asked](js-bundles.rofl.md#does) J;
+  - unless [`by_caller`](js-walk-language.rofl.md#by_caller)(C, it).
 
 `lands`(X, J), in the walk if all of:
   - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 1);

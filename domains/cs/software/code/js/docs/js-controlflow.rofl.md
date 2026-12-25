@@ -30,6 +30,7 @@ Reads:
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count), [reached_unguarded](js-surface.rofl.md#reached_unguarded)
 - from js-surface, in the flow: [called_fn](js-surface.rofl.md#called_fn), [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from js-text, in the walk: [setter](js-text.rofl.md#setter)
+- from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -37,7 +38,6 @@ Reads:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
-  - <a id="strict"></a>`strict`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="body"></a>`body`
@@ -260,7 +260,7 @@ A node B completes abruptly either:
 1. if all of:
    - a node S [completes abruptly](#completes_abruptly);
    - [`nth`](#nth)(B, something, S);
-   - [`strict`](#strict)(B);
+   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
    - unless [`labeled_as`](#labeled_as)(S, something);
    - unless [`repeats`](#repeats)(B, something);
    - unless [`finalizes`](#finalizes)(something, S);
@@ -268,7 +268,7 @@ A node B completes abruptly either:
    - a node S [completes abruptly](#completes_abruptly);
    - [`labeled_as`](#labeled_as)(S, something);
    - [`nth`](#nth)(B, something, S);
-   - [`strict`](#strict)(B);
+   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
    - unless S [is escaped](#label_escaped);
    - unless [`repeats`](#repeats)(B, something);
 3. if all of:

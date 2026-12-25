@@ -42,7 +42,8 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk-language, in the walk: [kept](js-walk-language.rofl.md#kept)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -870,7 +871,7 @@ In the code:
    - P [is a plain value](js-walk.rofl.md#prim_at);
 3. if all of:
    - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
-   - a class CD [keeps](js-walk.rofl.md#kept) K and E;
+   - a class CD [keeps](js-walk-language.rofl.md#kept) K and E;
    - [`member_type_at`](js-callgraph.rofl.md#member_type_at)(CD, K, P);
    - a node P [is a plain value](js-walk.rofl.md#prim_at).
 

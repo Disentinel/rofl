@@ -44,5 +44,6 @@ rules/js-walk-forms.rofl
 rules/js-walk-effects.rofl
 rules/js-libraries.rofl
 rules/js-walk-values.rofl
+rules/js-walk-language.rofl
 rules/js-answers.rofl
 oxc-roles.rofl

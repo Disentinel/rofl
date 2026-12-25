@@ -29,7 +29,7 @@ plain_t[walk](kw(X))           :- kw[walk](X).
 value_of[walk](A, VK, X)       :- does[walk](E, what(A)), may_be[flow](E, VK, X), value_kind[walk](VK).
 value_kind[walk](lit). value_kind[walk](node).
 lit_at[flow](A, V)             :- value_of[walk](A, lit, V), value_asked[flow](A).
-node_at[flow](A, N)            :- value_of[walk](A, node, N), value_asked[flow](A).
+node_at[flow](A, N)            :- value_of[walk](A, node, N), value_asked[flow](A), not getter[value](N, N).
 key_at_of[flow](R, K, VK, X)   :- value_of[walk](k(R, K), VK, X).
 this_holds[flow](W, Q, VK, X)  :- value_of[walk](m(W, Q), VK, X).
 

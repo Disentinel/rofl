@@ -67,14 +67,38 @@ ob_expected("queues.ts", 29, "C.hit").     ob_expected("queues.ts", 29, "List.sh
 -- a class below hands a map of its own up, `super(new Keyed())`: it is in the field of the heir's objects alone (heirs.ts)
 ob_expected("heirs.ts", 11, "A.hit").      ob_expected("heirs.ts", 11, "Owner.get").
 ob_expected("heirs.ts", 13, "B.hit").      ob_expected("heirs.ts", 13, "Owner.get").
+-- a map whose generator gives pairs, `yield [e.uri, e.value]`: each map gives out its own values, whichever way it is walked (pairs.ts)
+ob_expected("pairs.ts", 15, "Cat.hit").    ob_expected("pairs.ts", 15, "Uri.key").
+ob_expected("pairs.ts", 16, "Dog.hit").    ob_expected("pairs.ts", 16, "ByUri.entries").
+ob_expected("pairs.ts", 17, "Dog.hit").    ob_expected("pairs.ts", 20, "Cat.hit").
+-- `const [first] = cows`: no place of a generator is followed there
+ob_unknown("pairs.ts", 19).
+-- `return Promise.race([p.finally(f), late])`: whoever waits gets its own promise's worth, not that of every other caller (races.ts)
+ob_expected("races.ts", 8, "Ant.hit").     ob_expected("races.ts", 9, "Bee.hit").
+-- `Promise.resolve(v)` in a helper: each caller waits for its own value
+ob_expected("races.ts", 12, "Bee.hit").    ob_expected("races.ts", 13, "Ant.hit").
+-- `Array.isArray(v) ? v[0] : v` gives a list's first element and never the list, and `[...s]` holds what s holds and not s (asone.ts)
+ob_expected("asone.ts", 7, "Pig.hit").     ob_expected("asone.ts", 9, "Cow.hit").
+ob_expected("asone.ts", 11, "Pig.hit").    ob_expected("asone.ts", 13, "Cow.hit").
+-- (and of a promise made by hand in one function each caller waits for its own value: lines 11 and 13)
+ob_expected("asone.ts", 15, "Pig.hit").
+ob_expected("asone.ts", 16, "Pig.hit").    ob_expected("asone.ts", 16, "Cow.hit").
+-- a name neither object holds: what is written to one `undefined` is not read out of another (nowhere.ts)
+ob_expected("nowhere.ts", 6, "Yew.hit").
+-- a container asked by a key, `accessor.get(IFox)`, gives what is held under that key and nothing else of it (services.ts)
+ob_expected("services.ts", 18, "Fox.hit"). ob_expected("services.ts", 19, "Hen.hit"). ob_expected("services.ts", 20, "Elk.hit").
+ob_expected("services.ts", 18, "Services.run"). ob_expected("services.ts", 19, "Services.run"). ob_expected("services.ts", 20, "Services.run").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
 ob_runs(F, L, M) :- member_call[flow](C, _, _), may_run[code](C, X), at[tree](C, P, L), key[value](X, K), class_method_of[flow](CD, X),
                     type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)), F is str_seg(P, "/", 1).
 ob_said_unknown(F, L) :- unknown_call[code](C, _), at[tree](C, P, L), F is str_seg(P, "/", 1).
--- all four must be empty
+-- all six must be empty; the last two: a list is never asked what its element is; `undefined` is one value for the whole program, and is asked what it is and nothing else
 ob_missing(F, L, M) :- ob_expected(F, L, M), not ob_runs(F, L, M).
 ob_extra(F, L, M)   :- ob_runs(F, L, M), ob_line(F, L), not ob_expected(F, L, M).
 ob_unknown_missing(F, L) :- ob_unknown(F, L), not ob_said_unknown(F, L).
 ob_unknown_extra(F, L)   :- ob_said_unknown(F, L), ob_expected(F, L, _).
+ob_shared(J) :- does[walk](lv(undefined), J), not ob_what(J).
+ob_what(what(A)) :- does[walk](lv(undefined), what(A)).
+ob_listed(E) :- array[value](E), does[walk](E, at("hit", _)).
