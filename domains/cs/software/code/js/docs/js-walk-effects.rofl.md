@@ -52,6 +52,17 @@ A key K is asked for either:
   - a node X [is asked](js-bundles.rofl.md#does) at(K, to(a node N));
   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
 
+`o_site`(C, T, K) if all of:
+  - [`is_host`](#is_host)(X, T);
+  - an invocation X [is asked of its result](js-named-calls.rofl.md#result) at(K, to(a node N));
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
+
+`o_site`(C, T, K) if all of:
+  - [`is_host`](#is_host)(X, T);
+  - a node X [is asked within](js-walk.rofl.md#inner) some frame and U;
+  - U [asks the key](js-walk.rofl.md#j_at) K and to(a node N);
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
+
 `o_site`(C, T, "") if [`is_host`](#is_host)(X, T) and a node X [is asked](js-bundles.rofl.md#does) run(C).
 
 `o_site`(C, T, K) if all of:
