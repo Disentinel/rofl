@@ -1,0 +1,97 @@
+-- js-libraries.rofl — WHAT A LIBRARY DOES WITH A FUNCTION IT IS HANDED. The library's own code is not in the program, so
+-- each is a row, by the package and the name it exports (`""` the module itself, `import throttle from "lodash/throttle"`):
+--   lib_gives(P, F, I)        the call gives a function that runs argument I with the arguments it is called with
+--   lib_runs(P, F, I, When)   the call runs argument I (at_once, or later: after the program has gone on)
+--   lib_runs_key(P, F, K)     ...the function under the key K of its options, in the call
+--   lib_member_runs(P, F, K, M) the member M of what the call gives runs the function under the key K of its options
+--   lib_same(P, F)            the call gives back what its function returned
+-- A call is the library's where its name is imported from it, or walks back to a name that is (a wrapper of the program:
+-- `export const createAppThunk = createAsyncThunk.withTypes<..>()`).
+-- Redux is told by the name `dispatch`: what is handed on as `dispatch` came from a store, through hooks and parameters
+-- typed by hand, and a function given to it is a thunk, run at once.
+edb(lib_gives). edb(lib_runs). edb(lib_runs_key). edb(lib_member_runs). edb(lib_same). edb(lib_also). edb(redux_lib).
+-- one library under several names
+lib_also("lodash-es", "lodash"). lib_also("underscore", "lodash").
+lib_also("react-query", "@tanstack/react-query"). lib_also("@tanstack/vue-query", "@tanstack/react-query").
+lib_also("@tanstack/solid-query", "@tanstack/react-query"). lib_also("@tanstack/svelte-query", "@tanstack/react-query").
+lib_also("preact/hooks", "react"). lib_also("preact/compat", "react").
+lib_gives("lodash", "throttle", 0). lib_gives("lodash", "debounce", 0). lib_gives("lodash", "once", 0).
+lib_gives("lodash", "memoize", 0). lib_gives("lodash", "negate", 0). lib_gives("lodash", "unary", 0). lib_gives("lodash", "ary", 0).
+lib_gives("lodash", "curry", 0). lib_gives("lodash", "after", 1). lib_gives("lodash", "before", 1).
+lib_gives("throttle-debounce", "throttle", 1). lib_gives("throttle-debounce", "debounce", 1).
+lib_gives("lodash.throttle", "", 0). lib_gives("lodash.debounce", "", 0). lib_gives("lodash.once", "", 0). lib_gives("lodash.memoize", "", 0).
+lib_gives("memoize-one", "", 0). lib_gives("p-memoize", "", 0). lib_gives("p-debounce", "", 0). lib_gives("p-throttle", "", 0).
+lib_gives("use-debounce", "useDebouncedCallback", 0). lib_gives("once", "", 0). lib_gives("wrappy", "", 0). lib_gives("debounce", "", 0).
+lib_gives("react", "useCallback", 0). lib_gives("react", "useEffectEvent", 0). lib_gives("react", "memo", 0).
+lib_gives("react", "forwardRef", 0). lib_gives("react", "cache", 0). lib_gives("mobx", "action", 0). lib_gives("mobx-react-lite", "observer", 0).
+lib_gives("mobx-react", "observer", 0).
+-- `dispatch(fetchUser(id))`: the thunk runs the payload creator with id
+lib_gives("@reduxjs/toolkit", "createAsyncThunk", 1).
+lib_runs("react", "useMemo", 0, at_once). lib_runs("react", "useState", 0, at_once). lib_runs("react", "startTransition", 0, at_once).
+lib_runs("react", "useEffect", 0, later). lib_runs("react", "useLayoutEffect", 0, later). lib_runs("react", "useInsertionEffect", 0, later).
+lib_runs("react-dom", "flushSync", 0, at_once). lib_runs("react-dom", "unstable_batchedUpdates", 0, at_once).
+lib_runs("react-redux", "batch", 0, at_once). lib_runs("mobx", "runInAction", 0, at_once). lib_runs("mobx", "transaction", 0, at_once).
+lib_runs("p-retry", "", 0, at_once). lib_runs("async-retry", "", 0, at_once). lib_runs("p-map", "", 1, at_once).
+lib_runs("p-queue", "", 0, at_once).
+lib_runs("lodash", "forEach", 1, at_once). lib_runs("lodash", "each", 1, at_once). lib_runs("lodash", "map", 1, at_once).
+lib_runs("lodash", "filter", 1, at_once). lib_runs("lodash", "reduce", 1, at_once). lib_runs("lodash", "find", 1, at_once).
+lib_runs("lodash", "some", 1, at_once). lib_runs("lodash", "every", 1, at_once). lib_runs("lodash", "flatMap", 1, at_once).
+lib_runs("lodash", "mapValues", 1, at_once). lib_runs("lodash", "keyBy", 1, at_once). lib_runs("lodash", "groupBy", 1, at_once).
+lib_runs("lodash", "sortBy", 1, at_once). lib_runs("lodash", "uniqBy", 1, at_once). lib_runs("lodash", "times", 1, at_once).
+lib_runs("lodash", "attempt", 0, at_once_caught). lib_runs("lodash", "defer", 0, later). lib_runs("lodash", "delay", 0, later).
+lib_same("react", "useMemo"). lib_same("react-dom", "flushSync"). lib_same("mobx", "runInAction"). lib_same("mobx", "transaction").
+lib_same("p-retry", ""). lib_same("async-retry", "").
+lib_runs_key("@tanstack/react-query", "useQuery", "queryFn"). lib_runs_key("@tanstack/react-query", "useInfiniteQuery", "queryFn").
+lib_runs_key("@tanstack/react-query", "useSuspenseQuery", "queryFn").
+lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutate").
+lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutateAsync").
+redux_lib("redux"). redux_lib("react-redux"). redux_lib("@reduxjs/toolkit"). redux_lib("redux-thunk").
+
+-- THE CALLS OF THEM
+lib_known[walk](P, F) :- lib_gives(P, F, _).
+lib_known[walk](P, F) :- lib_runs(P, F, _, _).
+lib_known[walk](P, F) :- lib_runs_key(P, F, _).
+lib_known[walk](P, F) :- lib_member_runs(P, F, _, _).
+-- a package's own spelling: `lodash/throttle` is throttle of lodash
+lib_in[walk](P, P, F) :- lib_known[walk](P, F).
+lib_in[walk](Q, P, F) :- lib_known[walk](P, F), lib_also(Q, P).
+lib_name[walk](Q, F, P, F)  :- lib_in[walk](Q, P, F).
+lib_name[walk](S, "", P, F) :- lib_in[walk](Q, P, F), F != "", S is concat(Q, concat("/", F)).
+lib_text[walk](T, P, F) :- lib_name[walk](Q, K, P, F), K != "", T is concat(Q, concat(".", K)).
+lib_text[walk](Q, P, F) :- lib_name[walk](Q, K, P, F), K = "".
+lib_site[walk](C, P, F) :- lib_here[walk](C, P, F).
+lib_here[walk](C, P, F) :- lib_name[walk](Q, K, P, F), api_call[effect](C, Q, K).
+lib_here[walk](C, P, F) :- lib_name[walk](Q, F, P, F), api_call[effect](C, Q, K), K = "default", F = "".
+lib_site[walk](C, P, F) :- lib_text[walk](T, P, F), o_site[walk](C, T, "").
+known[walk](K) :- lib_name[walk](_, K, _, _).
+does[walk](X, J) :- typed_same[walk](C, X), does[walk](C, J).
+typed_same[walk](C, X) :- member_call[flow](C, X, K), K = "withTypes".
+
+-- WHAT THEY RUN, said to the walk
+same[walk](C, A) :- lib_site[walk](C, P, F), lib_gives(P, F, I), arg[walk](C, I, A).
+x_cb[walk](C, I, W) :- lib_site[walk](C, P, F), lib_runs(P, F, I, W).
+x_cb[walk](C, opt(K), at_once_caught) :- opt_run[walk](C, K, _).
+opt_run[walk](C, K, V) :- lib_site[walk](C, P, F), lib_runs_key(P, F, K), arg[walk](C, 0, O), has[walk](O, K, V).
+does[walk](V, hrun(C, opt(K))) :- opt_run[walk](C, K, V).
+-- `const { mutate } = useMutation({ mutationFn })`: what is done with the member is done with the function
+gives_member[walk](C, M, V) :- lib_site[walk](C, P, F), lib_member_runs(P, F, K, M), arg[walk](C, 0, O), has[walk](O, K, V).
+lib_key[walk](M) :- lib_member_runs(_, _, _, M).
+known[walk](M) :- lib_key[walk](M).
+member_met[walk](V, J) :- gives_member[walk](C, M, V), asked_of[walk](C, at(M, J)).
+member_met[walk](V, rd(T, M)) :- gives_member[walk](C, M, V), asked_of[walk](C, T), leads[walk](T, M).
+rd_t[walk](rd(T, M)) :- member_met[walk](_, rd(T, M)).
+obj_key[walk](M) :- lib_key[walk](M).
+looked[walk](T) :- member_met[walk](_, T).
+does[walk](V, run(C)) :- member_met[walk](V, T), jobs_in[walk](T, run(C)).
+does[walk](V, back(J)) :- member_met[walk](V, T), jobs_in[walk](T, back(J)).
+does[walk](V, hrun(C, I)) :- member_met[walk](V, T), jobs_in[walk](T, hrun(C, I)).
+-- a thunk
+redux_here[walk](S) :- external_module[code](S), redux_lib(S).
+on_dispatch[walk](C) :- member_call[flow](C, _, K), K = "dispatch".
+on_dispatch[walk](C) :- callee[value](C, N), ref[value](N, K), K = "dispatch".
+dispatches[walk](C) :- on_dispatch[walk](C), redux_here[walk](_).
+x_cb[walk](C, 0, at_once) :- dispatches[walk](C).
+hands_back[walk](C, 0) :- dispatches[walk](C).
+hands_back[walk](C, 0) :- lib_site[walk](C, P, F), lib_same(P, F).
+does[walk](X, J) :- hands_back[walk](C, I), hruns[walk](C, I, F), x_ret[walk](F, X), result[walk](C, J).
+born_of[walk](F, A) :- hands_back[walk](C, I), hruns[walk](C, I, F), waited[walk](C, A), x_async[walk](F).

@@ -108,7 +108,9 @@ A variable may stand inside a term, `u(f(X))`, and in a question it is asked lik
 an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
-says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
+the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
 fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
@@ -161,7 +163,9 @@ an answer. A receiver often comes from the tests: scan them too. All of these ar
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
-name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
+name. A name that holds what a call gave back is asked as a function's name too
+(`updateScene = batched(fn)`, `const save = useCallback(fn)`): who calls it, what the function written in the wrapper calls,
+where it is. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
 that may run the delete of StorageDriver or of a class below it, and none of a `delete` of another type; the receiver
 is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
 what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
@@ -173,6 +177,44 @@ names such a call by that name. `effect_of[effect](F, E)` names each function th
 its calls (`transitive_effect[effect]`), at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
+
+**What grep would add is said under the answer.** An agent that has the rows greps the name all the same, to see that
+they are all (8 of 12 fresh agents, 2026-12-24; facts/findings.rofl, f_an_answer_says_what_grep_would_add). So
+`callers`, `uses` and `callers_unsure` of `@js`, `@rust` and `@cs/software/code/graph` close with it: every line of the git repository
+that writes the name as a word (`git grep`, tracked files and new ones), less those the rows and the definitions hold,
+counted by what stands there: a call with no row, another function's call of the same name, a definition, a value, an
+import, a string, a comment, a file of another language, each apart where the scan left the file out. Calls, values and
+strings are listed with their lines (12 of a kind, 40 in all), the rest by file:
+
+```
+text: "multi_line_with_matcher" is written on 15 lines in 2 files of this repository: 14 in the rows above, 1 of its definition. grep finds nothing more.
+```
+
+A file is named by the path that opens it from where the question is asked, though the scan named it from the directory it
+scanned (the `-- root:` line of its facts); a question may name it either way
+(`unused_export[code](N, "packages/core/src/months.ts", At, How)`), and a file no scan read is said on stderr. A question
+that names only libraries the project's world already reads (`rofl ask Q @js`) is asked of that world.
+
+**The lines around a row are said under it**, for an agent opened the file for them after a right answer (36 of its 109
+steps on 12 tasks, 2026-12-24). Up to 40 rows, `callers`, `uses` and `callers_unsure` of JS, TS and Rust say a statement
+over several lines `whole` (280 letters), and what it stands `under` in its function, outermost first: an `if`, a loop, a
+`case`, a `match` arm, a callback, the condition or the arguments it is written in, and a `try` with what its `catch` does.
+An early `return` above is not said, nor what the caller itself stands under. It is read from the text, by its brackets.
+A call under `text:` that has no row (its file is outside the scan) says the function it stands `in` and the same lines, tests
+aside. `throw_caught[error]` says each `catch` too, and throws that come to the same places stand one under another:
+
+```
+Site: packages/excalidraw/components/App.tsx:10865  return await this.initializeImage(
+  Caller: packages/excalidraw/components/App.tsx:10863  placeholders.map(async (placeholder, i) => {
+  whole, to line 10868: return await this.initializeImage( placeholder, await normalizeFile(imageFiles[i]), );
+  under: 10864 try, caught at 10869: catch (error: any) { this.setState({ errorMessage: error.message || t("errors.imageInsertError"), }); return newElementWith(…); }
+```
+
+A row says `runs:`, the place of the function it runs, where several have the name. `unused_export[code]` says at each row
+where the name is still written: in its own file, in no other, or on which lines; an export whose name code outside the scan
+writes is listed apart, under NOT KNOWN TO BE UNUSED. `--json` carries it as `"text"`. Nothing is said outside a git
+repository. What is written with a name put together at run time (`ns['x' + name]`) neither the model nor grep finds: where
+the module of a JS definition is read whole, the answer says on which lines.
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
@@ -188,7 +230,8 @@ fact the asker writes, `seek[search]("hash string").`, in a file of the world; `
 and reaches as members, its types, its strings and its operators, cut at a change of case and at any sign; a word
 weighs about log2 of the functions over those that hold it, three times in the name and twice as a binding. No
 embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
-constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
+constant of the asked literal because an aggregate cannot be unfolded at a call site; `rofl ask 'does[search]("hash
+string", Rank, F)'` writes the fact by itself, in `.rofl/near.rofl`; a file of questions is taken by
 delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
 
 **A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
@@ -283,10 +326,13 @@ answers with, and each part it reads is checked against the sum written with it
 file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
 reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
 the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
-excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s). A part read
+excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
+vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
+answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
+under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
-(`raised from the kept world ...: nothing evaluated`); a world kept without its state, `sealed(provenance)`, is
-evaluated again.
+(`raised from the kept world ...: nothing evaluated`); a `why` over a world kept without derivations,
+`sealed(provenance)`, evaluates it again.
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
@@ -494,8 +540,8 @@ unless it would lose more than an eighth of its facts.
 
 **Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
 carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
-The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule edited in
-a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
+The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule gone or
+changed in a world with a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
 says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
 has_k[walk]), every other taken from it as it was`. Where the world keeps no derivations, what stands above the edit
@@ -504,7 +550,11 @@ are the same the layer is taken from the kept world too. So a rule that comes to
 it is mutually recursive with, and no reader: a core rule of js-walk.rofl over 2405 files of vscode 32 s, of them 11 the
 158 relations of its recursion, against 94 s from the files (4 cores, fast build). An edit that moves rows of the largest
 recursion of the world is evaluated in it whole: over 107 files a number changed in one 6.7 s of 8.3, a call added all
-8.3. A world that holds a hole or an unknown gives no layer at all.
+8.3. A rule that met a value it can not compute costs itself: the relation it concludes is evaluated again at each run, so
+that the hole is said again, and a reader of it is taken as it was where its rows and its unknown rows are the same. Over
+the same 2405 files with such a rule planted: 101 s from the files, 38 s the edit, 5 s the question repeated, as without
+it. A world whose lattice or aggregate cells are unknown, one that holds a hole and was stopped by a wall, and one with a
+hole that keeps its derivations give no layer.
 There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
 kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
 of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
@@ -514,17 +564,30 @@ a change of how a world is kept or taken on.
 run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
 lattice is evaluated from the files first, so it says what a fresh run says.
 
-**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
-live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
-stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
+**An edit leaves the world live**, of facts, of rules or of a source a scan read, whatever the world holds,
+`sealed(provenance)` and `asks` too. The live world is raised from the kept state and takes that edit as its first change
+(stderr: `F changed since it was kept: the kept world is raised to stay live`), and each next edit costs what it moves (below, *A world kept live*). A world that scans
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
-A live world holds what the questions so far needed; one that needs more is evaluated by the run that asks, and the next
-live world holds that too:
+A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
+kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
+`_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
-derivations kept none to go on from: its first edit is evaluated from the files. A world that holds unknowns can not
-stay live: its kept file says so, none is raised for it, and each edit is evaluated by the run that asks. Rules edited, and a file come or gone
-where no world beside is live, are taken on from the kept state, the world read and written whole again.
+derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,
+7166 files of JS and TypeScript, on 4 cores and 13 GB (`@js`, sealed, fast build): 526 s from the files, 2 s the question
+repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB, and the first
+edit spills 11 GB more. A world that holds unknowns can not stay live: its kept file says so, none is raised for it, and
+each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
+the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
+state, the world read and written whole again. Facts come in number are taken so only while it is the cheaper way: more
+than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
+
+**A world whose explanations fit neither the memory nor the disk is answered without them.** A world keeps its derivations
+unless it says `sealed(provenance)`; where they do not fit, the run evaluates again without them, answers whole, exit 0,
+and says so on stderr (`the explanations of this world fit neither the memory nor the disk: it is answered without them,
+and rofl why over it needs a larger machine`). A `why` or `whynot` over a world that stopped at a wall says of what it did
+not find `[partial: the world stopped before it was whole, so whether X holds is not known]`, exit 5, never that it does
+not hold.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -914,7 +977,8 @@ unknown through every rule that reads it; those steps are the budget's and read 
 listed whether or not a wall cut the world, and `rofl ask`, `why` and `whynot` say it on stderr when they evaluate:
 `unknown: FILE:LINE: a string builtin read a value that is not a string`. A question of a relation the unknown does not
 reach is answered from the rows as in any world; one it reaches says `? ... is a shrug` beside its answers. Mend it with a
-guard (`string is type_of(X)`): while it stands, every edit evaluates the world anew instead of taking a delta. At a wall the
+guard (`string is type_of(X)`): while it stands, no edit is taken by delta; under `sealed(provenance)` the layers the edit does not reach are still taken as
+they were. At a wall the
 rules come by their steps of the budget, the header says how many of them were carried (`carried`), and the rules whose
 holes began the carry are named where they are written, with why (`holes`, each `where` and `hole`). A partial answer
 whose budget went mostly to a carry says so instead of offering a larger `--budget`. Over the Zig corpus zig-clap (12
@@ -1306,10 +1370,24 @@ of values (the module a value came out of, a name an import takes from it, a run
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
-(a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
+(a function of the program it runs has What), `"one of several does"` (the call runs what the function was handed or keeps,
+`d.dispose()`, and one of the functions it may be has What), `"a listener does"` (the object it is called on holds a listener
+that has What), `"nothing outside"` (What the API or the function of the program, which
 has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
 `"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
 empty `effect_of` is read so without reading the code.
+An effect is said of the one who asks for it. `retry(save)` does what `save` does, and `retry` and its other callers do
+not; a listener put into one emitter, or an option one object was made with, is done by who fires that object and by no
+other user of the class. `effect_of` holds only what the function's own code does and runs: what a listener does, or one of
+the several things a parameter or a field may hold (`d.dispose()`, `await p`), is not said of the function and is said at the call,
+`by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
+`unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it. An object the
+function made itself is no other's: `autorun(f)` does what f does. What a library does with a function it is handed is a table in
+domains/cs/software/code/js/rules/js-libraries.rofl (lodash, react, react-query, redux, mobx, p-retry): `lib_gives(P, F, I)`
+the call gives a function that runs argument I, `lib_runs(P, F, I, at_once|later)`, `lib_runs_key(P, F, K)` an option; a row
+of your own in a file beside `@js` adds a library (`lib_gives("my-utils", "throttled", 0).`), and a redux thunk runs where it
+is dispatched. A message to another thread, process or window (`worker.postMessage`, `process.send`, electron's `ipcRenderer`)
+is the effect `msg_send`, area `ipc`. Checked by `npm test` as `js_libraries` and `js_emitters`.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
@@ -1353,25 +1431,41 @@ that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, T
 `unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
 an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
 `swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
-`process.exit`. Not followed: a promise kept in a variable and awaited later. It
+`process.exit`. It
 costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
 Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
 Where one `throw` ends: `rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl` names the try that catches
-each `throw` written in the function f (an anonymous one is `(anonymous)`), in its own body or around a call of f at any
-depth, an awaited async call too; `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
+each `throw` written in the function f (one in an unnamed callback or executor is said of the named function around it),
+in its own body or around a call of f at any depth, an awaited async call too; `caught_by[error]("f", Throw, Catch,
+Then)` names the `catch` clause or the `.catch(h)` itself and what it does: `stops`, or throws on, the `same` error or a
+new one (`wrapped`); `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
 above: an exported one, a callback the event loop runs (`setTimeout`), or one nothing in the corpus calls. A
-`reject(e)` in the executor of a `new Promise` f makes, or a throw there, is one of f's throws: `rejected_by[flow](X, V)`
-follows the promise through what returns it, `await` and `.then`/`.finally`, and a try around the `await`, `.catch(h)`
-or `.then(f, h)` catches it; a promise dropped on the floor lets it out. A function handed to a call the model does
-not see into is claimed neither way. It rides `thrown_by[flow]` and adds no costly rule
-(`rofl explain`); on excalidraw's 549 files it answers 181 throws in 25 s cold, 1 s from the live world. Checked by
+`reject(e)` in the executor of a `new Promise` f makes, or a throw there, and `Promise.reject(e)`, is one of f's throws.
+A promise is followed as any value is, through names, fields, patterns, arguments and results, to the place that waits
+for it: a try around the `await`, `.catch(h)` or `.then(f, h)` takes the rejection; a promise dropped on the floor lets
+it out. A generator throws where its elements are asked for: the loop, `yield*`, `.next()`. A function handed to a call the model does
+not see into is claimed neither way. What if f began to throw: `rofl ask
+'would_catch[error]("f", Call, Catch, Then)'` (`rofl ask` says the name as the fact `began_to_throw[error]("f").`; a
+world of your own writes it itself): for each call of f, the handler a throw would come to from there and what
+it does, or the entry it `gets out` of. The way up is kept once for all throws (`up[walk]`, js-walk-throws.rofl), and
+`throw_caught`, `throw_out`, `caught_by` and `thrown_by[flow]` are views over it: no row for each function and throw.
+Checked by
 `npm test` as `js_throws` over `examples/checks/throws/src`.
+**JSX** is read by `@js` itself (`domains/cs/software/code/js/rules/js-jsx.rofl`): `<App onSave={f}>text</App>` runs
+App with `{ onSave: f, children: text }`, a function or a class (its `render` and the methods React calls on it), through
+`memo`, `forwardRef`, `<Menu.Item>` and `{...props}` alike, so `callers[code]("App", Site, In)` names its elements and
+f is run where App runs `onSave`. Such an error leaves by React: no `try` around the element catches it. Where the
+program has a `jsx-runtime` module of its own, an element is a call of that. What a render makes the browser do is `@react`.
+Checked by `npm test` as `js_handed` and `js_own_jsx`.
+What else hands a function on, a promise (`resolve`, `reject`, `then`), a table of handlers, a tag, a pattern, is in
+`js-walk-forms.rofl`; `examples/notebook/forms.rofl.md` lists the forms, and V8 judges it (`npm run test:nb -- --only forms`).
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
-(nobody can) or `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
-or `main` that is a file of the corpus; a `./*` pattern makes no entry). A file imported whole (`import * as ns`,
-`import()`, `require`, `export * as ns from`) has every export used; a use inside the file itself is not a use of the
+(nobody can), `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
+or `main` that is a file of the corpus; a `./*` pattern makes no entry) or `read_whole`: nobody uses it by its name, and
+somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name;
+`read_whole[code](File, Site)` is that code. `ns.f` uses f alone, and `typeof ns` in a type nothing. A use inside the file itself is not a use of the
 export. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
 `js_deadcode` over the monorepo `examples/checks/deadcode`.
 **Concurrency** (what runs as a task of its own and what two tasks share) is
@@ -1670,7 +1764,21 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
-**Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
+**What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
+leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
+starts with From that itself runs a G of a file whose path starts with To
+(`rofl ask 'crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)' models/engine/code.world.rofl`). Name is a
+function's name, or the place of its `fn` for one of many so named: `at("rust/rofl/src/store.rs", 2340)`, which
+`callers[rust]` and `callees[rust]` take too. `reaches[rust](A, B)` says whether
+A leads to B, both given, and `rofl why 'reaches[rust]("main", at("rust/rofl/src/store/volume.rs", 215))' WORLD` is the calls
+from the one to the other. needs and needed_by follow the `drop` at the end of a scope, which is written nowhere; crosses
+leaves it out. They are answered at the question and never all kept (`domains/cs/software/code/rust/reach.rofl`); over 24
+functions of the engine picked at random they name 4 581 of the 4 583 pairs the compiler's own list of calls comes to.
+
+**Which function a Rust call runs, by the type of what it is called on**: `rofl scan DIR --out .rofl/code.rofl @rust` writes
+the facts and the crates' names from Cargo.toml (`extern_crate`), and `callers[rust]("f", Site, Caller)`, `callees[rust]`, `uses[rust]`
+(those calls and `map(f)`), `defined[rust]("f", D)` (a function or a type, with its text) answer by a name, a long one too:
+`"whynot::fill"` is the fill of that module, `"Held::fill"` of that type or trait. They and
 `runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
 expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
 standard library by what they give. A call the compiler writes is said too (`*b`, `v[i]`, `a + b`, a `?` that turns its
@@ -1727,7 +1835,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 176, 0, 3).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 450, 1, 41).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
@@ -2044,9 +2152,9 @@ the value E is, for each E named by `value_asked[flow](E)`), `external_call[code
 library made as well). `callers`, `callees`, `throw_caught[error](Fn, Throw, Try)`, `config_use[taint]` and the effects read both.
 `direct_effect[effect](F, E)` is what F does by a call written in it, `transitive_effect[effect](F, E)` what it does by a function it runs,
 hands to one that runs it, or waits for; `effect_of[effect]` is either. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls
-31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1563 of 1640, in 105 s and one `rofl mesh -w 4`
-run, reading the files included. It names too much where an event is listened to: a listener is said to do what any emitter's options do
-(w_js_walk_event_options). A loop meets the elements of a list only where the list is written in sight or at the very call
+31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1208 of 1640 (of the 432 others 131 are said
+at a call of the function as another's, for 276 the call nobody knows is named, `unknown_below[effect]`, and 25 are silent), in 92 s and one
+`rofl mesh -w 4` run, reading the files included. A loop meets the elements of a list only where the list is written in sight or at the very call
 (w_js_loop_over_a_list_handed_in). The whole of vscode does not converge yet (w_js_walk_whole_corpus).
 
 **React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
@@ -2163,7 +2271,7 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 |---|---|---|---|
 | `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
-| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
+| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), and `built_dir[fs](Dir, Name, Source)` where it builds into an `outDir` (a path into a folder that was not scanned is read in the source it is built from), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
 
 `npm run scan` prints the facts to stdout without `--out`, names every file no
@@ -2307,6 +2415,9 @@ of what is false, and `impossible`, which is false whatever the tests did. Every
 `OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
 run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
 
+Name the code that calls the library, its tests or examples, in `--src` too: the library alone hides what goes wrong
+between two programs (yargs 99 % alone, 16 % together, before an import of the built folder was read as its source).
+
 After a change of the rules, `npm run js:record -- DIR --again` asks the same record again in seconds; `--model
 TREE/domains/cs/software/code/js` asks the model of another checkout. `domains/cs/software/code/js/record/ways` is a small
 repository with one file for each way of writing the model misses (facts/worklist.rofl, the items of 2026-12-23):
@@ -2409,7 +2520,7 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl`, on
 the PATH, or where cargo built it in this tree. A folder of several crates is one world: the scanner reads each
 `Cargo.toml` for the name the others call its library by (`extern_crate(Name, File)`), so a call from one to another is
-named. This tree's own is models/engine/code.world.rofl. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+named. This tree's own is models/engine/code.world.rofl. By hand `rofl scan DIR --out F @rust` scans one tree, or `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
 in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
 `--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
@@ -2442,7 +2553,8 @@ edit scans it whole again; a request a file is to come.
 **The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
 `rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
 above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
-writes that world file (`uses(js).` and `loads("F").`), or adds `loads("F").` to it, so the lines an agent is given
+writes that world file (`uses(js).`, or `uses(rust).` with `@rust`, and `loads("F").`), or adds `loads("F").` to it, and a
+`.gitignore` that leaves the folder's facts out of git but world.rofl, so the lines an agent is given
 name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
 not exist (held-out bench, 2026-12-19).
 
@@ -2545,7 +2657,8 @@ the scanner again when one does not. The world cannot tell the two apart. On
 being the model's evaluation.
 
 A file scanned again for a kept world (`rofl ask` after an edit) is handed
-its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS`, and
+its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS` (and in `ROFL_SCAN_STALE` what of the paths it read has
+changed, a line each: `rofl scan` parses those alone), and
 `domains/cs/software/code/js/scanner/cli.ts` gives a node it matches there its old id: a local renamed
 moves the facts that hold its name, not those of every statement naming it.
 What it prints then is kept marked `-- inherited` and answers only such a
@@ -2653,8 +2766,8 @@ refused.
 stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live --resume H.mesh` in the background
 (its stderr, `H.mesh.live.err`, says what raising it and the first change took), waits for it and asks it; the next `rofl ask` over the same files finds it
 running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
-as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta, after
-which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
+as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta: it
+ends then, and the question goes to the world as it was kept. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
 evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
 edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s). A file is read again only where its length
 or change time moved since the world last held its text.

@@ -29,15 +29,23 @@ takes[walk](U, E) :- bare_binder[code](D, N, File), decl_value[flow](D, E), bind
 -- what a loop gets from a generator belongs to the object the generator was run on (js-walk.rofl, A GENERATOR GIVES BACK A LIST)
 yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), yielded[walk](_, E).
 takes[walk](E, X) :- assign[value](E, _, X), plain_assign[flow](E).
+-- `return cached ??= make()`
+takes[walk](E, X) :- logical[value](E, _, _, X), assign[value](E, _, _).
 takes[walk](R, I) :- declarator_id[code](D, R), pat_in[code](R, _, _), decl_value[flow](D, I), not yielded_to[walk](D, I).
 takes[walk](R, S) :- assign_pat[code](_, R, S).
 takes[walk](N, V) :- private_binds[code](N, M), value[value](M, V).
 takes[walk](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 takes[walk](N, M) :- private_binds[code](N, M), private_method[code](M).
-takes[walk](E, F) :- sees_decl[code](E, F), hoisted[value](F, _), fn_node[code](F).
+takes[walk](E, F) :- sees_decl[code](E, F), decl[value](F, function), fn_node[code](F).
 takes[walk](E, D) :- sees_decl[code](E, D), decl[value](D, class).
 takes[walk](E, D) :- sees_decl[code](E, D), ts_namespace[code](D).
 takes[walk](E, X) :- default_import[flow](E, X).
+-- `global.App = v` in one file, `App.run()` in another
+takes[walk](E, V) :- free_global[code](E, Name, _), global_put[walk](Name, V).
+takes[walk](L, V) :- the_global[walk](O), prop_name[code](L, O, Name), global_put[walk](Name, V).
+global_put[walk](Name, V) :- the_global[walk](O), mwrite_at[flow](O, Name, V).
+the_global[walk](O) :- free_global[code](O, G, _), global_object(G).
+the_global[walk](O) :- sees_binder[code](O, D), decl_value[flow](D, X), the_global[walk](X).
 takes[walk](E, X) :- imports_name[code](L, N, D, File), module_target[code](D, T), exports_value[code](X, N, T), ident_in[code](E, L, File).
 imp[walk](E, V) :- imports_name[code](L, _, _, File), ident_in[code](E, L, File), may_be[flow](E, node, V).
 imp[walk](E, P) :- imports_ns[code](L, _, File), ident_in[code](E, L, File), may_be[flow](E, node, P), module_object[flow](P, _).
@@ -53,7 +61,7 @@ takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"),
 weak_call[walk](C, D, K) :- decl_value[flow](D, X), new_of[code](X, "WeakMap", _), sees_binder[code](R, D), member_call[flow](C, R, K).
 imp[walk](M, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V).
 -- `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
-folded[walk](C, F)  :- member_call[flow](C, _, "reduce"), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
+folded[walk](C, F)  :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
 fold_of[walk](C, A) :- folded[walk](C, _), arg_at[flow](C, 1, A).
 fold_of[walk](C, R) :- folded[walk](C, F), returns[flow](F, R).
 takes[walk](C, X)   :- fold_of[walk](C, X).
@@ -63,12 +71,29 @@ same[walk](C, R) :- host_src[flow](C, same, R).
 param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not entry_misses[flow](F, N, U).
 param[walk](R, F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
 rest[walk](U, F, J)  :- param_rest[code](F, J, _, Name), param_use[flow](F, Name, U).
+rest[walk](U, F, 0)  :- name_scope[code](U, "arguments", _, F).
 arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A).
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
 hands[walk](F, I, E) :- host_hands[flow](F, I, E).
 mem[walk](N, O, K)   :- object_of[code](N, O), selects[flow](N, K).
+-- a list taken apart by place, `const [map, extra] = build(cb)`, `for (const [k, f] of rows)`, `rows.map(([k, f]) => ..)`: the
+-- pattern is the list, as `{ a }` is the object, and the name at the place I is what the list holds there.
+-- (asked for a name used where it stands, `f()`, `f.x`, `[f, 1]`, as an element is, used_here of js-walk.rofl. A name only
+-- handed on, `const [listener, event] = queue.shift(); listener(event)`, brings every event of the program to every listener:
+-- whole src/vs of vscode does not end)
+mem[walk](T, P, nth(I)) :- pattern_elem[value](P, I, T), used_as[walk](T).
+used_as[walk](T)        :- pat_in[code](_, T, _), pattern_elem[value](_, _, T).
+used_as[walk](T)        :- read_as[walk](T, U), object_of[code](_, U).
+used_as[walk](T)        :- read_as[walk](T, U), callee[value](_, U).
+used_as[walk](T)        :- read_as[walk](T, U), array_elem[flow](_, _, U).
+used_as[walk](T)        :- read_as[walk](T, U), obj_prop[code](_, _, U).
+used_as[walk](T)        :- read_as[walk](T, U), iterates[value](_, _, U).
+used_as[walk](T)        :- read_as[walk](T, U), returns[flow](_, U).
+read_as[walk](T, U)     :- pat_local[code](D, L, T, File), binder_read[code](D, L, File, U).
+read_as[walk](T, U)     :- param_local[code](F, L, T), param_use[flow](F, L, U).
+known[walk](nth(I))     :- pattern_elem[value](_, I, _).
 puts[walk](O, K, V)  :- mwrite_at[flow](O, K, V).
 -- `put(o, s, key) { o[key] = s[key] }`: the call with a key written in it puts that key of what it hands, `copy(C, K)`
 key_store[walk](F, T, Q, V) :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, KN), object_of[code](L, O),
@@ -105,7 +130,10 @@ loop_use[walk](R, X)  :- loop_decl[walk](D, X), declarator_id[code](D, R), pat_i
 loop_decl[walk](D, X) :- iterates[value](S, T, X), for_of[code](S), edge[tree](T, D), declarator_id[code](D, _).
 in_sight[walk](X)     :- elem[walk](X, _).
 in_sight[walk](X)     :- takes[walk](X, Y), in_sight[walk](Y).
-elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, Q), not symbol_key[code](Q, _).
+elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P).
+says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string is type_of(K).
+says_symbol[walk](P) :- symbol_key[code](P, _).
+says_symbol[walk](P) :- symbol_ref[code](P, _).
 elof_at[walk](N, K)  :- member_expr[value](N, _, _), selects[flow](N, K), int is type_of(K).
 elem_at[walk](A, K, E) :- array_elem[flow](A, K, E), array[value](A).
 modm[walk](P, K, V)  :- module_object[flow](P, _), member_value[flow](P, K, V).
@@ -121,7 +149,7 @@ ctorp[walk](CD, K, I)  :- param_member[flow](CD, K, I).
 stands_on[walk](CD, SD)    :- super_of[flow](CD, SD).
 -- a base made elsewhere (`cls => class extends cls`, `extends mix(A)`) is asked of the walk
 base_asked[walk](CD, S)  :- extends[value](CD, S), class_like[flow](CD), not super_of[flow](CD, _).
-new[walk](E, CD)       :- new_of[flow](E, CD).
+new_seen[walk](E, CD)  :- new_of[flow](E, CD).
 new_at[walk](E)        :- new_said[walk](E).
 new_said[walk](E)      :- new_of[flow](E, _).
 this_of[walk](T, M)       :- this_host[flow](M, T).
@@ -137,6 +165,8 @@ sets_this[walk](A, K, V)   :- field[walk](A, K, V).
 sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
 typeof_test[code](G, Name, File, T, yes) :- typeof_cmp[code](G, Op, Name, File, T), says_same(Op).
 typeof_test[code](G, Name, File, T, no)  :- typeof_cmp[code](G, Op, Name, File, T), says_other(Op).
+-- `const isCallback = typeof x === 'function'; isCallback ? x(el) : x`
+typeof_test[code](E, Name, File, T, S)   :- decl[value](D, const), decl_value[flow](D, G), typeof_cmp[code](G, _, _, _, _), typeof_test[code](G, Name, File, T, S), sees_binder[code](E, D).
 typeof_cmp[code](G, Op, Name, File, T)   :- unary[value](Q, "typeof", O), binary[value](G, Op, Q, S), lit_of[flow](S, T), ident_in[code](O, Name, File).
 edb(says_same). edb(says_other).
 says_same("==="). says_same("=="). says_other("!=="). says_other("!=").
@@ -153,12 +183,21 @@ site[walk](C) :- call_site[code](C, _).
 site[walk](C) :- mem[walk](C, _, _).
 site[walk](A) :- awaits[value](A, _).
 site[walk](C) :- construct[value](C).
+site[walk](L) :- x_iter[walk](L, _).
+site[walk](N) :- keyed_set[walk](N, _).
+keyed_set[walk](N, T) :- written_member[code](N), computed_key[code](N, K), not lit_of[flow](K, _), object_of[code](N, T), in_class[walk](T, _).
+stored_at[walk](N, V) :- keyed_set[walk](N, _), assign[value](_, N, V).
 in_try[walk](S, T)  :- site[walk](S), try_walk[code](T, S).
 outer_try[walk](S, T) :- in_try[walk](S, T), in_try[walk](S, T2), try_walk[code](T, T2).
 x_try[walk](S, T)   :- in_try[walk](S, T), not outer_try[walk](S, T).
 x_fn[walk](S, F)    :- site[walk](S), nearest_v[flow](F, S).
 x_throw[walk](S, V) :- throws[value](S, V).
 x_await[walk](A, X) :- await_arg[code](A, X).
+-- where a generator is run: the loop over it, `yield*`, `[...g()]`, `it.next()`
+x_iter[walk](L, X)  :- iterates[value](L, _, X), for_of[code](L).
+x_iter[walk](Y, X)  :- delegates[value](Y, X).
+x_iter[walk](A, X)  :- spread_elems[value](A, _, X).
+x_iter[walk](C, X)  :- member_call[flow](C, X, K), K = "next".
 x_async[walk](F)    :- async_body[code](F).
 x_gen[walk](F)      :- fn_node[code](F), generator[value](F).
 x_ret[walk](F, X)   :- returns[flow](F, X).
@@ -176,6 +215,8 @@ listed_cb[walk](K, I, W) :- host_calls_back(array, K, I, W).
 listed_cb[walk](K, I, W) :- host_calls_back(map, K, I, W).
 x_exec[walk](C, E)     :- callback_site[code](C, "Promise", itself), arg_node[code](C, 0, E).
 x_comb[walk](C, K)     :- callback_site[code](C, "Promise", K), x_comb_key(K).
+dropped[walk](X)       :- discards[value](_, X).
+x_refuse[walk](C)      :- callback_site[code](C, "Promise", "reject").
 edb(x_comb_key).
 x_comb_key("all"). x_comb_key("race"). x_comb_key("any"). x_comb_key("resolve").
 x_pdef[walk](F, I, D)  :- param_of[flow](F, I, N), fallback[execution](F, N, D).
@@ -235,7 +276,7 @@ di_val[walk](K, V) :- di_pair[walk](K, _, V), not cref[walk](V, _).
 di_made[walk](S, C) :- di_bind[walk](_, S, C).
 di_made[walk](S, C) :- di_create[walk](S, C).
 di_create[walk](S, C) :- arg_at[flow](S, 0, A), cref[walk](A, C), keyed[walk](C), call[value](S).
-new[walk](S, C) :- di_made[walk](S, C).
+new_seen[walk](S, C) :- di_made[walk](S, C).
 new_at[walk](S) :- di_made[walk](S, _).
 arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.

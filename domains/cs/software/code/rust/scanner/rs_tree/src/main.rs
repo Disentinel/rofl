@@ -963,6 +963,37 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &
     }
 }
 
+/// The files read, each a `-- reads: PATH` line the engine finds a place's text by, and the libraries of the tree:
+/// `extern_crate(Name, File)`, the name another crate says for each and the file of its root, by the manifests under
+/// `dir` and the nearest above it.
+fn roots(dir: &Path, prefix: &str, files: &[String]) -> (String, String) {
+    let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    // (the directory the files are named from: `dir` less the prefix, where it ends with it)
+    let named_from = if prefix.is_empty() { Some(dir.clone()) } else { dir.to_str().and_then(|d| format!("{d}/").strip_suffix(&format!("/{prefix}")).map(std::path::PathBuf::from)) };
+    let mut reads: String = named_from.iter().map(|d| format!("-- root: {}\n", d.display())).chain(files.iter().map(|f| format!("-- reads: {}\n", dir.join(f).display()))).collect();
+    let mut at: Vec<std::path::PathBuf> = files.iter().flat_map(|f| dir.join(f).ancestors().skip(1).take_while(|d| d.starts_with(&dir)).map(Path::to_path_buf).collect::<Vec<_>>()).collect();
+    at.extend(dir.ancestors().skip(1).find(|d| d.join("Cargo.toml").is_file()).map(Path::to_path_buf));
+    at.sort();
+    at.dedup();
+    let mut crates = String::new();
+    for d in at {
+        let Ok(text) = std::fs::read_to_string(d.join("Cargo.toml")) else { continue };
+        reads.push_str(&format!("-- reads: {}\n", d.join("Cargo.toml").display()));
+        let says = |table: &str, key: &str| {
+            let body = text.split_once(&format!("[{table}]"))?.1;
+            let body = body.split("\n[").next()?;
+            body.lines().find_map(|l| Some(l.trim().strip_prefix(key)?.trim_start().strip_prefix('=')?.trim().strip_prefix('"')?.split('"').next()?.to_string()))
+        };
+        let Some(name) = says("lib", "name").or_else(|| says("package", "name")) else { continue };
+        let root = d.join(says("lib", "path").unwrap_or_else(|| "src/lib.rs".into()));
+        let Some(root) = root.strip_prefix(&dir).ok().map(|r| r.to_string_lossy().replace('\\', "/")) else { continue };
+        if files.contains(&root) {
+            crates.push_str(&format!("extern_crate({}, {}).\n", q(&name.replace('-', "_")), q(&format!("{prefix}{root}"))));
+        }
+    }
+    (reads, crates)
+}
+
 fn main() {
     // a macro that calls itself goes deep
     std::thread::Builder::new().stack_size(STACK).spawn(scan).unwrap().join().unwrap();
@@ -1138,6 +1169,8 @@ fn scan() {
     if !crates.blocks.is_empty() {
         crates.write(&mut all);
     }
+    let (reads, crates) = roots(dir, &prefix, &files);
+    let all = reads + &all + &crates;
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),
         None => print!("{all}"),

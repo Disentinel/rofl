@@ -21,10 +21,11 @@ Reads:
 
 - from js-callgraph: [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_key](js-dataflow.rofl.md#symbol_key), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -98,36 +99,36 @@ What this file calls a node, and what each word stands for:
 
 > the object a member reads, whether its key is a name or computed
 
-<a id="object_of"></a>`object_of`(M, O) either:
+<a id="object_of"></a>A node M reads a key of a node O either:
 
 1. if [`member`](#member)(M, O, something);
 2. if [`member_expr`](#member_expr)(M, O, something);
-3. if [`pattern_prop`](#pattern_prop)(O, something, M) and [`pat_in`](js-dataflow.rofl.md#pat_in)(something, O, M);
-4. if [`pat_computed`](js-dataflow.rofl.md#pat_computed)(O, M, something) and [`pat_in`](js-dataflow.rofl.md#pat_in)(something, O, M).
+3. if [`pattern_prop`](#pattern_prop)(O, something, M), and some node [holds in its pattern](js-dataflow.rofl.md#pat_in) O and M;
+4. if [`pat_computed`](js-dataflow.rofl.md#pat_computed)(O, M, something), and some node [holds in its pattern](js-dataflow.rofl.md#pat_in) O and M.
 
 > the static name a member reads; a private name is no property
 
-<a id="prop_name"></a>`prop_name`(M, O, K) either:
+<a id="prop_name"></a>A node M names the key of a node O a key K either:
 
 1. if [`member`](#member)(M, O, K), unless [`private`](#private)(M);
-2. if [`pattern_prop`](#pattern_prop)(O, K, M) and [`pat_in`](js-dataflow.rofl.md#pat_in)(something, O, M).
+2. if [`pattern_prop`](#pattern_prop)(O, K, M), and some node [holds in its pattern](js-dataflow.rofl.md#pat_in) O and M.
 
 > the I-th argument of a call, or what it spreads
 
-<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
+<a id="argument_at"></a>An invocation is given at an index I a node X if [`callee`](js-jsx.rofl.md#callee)(it, something) in the value and [`nth`](#nth)(it, I, X).
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
-<a id="arg_node"></a>`arg_node`(C, I, X) either:
+<a id="arg_node"></a>An invocation C is handed at an index I a node X either:
 
-1. if [`argument_at`](#argument_at)(C, I, X), unless [`spread_args`](#spread_args)(C, I, something);
+1. if C [is given](#argument_at) at I X, unless [`spread_args`](#spread_args)(C, I, something);
 2. if [`spread_args`](#spread_args)(C, I, X).
 
 > ORDER OF EXECUTION. The step of a strict sequence B at position I, as the tree has it: the child of B that holds
 > the step (the statement around an expression, the label around a statement), whatever the sequence is: a block,
 > the arguments of a call, the operands of an operator. B runs its steps in the order of I.
 
-<a id="seq_at"></a>`seq_at`(B, I, S) either:
+<a id="seq_at"></a>A node B runs in order at an index I a step S either:
 
 1. if [`nth`](#nth)(B, I, S), [`strict`](#strict)(B), and [`parent`](#parent)(B, S);
 2. if all of:
@@ -141,9 +142,9 @@ What this file calls a node, and what each word stands for:
 
 `step_in` of S and X is read through its rules and never stored.
 
-<a id="step_in"></a>`step_in`(S, X) either:
+<a id="step_in"></a>A step S runs within the step X either:
 
-1. if [`seq_at`](#seq_at)(something, something, S) and [`inside`](#inside)(S, X);
+1. if some node [runs in order](#seq_at) at some index S and [`inside`](#inside)(S, X);
 2. if [`discards`](#discards)(something, S) and X is S.
 
 <a id="ast_in"></a>`ast_in` of P and C is another name for `ast_child` of P, _, _ and C.
@@ -266,7 +267,7 @@ A node M spells N either:
 
 <a id="assign_op"></a>`assign_op`(X, L, R) either:
 
-1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
 2. if [`assign`](#assign)(X, L, something) and [`logical`](#logical)(X, something, L, R);
 3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R).
 
@@ -289,23 +290,23 @@ A node M spells N either:
 
 1. if [`pattern_prop`](#pattern_prop)(P, something, something), unless [`assign`](#assign)(P, P, something);
 2. if [`rest_props`](#rest_props)(P, something);
-3. if [`pat_computed`](js-dataflow.rofl.md#pat_computed)(P, T, something) and [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, T);
+3. if [`pat_computed`](js-dataflow.rofl.md#pat_computed)(P, T, something), and some node [holds in its pattern](js-dataflow.rofl.md#pat_in) P and T;
 4. if all of:
-   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(something, P);
+   - some declarator [binds the pattern](js-dataflow.rofl.md#declarator_id) P;
    - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
    - unless [`iterates`](#iterates)(P, P, something);
-   - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something);
+   - unless some node [holds in its pattern](js-dataflow.rofl.md#pat_in) P and some target;
 5. if all of:
    - [`param`](js-named-calls.rofl.md#param)(something, something, P) in the value;
    - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
    - unless [`iterates`](#iterates)(P, P, something);
-   - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something).
+   - unless some node [holds in its pattern](js-dataflow.rofl.md#pat_in) P and some target.
 
 > a place a pattern can stand in, with nothing in it: no name, no member, no entry, no iteration. It takes nothing and is no array.
 
 <a id="pattern_slot"></a>`pattern_slot`(S) either:
 
-1. if [`pat_in`](js-dataflow.rofl.md#pat_in)(something, something, S);
+1. if some node [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and S;
 2. if [`assign`](#assign)(something, S, something);
 3. if [`decl`](#decl)(S, `catch`).
 
@@ -316,7 +317,7 @@ A node M spells N either:
   - unless [`member`](#member)(P, something, something);
   - unless [`member_expr`](#member_expr)(P, something, something);
   - unless [`iterates`](#iterates)(P, P, something);
-  - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something);
+  - unless some node [holds in its pattern](js-dataflow.rofl.md#pat_in) P and some target;
   - unless [`assign`](#assign)(P, P, something).
 
 > an expression that makes a value of its own, where it stands: an object, an array, a function that is not a
@@ -324,16 +325,16 @@ A node M spells N either:
 
 <a id="value_expr"></a>`value_expr`(E) either:
 
-1. if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(E);
+1. if a node E [is an object literal](js-dataflow.rofl.md#obj_lit);
 2. if [`array`](#array)(E);
 3. if all of:
    - E is a [function](js-callgraph.rofl.md#fn_node);
    - unless [`hoisted`](#hoisted)(E, something);
-   - unless [`has`](js-text.rofl.md#has)(something, E) in the value.
+   - unless [`has`](js-jsx.rofl.md#has)(something, E) in the value.
 
 > a for-of: the S of iterates that is not the pattern it is
 
-<a id="for_of"></a>`for_of`(S) if [`iterates`](#iterates)(S, L, something) and S differs from L.
+<a id="for_of"></a>A node is a for of if [`iterates`](#iterates)(it, L, something) and it differs from L.
 
 <a id="pattern_target"></a>`pattern_target`(L) either:
 

@@ -218,8 +218,8 @@ Declared as facts:
 
 | arg 1 | arg 2 |
 |---|---|
-| `abrupt_at` | "is_abrupt(sequence B, from step I)" |
-| `suspends` | "suspends(sequence B, from step I)" |
+| `abrupt_at` | "is_abrupt(sequence B, from index I)" |
+| `suspends` | "suspends(sequence B, from index I)" |
 
 > ambient
 
@@ -1205,4 +1205,136 @@ Declared as facts:
 Declared as facts:
 
 - <a id="rows_from"></a>`rows_from` — rows in this file
+
+> THE NEW WALK AND WHAT IT READS (js-walk*.rofl, js-dataflow.rofl), typed so that a hole says what stands there.
+> the flow of values and what it reads
+
+`sig` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `node_of` | "holds_the_node(node E, node N)" |
+| `may_be` | "may_be(node E, as kind Tag, value V)" |
+| `object_of` | "reads_a_key_of(node M, node O)" |
+| `lit_of` | "holds_the_literal(node E, literal V)" |
+| `data_of` | "holds_the_data(node E, node N)" |
+| `seq_at` | "runs_in_order(node B, at index I, step S)" |
+| `step_in` | "runs_within_the_step(step S, node X)" |
+| `pat_in` | "holds_in_its_pattern(node R, pattern P, target T)" |
+| `pat_local` | "binds_in_its_pattern(declarator D, name Local, at node T, in file File)" |
+| `binder_read` | "is_read_by_its_name(node D, name Name, in file File, at node E)" |
+| `computed_key` | "has_the_computed_key(node N, node P)" |
+| `fn_value` | "is_a_function_value(function F)" |
+| `member_call` | "calls_a_member(invocation C, of node R, key Key)" |
+| `call_on` | "calls_on(invocation C, node O, key Key)" |
+| `then_call` | "calls_a_then(invocation M, on node X, key Key)" |
+| `obj_lit` | "is_an_object_literal(node O)" |
+| `obj_prop` | "has_the_property(node O, node P, holding node V)" |
+| `prop_name` | "names_the_key(node M, of node O, key K)" |
+| `keyed_read_site` | "reads_the_keyed_holder(invocation C, node H, in node B, at index I)" |
+| `home_of` | "stands_in_the_function(node N, function F)" |
+| `declarator_id` | "binds_the_pattern(declarator D, node I)" |
+| `var_decl` | "is_a_variable(declarator D)" |
+| `array_elem` | "has_the_element(node A, at index I, node E)" |
+| `logic_op` | "is_a_logical_operation(node E, by operator Op, of node L, of node R)" |
+| `argument_at` | "is_given(invocation C, at index I, node A)" |
+| `arg_node` | "is_handed(invocation C, at index I, node A)" |
+| `arg_count` | "has_the_number_of_arguments(invocation C, number N)" |
+| `call_like` | "is_a_call(invocation C)" |
+| `for_of` | "is_a_for_of(node S)" |
+| `write_of` | "is_written_at(node D, node A)" |
+| `read_of` | "is_read_at(node D, node E)" |
+| `own_write` | "is_written_by_its_own_function_at(node D, node A)" |
+| `own_read` | "is_read_by_its_own_function_at(node D, node E)" |
+| `handed_out` | "is_handed_out(node N)" |
+| `param_read` | "reads_the_parameter(function F, at index I, node E)" |
+| `try_walk` | "holds_within_its_try(node TS, node X)" |
+| `class_method` | "has_the_open_method(class CD, function M)" |
+
+> the types the code writes
+
+`sig` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `names_type` | "names_the_type(node A, node T)" |
+| `type_decl` | "declares_the_type(node T, name Name, in file File)" |
+| `type_name_at` | "names_a_type(node A, name Name, in file File)" |
+| `type_base` | "stands_on_the_type(node T, node B)" |
+| `declared` | "is_declared_of_the_type(node U, node T)" |
+| `declared_lib` | "is_declared_of_the_library(node U, prototype L)" |
+| `declared_call` | "calls_a_declared_member(invocation C, of node T, key Key)" |
+| `arg_type` | "has_the_type_argument(node X, at index I, node Z)" |
+| `sig_param` | "takes_the_parameter(node S, at index I, node X)" |
+
+> the effects of what the code calls
+
+`sig` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `api_at` | "goes_to_the_api(invocation C, api R, key K)" |
+| `call_effect` | "has_the_effect_of_its_api(invocation C, effect E)" |
+| `ext_site` | "is_an_outside_call(invocation C)" |
+
+> the walk back from a use: a job is what is asked of a value, and is handed on to where the value is born
+
+`sig` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `jobs` | "hands_on(job T, job J)" |
+| `does` | "is_asked(node E, job J)" |
+| `j_at` | "asks_the_key(job T, key K, job J)" |
+| `j_full` | "holds_the_job(job T, job U)" |
+| `rd_in` | "hands_on_under_its_key(job T, job J)" |
+| `rd_t` | "waits_on_a_key(job T)" |
+| `tok_b` | "is_a_door(job T)" |
+| `tok` | "is_a_job_of_its_own(job T)" |
+| `full` | "holds_work(job U)" |
+| `leads` | "leads_to_the_key(job T, key K)" |
+| `doors_in` | "holds_the_door(job T, node U)" |
+| `known` | "is_asked_for(key K)" |
+| `busy` | "is_asked_something(node N)" |
+| `at_obj` | "meets(node E, job T)" |
+| `open` | "opens(node E, job T)" |
+| `ends_at` | "ends_at(node E, job R)" |
+| `out` | "hands_out(function F, job J)" |
+| `loose` | "is_asked_with_no_call_at_hand(function F, job J)" |
+| `socket` | "is_asked_of_its_argument(function F, at index I, job J)" |
+| `framed` | "is_asked_in_its_frame(function B, frame W, job J)" |
+| `result` | "is_asked_of_its_result(invocation C, job J)" |
+| `inner` | "is_asked_within(node E, frame C, job J)" |
+| `mem` | "reads_the_key(node N, of node O, key K)" |
+| `own_mem` | "reads_its_own_key(class CD, node N, key K)" |
+| `callee` | "calls_what_is_at(invocation C, node N)" |
+| `invokes` | "runs_through(invocation C, node F, by name W)" |
+| `arg` | "gets(invocation C, at index J, node A)" |
+| `inner_call` | "runs_the_parameter(invocation C, of function M, at index J)" |
+| `src` | "is_filled_from(place T, node E)" |
+| `from_call` | "comes_from_the_call(place T, node E)" |
+| `ret` | "gives_back(function F, node E)" |
+| `takes` | "is_the_value_of(node E, node T)" |
+| `is_param` | "is_the_parameter(node X, of function F, at index I)" |
+| `is_fn` | "is_a_function(function F)" |
+| `kept_fn` | "is_kept(function F)" |
+| `member_fn` | "is_a_member_of_a_class(function F)" |
+| `getter` | "is_a_getter(function F)" |
+| `this_of` | "is_the_this_of(node T, function M)" |
+| `in_class` | "is_the_this_of_the_class(node T, class CD)" |
+| `of_scope` | "is_the_this_of_some_class(node T)" |
+| `cls` | "stands_as_a_class(class CD)" |
+| `field` | "holds_for_its_objects(class CD, key K, node V)" |
+| `kept` | "keeps(class A, key K, node V)" |
+| `ctor` | "is_built_by(class CD, function M)" |
+| `above` | "stands_on(class CD, class A)" |
+| `above_said` | "is_said_to_stand_on(class CD, class A)" |
+| `of` | "is_asked_of_the_object(object O, place P, job J)" |
+| `inst` | "asks_of_the_object(object O, job J)" |
+| `class_of` | "is_made_of(object O, class CD)" |
+| `new` | "makes_an_object_of(node E, class CD)" |
+| `made_loose` | "is_made_with_no_call_at_hand_by(node E, function F)" |
+| `elof` | "is_an_element_of(node U, node X)" |
+| `no_object` | "is_no_object(node U)" |
+| `prim_at` | "is_a_plain_value(node A)" |
 

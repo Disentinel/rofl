@@ -67,6 +67,16 @@ rs_c[ast_rs](P, F, I, C) :- child[ast_rs](P, F, I, X), wrapped[ast_rs](X, C).
 at[tree](N, File, Line) :- node[ast_rs](N, _, File), line[ast_rs](N, Line).
 program[tree](P, File)  :- node[ast_rs](P, source_file, File).
 ends[tree](N, Line)     :- last[ast_rs](N, Line).
+-- a definition's lines: where it starts, where its body opens (the signature is the lines before) and where it ends
+edb(rs_item_kind).
+rs_item_kind(function_item). rs_item_kind(function_signature_item). rs_item_kind(struct_item). rs_item_kind(enum_item).
+rs_item_kind(trait_item). rs_item_kind(type_item). rs_item_kind(union_item).
+rs_item[ast_rs](N, File, Line) :- node[ast_rs](N, K, File), rs_item_kind(K), line[ast_rs](N, Line).
+rs_item_end[ast_rs](N, End) :- rs_item[ast_rs](N, _, _), last[ast_rs](N, End).
+rs_item_end[ast_rs](N, Line) :- rs_item[ast_rs](N, _, Line), not last[ast_rs](N, _).
+rs_opens[ast_rs](N, Body) :- rs_item[ast_rs](N, _, _), child[ast_rs](N, body, 0, B), line[ast_rs](B, Body).
+span[tree](N, File, Line, Body, End) :- rs_item[ast_rs](N, File, Line), rs_opens[ast_rs](N, Body), rs_item_end[ast_rs](N, End).
+span[tree](N, File, Line, Line, End) :- rs_item[ast_rs](N, File, Line), not rs_opens[ast_rs](N, _), rs_item_end[ast_rs](N, End).
 edge[tree](P, C)        :- child[ast_rs](P, _, _, C).
 
 -- THE ORDER OF EVALUATION: nth. A sequence field gives its members from Offset on, a step field one child.

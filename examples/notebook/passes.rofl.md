@@ -17,11 +17,12 @@ hands_over(I, F, N) :- passes_function[code](C, I, F, N), call_line[code](C, L),
 ? hands_over(I, F, N)
 ```
 
-> `table[k]()` with a key nothing traces resolves to nothing and stays in
-> `unresolved_call`; the functions its receiver holds are what it may reach.
+> `table[k]()` with a key nothing traces runs any function of a table written in
+> sight.
 
 ```datalog
-? may_call[code](A, F)
+picks(B) :- calls_named[code]("pick", B).
+? picks(B)
 ```
 
 > `db.on(name, handler)` is handed two functions at one parameter, and what it

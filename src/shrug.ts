@@ -5,7 +5,7 @@
 
 import { denseFacts } from './dense.ts';
 import { SHRUG_DENSE } from './kernel-dense.ts';
-import { type Term, type Subst, type Lit, mka, canonTerm, unify, unifyUnknown, unkParts, byParts } from './unify.ts';
+import { type Term, type Subst, type Lit, mka, canonTerm, unify, unifyUnknown, walk, resolve, unkParts, byParts } from './unify.ts';
 import type { FactStore, FactRec } from './store.ts';
 import { MAIN, KERNEL_PERSP } from './reflect.ts';
 
@@ -43,8 +43,13 @@ export function shrugAtom(t: Term): { persp: string; rel: string; args: Term[] |
 
 /** Every shrug row a literal could name, with the bindings it gives. */
 export function shrugsOf(store: FactStore, lit: Lit): { row: FactRec; s: Subst }[] {
-  const out: { row: FactRec; s: Subst }[] = [];
-  for (const row of store.relPersp(SHRUG, KERNEL_PERSP)) {
+  return shrugsNaming(store.relPersp(SHRUG, KERNEL_PERSP), lit).sort((a, b) => (a.row.key < b.row.key ? -1 : a.row.key > b.row.key ? 1 : 0));
+}
+
+/** Those of `rows` a literal could name, with the bindings each gives. */
+export function shrugsNaming<R extends { args: Term[] }>(rows: Iterable<R>, lit: Lit): { row: R; s: Subst }[] {
+  const out: { row: R; s: Subst }[] = [];
+  for (const row of rows) {
     const at = shrugAtom(row.args[0]);
     if (!at || at.rel !== lit.rel) continue;
     let s: Subst | null = at.persp === '' ? new Map() : unify(lit.persp, mka(at.persp), new Map());
@@ -54,7 +59,22 @@ export function shrugsOf(store: FactStore, lit: Lit): { row: FactRec; s: Subst }
     }
     if (s) out.push({ row, s });
   }
-  return out.sort((a, b) => (a.row.key < b.row.key ? -1 : a.row.key > b.row.key ? 1 : 0));
+  return out;
+}
+
+/** Whether what `u` leaves unknown may be `t`: the same term but where `u` is not known. */
+export function covered(u: Term, t: Term): boolean {
+  if (u.k === 'a' && u.name === '$unknown_value') return true;
+  if (u.k === 'f' && t.k === 'f') return u.name === t.name && u.args.length === t.args.length && u.args.every((x, i) => covered(x, t.args[i]));
+  return canonTerm(u) === canonTerm(t);
+}
+
+/** The roots a shrug row rests on; a row with a cause of its own is a root. */
+export function rootsOf([t, , m]: Term[]): Term[] {
+  if (m.k !== 'f' || m.name !== 'from' || m.args.length !== 1) return [t];
+  const out: Term[] = [];
+  for (let l = m.args[0]; l.k === 'f' && l.name === '$cons'; l = l.args[1]) out.push(l.args[0]);
+  return out;
 }
 
 /** A label as it is written: the missing fact, then the position. */
@@ -82,28 +102,45 @@ export function shown(t: Term): string {
 }
 
 /** One shrug row as a line: its target, reason, the reason's text, its meta. */
-export function shrugLine(row: FactRec): string {
-  const [t, r, m] = row.args;
+export function shrugLine([t, r, m]: Term[]): string {
   const reason = r.k === 'a' ? r.name : canonTerm(r);
   const cause = m.k === 'a' ? causeText(m.name) : undefined;
   return `${shown(t)} is a shrug: ${reason}, ${reasonText(reason) ?? ''}; ${cause ? `${shown(m)}, ${cause}` : shown(m)}`;
 }
 
-/** WHY A SHRUG: its row, then each root target it rests on with its own row,
- *  and a rule's text where the root is a rule (`ruleText`). */
-export function shrugWhy(store: FactStore, row: FactRec, ruleText: (id: string) => string | undefined): string {
-  const lines = [shrugLine(row)];
-  const m = row.args[2];
-  if (m.k === 'f' && m.name === 'from' && m.args.length === 1) {
-    for (let l = m.args[0]; l.k === 'f' && l.name === '$cons'; l = l.args[1]) {
-      const root = l.args[0];
-      const k = canonTerm(root);
-      for (const r of store.relPersp(SHRUG, KERNEL_PERSP)) if (canonTerm(r.args[0]) === k) lines.push('  root ' + shrugLine(r));
-      if (root.k === 'f' && root.name === '$rule' && root.args[0]?.k === 'a') {
-        const txt = ruleText(root.args[0].name);
-        if (txt) lines.push('    ' + txt);
-      }
+/** A term with every value not known in it as `$unknown_value`, whichever unknown it is. */
+export function unlabelled(t: Term): Term {
+  if (t.k !== 'f') return t.k === 'v' ? mka('$unknown_value') : t;
+  return t.name === '$unk' || t.name === '$lbl' || t.name === '$by' ? mka('$unknown_value') : { ...t, args: t.args.map(unlabelled) };
+}
+
+/** The atom a question asks as a shrug's line names it, `_` at each place it leaves open. */
+export function shownAsked(lit: Lit, s: Subst): string {
+  const p = walk(lit.persp, s), args = lit.args.map((a) => shown(unlabelled(resolve(a, s))));
+  const atom = args.length === 0 ? lit.rel : `${lit.rel}(${args.join(', ')})`;
+  return p.k === 'a' && p.name !== MAIN ? `in(${p.name}, ${atom})` : atom;
+}
+
+/** THE ROWS THAT NAME A QUESTION, AS IT IS TOLD: those that rest on other shrugs are one, the question's own, with every
+ *  root of theirs (which of a tuple's readings the evaluation kept is not the answer's); a row with a cause of its own is
+ *  itself. What follows each is its target, or its roots. */
+export function askedShrugs(rows: Term[][], asked: string): { reason: string; line: string; target?: Term; roots?: Term[] }[] {
+  const out: { reason: string; line: string; target?: Term; roots?: Term[] }[] = [];
+  const roots = new Map<string, Term>();
+  let from: string | null = null;
+  for (const [t, r, m] of rows) {
+    const reason = r.k === 'a' ? r.name : canonTerm(r);
+    if (m.k === 'f' && m.name === 'from' && m.args.length === 1) {
+      from ??= reason;
+      for (let l = m.args[0]; l.k === 'f' && l.name === '$cons'; l = l.args[1]) roots.set(shown(l.args[0]), l.args[0]);
+      continue;
     }
+    const line = shrugLine([t, r, m]);
+    if (!out.some((x) => x.line === line)) out.push({ reason, line, target: t });
   }
-  return lines.join('\n');
+  if (from !== null) {
+    const names = [...roots.keys()].sort();
+    out.unshift({ reason: from, line: `${asked} is a shrug: ${from}, ${reasonText(from) ?? ''}; from([${names.join(', ')}])`, roots: names.map((n) => roots.get(n)!) });
+  }
+  return out;
 }

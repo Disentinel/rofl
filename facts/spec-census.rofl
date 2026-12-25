@@ -39,6 +39,8 @@ check[checks]("rust/rofl/tests/cannot.rs", "a_notebook_reads_the_pictures_librar
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
 check[checks]("rust/rofl/tests/database.rs", "a_why_is_told_from_the_world_kept", test).
+check[checks]("rust/rofl/tests/database.rs", "a_why_walks_a_scanned_world_in_place", test).
+check[checks]("rust/rofl/tests/database.rs", "the_kernels_answer_is_kept_by_the_rules_it_judged", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_chain_of_sums_is_fired_once_per_sum", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_layer_that_fires_an_instance_again_spends_the_budget", test).
 check[checks]("rust/rofl/tests/demand_fixpoint.rs", "an_unbounded_fixpoint_meets_the_step_wall", test).
@@ -185,6 +187,7 @@ check[checks]("rust/rofl/tests/kept_delta.rs", "a_delta_every_worker_declines_an
 check[checks]("rust/rofl/tests/kept_delta.rs", "a_sealed_world_of_a_cone_takes_the_edits_of_its_facts_live", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_world_kept_without_derivations_gives_its_terms_to_the_layers_above", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "what_an_edit_does_not_move_is_not_evaluated_again", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_hole_is_evaluated_again_and_no_layer_it_does_not_reach", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_question_asked_twice_is_answered_twice", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_walked_closure_is_taken_as_its_edges", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_rule_come_beside_a_lattice_is_evaluated_alone", test).
@@ -230,18 +233,25 @@ check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is
 check[checks]("rust/rofl/tests/live_clock.rs", "a_live_world_past_its_last_epoch_refuses_a_change_and_still_answers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "questions_asked_at_once_start_one_live_world", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_unknowns_is_not_raised_at_every_edit", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_sealed_world_raised_live_reads_no_derivation", test).
 check[checks]("rust/rofl/tests/live_one.rs", "an_edit_while_a_live_world_is_raised_is_taken", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_one_project_is_not_turned_into_anothers", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_does_tool_is_not_sent_by_evaluation", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_server_that_is_not_there_is_said", test).
+check[checks]("rust/rofl/tests/mentions.rs", "every_line_that_writes_the_name_is_a_row_a_definition_or_said", test).
+check[checks]("rust/rofl/tests/mentions.rs", "an_unused_export_says_where_its_name_is_still_written", test).
+check[checks]("rust/rofl/tests/mentions.rs", "outside_a_repository_nothing_is_said_of_the_text", test).
+check[checks]("rust/rofl/tests/mentions.rs", "a_file_is_named_by_the_path_that_opens_it", test).
 check[checks]("rust/rofl/tests/mesh_cluster.rs", "several_processes_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_lan.rs", "processes_found_on_broadcast_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_and_answers_whole", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_its_text_and_spills", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on_its_own", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_killed_spill_leaves_no_file", test).
+check[checks]("rust/rofl/tests/mesh_spill.rs", "explanations_that_do_not_fit_are_left_out_and_said", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/openapi.rs", "a_regenerated_book_differs_by_exactly_the_changed_operation", test).
@@ -373,6 +383,12 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_set_is_asked_however_it_is_writ
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_of_a_world_with_ticks_begins_at_its_first", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "an_excise_refused_leaves_the_other_questions_their_answers", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "what_is_written_for_a_question_is_of_the_tick_it_is_asked_at", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_run_with_explain_keeps_the_derivations_of_the_ticks_before", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "what_the_first_tick_left_unknown_is_not_a_fact_of_the_ticks_after", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_call_of_a_proof_is_proved_and_no_engine_word_is_said", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_why_that_is_no_literal_is_refused", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_group_a_hole_holds_is_a_cell", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_recursion_on_demand_is_told_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
@@ -472,6 +488,7 @@ check[checks]("facts/goldens.rofl", "notebook_decorated", world).
 check[checks]("facts/goldens.rofl", "notebook_destructure", world).
 check[checks]("facts/goldens.rofl", "notebook_exported", world).
 check[checks]("facts/goldens.rofl", "notebook_external", world).
+check[checks]("facts/goldens.rofl", "notebook_forms", world).
 check[checks]("facts/goldens.rofl", "notebook_guard", world).
 check[checks]("facts/goldens.rofl", "notebook_handed", world).
 check[checks]("facts/goldens.rofl", "notebook_imports", world).
@@ -639,6 +656,8 @@ check[checks]("facts/goldens.rofl", "rules_js-fields", world).
 check[checks]("facts/goldens.rofl", "rules_js-globals", world).
 check[checks]("facts/goldens.rofl", "rules_js-guards", world).
 check[checks]("facts/goldens.rofl", "rules_js-host", world).
+check[checks]("facts/goldens.rofl", "rules_js-jsx", world).
+check[checks]("facts/goldens.rofl", "rules_js-libraries", world).
 check[checks]("facts/goldens.rofl", "rules_js-model", world).
 check[checks]("facts/goldens.rofl", "rules_js-modules", world).
 check[checks]("facts/goldens.rofl", "rules_js-named-calls", world).
@@ -652,6 +671,7 @@ check[checks]("facts/goldens.rofl", "rules_js-text", world).
 check[checks]("facts/goldens.rofl", "rules_js-types", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-effects", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-forms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk", world).
@@ -1177,20 +1197,27 @@ check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
 check[checks]("facts/goldens.rofl", "js_api_effects", world).
 check[checks]("facts/goldens.rofl", "js_assign_order", world).
+check[checks]("facts/goldens.rofl", "js_by_call", world).
 check[checks]("facts/goldens.rofl", "js_by_name", world).
 check[checks]("facts/goldens.rofl", "js_by_object", world).
+check[checks]("facts/goldens.rofl", "js_by_table", world).
 check[checks]("facts/goldens.rofl", "js_callers_by_name", world).
 check[checks]("facts/goldens.rofl", "js_concurrency", world).
 check[checks]("facts/goldens.rofl", "js_deadcode", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
 check[checks]("facts/goldens.rofl", "js_definitions_globals", world).
+check[checks]("facts/goldens.rofl", "js_emitters", world).
 check[checks]("facts/goldens.rofl", "js_errors", world).
 check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_fields", world).
+check[checks]("facts/goldens.rofl", "js_given_names", world).
 check[checks]("facts/goldens.rofl", "js_guards", world).
+check[checks]("facts/goldens.rofl", "js_handed", world).
 check[checks]("facts/goldens.rofl", "js_heldout_fixes", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
+check[checks]("facts/goldens.rofl", "js_libraries", world).
 check[checks]("facts/goldens.rofl", "js_objects", world).
+check[checks]("facts/goldens.rofl", "js_own_jsx", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_search", world).
 check[checks]("facts/goldens.rofl", "js_strings", world).
@@ -1261,6 +1288,7 @@ check[checks]("facts/goldens.rofl", "retract_last", world).
 check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "ruby_oracle", world).
+check[checks]("facts/goldens.rofl", "rust_named", world).
 check[checks]("facts/goldens.rofl", "rust_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
@@ -1341,6 +1369,7 @@ test_file[checks]("rust/rofl/tests/live_clock.rs").
 test_file[checks]("rust/rofl/tests/live_one.rs").
 test_file[checks]("rust/rofl/tests/login.rs").
 test_file[checks]("rust/rofl/tests/mcp.rs").
+test_file[checks]("rust/rofl/tests/mentions.rs").
 test_file[checks]("rust/rofl/tests/mesh_cluster.rs").
 test_file[checks]("rust/rofl/tests/mesh_lan.rs").
 test_file[checks]("rust/rofl/tests/mesh_spill.rs").

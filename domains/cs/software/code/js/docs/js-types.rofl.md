@@ -33,13 +33,15 @@ Reads:
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
+- from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-text, in the walk: [ret](js-text.rofl.md#ret)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -78,6 +80,10 @@ What this file calls a node, and what each word stands for:
 | a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 | a member access | a node [`member_node_v`](js-dataflow.rofl.md#member_node_v) holds of |
 
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A node stands on the type T if [`alias_part`](#alias_part)(it, T).
+
 `imports` lists:
 
 | book | book |
@@ -104,8 +110,8 @@ In the typed:
 
 <a id="sub_type"></a>`sub_type`(K, T) either:
 
-1. if [`type_base`](js-callgraph.rofl.md#type_base)(K, T), unless [`alias_other`](js-callgraph.rofl.md#alias_other)(K);
-2. if [`implements`](#implements)(K, H) and [`names_type`](js-callgraph.rofl.md#names_type)(H, T).
+1. if a node K [stands on the type](js-callgraph.rofl.md#type_base) T, unless [`alias_other`](js-callgraph.rofl.md#alias_other)(K);
+2. if [`implements`](#implements)(K, H) and a node H [names the type](js-callgraph.rofl.md#names_type) T.
 
 <a id="below"></a>`below`(T, N) either:
 
@@ -147,22 +153,20 @@ In the typed:
   - [`assign`](#assign)(X, X, U) in the type;
   - [`union_parts`](js-callgraph.rofl.md#union_parts)(U);
   - [`peel`](js-callgraph.rofl.md#peel)(U, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) T.
 
 `sub_type`(T, X) if [`alias_part`](#alias_part)(X, T).
 
 In the flow:
 
-`type_base`(X, T) if [`alias_part`](#alias_part)(X, T).
-
 > a type parameter is what bounds it (`T extends IDisposable`), in the declaration that writes the parameter
 
-`names_type`(Y, T) if all of:
-  - [`type_name_at`](js-callgraph.rofl.md#type_name_at)(Y, Name, File);
+A node names the type T if all of:
+  - it [names a type](js-callgraph.rofl.md#type_name_at) Name in File;
   - [`bounded`](#bounded)(Name, File, S, U);
-  - [`inside`](#inside)(S, Y);
+  - [`inside`](#inside)(S, it);
   - [`peel`](js-callgraph.rofl.md#peel)(U, B);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(B, T).
+  - a node B [names the type](js-callgraph.rofl.md#names_type) T.
 
 In the typed:
 
@@ -182,11 +186,11 @@ In the code:
 
 In the flow:
 
-`names_type`(Z, T) if all of:
-  - [`type_at`](js-callgraph.rofl.md#type_at)(Z, X);
+A node names the type T if all of:
+  - [`type_at`](js-callgraph.rofl.md#type_at)(it, X);
   - [`oxc_k`](#oxc_k)(X, `tsintersection_type`);
   - [`nth`](#nth)(X, something, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) T.
 
 In the code:
 
@@ -208,7 +212,7 @@ In the typed:
    - [`type_at`](js-callgraph.rofl.md#type_at)(X, Y);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:
-   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, X);
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) X;
    - [`type_at`](js-callgraph.rofl.md#type_at)(X, Y);
    - a node U [sees](js-dataflow.rofl.md#sees_binder) D.
 
@@ -218,7 +222,7 @@ In the typed:
 
 1. if all of:
    - [`imported_const`](#imported_const)(E, D);
-   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, X);
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) X;
    - [`type_at`](js-callgraph.rofl.md#type_at)(X, Y);
 2. if all of:
    - [`imported_const`](#imported_const)(E, D);
@@ -227,10 +231,10 @@ In the typed:
 
 In the flow:
 
-`declared`(E, T) if all of:
-  - [`imported_const`](#imported_const)(E, D);
+A node is declared of the type T if all of:
+  - [`imported_const`](#imported_const)(it, D);
   - [`inferred_init`](js-callgraph.rofl.md#inferred_init)(D, X);
-  - [`declared`](js-callgraph.rofl.md#declared)(X, T).
+  - a node X [is declared of the type](js-callgraph.rofl.md#declared) T.
 
 In the typed:
 
@@ -240,7 +244,7 @@ In the typed:
   - I [means the file](js-modules.rofl.md#module_target) Target;
   - D [introduces](js-dataflow.rofl.md#binds_name) Orig in Target;
   - D [is at the top](js-dataflow.rofl.md#binder_at_top);
-  - [`var_decl`](js-dataflow.rofl.md#var_decl)(D).
+  - D [is a variable](js-dataflow.rofl.md#var_decl).
 
 `place`(E, Y) either:
 
@@ -255,7 +259,7 @@ In the typed:
    - unless [`cast`](js-callgraph.rofl.md#cast)(E);
 4. if all of:
    - [`construct`](#construct)(E);
-   - [`arg_type`](js-callgraph.rofl.md#arg_type)(E, something, something);
+   - a node E [has the type argument](js-callgraph.rofl.md#arg_type) at some index some node;
    - Y is E;
 5. if [`reads_at`](#reads_at)(E, something, S) and [`stated`](#stated)(S, Y);
 6. if [`calls_at`](#calls_at)(E, something, S) and [`stated`](#stated)(S, Y);
@@ -266,7 +270,7 @@ In the typed:
    - [`type_at`](js-callgraph.rofl.md#type_at)(F, Y);
 9. if all of:
    - [`place`](#place)(E, X);
-   - [`names_type`](js-callgraph.rofl.md#names_type)(X, Z);
+   - a node X [names the type](js-callgraph.rofl.md#names_type) Z;
    - [`alias_body`](js-callgraph.rofl.md#alias_body)(Z, Y).
 
 <a id="stated"></a>`stated`(S, Y) either:
@@ -279,17 +283,17 @@ In the typed:
 <a id="up"></a>`up`(T, N) either:
 
 1. if a type T [owns members declared as types](js-callgraph.rofl.md#type_owner) and N is T;
-2. if [`up`](#up)(T, B) and [`type_base`](js-callgraph.rofl.md#type_base)(B, N).
+2. if [`up`](#up)(T, B) and a node B [stands on the type](js-callgraph.rofl.md#type_base) N.
 
 <a id="reads_at"></a>`reads_at`(a [member access](js-dataflow.rofl.md#member_node_v) N, H, S) if all of:
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [`declared`](js-callgraph.rofl.md#declared)(O, T);
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [is declared of the type](js-callgraph.rofl.md#declared) T;
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`up`](#up)(T, H);
   - [`member_type_at`](js-callgraph.rofl.md#member_type_at)(H, Key, S).
 
 <a id="calls_at"></a>`calls_at`(C, H, S) if all of:
-  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
+  - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node T Key;
   - [`up`](#up)(T, H);
   - [`method_ret_at`](js-callgraph.rofl.md#method_ret_at)(H, Key, S).
 
@@ -298,8 +302,8 @@ In the typed:
 `place`(N, Y) if [`reads_field`](#reads_field)(N, V) and [`place`](#place)(V, Y).
 
 <a id="reads_field"></a>`reads_field`(a [member access](js-dataflow.rofl.md#member_node_v) N, V) if all of:
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [`declared`](js-callgraph.rofl.md#declared)(O, T);
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [is declared of the type](js-callgraph.rofl.md#declared) T;
   - [`up`](#up)(T, H);
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`field_init`](js-callgraph.rofl.md#field_init)(H, Key, V).
@@ -324,23 +328,23 @@ In the typed:
 
 <a id="arg_of"></a>`arg_of`(E, I, Z) if all of:
   - [`place`](#place)(E, Y);
-  - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, I, X);
+  - a node Y [has the type argument](js-callgraph.rofl.md#arg_type) at an index I a node X;
   - [`peel`](js-callgraph.rofl.md#peel)(X, Z).
 
 `place`(C, Z) either:
 
 1. if all of:
    - [`calls_at`](#calls_at)(C, H, S);
-   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R some key;
    - [`param_named`](#param_named)(H, S, I);
    - [`arg_of`](#arg_of)(R, I, Z);
 2. if all of:
    - [`reads_at`](#reads_at)(C, H, S);
-   - [`object_of`](js-structure.rofl.md#object_of)(C, R);
+   - a node C [reads a key of](js-structure.rofl.md#object_of) a node R;
    - [`param_named`](#param_named)(H, S, I);
    - [`arg_of`](#arg_of)(R, I, Z).
 
-`lib_call`(C, R, P, Key), in the typed if [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key) and [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, P).
+`lib_call`(C, R, P, Key), in the typed if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R Key and R [is declared of the library](js-callgraph.rofl.md#declared_lib) P.
 
 <a id="lib_proto_arg"></a>`lib_proto_arg`(P, Key, I) if [`lib_returns_arg`](#lib_returns_arg)(G, Key, I) and a name G [has the prototype](#lib_global_prototype) P.
 
@@ -361,7 +365,7 @@ In the typed:
 `place`(U, Z) if all of:
   - [`lib_call`](js-env-api.rofl.md#lib_call)(C, R, P, Key) in the typed;
   - [`lib_proto_callback`](#lib_proto_callback)(P, Key, I, J, K);
-  - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, F);
+  - an invocation C [is handed](js-structure.rofl.md#arg_node) at an index I a node F;
   - [`bare_param`](#bare_param)(F, J, Name);
   - [`arg_of`](#arg_of)(R, K, Z);
   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U.
@@ -376,49 +380,49 @@ In the typed:
 1. if all of:
    - [`iterates`](#iterates)(something, Left, X);
    - [`nth`](#nth)(Left, 0, D);
-   - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, P);
+   - a node X [is declared of the library](js-callgraph.rofl.md#declared_lib) P;
    - [`lib_proto_arg`](#lib_proto_arg)(P, "", I);
    - [`arg_of`](#arg_of)(X, I, Z);
    - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
 2. if all of:
-   - [`computed_key`](js-dataflow.rofl.md#computed_key)(E, something);
-   - [`object_of`](js-structure.rofl.md#object_of)(E, O);
-   - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(O, `array`);
+   - a node E [has the computed key](js-dataflow.rofl.md#computed_key) some node;
+   - E [reads a key of](js-structure.rofl.md#object_of) a node O;
+   - O [is declared of the library](js-callgraph.rofl.md#declared_lib) `array`;
    - [`arg_of`](#arg_of)(O, 0, Z);
 3. if all of:
    - [`awaits`](#awaits)(E, X);
-   - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, `promise`);
+   - a node X [is declared of the library](js-callgraph.rofl.md#declared_lib) `promise`;
    - [`arg_of`](#arg_of)(X, 0, Z).
 
 > an entry of a map, `for (const [k, v] of map)`
 
 `place`(E, Z) if all of:
   - [`entry_read`](#entry_read)(X, I, E);
-  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, `map`);
+  - a node X [is declared of the library](js-callgraph.rofl.md#declared_lib) `map`;
   - [`arg_of`](#arg_of)(X, I, Z).
 
 <a id="entry_read"></a>`entry_read`(X, I, E) if all of:
   - [`iterates`](#iterates)(something, Left, X);
   - [`nth`](#nth)(Left, 0, D);
-  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, P);
+  - a node D [binds the pattern](js-dataflow.rofl.md#declarator_id) P;
   - [`oxc_c`](#oxc_c)(P, `elements`, I, B);
-  - [`pat_local`](js-dataflow.rofl.md#pat_local)(D, Local, B, File);
-  - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Local, File, E).
+  - D [binds in its pattern](js-dataflow.rofl.md#pat_local) Local at a node B in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at a node E.
 
 > a key the code computes, of a type that takes any key (`{ [k: string]: X }`, `Record<string, X>`)
 
 `reads_at`(N, H, S) if all of:
-  - [`computed_key`](js-dataflow.rofl.md#computed_key)(N, something);
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [`declared`](js-callgraph.rofl.md#declared)(O, T);
+  - a node N [has the computed key](js-dataflow.rofl.md#computed_key) some node;
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [is declared of the type](js-callgraph.rofl.md#declared) T;
   - [`up`](#up)(T, H);
   - [`any_key`](js-callgraph.rofl.md#any_key)(H, S).
 
 `in_type`(H, S) if [`any_key`](js-callgraph.rofl.md#any_key)(H, S).
 
 `place`(N, Z) if all of:
-  - [`computed_key`](js-dataflow.rofl.md#computed_key)(N, something);
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - a node N [has the computed key](js-dataflow.rofl.md#computed_key) some node;
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
   - [`place`](#place)(O, Y);
   - [`record_of`](#record_of)(Y, X);
   - [`peel`](js-callgraph.rofl.md#peel)(X, Z).
@@ -427,15 +431,15 @@ In the typed:
 
 1. if all of:
    - [`type_word_at`](js-callgraph.rofl.md#type_word_at)(Y);
-   - [`callee`](js-named-calls.rofl.md#callee)(Y, W) in the type;
+   - [`callee`](js-jsx.rofl.md#callee)(Y, W) in the type;
    - [`ref`](#ref)(W, "Record") in the type;
-   - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, 1, X);
+   - a node Y [has the type argument](js-callgraph.rofl.md#arg_type) at 1 a node X;
 2. if all of:
-   - [`names_type`](js-callgraph.rofl.md#names_type)(Y, Z);
+   - a node Y [names the type](js-callgraph.rofl.md#names_type) Z;
    - [`alias_body`](js-callgraph.rofl.md#alias_body)(Z, B);
    - [`record_of`](#record_of)(B, V);
    - [`names_own`](#names_own)(Z, V, K);
-   - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, K, X).
+   - Y [has the type argument](js-callgraph.rofl.md#arg_type) at an index K a node X.
 
 <a id="names_own"></a>`names_own`(X, V, K) if all of:
   - [`alias_body`](js-callgraph.rofl.md#alias_body)(X, B);
@@ -458,17 +462,17 @@ In the typed:
 
 <a id="by_iface"></a>`by_iface`(C, Y, H, S) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - [`place`](#place)(N, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, H);
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) H;
   - [`call_sig`](#call_sig)(H, S).
 
 <a id="call_sig"></a>`call_sig`(H, S) if all of:
   - a type H [owns members declared as types](js-callgraph.rofl.md#type_owner);
-  - [`has`](js-text.rofl.md#has)(H, S) in the type;
+  - [`has`](js-jsx.rofl.md#has)(H, S) in the type;
   - [`oxc_k`](#oxc_k)(S, `tscall_signature_declaration`).
 
-<a id="sig_param"></a>`sig_param`(S, I, X) either:
+<a id="sig_param"></a>A node S takes the parameter at an index I a node X either:
 
 1. if [`param`](js-named-calls.rofl.md#param)(S, I, X) in the value and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the value;
 2. if [`param`](js-named-calls.rofl.md#param)(S, I, X) in the type and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the type.
@@ -490,9 +494,9 @@ In the typed:
 
 <a id="says_in"></a>`says_in`(S, X, J, K) if all of:
   - [`own_param`](#own_param)(S, K, Name);
-  - [`sig_param`](#sig_param)(S, something, X);
+  - a node S [takes the parameter](#sig_param) at some index a node X;
   - [`stated`](#stated)(X, Y);
-  - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, J, V);
+  - a node Y [has the type argument](js-callgraph.rofl.md#arg_type) at an index J a node V;
   - [`peel`](js-callgraph.rofl.md#peel)(V, W);
   - [`passes`](js-fields.rofl.md#passes)(W, N) in the type;
   - [`ref`](#ref)(N, Name) in the type.
@@ -500,12 +504,12 @@ In the typed:
 <a id="sig_place"></a>`sig_place`(S, N) either:
 
 1. if [`own_param`](#own_param)(S, something, something) and N is S;
-2. if [`own_param`](#own_param)(S, something, something) and [`sig_param`](#sig_param)(S, something, N);
+2. if [`own_param`](#own_param)(S, something, something) and S [takes the parameter](#sig_param) at some index N;
 3. if all of:
    - [`own_param`](#own_param)(S, something, something);
-   - [`sig_param`](#sig_param)(S, something, X);
+   - S [takes the parameter](#sig_param) at some index a node X;
    - [`fn_type_at`](#fn_type_at)(X, FT);
-   - [`sig_param`](#sig_param)(FT, something, N).
+   - a node FT [takes the parameter](#sig_param) at some index N.
 
 > the K-th type parameter of the function C calls, at C
 
@@ -514,21 +518,21 @@ In the typed:
 1. if all of:
    - [`sig_at`](#sig_at)(C, S);
    - [`own_param`](#own_param)(S, K, something);
-   - [`arg_type`](js-callgraph.rofl.md#arg_type)(C, K, X);
+   - a node C [has the type argument](js-callgraph.rofl.md#arg_type) at an index K a node X;
    - [`peel`](js-callgraph.rofl.md#peel)(X, Z);
 2. if [`arg_says`](#arg_says)(C, K, W) and [`place`](#place)(W, Z);
 3. if all of:
    - [`sig_at`](#sig_at)(C, S);
-   - [`sig_param`](#sig_param)(S, I, X);
-   - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, W);
+   - a node S [takes the parameter](#sig_param) at an index I a node X;
+   - an invocation C [is handed](js-structure.rofl.md#arg_node) at I a node W;
    - [`says_in`](#says_in)(S, X, J, K);
    - [`arg_of`](#arg_of)(W, J, Z).
 
 <a id="arg_says"></a>`arg_says`(C, K, Y) if all of:
   - [`sig_at`](#sig_at)(C, S);
   - [`says_own`](#says_own)(S, X, K);
-  - [`sig_param`](#sig_param)(S, I, X);
-  - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, Y).
+  - a node S [takes the parameter](#sig_param) at an index I a node X;
+  - an invocation C [is handed](js-structure.rofl.md#arg_node) at I a node Y.
 
 `place`(C, Z) if [`sig_at`](#sig_at)(C, S), [`says_own`](#says_own)(S, S, K), and [`given`](#given)(C, K, Z).
 
@@ -536,9 +540,7 @@ In the typed:
 
 In the flow:
 
-`declared`(C, T) if [`same_as`](#same_as)(C, X) and [`declared`](js-callgraph.rofl.md#declared)(X, T).
-
-`declared_lib`(C, P) if [`same_as`](#same_as)(C, X) and [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, P).
+A node is declared of the type/library T if [`same_as`](#same_as)(it, X) and a node X [is declared of the type/library](js-callgraph.rofl.md#declared) T.
 
 In the typed:
 
@@ -550,22 +552,22 @@ In the typed:
 
 <a id="handed_sig"></a>`handed_sig`(C, a [function](js-callgraph.rofl.md#fn_node) F, FT) if all of:
   - [`sig_at`](#sig_at)(C, S);
-  - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, F);
-  - [`sig_param`](#sig_param)(S, I, X);
+  - an invocation C [is handed](js-structure.rofl.md#arg_node) at an index I F;
+  - a node S [takes the parameter](#sig_param) at I a node X;
   - [`fn_type_at`](#fn_type_at)(X, FT).
 
 <a id="fn_type_at"></a>`fn_type_at`(X, Y) either:
 
-1. if [`stated`](#stated)(X, Y) and [`sig_param`](#sig_param)(Y, something, something);
+1. if [`stated`](#stated)(X, Y) and a node Y [takes the parameter](#sig_param) at some index some node;
 2. if all of:
    - [`stated`](#stated)(X, Z);
-   - [`names_type`](js-callgraph.rofl.md#names_type)(Z, W);
+   - a node Z [names the type](js-callgraph.rofl.md#names_type) W;
    - [`assign`](#assign)(W, W, Y) in the type;
-   - [`sig_param`](#sig_param)(Y, something, something).
+   - a node Y [takes the parameter](#sig_param) at some index some node.
 
 <a id="handed_param"></a>`handed_param`(C, U, P) if all of:
   - [`handed_sig`](#handed_sig)(C, F, FT);
-  - [`sig_param`](#sig_param)(FT, J, P);
+  - a node FT [takes the parameter](#sig_param) at an index J a node P;
   - [`bare_param`](#bare_param)(F, J, Name);
   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U.
 
@@ -576,30 +578,31 @@ In the typed:
    - [`handed_param`](#handed_param)(C, U, P);
    - [`by_iface`](#by_iface)(C, Y, H, something);
    - [`names_param`](#names_param)(H, P, K);
-   - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, K, X);
+   - a node Y [has the type argument](js-callgraph.rofl.md#arg_type) at an index K a node X;
    - [`peel`](js-callgraph.rofl.md#peel)(X, Z).
 
 <a id="names_param"></a>`names_param`(H, P, K) if all of:
   - [`own_param`](#own_param)(H, K, Name);
   - [`call_sig`](#call_sig)(H, S);
-  - [`sig_param`](#sig_param)(S, something, X);
+  - a node S [takes the parameter](#sig_param) at some index a node X;
   - [`fn_type_at`](#fn_type_at)(X, FT);
-  - [`sig_param`](#sig_param)(FT, something, P);
+  - a node FT [takes the parameter](#sig_param) at some index a node P;
   - [`stated`](#stated)(P, Y);
   - [`passes`](js-fields.rofl.md#passes)(Y, N) in the type;
   - [`ref`](#ref)(N, Name) in the type.
 
 In the flow:
 
-`declared`(E, T) if [`place`](#place)(E, Y) and [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+A node
 
-`declared_lib`(E, P) if [`place`](#place)(E, Y) and [`names_lib`](js-callgraph.rofl.md#names_lib)(Y, P).
+- is declared of the type T if [`place`](#place)(it, Y) and a node Y [names the type](js-callgraph.rofl.md#names_type) T.
+- is declared of the library P if [`place`](#place)(it, Y) and [`names_lib`](js-callgraph.rofl.md#names_lib)(Y, P).
 
 > the I-th type argument of what E is declared as
 
 In the typed:
 
-<a id="targ"></a>`targ`(E, I, T) if [`arg_of`](#arg_of)(E, I, Z) and [`names_type`](js-callgraph.rofl.md#names_type)(Z, T).
+<a id="targ"></a>`targ`(E, I, T) if [`arg_of`](#arg_of)(E, I, Z) and a node Z [names the type](js-callgraph.rofl.md#names_type) T.
 
 > A UNION, part by part (`x: Sub | DiskStore`); `instanceof K` in a test makes x a K where it holds and drops K from
 > the parts where it fails; a guard whose function says `p is T` makes x a T where it holds
@@ -608,7 +611,7 @@ In the typed:
   - [`declared`](js-callgraph.rofl.md#declared)(X, U) in the value;
   - [`union_parts`](js-callgraph.rofl.md#union_parts)(U);
   - [`peel`](js-callgraph.rofl.md#peel)(U, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) T.
 
 <a id="part"></a>`part`(U, T) either:
 
@@ -618,7 +621,7 @@ In the typed:
    - [`union_at`](#union_at)(X, T);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:
-   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, X);
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) X;
    - [`union_at`](#union_at)(X, T);
    - a node U [sees](js-dataflow.rofl.md#sees_binder) D.
 
@@ -632,16 +635,16 @@ In the typed:
    - [`binary`](#binary)(G, "instanceof", O, K);
    - O [reads](js-dataflow.rofl.md#ident_in) Name in File;
    - [`ref`](#ref)(K, KN);
-   - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, KN, File);
+   - a node T [declares the type](js-callgraph.rofl.md#type_decl) KN in File;
 2. if all of:
    - [`part`](#part)(R, something);
    - R [reads](js-dataflow.rofl.md#ident_in) Name in File;
    - [`inside`](#inside)(N, R);
    - [`executes_if`](#executes_if)(N, G, `truthy`);
    - [`call`](#call)(G);
-   - [`arg_node`](js-structure.rofl.md#arg_node)(G, J, O);
+   - an invocation G [is handed](js-structure.rofl.md#arg_node) at an index J a node O;
    - O [reads](js-dataflow.rofl.md#ident_in) Name in File;
-   - [`callee`](js-named-calls.rofl.md#callee)(G, GN) in the value;
+   - [`callee`](js-jsx.rofl.md#callee)(G, GN) in the value;
    - GN [sees the declaration](js-dataflow.rofl.md#sees_decl) F;
    - [`guard_of`](#guard_of)(F, J, T);
    - How is `truthy`.
@@ -655,7 +658,7 @@ In the typed:
   - [`ref`](#ref)(PN, Name) in the type;
   - F [takes](js-dataflow.rofl.md#param_of) Name at an index J;
   - [`guard_type`](#guard_type)(X, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) T.
 
 <a id="guard_type"></a>`guard_type`(X, Y) if all of:
   - [`oxc_k`](#oxc_k)(X, `tstype_predicate`);
@@ -664,7 +667,7 @@ In the typed:
 
 <a id="narrowed_to"></a>`narrowed_to`(R) if [`narrowed`](#narrowed)(R, something, `truthy`).
 
-<a id="part_at"></a>`part_at`(R, T) either:
+`part_at`(R, T), in the typed either:
 
 1. if [`narrowed`](#narrowed)(R, T, `truthy`);
 2. if all of:
@@ -679,12 +682,12 @@ In the typed:
   - [the super](js-dataflow.rofl.md#super_of) of a class K is a class B;
   - [`oxc_c`](#oxc_c)(K, `heritage_type_arguments`, 0, Ps);
   - [`oxc_c`](#oxc_c)(Ps, `params`, I, Y);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+  - a node Y [names the type](js-callgraph.rofl.md#names_type) T.
 
 In the flow:
 
-`declared`(C, T) if all of:
-  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
+A node is declared of the type T if all of:
+  - it [calls a declared member](js-callgraph.rofl.md#declared_call) of a node K Key;
   - [`below`](#below)(K2, K);
   - [`base_targ`](#base_targ)(K2, B, I, T);
   - [`method_ret_at`](js-callgraph.rofl.md#method_ret_at)(B, Key, S);
@@ -698,37 +701,37 @@ In the typed:
 
 1. if all of:
    - [`below`](#below)(T, K);
-   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
+   - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node T Key;
    - [`impl`](#impl)(K, Key, M);
 2. if all of:
-   - [`part_at`](#part_at)(R, T);
+   - [`part_at`](js-named-calls.rofl.md#part_at)(R, T) in the typed;
    - [`below`](#below)(T, K);
-   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key);
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R Key;
    - [`impl`](#impl)(K, Key, M).
 
 > a member that is a function held in a field (`readonly onDidClose = this.emitter.event`, called `m.onDidClose(cb)`)
 
 `dispatch`(C, F) if all of:
   - [`below`](#below)(T, K);
-  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
+  - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node T Key;
   - [`field_fn`](#field_fn)(K, Key, F).
 
 <a id="field_fn"></a>`field_fn`(K, Key, F) if all of:
   - a class K [has the field](js-dataflow.rofl.md#field_of) Key at a node P holding a node V;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(V, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F);
+  - V [holds the node](js-dataflow.rofl.md#node_of) F;
+  - F [is a function value](js-surface.rofl.md#fn_value);
   - unless [`static`](#static)(P).
 
 > an object literal written where a type is declared is a value of that type (`const log: ILog = { info() {} }`)
 
 `sub_type`(O, T) if all of:
-  - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+  - a node O [is an object literal](js-dataflow.rofl.md#obj_lit);
   - [`obj_typed`](#obj_typed)(O, X);
-  - [`names_type`](js-callgraph.rofl.md#names_type)(X, T).
+  - a node X [names the type](js-callgraph.rofl.md#names_type) T.
 
 <a id="obj_typed"></a>`obj_typed`(O, I) either:
 
-1. if [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, I) and [`assign`](#assign)(D, I, O);
+1. if D [binds the pattern](js-dataflow.rofl.md#declarator_id) I and [`assign`](#assign)(D, I, O);
 2. if [`value`](#value)(I, O) and [`declared`](js-callgraph.rofl.md#declared)(I, something) in the value;
 3. if [`passes`](js-fields.rofl.md#passes)(I, O) in the value and [`declared`](js-callgraph.rofl.md#declared)(I, something) in the value;
 4. if I [returns](js-dataflow.rofl.md#returns) O.
@@ -737,8 +740,8 @@ In the typed:
 
 1. if [`obj_method`](js-dataflow.rofl.md#obj_method)(O, M) and [`key`](#key)(M, Key);
 2. if all of:
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-   - [`has`](js-text.rofl.md#has)(O, P) in the value;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
+   - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - [`key`](#key)(P, Key);
    - [`value`](#value)(P, M);
    - M is a [function](js-callgraph.rofl.md#fn_node).
@@ -750,15 +753,15 @@ In the typed:
 > that inherits it is named only at a call whose object is of that class, or whose receiver is declared so.
 
 <a id="owner_label"></a>`owner_label`(M, Q) if all of:
-  - [`written_in`](#written_in)(K, Key, M);
+  - [`written_in`](js-errors.rofl.md#written_in)(K, Key, M) in the typed;
   - [`below`](#below)(T, K);
-  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - a node T [declares the type](js-callgraph.rofl.md#type_decl) Name in some file;
   - Q is concat(Name, concat(".", Key)).
 
-<a id="written_in"></a>`written_in`(K, Key, M) either:
+`written_in`(K, Key, M), in the typed either:
 
 1. if [`own_method`](#own_method)(K, Key, M);
-2. if [`impl`](#impl)(K, Key, M) and [`obj_lit`](js-dataflow.rofl.md#obj_lit)(K).
+2. if [`impl`](#impl)(K, Key, M) and K [is an object literal](js-dataflow.rofl.md#obj_lit).
 
 <a id="owner_call"></a>`owner_call`(C, Q) either:
 
@@ -770,16 +773,16 @@ In the typed:
 
 1. if [`heir_run`](#heir_run)(to(N), CD, Key) and [`getkey`](js-walk.rofl.md#getkey)(Key);
 2. if all of:
-   - [`mem`](js-named-calls.rofl.md#mem)(N, X, Key);
+   - N [reads the key](js-jsx.rofl.md#mem) of a node X Key;
    - [`getkey`](js-walk.rofl.md#getkey)(Key);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, made(something, CD));
+   - X [holds the node](js-dataflow.rofl.md#node_of) made(something, CD);
    - [`impl`](#impl)(CD, Key, something);
    - unless [`own_method`](#own_method)(CD, Key, something).
 
 <a id="heir_label"></a>`heir_label`(CD, Key, Q) if all of:
   - [`heir`](#heir)(CD, Key);
   - [`below`](#below)(T, CD);
-  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - a node T [declares the type](js-callgraph.rofl.md#type_decl) Name in some file;
   - Q is concat(Name, concat(".", Key)).
 
 <a id="heir"></a>`heir`(CD, Key) either:
@@ -787,34 +790,36 @@ In the typed:
 1. if [`heir_at`](#heir_at)(something, CD, Key);
 2. if [`heir_read`](#heir_read)(something, CD, Key).
 
-<a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and [`jobs`](js-named-calls.rofl.md#jobs)(T, run(C)).
+<a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and a job T [hands on](js-named-calls.rofl.md#jobs) run(C).
 
 <a id="heir_run"></a>`heir_run`(T, CD, Key) either:
 
 1. if all of:
    - [`meets`](js-walk.rofl.md#meets)(O, M, T);
-   - [`class_of`](js-walk.rofl.md#class_of)(O, CD);
+   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
 2. if all of:
    - [`meets`](js-walk.rofl.md#meets)(any(K), M, T);
    - [`impl`](#impl)(CD, Key, M);
-   - [`above`](js-walk.rofl.md#above)(CD, K);
-   - [`new`](js-named-calls.rofl.md#new)(something, CD);
+   - a class CD [stands on](js-walk.rofl.md#above) a class K;
+   - some node [makes an object of](js-jsx.rofl.md#new) CD;
    - unless [`own_method`](#own_method)(CD, Key, M).
 
 `heir_at`(E, CD, "constructor") if all of:
-  - [`new`](js-named-calls.rofl.md#new)(E, CD);
+  - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
   - [`impl`](#impl)(CD, "constructor", M);
   - unless [`own_method`](#own_method)(CD, "constructor", M).
 
 `owner_call`(C, Q) if all of:
-  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
+  - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node K Key;
   - [`below`](#below)(T, K);
-  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - a node T [declares the type](js-callgraph.rofl.md#type_decl) Name in some file;
   - Q is concat(Name, concat(".", Key)).
 
 In the code:
+
+`runs_named`(Q, C, M) if an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) M and [`owner_label`](#owner_label)(M, Q).
 
 `callers`(Q, C, X) either:
 
@@ -835,14 +840,14 @@ In the typed:
    - [`any_at`](#any_at)(X);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:
-   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, X);
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) X;
    - [`any_at`](#any_at)(X);
    - a node U [sees](js-dataflow.rofl.md#sees_binder) D.
 
 `unknown_call`(C, `any`), in the typed if all of:
-  - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R some key;
   - [`any_use`](#any_use)(R);
-  - unless an invocation C [may run](js-answers.rofl.md#may_run) some function.
+  - unless C [may run](js-answers.rofl.md#may_run) some function.
 
 > A VALUE OF `any` WHERE A STRING IS DECLARED: `open(req.body.path as any)` into `path: string`. The walk believes the declaration
 > (`prim_at[walk]`), so what an object there would run is not known, and the place E the value comes from says so: into a parameter,
@@ -857,16 +862,16 @@ In the code:
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node E at an index I;
    - C [may run](js-answers.rofl.md#may_run) F;
    - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
-   - [`prim_at`](js-walk.rofl.md#prim_at)(P);
+   - a node P [is a plain value](js-walk.rofl.md#prim_at);
 2. if all of:
    - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
-   - [`ret`](js-text.rofl.md#ret)(P, E);
-   - [`prim_at`](js-walk.rofl.md#prim_at)(P);
+   - a node P [gives back](js-text.rofl.md#ret) a node E;
+   - P [is a plain value](js-walk.rofl.md#prim_at);
 3. if all of:
    - [`any_value`](js-dataflow.rofl.md#any_value)(E) in the typed;
-   - [`kept`](js-walk.rofl.md#kept)(CD, K, E);
+   - a class CD [keeps](js-walk.rofl.md#kept) K and E;
    - [`member_type_at`](js-callgraph.rofl.md#member_type_at)(CD, K, P);
-   - [`prim_at`](js-walk.rofl.md#prim_at)(P).
+   - a node P [is a plain value](js-walk.rofl.md#prim_at).
 
 In the typed:
 

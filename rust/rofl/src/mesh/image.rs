@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg5");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg6");
 
 enum Words {
     /// A world evaluated: each relation holds its own.
@@ -127,6 +127,11 @@ impl Image {
         self.rels.iter_mut().enumerate().filter(|(r, _)| !keep(*r)).for_each(|(_, x)| x.told = Told::default());
     }
 
+    /// Of each relation, what a hole left unknown of it (`layers::unknown`).
+    pub fn unknown(&mut self, of: impl Fn(usize) -> u64) {
+        self.rels.iter_mut().enumerate().for_each(|(r, x)| x.told.unk = of(r));
+    }
+
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
     pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
         let of: Vec<_> = self.rels.iter().filter(|r| r.name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
@@ -208,10 +213,19 @@ impl Image {
         &words.all()[self.state.0.clone()]
     }
 
-    /// Every value of the file defined in this process, not each when first asked for: for a world evaluated on from
-    /// the file, whose workers read values past the dictionary's `get`.
-    pub fn define_all(&self) {
-        if let Some(v) = &self.vals {
+    /// The rows of its `r`-th relation where the file holds them, for the rest of the process.
+    pub fn at_in_place(&self, r: usize) -> &'static [u64] {
+        self.at(r);
+        let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
+        &words.all()[self.rels[r].at.clone()]
+    }
+
+    /// The values of the file ready for a world evaluated on from it: each is read from the file when it is first asked
+    /// for (whole vscode: all of them were 7 GB of the heap, then as much of the disk), but where it holds labels,
+    /// which are told without a look at the value.
+    pub fn define_labelled(&self) {
+        if let Some(v) = self.vals.as_ref().filter(|_| val::dict().lazy_labels()) {
+            if super::eval::trace() { eprintln!("every value of the file defined: it holds labels"); }
             val::dict().define(&self.words.all()[v.clone()]);
         }
     }
@@ -239,41 +253,55 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     let mut head = vec![MAGIC];
     text(&mut head, note);
     head.push(coned as u64 | (aged as u64) << 1);
-    // every value the rows name, and every value those name, once: the rows shared among the threads
+    // every value the rows name, and every value those name, once: the rows shared among the threads, each block's
+    // values kept only where no block before it named them (whole vscode: 6 GB of them, block by block)
     let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
-    let mut seen: crate::mesh::HashSet<u64> = Default::default();
-    let mut todo = threads(blocks.len(), |i| {
-        let mut some: crate::mesh::HashSet<u64> = Default::default();
-        some.extend(blocks[i].iter().filter(|&&v| val::as_int(v).is_none()));
-        some.into_iter().collect::<Vec<_>>()
+    let seen: Vec<std::sync::Mutex<crate::mesh::HashSet<u64>>> = (0..64).map(|_| Default::default()).collect();
+    let unseen = |vs: &mut dyn Iterator<Item = u64>| {
+        let mut by = vec![Vec::new(); seen.len()];
+        vs.filter(|&v| val::as_int(v).is_none()).for_each(|v| by[(val::fin(v) >> 58) as usize].push(v));
+        by.iter().zip(&seen).flat_map(|(vs, seen)| {
+            let mut seen = seen.lock().unwrap();
+            vs.iter().copied().filter(|&v| seen.insert(v)).collect::<Vec<_>>()
+        }).collect::<Vec<u64>>()
+    };
+    let mut new = threads(blocks.len(), |i| {
+        let some: crate::mesh::HashSet<u64> = blocks[i].iter().copied().collect();
+        unseen(&mut some.into_iter())
     }).concat();
     let (mut vals, mut index) = (Vec::new(), Vec::new());
-    while !todo.is_empty() {
-        let new: Vec<u64> = todo.into_iter().filter(|&v| seen.insert(v)).collect();
+    while !new.is_empty() {
+        // (which thread met a value first is chance: the file is the same)
+        new.sort_unstable();
         let told: Vec<Vec<u64>> = threads(new.len().div_ceil(1 << 14), |i| {
             let mut out = Vec::new();
             new[i << 14..new.len().min((i + 1) << 14)].iter().for_each(|&v| val::dict().encode(v, &mut out));
             out
         });
-        todo = Vec::new();
+        let mut todo = Vec::new();
         for t in told {
             let (base, mut at) = (vals.len() as u64, 0);
             while at < t.len() {
                 index.push([t[at], base + at as u64]);
                 let (n, func) = val::span(t[at + 1]);
                 if func {
-                    todo.extend(t[at + 2..at + 1 + n].iter().filter(|&&v| val::as_int(v).is_none() && !seen.contains(&v)));
+                    todo.extend_from_slice(&t[at + 2..at + 1 + n]);
                 }
                 at += 1 + n;
             }
             vals.extend(t);
         }
+        new = unseen(&mut todo.into_iter());
     }
+    drop(seen);
     index.sort_unstable();
     head.extend([index.len() as u64, vals.len() as u64]);
     let s = head.len();
-    head.extend(index.concat());
-    head.extend(vals);
+    super::spill::column(|| {
+        head.reserve_exact(2 * index.len() + vals.len());
+        head.extend(index.into_iter().flatten());
+        head.extend(vals);
+    });
     let s = sum(&head[s..]);
     head.push(s);
     head.push(rels.len() as u64);
@@ -284,7 +312,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     });
     for (r, s) in rels.iter().zip(&sums) {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum]);
+        head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
@@ -413,7 +441,7 @@ pub fn read(path: &str) -> Result<Image, String> {
     for _ in 0..nr {
         let name = text(&mut take)?;
         let (arity, how, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
-        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?) };
+        let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
         rels.push(Rel { name, arity, plain: how & 1 != 0, outside: how & 2 != 0, n, at: take(len)?, own: Vec::new(), sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));

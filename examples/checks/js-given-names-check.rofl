@@ -1,0 +1,15 @@
+-- js-given-names-check.rofl: a function asked by the name that holds what a wrapper gave back (world js_given_names, over
+-- examples/checks/given-names): `updateScene = batched(fn)`, `const save = useCallback(fn)`. The caller by its name.
+edb(gn_says).
+gn_says(callers, "updateScene", "go"). gn_says(callers, "updateScene", "start").
+gn_says(callers, "save", "View").
+gn_says(callees, "updateScene", "helper"). gn_says(callees, "save", "helper").
+gn_says(defined, "updateScene", 9). gn_says(defined, "save", 14).
+gn_asked(Q) :- gn_says(_, Q, _).
+gn_asked("total").
+gn_seen(callers, Q, F) :- gn_asked(Q), callers[code](Q, _, X), fn_label[flow](X, F).
+gn_seen(callees, Q, F) :- gn_asked(Q), callees[code](Q, _, X), fn_label[flow](X, F).
+gn_seen(defined, Q, L) :- gn_asked(Q), defined[code](Q, D), at[tree](D, _, L).
+-- both must be empty; `total` holds what a call gave and is no function: nothing is said of it
+given_missing(R, Q, F) :- gn_says(R, Q, F), not gn_seen(R, Q, F).
+given_extra(R, Q, F) :- gn_seen(R, Q, F), not gn_says(R, Q, F).

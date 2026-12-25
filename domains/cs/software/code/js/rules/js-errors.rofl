@@ -18,6 +18,10 @@
 --   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
 --   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
 --                                  body or in a function that calls it (an awaited async one too), at any depth
+--   caught_by[error](Fn, S, H, Then)   the same, by the handler H (the `catch` clause, the `.catch(h)`), and what it does:
+--                                  `stops` the throw, or throws on, the `same` error or a new one (`wrapped`)
+--   would_catch[error](Fn, C, H, Then)  if Fn began to throw, by each call C of it: the handler it would come to, or the
+--                                  entry it `gets out` of; asked by a fact, `began_to_throw[error]("f").`
 --   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
 --                                  function nothing in the corpus calls (a handler, a callback run later), or a
 --                                  promise dropped on the floor
@@ -115,26 +119,55 @@ rethrown[error](T, S, wrapped) :- handler_reject[error](T, S), not rejects_param
 
 ends_process[error](C) :- call_effect[effect](C, proc_exit).
 
--- WHERE ONE THROW ENDS: the thrown value travels up the calls as `thrown_by` (js-controlflow.rofl) carries it, and is
--- caught at the first try around a call it passes; a function with no name is `(anonymous)`
+-- WHERE ONE THROW ENDS: at the first try around a call it passes. A function with no name (an executor, a callback) goes
+-- by the named one it is written in, and is `(anonymous)` where there is none
 thrower_name[error](G, N) :- fn_name[code](G, N).
-thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G).
+thrower_name[error](G, N) :- fn_node[code](G), not named_thrower[error](G), nearest_v[flow](P, G), thrower_name[error](P, N).
+thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G), not written_in[error](G).
 named_thrower[error](G) :- fn_name[code](G, _).
+written_in[error](G) :- nearest_v[flow](P, G), fn_node[code](P).
 throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_name[error](G, N).
 -- a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
 throw_fn[error](S, V, N) :- reject_call[flow](C, S), rejects_with[flow](S, V), nearest_v[flow](G, C), thrower_name[error](G, N).
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), caught_at[error](S, T).
-throw_caught[error](Fn, S, T) :- try_runs[flow](T, G), thrown_by[flow](G, V), throw_fn[error](S, V, Fn).
--- a rejected promise is caught where it is awaited in a try, and by `.catch(h)` or `.then(f, h)`
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), await_arg[code](A, X), try_walk[code](T, A).
-throw_caught[error](Fn, S, M) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), takes_rejection[flow](M, X).
+throw_fn[error](C, C, N) :- x_refuse[walk](C), nearest_v[flow](G, C), thrower_name[error](G, N).
+-- the way of the throw is the walk's (`ends`, js-walk-throws.rofl): up the calls, and with a promise wherever it is kept or
+-- handed, to the try around the `await`, to `.catch(h)` or `.then(f, h)`
+view throw_caught(Fn, S, T).
+view throw_out(Fn, S, G).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
+throw_out[error](Fn, S, G) :- throw_fn[error](S, _, Fn), ends[walk](S, G), lets_out[error](G).
+-- ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
+throw_out[error](Fn, S, X) :- throw_fn[error](S, _, Fn), ends[walk](S, drop(X)).
+-- ...with the place that takes it, the `catch` clause or the `.catch(h)`, and what the handler does then: `stops` there,
+-- `same` or `wrapped` when it throws on
+view caught_by(Fn, S, H, Then).
+caught_by[error](Fn, S, H, Then) :- throw_fn[error](S, _, Fn), ends[walk](S, T), handler_at[error](T, H), goes_on[error](T, Then).
+handler_at[error](T, H) :- is_try[walk](T), catch_of[flow](T, H).
+handler_at[error](M, M) :- k_catch[walk](M).
+goes_on[error](T, stops) :- is_try[walk](T), not throws_on[error](T).
+goes_on[error](T, How) :- is_try[walk](T), rethrown[error](T, _, How).
+throws_on[error](T) :- rethrown[error](T, _, _).
+-- IF A FUNCTION BEGAN TO THROW: the question is a fact the asker writes, `began_to_throw[error]("f").`; each call of f (or
+-- the `await` its rejection comes out of), the handler the throw would come to from there, and what that does; `gets out`
+-- at the entry nothing above catches it in
+edb(began_to_throw).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), x_try[walk](C, N).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), not tried[walk](C), x_fn[walk](C, N).
+would_go[error](Fn, A, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](A, F), lands_at[walk](A, N).
+would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), lands_at[walk](A, N).
+would_wait[error](Fn, T) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](w(T), F).
+would_wait[error](Fn, U) :- would_wait[error](Fn, T), up[walk](w(U), w(T)).
+would_go[error](Fn, C, N) :- would_go[error](Fn, C, M), up[walk](N, M).
+would_catch[error](Fn, C, H, Then) :- would_go[error](Fn, C, T), handler_at[error](T, H), goes_on[error](T, Then).
+would_catch[error](Fn, C, G, "gets out") :- would_go[error](Fn, C, G), lets_out[error](G).
+lets_out[error](G) :- err_entry[error](G).
+lets_out[error](G) :- calls_back[code](C, G, later), not promise_call[error](C, _, _).
 -- a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 -- may be run under a try there, and is claimed neither way
+-- a component is run by the package that draws its element (js-jsx.rofl)
+lets_out[error](G) :- pkg_draws[walk](E, _), runs[walk](E, G).
+lets_out[error](G) :- fn_node[code](G), not called_in_corpus[error](G).
 called_in_corpus[error](G) :- runs_here[code](_, G).
 called_in_corpus[error](G) :- may_run[code](_, G).
+called_in_corpus[error](G) :- runs[walk](_, G).
 called_in_corpus[error](G) :- arg_at[flow](_, _, A), node_of[flow](A, G).
-throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), err_entry[error](G).
-throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), calls_back[code](_, G, later).
-throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), not called_in_corpus[error](G).
--- ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
-throw_out[error](Fn, S, X) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), discards[value](_, X).

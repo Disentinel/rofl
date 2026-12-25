@@ -14,7 +14,7 @@
 
 use super::eval::any;
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Shard};
 use super::{delta, val, world};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -100,7 +100,8 @@ fn put(to: &mut Facts, n: &str, a: usize, r: &[u64]) {
 
 /// A file read alone: its facts, and what besides facts it says (rules, trees, lattices), which an edit must leave.
 fn alone(f: &str) -> Result<(Facts, String), String> {
-    let w = world::load(&[f.to_string()], &[], None)?;
+    let mut w = world::load(&[f.to_string()], &[], None)?;
+    w.facts.iter_mut().for_each(|x| x.2.shrink_to_fit());
     let says = format!("{:?}{:?}{:?}{:?}{}{}", w.rules.iter().map(|r| &r.text).collect::<Vec<_>>(), w.trees, w.lattices, w.widens, w.doms.len(), w.wfs.is_some());
     Ok((w.facts, says))
 }
@@ -131,6 +132,8 @@ impl Vols {
     pub fn read(files: &[String]) -> Result<Vols, String> {
         let by_file = files.iter().map(|f| alone(f)).collect::<Result<Vec<_>, _>>()?;
         let mut count: crate::mesh::HashMap<u64, u32> = Default::default();
+        // (whole vscode: tens of millions of them, the largest table of a live world)
+        count.reserve(by_file.iter().map(|(fs, _)| self::count(fs)).max().unwrap_or(0));
         for (fs, _) in &by_file {
             for (n, a, r) in rows(fs) {
                 *count.entry(key(n, a, r)).or_default() += 1;
@@ -148,9 +151,22 @@ impl Vols {
     }
 
     /// Whether the files read alone state together what the world's base facts are.
-    fn holds(&self, base: &Facts) -> bool {
-        let held: crate::mesh::HashSet<u64> = rows(base).map(|(n, a, r)| key(n, a, r)).collect();
-        held.len() == self.count.len() && held.iter().all(|k| self.count.contains_key(k))
+    fn holds(&mut self, base: &Facts) -> bool {
+        const SEEN: u32 = 1 << 31;
+        let mut n = 0;
+        for (name, a, r) in rows(base) {
+            match self.count.get_mut(&key(name, a, r)) {
+                Some(c) if *c & SEEN == 0 => {
+                    *c |= SEEN;
+                    n += 1;
+                }
+                Some(_) => {}
+                None => return false,
+            }
+        }
+        let all = n == self.count.len();
+        self.count.values_mut().for_each(|c| *c &= !SEEN);
+        all
     }
 }
 
@@ -226,6 +242,8 @@ pub struct Live {
     /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
     /// was moved to
     pub socket: Vec<String>,
+    /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
+    pub session: Option<crate::session::Session>,
 }
 
 /// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
@@ -363,6 +381,10 @@ impl Live {
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
+                    // (gone once it says so: whoever closed it may start another there at once)
+                    for s in std::mem::take(&mut self.socket) {
+                        let _ = std::fs::remove_file(s);
+                    }
                     serde_json::json!({ "ok": true, "pid": std::process::id() })
                 }
                 _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census, steps, rules and close" }),
@@ -592,12 +614,15 @@ impl Live {
         if let Reading::Now(_) = self.vols {
             let Reading::Now(h) = std::mem::replace(&mut self.vols, Reading::No(String::new())) else { unreachable!() };
             self.vols = match h.join() {
-                Ok(Ok(v)) if v.holds(&self.base) => {
+                Ok(Ok(mut v)) => {
                     // (said by the files from now on)
-                    self.base = Vec::new();
-                    Reading::Done(v)
+                    if v.holds(&self.base) {
+                        self.base = Vec::new();
+                        Reading::Done(v)
+                    } else {
+                        Reading::No("the files read alone are not the world".into())
+                    }
                 }
-                Ok(Ok(_)) => Reading::No("the files read alone are not the world".into()),
                 Ok(Err(e)) => Reading::No(e),
                 Err(_) => Reading::No("the files could not be read alone".into()),
             };
@@ -608,20 +633,25 @@ impl Live {
     }
 
     fn give_change(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
-        self.evaluate(out, add)?;
+        let held = if let Reading::Done(v) = &self.vols { v.count.len() } else { count(&self.base) };
+        if super::resume::too_many(count(add), held) {
+            return Err(serde_json::json!({ "ok": false, "error": format!("{} facts come to the {held} it holds: dearer by delta than anew", count(add)) }));
+        }
+        self.evaluate(out, add, false)?;
         self.rebase(out, add);
         Ok(())
     }
 
-    /// The world now this many facts fewer and more, evaluated by delta, or why it can not be.
-    pub fn evaluate(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
+    /// The world now this many facts fewer and more, evaluated by delta, or why it can not be. `placed`: the first change
+    /// of a world raised, whose state was placed by the rules as they are now, the facts that say them among the change.
+    pub fn evaluate(&mut self, out: &Facts, add: &Facts, placed: bool) -> Result<(), serde_json::Value> {
         if self.evals > super::eval::epoch_of(u64::MAX) {
             return Err(serde_json::json!({ "ok": false, "error": format!("the live world took {} changes, the most its clock counts: start it again", self.evals - 1) }));
         }
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
             match self.prog.rel_ix.get(&(n.clone(), *a)) {
-                Some(&r) if !super::shapes(n) => rels[k].push(r),
+                Some(&r) if !super::shapes(n) || placed && super::says_rules(n) => rels[k].push(r),
                 _ => return Err(serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") })),
             }
         }
@@ -682,10 +712,11 @@ impl Live {
     }
 
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
-    fn ask(&self, q: &str) -> serde_json::Value {
+    fn ask(&mut self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
+        let called = self.called(q);
         // (a view's rows are never stored: a run whose question asks it holds them, this world does not)
-        if !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
+        if called.is_none() && !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
             return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
         }
         let sets = self.sets.lock().unwrap();
@@ -710,10 +741,21 @@ impl Live {
         }).collect::<Vec<_>>()).collect();
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
+        match called.or_else(|| super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q))) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": a.shrugs, "at": super::ask::places(&rels, &a, q) }),
             None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
+    }
+
+    /// A question of a relation answered on demand, unfolded over the rows held; none of a world that holds an unknown.
+    fn called(&mut self, q: &str) -> Option<crate::session::Answer> {
+        let s = self.session.as_mut()?;
+        let sets = self.sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        if self.prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+            return None;
+        }
+        s.ask_called(q, |e, l| super::wn::unfold(e, &self.prog, &shards, l))
     }
 
     fn rows(&self, name: &str) -> Vec<String> {
