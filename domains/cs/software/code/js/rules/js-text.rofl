@@ -91,7 +91,7 @@ used_as[walk](T)        :- read_as[walk](T, U), array_elem[flow](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), obj_prop[code](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), iterates[value](_, _, U).
 used_as[walk](T)        :- read_as[walk](T, U), returns[flow](_, U).
-read_as[walk](T, U)     :- pat_local[code](D, L, T, File), binder_read[code](D, L, File, U).
+read_as[walk](T, U)     :- names_a_use[walk](T, U).
 read_as[walk](T, U)     :- param_local[code](F, L, T), param_use[flow](F, L, U).
 known[walk](nth(I))     :- pattern_elem[value](_, I, _).
 puts[walk](O, K, V)  :- mwrite_at[flow](O, K, V).

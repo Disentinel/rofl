@@ -579,6 +579,7 @@ shape_ok(mem, twin_bodies, "alias_of_a_derived: a second reader of the same text
 shape_ok(near_list, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(plain_t, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(plain_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
+shape_ok(one_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(rejects_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(spelled, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(stands_by_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
@@ -675,7 +676,6 @@ shape_ok(run_by, twin_bodies, "alias_of_a_derived: a word of its own for what th
 shape_ok(val, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(x_refuse, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
 shape_ok(hub, cross_product, "small_set: the number of throws is one row").
-shape_ok(run_arg, word_first, "small_set: the parameters handed on, by their function; a call and a place are both bound when it is asked").
 shape_ok(carries, instances_meet, "known_loss: a setting put into an object through a parameter is said of every caller of that code; its key is in the row").
 -- a list cut from the list of a field (js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD)
 shape_ok(el_mem, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
@@ -734,7 +734,6 @@ shape_ok(new_met, instances_meet, "names_the_instance: the place in the middle i
 shape_ok(knot_made, instances_meet, "names_the_instance: one object of a list, and the node written in the value it keeps").
 shape_ok(fed, instances_meet, "names_the_instance: the object is in the head, and what feeds it came by its own `new`").
 shape_ok(obj_k, instances_meet, "one_fact_of_the_class: the keys of the class of one object, a class has them whoever makes it").
-shape_ok(sets, instances_meet, "names_the_instance: the place written is in the head, and the setter is the one its own receiver met").
 shape_ok(base_t, twin_bodies, "alias_of_a_role: the kinds of place a question is asked of, a premise an arm").
 shape_ok(list_deep, twin_bodies, "alias_of_a_role: the kinds of place a list may lie deep in, a premise an arm; shares four with base_t").
 shape_ok(read_by, twin_bodies, "alias_of_a_derived: a question a getter or setter waits for; read_open is every question asked, for whatever reason").
@@ -751,3 +750,6 @@ shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attri
 shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").
 -- the forms (js-walk-forms.rofl)
 shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written in the class, `on = { a: f }`, and every object of it is made with the same functions").
+shape_ok(of, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
+shape_ok(at_place, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
+shape_ok(heir_run, instances_meet, "names_the_instance: the token the method is met at is in the head, the class is its own receiver's").

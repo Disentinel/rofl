@@ -168,8 +168,7 @@ sure_key[walk](A)          :- certain_key[walk](A, _).
 shares_key[walk](C)        :- keyed_by[walk](C, X, get, A), certain_key[walk](A, K), keyed_by[walk](_, X, put, B), certain_key[walk](B, K).
 vague_map[walk](X)         :- keyed_by[walk](_, X, put, A), not sure_key[walk](A).
 vague_map[walk](X)         :- keyed_on[flow](_, X, _, _), arg_at[flow](X, 0, _).
-vague_map[walk](X)         :- keyed_on[flow](_, X, _, _), node_of[flow](U, X), ref[value](U, _), not received[walk](U).
-received[walk](U)          :- object_of[code](_, U).
+vague_map[walk](X)         :- keyed_on[flow](_, X, _, _), node_of[flow](U, X), ref[value](U, _), not object_of[code](_, U).
 loose_key[walk](A)         :- keyed_by[walk](_, _, _, A), may_be[flow](A, K, _), loose_kind(K).
 loose_key[walk](A)         :- keyed_by[walk](_, _, _, A), node_of[flow](A, N), composed[flow](N).
 edb(loose_kind). loose_kind(open). loose_kind(input). loose_kind(global).
@@ -353,6 +352,11 @@ type_word(undefined, "undefined"). type_word(null, "object").
 text_in[walk](E, Op, S)    :- lit_operand[walk](E, Op, 0, S), string is type_of(S).
 worth[walk](E, N)          :- text_in[walk](E, "length", S), N is str_len(S).
 worth[walk](E, T)          :- text_in[walk](E, "charAt", S), lit_operand[walk](E, "charAt", 1, I), int is type_of(I), I >= 0, N is str_len(S), I < N, T is str_char(S, I).
+-- a piece is cut from a text the program writes, and is not cut again: over the paths of files, the pieces of pieces did not end
+cut_text[walk](E, Op, S)   :- text_in[walk](E, Op, S), written_text[walk](S).
+stops[walk](E)             :- text_in[walk](E, Op, S), gives_piece(Op), not written_text[walk](S).
+written_text[walk](S)      :- lit_of[flow](_, S), string is type_of(S).
+edb(gives_piece). gives_piece("slice"). gives_piece("substring"). gives_piece("trim"). gives_piece("piece").
 -- a text and a place in it, or a text to look for, neither written where they are asked together: each is any of what the callers hand, and
 -- which goes with which only the call knows. Asked pair by pair, the thousands of patterns a test hands times each other; so the answer stops
 any_with_any[walk](C)             :- operates[walk](C, K, 0, X), cuts(K), operates[walk](C, K, I, A), I > 0, not one_text[walk](X), not one_text[walk](A).
@@ -360,12 +364,12 @@ one_text[walk](X)          :- literal[value](X, _).
 one_text[walk](X)          :- sees_binder[code](X, D), binder[code](D, _, I, _), literal[value](I, _), not written_anew[walk](D).
 written_anew[walk](D)      :- binder[code](D, _, I, _), write_of[flow](D, W), W != I, W != D.
 stops[walk](C)             :- work_on[walk](C, _), any_with_any[walk](C).
-piece_from[walk](E, S, I)    :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 1, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
-piece_from[walk](E, S, J)    :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 1, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
-piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), not operates[walk](E, Op, 2, _), N is str_len(S), not any_with_any[walk](E).
-piece_to[walk](E, S, I)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
-piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), N is str_len(S), I > N, not any_with_any[walk](E).
-piece_to[walk](E, S, J)      :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
+piece_from[walk](E, S, I)    :- cut_text[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 1, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
+piece_from[walk](E, S, J)    :- cut_text[walk](E, "slice", S), lit_operand[walk](E, "slice", 1, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
+piece_to[walk](E, S, N)      :- cut_text[walk](E, Op, S), cut_op(Op), not operates[walk](E, Op, 2, _), N is str_len(S), not any_with_any[walk](E).
+piece_to[walk](E, S, I)      :- cut_text[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
+piece_to[walk](E, S, N)      :- cut_text[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), N is str_len(S), I > N, not any_with_any[walk](E).
+piece_to[walk](E, S, J)      :- cut_text[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
 worth[walk](E, T)          :- piece_from[walk](E, S, I), piece_to[walk](E, S, J), I <= J, L is J - I, T is str_sub(S, I, L).
 edb(cut_op). cut_op("slice"). cut_op("substring").
 pair_in[walk](E, Op, S, P) :- text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _), not any_with_any[walk](E).
@@ -379,7 +383,7 @@ worth[walk](E, true)       :- pair_in[walk](E, "endsWith", S, P), N is str_len(P
 worth[walk](E, false)      :- pair_in[walk](E, "endsWith", S, P), N is str_len(P), M is str_len(S), N <= M, I is M - N, T is str_sub(S, I, N), T != P.
 worth[walk](E, false)      :- pair_in[walk](E, Op, S, P), at_an_end(Op), N is str_len(P), M is str_len(S), N > M.
 edb(at_an_end). at_an_end("startsWith"). at_an_end("endsWith").
-trims[walk](E, S)          :- text_in[walk](E, "trim", S).
+trims[walk](E, S)          :- cut_text[walk](E, "trim", S).
 trims[walk](E, T)          :- trims[walk](E, S), N is str_len(S), N > 0, " " is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M).
 trims[walk](E, T)          :- trims[walk](E, S), N is str_len(S), N > 1, M is N - 1, " " is str_char(S, M), T is str_sub(S, 0, M).
 worth[walk](E, S)          :- trims[walk](E, S), N is str_len(S), N > 0, A is str_char(S, 0), A != " ", M is N - 1, Z is str_char(S, M), Z != " ".
@@ -635,9 +639,9 @@ operates[walk](E, "piece", 0, X)  :- piece_of[walk](E, C, _), member_call[flow](
 operates[walk](E, "piece", 1, P)  :- piece_of[walk](E, C, _), arg_at[flow](C, 0, P).
 piece_of[walk](E, C, I)    :- computed_key[code](E, Q), object_of[code](E, C), member_call[flow](C, _, "split"), lit_of[flow](Q, I), int is type_of(I).
 piece_of[walk](U, C, I)    :- pattern_elem[value](P, I, T), pattern_source[code](P, C), member_call[flow](C, _, "split"), names_a_use[walk](T, U).
-worth[walk](E, T)          :- piece_of[walk](E, _, I), text_in[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
+worth[walk](E, T)          :- piece_of[walk](E, _, I), cut_text[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
                               N is str_segs(S, P), I < N, T is str_seg(S, P, I).
-worth[walk](E, undefined)  :- piece_of[walk](E, _, I), text_in[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
+worth[walk](E, undefined)  :- piece_of[walk](E, _, I), cut_text[walk](E, "piece", S), lit_operand[walk](E, "piece", 1, P), string is type_of(P), P != "",
                               N is str_segs(S, P), I >= N.
 
 -- `k in o`, `Object.hasOwn(o, k)`, `o.hasOwnProperty(k)` of a literal that holds it
@@ -733,7 +737,7 @@ goes_out[walk](A)          :- arg_at[flow](C, _, A), call_open[flow](C).
 goes_out[walk](A)          :- arg_at[flow](C, _, A), ext_call[flow](C, _).
 -- a list written in sight may grow where its name is put to a place, `xs[xs.length] = v`, or handed on
 grows[walk](A)             :- lists[walk](X, A), object_of[code](L, X), computed_key[code](L, _), assign[value](_, L, _).
-grows[walk](A)             :- lists[walk](X, A), ref[value](X, _), not received[walk](X), not only_walked[walk](X).
+grows[walk](A)             :- lists[walk](X, A), ref[value](X, _), not object_of[code](_, X), not only_walked[walk](X).
 only_walked[walk](X)       :- loop_decl[walk](_, X).
 only_walked[walk](X)       :- iterates[value](_, _, X).
 only_walked[walk](X)       :- pattern_source[code](_, X).
