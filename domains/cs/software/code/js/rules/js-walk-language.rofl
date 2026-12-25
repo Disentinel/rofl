@@ -238,6 +238,8 @@ yes_no[walk](E)            :- un_op[code](E, "!", _).
 yes_no[walk](E)            :- es_static_call[code](E, "Array", "isArray", _).
 yes_no[walk](E)            :- es_static_call[code](E, "Object", "hasOwn", _).
 yes_no[walk](E)            :- member_call[flow](E, _, "hasOwnProperty").
+yes_no[walk](E)            :- member_call[flow](E, _, K), says_whether(K).
+edb(says_whether). says_whether("includes"). says_whether("startsWith"). says_whether("endsWith").
 yes_no[walk](E)            :- member_call[flow](E, X, "test"), node_of[flow](X, R), regexp[value](R).
 stops[walk](E)             :- work_on[walk](E, Op), operates[walk](E, Op, _, X), two_ways[flow](X).
 stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), two_ways[flow](P).
@@ -312,17 +314,24 @@ stops[walk](E)             :- work_on[walk](E, Op), operates[walk](E, Op, _, X),
 leads_on[walk](E)          :- work_on[walk](E, _), worth[walk](E, _).
 opposite(true, false). opposite(false, true). edb(opposite).
 worth[walk](E, B)          :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, V), compares(Op, B), opposite(B, _).
-worth[walk](E, NB)         :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), V != W, compares(Op, B), opposite(B, NB), same_kind[walk](E, Op, V, W).
-same_kind[walk](E, Op, V, W) :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), strict(Op).
-same_kind[walk](E, Op, V, W) :- lit_operand[walk](E, Op, 0, V), lit_operand[walk](E, Op, 1, W), T is type_of(V), T is type_of(W), T != atom.
+-- (unequal once the two sides hold two values between them; asked pair by pair, a function that compares two of its parameters and is called
+-- from thousands of tests costs the product of them)
+worth[walk](E, NB)         :- known_on[walk](E, Op, 0, T), known_on[walk](E, Op, 1, T), compares(Op, B), opposite(B, NB), at_least(2, V : side[walk](E, Op, _, T, V)).
+known_on[walk](E, Op, I, T) :- side[walk](E, Op, I, T, _).
+side[walk](E, Op, I, any, V) :- strict(Op), lit_operand[walk](E, Op, I, V).
+side[walk](E, Op, I, T, V) :- compares(Op, _), not strict(Op), not goes(Op, _), lit_operand[walk](E, Op, I, V), T is type_of(V), T != atom.
 edb(strict). strict("==="). strict("!==").
-worth[walk](E, B)          :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), int is type_of(A), int is type_of(C), ordered[walk](Op, A, C, B).
-ordered[walk](Op, A, C, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A < C, goes(Op, less).
-ordered[walk](Op, A, C, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A > C, goes(Op, more).
-ordered[walk](Op, A, A, true) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, A), goes(Op, even).
-ordered[walk](Op, A, C, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A < C, goes(Op, more).
-ordered[walk](Op, A, C, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, C), A > C, goes(Op, less).
-ordered[walk](Op, A, A, false) :- lit_operand[walk](E, Op, 0, A), lit_operand[walk](E, Op, 1, A), goes(Op, _), not goes(Op, even).
+worth[walk](E, B)          :- two_ints[walk](E, Op, A, C), ordered[walk](Op, A, C, B).
+ordered[walk](Op, A, C, true)  :- two_ints[walk](_, Op, A, C), A < C, goes(Op, less).
+ordered[walk](Op, A, C, true)  :- two_ints[walk](_, Op, A, C), A > C, goes(Op, more).
+ordered[walk](Op, A, A, true)  :- two_ints[walk](_, Op, A, A), goes(Op, even).
+ordered[walk](Op, A, C, false) :- two_ints[walk](_, Op, A, C), A < C, goes(Op, more).
+ordered[walk](Op, A, C, false) :- two_ints[walk](_, Op, A, C), A > C, goes(Op, less).
+ordered[walk](Op, A, A, false) :- two_ints[walk](_, Op, A, A), goes(Op, _), not goes(Op, even).
+two_ints[walk](E, Op, A, B) :- of_two_ints(Op), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B).
+int_operand[walk](E, Op, I, V) :- of_two_ints(Op), lit_operand[walk](E, Op, I, V), int is type_of(V).
+of_two_ints(Op)            :- goes(Op, _).
+of_two_ints(Op)            :- reckons(Op).
 edb(goes). goes("<", less). goes(">", more). goes("<=", less). goes("<=", even). goes(">=", more). goes(">=", even).
 edb(falsy). falsy(false). falsy(0). falsy(""). falsy(null). falsy(undefined).
 worth[walk](E, true)       :- lit_operand[walk](E, "!", 0, V), falsy(V).
@@ -345,15 +354,22 @@ type_word(undefined, "undefined"). type_word(null, "object").
 text_in[walk](E, Op, S)    :- lit_operand[walk](E, Op, 0, S), string is type_of(S).
 worth[walk](E, N)          :- text_in[walk](E, "length", S), N is str_len(S).
 worth[walk](E, T)          :- text_in[walk](E, "charAt", S), lit_operand[walk](E, "charAt", 1, I), int is type_of(I), I >= 0, N is str_len(S), I < N, T is str_char(S, I).
-piece_from[walk](E, S, I)    :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 1, I), int is type_of(I), I >= 0, N is str_len(S), I <= N.
-piece_from[walk](E, S, J)    :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 1, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0.
-piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), not operates[walk](E, Op, 2, _), N is str_len(S).
-piece_to[walk](E, S, I)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), I >= 0, N is str_len(S), I <= N.
-piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), N is str_len(S), I > N.
-piece_to[walk](E, S, J)      :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0.
+-- a text and a place in it, or a text to look for, neither written where they are asked together: each is any of what the callers hand, and
+-- which goes with which only the call knows. Asked pair by pair, the thousands of patterns a test hands times each other; so the answer stops
+any_with_any[walk](C)             :- operates[walk](C, K, 0, X), cuts(K), operates[walk](C, K, I, A), I > 0, not one_text[walk](X), not one_text[walk](A).
+one_text[walk](X)          :- literal[value](X, _).
+one_text[walk](X)          :- sees_binder[code](X, D), binder[code](D, _, I, _), literal[value](I, _), not written_anew[walk](D).
+written_anew[walk](D)      :- binder[code](D, _, I, _), write_of[flow](D, W), W != I, W != D.
+stops[walk](C)             :- work_on[walk](C, _), any_with_any[walk](C).
+piece_from[walk](E, S, I)    :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 1, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
+piece_from[walk](E, S, J)    :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 1, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
+piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), not operates[walk](E, Op, 2, _), N is str_len(S), not any_with_any[walk](E).
+piece_to[walk](E, S, I)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), I >= 0, N is str_len(S), I <= N, not any_with_any[walk](E).
+piece_to[walk](E, S, N)      :- text_in[walk](E, Op, S), cut_op(Op), lit_operand[walk](E, Op, 2, I), int is type_of(I), N is str_len(S), I > N, not any_with_any[walk](E).
+piece_to[walk](E, S, J)      :- text_in[walk](E, "slice", S), lit_operand[walk](E, "slice", 2, I), int is type_of(I), I < 0, N is str_len(S), J is N + I, J >= 0, not any_with_any[walk](E).
 worth[walk](E, T)          :- piece_from[walk](E, S, I), piece_to[walk](E, S, J), I <= J, L is J - I, T is str_sub(S, I, L).
 edb(cut_op). cut_op("slice"). cut_op("substring").
-pair_in[walk](E, Op, S, P) :- text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _).
+pair_in[walk](E, Op, S, P) :- text_in[walk](E, Op, S), lit_operand[walk](E, Op, 1, P), string is type_of(P), P != "", not operates[walk](E, Op, 2, _), not any_with_any[walk](E).
 worth[walk](E, true)       :- pair_in[walk](E, "includes", S, P), N is str_segs(S, P), N > 1.
 worth[walk](E, false)      :- pair_in[walk](E, "includes", S, P), 1 is str_segs(S, P).
 worth[walk](E, N)          :- pair_in[walk](E, "indexOf", S, P), K is str_segs(S, P), K > 1, T is str_pre(S, P), N is str_len(T).
@@ -740,8 +756,6 @@ one_after[walk](E)           :- sees_binder[code](E, D), counts_up[walk](D), cou
 operates[walk](E, Op, 0, L) :- bin_op[code](E, Op, L, _), reckons(Op).
 operates[walk](E, Op, 1, R) :- bin_op[code](E, Op, _, R), reckons(Op).
 edb(reckons). reckons("+"). reckons("-"). reckons("*"). reckons("/"). reckons("%").
-pair[walk](E, Op, A, B)    :- lit_operand[walk](E, Op, 0, A), reckons(Op), lit_operand[walk](E, Op, 1, B).
-two_ints[walk](E, Op, A, B) :- pair[walk](E, Op, A, B), int is type_of(A), int is type_of(B).
 sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "+", V is A + B, V < 200, V > -200.
 sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "-", V is A - B, V < 200, V > -200.
 sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "*", V is A * B, V < 200, V > -200.
@@ -750,7 +764,8 @@ sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "%", B > 0, A 
 worth[walk](E, V)          :- sum_is[walk](E, _, _, _, V).
 came_out[walk](E, A, B)    :- sum_is[walk](E, _, A, B, _).
 -- (a text joined to a text is js-concat.rofl's: a rule that joins may not read what it made)
-stops[walk](E)             :- pair[walk](E, _, A, B), not came_out[walk](E, A, B), not num[walk](E, _, _), not composed[flow](E).
+stops[walk](E)             :- two_ints[walk](E, Op, A, B), reckons(Op), not came_out[walk](E, A, B), not num[walk](E, _, _), not composed[flow](E).
+stops[walk](E)             :- lit_operand[walk](E, Op, _, V), reckons(Op), T is type_of(V), T != int, not num[walk](E, _, _), not composed[flow](E).
 stops[walk](E)             :- node_operand[walk](E, Op, _, N), reckons(Op), not glued[walk](N).
 -- `String(s)` of a text is that text
 operates[walk](C, "String", 0, A) :- callee[value](C, G), free_global[code](G, "String", _), arg_at[flow](C, 0, A).
