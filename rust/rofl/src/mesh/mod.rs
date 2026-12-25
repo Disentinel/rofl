@@ -4160,7 +4160,8 @@ pub fn main(args: Vec<String>) {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
                         let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past().ask(&t, all);
-                        if let Some((k, c)) = why::carried(&txt, at) {
+                        if let Some((k, by, c)) = why::carried(&txt, at) {
+                            whys_past.extend([d.str(&why::past_rules(&k)), d.str(&by)]);
                             whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);
                         }
                     }

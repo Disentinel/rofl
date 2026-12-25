@@ -5489,7 +5489,8 @@ impl Worker {
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
                         match crate::mesh::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
                                 let mut row = k;
                                 row.push(v);
                                 out.push((ag.into, row));
@@ -5565,7 +5566,11 @@ impl Worker {
                         let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         match crate::mesh::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                // (members that could not move it whatever their unknowns leave nothing to say)
+                                if moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r, t)) {
+                                    prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
+                                }
                                 decided.insert(k.clone(), v);
                                 continue;
                             }
