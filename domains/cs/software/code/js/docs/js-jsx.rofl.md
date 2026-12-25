@@ -71,7 +71,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - [`oxc_c`](#oxc_c)(M, `property`, 0, I);
   - [`oxc_a`](#oxc_a)(I, `name`, K).
 
-<a id="mem"></a>A node reads the key of a node O a key K if [`jsx_member`](#jsx_member)(it, O, K).
+A node reads the key of a node O a key K if [`jsx_member`](#jsx_member)(it, O, K).
 
 <a id="known"></a>A key K is asked for if [`jsx_member`](#jsx_member)(something, something, K).
 
@@ -79,7 +79,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="props_of"></a>`props_of`(E, P) if [`jsx_el`](#jsx_el)(E, P, something).
 
-<a id="literal_obj"></a>`literal_obj`(P) if [`props_of`](#props_of)(something, P).
+`literal_obj`(P) if [`props_of`](#props_of)(something, P).
 
 <a id="has"></a>`has`(P, K, V) if [`jsx_attr`](#jsx_attr)(P, K, X) and [`jsx_said`](#jsx_said)(X, V).
 
@@ -217,7 +217,7 @@ A key K is asked for if [`pkg_draws`](#pkg_draws)(something, something) and [`li
 
 An invocation calls what is at life(it, K) if [`draws_class`](#draws_class)(it, something) and [`life_of`](#life_of)(K).
 
-<a id="puts"></a>`puts`(E, "props", P) if [`draws_class`](#draws_class)(E, something) and [`props_of`](#props_of)(E, P).
+`puts`(E, "props", P) if [`draws_class`](#draws_class)(E, something) and [`props_of`](#props_of)(E, P).
 
 `life_of` includes "render", "componentDidMount", "componentDidUpdate", "componentWillUnmount", "shouldComponentUpdate", "componentDidCatch", "getSnapshotBeforeUpdate".
 

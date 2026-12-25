@@ -11,6 +11,7 @@ pub mod fails;
 pub mod format;
 pub mod generics;
 pub mod holders;
+pub mod kin;
 pub mod library;
 pub mod macros;
 pub mod parsers;

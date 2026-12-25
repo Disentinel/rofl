@@ -26,6 +26,14 @@ import { columnFacts } from '../../../../../../src/parser.ts';
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
 
+/** Minified in all but name: most of its text stands on lines past 500 characters, and is code, not one long string. */
+function minified(file: string): boolean {
+  const text = fs.readFileSync(file, 'utf8');
+  if (text.length < 1000) return false;
+  const long = text.split('\n').filter((l) => l.length > 500).join('');
+  return long.length * 2 > text.length && (long.match(/[;(){}]/g)?.length ?? 0) * 50 > long.length;
+}
+
 const MANIFEST = /^(package|tsconfig|jsconfig)\.json$/;
 
 /** A glob of `--skip`, read as oxc_scan reads it: tested on the path from DIR when it holds a `/`, else on the name. */
@@ -62,7 +70,7 @@ function scanner(): string {
 
 const argv = process.argv.slice(2);
 const USAGE = `usage: rofl scan DIR [FILE] [--out OUT] [--skip GLOB]...
-  the facts of the JS/TS files under DIR (node_modules, dot-directories, .d.ts and .min.js left out) for @js;
+  the facts of the JS/TS files under DIR (node_modules, dot-directories, .d.ts and minified files left out) for @js;
   then \`rofl ask 'calls[code](A, B)' @js OUT\`. FILE, a path under DIR: only it is parsed; --skip GLOB leaves the files it matches out (tests, generated code).
 usage: rofl scan DIR --out OUT @rust
   the facts of the .rs files under DIR (target/ left out) for @rust; then \`rofl ask 'callers[rust]("f", Site, Caller)' @rust OUT\`.
@@ -98,8 +106,11 @@ if (rust >= 0) {
   process.exit(ran.status ?? 1);
 }
 const [root, one] = argv;
-const files: string[] = [], manifests: string[] = [];
-walk(root, '', files, skips.map(glob), manifests);
+const listed: string[] = [], manifests: string[] = [];
+walk(root, '', listed, skips.map(glob), manifests);
+const packed = new Set(one === undefined ? listed.filter((f) => minified(path.join(root, f))) : []);
+const files = listed.filter((f) => !packed.has(f));
+if (packed.size > 0) console.error(`${packed.size} files left out as minified, as .min.js is (their source is asked instead): ${[...packed].slice(0, 5).join(', ')}${packed.size > 5 ? `, … (\`rofl scan DIR FILE\` reads one)` : ''}`);
 // a directory inside a package (`rofl scan src`) is resolved by that package: the nearest manifest of each kind above it
 for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
   if (manifests.some((m) => names.includes(m))) continue;
@@ -133,13 +144,13 @@ const stale = process.env.ROFL_SCAN_STALE === undefined ? undefined : new Set(pr
 const at0 = fs.realpathSync(root);
 const holds = (f: string) => told.has(f) && !stale!.has(path.join(at0, f));
 const kept = one === undefined && stale && !own.some((f) => stale.has(f)) ? files.filter(holds) : [];
-const parse = one !== undefined ? [one] : kept.length === 0 ? [] : files.filter((f) => !holds(f));
+const parse = one !== undefined ? [one] : kept.length === 0 ? (packed.size === 0 ? [] : files) : files.filter((f) => !holds(f));
 // (named no file, oxc_scan parses them all)
 if (kept.length > 0 && parse.length === 0) parse.push(kept.pop()!);
 let facts = 0;
 const count = countRows((n) => { facts += n; });
 await put(kept.map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
-const child = spawn(bin, ['--no-start', '--columns', ...skips.flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
+const child = spawn(bin, ['--no-start', '--columns', ...(files.length === 0 ? [...skips, '*'] : skips).flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
 const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
 const found = blocks(async (b) => {
   const old = was.get(blockOf(b));

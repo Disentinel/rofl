@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, holders, library, macros, parsers, picks, places, rec, said, shapes, traits, ways};
+use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, holders, kin, library, macros, parsers, picks, places, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -99,6 +99,10 @@ fn main() {
     all!(format::a_struct_written(), format::a_struct_read(), format::a_list_of_none(), format::a_text_that_is_no_guide());
     all!(places::a_pair_for_a_parameter(), places::a_wrapper_in_a_wrapper(), places::what_it_holds_is_not_said(), places::by_how_many(),
         places::a_clone_of_its_own());
+    all!(kin::by_the_supertrait(), kin::a_parameter_of_a_signature(), kin::by_the_other_s_iterator(), kin::a_field_of_what_self_is(),
+        kin::an_operator_of_one_side(), kin::a_slice_and_a_cell(), kin::a_trait_s_function_on_each(), kin::filled(),
+        kin::the_first_and_the_rest(), kin::a_closure_called_at_once(), kin::lent_to_be_written(), kin::owned_as(),
+        kin::loaded(), kin::a_name_walked_by_itself(), kin::a_type_from_a_macro());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

@@ -44,6 +44,7 @@ Reads:
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
 - from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-bundles, in the walk: [gives_name](js-bundles.rofl.md#gives_name)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
@@ -401,7 +402,7 @@ In the task:
   - [`nth`](#nth)(something, something, S);
   - a node S [stands in the function](js-dataflow.rofl.md#home_of) F.
 
-<a id="gives_name"></a>`gives_name`(S, Name) if all of:
+`gives_name`(S, Name), in the task if all of:
   - [`kept_await`](#kept_await)(S, something);
   - [`inside`](#inside)(S, B);
   - [`binds`](js-walk.rofl.md#binds)(B, Name) in the value.
@@ -417,7 +418,7 @@ In the task:
 
 <a id="reads_given"></a>`reads_given`(S, T) if all of:
   - [`next_await`](#next_await)(S, T, something);
-  - [`gives_name`](#gives_name)(S, Name);
+  - [`gives_name`](js-bundles.rofl.md#gives_name)(S, Name) in the task;
   - [`inside`](#inside)(T, E);
   - [`ref`](#ref)(E, Name).
 

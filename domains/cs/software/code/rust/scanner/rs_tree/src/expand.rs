@@ -11,7 +11,8 @@ pub struct At(pub usize, pub usize);
 #[derive(Clone, Debug)]
 pub enum T {
     Tok(Arc<str>, At),
-    /// a bracketed group, `(`, `[`, `{`, or ` ` for what an `$x:expr` stood for and must stay one
+    /// a bracketed group, `(`, `[`, `{`, or ` ` for what an `$x:expr` stood for and must stay one, and `:` for a `$t:ty` or a
+    /// `$p:path`, one to the macro it is handed to and written as it was
     Group(char, Arc<[T]>, At, At),
 }
 
@@ -266,7 +267,7 @@ fn take(ps: &[P], ts: &[T], mut i: usize, b: &mut Binds) -> Option<usize> {
             P::Var(v, kind) => {
                 let n = fragment(kind, &ts[i..])?;
                 let x = &ts[i..i + n];
-                let one = kind.starts_with("expr") && x.iter().any(joins);
+                let one = if kind.starts_with("expr") && x.iter().any(joins) { Some(' ') } else { (matches!(&**kind, "ty" | "path") && n > 1).then_some(':') };
                 if &**kind == "stmt" {
                     let mut x = x.to_vec();
                     x.push(T::Tok(END.into(), place(&x[n - 1])));
@@ -274,7 +275,7 @@ fn take(ps: &[P], ts: &[T], mut i: usize, b: &mut Binds) -> Option<usize> {
                     i += n;
                     continue;
                 }
-                b.insert(v.clone(), B::One(if one { vec![T::Group(' ', x.into(), place(&x[0]), place(&x[n - 1]))] } else { x.to_vec() }));
+                b.insert(v.clone(), B::One(one.map_or_else(|| x.to_vec(), |o| vec![T::Group(o, x.into(), place(&x[0]), place(&x[n - 1]))])));
                 i += n;
             }
             P::Rep(inner, sep, op) => {
@@ -570,6 +571,7 @@ pub fn text(ts: &[T], out: &mut String, from: &mut Vec<(usize, At)>) {
                 out.push_str(x);
             }
             T::Group(' ', g, ..) if alone => text(g, out, from),
+            T::Group(':', g, ..) => text(g, out, from),
             T::Group(o, g, a, z) => {
                 let (o, c) = match o {
                     '[' => ('[', ']'),
@@ -641,7 +643,7 @@ fn pasted(ts: &[T]) -> Option<String> {
                 i += 1;
             }
             T::Tok(x, _) => parts.push(x.trim_matches('"').trim_start_matches("r#").replace('-', "_")),
-            T::Group(' ', g, ..) => parts.push(pasted(g)?),
+            T::Group(' ' | ':', g, ..) => parts.push(pasted(g)?),
             T::Group(..) => return None,
         }
         i += 1;
@@ -736,6 +738,35 @@ pub fn bare(ts: &[T]) -> Vec<T> {
     out
 }
 
+/// a type written `Set::<u8>`, which the grammar knows in an expression alone, as `Set<u8>`: the whole of `ts` where it is one,
+/// and what a `:` or a `->` says is of it
+pub fn typed(ts: &[T], whole: bool) -> Vec<T> {
+    let path = |t: &T| is(t, "::") || matches!(t, T::Tok(x, _) if x.starts_with(|c: char| c == '_' || c.is_alphabetic()));
+    let said = |i: usize| ts[..i].iter().rposition(|t| !path(t)).is_some_and(|j| is(&ts[j], ":") || is(&ts[j], "->"));
+    let called = |i: usize| ts.get(closed(ts, i)).is_some_and(|t| is(t, "::") || matches!(t, T::Group('(' | '{', ..)));
+    let written = |(i, t): (usize, &T)| match t {
+        t if is(t, "::") && ts.get(i + 1).is_some_and(|n| is(n, "<")) && (whole || said(i) && !called(i + 1)) => None,
+        T::Group(o, g, a, z) => Some(T::Group(*o, typed(g, matches!(o, ' ' | ':') && (whole || said(i))).into(), *a, *z)),
+        t => Some(t.clone()),
+    };
+    ts.iter().enumerate().filter_map(written).collect()
+}
+
+/// the place after the `>` of the `<` at `i`
+fn closed(ts: &[T], i: usize) -> usize {
+    let mut open = 0;
+    let step = |t: &T| match t {
+        T::Tok(x, _) if matches!(&**x, "<" | "<<") => x.len() as isize,
+        T::Tok(x, _) if matches!(&**x, ">" | ">>") => -(x.len() as isize),
+        _ => 0,
+    };
+    let ends = |t: &T| {
+        open += step(t);
+        open <= 0
+    };
+    ts[i..].iter().position(ends).map_or(ts.len(), |n| i + n + 1)
+}
+
 impl Macro {
     /// its body has a `macro_rules!` of its own
     pub fn declares(&self) -> bool {
@@ -773,6 +804,10 @@ pub fn deep<'m>(ts: Vec<T>, named: &dyn Fn(&str, At) -> Option<&'m Macro>, fuel:
             continue;
         };
         i += 1;
+        if *o == ':' && ts.get(i).is_some_and(|t| is(t, "!")) {
+            out.extend_from_slice(g);
+            continue;
+        }
         // `a::b!( .. )`: how many tokens before the group are its name
         let mut n = 0;
         if out.len() > 1 && is(&out[out.len() - 1], "!") && name(out.get(out.len() - 2)).is_some() {

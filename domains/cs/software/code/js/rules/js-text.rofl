@@ -72,7 +72,7 @@ param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not e
 param[walk](R, F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
 rest[walk](U, F, J)  :- param_rest[code](F, J, _, Name), param_use[flow](F, Name, U).
 rest[walk](U, F, 0)  :- name_scope[code](U, "arguments", _, F).
-arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A).
+arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A), not packs[walk](C).
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
