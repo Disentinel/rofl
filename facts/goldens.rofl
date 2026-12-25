@@ -949,27 +949,27 @@ golden_state("why_height", "ec7d91012b5b90a8", 860).
 golden_state("whynot_near", "33ad23c0a48f1718", 1201).
 golden_state("whynot_unloaded", "8f6d5b234ced0464", 706).
 
-golden_host("jopa", "19870d160db6b0c6", 0, 305).
-golden_host("ditto", "238834a0d5eadf01", 0, 243).
-golden_host("reach", "4efe2126d4fbf26d", 0, 37).
-golden_host("blam", "51964b9f755a690d", 0, 224).
-golden_host("iffy", "53ab22f4427c4206", 0, 251).
-golden_host("nope", "63d3be32cb31f722", 0, 175).
-golden_host("cram", "64e9263ce562cac7", 0, 212).
-golden_host("sus", "7985ca259c9538f9", 0, 332).
 golden_host("aka", "7d485b8a51f09a63", 0, 339).
-golden_host("huh", "8984290442322369", 0, 119).
-golden_host("goof", "8bd487b092d51539", 0, 302).
+golden_host("blam", "51964b9f755a690d", 0, 224).
 golden_host("bleep", "8f1390b32668292a", 0, 183).
-golden_host("loot", "928f065d5413a9cf", 0, 454).
-golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("cram", "64e9263ce562cac7", 0, 212).
+golden_host("ditto", "238834a0d5eadf01", 0, 243).
 golden_host("drip", "b68a25b7bb158157", 0, 304).
-golden_host("wtf", "c1f84af4d4526872", 0, 465).
-golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
-golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
-golden_host("yak", "e4b3d822090ded0c", 0, 209).
+golden_host("goof", "8bd487b092d51539", 0, 302).
 golden_host("heck", "ea6f6f09b829784e", 0, 217).
+golden_host("huh", "8984290442322369", 0, 119).
+golden_host("iffy", "53ab22f4427c4206", 0, 251).
+golden_host("jopa", "19870d160db6b0c6", 0, 305).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
 golden_host("moot", "e42c577273d58630", 1, 361).
+golden_host("nope", "63d3be32cb31f722", 0, 175).
+golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
+golden_host("reach", "4efe2126d4fbf26d", 0, 37).
+golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
+golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("sus", "7985ca259c9538f9", 0, 332).
+golden_host("wtf", "c1f84af4d4526872", 0, 465).
+golden_host("yak", "e4b3d822090ded0c", 0, 209).
 
 golden_cost("aka", 892, 2156).
 golden_cost("atlas-launch", 129, 646).
