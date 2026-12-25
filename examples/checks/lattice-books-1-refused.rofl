@@ -1,0 +1,8 @@
+-- expect-refusal: it reads a lattice relation inside its recursion and is not monotone in the value
+-- examples/checks/lattice-books-1-refused.rofl — A RING THROUGH A BOOK IS A RING: `lb1_d` reads any book of `lb1_said`
+-- (`[B]`), and one of them is said from its own value by `=`.
+edb(lb1_q). lb1_q(a).
+lattice lb1_d(F, min D).
+lb1_said[walk](X) :- lb1_q(X).
+lb1_d(X, 0) :- lb1_said[B](X).
+lb1_said(X) :- lb1_d(X, D), D = 1.

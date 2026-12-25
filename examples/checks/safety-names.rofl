@@ -1,0 +1,14 @@
+-- examples/checks/safety-names.rofl — A MODEL MAY NAME ITS RELATIONS AS safety.rofl NAMES ITS OWN. `slot`, `ground` and
+-- `unb_rule` are the checker's, here a model's in the book rust and again in the book main, on a chain a `concat` ends:
+-- by name alone it is a ring, and the rule that builds the text was refused for it, a rule that names none of them
+-- (f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule).
+edb(sn_q). sn_q("a").
+slot(X) :- sn_q(X).
+ground(X) :- slot(X).
+unb_rule(X) :- ground(X).
+sn_made(U) :- unb_rule(H), U is concat(H, "/x").
+slot[rust](X) :- sn_made(X).
+ground[rust](X) :- slot[rust](X).
+unb_rule[rust](X) :- ground[rust](X).
+alarm(sn_wrong).
+sn_wrong(U) :- sn_q(H), U is concat(H, "/x"), not unb_rule[rust](U).

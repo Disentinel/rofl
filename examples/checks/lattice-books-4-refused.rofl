@@ -1,0 +1,7 @@
+-- expect-refusal: it negates a lattice relation inside
+-- examples/checks/lattice-books-4-refused.rofl — a lattice negated on a ring that a rule closes by naming a book.
+edb(lb4_q). lb4_q(a).
+lattice lb4_d(F, min D).
+lb4_d(X, 0) :- lb4_open[walk](X).
+lb4_open(X) :- lb4_q(X).
+lb4_open[walk](X) :- lb4_q(X), not lb4_d(X, 0).

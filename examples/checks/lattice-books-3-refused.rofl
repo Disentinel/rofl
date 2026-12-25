@@ -1,0 +1,8 @@
+-- expect-refusal: it computes a hull's value from that hull's own value
+-- examples/checks/lattice-books-3-refused.rofl — an interval function runs round a ring that goes through a book of a lattice.
+edb(lb3_q). lb3_q(a, iv(1, 2)).
+lattice lb3_i(F, hull I).
+lb3_i(X, I) :- lb3_q(X, I).
+lattice lb3_grown(F, hull I).
+lb3_i(X, I) :- lb3_grown[walk](X, I).
+lb3_grown[walk](X, J) :- lb3_i(X, I), J is ivadd(I, 1).

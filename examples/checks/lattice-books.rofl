@@ -1,0 +1,23 @@
+-- examples/checks/lattice-books.rofl — TWO RELATIONS OF ONE NAME ARE NO RECURSION THROUGH A LATTICE. Each chain below
+-- goes from a lattice to `lb_said` and from `lb_said[walk]`, another relation of the same name, to the lattice, so the
+-- lattice is read from outside and may be compared, counted by a threshold or cut by an interval function.
+-- lattice-books-*-refused.rofl are the same chains made rings.
+edb(lb_q). edb(lb_e). lb_q(a). lb_e(a, b). lb_e(b, c).
+lb_said[walk](X) :- lb_q(X).
+lattice lb_d(F, min D).
+lb_d[b](X, 0) :- lb_said[walk](X).
+lb_d[b](Y, D) :- lb_d[b](X, E), lb_e(X, Y), D is E + 1.
+lb_said(X) :- lb_d[b](X, D), D = 1.
+-- a threshold counts the relation the walk is, not the one that rests on the lattice
+lb_two[walk](ok) :- at_least(1, X : lb_said[walk](X)).
+lattice lb_i(F, hull I).
+lb_i(X, I) :- lb_grown[walk](X, I).
+edb(lb_iv). lb_iv(a, iv(1, 2)).
+lb_grown[walk](X, I) :- lb_iv(X, I).
+lb_grown(X, J) :- lb_i(X, I), J is ivadd(I, 1).
+alarm(lb_wrong).
+lb_want(b).
+lb_wrong(said, X) :- lb_want(X), not lb_said(X).
+lb_wrong(said, X) :- lb_said(X), not lb_want(X).
+lb_wrong(two, X) :- lb_q(X), not lb_two[walk](ok).
+lb_wrong(grown, X) :- lb_q(X), not lb_grown(X, iv(2, 3)).
