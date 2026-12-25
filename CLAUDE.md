@@ -5,21 +5,19 @@ in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 
 ## Code questions about this tree: ask rofl before grep
 
-The engine's own code is a world ROFL answers, models/engine/code.world.rofl: it scans the sources itself and takes each
-edit of yours, so there is nothing to scan again (build its scanner once: `cargo build --release` in
-domains/cs/software/code/rust/scanner/rs_tree). Before any grep for a function's callers or callees, ask by name (`rofl`
-is on PATH: the npm package, or rust/target/release/rofl; each row prints File:Line and the line's text):
+`rofl ask` answers from a model of the engine's own code, the world models/engine/code.world.rofl: it scans the sources itself and takes each
+edit of yours, so there is nothing to scan (build its scanner once: `cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree).
+The first question takes about 25 s, the next ones 0.2 s, one after an edit about 3 s. Each row is at File:Line with its line, a call over
+several lines `whole`, with the `if`, `match` or closure it stands `under`. Same-named functions are told apart by the receiver's type and the path, where grep lists every `fill(`.
+`callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other line that writes it
+(docs, ledgers, strings, files not scanned). So send no grep of the name, with it or after it.
 
-    rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl    every call of a fn or method so named, and the fn it is in
-    rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl    every call written in it, and where the callee is defined
-    rofl ask 'needed_by[rust]("cut_why", F)' models/engine/code.world.rofl             every fn that leads to it, any number of calls deep
-    rofl ask 'needs[rust](at("rust/rofl/src/store.rs", 2340), G)' models/engine/code.world.rofl   every fn it leads to; `at(File, Line)` of its `fn` stands for a name in any of these
-    rofl why 'reaches[rust]("main", "cut_why")' models/engine/code.world.rofl           the calls that lead from the one to the other
-    rofl ask 'crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)' models/engine/code.world.rofl   the calls from one file or folder into another
+- who calls f: `rofl ask 'callers[rust]("cut_why", Site, Caller)' models/engine/code.world.rofl`; one of several: `"whynot::fill"` (its module), `"Held::fill"` (its type or trait), `at("rust/rofl/src/store.rs", 2340)` (the place of its `fn`); `uses` also `map(f)`; `callers_unsure` the calls whose receiver's type is not known
+- every function above f, any number of calls deep: `rofl ask 'needed_by[rust]("cut_why", F)' models/engine/code.world.rofl`; what f leads to: `needs[rust]("cut_why", G)`; the calls from a to b: `rofl why 'reaches[rust]("main", "cut_why")' models/engine/code.world.rofl`; from one file or folder into another: `crosses[rust]("rust/rofl/src/session.rs", "rust/rofl/src/mesh/", F, G)`
+- what f calls: `rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl`; where f or a type is, with its text: `rofl ask 'defined[rust]("cut_why", D)' models/engine/code.world.rofl`
 
-Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
-The first question takes about 25 s, the next ones 0.1 s, one after an edit about 3 s. TypeScript (src/, scripts/): `rofl scan src
---out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
+`rofl` is on PATH from the npm package, or it is rust/target/release/rofl. TypeScript (src/, scripts/): `npm run scan -- src --out /tmp/ts/code.rofl`,
+then the same with `[code]` for `[rust]` and `@js /tmp/ts/code.rofl` after the question (guide/AGENTS.md).
 
 Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
 `rofl ask 'check[check](What, At, With)' @rust_checks models/engine/code.world.rofl` (`@js_checks` for TypeScript).

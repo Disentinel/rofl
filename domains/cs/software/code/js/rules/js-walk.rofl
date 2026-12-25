@@ -1044,8 +1044,8 @@ after_list[walk](C, A)   :- spread_args[value](C, _, L), ends_in[walk](L, A), no
 after_list[walk](C, A)   :- invokes[walk](C, _, "apply"), arg_at[flow](C, 1, L), ends_in[walk](L, A).
 after_spread_any[walk](C) :- after_spread[code](C, _).
 ends_in[walk](L, A)      :- member_call[flow](L, _, "concat"), last_arg[flow](L, A), fn_node[code](A).
-ends_in[walk](L, A)      :- given_name[walk](L, F, N), given_name[walk](R, F, N), put_in[walk](R, A), fn_node[code](A).
-given_name[walk](L, F, N) :- param_use[flow](F, N, L).
+ends_in[walk](L, A)      :- reads_param[walk](L, F, N), reads_param[walk](R, F, N), put_in[walk](R, A), fn_node[code](A).
+reads_param[walk](L, F, N) :- param_use[flow](F, N, L).
 handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), not one_site[walk](F), not bound_so[walk](F, I).
 handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G), not bound_so[walk](F, I).
 onward[walk](A, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), beside[walk](C, I, M, L, W), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).

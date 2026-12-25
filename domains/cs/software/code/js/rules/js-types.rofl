@@ -230,6 +230,7 @@ heir_run[typed](T, CD, Key) :- meets[walk](any(K), M, T), impl[typed](CD, Key, M
 heir_at[typed](E, CD, "constructor") :- new[walk](E, CD), impl[typed](CD, "constructor", M), not own_method[typed](CD, "constructor", M).
 owner_call[typed](C, Q) :- declared_call[flow](C, K, Key), below[typed](T, K), type_decl[code](T, Name, _),
                            Q is concat(Name, concat(".", Key)).
+runs_named[code](Q, C, M) :- runs_now[code](C, M), owner_label[typed](M, Q).
 callers[code](Q, C, X) :- owner_call[typed](C, Q), nearest_fn[code](X, C).
 callers[code](Q, C, R) :- owner_call[typed](C, Q), top_call[code](C, R).
 

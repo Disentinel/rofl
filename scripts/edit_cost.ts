@@ -46,7 +46,7 @@ const factsFile = (rel: string) => {
     let raw = '';
     try { raw = execFileSync(OXC, ['--no-start', root, rel], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] }); }
     catch (e) { raw = (e as { stdout?: string }).stdout ?? ''; }
-    const body = raw.split('\n').filter((l) => l && !l.startsWith('-- reads:')).join('\n');
+    const body = raw.split('\n').filter((l) => l && !/^-- (reads|root):/.test(l)).join('\n');
     fs.writeFileSync(f, body + '\n' + hostFacts([rel]).join('\n') + '\n');
   }
   return f;

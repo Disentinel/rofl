@@ -12,7 +12,7 @@
 --
 -- What the end of a scope runs (`drop`) is run and written nowhere, so needs and needed_by follow it and crosses leaves it out.
 
-fn_asked[rust](F, Name) :- fn_name[rust](F, Name).
+fn_asked[rust](F, Name) :- fn_said[rust](F, Name).
 fn_asked[rust](F, at(File, L)) :- fn_item[rust](F), at[tree](F, File, L).
 
 needs[rust](Name, G) :- _ is type_of(Name), fn_asked[rust](F, Name), fn_calls[rust](F, G).

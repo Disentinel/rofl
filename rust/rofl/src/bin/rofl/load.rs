@@ -72,20 +72,24 @@ fn refuse(s: &mut Session, json: bool, msg: String) -> ! {
 /// its id (which `--json` carries): on the row's line when every binding is placed, else under it. A partial answer
 /// opens with a line of its own and closes with why it may be short, so that neither its first rows nor its last read
 /// as the whole answer.
-fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>) -> String {
+/// What the text of the code adds to a row (`under`, by a value of the row) is said under it.
+fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>, under: &std::collections::HashMap<String, String>, stacked: bool) -> String {
     let said = |row: &[String]| {
         if a.vars.is_empty() { return "true".to_string(); }
         let bound = a.vars.iter().zip(row).filter(|(_, x)| !places.contains_key(*x)).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ");
         let placed = a.vars.iter().zip(row).filter_map(|(v, x)| places.get(x).map(|p| format!("{v}: {}", crate::place::said(p)))).collect::<Vec<_>>().join("\n  ");
-        match (bound.is_empty(), placed.is_empty()) {
+        let mut t = match (bound.is_empty(), placed.is_empty()) {
             (_, true) => bound,
             (true, false) => placed,
             (false, false) => format!("{bound}\n  {placed}"),
-        }
+        };
+        for u in row.iter().filter_map(|x| under.get(x)) { t.push_str("\n  "); t.push_str(u); }
+        t
     };
     let mut rows: Vec<String> = a.rows.iter().map(|r| said(r)).collect();
     rows.sort_by(|x, y| rofl::term::cmp_js(x, y));
     rows.dedup();
+    if stacked { rows = crate::around::stack(rows); }
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
     rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}", said(r))));
     if !why.is_empty() {
@@ -277,6 +281,8 @@ struct Opts {
     retain: Option<u32>,
     retracts: Vec<String>,
     qs: Vec<Q>,
+    /// how many of the last questions are asked beside the one before them, for the reading of its answer
+    beside: usize,
     state: bool,
     propose: bool,
     min_rows: usize,
@@ -388,7 +394,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
         }
         i += 1;
     }
-    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, state, propose, min_rows, depth, nodes, within, summary, out, kept, anew, world_given }
+    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, beside: 0, state, propose, min_rows, depth, nodes, within, summary, out, kept, anew, world_given }
 }
 
 /// The walls and files of a world, canonical: what a kept world is kept from.
@@ -432,7 +438,12 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
 
 /// A run; `pre` is the kept world's record when the run took its files from it; `implicit`, a question verb's.
 fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record)>, implicit: bool) {
-    let o = parse(json, &args, implicit);
+    let mut o = parse(json, &args, implicit);
+    if let (true, None, false, [Q::Ask(l)]) = (implicit, &o.out, sarif(), &o.qs[..]) {
+        let beside = crate::mentions::beside(l, &o.files);
+        o.beside = beside.len();
+        o.qs.extend(beside.into_iter().map(Q::Ask));
+    }
     if sarif() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_)))) {
         fail(json, USAGE, "--sarif writes the rows of asks as findings: give it only `ask` questions");
     }
@@ -500,6 +511,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         }
     }
     if let (true, Some(p)) = (mesh_keeps(&o, &slot), &slot) {
+        #[cfg(unix)]
+        { *crate::kept::MINE.lock().unwrap() = Some(format!("{}.live", image_path(p))); }
         // (a live world says no state: a run that prints it reads the kept rows)
         if !std::path::Path::new(&image_path(p)).exists() {
             *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
@@ -1138,6 +1151,12 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
         if away > FAR && away * FAR > now.len().max(was.len()) {
             continue;
         }
+        // (and more of it stays than moves: another project's facts beside the same library are another world, and to take
+        // the one out and the other in costs far more than to evaluate it)
+        let size = |fs: &mut dyn Iterator<Item = &&str>| fs.filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum::<u64>();
+        if size(&mut now.symmetric_difference(&was)) > size(&mut now.intersection(&was)) {
+            continue;
+        }
         let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
         let Some(mut took) = crate::kept::changed(&r, |p| !gone.iter().any(|g| crate::kept::shown(p) == **g || p == g.as_str())) else { continue };
         took.extend(files.iter().filter(|f| !was.contains(f.as_str())).map(|f| crate::kept::shown(f)));
@@ -1374,6 +1393,8 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         }
         Err(_) => return false,
     };
+    // (asked now: of the worlds left live the one asked longest ago makes room, `kept::lower_oldest`)
+    if let Ok(f) = std::fs::File::options().append(true).create(true).open(format!("{sock}.lock")) { let _ = f.set_modified(std::time::SystemTime::now()); }
     let Ok(r) = conn.try_clone() else { return false };
     let (mut r, mut w) = (std::io::BufReader::new(r), conn);
     // (what it refuses is said with its reason, and the world is evaluated as it would be)
@@ -1689,13 +1710,14 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     }
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
-    for q in &o.qs {
-        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
+    let (qs, beside) = o.qs.split_at(o.qs.len() - o.beside);
+    for q in qs {
+        let (text, js, bad, part) = answer(s, q, beside, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
         let (text, js, bad) = match q {
-            Q::Ask(l) if text == "(empty)" && !partial => match cannot(o, &mut texts, l) {
+            Q::Ask(l) if text.lines().next() == Some("(empty)") && !partial => match cannot(o, &mut texts, l) {
                 Some(e) => (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e }), true),
                 None => (text, js, bad),
             },
@@ -1707,7 +1729,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
         if sarif() {
             if let Q::Ask(l) = q { if !bad { found.extend(crate::sarif::results(l, &js)); } else { println!("{js}") } }
         } else if o.json { println!("{js}") } else { println!("{text}\n") }
-        if o.qs.len() == 1 && text == "(empty)" {
+        if qs.len() == 1 && text.lines().next() == Some("(empty)") {
             *MISSED.lock().unwrap() = if let Q::Ask(l) = q { crate::name_asked(l).map(String::from) } else { None };
         }
     }
@@ -1806,21 +1828,45 @@ fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
 }
 
 /// One question answered: its text, its `rofl serve` answer, whether it was refused, and whether it is partial.
-fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
+/// `beside`, the questions asked beside it for the reading of its answer (mentions.rs).
+fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
         Q::Ask(l) => match told_ask(l).map_or_else(|| s.ask(l).map(|a| (a, None)), |(a, at)| Ok((a, Some(at)))) {
-            Ok((a, at)) => {
+            Ok((mut a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| cut_why(s), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
+                let sources = sources();
                 let places = match at {
-                    Some(at) => sources().placed(at),
-                    None => sources().places(s, &a),
+                    Some(at) => sources.placed(at),
+                    None => sources.places(s, &a),
                 };
-                let text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places);
-                (text, serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() }))
+                let mut asked = Vec::new();
+                for b in beside {
+                    let Q::Ask(b) = b else { continue };
+                    match told_ask(b) {
+                        Some((b, at)) => asked.push((b, sources.placed(at))),
+                        None => if let Ok(b) = s.ask(b) { let at = sources.places(s, &b); asked.push((b, at)) },
+                    }
+                }
+                let checked = if beside.is_empty() { None } else { crate::mentions::check(l, &places, &asked, sources) };
+                let ex = if checked.is_some() { Default::default() } else { crate::mentions::exports(l, &a, &places, sources) };
+                let thrown = l.trim().starts_with("throw_caught[error](") || l.trim().starts_with("throw_out[error](");
+                let mut under = if checked.is_some() || thrown { crate::around::of(l, &a, &places, sources) } else { Default::default() };
+                for (v, t) in checked.as_ref().map_or(&ex.said, |c| &c.runs) { under.entry(v.clone()).and_modify(|u| *u = format!("{t}\n  {u}")).or_insert_with(|| t.clone()); }
+                // (the rows of exports that code outside the scan may use are said apart, by name)
+                let mut js = serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() });
+                a.rows.retain(|r| !r.iter().any(|v| ex.outside.contains(v)));
+                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, &under, thrown);
+                text.push_str(&ex.outside_said);
+                if let Some(c) = checked {
+                    text.push_str("\n\n");
+                    text.push_str(&c.said);
+                    js["text"] = c.json;
+                }
+                (text, js)
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
@@ -1916,12 +1962,13 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
     let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
     if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
+    // (after the world's files: boot.rofl is refused where any comes before it)
+    args.extend(o.files.iter().cloned());
     if let Some(rels) = question_rels(o) {
         let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
         args.push(f.to_string_lossy().into_owned());
     }
-    args.extend(o.files.iter().cloned());
     if o.qs.is_empty() { rofl::mesh::spill::keep_half(); }
     rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));

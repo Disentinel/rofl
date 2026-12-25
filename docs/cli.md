@@ -163,7 +163,9 @@ an answer. A receiver often comes from the tests: scan them too. All of these ar
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
-name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
+name. A name that holds what a call gave back is asked as a function's name too
+(`updateScene = batched(fn)`, `const save = useCallback(fn)`): who calls it, what the function written in the wrapper calls,
+where it is. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
 that may run the delete of StorageDriver or of a class below it, and none of a `delete` of another type; the receiver
 is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
 what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
@@ -175,6 +177,44 @@ names such a call by that name. `effect_of[effect](F, E)` names each function th
 its calls (`transitive_effect[effect]`), at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
+
+**What grep would add is said under the answer.** An agent that has the rows greps the name all the same, to see that
+they are all (8 of 12 fresh agents, 2026-12-24; facts/findings.rofl, f_an_answer_says_what_grep_would_add). So
+`callers`, `uses` and `callers_unsure` of `@js`, `@rust` and `@cs/software/code/graph` close with it: every line of the git repository
+that writes the name as a word (`git grep`, tracked files and new ones), less those the rows and the definitions hold,
+counted by what stands there: a call with no row, another function's call of the same name, a definition, a value, an
+import, a string, a comment, a file of another language, each apart where the scan left the file out. Calls, values and
+strings are listed with their lines (12 of a kind, 40 in all), the rest by file:
+
+```
+text: "multi_line_with_matcher" is written on 15 lines in 2 files of this repository: 14 in the rows above, 1 of its definition. grep finds nothing more.
+```
+
+A file is named by the path that opens it from where the question is asked, though the scan named it from the directory it
+scanned (the `-- root:` line of its facts); a question may name it either way
+(`unused_export[code](N, "packages/core/src/months.ts", At, How)`), and a file no scan read is said on stderr. A question
+that names only libraries the project's world already reads (`rofl ask Q @js`) is asked of that world.
+
+**The lines around a row are said under it**, for an agent opened the file for them after a right answer (36 of its 109
+steps on 12 tasks, 2026-12-24). Up to 40 rows, `callers`, `uses` and `callers_unsure` of JS, TS and Rust say a statement
+over several lines `whole` (280 letters), and what it stands `under` in its function, outermost first: an `if`, a loop, a
+`case`, a `match` arm, a callback, the condition or the arguments it is written in, and a `try` with what its `catch` does.
+An early `return` above is not said, nor what the caller itself stands under. It is read from the text, by its brackets.
+A call under `text:` that has no row (its file is outside the scan) says the function it stands `in` and the same lines, tests
+aside. `throw_caught[error]` says each `catch` too, and throws that come to the same places stand one under another:
+
+```
+Site: packages/excalidraw/components/App.tsx:10865  return await this.initializeImage(
+  Caller: packages/excalidraw/components/App.tsx:10863  placeholders.map(async (placeholder, i) => {
+  whole, to line 10868: return await this.initializeImage( placeholder, await normalizeFile(imageFiles[i]), );
+  under: 10864 try, caught at 10869: catch (error: any) { this.setState({ errorMessage: error.message || t("errors.imageInsertError"), }); return newElementWith(…); }
+```
+
+A row says `runs:`, the place of the function it runs, where several have the name. `unused_export[code]` says at each row
+where the name is still written: in its own file, in no other, or on which lines; an export whose name code outside the scan
+writes is listed apart, under NOT KNOWN TO BE UNUSED. `--json` carries it as `"text"`. Nothing is said outside a git
+repository. What is written with a name put together at run time (`ns['x' + name]`) neither the model nor grep finds: where
+the module of a JS definition is read whole, the answer says on which lines.
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
@@ -1422,9 +1462,10 @@ What else hands a function on, a promise (`resolve`, `reject`, `then`), a table 
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
 'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
-(nobody can) or `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
-or `main` that is a file of the corpus; a `./*` pattern makes no entry). A file imported whole (`import * as ns`,
-`import()`, `require`, `export * as ns from`) has every export used; a use inside the file itself is not a use of the
+(nobody can), `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
+or `main` that is a file of the corpus; a `./*` pattern makes no entry) or `read_whole`: nobody uses it by its name, and
+somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name;
+`read_whole[code](File, Site)` is that code. `ns.f` uses f alone, and `typeof ns` in a type nothing. A use inside the file itself is not a use of the
 export. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
 `js_deadcode` over the monorepo `examples/checks/deadcode`.
 **Concurrency** (what runs as a task of its own and what two tasks share) is
@@ -1734,7 +1775,10 @@ from the one to the other. needs and needed_by follow the `drop` at the end of a
 leaves it out. They are answered at the question and never all kept (`domains/cs/software/code/rust/reach.rofl`); over 24
 functions of the engine picked at random they name 4 581 of the 4 583 pairs the compiler's own list of calls comes to.
 
-**Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
+**Which function a Rust call runs, by the type of what it is called on**: `rofl scan DIR --out .rofl/code.rofl @rust` writes
+the facts and the crates' names from Cargo.toml (`extern_crate`), and `callers[rust]("f", Site, Caller)`, `callees[rust]`, `uses[rust]`
+(those calls and `map(f)`), `defined[rust]("f", D)` (a function or a type, with its text) answer by a name, a long one too:
+`"whynot::fill"` is the fill of that module, `"Held::fill"` of that type or trait. They and
 `runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
 expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
 standard library by what they give. A call the compiler writes is said too (`*b`, `v[i]`, `a + b`, a `?` that turns its
@@ -2454,7 +2498,7 @@ The words of behaviour the model derives live in their worlds (the doc «Сло�
 the crate itself and is kept, an edited or added file taken by delta (*A world file*); `rs_tree` stands beside `rofl`, on
 the PATH, or where cargo built it in this tree. A folder of several crates is one world: the scanner reads each
 `Cargo.toml` for the name the others call its library by (`extern_crate(Name, File)`), so a call from one to another is
-named. This tree's own is models/engine/code.world.rofl. By hand `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
+named. This tree's own is models/engine/code.world.rofl. By hand `rofl scan DIR --out F @rust` scans one tree, or `domains/cs/software/code/rust/scanner/rs_tree DIR PREFIX --columns > rs.rofl` scans a crate into `[ast_rs]`
 in the column form (a quarter of the bytes, and a third less time to the first answer than the text it writes without
 `--columns`), and domains/cs/software/code/rust/*.rofl read it into
 the same roles and the same words as the JS model (`calls`, `may_be_lit[flow]`, `serves[flow]`, `requests[flow]`). So
@@ -2487,7 +2531,8 @@ edit scans it whole again; a request a file is to come.
 **The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
 `rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
 above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
-writes that world file (`uses(js).` and `loads("F").`), or adds `loads("F").` to it, so the lines an agent is given
+writes that world file (`uses(js).`, or `uses(rust).` with `@rust`, and `loads("F").`), or adds `loads("F").` to it, and a
+`.gitignore` that leaves the folder's facts out of git but world.rofl, so the lines an agent is given
 name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
 not exist (held-out bench, 2026-12-19).
 

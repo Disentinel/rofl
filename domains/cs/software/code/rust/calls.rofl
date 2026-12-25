@@ -10,6 +10,10 @@
 --   fn_name[rust](F, Name)    the function or method F is named Name
 --   callers[rust](Name, C, F) every call C of a function or method named Name, in the function F
 --   callees[rust](Name, C, G) every call C written in a function named Name, and the function G it runs
+--   runs_named[rust](Name, C, G) which of the functions so named the call C runs
+--   uses[rust](Name, N, F)    those calls, and every place a function so named is written as a value (`map(f)`), in F
+--   defined[rust](Name, D)    where a function, a method or a type named Name is written
+--   In all of them Name may be long: "whynot::fill" (its module) or "Held::fill" (its type or trait)
 --   given_run[rust](C, G)  C runs G though it is not the function C names: G is handed to it by its name (`map(Term::int)`),
 --                         is called in the body of a macro of the crate, or is the `From` by which a `?` turns an error
 --   unknown_call[rust](C, Why) the model does not know what C runs; Why is where the type was lost: `param`, `argument`, `impl`, `receiver`
@@ -28,8 +32,32 @@ fn_item[rust](F) :- decl[value](F, function).
 nearest fn_around[rust](F, N) of parent[tree](F, N) where fn_item[rust](F).
 fn_name[rust](F, Name) :- fn_item[rust](F), target[value](F, B), named[rust](B, Name).
 fn_name[rust](F, Name) :- method_name[rust](Name, F).
-callers[rust](Name, C, F) :- fn_name[rust](G, Name), runs[rust](C, G), fn_around[rust](F, C).
-callees[rust](Name, C, G) :- fn_name[rust](F, Name), fn_around[rust](F, C), runs[rust](C, G).
+fn_long[rust](F, Q) :- fn_item[rust](F), has[value](I, F), key[value](F, Name), owner_word[rust](I, T), Q is concat(T, concat("::", Name)).
+fn_long[rust](F, Q) :- fn_item[rust](F), has[value](I, F), key[value](F, Name), trait_word[rust](I, T), Q is concat(T, concat("::", Name)).
+fn_long[rust](F, Q) :- fn_item[rust](F), target[value](F, B), named[rust](B, Name), in_module[rust](M, F), mod_word[rust](M, W), Q is concat(W, concat("::", Name)).
+fn_said[rust](F, Name) :- fn_name[rust](F, Name).
+fn_said[rust](F, Name) :- fn_long[rust](F, Name).
+runs_named[rust](Name, C, G) :- fn_said[rust](G, Name), runs[rust](C, G).
+callers[rust](Name, C, F) :- runs_named[rust](Name, C, _), fn_around[rust](F, C).
+uses[rust](Name, C, F) :- callers[rust](Name, C, F).
+uses[rust](Name, N, F) :- fn_said[rust](G, Name), names_fn[rust](N, G), not callee_node[rust](N), fn_around[rust](F, N).
+defined[rust](Name, F) :- fn_said[rust](F, Name).
+-- a closure kept in a local is called by the local's name
+runs_named[rust](Name, C, Cl) :- calls[rust](C, Cl, local), closure_said[rust](Cl, Name).
+defined[rust](Name, Cl)       :- closure_said[rust](Cl, Name).
+closure_said[rust](Cl, Name)  :- assign[value](_, B, Cl), body[value](Cl, _), not fn_item[rust](Cl), binds[value](B, Name).
+-- a macro of the crate, by its name with its `!` or without; the calls its body makes are tokens, and are not read
+runs_named[rust](Name, C, M) :- macro_said[rust](M, Name), macro_run[rust](C, M).
+defined[rust](Name, M)       :- macro_said[rust](M, Name).
+macro_said[rust](M, Name) :- a_macro[ast_rs](M), target[value](M, N), binds[value](N, Name).
+macro_said[rust](M, Name) :- a_macro[ast_rs](M), target[value](M, N), rs_text[ast_rs](N, Name).
+macro_run[rust](C, M)     :- callee[value](C, N), denotes[rust](N, M), a_macro[ast_rs](M).
+defined[rust](Name, D) :- decl[type](D, K), K != param, target[type](D, B), binds[type](B, Name).
+-- (what a trait asks for and gives no body)
+defined[rust](Name, S) :- decl[type](T, trait), has[type](T, S), key[type](S, Name).
+defined[rust](Q, S) :- decl[type](T, trait), has[type](T, S), key[type](S, Name), owner_word[rust](T, W), Q is concat(W, concat("::", Name)).
+whole[fixpointplan](defined, rust, span, tree).
+callees[rust](Name, C, G) :- fn_said[rust](F, Name), fn_around[rust](F, C), runs[rust](C, G).
 
 -- ===================================================================== TYPES WRITTEN
 ty_named[rust](T) :- ref[type](T, _).

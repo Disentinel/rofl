@@ -96,7 +96,7 @@ shape_ok(eff_label_unknown, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_moment_unplaced, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_plain_key, project_then_negate, "one_row_per_key: 2 ms sealed / 4 default").
 shape_ok(export_binding_missing, project_then_negate, "one_row_per_key: 1 ms").
-shape_ok(whole_import, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
+shape_ok(read_whole, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
 shape_ok(export_internal_homeless, project_then_negate, "one_row_per_key: 1 ms").
 shape_ok(host_effect_undeclared, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(mechanism_unanswered, project_then_negate, "one_row_per_key: 0 ms").
@@ -563,6 +563,7 @@ shape_ok(of_member, twin_bodies, "alias_of_a_role: the read itself, and a name f
 shape_ok(one_table, twin_bodies, "alias_of_a_role: a table held in a field, or one the text shows, a premise an arm").
 shape_ok(valued, twin_bodies, "alias_of_a_role: a node the text shows is one arm of it; one_table of the walk has the same arm under a word of its own").
 lint_no_instance(member_call, "a written call, its receiver and its key: three places of one line, it runs nothing").
+lint_no_instance(given_name, "a call and the name bound to what it gives back, not what it runs").
 lint_inside(T, X) :- cs_part(T), T = drop(X).
 lint_inside(T, X) :- cs_part(T), T = of(X, _).
 lint_inside(T, X) :- cs_part(T), T = of(_, X).

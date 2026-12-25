@@ -3588,12 +3588,12 @@ A node is asked a job T if all of:
    - [`last_arg`](js-callgraph.rofl.md#last_arg)(L, X);
    - X is a [function](js-callgraph.rofl.md#fn_node);
 2. if all of:
-   - [`given_name`](#given_name)(L, F, N);
-   - [`given_name`](#given_name)(R, F, N);
+   - [`reads_param`](#reads_param)(L, F, N);
+   - [`reads_param`](#reads_param)(R, F, N);
    - [`put_in`](js-named-calls.rofl.md#put_in)(R, X);
    - X is a [function](js-callgraph.rofl.md#fn_node).
 
-<a id="given_name"></a>`given_name`(L, F, N) if F [uses](js-dataflow.rofl.md#param_use) N at a node L.
+<a id="reads_param"></a>`reads_param`(L, F, N) if F [uses](js-dataflow.rofl.md#param_use) N at a node L.
 
 `handed_by`(F, I, Y) either:
 
