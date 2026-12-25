@@ -5228,6 +5228,15 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+work(w_rust_edition_in_facts,
+  "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024.").
+work_state(w_rust_edition_in_facts, open).
+work(w_js_field_of_one_class_reaches_all,
+  "IN immich EVERY `this.db.transaction()` OF 24 CLASSES IS SAID TO RUN DatabaseRepository.transaction (2026-12-24): `db` is a Kysely of a package, and somewhere the 700 files of server/src hand a repository to a constructor of any class; the repositories alone do not show it. The check is silent now, since the call gives too few arguments for that method (too_few[check]), the call graph is not. Next: `rofl why` of the lemma runs[walk] at asset-edit.repository.ts:15, and the premise where one class is taken for all.").
+work_state(w_js_field_of_one_class_reaches_all, open).
+work(w_checks_promise_put_in_a_field,
+  "A PROMISE PUT WHERE A VALUE IS READ IS NOT NAMED (2026-12-24): `update({ data: populate(doc) })` with an async populate, mended three times in payload. promise_as_value sees a promise asked in the function that has it, not one handed on in an object. Next: the field's declared type is not a Promise, or its reader asks it.").
+work_state(w_checks_promise_put_in_a_field, open).
 work(w_rule_named_as_its_own_cause,
   "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
 work_state(w_rule_named_as_its_own_cause, open).

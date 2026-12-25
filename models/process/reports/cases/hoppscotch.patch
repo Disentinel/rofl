@@ -1,0 +1,78 @@
+diff --git a/packages/hoppscotch-common/src/helpers/editor/extensions/HoppPredefinedVariables.ts b/packages/hoppscotch-common/src/helpers/editor/extensions/HoppPredefinedVariables.ts
+index 4a20280..1a1fcdf 100644
+--- a/packages/hoppscotch-common/src/helpers/editor/extensions/HoppPredefinedVariables.ts
++++ b/packages/hoppscotch-common/src/helpers/editor/extensions/HoppPredefinedVariables.ts
+@@ -17,6 +17,10 @@ import {
+ 
+ const HOPP_PREDEFINED_VARIABLES_REGEX = /(<<\$[a-zA-Z0-9-_]+>>)/g
+ 
++// For `.test()` checks: a global regex keeps `lastIndex` between calls, so every
++// other hover would miss.
++const HOPP_PREDEFINED_VARIABLES_TEST_REGEX = /(<<\$[a-zA-Z0-9-_]+>>)/
++
+ const HOPP_PREDEFINED_VARIABLE_HIGHLIGHT =
+   "cursor-help transition rounded px-1 focus:outline-none mx-0.5 predefined-variable-highlight"
+ const HOPP_PREDEFINED_VARIABLE_HIGHLIGHT_VALID = "predefined-variable-valid"
+@@ -65,7 +69,7 @@ const cursorTooltipField = () =>
+       if (
+         (start === pos && side < 0) ||
+         (end === pos && side > 0) ||
+-        !HOPP_PREDEFINED_VARIABLES_REGEX.test(
++        !HOPP_PREDEFINED_VARIABLES_TEST_REGEX.test(
+           text.slice(start - from - 3, end - from + 2)
+         )
+       ) {
+diff --git a/packages/hoppscotch-common/src/helpers/editor/extensions/__tests__/HoppPredefinedVariables.spec.ts b/packages/hoppscotch-common/src/helpers/editor/extensions/__tests__/HoppPredefinedVariables.spec.ts
+new file mode 100644
+index 0000000..b6f1e93
+--- /dev/null
++++ b/packages/hoppscotch-common/src/helpers/editor/extensions/__tests__/HoppPredefinedVariables.spec.ts
+@@ -0,0 +1,48 @@
++import { EditorState } from "@codemirror/state"
++import { EditorView, HoverTooltipSource } from "@codemirror/view"
++import { describe, expect, it, vi } from "vitest"
++
++const hover = vi.hoisted(() => ({ source: null as HoverTooltipSource | null }))
++
++vi.mock("@codemirror/view", async (importOriginal) => {
++  const view = await importOriginal<typeof import("@codemirror/view")>()
++
++  return {
++    ...view,
++    hoverTooltip: (source: HoverTooltipSource) => {
++      hover.source = source
++      return view.hoverTooltip(source)
++    },
++  }
++})
++
++vi.mock("~icons/lucide/square-asterisk?raw", () => ({ default: "<svg />" }))
++
++import { HoppPredefinedVariablesPlugin } from "../HoppPredefinedVariables"
++
++const hoverOver = (doc: string, word: string) => {
++  const view = new EditorView({
++    state: EditorState.create({
++      doc,
++      extensions: [new HoppPredefinedVariablesPlugin().extension],
++    }),
++  })
++
++  return () => hover.source!(view, doc.indexOf(word) + 1, 1)
++}
++
++describe("predefined variable tooltip", () => {
++  it("shows up on every hover, not on every other one", () => {
++    const hoverGuid = hoverOver("https://example.com/<<$guid>>", "guid")
++
++    for (let i = 0; i < 6; i++) {
++      expect(hoverGuid()).not.toBeNull()
++    }
++  })
++
++  it("does not show up on text outside a predefined variable", () => {
++    const hoverHost = hoverOver("https://example.com/<<$guid>>", "example")
++
++    expect(hoverHost()).toBeNull()
++  })
++})

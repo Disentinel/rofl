@@ -5817,6 +5817,12 @@ check_world("ci_waste").
 check_file("ci_waste", "models/process/ci/cost.rofl").
 check_file("ci_waste", "examples/checks/ci-waste-check.rofl").
 
+-- WHAT WE FOUND IN OTHER PEOPLE'S PROJECTS, AND HOW FAR EACH CASE IS FROM BEING TOLD (models/process/reports): nothing is
+-- sent without the owner's yes, `broken(W, B)` is empty.
+check_world("process_reports").
+check_file("process_reports", "models/process/reports/reports.rofl").
+check_file("process_reports", "models/process/reports/cases.rofl").
+
 -- WHICH GOLDEN THE MERGE TRAIN MAY BLESS (models/process/ci/train.rofl, scripts/merge_train.ts): each verdict once,
 -- held, met (nobody moved it, or its one party blessed otherwise) and blessed by the train (more than one party moved it).
 check_world("ci_train").
