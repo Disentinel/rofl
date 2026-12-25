@@ -17601,3 +17601,10 @@ finding(f_many_new_facts_are_evaluated_anew, measure).
 recorded(f_many_new_facts_are_evaluated_anew, "2026-12-24").
 finding_note(f_many_new_facts_are_evaluated_anew, "FACTS THAT COME IN NUMBER ARE CHEAPER EVALUATED ANEW. Two million facts added to a million and a half: 68 s by delta, 26 anew, 34 microseconds a new fact against 7 for each fact of a world evaluated whole, equal at 28 % of it. On a made world of 300 000 edges with a join and two counts (4 cores, fast build): 30 000 more 1.5 s by delta and 1.8 anew, 150 000 more 2.7 and 2.4, 600 000 more 6.3 and 4.6. So the delta is declined past a quarter of what the world holds, and never under 100 000, where the whole of it is a second or two (MANY_NEWS).").
 addressed_by(f_many_new_facts_are_evaluated_anew, "rust/rofl/src/mesh/resume.rs").
+
+finding(f_a_bundle_is_many_modules, defect).
+recorded(f_a_bundle_is_many_modules, "2026-12-25").
+finding_note(f_a_bundle_is_many_modules, "ONE FILE OF 105 KEPT hyper FROM ENDING: bin/yarn-standalone.js, 982 modules webpack packed into 5 MB. The packer writes `{ exports: {} }` once, for whichever module is asked, so to the model every export of every module lay in one object and each `require` gave all of them. `require(12)` now names the module 12 and each module has an object of its own; the 2 943 requires of that file go each to its module, and the world ends in 21 s on 4 cores where it had not in 280. claude-mem was slow for another reason: 41 minified bundles of its own sources, kept in git beside them, were two facts of every three. They are left out by the scan as `.min.js` is, and it says so: 34 s. What does not end is worth a look at the largest file first.").
+addressed_by(f_a_bundle_is_many_modules, "domains/cs/software/code/js/rules/js-bundles.rofl").
+addressed_by(f_a_bundle_is_many_modules, "domains/cs/software/code/js/scanner/cli.ts").
+addressed_by(f_a_bundle_is_many_modules, "examples/checks/js-bundles-check.rofl").

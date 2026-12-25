@@ -118,7 +118,7 @@ invokes[walk](C, F, W)     :- call[value](C), callee[value](C, N), object_of[cod
 -- a class of the program with a method so named, `channel.call(command, arg)`: only what the text shows to be a function is run
 a_method_too[walk](W)      :- fn_invoker(W), key_name[code](M, W), class_method_of[flow](_, M).
 callee[walk](C, F)         :- invokes[walk](C, F, _).
-arg[walk](C, J, A)         :- invokes[walk](C, _, "call"), arg_at[flow](C, I, A), I > 0, J is I - 1.
+arg[walk](C, J, A)         :- invokes[walk](C, _, "call"), arg_at[flow](C, I, A), I > 0, J is I - 1, not packs[walk](C).
 arg[walk](C, K, A)         :- invokes[walk](C, _, "apply"), arg_at[flow](C, 1, L), node_of[flow](L, R), array_elem[flow](R, K, A), array[value](R).
 arg[walk](C, -1, A)        :- invokes[walk](C, _, _), arg_at[flow](C, 0, A).
 arg[walk](C, -1, O)        :- callee[value](C, N), object_of[code](N, O), given_member[walk](N), not invokes[walk](C, _, _).
