@@ -34,6 +34,8 @@ lint_inside(T, X) :- cs_part(T), T = copy(X, _).
 lint_inside(T, X) :- cs_part(T), T = copy(_, X).
 lint_inside(T, X) :- cs_part(T), T = param(X, _).
 lint_inside(T, X) :- cs_part(T), T = param(_, X).
+lint_inside(T, X) :- cs_part(T), T = ev(X).
+lint_inside(T, X) :- cs_part(T), T = tl(X).
 
 lint_instance(calls_back, 1, 2).    -- a host call and the function it is handed
 lint_instance(hands_fn, 1, 2).

@@ -211,6 +211,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // a rule's fault into a lattice is its cell's: the cell is the root
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
+    // a lattice's cell that faulted says its fault alone (one_reason)
+    let faulted: HashSet<Val> = holes.iter().filter(|(t, c)| is(*t, "$lattice") && crate::shrug::reason_of(c) == Some("fault")).map(|(t, _)| *t).collect();
+    holes.retain(|(t, c)| c != "support_withdrawn" || !faulted.contains(t));
     let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
     for (a, b) in prog.edges.lock().unwrap().iter() {
         if a != b {
@@ -356,14 +359,14 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         }
         let mut on: HashSet<Val> = HashSet::from_iter([n]);
         let mut stack: Vec<(Val, Vec<Val>, usize, Vec<Val>)> = vec![(n, next_of(n), 0, Vec::new())];
-        let mut cyclic = false;
         loop {
             let top = stack.last_mut().unwrap();
             if top.2 < top.1.len() {
                 let y = top.1[top.2];
                 top.2 += 1;
+                // (every way round a cycle walked again is as many walks as there are ways)
                 if on.contains(&y) {
-                    cyclic = true;
+                    return None;
                 } else if let Some(s) = stop(y).or_else(|| memo.get(&y).cloned()) {
                     top.3.extend(s);
                 } else {
@@ -377,12 +380,10 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             on.remove(&x);
             s.sort_unstable();
             s.dedup();
-            if !cyclic {
-                memo.insert(x, s.clone());
-            }
+            memo.insert(x, s.clone());
             match stack.last_mut() {
                 Some(p) => p.3.extend(s),
-                None => return (!cyclic).then_some(s),
+                None => return Some(s),
             }
         }
     };
@@ -404,9 +405,12 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             let near = name.map(|x| rests_on(&x)).unwrap_or_default();
             return if near.is_empty() { from_all } else { d.func(d.atom("from"), &[list(&sorted(near))]) };
         }
-        let sinks = below(n).unwrap_or_else(|| walk(n));
-        if sinks.is_empty() {
-            return from_all;
+        let mut sinks = below(n).unwrap_or_else(|| walk(n));
+        // (itself, where a walk back from it comes round: named only where nothing else is)
+        if sinks.iter().any(|x| *x != n) {
+            sinks.retain(|x| *x != n);
+        } else if sinks.is_empty() {
+            return if stop(n).is_some_and(|s| s.contains(&n)) { d.func(d.atom("from"), &[list(&[n])]) } else { from_all };
         }
         d.func(d.atom("from"), &[list(&sorted(sinks))])
     };

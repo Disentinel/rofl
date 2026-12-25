@@ -445,6 +445,8 @@ shape_alarm[main](project_then_negate,unc_b)
 shape_alarm[main](twin_bodies,ext_b)
 ```
 
+An alarm names the relation; `rofl ask 'shape_rule(S, H, R)'` over the same files says each rule of it, its file, line and text.
+
 Two of the detectors are written for the JS model: `lint_closure(Rel)` names
 the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 `scoped_descent` looks for `nearest_v` by name. A hit you decide to keep goes in a

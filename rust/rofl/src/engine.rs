@@ -2775,13 +2775,22 @@ impl Eval {
         self.clone()
     }
 
+    /// The world without what an evaluation concluded: its facts as they were given.
+    pub fn leave_given(&mut self) {
+        let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+        self.store.remove_many(&derived);
+        // (the rows of a closure answered from its tree are conclusions too)
+        for v in &mut self.store.virtuals {
+            v.forests = Rc::from(Vec::new());
+        }
+    }
+
     /// An evaluation, and for a world whose widened cells settled, the
     /// descending pass that narrows them (`narrow_descend`) and the
     /// evaluation again with what it found.
     pub fn run(&mut self) -> Result<Outcome, Halt> {
         // (a world is evaluated on mesh, as the kernel's policy is; what mesh handed back before is its answer, not the world's facts: the world is given again without it)
-        let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
-        self.store.remove_many(&derived);
+        self.leave_given();
         // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
         // declines so is evaluated whole)
         let mut given = self.clone();
