@@ -686,3 +686,7 @@ shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attri
 shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").
 -- the forms (js-walk-forms.rofl)
 shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written in the class, `on = { a: f }`, and every object of it is made with the same functions").
+-- the modules of a bundle (js-bundles.rofl)
+lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
+lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
+shape_ok(unit_by, instance_lost, "one_fact_of_the_class: a module is written at one call of the helper that packs it, and that helper runs it").

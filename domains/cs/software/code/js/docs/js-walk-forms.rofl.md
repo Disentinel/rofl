@@ -14,14 +14,14 @@ default: walk
 
 Reads:
 
+- from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [literal_obj](js-jsx.rofl.md#literal_obj)
-- from js-libraries: [does](js-libraries.rofl.md#does)
-- from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [takes](js-named-calls.rofl.md#takes)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
+- from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field)
 - from js-structure, in the code: [for_of](js-structure.rofl.md#for_of), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -48,12 +48,12 @@ Phrases this file defines in one step, each by the sentence it stands for:
 A node is asked a job J if all of:
   - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 0);
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 it;
-  - a node C [is asked](js-libraries.rofl.md#does) J.
+  - a node C [is asked](js-bundles.rofl.md#does) J.
 
 `lands`(X, J), in the walk if all of:
   - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 1);
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 a node X;
-  - a node C [is asked](js-libraries.rofl.md#does) at(`rejected`, J).
+  - a node C [is asked](js-bundles.rofl.md#does) at(`rejected`, J).
 
 > whatever the promise is of, `then` hands its first function what the promise comes to, and is what that function gives back.
 > (Asked where that function itself reads the value, runs it or gives it back; one only handed on, `p.then(v => done(v))` in a
@@ -106,7 +106,7 @@ A node
 
 A node is asked at(`rejected`, J) if all of:
   - [`x_then`](js-text.rofl.md#x_then)(M, it, something);
-  - a node M [is asked](js-libraries.rofl.md#does) at(`rejected`, J);
+  - a node M [is asked](js-bundles.rofl.md#does) at(`rejected`, J);
   - unless [`k_catch`](js-walk-throws.rofl.md#k_catch)(M).
 
 A key N is asked for either:
@@ -143,7 +143,7 @@ A node is asked run(C) if all of:
 <a id="called_here"></a>`called_here`(C, U) either:
 
 1. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node U;
-2. if [`called_here`](#called_here)(C, F) and a node F [is the value of](js-named-calls.rofl.md#takes) a node U.
+2. if [`called_here`](#called_here)(C, F) and a node F [is the value of](js-bundles.rofl.md#takes) a node U.
 
 <a id="from_table"></a>`from_table`(U, V) if all of:
   - a node U [is an element of](js-text.rofl.md#elof) a node X;
@@ -152,9 +152,9 @@ A node is asked run(C) if all of:
 
 <a id="table_at"></a>`table_at`(X, O) either:
 
-1. if a node X [is the value of](js-named-calls.rofl.md#takes) a node O and [`table_fn`](#table_fn)(O, something);
+1. if a node X [is the value of](js-bundles.rofl.md#takes) a node O and [`table_fn`](#table_fn)(O, something);
 2. if [`table_fn`](#table_fn)(X, something) and O is X;
-3. if a node X [is the value of](js-named-calls.rofl.md#takes) a node Y and [`table_at`](#table_at)(Y, O);
+3. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`table_at`](#table_at)(Y, O);
 4. if all of:
    - a class CD [reads its own key](js-walk.rofl.md#own_mem) X and K;
    - CD [holds for its objects](js-prototypes.rofl.md#field) K and O;
@@ -162,19 +162,19 @@ A node is asked run(C) if all of:
 
 <a id="table_fn"></a>`table_fn`(O, V) if all of:
   - [`has`](js-jsx.rofl.md#has)(O, something, V);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(O);
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
   - a node V [holds the node](js-dataflow.rofl.md#node_of) F;
   - F [is a function value](js-surface.rofl.md#fn_value).
 
 `lands`(V, J), in the walk if all of:
   - [`asked`](js-walk.rofl.md#asked)(O, `each`, J);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(O);
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
   - [`written`](js-text.rofl.md#written)(O, `by_name`, V);
   - unless [`by_written_key`](#by_written_key)(J).
 
 <a id="by_written_key"></a>`by_written_key`(to(U)) if a node U [has the computed key](js-dataflow.rofl.md#computed_key) Q and [`literal`](#literal)(Q, something).
 
-`has_k`(O, `each`) if a node O [is asked](js-libraries.rofl.md#does) put(`by_name`, something) and [`literal_obj`](js-jsx.rofl.md#literal_obj)(O).
+`has_k`(O, `each`) if a node O [is asked](js-bundles.rofl.md#does) put(`by_name`, something) and [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
 
 > (`reg(k, f) { cbs[k] = f }`: under a key each call says, and one of all for who asks for any, where what the
 > table holds is called in sight, `cbs[name]()`; not `set(o, k, v) { o[k] = v }`, which would put every value of the program into every object)
@@ -195,9 +195,9 @@ A node is asked run(C) if all of:
    - CD [reads its own key](js-walk.rofl.md#own_mem) O and K;
 2. if all of:
    - [`run_table`](#run_table)(X);
-   - a node X [is the value of](js-named-calls.rofl.md#takes) a node B;
-   - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B);
-   - a node O [is the value of](js-named-calls.rofl.md#takes) B;
+   - a node X [is the value of](js-bundles.rofl.md#takes) a node B;
+   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
+   - a node O [is the value of](js-bundles.rofl.md#takes) B;
 3. if [`own_table`](#own_table)(L) and [`logical`](#logical)(O, something, L, something).
 
 <a id="run_table"></a>`run_table`(X) either:
@@ -205,7 +205,7 @@ A node is asked run(C) if all of:
 1. if a node U [is an element of](js-text.rofl.md#elof) a node X and some invocation [calls what is at](js-jsx.rofl.md#callee) U;
 2. if all of:
    - a node U [is an element of](js-text.rofl.md#elof) a node X;
-   - a node F [is the value of](js-named-calls.rofl.md#takes) U;
+   - a node F [is the value of](js-bundles.rofl.md#takes) U;
    - some invocation [calls what is at](js-jsx.rofl.md#callee) F.
 
 > `o[k] ||= v`
@@ -237,8 +237,8 @@ A node is asked run(C) if all of:
 <a id="in_view"></a>`in_view`(T) either:
 
 1. if some class [reads its own key](js-walk.rofl.md#own_mem) T and some key;
-2. if a node T [is the value of](js-named-calls.rofl.md#takes) a node B and [`literal_obj`](js-jsx.rofl.md#literal_obj)(B);
-3. if a node T [is the value of](js-named-calls.rofl.md#takes) a node B and [`empty_object`](js-walk.rofl.md#empty_object)(B).
+2. if a node T [is the value of](js-bundles.rofl.md#takes) a node B and [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
+3. if a node T [is the value of](js-bundles.rofl.md#takes) a node B and [`empty_object`](js-walk.rofl.md#empty_object)(B).
 
 > a tagged template is a call of the tag: the values stand after the list of the strings
 
@@ -285,11 +285,11 @@ Into(T) is an element of a node X if all of:
 
 A node is asked at(`each`, fl(C)) if [`flat_asks`](#flat_asks)(C, it, something).
 
-<a id="flat_asks"></a>`flat_asks`(C, X, J) if [`list_op`](js-walk.rofl.md#list_op)(C, X, "flat") and a node C [is asked](js-libraries.rofl.md#does) at(`each`, J) or at(nth(something), J).
+<a id="flat_asks"></a>`flat_asks`(C, X, J) if [`list_op`](js-walk.rofl.md#list_op)(C, X, "flat") and a node C [is asked](js-bundles.rofl.md#does) at(`each`, J) or at(nth(something), J).
 
 > the prototype given by hand: `{ __proto__: p }`, `Object.setPrototypeOf(o, p)`
 
-`spread`(O, P) if [`has`](js-jsx.rofl.md#has)(O, "__proto__", P) and [`literal_obj`](js-jsx.rofl.md#literal_obj)(O).
+`spread`(O, P) if [`has`](js-jsx.rofl.md#has)(O, "__proto__", P) and [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
 
 `puts`(O, `copied`, P) if all of:
   - a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "setPrototypeOf";
@@ -303,7 +303,7 @@ A node is the value of a node X if all of:
   - it [resolves to](js-callgraph.rofl.md#resolves) F;
   - F [is a function value](js-surface.rofl.md#fn_value);
   - F [returns](js-dataflow.rofl.md#returns) X;
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(X).
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(X).
 
 > `xs.concat(ys, z)` holds what ys holds, and z
 
@@ -315,11 +315,11 @@ A node is asked at(`each`, J) if [`cat_asks`](#cat_asks)(it, J).
 
 1. if all of:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node "concat";
-   - C [is asked](js-libraries.rofl.md#does) at(`each`, J);
+   - C [is asked](js-bundles.rofl.md#does) at(`each`, J);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
 2. if all of:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node "concat";
-   - C [is asked](js-libraries.rofl.md#does) at(nth(something), J);
+   - C [is asked](js-bundles.rofl.md#does) at(nth(something), J);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index.
 
 `puts`(O, el(K), V) if [`list_call`](js-walk.rofl.md#list_call)(C, "concat", O, K) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node V at some index.

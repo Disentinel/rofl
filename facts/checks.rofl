@@ -3752,6 +3752,7 @@ check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-modules.
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -3793,6 +3794,7 @@ check_file("js_instances", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_instances", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -3833,6 +3835,7 @@ check_file("js_rest", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -3873,6 +3876,7 @@ check_file("js_default_export", "domains/cs/software/code/js/rules/js-modules.ro
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_default_export", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -3915,6 +3919,7 @@ check_file("js_api_effects", "domains/cs/software/code/graph/effects/typescript.
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_api_effects", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -3960,6 +3965,7 @@ check_file("js_es_effects", "domains/cs/software/code/graph/effects/typescript.r
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_es_effects", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4007,6 +4013,7 @@ check_file("js_taint", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4055,6 +4062,7 @@ check_file("js_errors", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_errors", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4101,6 +4109,7 @@ check_file("js_workspace", "domains/cs/software/code/js/rules/js-api-effects.rof
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_workspace", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4144,6 +4153,7 @@ check_file("js_deadcode", "domains/cs/software/code/js/rules/js-api-effects.rofl
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_deadcode", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4188,6 +4198,7 @@ check_file("js_throws", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_throws", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4233,6 +4244,7 @@ check_file("js_libraries", "domains/cs/software/code/js/rules/js-es-effects.rofl
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4278,6 +4290,7 @@ check_file("js_emitters", "domains/cs/software/code/js/rules/js-es-effects.rofl"
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4291,6 +4304,51 @@ check_file("js_emitters", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_emitters", "examples/checks/js-emitters-facts.rofl").
 check_file("js_emitters", "examples/checks/js-emitters-check.rofl").
 check_opt("js_emitters", one_engine, rust).
+check_world("js_bundles").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_bundles", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_bundles", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_bundles", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-bundles.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-libraries.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_bundles", "examples/checks/js-bundles-facts.rofl").
+check_file("js_bundles", "examples/checks/js-bundles-check.rofl").
+check_opt("js_bundles", one_engine, rust).
 -- a function handed on in a pair, in what a pattern leaves, in JSX: run where it arrives, and one that is not, is not
 check_world("js_handed").
 check_file("js_handed", "domains/cs/software/code/js/facts/js-callgraph.rofl").
@@ -4323,6 +4381,7 @@ check_file("js_handed", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4367,6 +4426,7 @@ check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-es-effects.rofl")
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4417,6 +4477,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl")
 check_file("js_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4469,6 +4530,7 @@ check_file("js_guards", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-guards.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4520,6 +4582,7 @@ check_file("js_types", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4569,6 +4632,7 @@ check_file("js_type_places", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4619,6 +4683,7 @@ check_file("js_typed_shapes", "domains/cs/software/code/concurrency/races.rofl")
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4669,6 +4734,7 @@ check_file("js_typed_owner", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4718,6 +4784,7 @@ check_file("js_given_names", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_given_names", "domains/cs/software/code/js/rules/js-walk.rofl").
@@ -4766,6 +4833,7 @@ check_file("js_callers_by_name", "domains/cs/software/code/concurrency/races.rof
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4817,6 +4885,7 @@ check_file("js_definitions_globals", "domains/cs/software/code/concurrency/races
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4869,6 +4938,7 @@ check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-concurrency
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4921,6 +4991,7 @@ check_file("js_search", "domains/cs/software/code/js/rules/js-concurrency.rofl")
 check_file("js_search", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_search", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -4972,6 +5043,7 @@ check_file("js_fields", "domains/cs/software/code/js/rules/js-guards.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_fields", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5014,6 +5086,7 @@ check_file("concat_value", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("concat_value", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5056,6 +5129,7 @@ check_file("services", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("services", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5122,6 +5196,7 @@ check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-modules
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5164,6 +5239,7 @@ check_file("scan_requests", "domains/cs/software/code/js/rules/js-modules.rofl")
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("scan_requests", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5389,6 +5465,7 @@ check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5518,6 +5595,7 @@ check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5559,6 +5637,7 @@ check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5600,6 +5679,7 @@ check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-modules.
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5641,6 +5721,7 @@ check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-modules
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -5693,6 +5774,7 @@ check_file("js_assign_order", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -7335,6 +7417,7 @@ check_file("checks_js", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
@@ -8110,6 +8193,7 @@ check_file("react_oracle", "domains/cs/software/code/js/rules/js-api-effects.rof
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_oracle", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8159,6 +8243,7 @@ check_file("react_deps", "domains/cs/software/code/js/rules/js-api-effects.rofl"
 check_file("react_deps", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8209,6 +8294,7 @@ check_file("react_cross", "domains/cs/software/code/js/rules/js-api-effects.rofl
 check_file("react_cross", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8312,6 +8398,7 @@ check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-types.rofl
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8364,6 +8451,7 @@ check_file("js_by_name", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_name", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8416,6 +8504,7 @@ check_file("js_by_object", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_object", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8467,6 +8556,7 @@ check_file("js_by_call", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_by_call", "domains/cs/software/code/js/rules/js-walk.rofl").
@@ -8515,6 +8605,7 @@ check_file("js_by_table", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_by_table", "domains/cs/software/code/js/rules/js-walk.rofl").
@@ -8564,6 +8655,7 @@ check_file("js_objects", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_objects", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8616,6 +8708,7 @@ check_file("js_ways", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_ways", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-named-calls.rofl").
@@ -8667,6 +8760,7 @@ check_file("js_strings", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-named-calls.rofl").

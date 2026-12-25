@@ -23,6 +23,7 @@ Reads:
 - from js-api-effects, in the effect: [api_root](js-api-effects.rofl.md#api_root), [api_via](js-api-effects.rofl.md#api_via), [made_as](js-api-effects.rofl.md#made_as)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-api-effects, in the main: [global_object](js-api-effects.rofl.md#global_object)
+- from js-bundles: [mem](js-bundles.rofl.md#mem), [packs](js-bundles.rofl.md#packs), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [fn_node](js-callgraph.rofl.md#fn_node), [new_of](js-callgraph.rofl.md#new_of), [param_property](js-callgraph.rofl.md#param_property), [resolves](js-callgraph.rofl.md#resolves), [site](js-callgraph.rofl.md#site)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [try_walk](js-controlflow.rofl.md#try_walk), [written_member](js-controlflow.rofl.md#written_member)
@@ -32,9 +33,9 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [cjs_named](js-dataflow.rofl.md#cjs_named), [class_field_this](js-dataflow.rofl.md#class_field_this), [class_like](js-dataflow.rofl.md#class_like), [decl_value](js-dataflow.rofl.md#decl_value), [default_import](js-dataflow.rofl.md#default_import), [delegates](js-dataflow.rofl.md#delegates), [entry_misses](js-dataflow.rofl.md#entry_misses), [field_of](js-dataflow.rofl.md#field_of), [head_writes](js-dataflow.rofl.md#head_writes), [host_hands](js-dataflow.rofl.md#host_hands), [host_src](js-dataflow.rofl.md#host_src), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_ctor](js-dataflow.rofl.md#own_ctor), [param_member](js-dataflow.rofl.md#param_member), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [static_block_of](js-dataflow.rofl.md#static_block_of), [super_of](js-dataflow.rofl.md#super_of), [this_host](js-dataflow.rofl.md#this_host), [write_misses](js-dataflow.rofl.md#write_misses), [yields](js-dataflow.rofl.md#yields)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [host_calls_back](js-es-effects.rofl.md#host_calls_back)
 - from js-fields, in the field: [field_site](js-fields.rofl.md#field_site), [passes](js-fields.rofl.md#passes)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [mem](js-jsx.rofl.md#mem), [settled](js-jsx.rofl.md#settled)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [settled](js-jsx.rofl.md#settled)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site)
-- from js-named-calls: [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [own_again](js-named-calls.rofl.md#own_again), [param](js-named-calls.rofl.md#param), [takes](js-named-calls.rofl.md#takes)
+- from js-named-calls: [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [own_again](js-named-calls.rofl.md#own_again), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -297,11 +298,12 @@ An invocation
 - gets at an index I a node X if all of:
   - it [passes](js-dataflow.rofl.md#arg_at) X at I;
   - unless it [runs through](js-named-calls.rofl.md#invokes) some node by some name;
-  - unless [`own_again`](js-named-calls.rofl.md#own_again)(it, X).
+  - unless [`own_again`](js-named-calls.rofl.md#own_again)(it, X);
+  - unless [`packs`](js-bundles.rofl.md#packs)(it).
 - gets at 0 a node V if all of:
   - [`assign`](#assign)(X, it, V);
   - X [is plain](js-dataflow.rofl.md#plain_assign);
-  - it [reads the key](js-jsx.rofl.md#mem) of some node a key K;
+  - it [reads the key](js-bundles.rofl.md#mem) of some node a key K;
   - [`set_name`](#set_name)(K).
 
 <a id="set_name"></a>`set_name`(K) if [`setter`](#setter)(M, something) in the value and a node M [spells](js-structure.rofl.md#key_name) K.
@@ -437,7 +439,7 @@ A node is an element of a node X if [`loop_use`](#loop_use)(it, X) and [`in_sigh
 `in_sight`(X) either:
 
 1. if [`elem`](js-jsx.rofl.md#elem)(X, something);
-2. if X [is the value of](js-named-calls.rofl.md#takes) a node Y and [`in_sight`](js-prototypes.rofl.md#in_sight)(Y).
+2. if X [is the value of](js-bundles.rofl.md#takes) a node Y and [`in_sight`](js-prototypes.rofl.md#in_sight)(Y).
 
 A node is an element of a node O if all of:
   - [`member_expr`](#member_expr)(it, O, something);
@@ -515,12 +517,12 @@ A class holds for its objects K and X if all of:
 
 1. if all of:
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
-   - N [reads the key](js-jsx.rofl.md#mem) of a node X some key;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
    - [`param`](js-named-calls.rofl.md#param)(X, M, something);
    - a class CD [holds for its objects](js-prototypes.rofl.md#field) some key and M;
 2. if all of:
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
-   - N [reads the key](js-jsx.rofl.md#mem) of a node X some key;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
    - a class CD [reads its own key](js-walk.rofl.md#own_mem) X and some key.
 
 <a id="sets_this"></a>`sets_this`(X, K, V) either:
@@ -584,7 +586,7 @@ Declared as facts:
 
 1. if [`throws`](#throws)(S, something);
 2. if S [is a call site](js-callgraph.rofl.md#call_site) in some file;
-3. if S [reads the key](js-jsx.rofl.md#mem) of some node some key;
+3. if S [reads the key](js-bundles.rofl.md#mem) of some node some key;
 4. if [`awaits`](#awaits)(S, something);
 5. if [`construct`](#construct)(S);
 6. if [`x_iter`](#x_iter)(S, something);
@@ -761,9 +763,9 @@ Declared as facts:
    - [`param`](js-named-calls.rofl.md#param)(F, I, R) in the value;
 2. if [`decorated`](#decorated)(O, E) and [`param`](js-named-calls.rofl.md#param)(F, I, O) in the value.
 
-<a id="dk_reach"></a>`dk_reach`(E, X) if [`dec_param`](#dec_param)(something, something, E) and a node E [is the value of](js-named-calls.rofl.md#takes) a node X.
+<a id="dk_reach"></a>`dk_reach`(E, X) if [`dec_param`](#dec_param)(something, something, E) and a node E [is the value of](js-bundles.rofl.md#takes) a node X.
 
-`dk_reach`(E, Y) if [`dk_reach`](#dk_reach)(E, X) and a node X [is the value of](js-named-calls.rofl.md#takes) a node Y.
+`dk_reach`(E, Y) if [`dk_reach`](#dk_reach)(E, X) and a node X [is the value of](js-bundles.rofl.md#takes) a node Y.
 
 <a id="di_key"></a>`di_key`(K) either:
 
@@ -773,7 +775,7 @@ Declared as facts:
 <a id="kref"></a>`kref`(K, N) either:
 
 1. if [`di_key`](#di_key)(K) and N is K;
-2. if K [is the value of](js-named-calls.rofl.md#takes) a node Y and [`kref`](#kref)(Y, N).
+2. if K [is the value of](js-bundles.rofl.md#takes) a node Y and [`kref`](#kref)(Y, N).
 
 <a id="pkey"></a>`pkey`(F, I, K) if [`dec_param`](#dec_param)(F, I, E) and [`kref`](#kref)(E, K).
 

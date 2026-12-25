@@ -5245,7 +5245,15 @@ work(w_js_walk_a_method_filled_in_below,
 work_state(w_js_walk_a_method_filled_in_below, open).
 work(w_js_hyper_does_not_end,
   "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
-work_state(w_js_hyper_does_not_end, open).
+work_state(w_js_hyper_does_not_end, done).
+work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/rules/js-bundles.rofl").
+work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/scanner/cli.ts").
+work(w_explain_over_js_takes_a_minute,
+  "`rofl explain` OVER @js TAKES A MINUTE WHATEVER THE WORLD (2026-12-25): 58 s of one core over a toy of three files whose layers take under a second, on the release build; 111 s on the fast one over 98 files of hyper. It is asked after every change of a rule. Next: where the minute goes, the rewrite of rules or the profile, on examples/checks/js-bundles-facts.rofl.").
+work_state(w_explain_over_js_takes_a_minute, open).
+work(w_js_claude_mem_with_its_tests,
+  "claude-mem WITH ITS tests/ DOES NOT END IN 200 s (2026-12-25): 4006 files, 20.9 M facts, release build, 4 cores, 15 GB of memory; without tests/ 1676 files take 51 s. The 10 GB it may use are full at 30 s, then 85 GB go through the disk; the steps stop at 336.7 M at about 165 s, and the run was cut at 200 s with no answer. Not known: whether rules multiply over the tests or the world is only that large. Next: the steps by layer against the world without tests/ (layer 108, plain_t[walk] and jobs[walk], was still growing after 125 rounds), then `rofl explain` with a budget.").
+work_state(w_js_claude_mem_with_its_tests, open).
 work(w_js_skips_code_in_node_modules,
   "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
 work_state(w_js_skips_code_in_node_modules, open).

@@ -1,0 +1,79 @@
+-- js-bundles.rofl — MANY MODULES PACKED INTO ONE FILE (webpack, esbuild), read back as modules.
+--
+-- A packer turns each module into a function handed `module`, `exports` and the packer's own `require`, and one helper makes
+-- `{ exports: {} }` for whichever module is asked. As written that literal is one object, and every export of every module
+-- would lie in it: yarn packed into one file of 5 MB has 982 modules, and the walk did not end. Here each module has an
+-- object of its own, `unit(F)`, and `require(12)` names the module 12.
+--
+--   packed(F, E, M)    F is a module's function: its parameter E is `exports`, M is `module`
+--   asks_unit(C, F)    the call C gives what the module F exports
+
+-- WEBPACK: `(function (modules) { function R(id) { .. modules[id].call(m.exports, m, m.exports, R) .. } })([f0, f1])`; or the
+-- table in a variable beside R and `modules[id](m, m.exports, R)`.
+pack_run[walk](C, R, X)      :- runs_module[walk](C, X, N), nearest_fn[code](R, C), param_use[flow](R, _, N), hands_itself[walk](C, R).
+runs_module[walk](C, X, N)   :- callee[value](C, L), computed_key[code](L, N), object_of[code](L, X).
+runs_module[walk](C, X, N)   :- callee[value](C, Q), prop_name[code](Q, L, "call"), computed_key[code](L, N), object_of[code](L, X).
+hands_itself[walk](C, R)     :- runs_module[walk](C, _, _), argument_at[code](C, _, A), sees_decl[code](A, R).
+pack_table[walk](R, T)       :- pack_run[walk](_, R, X), sees_binder[code](X, D), decl_value[flow](D, T).
+pack_table[walk](R, T)       :- pack_run[walk](_, R, X), param_use[flow](B, P, X), param_of[flow](B, I, P), callee[value](C, B), argument_at[code](C, I, T).
+pack_holds[walk](R, K, F)    :- pack_table[walk](R, T), array_elem[flow](T, K, F), fn_node[code](F).
+pack_holds[walk](R, K, F)    :- pack_table[walk](R, T), has[walk](T, K, F), fn_node[code](F).
+packed[walk](F, 1, 0)        :- pack_holds[walk](_, _, F).
+-- the packer's `require` by its own name, and by the third parameter of each module
+pack_ask[walk](N, R)         :- pack_holds[walk](R, _, F), param_of[flow](F, 2, P), param_use[flow](F, P, N).
+pack_ask[walk](N, R)         :- pack_run[walk](_, R, _), sees_decl[code](N, R).
+asks_unit[walk](C, F)        :- callee[value](C, N), pack_ask[walk](N, R), argument_at[code](C, 0, A), pack_key[walk](A, K), pack_holds[walk](R, K, F).
+pack_key[walk](A, K)         :- pack_asked[walk](A), literal[value](A, K).
+pack_key[walk](A, K)         :- pack_asked[walk](A), assign[value](A, _, V), literal[value](V, K).
+pack_asked[walk](A)          :- callee[value](C, N), pack_ask[walk](N, _), argument_at[code](C, 0, A).
+-- `R.d(exports, "a", function () { return x })`: the module exports x as `a`; `R.d(exports, { a: () => x })` says many at once
+pack_word[walk](C, W)        :- callee[value](C, N), prop_name[code](N, O, W), pack_ask[walk](O, _).
+gives_name[walk](U, K, X)    :- pack_word[walk](C, "d"), argument_at[code](C, 0, U), argument_at[code](C, 1, A), literal[value](A, K),
+                                argument_at[code](C, 2, G), returns[flow](G, X).
+gives_name[walk](U, K, X)    :- pack_word[walk](C, "d"), argument_at[code](C, 0, U), argument_at[code](C, 1, L), has[walk](L, K, G), returns[flow](G, X).
+puts[walk](U, K, X)          :- gives_name[walk](U, K, X).
+-- `R.n(m)` is a function that gives the default of m, or m itself where m says no default; `R.n(m).a` is the same
+pack_default[walk](C, X)     :- pack_word[walk](C, "n"), argument_at[code](C, 0, X).
+mem[walk](def(C), X, "default") :- pack_default[walk](C, X).
+defaults[walk](N, C)         :- pack_default[walk](C, _), takes[walk](N, C).
+defaults[walk](C, C)         :- pack_default[walk](C, _).
+default_of[walk](U, C)       :- defaults[walk](N, C), prop_name[code](U, N, "a").
+default_of[walk](U, C)       :- defaults[walk](N, C), callee[value](U, N).
+takes[walk](U, X)            :- default_of[walk](U, C), pack_default[walk](C, X).
+takes[walk](U, def(C))       :- default_of[walk](U, C).
+
+-- ESBUILD: `var W = (cb, mod) => () => { .. cb((mod = { exports: {} }).exports, mod) .. }`, `var ask = W((exports, module) => {..})`,
+-- `ask().open()`; before it is made small the module is a method, `W({ "src/a.js"(exports, module) {..} })`.
+wraps_unit[walk](W, I)       :- argument_at[code](C, 0, E), prop_name[code](E, S, "exports"), unit_made[walk](S), nearest_fn[code](G, C),
+                                returns[flow](W, G), runs_param[walk](C, W, I).
+unit_made[walk](S)           :- assign[value](S, _, L), has[walk](L, "exports", _).
+runs_param[walk](C, W, I)    :- ran_from[walk](C, N), param_use[flow](W, P, N), param_of[flow](W, I, P).
+ran_from[walk](C, N)         :- unit_made[walk](S), prop_name[code](E, S, "exports"), argument_at[code](C, 0, E), callee[value](C, N).
+ran_from[walk](C, X)         :- ran_from[walk](C, N), gives[value](N, X).
+ran_from[walk](C, O)         :- ran_from[walk](C, N), computed_key[code](N, _), object_of[code](N, O).
+wrapped_unit[walk](S, A)     :- wraps_unit[walk](W, I), resolves[code](S, W), argument_at[code](S, I, A).
+unit_of[walk](S, A)          :- wrapped_unit[walk](S, A), fn_node[code](A).
+unit_of[walk](S, M)          :- wrapped_unit[walk](S, A), obj_method[code](A, M).
+packed[walk](F, 0, 1)        :- unit_of[walk](_, F).
+asks_unit[walk](C, F)        :- unit_of[walk](S, F), decl_value[flow](D, S), sees_binder[code](N, D), callee[value](C, N).
+
+-- the object of a module: what `exports`, `module.exports` and each call that asks for it are
+unit_seen[walk](U, F)        :- packed[walk](F, I, _), param_at[walk](U, F, I).
+unit_seen[walk](U, F)        :- packed[walk](F, _, I), param_at[walk](M, F, I), prop_name[code](U, M, "exports").
+unit_seen[walk](C, F)        :- asks_unit[walk](C, F).
+param_at[walk](U, F, I)      :- packed[walk](F, _, _), param_of[flow](F, I, N), param_use[flow](F, N, U).
+literal_obj[walk](unit(F))   :- packed[walk](F, _, _).
+takes[walk](U, unit(F))      :- unit_seen[walk](U, F).
+takes[walk](U, V)            :- unit_seen[walk](U, F), unit_seen[walk](L, F), assign[value](A, L, V), plain_assign[flow](A).
+-- (the packer's own functions are run as written, and each module by the helper)
+does[walk](R, run(C))        :- callee[value](C, N), pack_ask[walk](N, R).
+does[walk](G, run(C))        :- pack_word[walk](C, W), callee[value](C, N), object_of[code](N, O), pack_ask[walk](O, R), pack_fn[walk](R, W, G).
+does[walk](F, run(C))        :- unit_by[walk](F, W), runs_param[walk](C, W, _).
+unit_by[walk](F, W)          :- unit_of[walk](S, F), resolves[code](S, W).
+pack_fn[walk](R, W, G)       :- pack_run[walk](_, R, _), sees_decl[code](U, R), prop_name[code](L, U, W), assign[value](_, L, G), fn_node[code](G).
+-- so the helper hands the module nothing of its own, and gives nothing back
+packs[walk](C)               :- pack_run[walk](C, _, _).
+packs[walk](C)               :- pack_word[walk](C, "d").
+packs[walk](C)               :- pack_word[walk](C, "n").
+packs[walk](C)               :- runs_param[walk](C, W, _), wraps_unit[walk](W, _).
+packs[walk](C)               :- asks_unit[walk](C, _).
