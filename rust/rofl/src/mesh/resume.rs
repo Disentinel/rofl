@@ -113,7 +113,7 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
     // of 14; the values, whose words are not counted before they are written, are the last sixteenth)
     let words = sets.iter().flat_map(|s| s.iter()).map(|s| s.words() + 2 * s.n).sum::<usize>() + base.iter().map(|b| b.2.len()).sum::<usize>();
     let mut out: Vec<u64> = Vec::new();
-    if !super::spill::room_for(words * 8) || out.try_reserve_exact(words + words / 16).is_err() {
+    if !super::spill::room_for(words * 8) || crate::arena::refusable(|| out.try_reserve_exact(words + words / 16)).is_err() {
         return None;
     }
     let mut places = Vec::new();

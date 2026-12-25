@@ -641,11 +641,13 @@ bar(m_pr_to_main_min, 36, 20261218).
 decided(d_ux_research, vadim, 20261218, "the @ux research runs slowly beside the sprint, below the week's priority").
 capacity(background, 1).  settles(d_ux_research, background).
 bet(t_ux_research, "the research on passing a perspective over @ux: an independent judge first, then several guesses a turn with their confidence, a budget of probes and a stop (thread «Осмыслить ресёрч для библиотеки @ux»)").  aims_at(t_ux_research, useful).  forecast(t_ux_research, m_ux_hits, up).  spends(t_ux_research, background).
--- 2026-12-25, the one experiment of it: does an agent that has seen for itself where text search errs do better than one
--- told to ask rofl first? 72 fresh agents (Haiku 5.5), 12 tasks on fastify, query and just, twice, a judge blind to the
+-- 2026-12-25, the one experiment of it: does an agent given exercises, where text search errs before its eyes, do better
+-- than one told to ask rofl first? 72 fresh agents (Haiku 5.5), 12 tasks on fastify, query and just, twice, a judge blind to the
 -- group. No: right answers 0.983 with the command reference alone, 0.979 with the advice, 0.981 after three exercises;
 -- rofl asked before text search in 11, 22 and 6 of 24 tasks. Half the tasks were answered whole by all, so there was
--- little to win. The package keeps the line of advice and gets no exercises. m_ux_hits was not measured by it
+-- little to win. The package keeps the line of advice and gets no exercises.
+-- m_ux_hits was not measured by it. A model keeps nothing between runs: what runs teach goes into the prompt and into the
+-- interface of the tools (Vadim, 2026-12-25)
 runs(pr_642, t_ux_research).
 learned(k_an_agent_told_to_ask_first_does_and_one_that_saw_why_does_not, t_ux_research).
 
