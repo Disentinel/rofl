@@ -37,11 +37,11 @@ Reads:
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -667,7 +667,7 @@ In the typed:
 
 <a id="narrowed_to"></a>`narrowed_to`(R) if [`narrowed`](#narrowed)(R, something, `truthy`).
 
-<a id="part_at"></a>`part_at`(R, T) either:
+`part_at`(R, T), in the typed either:
 
 1. if [`narrowed`](#narrowed)(R, T, `truthy`);
 2. if all of:
@@ -704,7 +704,7 @@ In the typed:
    - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node T Key;
    - [`impl`](#impl)(K, Key, M);
 2. if all of:
-   - [`part_at`](#part_at)(R, T);
+   - [`part_at`](js-named-calls.rofl.md#part_at)(R, T) in the typed;
    - [`below`](#below)(T, K);
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R Key;
    - [`impl`](#impl)(K, Key, M).
@@ -796,7 +796,7 @@ In the typed:
 
 1. if all of:
    - [`meets`](js-walk.rofl.md#meets)(O, M, T);
-   - an object O [is made of](js-walk.rofl.md#class_of) a class CD;
+   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
 2. if all of:

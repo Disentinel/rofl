@@ -5410,7 +5410,7 @@ In the code:
 
 `own_symbol`(S, symbol_for(N)) if all of:
   - [`call`](#call)(S);
-  - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(S, G) in the value;
   - a node G [names the key](js-structure.rofl.md#prop_name) of a node O "for";
   - O [refers to the free](#free_global) "Symbol" in some file;
   - [`nth`](#nth)(S, 0, X);
