@@ -8697,7 +8697,6 @@ whycheck_owes("agg_join_reflect", 2, "a lattice's member is told as it was when 
 whycheck_owes("agg_join_safety", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
 whycheck_owes("agg_join_why", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
 whycheck_owes("agg_label_cap", 2, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
-whycheck_owes("agg_label_holes", 2, "src/api.ts says `the same under every value of` a member's unknown place; the engine keeps the value and not what it was decided over (w_whycheck_answers_worded_otherwise)").
 whycheck_owes("agg_lattice_eval", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
 whycheck_owes("agg_minmax_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_precise_holes", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
@@ -8728,7 +8727,6 @@ whycheck_owes("demand_scc", 8, "a relation answered on demand: the proof is told
 whycheck_owes("demand_scc_rows", 6, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
 whycheck_owes("ds_function_tick", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
 whycheck_owes("ds_tree_retract_other", 2, "two proofs of one fact, or two premises of one rule, told in another order").
-whycheck_owes("ds_tree_tick", 1, "of a fact a past tick held one rule is named, where src/api.ts names each that concluded it (w_whycheck_answers_worded_otherwise)").
 whycheck_owes("ds_tree_unknown_edge", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("holes_negation_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
 whycheck_owes("mgmt_workers", 2, "two proofs of one fact, or two premises of one rule, told in another order").
