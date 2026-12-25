@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (preview, ROFL 2.1.0)
+
+- The kernel is ROFL 2.1.0, with the JavaScript model 2.0.0: a call goes to the function that really came there, and is
+  said unknown where none did. A notebook that counted on the declared type may answer less.
+- The groups of a graph are drawn again, and a line of a scheme goes round a box in its way. A `whynot` that does not parse is an error of its cell, not a green answer.
+
 ## 2.0.2 (preview, ROFL 2.0.2)
 
 - The kernel is ROFL 2.0.2: `rofl --help` says which code model fits a machine and what it costs, a kept world is asked in place.
