@@ -26,4 +26,3 @@ export function backendOf(v: View, format?: string): Backend {
   const fits = backendsOf(v);
   return fits.find((b) => b.format === format) ?? fits[0];
 }
-export const text = (v: View, format?: string) => backendOf(v, format).write(v);

@@ -1,20 +1,12 @@
 //! The code a notebook reads (`code:`): the files its globs name, scanned by oxc_scan in one run, the host's facts of their paths, and
 //! a node as the code writes it. The port of notebook/cli.ts `inputs` and playground/host.ts `codeFacts` and `labelNodes`.
-use super::rx;
+use super::{normal_str as normal, rx};
 use crate::session::Session;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// The code files by their name in the notebook, in the order the globs found them, and the data files beside them.
 pub struct Code { pub files: Vec<(String, String)>, pub data: Vec<String>, pub errors: Vec<String>, pub outside: Vec<String> }
-
-fn normal(p: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    for s in p.split('/') {
-        if s == ".." && out.last().is_some_and(|l| *l != "..") { out.pop(); } else if s != "." && !s.is_empty() { out.push(s); }
-    }
-    format!("{}{}", if p.starts_with('/') { "/" } else { "" }, out.join("/"))
-}
 
 fn home() -> String { std::env::var("HOME").unwrap_or_default() }
 

@@ -800,7 +800,7 @@ impl<'a> R<'a> {
                 return format!("Each child of `{rel}` has one parent and no node is its own ancestor{closed}.\n\n");
             }
             let m = st.roles.iter().filter(|r| r.is_some()).count();
-            let list = |ts: &[Term]| { let v: Vec<String> = ts.iter().map(|t| name(*t)).collect(); match v.len() { 1 => v[0].clone(), k => format!("{} and {}", v[..k - 1].join(", "), v[k - 1]) } };
+            let list = |ts: &[Term]| { let v: Vec<String> = ts.iter().map(|t| name(*t)).collect(); match v.len() { 0 => "no value marked `to`".to_string(), 1 => v[0].clone(), k => format!("{} and {}", v[..k - 1].join(", "), v[k - 1]) } };
             let each = if n == m || brk!("phrase_function_key_lost" => true; false) { String::new() } else { format!(" for each {}", list(&c.head.args[..n - m])) };
             return format!("`{rel}` has one {}{each}.\n\n", list(&c.head.args[n - m..]));
         }
@@ -2006,7 +2006,7 @@ fn file_guards(h: &Heap, docs: &[FileDoc], noun_guards: &HashMap<Sym, String>) -
             for l in c.body.iter().flat_map(|e| e.lits()) { if noun_guards.contains_key(&l.rel) { *uses.entry(l.rel).or_default() += 1; } }
         } } }
         let mut bound: HashMap<String, Sym> = HashMap::new();
-        let mut by_noun: HashMap<String, Vec<(usize, String, Sym)>> = HashMap::new();
+        let mut by_noun: std::collections::BTreeMap<String, Vec<(usize, String, Sym)>> = Default::default();
         for (rel, n) in &uses { by_noun.entry(noun_guards[rel].clone()).or_default().push((*n, h.name(*rel).to_string(), *rel)); }
         for (noun, mut rels) in by_noun {
             rels.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));

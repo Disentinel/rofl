@@ -270,6 +270,13 @@ fn kind_of(x: &str, to: &HashMap<String, String>, used: &mut HashSet<String>) ->
         _ => fresh_in(x, used),
     }
 }
+/// Each of `xs` with a name not in `used`: the variables first, a kind after the one it is the kind of.
+fn renamed<'a>(xs: impl Iterator<Item = &'a String> + Clone, used: &mut HashSet<String>) -> HashMap<String, String> {
+    let mut to = HashMap::new();
+    for x in xs.clone().filter(|x| !x.starts_with("K_")) { let n = fresh_in(x, used); to.insert(x.clone(), n); }
+    for x in xs.filter(|x| x.starts_with("K_")) { let n = kind_of(x, &to, used); to.insert(x.clone(), n); }
+    to
+}
 fn uniq(xs: Vec<String>) -> Vec<String> { let mut seen = HashSet::new(); xs.into_iter().filter(|x| seen.insert(x.clone())).collect() }
 
 /// The sugar's copies with their own variables renamed to names the clause does not use.
@@ -279,10 +286,7 @@ fn apart(c: Clause) -> Clause {
         if !body[j].agg.as_ref().is_some_and(|a| a.copy) { continue; }
         let outside: HashSet<String> = c.args.iter().flat_map(|x| names_in(x)).chain(body.iter().enumerate().filter(|(k, _)| *k != j && *k + 1 != j).flat_map(|(_, l)| c_names(l))).collect();
         let mut used: HashSet<String> = outside.iter().cloned().chain(body.iter().flat_map(c_names)).collect();
-        let mut to = HashMap::new();
-        let mine: Vec<String> = uniq(c_names(&body[j])).into_iter().filter(|x| !outside.contains(x)).collect();
-        for x in &mine { if !x.starts_with("K_") { let n = fresh_in(x, &mut used); to.insert(x.clone(), n); } }
-        for x in &mine { if x.starts_with("K_") { let n = kind_of(x, &to, &mut used); to.insert(x.clone(), n); } }
+        let to = renamed(uniq(c_names(&body[j])).iter().filter(|x| !outside.contains(*x)), &mut used);
         body[j] = rename_lit(&body[j], &to);
     }
     Clause { body, ..c }
@@ -303,9 +307,7 @@ fn units_apart(c: Clause) -> Clause {
     let mut seen: HashSet<String> = HashSet::new();
     for u in &units {
         let mine: Vec<String> = uniq(u.iter().flat_map(|&j| c_names(&body[j])).collect()).into_iter().filter(|x| !outside.contains(x)).collect();
-        let mut to = HashMap::new();
-        for x in &mine { if seen.contains(x) && !x.starts_with("K_") { let n = fresh_in(x, &mut used); to.insert(x.clone(), n); } }
-        for x in &mine { if seen.contains(x) && x.starts_with("K_") { let n = kind_of(x, &to, &mut used); to.insert(x.clone(), n); } }
+        let to = renamed(mine.iter().filter(|x| seen.contains(*x)), &mut used);
         for x in &mine { seen.insert(x.clone()); }
         if to.is_empty() { continue; }
         for &j in u { body[j] = rename_lit(&body[j], &to); }

@@ -36,7 +36,7 @@ import { unfoldViews, renameApart } from './view.ts';
 import { Store, type FactStore, type FactRec, type PremRef, type Witness, type LatReg, type CellRec, type CellMember, factKey, premText,
   cellKeyText, cellValueText, sameKeys } from './store.ts';
 import { parseLiteral } from './parser.ts';
-import { litsOf, termsOf, canonLitSets, canonSets as canonSetsT, UNKNOWN_VALUE, holdsUnknown, bindUnknown, unifyUnknown, unkParts, mkUnk, mkList, isLabeled, sameLabel } from './unify.ts';
+import { litsOf, termsOf, canonLitSets, openSet, canonSets as canonSetsT, UNKNOWN_VALUE, holdsUnknown, bindUnknown, unifyUnknown, unkParts, mkUnk, mkList, isLabeled, sameLabel } from './unify.ts';
 import { regionDecide, newGroupValue, sureArgs, unsure, isUnsure, desure, LABEL_REGIONS } from './labeled.ts';
 import {
   V, IFACE, ARITY, RESERVED, decodeRules, type DRule, factTerm, canonClause, encodeRule,
@@ -791,7 +791,7 @@ function setSpellingRefusals(rules: DRule[], lattices: [string, number, string][
     const head = r.clause.head;
     const t = head.args[head.args.length - 1];
     if (t !== undefined) {
-      const open = setElems(t) !== null && t.k === 'f' && t.args !== undefined && openSetAt(t) === t;
+      const open = setElems(t) !== null && t.k === 'f' && t.args !== undefined && openSet(t) === t;
       if (open && joinOf(head.rel) === null) out.push([r.id, 'set_pattern']);
     }
     for (const l of r.clause.body.flatMap(litsOf)) {
@@ -801,14 +801,6 @@ function setSpellingRefusals(rules: DRule[], lattices: [string, number, string][
     }
   }
   return out;
-}
-
-/** `open_set`: the first set in `t` written with a variable and more than one element. */
-function openSetAt(t: Term): Term | null {
-  if (t.k !== 'f') return null;
-  if (t.name === 'set' && t.args.length > 1 && !isGround(t)) return t;
-  for (const a of t.args) { const o = openSetAt(a); if (o) return o; }
-  return null;
 }
 
 /** Every `lattice_widen[$kernel](Rel, N)` row. */
@@ -8106,7 +8098,7 @@ export class AggEval {
   /** One literal, written as ROFL, lowered to what the evaluator runs. */
   parseLit(query: string): Lit {
     const l = canonLitSets(parseLiteral(query.trim().replace(/\.+$/, '')));
-    const open = l.args.map(openSetAt).find((t) => t !== null);
+    const open = l.args.map(openSet).find((t) => t !== null);
     if (open) throw new Error(setPatternReason(canonTerm(open)));
     return resolveBook(l);
   }
@@ -9141,25 +9133,25 @@ export function checkAggregatesDoor(c: Clause): string | null {
 export function checkSetPatternsDoor(c: Clause): string | null {
   const n = c.head.args.length;
   let found: Term | null = null;
-  c.head.args.some((a, i) => { found = i + 1 === n ? openSetBelowAt(a) : openSetAt(a); return found !== null; });
+  c.head.args.some((a, i) => { found = i + 1 === n ? openSetBelowAt(a) : openSet(a); return found !== null; });
   if (found === null) found = bodyOpenSet(c.body);
   return found === null ? null : `rule ${canonClause(c)}: ${setPatternReason(canonTerm(found))}`;
 }
 function openSetBelowAt(t: Term): Term | null {
   const xs = setElems(t);
-  if (xs === null) return openSetAt(t);
-  for (const x of xs) { const o = openSetAt(x); if (o) return o; }
+  if (xs === null) return openSet(t);
+  for (const x of xs) { const o = openSet(x); if (o) return o; }
   return null;
 }
 function bodyOpenSet(body: BodyElem[]): Term | null {
   for (const b of body) {
     let o: Term | null = null;
-    if (b.t === 'pos' || b.t === 'neg') { for (const a of b.lit.args) { o = openSetAt(a); if (o) break; } }
-    else if (b.t === 'bi' && b.op === 'in') o = openSetAt(b.l) ?? openSetBelowAt(b.r);
+    if (b.t === 'pos' || b.t === 'neg') { for (const a of b.lit.args) { o = openSet(a); if (o) break; } }
+    else if (b.t === 'bi' && b.op === 'in') o = openSet(b.l) ?? openSetBelowAt(b.r);
     else if (b.t === 'bi' && b.op === 'subset') o = openSetBelowAt(b.l) ?? openSetBelowAt(b.r);
-    else if (b.t === 'bi') o = openSetAt(b.l) ?? openSetAt(b.r);
+    else if (b.t === 'bi') o = openSet(b.l) ?? openSet(b.r);
     else {
-      for (const t of [b.res, ...b.vals, ...b.keys]) { o = openSetAt(t); if (o) break; }
+      for (const t of [b.res, ...b.vals, ...b.keys]) { o = openSet(t); if (o) break; }
       o ??= bodyOpenSet(b.body);
     }
     if (o) return o;

@@ -565,7 +565,7 @@ pub fn main(args: Vec<String>) {
                 let (s0, n0) = b.get(r).copied().unwrap_or((0, 0));
                 (r.clone(), s.saturating_sub(s0), n.saturating_sub(n0), s)
             }).filter(|x| x.1 > 0).collect();
-            grew.sort_by_key(|x| std::cmp::Reverse(x.1));
+            grew.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             grew.truncate(5);
             culprit = serde_json::json!({ "file": rel(&f), "base_files": base_n, "firings_by_delta": delta, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), "firings": d })).collect::<Vec<_>>(), "steps_without": base_steps, "steps_with": steps(&with), "stopped": with.stopped, "rules": grew.iter().map(|g| serde_json::json!({ "rule": g.0, "more_steps": g.1, "more_new": g.2 })).collect::<Vec<_>>() });
             if !json {
