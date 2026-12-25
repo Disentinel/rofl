@@ -131,17 +131,6 @@ export function measureWith(body: () => void): void {
   try { body(); } finally { Object.assign(proto, orig); }
 }
 
-/** Everything measured so far, as the ledger rows `rules/eval-cost.rofl` reads. */
-export function emitFacts(subject?: string): string {
-  return emit(subject);
-}
-
-/** Forget the previous subject, so two worlds can be measured in one process. */
-export function resetCost(): void {
-  rules.clear();
-  cur = null;
-}
-
 function emit(subject = 'ONE ring 1 clause parse'): string {
   const L: string[] = [];
   const q = (s: string) => JSON.stringify(s);

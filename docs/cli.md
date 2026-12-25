@@ -1128,6 +1128,7 @@ of its own and a manifest, `library.rofl`:
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
 | `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
+| `twins` | `domains/cs/software/code/twins/` | the same code in two places of Rust or JS/TS, and what one copy asks and the other does not (*Code written twice*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
@@ -2328,6 +2329,7 @@ rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 | `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 2 / 0 / 0 | |
 | `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 | none met | 2 of 4 |
 | `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
+| `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 / 0 / 3 (16 crates) | not asked yet | |
 | `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
 | `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
 | `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | 0 / 31 / 0 | 0 / 26 / 0 | |
@@ -2361,6 +2363,27 @@ each is from being told to its authors is a question: `rofl ask 'next_step(B, Do
 They are libraries of their own, so a world that does not name them pays nothing; asked, the Rust ones take a tenth of the steps of the
 model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
+
+### Code written twice: `@twins`
+
+Two questions over Rust and JS/TS that need no model of the language, only the scanners' `--twins` (built with `cargo build --release` in
+their folders, domains/cs/software/code/rust/scanner/rs_tree and js/scanner/oxc_scan), which writes each statement's hash in the stead of the tree:
+
+```
+rs_tree src src/ --twins > twins.rofl            # Rust
+oxc_scan src --twins >> twins.rofl               # JS and TypeScript
+rofl ask 'apart[twin](What, At, With)' @twins twins.rofl
+rofl ask 'same_code[twin](Size, At, With)' @twins twins.rofl
+```
+
+`apart` names two copies that differ by a check: before and after the `if` at `At` the two are the same and `With` has no such `if`
+(`guard_missing`), or both do the same when they hold and `At` asks one thing more, or lets one case more (`condition_shorter`). `same_code` names the
+statements written again from `With` on, `Size` nodes of the tree in all, the longest run once. Names count, comments do not.
+
+It is a list to read, not a verdict: which of the two copies is right only the code says. On the engine (110 files, 0.5 s) reading
+its pairs and their near kin gave three real bugs of about 100; 27 places in 22 crates of others (1.1 M lines, 4 s) gave none. `same_code`
+is the list of what to make one function of: 19 functions of the engine were made of its pairs. What is written in more than 12 places is taken for a
+habit of the language; the sizes are facts in twins.rofl. Checked by `npm test` as `checks_twins`.
 
 ### The side-effect question: which value reaches a call that changes the world
 

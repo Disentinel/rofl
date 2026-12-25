@@ -90,9 +90,10 @@ function exec(line: string, budget?: number): void {
     const places = new Places(rofl, files);
     for (const r of q.rows) {
       const s = sentences ? vocab.say(instance(asked(line.slice(1).trim()), r.bindings)) : null;
-      console.log((s ? (r.text ? `${s}  [${r.text}]` : s) : r.text) + places.under(r.bindings));
+      const row = places.row(r.text, r.bindings);
+      console.log(s ? (row ? `${s}  [${row}]` : s) : row);
     }
-    for (const sh of q.shrugs ?? []) console.log(`? ${sh.text}  ${sh.line}${places.under(sh.bindings)}`);
+    for (const sh of q.shrugs ?? []) console.log(`? ${places.row(sh.text, sh.bindings)}  ${sh.line}`);
     if (q.partial) console.log(`[partial: ${rofl.cutWhy(budget, asked(line.slice(1).trim()))}]`);
     return;
   }

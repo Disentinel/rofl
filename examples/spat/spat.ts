@@ -34,7 +34,7 @@ import { Rofl } from '../../src/api.ts';
 import { evaluateSemiring } from '../../src/semiring.ts';
 import {
   countingSemiring, provenanceSemiring, provenanceOf,
-  renderCount, type Count, type Polynomial,
+  type Count, type Polynomial,
 } from '../../runtime/semirings.ts';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);

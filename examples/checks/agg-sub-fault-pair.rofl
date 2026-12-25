@@ -1,0 +1,14 @@
+-- examples/checks/agg-sub-fault-pair.rofl — agg_sub_fault_pair: a dominance
+-- over TWO value columns whose comparison is of no numbers (`B <= C1`, B an
+-- atom). The cell is a hole, `arith_type_error`, and every value column of it
+-- unknown: a reader concludes nothing. (The unknown cell was once written one
+-- column short, and the engine read the next record for the rest of it.)
+-- expect-row: hole[$kernel]($lattice(asp_f,main,0,$cons(p,$cons(q,$nil))),arith_type_error)
+-- expect-row: hole[$kernel]($lattice(asp_f,main,0,$cons(q,$cons(p,$nil))),arith_type_error)
+-- expect-no-row: asp_f[main](
+-- expect-no-row: asp_r[main](
+edb(asp_g).
+asp_g(p, q, 1, 5). asp_g(q, p, 1, 1).
+asp_f(A, B, C, T) :- asp_g(A, B, C, T).
+asp_f(A, B, C1, T1) <= asp_f(A, B, C2, T2) :- B <= C1, T2 <= T1, C2 < C1.
+asp_r(A, T) :- asp_f(A, _, _, T).

@@ -9,6 +9,8 @@
 --                    while other tasks share the thread. A program whose `main` only waits for an editor or a child is not one
 --   told_by_text     At tells an error by its text (`e.contains("..")`), and With is where this program writes that text: a reworded
 --                    message changes what the program does
+--   one_by_hash      At takes one of the elements of the `HashMap` or `HashSet` With, or orders them by their value alone: which
+--                    one, or which of two equal ones is first, is the hash's word, and another in the next run
 --   locked_twice     At takes a lock (or a RefCell's borrow) that With still holds: the thread waits for itself, a RefCell panics
 --   not_flushed      At writes to a file of tokio, opened at With, that is dropped with no flush: the last bytes may come after
 --                    who reads the file next, and their failure is told to nobody
@@ -271,7 +273,40 @@ beside[check](A) :- is_async[check](A), fn_around[rust](F, A), not of_main[check
 beside[check](A) :- is_async[check](A), fn_item[rust](A), not of_main[check](A).
 waits_in_async[check](C, A) :- stalls[check](A, _, C, _), beside[check](A).
 
--- 4. LOCKED TWICE: At takes a lock (or a RefCell's borrow) that With still holds, by the same path from the same value, in the same
+-- 4. ONE OF A HASH MAP: by_hash[check](R, O), the elements of the map or set O in the order its hash gives them
+by_hash[check](O, O) :- std_recv[rust](O, W, N), hash_kind(W), walks(N).
+by_hash[check](R, O) :- by_hash[check](Q, O), std_call[rust](R, Q, N), in_order(N).
+edb(hash_kind). hash_kind("HashMap"). hash_kind("HashSet").
+edb(walks). walks("iter"). walks("iter_mut"). walks("keys"). walks("values"). walks("values_mut"). walks("into_iter"). walks("into_keys"). walks("into_values"). walks("drain").
+walks("difference"). walks("intersection"). walks("union"). walks("symmetric_difference").
+edb(in_order). in_order("map"). in_order("filter"). in_order("filter_map"). in_order("flat_map"). in_order("flatten"). in_order("cloned"). in_order("copied"). in_order("enumerate"). in_order("inspect"). in_order("peekable"). in_order("zip"). in_order("chain").
+hash_list[check](B, O) :- by_hash[check](R, O), std_call[rust](C, R, "collect"), assign[value](_, B, C), local[rust](B).
+-- the first there is
+one_of[check](C, O) :- by_hash[check](R, O), std_call[rust](C, R, N), first_word(N), not counted[check](O).
+edb(first_word). first_word("next"). first_word("nth"). first_word("last"). first_word("take").
+-- `if m.len() == 1 { m.values().next() }`: the only one
+counted[check](O) :- by_hash[check](O, O), std_call[rust](O, M, _), ref[value](M, _), denotes[rust](M, B), sized[check](B).
+sized[check](B) :- std_call[rust](_, M, "len"), ref[value](M, _), denotes[rust](M, B).
+-- the first that passes a test; one looked for by what it equals is the only one
+one_of[check](C, O) :- by_hash[check](R, O), std_call[rust](C, R, N), search_word(N), not by_equality[check](C).
+edb(search_word). search_word("find"). search_word("find_map"). search_word("position").
+search[check](C, Cl) :- std_call[rust](C, _, N), search_word(N), nth[tree](C, 0, Cl).
+by_equality[check](C) :- search[check](C, Cl), inside[tree](Cl, X), binary[value](X, "==", _, _).
+-- the greatest, or a sort, by the value alone: of two equal the hash says which is first
+by_measure[check](C, Cl, O) :- by_hash[check](R, O), std_call[rust](C, R, N), best_word(N), nth[tree](C, 0, Cl).
+by_measure[check](C, Cl, O) :- hash_list[check](B, O), denotes[rust](R, B), ref[value](R, _), std_call[rust](C, R, N), sort_word(N), nth[tree](C, 0, Cl).
+edb(best_word). best_word("max_by_key"). best_word("min_by_key"). best_word("max_by"). best_word("min_by").
+edb(sort_word). sort_word("sort_by_key"). sort_word("sort_by"). sort_word("sort_unstable_by_key"). sort_word("sort_unstable_by"). sort_word("sort_by_cached_key").
+measure[check](Cl) :- by_measure[check](_, Cl, _).
+no_key[check](Cl) :- measure[check](Cl), param[value](Cl, 0, P), pattern_elem[value](P, 0, X), rs_k[ast_rs](X, wildcard).
+no_key[check](Cl) :- of_value[check](Cl), not of_key[check](Cl).
+of_value[check](Cl) :- reads_part[check](Cl, 1).
+of_key[check](Cl) :- reads_part[check](Cl, 0).
+reads_part[check](Cl, I) :- measure[check](Cl), param[value](Cl, _, P), denotes[rust](X, P), member[value](_, X, I).
+one_of[check](C, O) :- by_measure[check](C, Cl, O), no_key[check](Cl).
+one_by_hash[check](C, O) :- one_of[check](C, O), not tested[check](C), not asked[check](C).
+
+-- 5. LOCKED TWICE: At takes a lock (or a RefCell's borrow) that With still holds, by the same path from the same value, in the same
 -- function or in one it calls: the thread waits for itself for ever, and a RefCell panics
 edb(takes). takes("Mutex", "lock", all). takes("RwLock", "write", all). takes("RwLock", "read", some). takes("RefCell", "borrow_mut", all).
 takes("RefCell", "borrow", some). takes("FairMutex", "lock", all).
@@ -364,7 +399,7 @@ under_lock[check](C, S) :- of_arms[check](C, S).
 held_over[check](C, W) :- under_lock[check](C, S), holds_node[check](S, W), callee[value](W, _).
 locked_twice[check](W, C) :- held_over[check](C, W), acts[check](C, D, P, H1), acts[check](W, D, P, H2), clash(H1, H2), runs_here[check](F, C), runs_here[check](F, W), W != C.
 
--- 5. WRITTEN AND NOT FLUSHED: a file of tokio takes the bytes and writes them on another thread; dropped with no flush, the last
+-- 6. WRITTEN AND NOT FLUSHED: a file of tokio takes the bytes and writes them on another thread; dropped with no flush, the last
 -- write may come after who reads the file next, and its failure is told to nobody
 tokio_file[check](V) :- callee[value](V, F), path_text[rust](F, T), tokio_open(T).
 edb(tokio_open). tokio_open("tokio::fs::File::create"). tokio_open("tokio::fs::File::options"). tokio_open("tokio::fs::File::from_std").
@@ -394,6 +429,7 @@ noticed[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
 noticed[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
 noticed[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
 noticed[check](told_by_text, C, X)   :- by_own_text[check](C, X).
+noticed[check](one_by_hash, C, O)    :- one_by_hash[check](C, O).
 noticed[check](locked_twice, W, C) :- locked_twice[check](W, C).
 noticed[check](not_flushed, C, V) :- not_flushed[check](C, V).
 

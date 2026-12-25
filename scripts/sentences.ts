@@ -17,7 +17,7 @@ import * as path from 'node:path';
 import { parseProgram } from '../src/parser.ts';
 import { ruleIdOf } from '../src/reflect.ts';
 import { canonClauseSets, type BodyElem, type Clause, type Term } from '../src/unify.ts';
-import { builtin, libFiles, parseFront, unread } from '../notebook/front.ts';
+import { builtin, libFiles, unread } from '../notebook/front.ts';
 import { closure, fileHash, filesHash } from './keep.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
