@@ -1,0 +1,9 @@
+-- expect-refusal: a threshold may count only
+-- examples/checks/lattice-books-2-refused.rofl — a threshold counts the book that does rest on the open lattice.
+edb(lb2_q). lb2_q(a).
+lattice lb2_d(F, min D).
+lb2_d(X, 0) :- lb2_q(X).
+lb2_d(X, 1) :- lb2_seen[walk](X).
+lb2_seen(X) :- lb2_q(X).
+lb2_seen[walk](X) :- lb2_d(X, _).
+lb2_two(ok) :- at_least(1, X : lb2_seen[walk](X)).

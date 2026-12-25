@@ -205,8 +205,8 @@ agg_refused(R, reads_live_kernel)  :- premise_agg(R, Rel), live_kernel_rel(Rel).
 -- no key and counts at least one term.
 agg_refused(R, key_on_threshold)       :- agg_op(R, K, at_least), agg_keyed(R, K).
 agg_refused(R, threshold_needs_a_term) :- agg_op(R, K, at_least), agg_no_value(R, K).
-thr_read(R, Q) :- agg_op(R, K, at_least), agg_inner(R, K, I), premise_lit(I, _, $lit(Q, _, _, _)).
-thr_read(R, Q) :- agg_op(R, K, at_least), agg_inner(R, K, I), premise_lit(I, _, $not($lit(Q, _, _, _))).
+thr_read(R, Q, B) :- agg_op(R, K, at_least), agg_inner(R, K, I), premise_lit(I, _, $lit(Q, B, _, _)).
+thr_read(R, Q, B) :- agg_op(R, K, at_least), agg_inner(R, K, I), premise_lit(I, _, $not($lit(Q, B, _, _))).
 
 -- THE HOLISTIC AGGREGATES (docs/aggregates.md, "The holistic aggregates, as
 -- built"): median and quantile fold a multiset of values, so like sum they
@@ -308,19 +308,34 @@ agg_refused(R, lattice_two_algebras) :- concludes(R, H), lat_op(H, Op),
   lat_aggval(R, A, V), premise_var(R, 0, hval, _, V), A != Op.
 
 -- RECURSION. What a lattice relation depends on, over every edge of the
--- present tense; a rule reads P INSIDE its recursion when P depends on the
--- rule's head. Every other read is OUTER: a strict edge, fired once P is
--- closed, which may read it any way at all.
-lat_edge(A, B)  :- lattice_any(), concludes(R, A), conclusion_tense(R, now), premise_pos(R, B).
-lat_edge(A, B)  :- lattice_any(), concludes(R, A), conclusion_tense(R, now), premise_neg(R, B).
-lat_edge(A, B)  :- lattice_any(), concludes(R, A), conclusion_tense(R, now), premise_agg(R, B).
-lat_reach(P, B) :- lattice_rel(P), lat_edge(P, B).
-lat_reach(P, B) :- lat_reach(P, A), lat_edge(A, B).
+-- present tense; a rule reads P INSIDE its recursion when P depends on what
+-- the rule concludes. Every other read is OUTER: a strict edge, fired once P
+-- is closed, which may read it any way at all.
+--
+-- A relation is its name AND its book: `said[walk]` and `said` are two, and a
+-- chain through both is no recursion. `lat_meet(X, B, C)`: a read of X in the
+-- book B sees what is concluded of it in the book C; a book said as a variable
+-- is any book, and so is every book of a lattice, which the kernel ranks as one.
+lat_concl(R, A, B)         :- lattice_any(), conclusion_tense(R, now), conclusion_lit(R, _, $lit(A, B, _, _)).
+lat_concl(R, A, $var(any)) :- lattice_rel(A), concludes(R, A), conclusion_tense(R, now).
+lat_adds(R, X, B)  :- lattice_any(), premise_lit(R, _, $lit(X, B, _, _)).
+lat_adds(R, X, B)  :- lattice_any(), agg_op(R, K, at_least), agg_inner(R, K, I), premise_lit(I, _, $lit(X, B, _, _)).
+lat_takes(R, X, B) :- lat_adds(R, X, B).
+lat_takes(R, X, B) :- lattice_any(), premise_lit(R, _, $not($lit(X, B, _, _))).
+lat_takes(R, X, B) :- lattice_any(), agg_inner(R, _, I), premise_lit(I, _, $lit(X, B, _, _)).
+lat_takes(R, X, B) :- lattice_any(), agg_inner(R, _, I), premise_lit(I, _, $not($lit(X, B, _, _))).
+lat_asked(X, B) :- lat_takes(_, X, B).
+lat_told(X, C)  :- lat_concl(_, X, C).
+lat_meet(X, B, B)       :- lat_asked(X, B), lat_told(X, B).
+lat_meet(X, $var(V), C) :- lat_asked(X, $var(V)), lat_told(X, C).
+lat_meet(X, B, $var(V)) :- lat_asked(X, B), lat_told(X, $var(V)).
+lat_reach(P, X, B) :- lat_feeds(R, P), lat_takes(R, X, B).
+lat_feeds(R, P)    :- lattice_rel(P), concludes(R, P), conclusion_tense(R, now).
+lat_feeds(R, P)    :- lat_reach(P, X, B), lat_meet(X, B, C), lat_concl(R, X, C).
 lat_read(R, K, P)   :- premise_lit(R, K, $lit(P, _, _, _)), lattice_rel(P).
-lat_inner(R, K, P)  :- lat_read(R, K, P), concludes(R, H), conclusion_tense(R, now), lat_reach(P, H).
+lat_inner(R, K, P)  :- lat_read(R, K, P), lat_feeds(R, P).
 lattice_outer(R, P) :- lat_read(R, K, P), not lat_inner(R, K, P).
-agg_refused(R, lattice_negated) :- premise_neg(R, P), lattice_rel(P), concludes(R, H),
-  conclusion_tense(R, now), lat_reach(P, H).
+agg_refused(R, lattice_negated) :- premise_neg(R, P), lat_feeds(R, P).
 
 -- MONOTONE IN THE VALUE. An inner read's value variable, and every variable
 -- computed from it, is TAINTED; each place a tainted variable occurs must be
@@ -445,12 +460,11 @@ lat_step(R, K, Y, J, X, grow_iv) :- lat_mv(R, K, Y, grow_iv), premise_arith(R, J
 lat_step(R, K, Y, J, X, grow_iv) :- lat_mv(R, K, Y, grow_iv), premise_arith(R, J, $var(X), Op, E, $var(Y)),
                                     iv_op(Op), Op != "ivmul", lat_clean(R, K, E).
 lat_iv_step(R, K) :- lat_step(R, K, _, J, _, grow_iv), premise_arith(R, J, _, Op, _, _), iv_op(Op).
-unw_edge(A, B)  :- lat_edge(A, B), not lat_widened(A), not lat_widened(B).
--- from a lattice relation only: the one reader asks unw_reach(P, H) with P a lattice relation, and the closure
--- of the whole graph (every pair, 5 000 edges at the JS model's size) was what spent the budget there
-unw_reach(P, B) :- lattice_rel(P), unw_edge(P, B).
-unw_reach(P, C) :- unw_reach(P, B), unw_edge(B, C).
-agg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, P), concludes(R, H), unw_reach(P, H).
+-- followed only from the lattices such a function reads, as `lat_feeds` is, past no widened relation
+unw_reach(P, X, B) :- unw_feeds(R, P), lat_takes(R, X, B), not lat_widened(X).
+unw_feeds(R, P)    :- lat_iv_step(S, K), lat_inner(S, K, P), not lat_widened(P), concludes(R, P), conclusion_tense(R, now).
+unw_feeds(R, P)    :- unw_reach(P, X, B), lat_meet(X, B, C), lat_concl(R, X, C).
+agg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, P), unw_feeds(R, P).
 agg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, H), concludes(R, H), not lat_widened(H).
 
 -- AN UNBOUNDED BUILTIN, one that makes a value the program did not hold, may not run in a recursion (owner, 2026-10-31). Every other builtin answers a part
@@ -577,16 +591,16 @@ ord_rule(R) :- concludes(R, H), ord_rel(H).
 -- A THRESHOLD BESIDE A LATTICE. A lattice's close supersedes values and
 -- withdraws what a hole left unfounded, and a Quorum counted before the close
 -- would keep a member that is gone. So a threshold may count only facts that
--- cannot rest on a lattice before that lattice closes: `lat_live(Q, P)` says
--- Q's facts may rest on P's values while P is still open (Q reads P, or a
--- relation live on P, inside the recursion or through a positive premise).
+-- cannot rest on a lattice before that lattice closes: `lat_live(Q, B)` says
+-- Q's facts in the book B may rest on a lattice's values while it is still
+-- open (Q reads one, or a relation live on one, inside the recursion or
+-- through a positive premise).
 -- A rule holding a threshold neither concludes a lattice nor reads one inside
 -- its recursion.
-lat_live(P, P) :- lattice_rel(P).
-lat_live(A, P) :- lattice_any(), concludes(R, A), conclusion_tense(R, now), premise_pos(R, B),
-                  not lattice_rel(B), lat_live(B, P).
-lat_live(A, P) :- lat_inner(R, _, B), concludes(R, A), lat_live(B, P).
-agg_refused(R, threshold_lattice) :- thr_read(R, Q), lat_live(Q, _).
+lat_live(A, C) :- lat_inner(R, _, _), lat_concl(R, A, C).
+lat_live(A, C) :- lat_adds(R, X, B), not lattice_rel(X), lat_meet(X, B, D), lat_live(X, D), lat_concl(R, A, C).
+agg_refused(R, threshold_lattice) :- thr_read(R, Q, _), lattice_rel(Q).
+agg_refused(R, threshold_lattice) :- thr_read(R, Q, B), lat_meet(Q, B, C), lat_live(Q, C).
 agg_refused(R, threshold_lattice) :- agg_op(R, _, at_least), concludes(R, H), lattice_rel(H).
 agg_refused(R, threshold_lattice) :- agg_op(R, _, at_least), lat_inner(R, _, _).
 
@@ -650,7 +664,13 @@ stratum(lat_aggval, 1).
 stratum(lat_args, 1).
 stratum(lat_const_ok, 1).
 stratum(lat_dirty, 1).
-stratum(lat_edge, 1).
+stratum(lat_concl, 1).
+stratum(lat_adds, 1).
+stratum(lat_takes, 1).
+stratum(lat_asked, 1).
+stratum(lat_told, 1).
+stratum(lat_meet, 1).
+stratum(lat_feeds, 1).
 stratum(lat_inner, 1).
 stratum(lat_last, 1).
 stratum(lat_last_var, 1).
@@ -684,7 +704,7 @@ stratum(lat_step, 2).
 stratum(lattice_outer, 2).
 stratum(lat_live, 2).
 stratum(lat_iv_step, 2).
-stratum(unw_edge, 2).
+stratum(unw_feeds, 2).
 stratum(unw_reach, 2).
 stratum(lat_misuse, 5).
 stratum(ord_rel, 1).

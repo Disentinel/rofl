@@ -4374,13 +4374,15 @@ work_spawned(w_polyglot_service_graph, f_the_rust_model_reaches_parity_with_the_
 
 work(w_engine_safety_names_meet_a_models,
   "From f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule: a relation `slot[rust]` of a model made safety.rofl refuse an unrelated rule. Find where the reflected program meets safety's own `slot`, keep the two apart, and add the case to the engine's tests.").
-work_state(w_engine_safety_names_meet_a_models, open).
+work_state(w_engine_safety_names_meet_a_models, done).
+work_closed_by(w_engine_safety_names_meet_a_models, "safety.rofl").
+work_closed_by(w_engine_safety_names_meet_a_models, "examples/checks/safety-names.rofl").
 -- 2026-12-01, the cause (f_a_js_client_meets_a_rust_server_in_one_world): reflection writes a premise and a conclusion
 -- by the relation's bare name (rust/rofl/src/reflect.rs, premise_pos and concludes take l.rel, the book dropped), so
 -- safety.rofl follows `holds[rust]` into net's `holds` and `bound[type]` into net's `bound`: a recursion no evaluation
 -- has. The rule refused both times, r8aedec7f, is names.rofl's mod_file, whose path it built with concat; it now cuts
--- the path from the file instead, which is why `slot` no longer mattered. LEFT: whether reflection keeps the book
--- (a variable book reads every book of the name), both engines and every reader of premise_pos.
+-- the path from the file instead, which is why `slot` no longer mattered. DONE 2026-12-25: the checks that refuse a
+-- recursion ask the literals themselves, which carry their book (unb_meets, lat_meet); premise_pos stays by name.
 work_spawned(w_engine_safety_names_meet_a_models, f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule).
 
 work(w_js_assignment_patterns,
@@ -5206,7 +5208,12 @@ work_state(w_js_objects_built_by_initialisers, open).
 
 work(w_engine_lattice_check_ignores_the_book,
   "THE CHECK OF A RECURSION THROUGH A LATTICE GOES BY THE RELATION'S NAME AND FORGETS ITS BOOK (2026-12-24). `said[walk](X) :- q(X). d[b](X, 0) :- said[walk](X). d[b](Y, D) :- d[b](X, E), e(X, Y), D is E + 1. said(X) :- d[b](X, D), D = 1.` with `lattice d(F, min D)` is refused as a rule not monotone inside its recursion, though `said` and `said[walk]` are two relations and nothing goes round. Met when a relation of record/check.rofl and one of js-walk.rofl had one name; passed by with another name. Next: the check keyed by name and book.").
-work_state(w_engine_lattice_check_ignores_the_book, open).
+work_state(w_engine_lattice_check_ignores_the_book, done).
+work_closed_by(w_engine_lattice_check_ignores_the_book, "safety.rofl").
+work_closed_by(w_engine_lattice_check_ignores_the_book, "examples/checks/lattice-books.rofl").
+work(w_engine_safety_checks_ignore_the_arity,
+  "THE CHECKS OF A RECURSION GO BY NAME AND BOOK AND FORGET THE ARITY (2026-12-25). `said(X, walk) :- q(X). d(X, 0) :- said(X, walk). said(X) :- d(X, D), D = 1.` with `lattice d(F, min D)` is refused though said/1 and said/2 are two relations to the ranking (engine/books.rs), and so is a `concat` over a chain hit/1, url, hit/2. Next: the arity of a literal said to safety.rofl by both engines (a literal is `$lit(Rel, Book, Args, Tense)`, its arguments a list, whose length no cheap rule counts), read in lat_meet and unb_meets.").
+work_state(w_engine_safety_checks_ignore_the_arity, open).
 work(w_js_branch_by_the_kind_of_a_function,
   "A BRANCH BY WHETHER A FUNCTION IS `async` TAKES BOTH WAYS (2026-12-24). async: `isAsync(fn) ? asyncify(fn) : fn`, where isAsync reads `fn[Symbol.toStringTag]`. The text of a function says whether it is async, so one way is dead for each that comes; the walk sends every function down both, and about 80 of the 170 names no test saw over async are this. Next: a test of the kind of a function, by the function that came, as `f.length === 2` is (`by_length`, js-walk.rofl).").
 work_state(w_js_branch_by_the_kind_of_a_function, done).

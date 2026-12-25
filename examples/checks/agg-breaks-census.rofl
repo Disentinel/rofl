@@ -289,6 +289,10 @@ brk_expects("lattice_whynot_plain", "agg_lattice_why").
 brk_expects("lattice_whynot_plain", "agg_critpath_demo").
 brk("lattice_misuse_ignored"). brk_kind("lattice_misuse_ignored", kernel).
 brk_expects("lattice_misuse_ignored", "agg_cell_safety").
+brk("lattice_book_forgotten"). brk_kind("lattice_book_forgotten", kernel).
+brk_expects("lattice_book_forgotten", "lattice_books").
+brk("lattice_any_book_unread"). brk_kind("lattice_any_book_unread", kernel).
+brk_expects("lattice_any_book_unread", "lattice_books").
 brk("lattice_lt_as_gt"). brk_kind("lattice_lt_as_gt", kernel).
 brk_expects("lattice_lt_as_gt", "agg_cell_safety").
 brk("lattice_two_algebras"). brk_kind("lattice_two_algebras", kernel).
