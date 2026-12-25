@@ -57,7 +57,7 @@ N = "checkout"
 <!-- END run -->
 
 One row a line, the variable and its value. `@js` is the
-JavaScript model, the twenty-odd rule files that say what `may_throw` means;
+JavaScript model, the rule files that say what `may_throw` means;
 the `rofl` command finds them in its own package, so the line works from any
 directory. The world is the model plus `shop.rofl`, and `shop.rofl` fetches
 the code.
@@ -173,7 +173,7 @@ came nearest, the one with the fewest conditions left unmet. The last line,
 `(every failure: --all)`, says there were others; `rofl whynot --all` prints
 every one. `--depth N` and `--nodes N` bound how far the walk goes.
 
-Over a large project, the kind `rofl` splits by file, a `whynot` whose
+Over a project of many files, a `whynot` whose
 question has a variable and holds is not walked. `rofl whynot 'risky(N)'`
 then answers with a table: how many answers the project holds and in how
 many files, the files that hold the most, each with its count, and the
@@ -294,30 +294,26 @@ the kept world took 1 file by delta: pay.js (scanned again) (1 facts out, 4 over
 
 Nothing to turn on. The cache holds at most `ROFL_CACHE_GB` gigabytes (50 by
 default) and drops the least recently used world first. A world too large for
-it is answered and not kept, said on stderr; a world that grows past the cap
-while evaluating stops there, answers what it has as partial (exit 5), and
-goes on from where it stopped when asked under a larger cap. The same holds
-for memory: a world that outgrows the memory the process may use (its
-container's limit, or what the machine has free) stops there, answers partial
-with exit 5, says so on stderr and is not kept. The engine reports it; it is
-not killed halfway through.
+it is answered and not kept, said on stderr. A world that outgrows the
+memory the process may use (its container's limit, or what the machine has
+free) goes on over files on disk, slower, and stderr says how much it wrote
+there. Only when the disk is full too does it stop, answer what it has as
+partial (exit 5) and say so.
 
 A question evaluates only the part of the model it needs: `rofl ask`, `why`
 and `whynot` run the rules their question can reach and no others, and a later
-question about something else grows the kept world by what that one needs. On
-700 files of VS Code with the JavaScript model, the first question takes 49 s
-and 2.1 GB, where evaluating the whole model takes 104 s and 3.4 GB.
+question about something else grows the kept world by what that one needs.
 
-A question asked again reads only the part of the kept world it walks. On
-1 000 files of VS Code, a question about one value takes 0.10 s and 0.13 GB
-the second time, and an edit writes to disk only what it moved.
+A question asked again reads only the part of the kept world it walks, and an
+edit writes to disk only what it moved. How long each step takes on a small
+machine, and what fits its memory, is printed by `rofl --help`.
 
 ## A partial answer
 
-A world has two limits: the memory the process may use and a budget of
-steps, 200 million by default. There is no limit on the number of rows. A
-world that reaches either stops there and answers what it has, and the
-answer says it may be short, on its first line and its last. Here the shop
+A world has two limits: a budget of steps, 200 million by default, and the
+room there is, the memory and then the disk. There is no limit on the number
+of rows. A world that reaches either stops there and answers what it has, and
+the answer says it may be short, on its first line and its last. Here the shop
 is given a budget far too small for it:
 
 <!-- BEGIN run+exit guide/examples/first: rofl ask 'risky(N)' --budget 1000 @js shop.rofl -->
@@ -331,14 +327,12 @@ $ echo $?
 ```
 <!-- END run+exit -->
 
-The world stopped before it found a row, so the line between, the one that
-starts with `?`, says the engine cannot tell what `N` is, and why. The last
-line names the limit that was met and what moves it. When the memory ran out, it says how much the process could use and asks over fewer
-files; beside it, stderr names the largest directories of the world by the
+The world stopped before it found a row, so `(empty)` between the two lines is
+not a no. The last line names the limit that was met and what moves it. When
+the room ran out, it says how much the process could use and advises to ask
+over fewer files; beside it, stderr names the largest directories of the world by the
 facts they hold, the ones to leave out first. `--json` says
-`"partial":true`, and the exit code is 5. The engine watches the memory as it
-goes: when the next step would pass the limit, it stops and says so rather
-than being killed by the system without a word.
+`"partial":true`, and the exit code is 5.
 
 A question that takes longer than 15 seconds prints a `progress:` line on
 stderr every 15 seconds: the time so far, the steps taken, how many of them in
@@ -359,6 +353,23 @@ Steps that still rise mean a slow run, not a stuck one.
 
 A refusal wins over a partial answer: a run with a refused question exits 4
 whatever else happened.
+
+## Checks
+
+Some mistakes no compiler reports: a promise that fails after its `try` is
+over, a listener that is never taken off, a file that did not read and is
+written over as if it were empty. One question names them:
+
+    rofl scan src --out code.rofl
+    rofl ask 'check[check](What, At, With)' @js_checks code.rofl
+
+`What` is the kind of mistake, `At` the place to look, `With` the other end of
+it. For Rust, scan with `@rust` at the end and ask `@rust_checks`. Read each row
+before you believe it: on projects the rules had never seen, 21 of 69 were real
+mistakes and 9 were wrong, the others true and harmless. What is most often
+harmless is asked apart, `aside[check](What, At, With, Why)`. No row is no proof
+that the code is right. Every kind, with how often it was right, is in
+[docs/cli.md](../docs/cli.md), *Checks of code*.
 
 ## The rest
 

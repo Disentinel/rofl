@@ -23,7 +23,9 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
                                                                value goes (calls, tests, fields read back)
   rofl ask 'unused_export[code](Name, File, At, How)'          exports no file imports (dead code), each with the
                                                                lines that still write its name
-Rust: `rofl scan DIR --out .rofl/code.rofl @rust`, then callers, callees, uses, defined with [rust]; "Type::f", "module::f".
+  rofl ask 'check[check](What, At, With)' @js_checks .rofl/code.rofl   where the program loses data or stands still and
+                                                               no compiler says so; read each place: a third are real
+Rust: `rofl scan DIR --out .rofl/code.rofl @rust` (checks: `@rust_checks`), then callers, callees, uses, defined with [rust]; "Type::f", "module::f".
 
 The lines for a project's CLAUDE.md or AGENTS.md, so that its agent asks first, are at the top of AGENTS.md (in the
 npm package). `rofl VERB --help` for one verb; the whole manual is docs/cli.md (CLI.md in the npm package).

@@ -128,6 +128,23 @@ const crateScan = run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl', '@rust
 const calls = run('rofl', ['ask', 'callers[rust]("f", Site, Caller)'], crate, env);
 said(calls.status === 0 && calls.stdout.includes('lib.rs:2  pub fn g()'), 'rofl scan src @rust, then callers[rust]', `exit ${crateScan.status} ${calls.status}, ${JSON.stringify(calls.stdout)}${calls.stderr.slice(0, 300)}`);
 
+// the checks of code (docs/cli.md, *Checks of code*) read the model and lists of their own: each library whole in the package,
+// a place that breaks named by file and line, and the same code mended named no more
+const js = path.join(work, 'checked');
+mkdirSync(path.join(js, 'src'), { recursive: true });
+const checked = (flag: string) => {
+  writeFileSync(path.join(js, 'src/name.js'), `const NAME = /^[a-z]+$/${flag};\nexport function named(s) {\n  return NAME.test(s);\n}\n`);
+  run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl'], js, env);
+  return run('rofl', ['ask', 'check[check](What, At, With)', '@js_checks', '.rofl/code.rofl'], js, env);
+};
+const broken = checked('g'), mended = checked('');
+said(broken.status === 0 && broken.stdout.includes('pattern_remembers') && broken.stdout.includes('name.js:3') && mended.status === 0 && !mended.stdout.includes('pattern_remembers'),
+  '@js_checks names a /g pattern asked by .test, and not the same without /g', `exit ${broken.status} ${mended.status}, ${JSON.stringify(broken.stdout)} then ${JSON.stringify(mended.stdout)}${(broken.stderr + mended.stderr).slice(0, 300)}`);
+writeFileSync(path.join(crate, 'src/lib.rs'), 'use std::collections::HashMap;\npub fn any(m: &HashMap<String, u32>) -> Option<&String> {\n    m.keys().next()\n}\n');
+run('rofl', ['scan', 'src', '--out', '.rofl/code.rofl', '@rust'], crate, env);
+const byHash = run('rofl', ['ask', 'check[check](What, At, With)', '@rust_checks', '.rofl/code.rofl'], crate, env);
+said(byHash.status === 0 && byHash.stdout.includes('one_by_hash') && byHash.stdout.includes('lib.rs:3'), '@rust_checks names one element taken of a HashMap', `exit ${byHash.status}, ${JSON.stringify(byHash.stdout)}${byHash.stderr.slice(0, 300)}`);
+
 // a world that scans for itself, `scanner(js, "rofl scan src")` as docs/cli.md says: with rofl on PATH it answers; called by its full path
 // with no rofl on PATH, the scanner cannot be started, and the answer is partial with the failure said, never whole and empty
 writeFileSync(path.join(work, 'w.rofl'), 'scanner(js, "rofl scan src").\nscan_request(js, "main.js").\nscan_request(js, F) :- depends[code](_, F).\n');
