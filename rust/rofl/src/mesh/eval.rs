@@ -2283,7 +2283,7 @@ impl Cx {
                 return;
             }
             // a held cell's values are kept to compare, never given
-            if prog.held_holes.contains(&(rel, key.clone())) {
+            if prog.held_holes.contains(&(rel, key.clone())) || prog.held_holes.contains(&(rel, Vec::new())) {
                 let front = self.fronts.entry((rel, key)).or_default();
                 if !front.iter().any(|y| y.as_slice() == row) {
                     front.push(row.to_vec());
@@ -2378,10 +2378,10 @@ impl Cx {
         } else {
             row
         };
-        // past the wall a fact is held but starts nothing
+        // past the wall a fact is held but starts nothing; one given is given all the same, or `not` would miss it
         if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
             prog.cut(rel);
-            return;
+            if !prog.given_alone(rel) { return; }
         }
         let r = next_round(cur);
         news_in(&mut self.news, &mut self.spare_news, r).push((rel as u32, i as u32));
@@ -2683,7 +2683,7 @@ impl Cx {
         let d = val::dict();
         for (rel, key) in keys {
             let doms = &prog.doms[&rel];
-            let held = prog.held_holes.contains(&(rel, key.clone()));
+            let held = prog.held_holes.contains(&(rel, key.clone())) || prog.held_holes.contains(&(rel, Vec::new()));
             let mut all: Vec<Vec<Val>> = self.fronts[&(rel, key.clone())].clone();
             all.extend(self.dom_seen.get(&(rel, key.clone())).into_iter().flatten().cloned());
             all.sort();
@@ -2806,9 +2806,9 @@ static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None
 
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
 /// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
-pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
+pub fn promise_rows(name: &str, arity: usize, rel: usize, set: &Set, peers: usize) {
     let Some(ps) = crate::mesh::world::PROMISES.get() else { return };
-    let Some(p) = ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str())) else { return };
+    let Some(p) = ps.iter().find(|p| !p.tree && p.of(name, arity)) else { return };
     let mut g = PROMISE_SEEN.lock().unwrap();
     let all = g.get_or_insert_with(Default::default);
     let (n, by) = all.entry(rel).or_default();
@@ -3324,10 +3324,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let us = &arrs[owner_key(prog, ustore(prog, rel), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, rel)];
             let perm = &prog.stores[st].perm;
             let mut holed = false;
+            let mut open = false;
             let mut np = 0;
             let mut member: Option<Vec<Val>> = None;
             us.look(0, &[], Ver::All, 0, |row| {
-                if holed || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i])) {
+                let own = (0..n).all(|i| row[perm[i]] == kb[i]);
+                // a member of no known group leaves a group unknown only where the fold gave it no value
+                if holed && !(open && own) || !own && (found.is_some() || !(0..n).all(|i| row[perm[i]] == kb[i] || crate::mesh::label::wild(row[perm[i]]) && crate::mesh::label::admits(row[perm[i]], kb[i]))) {
                     return;
                 }
                 // a member both unknown and known is known
@@ -3341,11 +3344,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 np = !plain(prog, rel, row, cur) as u32;
                 holed = true;
-                let mut r = row.to_vec();
-                for (j, &c) in perm.iter().enumerate() {
-                    r[c] = row[j];
-                }
-                member = Some(r);
+                open = !own;
+                member = Some(row.to_vec());
             });
             let ag = &prog.aggs[*agg];
             if let (None, false, Some(pt)) = (found, holed, &ag.pct) {
@@ -3395,6 +3395,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     let whys = prog.cell_holes.lock().unwrap().get(&at).cloned().unwrap_or_default();
                     for why in whys {
                         cx.hole_fact(prog, cell, &why, cur);
+                    }
+                    if let (true, false, Some(r)) = (open, ag.share.is_some(), &member) {
+                        cx.hole_fact(prog, cell, "support_withdrawn", cur);
+                        if prog.edges_on {
+                            prog.edges.lock().unwrap().push((cell, crate::mesh::shrug::node(prog, rel, r)));
+                        }
                     }
                 }
                 cx.usrc.extend(src);
@@ -3642,6 +3648,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                 if !matches_unk(m, row[perm[n + i]], slots) {
                     return;
                 }
+            }
+            if known_in(prog, arrs, cx.peers, rel as usize, row) {
+                return;
             }
             cx.prem[*at] = Prem::None;
             cx.unk += 1;
@@ -4631,6 +4640,11 @@ impl Worker {
             }
             self.cx.stats.seal_ns += t0.elapsed().as_nanos() as u64;
         }
+        // a row concluded in the round it was left unknown in is known, whichever came first
+        if let Some(news) = self.cx.news.get_mut(&r) {
+            let (sets, usets) = (&self.cx.sets, &self.cx.usets);
+            news.retain(|&(rel, i)| rel & UNEWS == 0 || !sets[(rel & !UNEWS) as usize].contains(usets[(rel & !UNEWS) as usize].row(i as usize)));
+        }
         // past the memory wall, this worker's columns made before it go to disk, by the worker itself
         if crate::mesh::spill::due(&mut self.cx.spill_seen) {
             let mut mine = self.shards[self.cx.me].write().unwrap();
@@ -4992,8 +5006,20 @@ impl Worker {
             pf.whole = true;
         }
         // a first pass reads what the layer started with: a row another first pass derives comes in as new
-        let ns = self.cx.sets.iter().map(|x| x.n).collect();
-        let us = self.cx.usets.iter().map(|x| x.n).collect();
+        let mut ns: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
+        let mut us: Vec<usize> = self.cx.usets.iter().map(|x| x.n).collect();
+        // (one that a worker ahead of this one derived and sent has come already: read here too, before what is said of
+        // it can be, it named one hole more by chance)
+        for &(rel, i) in self.cx.news.get(&next_round(t)).into_iter().flatten() {
+            if rel & (NNEWS | PNEWS | FNEWS | RNEWS) != 0 {
+                continue;
+            }
+            let r = (rel & !UNEWS) as usize;
+            if prog.rels[r].stratum as u64 == s && prog.rels[r].lat.is_none() {
+                let n = if rel & UNEWS != 0 { &mut us[r] } else { &mut ns[r] };
+                *n = (*n).min(i as usize);
+            }
+        }
         self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
     }
 
@@ -5074,6 +5100,10 @@ impl Worker {
                 row.clear();
                 row.extend_from_slice(self.cx.usets[rel].row(c.u));
                 c.u += 1;
+                // (of the layer's own a row known since starts it as news)
+                if prog.rels[rel].stratum as u64 != c.s && self.cx.sets[rel].contains(&row) {
+                    continue;
+                }
                 if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                     self.cx.unk = 1;
                     self.cx.wd = withdraws(&prog, rel, &row, t);
@@ -5193,7 +5223,7 @@ impl Worker {
                 }
                 continue;
             }
-            promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);
+            promise_rows(&rel.name, rel.arity, r, &self.cx.sets[r], self.cx.peers);
             let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
             for &st in &rel.stores {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
@@ -5464,7 +5494,7 @@ impl Worker {
                         }
                         return;
                     }
-                    if !any && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
+                    if (open || !any) && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
                         if open {
                             holes.push((ai, uk.to_vec(), "support_withdrawn"));
                         } else {
@@ -5489,7 +5519,8 @@ impl Worker {
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
                         match crate::mesh::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
                                 let mut row = k;
                                 row.push(v);
                                 out.push((ag.into, row));
@@ -5565,7 +5596,11 @@ impl Worker {
                         let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         match crate::mesh::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                // (members that could not move it whatever their unknowns leave nothing to say)
+                                if moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r, t)) {
+                                    prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
+                                }
                                 decided.insert(k.clone(), v);
                                 continue;
                             }

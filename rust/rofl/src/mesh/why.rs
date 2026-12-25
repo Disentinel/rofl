@@ -307,13 +307,21 @@ pub fn past_key(fact: &str, all: bool) -> String {
     if all { format!("all {fact}") } else { fact.to_string() }
 }
 
-/// A staged fact's why at the tick that staged it (`at`), as the next tick says it: the fact concluded at the next
+/// The key of the rules that staged a fact, each a premise of a tick that is over is cited by.
+pub fn past_rules(fact: &str) -> String {
+    format!("rules {fact}")
+}
+
+/// A staged fact's why at the tick that staged it (`at`), with the rules that staged it, as the next tick says it: the fact concluded at the next
 /// tick, each premise of the past tick so marked, and nothing below a premise of the past.
-pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
+pub fn carried(text: &str, at: i64) -> Option<(String, String, String)> {
     let mut lines = text.trim_end().lines();
     let first = lines.next()?.replacen("@next[", "[", 1);
     let key = normal(first.split("  <=").next()?);
     let now = format!(" @tick {at}");
+    // (the first names every rule that staged it, the one told below first)
+    let by = first.split_once("  <= ").and_then(|(_, l)| l.strip_suffix(&now)).unwrap_or_default().to_string();
+    let first = if by.contains(", ") { first.replacen(&by, by.split(", ").next().unwrap_or_default(), 1) } else { first };
     let mut out = vec![first.replacen(&now, &format!(" @tick {}", at + 1), 1)];
     let mut past: Option<usize> = None;
     let lines: Vec<&str> = lines.collect();
@@ -325,6 +333,11 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
         past = None;
         // the more derivations of the past are not told again
         if l.trim_start().starts_with('[') && l.contains(" more derivation") {
+            continue;
+        }
+        // another derivation staged it for the same tick the first did
+        if ind == 2 && l.ends_with(&format!("{now} [another derivation]")) {
+            out.push(l.replacen(&now, &format!(" @tick {}", at + 1), 1));
             continue;
         }
         // a cell of the past is its fact and the rule of its first member
@@ -351,7 +364,7 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String)> {
             out.push(l.to_string());
         }
     }
-    Some((key, out.join("\n") + "\n"))
+    Some((key, by, out.join("\n") + "\n"))
 }
 
 
@@ -695,7 +708,14 @@ impl<'a> Why<'a> {
         let mut vs = String::new();
         val::dict().show(v, &mut vs);
         let n = members.len();
-        let what = if n == 0 { "empty group".to_string() } else { format!("{n} member{}", if n == 1 { "" } else { "s" }) };
+        let s = if n == 1 { "" } else { "s" };
+        let decided = prog.regions_decided.lock().unwrap().get(&(rel, g.to_vec())).map(|ls| ls.iter().map(|l| pretty(*l)).collect::<Vec<_>>().join(", "));
+        let what = match decided {
+            Some(by) if n == 0 => format!("no member known, the same under every value of {by}"),
+            Some(by) => format!("{n} known member{s}, the same under every value of {by}"),
+            None if n == 0 => "empty group".to_string(),
+            None => format!("{n} member{s}"),
+        };
         let seals = &ag.reads;
         let text = me.agg_text.take().unwrap_or_else(|| ag.text.clone());
         let told = me.headers.entry(format!("{text} = {vs}")).or_default();
@@ -2915,6 +2935,15 @@ impl<'a> Why<'a> {
             me.path.remove(&f);
             return;
         }
+        // (a premise of a tick that is over is cited by every rule that concluded it)
+        if me.past && depth > 0 && (first[0] & 0xffff_ffff) != FOLDED {
+            let staged = PAST.get().and_then(|m| m.get(&past_rules(&head)).cloned()).unwrap_or_default();
+            let ids: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).chain(staged.split(", ")).filter(|r| !r.is_empty()).collect();
+            if !ids.is_empty() {
+                let cited = format!("{head}  <= {} @tick 0", ids.into_iter().collect::<Vec<_>>().join(", "));
+                return me.line(depth, &cited);
+            }
+        }
         // a fact a past tick staged, as that tick said it
         if (first[0] & 0xffff_ffff) == AXIOM {
             if let Some(t) = PAST.get().and_then(|m| m.get(&head).cloned()) {
@@ -2946,7 +2975,11 @@ impl<'a> Why<'a> {
                 if !me.seen.insert(f) {
                     return me.line(depth, &format!("{head} [above]"));
                 }
-                let id = me.rule_id(first).to_string();
+                let mut id = me.rule_id(first).to_string();
+                if me.past {
+                    let more: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).filter(|r| !r.is_empty() && *r != id).collect();
+                    id = std::iter::once(id.as_str()).chain(more).collect::<Vec<_>>().join(", ");
+                }
                 me.line(depth, &format!("{head}  <= {id} @tick 0"));
                 me.path.insert(f);
                 me.head = Some(f);

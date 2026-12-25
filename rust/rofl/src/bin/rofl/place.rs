@@ -133,6 +133,31 @@ impl Sources {
     }
 }
 
+/// Whether a value may be the name of a rule: `r` and eight hex digits, as the kernel's book names them.
+fn names_rule(v: &str) -> bool {
+    v.len() == 9 && v.starts_with('r') && v[1..].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// The rules an answer names, each at the file and line it is written at with its text; a rule no file writes (one the
+/// kernel made of another) keeps its name.
+pub fn rules(files: &[String], a: &rofl::session::Answer, places: &mut HashMap<String, Place>) {
+    let want: std::collections::HashSet<&str> = a.rows.iter().flatten().map(String::as_str).filter(|v| names_rule(v) && !places.contains_key(*v)).collect();
+    if want.is_empty() { return; }
+    let mut e = rofl::session::Session::fresh(i64::MAX).eval;
+    let mut left = want.len();
+    for f in files.iter().filter(|f| f.ends_with(".rofl")) {
+        let Ok(text) = std::fs::read_to_string(f) else { continue };
+        if !text.contains(":-") { continue; }
+        for (line, id, said) in rofl::program::rules_at(&mut e, &text) {
+            if want.contains(id.as_str()) && !places.contains_key(&id) {
+                places.insert(id, Place { at: vec![f.clone(), line.to_string()], text: Some(said), end: None });
+                left -= 1;
+                if left == 0 { return; }
+            }
+        }
+    }
+}
+
 /// A place as the text answer says it: `File:Line  text`; a definition `File:Line-End` and its lines under it.
 pub fn said(p: &Place) -> String {
     match (&p.text, p.end) {
