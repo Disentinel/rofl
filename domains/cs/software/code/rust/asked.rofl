@@ -96,9 +96,9 @@ shell[rust](sub(T, P, X)) :- has_ty[rust](sub(T, P, X)).
 lib_inside[rust](X, m("Vec", T), "Clone", "clone") :- vec_count[rust](M, _), nth[tree](M, 0, X), ty[rust](X, T).
 has_ty[rust](m("Vec", T)) :- lib_inside[rust](_, m("Vec", T), "Clone", _).
 -- a key by its hash or by its order
-lib_inside[rust](N, m("Vec", X), W, Name) :- method_at[rust](_, N, M), rs_by_key(M), at_ty[rust](N, T), keyed_by[rust](T, X, How), rs_key_asks(How, W), rs_inward(W, Name).
-has_ty[rust](m("Vec", X)) :- keyed_by[rust](_, X, _).
-keyed_by[rust](T, X, How) :- word_of[rust](T, Wd), rs_keyed(Wd, How), targ[rust](T, 0, X).
+lib_inside[rust](N, m("Vec", X), W, Name) :- method_at[rust](_, N, M), rs_by_key(M), at_ty[rust](N, T), lib_keyed[rust](T, X, How), rs_key_asks(How, W), rs_inward(W, Name).
+has_ty[rust](m("Vec", X)) :- lib_keyed[rust](_, X, _).
+lib_keyed[rust](T, X, How) :- word_of[rust](T, Wd), rs_keyed(Wd, How), targ[rust](T, 0, X).
 edb(rs_keyed).
 rs_keyed("HashMap", hash). rs_keyed("HashSet", hash). rs_keyed("IndexMap", hash). rs_keyed("IndexSet", hash). rs_keyed("AHashMap", hash). rs_keyed("AHashSet", hash).
 rs_keyed("FxHashMap", hash). rs_keyed("FxHashSet", hash). rs_keyed("FxIndexMap", hash). rs_keyed("FxIndexSet", hash). rs_keyed("Map", hash).
@@ -198,6 +198,11 @@ wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), 
 -- `from: G::NodeId` of a graph that the call gives
 wanted[rust](E, Y) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
 wants_said[rust](X, N) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X).
+-- `cells.fill_with(|| Store::new(true))`
+wanted[rust](B, X) :- fills[rust](N, B), at_ty[rust](N, T), elem_in[rust](T, X).
+fills[rust](N, B) :- method_at[rust](C, N, M), rs_fills(M, I), nth[tree](C, I, Cl), body[value](Cl, B), is_open[rust](B).
+edb(rs_fills).
+rs_fills("fill_with", 0). rs_fills("resize_with", 1).
 -- `mem::replace(&mut self.name, "".into())`
 wanted[rust](E, T) :- is_open[rust](E), nth[tree](C, 1, E), callee[value](C, F), member[value](F, P, "replace"), std_owner[rust](P, "mem"), nth[tree](C, 0, A), ty[rust](A, T).
 -- what stands beside it in a comparison
@@ -282,6 +287,7 @@ asks_tr[rust](C, X, w("FromIterator"), "from_iter") :- method_at[rust](C, _, "co
 -- ===================================================================== AN OPERATOR WITH ONE SIDE
 implicit[rust](N, G, operator) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, Tr, G).
 asks_tr[rust](N, V, w(Tr), Name) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, V), var_ty[rust](V), word_has[rust](Tr, Name).
+called_on[rust](N, G, T) :- unary[value](N, Op, X), rs_one_side(Op, _), implicit[rust](N, G, operator), ty[rust](X, T).
 edb(rs_one_side).
 rs_one_side("!", "Not"). rs_one_side("-", "Neg").
 

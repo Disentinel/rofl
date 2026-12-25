@@ -36,6 +36,41 @@ what runs. They are published at
 
 ## What is new
 
+### 2.1 (25 December 2026)
+
+- **Ask about code by a name.** `rofl scan src --out .rofl/code.rofl` once,
+  then `rofl ask 'callers[code]("f", Site, Caller)'` from any folder of the
+  project: every call of `f` with its file, line and text, and under it what
+  a grep of the name would have added. `rofl --help` lists the questions:
+  what a request sends, where a field is set, who catches an error, which
+  exports nobody uses ([AGENTS.md](AGENTS.md)).
+- **Checks of code.** `@js_checks` and `@rust_checks` name the places where a
+  program loses data or stands still and the compiler is silent
+  ([ASKING.md](ASKING.md#checks)).
+- **The JavaScript model follows values**, not declared types: a call goes to
+  the function that really came there, and where none came the answer says
+  "unknown" and why. All 6 352 files of VS Code's `src/vs` answer in one run.
+- **Rust.** `rofl scan src --out .rofl/code.rofl @rust` and the same
+  questions with `[rust]`; of the calls the tests of 28 crates make, the model
+  names 99.8%.
+- **A misspelt name is not an empty answer.** The question is refused and the
+  nearest names are listed.
+
+### 2.0 (14 December 2026)
+
+- **A new engine.** It runs a world on all the cores, and on several machines
+  that find each other: VS Code's `platform` code took 40 s and 8 GB
+  where 1.9 took 79 s and 16 GB. The old engine is gone; the commands and
+  their answers are the same.
+- **A world larger than memory goes to disk** and is finished, slower,
+  where 1.9 stopped with a partial answer
+  ([ASKING.md](ASKING.md#a-partial-answer)).
+- **A small machine is told what it can hold** (2.0.2). `rofl --help` says what
+  each model costs in time and memory, and `--skip GLOB` leaves tests and
+  generated code out of a scan.
+- **A world as a database** (2.0.2). `rofl ask L --out V` saves the rows as
+  facts, `loads("vols/")` in another world reads a folder of them.
+
 ### 1.9 (3 December 2026)
 
 - **Pictures.** `draw` has 3D scenes, terrain, lessons and stages besides

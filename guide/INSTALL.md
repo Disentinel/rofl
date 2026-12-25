@@ -7,7 +7,11 @@ translate natural-language cells: VS Code's own (e.g. Copilot) or a CLI such as
 
     npm install -g @grafema/rofl            # rofl, rofl-nb and the rofl-lsp language server
     npm install -g @grafema/rofl@latest     # later: the newest release over the one installed
-    code --install-extension ./rofl-*.vsix  # the notebook in VS Code, from the release's .vsix; --force replaces the same version
+    code --install-extension GrafemaLabs.rofl   # the notebook in VS Code, from the Marketplace
+
+Without the Marketplace, take your platform's `.vsix` from the
+[latest release](https://github.com/Disentinel/rofl/releases) and run
+`code --install-extension ./rofl-*.vsix`; `--force` replaces the same version.
 
 Up to 1.4.0 the command line was a `rofl-nb-<version>.tgz` of the GitHub
 release; `@grafema/rofl` replaces it with the same two commands. Uninstall the

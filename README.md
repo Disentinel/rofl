@@ -5,7 +5,7 @@ date with reality.
 
 You write what you know as facts and rules. ROFL derives what follows, and every answer comes with its proof: `why`
 it holds, `whynot` when it does not, what breaks if a fact goes (`excise`), and an honest "unknown, and why" where
-the data stops. The first library is a model of JavaScript and TypeScript code; the same engine runs models of a
+the data stops. The first libraries are models of JavaScript, TypeScript and Rust code; the same engine runs models of a
 CI, a business process or a game.
 
 **The engine is for agents** (`rofl ask` and its verbs, `--json`, worlds kept between questions). **The notebook is
@@ -50,6 +50,15 @@ The same over real code, with the JS model the package carries:
 ```
 rofl scan src --out code.rofl
 rofl why 'flows[code]("api/server.js", "api/users.js")' @js code.rofl
+rofl ask 'callers[code]("load", Site, Caller)' @js code.rofl          # every call of load, at File:Line
+```
+
+And the places where the program loses data or stands still while the compiler is silent (what each check means and how
+often it is right: [docs/cli.md](docs/cli.md#checks-of-code-js_checks-rust_checks); bugs it found in other people's
+projects: [models/process/reports/cases](models/process/reports/cases)):
+
+```
+rofl ask 'check[check](What, At, With)' @js_checks code.rofl          # @rust_checks after `rofl scan src --out code.rofl @rust`
 ```
 
 ## Install
@@ -72,13 +81,13 @@ any `.rofl.md` as a notebook. The npm package `rofl` is someone else's; this one
   corpus larger than memory, several machines on one world.
 - [docs/language.md](docs/language.md): the grammar, the kernel's vocabulary and its own programs.
 - [docs/README.md](docs/README.md): the design decisions, by what they bind.
-- [docs/releases/](docs/releases/): what each version changed; 2.0 is mesh.
+- [docs/releases/2.1.md](docs/releases/2.1.md): what the current version changed; [docs/releases/](docs/releases/) the ones before.
 
 ## Status
 
 The engine is **mesh**, written in Rust on Timely: a world runs on several threads, on several machines that find
 each other, and spills to disk when it does not fit in memory. It replaced the evaluator of 1.x in 2.0;
-[docs/releases/2.0.md](docs/releases/2.0.md) says what changed and the known gaps. The
+[docs/releases/2.0.md](docs/releases/2.0.md) says how. The
 TypeScript engine in `src/` is the reference every answer is checked against, up to a bounded scale.
 
 The goal and its numbers are in [CLAUDE.md](CLAUDE.md), *The goal*: a model of an 11 100-file codebase answered with
