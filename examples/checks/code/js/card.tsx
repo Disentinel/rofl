@@ -1,7 +1,8 @@
 interface CardProps {
   title: string;
-  previous?: number; // !prop_ignored
+  previous?: number; // !aside(prop_ignored, tidying)
   onDelete?: () => void;
+  error?: string; // !prop_ignored
 }
 
 export function Card({ title, onDelete }: CardProps) {
@@ -20,7 +21,7 @@ export function Page() {
         title="b"
         previous={1}
       />
-      <Card title="d" previous={2} />
+      <Card title="d" previous={2} error="not saved" />
       <Rest title="c" previous={1} />
     </main>
   );
