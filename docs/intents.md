@@ -2,7 +2,7 @@
 
 PRD, decisions and spec in one file. Designed with the owner on 2026-10-23;
 every decision below is his or was accepted by him in that conversation, and
-the open questions at the end are not decided. Nothing here is built yet. The
+the open questions at the end are not decided. All seven phases are built (each *as built* section below). The
 phases and their order are in `facts/worklist.rofl` (`w_intent_*`).
 
 ## 1. Why

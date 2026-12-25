@@ -12,12 +12,13 @@ default: code
 Reads:
 
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem)
 - from js-callgraph: [call_site](js-callgraph.rofl.md#call_site), [callee_of](js-callgraph.rofl.md#callee_of), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [written_arg](js-callgraph.rofl.md#written_arg)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow: [binder](js-dataflow.rofl.md#binder), [class_slot](js-dataflow.rofl.md#class_slot), [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
-- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new)
 - from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
 - from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
@@ -290,7 +291,7 @@ In the walk:
 <a id="lost_at"></a>`lost_at`(R, N) either:
 
 1. if [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk and N is `param`;
-2. if R [reads the key](js-jsx.rofl.md#mem) of some node a key K and N is field(K);
+2. if R [reads the key](js-bundles.rofl.md#mem) of some node a key K and N is field(K);
 3. if R [calls what is at](js-jsx.rofl.md#callee) some node, X is R, and N is result(X).
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).

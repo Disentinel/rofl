@@ -492,7 +492,10 @@ shape_ok(try_runs, instance_lost, "one_fact_of_the_class: a try takes what a fun
 shape_ok(unknown_step, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever").
 shape_ok(same, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm").
 shape_ok(captures_this, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
-shape_ok(own_run, instances_meet, "names_the_instance: a class and the calls its own bodies make; the object is told apart by `ran`, which every reader joins. Read from the text of the rule, rows not measured").
+shape_ok(own_run_in, instances_meet, "names_the_instance: the class is on the row, and does[walk] runs only what may_hold says lies in an object of it; 5719 rows over 2405 files of vscode, 2026-12-25").
+shape_ok(moved, instances_meet, "one_fact_of_the_class: which list of the class is put under which other of its names, 11 rows over 2405 files of vscode; the object is on the row of need, where it is read").
+shape_ok(field_said, instances_meet, "one_fact_of_the_class: which place of the class says which list of its own, 9835 rows over 2405 files of vscode").
+shape_ok(has_k, cross_product, "product_is_the_output: globalThis is one object, so each place that names it has every key written on it: 133 places x 19 keys over 2405 files of vscode").
 shape_ok(into, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
 shape_ok(filled_with, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(dk_reach, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
@@ -686,3 +689,7 @@ shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attri
 shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").
 -- the forms (js-walk-forms.rofl)
 shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written in the class, `on = { a: f }`, and every object of it is made with the same functions").
+-- the modules of a bundle (js-bundles.rofl)
+lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
+lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
+shape_ok(unit_by, instance_lost, "one_fact_of_the_class: a module is written at one call of the helper that packs it, and that helper runs it").
