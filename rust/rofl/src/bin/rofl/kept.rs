@@ -67,13 +67,8 @@ pub fn holds(p: &str, s: &str) -> bool {
 
 /// A file by its bytes, a directory by the names in it, a path that is gone as gone.
 fn stamp(p: &Path) -> String {
-    if let Ok(d) = std::fs::read_dir(p) {
-        let mut names: Vec<String> = d.flatten().map(|e| {
-            let dir = e.file_type().is_ok_and(|t| t.is_dir());
-            format!("{}{}", e.file_name().to_string_lossy(), if dir { "/" } else { "" })
-        }).collect();
-        names.sort();
-        return format!("dir {}", Sum::of(names.join("\n").as_bytes()));
+    if let Some(names) = rofl::session::names_in(p) {
+        return format!("dir {}", Sum::of(names.as_bytes()));
     }
     rofl::brk!("kept_stamp_mtime" => std::fs::metadata(p).and_then(|m| m.modified()).map_or_else(|_| "gone".into(), |t| format!("{t:?}"));
         summed(p))
@@ -306,10 +301,7 @@ pub fn keep_capped_over(s: &mut rofl::session::Session, kept: &str, note: &str, 
     let n = keep_bounded(s, kept, note, &[], None)?;
     // what no overlay is kept over any more is the world this one replaces
     for b in chain.iter().rev().filter(|b| b.path != kept) {
-        let p = Path::new(&b.path);
-        if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
-            let _ = std::fs::remove_file(p);
-        }
+        remove_unless_under(&b.path);
     }
     Ok((n, false))
 }
@@ -320,10 +312,7 @@ pub fn keep_capped(s: &mut rofl::session::Session, kept: &str, note: &str) -> Re
     let under = rofl::volume::chain_named(kept);
     let n = keep_bounded(s, kept, note, &[], None)?;
     for b in under.iter().rev().filter(|b| set_aside(b)) {
-        let p = Path::new(b);
-        if p.parent().is_some_and(|d| overlays_of(d, p).is_empty()) {
-            let _ = std::fs::remove_file(p);
-        }
+        remove_unless_under(b);
     }
     Ok(n)
 }

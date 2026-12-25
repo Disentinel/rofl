@@ -230,11 +230,12 @@ pub fn decl_text(h: &Heap, c: &Clause) -> String {
 /// A clause as a kept world records it, one a line: a plain rule as source text, which `edit` takes back out, and
 /// anything else as `show` writes it.
 pub fn rule_line(h: &Heap, c: &Clause) -> String {
-    let plain = !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == Tense::Now;
+    let plain = !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && matches!(c.head.tense, Tense::Now | Tense::Next);
     if !plain {
         return show(h, c);
     }
-    format!("{} :- {}.", lit_book_src(h, &c.head), c.body.iter().map(|e| src_elem(h, e)).collect::<Vec<_>>().join(", "))
+    let next = if c.head.tense == Tense::Next { "@next" } else { "" };
+    format!("{}{next} :- {}.", lit_book_src(h, &c.head), c.body.iter().map(|e| src_elem(h, e)).collect::<Vec<_>>().join(", "))
 }
 
 /// A body element as source text, which is how a reader who has no phrase for

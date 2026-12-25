@@ -135,3 +135,15 @@ fn a_server_that_is_not_there_is_said() {
     let e = rofl::mcp::book("/nonexistent/server", &[]).unwrap_err();
     assert!(e.contains("/nonexistent/server"), "{e}");
 }
+
+#[test]
+fn two_relations_of_one_answer_are_refused_by_name() {
+    let d = dir("two");
+    let book = rofl::mcp::book(&server(&d, "a"), &[]).unwrap().replace("capability(test_tracker_get_user, test_tracker, does).", "capability(test_tracker_get_user, test_tracker, reads).");
+    std::fs::write(d.join("log"), "").unwrap();
+    let mut s = evaluated(&format!("{book}\nanswers(test_tracker_get_user, person, 3).\nuser(1).\nwant test_tracker_get_user(U) :- user(U).\n"));
+    let said = "failed($want(test_tracker_get_user, 1), \"a mcp capability answers in one relation beside mcp_text; 'test_tracker_get_user' declares get_user, person\")";
+    assert!(s.holds(said).unwrap());
+    assert!(!log(&d).iter().any(|l| l.starts_with("get-user")), "nothing is asked for an answer that has no one place");
+    std::fs::remove_dir_all(&d).ok();
+}

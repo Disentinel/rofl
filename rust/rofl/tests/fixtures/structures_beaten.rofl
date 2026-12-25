@@ -1,0 +1,6 @@
+-- the greatest value of each key: what a greater one took the place of is no fact of the world
+edb(given).
+given(a, 1). given(a, 2). given(a, 3). given(a, 4). given(a, 5). given(a, 6). given(a, 7). given(a, 8). given(a, 9). given(b, 1). given(b, 2). given(b, 3). given(b, 4). given(b, 5). given(b, 6). given(b, 7). given(b, 8). given(b, 9). given(c, 1). given(c, 2). given(c, 3). given(c, 4). given(c, 5). given(c, 6). given(c, 7). given(c, 8). given(c, 9). given(d, 1). given(d, 2). given(d, 3). given(d, 4). given(d, 5). given(d, 6). given(d, 7). given(d, 8). given(d, 9). given(e, 1). given(e, 2). given(e, 3). given(e, 4). given(e, 5). given(e, 6). given(e, 7). given(e, 8). given(e, 9). given(f, 1). given(f, 2). given(f, 3). given(f, 4). given(f, 5). given(f, 6). given(f, 7). given(f, 8). given(f, 9). given(g, 1). given(g, 2). given(g, 3). given(g, 4). given(g, 5). given(g, 6). given(g, 7). given(g, 8). given(g, 9). given(h, 1). given(h, 2). given(h, 3). given(h, 4). given(h, 5). given(h, 6). given(h, 7). given(h, 8). given(h, 9).
+best(K, V) :- given(K, V).
+best(K, V) :- best(K, U), given(K, V), V is U + 1.
+best(K, V) <= best(K, W) :- V < W.

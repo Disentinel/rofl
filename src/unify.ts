@@ -74,13 +74,6 @@ export const mka = (name: string): Term => {
 };
 export const mkf = (name: string, args: Term[]): Term => ({ k: 'f', name, args });
 
-/** How many atom names the cache is holding, and its cap. For the memory
- *  census and for the test that holds the bound in place — a cache that can
- *  grow without limit is the defect this reports, so it is readable rather
- *  than private. */
-export const atomCacheSize = (): { size: number; cap: number } =>
-  ({ size: atomCache.size, cap: ATOM_CAP });
-
 // A substitution maps variable names to terms.
 export type Subst = Map<string, Term>;
 

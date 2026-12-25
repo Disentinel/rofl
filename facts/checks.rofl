@@ -2206,6 +2206,10 @@ check_file("agg_sub_budget", "examples/checks/agg-sub-budget.rofl").
 check_opt("agg_sub_budget", together, 1).
 check_opt("agg_sub_budget", budget, 400).
 proves("agg_sub_budget", agg, subsumption, holes).
+check_world("agg_sub_fault_pair").
+check_file("agg_sub_fault_pair", "examples/checks/agg-sub-fault-pair.rofl").
+check_opt("agg_sub_fault_pair", together, 1).
+proves("agg_sub_fault_pair", agg, subsumption, holes).
 
 check_world("agg_sub_shrug").
 check_file("agg_sub_shrug", "examples/checks/agg-sub-shrug.rofl").
@@ -2680,6 +2684,10 @@ check_opt("agg_incr_stacked", retract, "st_sale(3, b, 7)").
 check_opt("agg_incr_stacked", retract, "st_sale(6, d, -5)").
 check_opt("agg_incr_stacked", retract, "st_e(b, c, 2)").
 proves_work("agg_incr_stacked", w_agg_incremental_ready).
+
+-- a threshold's hole only for a group the rule asks
+check_world("agg_threshold_asked").
+check_file("agg_threshold_asked", "examples/checks/agg-threshold-asked.rofl").
 
 -- what the retraction used to answer by evaluating the world again (w_agg_retract_fallback_tail): a threshold that reads what
 -- changed, a rule read again whole that owns or shares a changed cell, what is staged `@next`, what is answered on demand
@@ -7335,6 +7343,12 @@ check_file("checks_js", "examples/checks/code/js-facts.rofl").
 check_file("checks_js", "examples/checks/code/js-must.rofl").
 check_file("checks_js", "examples/checks/code/score.rofl").
 check_opt("checks_js", one_engine, rust).
+-- the same code in two places (@twins) against the lines marked in examples/checks/code/twins: `missed` and `made_up` stay empty
+check_world("checks_twins").
+check_file("checks_twins", "domains/cs/software/code/twins/twins.rofl").
+check_file("checks_twins", "examples/checks/code/twins-facts.rofl").
+check_file("checks_twins", "examples/checks/code/twins-must.rofl").
+check_file("checks_twins", "examples/checks/code/twins-score.rofl").
 -- @java against its oracle: methods of examples/java/oracle/src whose effects were written beforehand
 check_world("java_oracle").
 check_file("java_oracle", "domains/cs/software/code/roles/roles.rofl").

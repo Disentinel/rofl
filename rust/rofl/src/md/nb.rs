@@ -498,17 +498,7 @@ fn owned(t: &str, names: &HashSet<String>) -> String {
     if names.is_empty() { return t.to_string(); }
     let pics: Vec<String> = names.iter().filter_map(|n| n.strip_prefix(super::PIC)).map(str::to_string).collect();
     let names: HashSet<String> = names.iter().filter(|n| !n.starts_with(super::PIC)).cloned().collect();
-    let (cs, w) = (t.chars().collect::<Vec<_>>(), |c: char| c.is_ascii_alphanumeric() || c == '_');
-    let (mut out, mut i) = (String::new(), 0);
-    while i < cs.len() {
-        if !w(cs[i]) { out.push(cs[i]); i += 1; continue; }
-        let mut j = i;
-        while j < cs.len() && w(cs[j]) { j += 1; }
-        let word: String = cs[i..j].iter().collect();
-        if names.contains(&word) && cs.get(j) == Some(&'(') && !(i > 0 && cs[i - 1] == '$') { out.push_str(OWN); }
-        out.push_str(&word);
-        i = j;
-    }
+    let mut out = super::words_at(t, OWN, |word, next, _| next == Some('(') && names.contains(word));
     if !names.is_empty() {
         let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
         out = rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({OWN}{}{}", &c[1], &c[2], &c[3]));
@@ -544,6 +534,9 @@ struct Cx<'a> {
     model_and_cells: &'a str,
     rows_kept: usize,
     rests_on: &'a dyn Fn(&str) -> Option<String>,
+    /// What a relation rests on whose rule met an expression it could not evaluate.
+    holed_under: &'a dyn Fn(&str) -> Option<String>,
+    texts: &'a [String],
     foreign: &'a HashSet<String>,
     nodes: &'a std::cell::RefCell<Nodes>,
     coded: bool,
@@ -600,8 +593,11 @@ pub fn run(file: &Path, all_rows: bool, evaluate: Option<Evaluate>) -> Result<Nb
     let rests = |rel: &str| undefined_base(rel, &deps, &a, &k.model_rels, &declared);
     let model_and_cells = format!("{}\n{all}", a.model);
     arity_notes(&mut f, &rd.texts, &model_and_cells, &mut rd.outs);
+    let (holed, notes) = super::blind::holed(&mut f, &rd.texts, &spaced);
+    for (i, n) in notes { rd.outs[i].notes.push(n); }
+    let holed_under = |rel: &str| under(rel, &deps, &|r| holed.get(r).map(|why| format!("it rests on {}, whose rule could not evaluate an expression ({why})", spaced(r))), true, &mut Vec::new());
     let nodes = std::cell::RefCell::new(Nodes::default());
-    let cx = Cx { a: &a, vocab: &rd.vocab, names: &rd.names, model_and_cells: &model_and_cells, rows_kept: if all_rows { usize::MAX } else { 50 }, rests_on: &rests, foreign: &k.foreign, nodes: &nodes, coded: code.as_ref().is_some_and(|c| !c.files.is_empty()) };
+    let cx = Cx { a: &a, vocab: &rd.vocab, names: &rd.names, model_and_cells: &model_and_cells, rows_kept: if all_rows { usize::MAX } else { 50 }, rests_on: &rests, holed_under: &holed_under, texts: &rd.texts, foreign: &k.foreign, nodes: &nodes, coded: code.as_ref().is_some_and(|c| !c.files.is_empty()) };
     let mut atoms: Option<HashSet<crate::term::Sym>> = None;
     for (i, list) in rd.asks.iter().enumerate() {
         if rd.refused.contains(&i) { continue; }
@@ -1033,7 +1029,13 @@ fn rows_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx:
     if let Some(e) = &q.error { out.errors.push(format!("{}: {e}", x.text)); return; }
     let rows: Vec<Row> = q.rows.iter().take(cx.rows_kept).map(|r| { let lit = ground(&x.lit, &q.bindings(r)); Row { literal: plain(&lit), sentence: plain(&cx.vocab.say(&lit).unwrap_or_else(|| lit.clone())) } }).collect();
     let note = if q.unpopulatable { Some(format!("nothing in the model can put a row here: {}", elsewhere(&x.lit, cx.model_and_cells).unwrap_or_else(|| "check the name, the book and the number of arguments".into()))) }
-        else { (x.kind != "unsure").then(|| nameless(f, atoms, cx, &x.lit, &x.text)).flatten().or_else(|| q.partial.then(|| "the budget ran out before every answer was found".to_string())) };
+        else {
+            let rel = rel_of_key(&x.lit);
+            (cx.holed_under)(&rel)
+                .or_else(|| (x.kind != "unsure").then(|| nameless(f, atoms, cx, &x.lit, &x.text)).flatten())
+                .or_else(|| (x.kind == "never" && q.rows.is_empty()).then(|| super::blind::vacuous(f, cx.vocab, cx.texts, &rel)).flatten())
+                .or_else(|| q.partial.then(|| "the budget ran out before every answer was found".to_string()))
+        };
     if x.kind == "unsure" && out.lines.last().is_some_and(|l| l.kind == "never") {
         let above = out.lines.last_mut().unwrap();
         above.unsure = Some(HUnsure { text: x.text.clone(), rows, total: q.rows.len() });
@@ -1041,11 +1043,13 @@ fn rows_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx:
         return;
     }
     let counted = x.q.as_ref().and_then(|q| q.count.as_ref()).and_then(|c| q.vars.iter().position(|v| v == c)).map(|k| q.rows.iter().map(|r| r[k].clone()).collect::<HashSet<_>>().len());
+    let empty = (note.is_none() && x.q.is_some() && x.kind == "answers" && q.rows.is_empty()).then(|| super::blind::emptied(f, cx.vocab, &plain, &x.lit)).flatten();
     let headline = match (&x.q, counted) {
         (Some(qq), _) if qq.yesno => Some(if q.rows.is_empty() { "no" } else { "yes" }.to_string()),
         (Some(qq), Some(n)) => Some(format!("{n} {}", match &qq.noun { Some(noun) if n != 1 => plural(noun), noun => noun.clone().unwrap_or_default() }).trim().to_string()),
-        _ => None,
+        _ => empty.is_some().then(|| "none".to_string()),
     };
+    let note = note.or(empty);
     let english = english_of(x).map(|(l, n, _)| (l, n, headline));
     out.lines.push(HLine { kind: x.kind.clone(), text: x.text.clone(), total: q.rows.len(), ok: if x.kind == "never" { q.rows.is_empty() && !q.unpopulatable } else { true }, rows,
         note: if x.kind == "unsure" { Some("an unsure line says what the never line just above it cannot see".into()) } else { note },

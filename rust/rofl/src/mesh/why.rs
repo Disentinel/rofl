@@ -877,7 +877,7 @@ impl<'a> Why<'a> {
                     let keep = brk!("one_member" => 1; usize::MAX);
                     for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
                         let n = val::int(k as i64 + 1);
-                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        let list = d.list(&proj);
                         out[2].extend([c, n, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
@@ -953,7 +953,7 @@ impl<'a> Why<'a> {
                     out[0].extend([c, d.atom("true"), val::int(h as i64)]);
                     for (k, (h, proj, f)) in ms.into_iter().enumerate() {
                         let k = val::int(k as i64 + 1);
-                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        let list = d.list(&proj);
                         out[2].extend([c, k, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
@@ -982,7 +982,7 @@ impl<'a> Why<'a> {
         let beaten: HashSet<(usize, Vec<val::Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
         let mut facts: Vec<Fact> = Vec::new();
         for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
-            let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+            let (name, book) = val::book_of(&r.name);
             for w in 0..self.sets.len() {
                 let set = &self.sets[w][rel];
                 for i in 0..set.n {
@@ -993,7 +993,7 @@ impl<'a> Why<'a> {
                     if beaten.contains(&(rel, row.clone())) {
                         continue;
                     }
-                    let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let list = d.list(&row);
                     let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
                     // a join's value is one member: the join of every contribution, each said as a fact of its own
                     if matches!(r.lat.as_deref(), Some("union" | "hull" | "bitor")) {
@@ -1009,7 +1009,7 @@ impl<'a> Why<'a> {
                         let cover: Vec<(u32, Vec<val::Val>)> = self.joins.as_ref().and_then(|j| j.cover.get(&me).map(|cs| cs.iter().filter_map(|c| j.contribs.get(c).map(|x| (self.known(*c).unwrap_or(0), x.1.clone()))).collect())).unwrap_or_default();
                         for (hc, c) in &cover {
                             h = h.max(*hc);
-                            let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                            let cl = d.list(c);
                             let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
                             if !ps.contains(&p) {
                                 ps.push(p);
@@ -1022,7 +1022,7 @@ impl<'a> Why<'a> {
                                 let args: Vec<val::Val> = head.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                 let mut c = row[..key].to_vec();
                                 c.extend_from_slice(&args[key..]);
-                                let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                                let cl = d.list(&c);
                                 let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
                                 if !ps.contains(&p) {
                                     ps.push(p);
@@ -1150,7 +1150,7 @@ impl<'a> Why<'a> {
     /// terms, and the facts it read.
     fn member(&mut self, wt: &[u64]) -> Member {
         let d = val::dict();
-        let ps = self.prem_terms(0, wt);
+        let ps = self.prem_terms(self.lead(wt), wt);
         let mut sig: Vec<String> = ps.iter().map(|&p| {
             let mut s = String::new();
             d.show(p, &mut s);
@@ -1420,9 +1420,7 @@ impl<'a> Why<'a> {
                         // a lattice's closed value is the lattice's fact
                         let rel = prog.rels.iter().position(|r| r.fin == Some(rel as usize)).unwrap_or(rel as usize);
                         let name = &prog.rels[rel].name;
-                        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
-                        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-                        out.push(d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]));
+                        out.push(d.fact(name, &row));
                     }
                 }
                 B::Neg(a) if bi >= skip => {
@@ -1431,17 +1429,7 @@ impl<'a> Why<'a> {
                 }
                 B::Neg(_) => {}
                 B::Op(op, l, r) => {
-                    if op == "is" || op == "=" {
-                        if let T::Var(v) = l {
-                            if !bound[*v as usize] {
-                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                                if let Some(x) = x {
-                                    slots[*v as usize] = x;
-                                    bound[*v as usize] = true;
-                                }
-                            }
-                        }
-                    }
+                    solve(op, l, r, &mut slots, &mut bound);
                     if bi >= skip {
                         let mut s = String::new();
                         render(l, &slots, &mut s);
@@ -1508,13 +1496,7 @@ impl<'a> Why<'a> {
                     j += 1;
                 }
                 B::Agg(..) => j += if ps.get(j).is_some_and(|&p| p != NONE && p & PAIR != 0) { 3 } else { 1 },
-                B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !fb[*v as usize] => {
-                    let x = if op == "is" { crate::mesh::eval::is_value(r, &fin) } else { Some(crate::mesh::eval::build(r, &fin)) };
-                    if let Some(x) = x {
-                        fin[*v as usize] = x;
-                        fb[*v as usize] = true;
-                    }
-                }
+                B::Op(op, l, r) => solve(op, l, r, &mut fin, &mut fb),
                 _ => {}
             }
         }
@@ -1530,13 +1512,7 @@ impl<'a> Why<'a> {
                         }
                         i += 1;
                     }
-                    B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                        let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                        if let Some(x) = x {
-                            slots[*v as usize] = x;
-                            bound[*v as usize] = true;
-                        }
-                    }
+                    B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
                     _ => {}
                 }
                 continue;
@@ -1622,21 +1598,11 @@ impl<'a> Why<'a> {
                     }
                 }
                 B::Op(op, l, r) => {
-                    if op == "is" || op == "=" {
-                        if let T::Var(v) = l {
-                            if !bound[*v as usize] {
-                                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                                if let Some(x) = x {
-                                    slots[*v as usize] = x;
-                                    bound[*v as usize] = true;
-                                }
-                            }
-                        }
-                        // a pattern matched against a value binds what it leaves open
-                        if op == "=" && ground(l, &bound) != ground(r, &bound) {
-                            let (pat, v) = if ground(l, &bound) { (r, l) } else { (l, r) };
-                            unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
-                        }
+                    solve(op, l, r, &mut slots, &mut bound);
+                    // a pattern matched against a value binds what it leaves open
+                    if op == "=" && ground(l, &bound) != ground(r, &bound) {
+                        let (pat, v) = if ground(l, &bound) { (r, l) } else { (l, r) };
+                        unify(std::slice::from_ref(pat), &[crate::mesh::eval::build(v, &slots)], &mut slots, &mut bound);
                     }
                     for v in 0..slots.len() {
                         if !bound[v] && fb[v] {
@@ -1765,7 +1731,7 @@ impl<'a> Why<'a> {
                 }
                 .unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                    call!(me, wp, Why::body(wp, 0, wit.to_vec(), depth + 2, all));
+                    call!(me, wp, Why::body(wp, me.prog.thrs[t].skip, wit.to_vec(), depth + 2, all));
                 }
             }
         }
@@ -2303,9 +2269,15 @@ impl<'a> Why<'a> {
         self.reads(wt, skip).into_iter().fold(0, |h, (p, up)| h.max(self.height(p).saturating_add(up))).saturating_add(1)
     }
 
+    /// How many body elements of a threshold's member are the rule's before it: no premise of the member.
+    fn lead(&self, wt: &[u64]) -> usize {
+        let head = self.prog.rules[(wt[0] & 0xffff_ffff) as usize].head.rel;
+        self.prog.thrs.iter().find(|t| t.of == head).map_or(0, |t| t.skip)
+    }
+
     /// Where the premises of a derivation begin, the first `skip` body elements left out.
     fn begins(&self, wt: &[u64], skip: usize) -> usize {
-        1 + self.prog.rules[(wt[0] & 0xffff_ffff) as usize].body.iter().take(skip).filter(|b| matches!(b, B::Pos(_))).count()
+        1 + self.prog.rules[(wt[0] & 0xffff_ffff) as usize].body.iter().take(skip.max(self.lead(wt))).filter(|b| matches!(b, B::Pos(_))).count()
     }
 
     /// Whether a premise stands at no height: an open answer read is said as a builtin, a call is no premise.
@@ -3002,6 +2974,24 @@ impl<'a> Why<'a> {
     }
 }
 
+/// The variable `V is E` or `V = E` gives a value to, where it has none yet.
+fn solve(op: &str, l: &T, r: &T, slots: &mut [val::Val], bound: &mut [bool]) {
+    let T::Var(v) = l else { return };
+    let v = *v as usize;
+    if bound[v] {
+        return;
+    }
+    let x = match op {
+        "is" => crate::mesh::eval::is_value(r, slots),
+        "=" => Some(crate::mesh::eval::build(r, slots)),
+        _ => None,
+    };
+    if let Some(x) = x {
+        slots[v] = x;
+        bound[v] = true;
+    }
+}
+
 /// Bind the variables of `args` from `row`, a compound term taken apart where the argument is one.
 fn unify(args: &[T], row: &[val::Val], slots: &mut [val::Val], bound: &mut [bool]) {
     for (t, &v) in args.iter().zip(row) {
@@ -3239,13 +3229,7 @@ fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<va
                     i += 1;
                 }
             }
-            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                if let Some(x) = x {
-                    slots[*v as usize] = x;
-                    bound[*v as usize] = true;
-                }
-            }
+            B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
             _ => {}
         }
     }
@@ -3334,13 +3318,7 @@ fn slots_of(prog: &Program, w: &Why, wit: &[u64]) -> Vec<val::Val> {
                     i += 1;
                 }
             }
-            B::Op(op, T::Var(v), r) if (op == "is" || op == "=") && !bound[*v as usize] => {
-                let x = if op == "is" { crate::mesh::eval::is_value(r, &slots) } else { Some(crate::mesh::eval::build(r, &slots)) };
-                if let Some(x) = x {
-                    slots[*v as usize] = x;
-                    bound[*v as usize] = true;
-                }
-            }
+            B::Op(op, l, r) => solve(op, l, r, &mut slots, &mut bound),
             _ => {}
         }
     }
