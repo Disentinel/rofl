@@ -337,6 +337,21 @@ function countReadings(): string[] {
   return out;
 }
 
+/** THE PAGES THAT TELL OF RELEASES know the current one: models/process/release.rofl says which page must name which release and
+ *  what makes it red; the tree says the versions, the notes there are and what each page names. */
+function releaseBehind(): string[] {
+  const r = pack('models/process/release.rofl'), q = JSON.stringify;
+  const ask = (l: string, ...vs: string[]): string[][] => r.query(l).rows.map((x) => vs.map((v) => { const s = String(x.bindings[v]); return s.startsWith('"') ? JSON.parse(s) as string : s; }));
+  const notes = fs.readdirSync(path.join(ROOT, 'docs/releases')).map((f) => f.replace(/\.md$/, ''));
+  const facts = [`now(${q((JSON.parse(read('package.json')) as { version: string }).version)}).`, ...notes.map((m) => `notes(${q(m)}).`)];
+  for (const [f] of ask('versioned(F)', 'F')) facts.push(`versions(${q(f)}, ${q((JSON.parse(read(f)) as { version: string }).version)}).`);
+  for (const [f, before, after] of ask('tells(F, B, A, W)', 'F', 'B', 'A')) for (const m of notes) if (read(f).includes(before + m + after)) facts.push(`names(${q(f)}, ${q(m)}).`);
+  for (const [w] of ask('promise(W)', 'W')) for (const [f] of ask('page(F)', 'F')) if (read(f).toLowerCase().includes(w)) facts.push(`says(${q(f)}, ${q(w)}).`);
+  if (!r.load(facts.join('\n')).ok) throw new Error('the facts of the releases do not load');
+  r.evaluate();
+  return ask('behind(F, Why, What)', 'F', 'Why', 'What').map(([f, why, what]) => `${f}: ${why} ${what} (models/process/release.rofl)`).sort();
+}
+
 const isMain = process.argv[1] && path.basename(process.argv[1]) === 'render_docs.ts';
 if (isMain) {
   const check = process.argv.includes('--check');
@@ -355,6 +370,7 @@ if (isMain) {
     fs.writeFileSync(p, out);
     console.log(`  wrote ${b.file} ${b.name}`);
   }
+  for (const b of releaseBehind()) { console.error(`  STALE ${b}`); bad++; }
   const unread = countReadings();
   for (const u of unread) console.error(`  COUNT ${u}`);
   bad += unread.length;

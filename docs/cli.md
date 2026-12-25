@@ -382,7 +382,8 @@ keeps there only a world its caller names (`name` of `fresh` or `fork`, below), 
 (The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
 deleted in 2.0, 2026-12-11.)
 
-**A world larger than memory stops there.** Every `rofl` process watches the
+**The memory a process may use, and what happens past it.** Mesh spills to disk and goes on (*The mesh engine spills past
+the wall*, below); what this paragraph says of a stop holds where the disk is full too. Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against
 the cgroup's anonymous and shared memory (so the Node of a notebook in the same
 container counts, and a segment cooled to a `/tmp` of tmpfs); without a limit,
