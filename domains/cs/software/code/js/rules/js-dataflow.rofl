@@ -1482,10 +1482,20 @@ keyed_between[code](C, K, Q) :- keyed_again[code](C, K, _), keyed_read_site[code
                                 K < L, L < I.
 keyed_between[code](C, K, Q) :- keyed_again[code](C, K, _), not keyed_get_call[code](C), inside[tree](C, Q).
 keyed_target[code](M) :- keyed_again[code](_, _, M).
-keyed_runs_m[code](M, M) :- keyed_target[code](M).
--- what a call may run, asked backwards from the functions in question along
--- the call graph
-keyed_runs_m[code](F, M) :- eff_calls[code](F, G), keyed_runs_m[code](G, M).
+-- What a call may run. Most of a large program is one ring of functions that all reach one another, so of two
+-- functions it is asked first whether a path goes through the busiest function; only the paths that miss its ring are
+-- followed for each function in question, backwards along the call graph.
+keyed_hub[code](H) :- W is max(V : eff_weight[code](_, V)), eff_one[code](W), eff_weight[code](H, W).
+keyed_to_hub[code](F) :- keyed_hub[code](H), eff_calls[code](F, H).
+keyed_to_hub[code](F) :- eff_calls[code](F, G), keyed_to_hub[code](G).
+keyed_from_hub[code](G) :- keyed_hub[code](H), eff_calls[code](H, G).
+keyed_from_hub[code](G) :- keyed_from_hub[code](F), eff_calls[code](F, G).
+keyed_ring[code](F) :- keyed_to_hub[code](F), keyed_from_hub[code](F).
+keyed_past_hub[code](M, M) :- keyed_target[code](M), not keyed_ring[code](M).
+keyed_past_hub[code](F, M) :- eff_calls[code](F, G), keyed_past_hub[code](G, M), not keyed_ring[code](F).
+view keyed_runs_m(F, M).
+keyed_runs_m[code](F, M) :- keyed_to_hub[code](F), keyed_from_hub[code](M).
+keyed_runs_m[code](F, M) :- keyed_past_hub[code](F, M).
 keyed_runs_out[code](F) :- runs_outside[code](F).
 keyed_runs_out[code](F) :- eff_calls[code](F, G), keyed_runs_out[code](G).
 view keyed_calls_out(F).
@@ -1632,8 +1642,13 @@ keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, P), keyed_put_of[
 keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_sure[code](G2, H, P).
 keyed_g_drops[code](G, H) :- keyed_hop_fn[code](G, H), keyed_drops_in[code](G, H).
 -- walked up from the removals of the one collection, not down through everything the function runs
-keyed_drops_in[code](F, H) :- keyed_hop_fn[code](_, H), keyed_drop[code](D, H), nearest_v[flow](F, D).
-keyed_drops_in[code](F, H) :- eff_calls[code](F, G), keyed_drops_in[code](G, H).
+keyed_dropper[code](F, H) :- keyed_hop_fn[code](_, H), keyed_drop[code](D, H), nearest_v[flow](F, D).
+keyed_hub_drops[code](H) :- keyed_dropper[code](F, H), keyed_from_hub[code](F).
+keyed_drops_past[code](F, H) :- keyed_dropper[code](F, H), not keyed_ring[code](F).
+keyed_drops_past[code](F, H) :- eff_calls[code](F, G), keyed_drops_past[code](G, H), not keyed_ring[code](F).
+view keyed_drops_in(F, H).
+keyed_drops_in[code](F, H) :- keyed_to_hub[code](F), keyed_hub_drops[code](H).
+keyed_drops_in[code](F, H) :- keyed_drops_past[code](F, H).
 -- What a run may remove from a collection is asked of a few functions; the calls are walked down from those alone,
 -- and only into a function that may remove anything (`drops_any`, one row a function): the pairs of every function
 -- with every function it reaches grew with the square of the corpus.

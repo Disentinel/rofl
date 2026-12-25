@@ -483,6 +483,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_get_c
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_again).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_between).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_target).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_hub).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_to_hub).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_from_hub).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_ring).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_past_hub).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_runs_m).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_runs_out).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_calls_out).
@@ -526,8 +531,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_this_
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_one_target).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_sure_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_g_drops).
-unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_drops_in).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_dropper).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_hub_drops).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_drops_past).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_drops_in).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", drops_any).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", dcall).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", dwalk_v).
