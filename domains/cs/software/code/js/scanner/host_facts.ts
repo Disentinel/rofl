@@ -18,17 +18,26 @@ export function hostFacts(paths: string[]): string[] {
 /** What the manifests under the root say about bare specifiers, which no file of code can: a package's name and the
  *  files its `exports` (else `source`, `module`, `main`) name, a subpath without its leading `.` (`.` is "", `./x` is `/x`), and the `paths` of a tsconfig.json or jsconfig.json
  *  (with `extends` followed), and a package.json's `imports` (`#x`) with the package that holds each file. Every target is a path from the root, a `*` kept for the rules to fill
- *  (domains/cs/software/code/js/rules/js-modules.rofl, section 3c); a rank keeps the order the manifest wrote them in. */
-export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined, files: string[] = []): string[] {
+ *  (domains/cs/software/code/js/rules/js-modules.rofl, section 3c); a rank keeps the order the manifest wrote them in.
+ *  A manifest above the root (`../package.json`) speaks for the root: `rofl scan src` reads what the package of src says.
+ *  `above` is the path from the directory of such a manifest down to the root, by which its targets become paths from the root. */
+export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined, files: string[] = [], above: (dir: string) => string = () => ''): string[] {
   const q = (x: string) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', out: string[] = [];
   const norm = (p: string) => { const n = normalize(p); return n === '' ? '.' : n; };
   const dirOf = (p: string) => { const i = p.lastIndexOf('/'); return i < 0 ? '.' : p.slice(0, i); };
-  const under = (d: string, t: string) => norm(d === '.' ? t : `${d}/${t}`);
+  const under = (d: string, t: string) => {
+    const p = norm(d === '.' ? t : `${d}/${t}`), up = /^\.\.(?:\/\.\.)*(?=\/|$)/.exec(p)?.[0];
+    if (up === undefined) return p;
+    const down = above(up), rest = p.slice(up.length + 1);
+    return rest === down ? '.' : down && rest.startsWith(`${down}/`) ? rest.slice(down.length + 1) : p;
+  };
+  const joined = (d: string, t: string) => norm(d === '.' ? t : `${d}/${t}`);
   const json = (p: string): any => { const t = read(p); if (t === undefined) return undefined;
     try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')); } catch { return undefined; } } };
   const configs = new Set<string>(), packages = new Set<string>(), imports = new Set<string>();
   for (const m of manifests) {
-    const dir = dirOf(m), base = m.slice(m.lastIndexOf('/') + 1);
+    // `real` is where the manifest stands, `dir` the directory of the scan it speaks for
+    const real = dirOf(m), dir = real.startsWith('..') ? '.' : real, base = m.slice(m.lastIndexOf('/') + 1);
     if (base === 'package.json') {
       const pkg = json(m);
       packages.add(dir);
@@ -36,7 +45,7 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       if (pkg?.imports && typeof pkg.imports === 'object') {
         let rank = 0;
         const leaves = (v: unknown, key: string) => {
-          if (typeof v === 'string') out.push(`pkg_import[fs](${q(dir)}, ${q(key)}, ${rank++}, ${q(under(dir, v))}).`);
+          if (typeof v === 'string') out.push(`pkg_import[fs](${q(dir)}, ${q(key)}, ${rank++}, ${q(under(real, v))}).`);
           else if (Array.isArray(v)) for (const x of v) leaves(x, key);
           else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, key);
         };
@@ -47,7 +56,7 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       out.push(`pkg_name[fs](${q(dir)}, ${q(pkg.name)}).`);
       let rank = 0;
       const leaves = (v: unknown, sub: string) => {
-        if (typeof v === 'string') out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(under(dir, v))}).`);
+        if (typeof v === 'string') out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(under(real, v))}).`);
         else if (Array.isArray(v)) for (const x of v) leaves(x, sub);
         else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, sub);
       };
@@ -65,16 +74,16 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       let paths: Record<string, string[]> | undefined, base: string | undefined, at = m;
       for (let hop = 0; hop < 8 && at; hop++) {
         const c = json(at), o = c?.compilerOptions ?? {};
-        if (base === undefined && typeof o.baseUrl === 'string') base = under(dirOf(at), o.baseUrl);
+        if (base === undefined && typeof o.baseUrl === 'string') base = joined(dirOf(at), o.baseUrl);
         if (paths === undefined && o.paths && typeof o.paths === 'object') { paths = o.paths; base ??= dirOf(at); }
-        const ext = typeof c?.extends === 'string' && c.extends.startsWith('.') ? under(dirOf(at), c.extends) : undefined;
+        const ext = typeof c?.extends === 'string' && c.extends.startsWith('.') ? joined(dirOf(at), c.extends) : undefined;
         at = ext && !ext.endsWith('.json') ? `${ext}.json` : ext as string;
       }
       out.push(`ts_config[fs](${q(dir)}).`);
       configs.add(dir);
       let rank = 0;
       for (const [pat, ts] of Object.entries(paths ?? {})) for (const t of Array.isArray(ts) ? ts : [])
-        if (typeof t === 'string') out.push(`ts_path[fs](${q(dir)}, ${q(pat)}, ${rank++}, ${q(under(base ?? dir, t))}).`);
+        if (typeof t === 'string') out.push(`ts_path[fs](${q(dir)}, ${q(pat)}, ${rank++}, ${q(under(base ?? real, t))}).`);
       // a baseUrl alone names a module by its path from there, after every pattern
       if (base !== undefined) out.push(`ts_path[fs](${q(dir)}, "*", ${rank++}, ${q(under(base, '*'))}).`);
     }

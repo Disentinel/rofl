@@ -709,6 +709,11 @@ In the code:
    - [`fn_label`](js-surface.rofl.md#fn_label)(Y, B);
    - C [runs at the top of](#top_call) X.
 
+> `runs_named[code]("f", Site, F)`: which of the functions named f the call at Site runs (the answer to `callers` says it where
+> there are several)
+
+`runs_named`(B, C, Y) if an invocation C [runs before it returns](#runs_now) Y and [`fn_label`](js-surface.rofl.md#fn_label)(Y, B).
+
 `callees`(Z, C, Y) if all of:
   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Z);
   - [`inside`](#inside)(X, C);
@@ -744,7 +749,7 @@ In the code:
 > `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
 > its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)
 
-<a id="defined"></a>`defined`(Name, D) either:
+`defined`(Name, D) either:
 
 1. if D [answers to](#fn_name) Name;
 2. if D [declares the type](#type_decl) Name in some file.

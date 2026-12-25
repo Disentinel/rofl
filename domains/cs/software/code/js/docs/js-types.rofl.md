@@ -819,6 +819,8 @@ In the typed:
 
 In the code:
 
+`runs_named`(Q, C, M) if an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) M and [`owner_label`](#owner_label)(M, Q).
+
 `callers`(Q, C, X) either:
 
 1. if [`owner_call`](#owner_call)(C, Q) and X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;

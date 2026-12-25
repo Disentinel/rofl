@@ -9,8 +9,11 @@ output file filled in; paste them there.
     ## Code questions: ask rofl before grep
     Where an error is caught, where a value goes, who calls: grep can't follow a promise, an alias or a value through
     calls. `rofl ask` can, from a model of this code (name no file; ~1 s after the first), each row at File:Line with
-    its line. Ask first, then read only those lines. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
-    - a throw in f, where it is caught / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'; the catch itself and whether it throws on: 'caught_by[error]("f", Throw, Catch, Then)'
+    its line. A call over several lines is said `whole`, with what it stands
+    `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
+    `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
+    other line that writes it (imports, strings, docs, files not scanned). So send no grep of the name, with it or after it. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
+    - a throw in f, each `try` that catches it with what its `catch` does / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'; the catch itself and whether it throws on: 'caught_by[error]("f", Throw, Catch, Then)'
     - if f began to throw, who would catch it, call by call: rofl ask 'would_catch[error]("f", Call, Catch, Then)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
@@ -18,8 +21,25 @@ output file filled in; paste them there.
     - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
       `callers_unsure` the calls no object came to, by the type alone
     - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
-    - dead code: rofl ask 'unused_export[code](Name, File, At, How)'
+    - dead code: rofl ask 'unused_export[code](Name, File, At, How)', each with the lines that still write the name
     - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
+
+## Paste this into a Rust project's CLAUDE.md or AGENTS.md
+
+`rofl scan DIR --out .rofl/code.rofl @rust` prints them too.
+
+    ## Code questions: ask rofl before grep
+    `rofl ask` answers from a model of this code (name no file; ~1 s after the first), each row at File:Line with its
+    line. A call over several lines is said `whole`, with what it stands
+    `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
+    Same-named functions are told apart by the receiver's type and the path: a row says which one it runs.
+    `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other
+    line that writes it (imports, strings, docs, tests not scanned). So send no grep of the name, with it or after it. (After large changes:
+    `rofl scan DIR --out .rofl/code.rofl @rust`.)
+    - who calls f: rofl ask 'callers[rust]("f", Site, Caller)'; one of several: "Type::f" or "module::f";
+      `uses` also `map(f)`; `callers_unsure` the calls whose receiver's type is not known
+    - what f calls: rofl ask 'callees[rust]("f", Site, Callee)'; where f or a type is, with its text: 'defined[rust]("f", D)'
+    - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`)
 
 ## The engine: which model, what it costs
 
@@ -103,8 +123,8 @@ Dead exports and where a throw ends are words of `@js` too, each row at its File
 
 `unused_export` is an export no file of the corpus imports, by name, as the default, or through a barrel
 (`export *`, `export { a as b } from`); `How` is `unused` (nobody can) or `public` (a package's entry, its
-`exports`/`main`, offers it to the outside, and nothing inside uses it). A file imported whole (`import * as ns`,
-`import()`, `require`) has every export used. `throw_caught` names the try that catches each `throw` written in the
+`exports`/`main`, offers it to the outside, and nothing inside uses it) or `read_whole` (nobody names it, but some code
+reads the whole module, `ns[k]` or `require`, and may take it: `read_whole[code]("src/utils.ts", Site)` is that code). `throw_caught` names the try that catches each `throw` written in the
 function, in its own body or around a call of it at any depth (an awaited async one too); `throw_out` the function it
 gets out of with no try above: an exported one, a callback the event loop runs, or one nothing calls. A `reject(e)`
 in the executor of a `new Promise` that f makes (or a throw there) is one of f's throws: it is followed through what

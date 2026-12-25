@@ -9,6 +9,23 @@ read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), no
 read_runs[walk](N, S) :- sets[walk](N, S).
 callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
 callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
+runs_named[code](B, N, G) :- read_runs[walk](N, G), fn_label[flow](G, B).
+-- A NAME THAT HOLDS WHAT A CALL GAVE BACK (`updateScene = batched(fn)`, `const save = useCallback(fn)`) is a function's name to who
+-- reads it: its calls are those that run what the call W gave, and those of the variable itself; what it calls is what the
+-- function written in W calls.
+given_name[code](W, N, D) :- binder[code](D, N, W, _), call_site[code](W, _).
+given_name[code](W, N, P) :- class_slot[code](_, P), value[value](P, W), call_site[code](W, _), key_name[code](P, N).
+given_name[code](W, N, P) :- obj_prop[code](_, P, W), call_site[code](W, _), key_name[code](P, N).
+given_run[code](W, C) :- given_name[code](W, _, _), result[walk](W, run(C)).
+given_run[code](W, C) :- given_name[code](W, _, D), sees_binder[code](E, D), callee_of[code](C, E).
+given_fn[code](W, F) :- given_name[code](W, _, _), written_arg[code](W, _, F), fn_node[code](F).
+callers[code](N, C, X) :- given_name[code](W, N, _), given_run[code](W, C), nearest_fn[code](X, C).
+callers[code](N, C, R) :- given_name[code](W, N, _), given_run[code](W, C), top_call[code](C, R).
+runs_named[code](N, C, D) :- given_name[code](W, N, D), given_run[code](W, C).
+callees[code](N, C, Y) :- given_name[code](W, N, _), given_fn[code](W, F), inside[tree](F, C), runs_now[code](C, Y).
+defined[code](N, D) :- given_name[code](W, N, D), given_run[code](W, _).
+defined[code](N, D) :- given_name[code](W, N, D), given_fn[code](W, _).
+nn_name[code](N) :- given_name[code](_, N, _), string is type_of(N).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
 runs_here[code](C, F) :- walked[code](C, F).

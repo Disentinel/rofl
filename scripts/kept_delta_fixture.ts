@@ -52,7 +52,7 @@ for (const [name, versions] of Object.entries(MODULES)) {
   versions.forEach((text, v) => {
     fs.writeFileSync(path.join(dir, name), text);
     const facts = execFileSync('node', ['--experimental-strip-types', path.join(ROOT, 'domains/cs/software/code/js/scanner/cli.ts'), dir, name], { encoding: 'utf8' });
-    const kept = facts.split('\n').filter((l) => !l.startsWith('-- reads:')).join('\n');
+    const kept = facts.split('\n').filter((l) => !/^-- (reads|root):/.test(l)).join('\n');
     fs.writeFileSync(path.join(OUT, `${name.replace(/\.js$/, '')}.${v}.rofl`), kept);
   });
   fs.writeFileSync(path.join(dir, name), versions[0]);

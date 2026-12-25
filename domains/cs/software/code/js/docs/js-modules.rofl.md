@@ -58,6 +58,7 @@ Reads:
   - <a id="ref"></a>`ref`
   - <a id="spread_props"></a>`spread_props`
   - <a id="target"></a>`target`
+  - <a id="unary"></a>`unary`
   - <a id="value"></a>`value`
 
 ## Words
@@ -1181,7 +1182,10 @@ In the audit:
 > file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 > the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 >   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
->                                              `unused` nobody can, `public` only a package's entry offers it
+>                                              `unused` nobody can, `public` only a package's entry offers it,
+>                                              `read_whole` none by its name, and somebody reads the module whole, who may
+>                                              take any of them (`ns[k]`, `require`, ns handed on)
+>   read_whole[code](File, N)   the module File is read whole at N
 
 In the code:
 
@@ -1205,13 +1209,20 @@ In the code:
   - Local [imports the namespace](js-dataflow.rofl.md#imports_ns) at a site D in File;
   - D [means the file](#module_target) T;
   - a node E [is read at the top of](js-dataflow.rofl.md#top_read) Local and File;
-  - unless [`inside`](#inside)(D, E).
+  - unless [`inside`](#inside)(D, E);
+  - unless [`of_type_only`](#of_type_only)(E).
+
+> (`typeof ns` in a type names the module and reads nothing of it)
+
+<a id="of_type_only"></a>`of_type_only`(E) if [`unary`](#unary)(something, "typeof", E) in the type.
 
 <a id="ns_key_read"></a>`ns_key_read`(E) if [`ns_read`](#ns_read)(something, something, E) and [`member`](#member)(something, E, something).
 
 `import_of`(T, Key) if [`ns_read`](#ns_read)(something, T, E) and [`member`](#member)(something, E, Key).
 
-<a id="whole_import"></a>`whole_import`(T) if [`ns_read`](#ns_read)(something, T, E), unless [`ns_key_read`](#ns_key_read)(E).
+<a id="whole_import"></a>`whole_import`(T) if [`read_whole`](#read_whole)(T, something).
+
+<a id="read_whole"></a>`read_whole`(T, E) if [`ns_read`](#ns_read)(something, T, E), unless [`ns_key_read`](#ns_key_read)(E).
 
 > `const { Promises } = await import("./pfs")` uses the names it takes apart
 
@@ -1226,7 +1237,7 @@ In the code:
 
 `import_of`(T, Key) if [`dyn_key`](#dyn_key)(I, Key) and a site I [means the file](#module_target) T.
 
-`whole_import`(T) either:
+`read_whole`(T, I) either:
 
 1. if all of:
    - a node I [is an import site](#import_site) of `dynamic_import`;
@@ -1234,10 +1245,10 @@ In the code:
    - unless [`dyn_taken`](#dyn_taken)(I);
 2. if a node I [is a require site](#require_site) and I [means the file](#module_target) T;
 3. if all of:
-   - a node E [is a reexport site](#reexport_site) of `reexport_named`;
-   - E [has the export specifier](#export_spec) Sp;
+   - a node I [is a reexport site](#reexport_site) of `reexport_named`;
+   - I [has the export specifier](#export_spec) Sp;
    - Sp [exports the local](#spec_internal) "*";
-   - E [means the file](#module_target) T.
+   - I [means the file](#module_target) T.
 
 > a re-export hands the name it offers back to the file it names
 
@@ -1288,7 +1299,7 @@ In the code:
 
 <a id="used_by_corpus"></a>`used_by_corpus`(F, Name) either:
 
-1. if [`export_used`](#export_used)(F, Name, `corpus`);
+1. if [`used_by_name`](#used_by_name)(F, Name);
 2. if [`whole_import`](#whole_import)(F) and [`export_at`](#export_at)(F, Name, something).
 
 <a id="used_by_outside"></a>`used_by_outside`(F, Name) if [`export_used`](#export_used)(F, Name, `public`).
@@ -1304,7 +1315,14 @@ In the code:
    - [`export_at`](#export_at)(File, Name, At);
    - [`used_by_outside`](#used_by_outside)(File, Name);
    - N is `public`;
-   - unless [`used_by_corpus`](#used_by_corpus)(File, Name).
+   - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
+3. if all of:
+   - [`whole_import`](#whole_import)(File);
+   - [`export_at`](#export_at)(File, Name, At);
+   - N is `read_whole`;
+   - unless [`used_by_name`](#used_by_name)(File, Name).
+
+<a id="used_by_name"></a>`used_by_name`(File, Name) if [`export_used`](#export_used)(File, Name, `corpus`).
 
 > 1 trailing comments on rule lines are not carried over.
 
