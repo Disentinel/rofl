@@ -34,10 +34,14 @@ pub fn node(prog: &Program, rel: usize, row: &[Val]) -> Val {
 pub fn target(rel: &str, row: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = val::book_of(rel);
-    // a conclusion of the next tick is named as the fact it stages
-    let name = name.strip_suffix("@next").unwrap_or(name);
     let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
     in_book(book, atom)
+}
+
+/// What a hole names by `row`: a tuple of `rel`, or the cell of a lattice where `row` is its key.
+fn atom_or_cell(prog: &Program, rel: &str, row: &[Val]) -> Val {
+    let cell = prog.rels.iter().any(|r| r.name == rel && r.lat.is_some() && r.own == Some(row.len()));
+    if cell { crate::mesh::eval::lattice_term(rel, row) } else { target(rel, row) }
 }
 
 fn in_book(book: &str, atom: Val) -> Val {
@@ -197,7 +201,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let mut holes: Vec<(Val, String)> = Vec::new();
     if let Some(h) = prog.hole {
         for r in results[h].2.chunks(2) {
-            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) {
+            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) && !prog.holed_now.lock().unwrap().contains(&(r[0], r[1])) {
                 continue;
             }
             if let Some(c) = d.text(r[1]) {
@@ -222,7 +226,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             return None;
         }
         let rel = format!("{}[{}]", d.text(a[0])?, d.text(a[1])?);
-        Some((val::as_int(a[2])?, target(&rel, &crate::mesh::label::unlist(a[3]))))
+        Some((val::as_int(a[2])?, atom_or_cell(prog, &rel, &crate::mesh::label::unlist(a[3]))))
     };
     let staged_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter_map(|(t, _)| staged(*t).map(|(_, x)| (x, *t))).collect();
     let roots = sorted(holes.iter().filter(|(t, c)| (crate::shrug::reason_of(c) != Some("inherited") || staged(*t).is_some()) && !onto_cell(*t, c)).map(|(t, _)| t).copied().collect());
@@ -277,21 +281,21 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         results[i].2.iter().filter(|v| undefined.contains(&(r.name.clone(), **v))).map(move |v| in_book(book, *v))
     }).collect();
     let held: HashSet<Val> = holes.iter().map(|(t, _)| *t).collect();
+    // a tuple the world below left out: the hole that names it there
+    let below_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter(|(_, c)| c == "left_out_below").filter_map(|(t, _)| match d.get(*t) {
+        Some(val::Entry::Func(f, a)) if d.text(f).as_deref() == Some("$below") && a.len() == 3 && a[1] != d.atom("$any") => {
+            Some((atom_or_cell(prog, &format!("{}[{}]", d.text(a[0])?, d.text(a[1])?), &crate::mesh::label::unlist(a[2])), *t))
+        }
+        _ => None,
+    }).collect();
     // a lattice's row left unknown rests on what its cell does
     let cell_of: crate::mesh::HashMap<Val, Val> = unk.iter().filter_map(|(rel, rows)| {
         let r = &prog.rels[*rel];
         match (&r.lat, r.own) {
-            (Some(_), Some(k)) if r.arity > 0 => Some(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (target(&r.name, row), crate::mesh::eval::lattice_term(&r.name, &row[..k]))).filter(|(_, c)| held.contains(c) && (by.contains_key(c) || roots.contains(c))).collect::<Vec<_>>()),
+            (Some(_), Some(k)) if r.arity > 0 => Some(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (target(&r.name, row), crate::mesh::eval::lattice_term(&r.name, &row[..k]))).filter(|(_, c)| held.contains(c) && (by.contains_key(c) || roots.contains(c) || staged_of.contains_key(c) || below_of.contains_key(c))).collect::<Vec<_>>()),
             _ => None,
         }
     }).flatten().collect();
-    // a tuple the world below left out: the hole that names it there
-    let below_of: crate::mesh::HashMap<Val, Val> = holes.iter().filter(|(_, c)| c == "left_out_below").filter_map(|(t, _)| match d.get(*t) {
-        Some(val::Entry::Func(f, a)) if d.text(f).as_deref() == Some("$below") && a.len() == 3 && a[1] != d.atom("$any") => {
-            Some((target(&format!("{}[{}]", d.text(a[0])?, d.text(a[1])?), &crate::mesh::label::unlist(a[2])), *t))
-        }
-        _ => None,
-    }).collect();
     let unwfs = |x: Val| -> Option<Val> {
         match d.get(x) {
             Some(val::Entry::Func(n, a)) => Some(d.func(d.atom(d.text(n)?.strip_suffix("$wfs")?), &a)),
@@ -462,7 +466,8 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let mut tuples: Vec<Val> = Vec::new();
     for (rel, rows) in unk {
         let r = &prog.rels[*rel];
-        if r.name.starts_with('$') || r.name.contains("[$") || r.name.contains("$wfs[") {
+        // (what a rule left unknown of the next tick is said there)
+        if r.name.starts_with('$') || r.name.contains("[$") || r.name.contains("$wfs[") || r.name.contains("@next[") {
             continue;
         }
         if r.arity == 0 {
@@ -477,7 +482,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     let mut cells: Vec<(Val, Val)> = Vec::new();
     for (rel, rows) in unk {
         let r = &prog.rels[*rel];
-        if let (Some(_), Some(k), true) = (&r.lat, r.own, r.arity > 0) {
+        if let (Some(_), Some(k), true) = (&r.lat, r.own, r.arity > 0 && !r.name.contains("@next[")) {
             cells.extend(rows.chunks(r.arity).filter(|row| !row[..k].contains(&crate::mesh::eval::unk())).map(|row| (crate::mesh::eval::lattice_term(&r.name, &row[..k]), target(&r.name, row))).filter(|c| !held.contains(&c.0)));
         }
     }

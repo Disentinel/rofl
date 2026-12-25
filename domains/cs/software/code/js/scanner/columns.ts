@@ -49,6 +49,17 @@ export function blockOf(block: Buffer): string {
   return block.toString('utf8', a, block.indexOf(10, a));
 }
 
+/** The path of the file a block is of, as its `file[ast_oxc](Root, Path)` says it; undefined where it says none. */
+export function fileOf(block: Buffer): string | undefined {
+  const at = block.indexOf('\nR file ast_oxc 2 1\n');
+  if (at < 0) return undefined;
+  const [, , , path] = block.toString('utf8', at, Math.min(block.length, at + 64)).split('\n');
+  let from = block.indexOf(10) + 1;
+  for (let i = parseInt(path, 36); i > 0; i--) from = block.indexOf(10, from) + 1;
+  const term = block.toString('utf8', from, block.indexOf(10, from));
+  return term.startsWith('s ') ? term.slice(2).replace(/\\([\\nr])/g, (_, c) => (c === 'n' ? '\n' : c === 'r' ? '\r' : '\\')) : undefined;
+}
+
 /** A counter of the facts in the column form, read a whole line at a time. */
 export function countRows(counted: (n: number) => void): (text: string) => void {
   let skip = 0;

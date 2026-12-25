@@ -1,0 +1,9 @@
+-- js-handed-check.rofl — a function handed on in a pair, in what a pattern leaves, or in JSX is run where it arrives (worlds
+-- js_handed, js_own_jsx, over examples/checks/handed/src and own-jsx/src): one named `ran_` is run, one named `idle_` is not.
+hd_said(F, N, W) :- fn_name[code](F, N), W is str_seg(N, "_", 0).
+hd_ran(N)        :- hd_said(F, N, _), runs_now[code](_, F).
+-- the three must be empty, and hd_out says "Throws": its error leaves by the package that draws it
+hd_missing(N)    :- hd_said(_, N, "ran"), not hd_ran(N).
+hd_extra(N)      :- hd_said(_, N, "idle"), hd_ran(N).
+hd_met(T)        :- throw_caught[error]("Throws", T, _).
+hd_out(X)        :- throw_out[error]("Throws", _, G), fn_name[code](G, X).

@@ -218,7 +218,13 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
             if carried_in.as_ref().is_some_and(|v| v.contains(row.as_slice())) {
                 carried.push((id, r.name.clone(), row));
             }
-            if !set.witnesses(i).is_empty() {
+            let ws = set.witnesses(i);
+            // (a world below gives its facts to the evaluation, no file to the session; what the kernel says of an
+            // evaluation goes with it)
+            if book != "$kernel" && ws.iter().any(|w| w[0] & 0xffff_ffff == crate::mesh::eval::AXIOM) && staged.is_empty() {
+                s.eval.store.give(id);
+            }
+            if !ws.is_empty() {
                 firings.push((id, k, rel, i));
             }
         }
@@ -293,16 +299,6 @@ pub fn marks(s: &mut Session, prog: &Program) {
         let narrowed = narrowed.iter().map(|x| x.map(|y| term(s, y))).collect();
         s.eval.widened_mark(m, v, steps, narrowed);
     }
-    let reached = prog.reached.lock().unwrap().clone();
-    for (rel, key, from, fkey, rule) in reached {
-        let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.to_string(), b.to_string()));
-        let (Some((rn, rb)), Some((fn_, fb))) = (split(&prog.rels[rel].name), split(&prog.rels[from].name)) else { continue };
-        let (rs, rp, fs, fp) = (s.eval.h.intern(&rn), s.eval.h.intern(&rb), s.eval.h.intern(&fn_), s.eval.h.intern(&fb));
-        let key: Vec<Term> = key.iter().map(|v| term(s, *v)).collect();
-        let fkey: Vec<Term> = fkey.iter().map(|v| term(s, *v)).collect();
-        let rule = s.eval.h.intern(&val::dict().text(rule).unwrap_or_default());
-        s.eval.cell_reached((rs, rp, &key), (fs, fp, &fkey), rule);
-    }
     let conflicts: Vec<(u64, Vec<u64>)> = prog.conflicts.lock().unwrap().iter().map(|(c, ps)| (*c, ps.clone())).collect();
     for (c, ps) in conflicts {
         let m = term(s, c);
@@ -312,8 +308,8 @@ pub fn marks(s: &mut Session, prog: &Program) {
 }
 
 /// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
-pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
-    let vias = resolved(prog);
+pub fn unknowns(s: &mut Session, prog: &Program, sets: &[Shard], rows: &[(usize, Vec<u64>)]) {
+    let vias = via_map(prog, sets);
     for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
         let r = &prog.rels[i & !(3 << 40)];
         let rel = i & !(3 << 40);
@@ -335,112 +331,148 @@ pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
 
 pub type U = (bool, usize, Vec<u64>);
 
-/// The strongly connected components of the graph of the ways the unknowns were reached, by Tarjan's algorithm
-/// without recursion: each node to its component's number, a node on no cycle to one of its own.
-fn components(all: &HashMap<U, Vec<(U, u64)>>) -> HashMap<U, usize> {
-    let mut ix: HashMap<U, usize> = HashMap::default();
-    let mut nodes: Vec<U> = Vec::new();
-    for (to, ways) in all {
-        for u in std::iter::once(to).chain(ways.iter().map(|w| &w.0)) {
-            if !ix.contains_key(u) {
-                ix.insert(u.clone(), nodes.len());
-                nodes.push(u.clone());
+/// THE STEP FROM EACH UNKNOWN TOWARD THE NEAREST FAULT IT RESTS ON: what it was reached from, and by which rule. Of the
+/// ways it was reached the one with the fewest steps left, then the least by its text; an engine's own relation (a
+/// fold's group, a count) is no step, and is followed to what its members read. One a fault of its own left unknown
+/// has none, nor has one whose ways all come back to it and to nothing else but the least of them.
+pub fn via_map(prog: &Program, sets: &[Shard]) -> HashMap<U, (U, Val)> {
+    // (what a round of the alternating fixpoint reads of a relation is that relation)
+    let plain: HashMap<usize, usize> = prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("$wfs[")).filter_map(|(i, r)| prog.rel_ix.get(&(r.name.replacen("$wfs[", "[", 1), r.arity)).map(|&j| (i, j))).collect();
+    let as_plain = |u: &U| (u.0, plain.get(&u.1).copied().unwrap_or(u.1), u.2.clone());
+    let mut ways: HashMap<U, crate::mesh::HashSet<(U, Val)>> = HashMap::default();
+    for (to, w) in prog.unk_via.lock().unwrap().iter() {
+        let to = as_plain(to);
+        let w: Vec<(U, Val)> = w.iter().map(|(f, r)| (as_plain(f), *r)).filter(|(f, _)| *f != to).collect();
+        ways.entry(to).or_default().extend(w);
+    }
+    for (rel, key, from, fkey, rule) in prog.reached.lock().unwrap().iter() {
+        ways.entry((true, *rel, key.clone())).or_default().insert(((true, *from, fkey.clone()), *rule));
+    }
+    let mut own: crate::mesh::HashSet<U> = prog.unk_own.lock().unwrap().iter().map(as_plain).collect();
+    let mut cells = Vec::new();
+    for (to, w) in ways.iter().filter(|(t, _)| !t.0) {
+        cells.extend(cells_met(prog, sets, to).into_iter().map(|c| (c, Some(w.clone()))));
+    }
+    cells.extend(own.iter().filter(|t| !t.0).flat_map(|to| cells_met(prog, sets, to)).map(|c| (c, None)));
+    for (cell, w) in cells {
+        match w {
+            Some(w) => ways.entry(cell).or_default().extend(w),
+            None => {
+                own.insert(cell);
             }
         }
     }
-    let next: Vec<Vec<usize>> = nodes.iter().map(|u| all.get(u).into_iter().flatten().map(|w| ix[&w.0]).collect()).collect();
-    const NO: usize = usize::MAX;
-    let n = nodes.len();
-    let (mut index, mut low, mut comp) = (vec![NO; n], vec![0; n], vec![NO; n]);
-    let mut on = vec![false; n];
-    let (mut stack, mut t, mut c) = (Vec::new(), 0, 0);
-    for root in 0..n {
-        if index[root] != NO {
-            continue;
+    own.extend(faulted_cells(prog, sets));
+    let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
+    // the members of each group a fold or a count was over, those whose group is not known apart
+    let mut members: HashMap<(usize, Vec<Val>), Vec<U>> = HashMap::default();
+    let folds: Vec<(usize, usize, usize)> = prog.aggs.iter().flat_map(|a| [(a.into, a.of, a.group), (a.read, a.of, a.group)]).chain(prog.thrs.iter().map(|t| (t.cnt, t.of, t.group))).collect();
+    let mut any_group: HashMap<usize, Vec<U>> = HashMap::default();
+    for u in ways.keys().chain(&own).filter(|u| !u.0) {
+        for g in folds.iter().filter(|f| f.1 == u.1 && f.2 <= u.2.len()).map(|f| f.2).collect::<std::collections::BTreeSet<_>>() {
+            if u.2[..g].iter().any(|v| super::wn::unknown_in(*v)) {
+                any_group.entry(u.1).or_default().push(u.clone());
+            } else {
+                members.entry((u.1, u.2[..g].to_vec())).or_default().push(u.clone());
+            }
         }
-        let mut call: Vec<(usize, usize)> = vec![(root, 0)];
-        index[root] = t;
-        low[root] = t;
-        t += 1;
-        stack.push(root);
-        on[root] = true;
-        while let Some(&mut (v, ref mut k)) = call.last_mut() {
-            if *k < next[v].len() {
-                let w = next[v][*k];
-                *k += 1;
-                if index[w] == NO {
-                    index[w] = t;
-                    low[w] = t;
-                    t += 1;
-                    stack.push(w);
-                    on[w] = true;
-                    call.push((w, 0));
-                } else if on[w] {
-                    low[v] = low[v].min(index[w]);
-                }
+    }
+    let froms: Vec<U> = ways.values().flatten().map(|w| w.0.clone()).filter(|f| inner(f) && !ways.contains_key(f)).collect();
+    for f in froms {
+        for (_, of, g) in folds.iter().filter(|x| x.0 == f.1 && x.2 <= f.2.len()) {
+            let fits = |m: &&U| m.2[..*g].iter().zip(&f.2).all(|(a, b)| a == b || super::wn::unknown_in(*a) || super::wn::unknown_in(*b));
+            let mut ms: Vec<U> = members.get(&(*of, f.2[..*g].to_vec())).into_iter().flatten().cloned().collect();
+            ms.extend(any_group.get(of).into_iter().flatten().filter(fits).cloned());
+            if f.2[..*g].iter().any(|v| super::wn::unknown_in(*v)) {
+                ms.extend(members.iter().filter(|((r, _), _)| r == of).flat_map(|(_, us)| us).filter(fits).cloned());
+            }
+            if !ms.is_empty() {
+                ways.entry(f.clone()).or_default().extend(ms.into_iter().map(|m| (m, 0)));
+            }
+        }
+    }
+    // how far each is from a fault, the engine's own relations no step
+    let mut back: HashMap<&U, Vec<&U>> = HashMap::default();
+    for (to, w) in ways.iter().filter(|(t, _)| !own.contains(*t)) {
+        for (f, _) in w {
+            back.entry(f).or_default().push(to);
+        }
+    }
+    let mut far: HashMap<&U, usize> = HashMap::default();
+    let mut now: Vec<&U> = back.keys().copied().filter(|f| own.contains(*f) || !ways.contains_key(*f) && !inner(f)).chain(&own).collect();
+    let mut d = 0;
+    while !now.is_empty() {
+        let mut next = Vec::new();
+        while let Some(u) = now.pop() {
+            if far.contains_key(u) {
                 continue;
             }
-            call.pop();
-            if let Some(&(p, _)) = call.last() {
-                low[p] = low[p].min(low[v]);
-            }
-            if low[v] == index[v] {
-                while let Some(w) = stack.pop() {
-                    on[w] = false;
-                    comp[w] = c;
-                    if w == v {
-                        break;
-                    }
-                }
-                c += 1;
-            }
+            far.insert(u, d);
+            let to = back.get(u).into_iter().flatten().copied().filter(|t| !far.contains_key(t));
+            if inner(u) { now.extend(to) } else { next.extend(to) }
         }
+        now = next;
+        d += 1;
     }
-    nodes.into_iter().zip(comp).collect()
-}
-
-/// Where each unknown outside the engine's own relations was reached from: of the ways it was reached, the first
-/// that does not come back to it, followed through the engine's own relations (a fold's group to its members) to
-/// what they read.
-pub fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
-    let all: HashMap<U, Vec<(U, u64)>> = prog.unk_via.lock().unwrap().clone();
-    let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
-    // a way comes back to the unknown it reached where both lie on one cycle: one component, met once
-    let comp = components(&all);
-    let reaches = |from: &U, to: &U| from == to || comp.get(from).is_some_and(|c| comp.get(to) == Some(c));
-    let mut chosen: HashMap<U, (U, u64)> = HashMap::default();
-    for (to, ways) in &all {
-        if let Some(w) = ways.iter().find(|w| !reaches(&w.0, to)).or(ways.first()) {
-            chosen.insert(to.clone(), w.clone());
-        }
-    }
+    let end = |u: &U| far.get(u).copied().unwrap_or(usize::MAX);
     let mut out = HashMap::default();
-    for (to, (mut from, rule)) in chosen.iter().filter(|(to, _)| !inner(to)).map(|(t, f)| (t.clone(), f.clone())) {
-        let mut hops = 0;
-        while inner(&from) && hops < 16 {
-            let next = chosen.get(&from).map(|f| f.0.clone()).or_else(|| {
-                let ag = prog.aggs.iter().find(|a| a.into == from.1)?;
-                let g = ag.group.min(from.2.len());
-                chosen.iter().filter(|(k, _)| k.1 == ag.of && k.2.len() >= g && k.2[..g] == from.2[..g]).map(|(_, f)| f.0.clone()).min()
-            });
-            match next {
-                Some(f) => from = f,
-                None => break,
+    for to in ways.keys().filter(|t| !inner(t) && !own.contains(*t)) {
+        // the ways through the engine's own relations, each to what is no such one
+        let mut met = crate::mesh::HashSet::default();
+        let mut best: Vec<(usize, &U, Val)> = Vec::new();
+        let mut todo: Vec<(&U, Val)> = ways[to].iter().map(|(f, r)| (f, *r)).collect();
+        let mut faulted = false;
+        while let Some((f, r)) = todo.pop() {
+            if !met.insert((f, r)) {
+                continue;
             }
-            hops += 1;
+            if !inner(f) {
+                best.push((end(f), f, r));
+            } else if own.contains(f) {
+                // (a member's fault is the fold's own)
+                faulted = true;
+            } else {
+                todo.extend(ways.get(f).into_iter().flatten().map(|(x, _)| (x, r)));
+            }
         }
-        if !inner(&from) {
-            out.insert(to, (from, rule));
+        best.retain(|x| x.1 != to);
+        let least = best.iter().map(|x| x.0).min();
+        best.retain(|x| Some(x.0) == least);
+        // (of two as near, the one that says more of its values)
+        let open = |u: &U| u.2.iter().filter(|v| super::wn::unknown_in(**v) || **v == crate::mesh::eval::any()).count();
+        let one = if best.len() > 1 { best.into_iter().min_by_key(|(_, f, r)| (open(f), format!("{} {}", unknown_shown(prog, f), val::dict().text(*r).unwrap_or_default()))) } else { best.pop() };
+        if let Some((_, f, r)) = one.filter(|_| !faulted) {
+            out.insert(to.clone(), (f.clone(), r));
         }
     }
     out
+}
+
+/// An unknown as whynot names it: a tuple with `_` where a value is not known, a cell, or a whole relation.
+pub fn unknown_shown(prog: &Program, (cell, rel, key): &U) -> String {
+    let r = &prog.rels[*rel];
+    if *cell && key.is_empty() && r.own != Some(0) {
+        let name = r.name.split('[').next().unwrap_or_default();
+        return format!("every {} of {name}", if r.lat.is_some() { "cell" } else { "tuple" });
+    }
+    let d = val::dict();
+    let args: Vec<String> = key.iter().map(|v| {
+        if super::wn::unknown_in(*v) && *v != d.atom("$unknown_value") {
+            return super::why::pretty(*v);
+        }
+        let mut t = String::new();
+        d.canon(*v, &mut t);
+        t.replace("$unknown_value", "_").replace("$any_value", "_")
+    }).collect();
+    let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+    format!("{name}[{book}]({})", args.join(","))
 }
 
 /// Where each unknown was reached from, so that a whynot walks back to the fault.
 pub fn vias(s: &mut Session, prog: &Program, sets: &[Shard]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
-    for (to, (from, rule)) in via_list(prog, sets) {
+    for (to, (from, rule)) in via_map(prog, sets) {
         let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
         let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
         let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
@@ -450,59 +482,41 @@ pub fn vias(s: &mut Session, prog: &Program, sets: &[Shard]) {
     }
 }
 
-/// Where each unknown (a tuple, a cell, every cell of a relation) was reached from and by which rule: the first way
-/// noted, and a lattice cell by the cell its hole came from.
-pub fn via_map(prog: &Program, sets: &[Shard]) -> HashMap<U, (U, Val)> {
-    let mut out: HashMap<U, (U, Val)> = HashMap::default();
-    for (to, via) in via_list(prog, sets) {
-        out.entry(to).or_insert(via);
-    }
-    for (rel, key, from, fkey, rule) in prog.reached.lock().unwrap().iter() {
-        out.insert((true, *rel, key.clone()), ((true, *from, fkey.clone()), *rule));
+/// The cells of a lattice an unknown whose key is not known may be of: each its key meets that held a value or that a
+/// hole names, and every one, where the hole is the whole lattice's.
+fn cells_met(prog: &Program, sets: &[Shard], to: &U) -> Vec<U> {
+    let unk = crate::mesh::eval::unk();
+    let Some(k) = prog.rels[to.1].own.filter(|&k| prog.rels[to.1].lat.is_some() && k <= to.2.len() && to.2[..k].contains(&unk)) else { return Vec::new() };
+    let meets = |key: &[Val]| (0..k).all(|j| to.2[j] == unk || to.2[j] == key[j]);
+    let mut keys: std::collections::BTreeSet<Vec<Val>> = sets.iter().flat_map(|sh| (0..sh[to.1].n).map(|i| sh[to.1].row(i)[..k].to_vec())).filter(|r| meets(r)).collect();
+    keys.extend(holes(prog, sets).into_iter().filter(|(r, key, _)| *r == to.1 && key.len() == k && meets(key)).map(|x| x.1));
+    keys.insert(Vec::new());
+    keys.into_iter().map(|key| (true, to.1, key)).collect()
+}
+
+/// Each cell of a lattice a hole names, with the hole's reason.
+fn holes(prog: &Program, sets: &[Shard]) -> Vec<(usize, Vec<Val>, Val)> {
+    let d = val::dict();
+    let mut out = Vec::new();
+    for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
+        let set = &sh[h];
+        for i in 0..set.n {
+            let row = set.row(i);
+            let Some(Entry::Func(f, a)) = d.get(row[0]) else { continue };
+            if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 {
+                continue;
+            }
+            let name = format!("{}[{}]", d.text(a[0]).unwrap_or_default(), d.text(a[1]).unwrap_or_default());
+            out.extend(prog.rels.iter().position(|r| r.name == name && r.lat.is_some()).map(|r| (r, list(a[3]), row[1])));
+        }
     }
     out
 }
 
-fn via_list(prog: &Program, sets: &[Shard]) -> Vec<(U, (U, Val))> {
-    let d = val::dict();
-    let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();
-
-    // an unknown of a lattice with no key known reaches each cell its key meets that held a value
-    let unk = crate::mesh::eval::unk();
-    let mut cells: Vec<(U, (U, Val))> = Vec::new();
-    for (to, via) in all.iter().filter(|(t, _)| !t.0) {
-        let Some(k) = prog.rels[to.1].own.filter(|&k| prog.rels[to.1].lat.is_some() && k <= to.2.len() && to.2[..k].contains(&unk)) else { continue };
-        let mut keys: Vec<Vec<Val>> = Vec::new();
-        for sh in sets {
-            let set = &sh[to.1];
-            for i in 0..set.n {
-                let row = set.row(i);
-                if (0..k).all(|j| to.2[j] == unk || to.2[j] == row[j]) && !keys.iter().any(|x| x[..] == row[..k]) {
-                    keys.push(row[..k].to_vec());
-                }
-            }
-        }
-        // and each cell a hole names
-        let (name, book) = prog.rels[to.1].name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or_default();
-        for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
-            let set = &sh[h];
-            for i in 0..set.n {
-                let Some(Entry::Func(f, a)) = d.get(set.row(i)[0]) else { continue };
-                if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 || d.text(a[0]).as_deref() != Some(name) || d.text(a[1]).as_deref() != Some(book) {
-                    continue;
-                }
-                let key = list(a[3]);
-                if key.len() == k && (0..k).all(|j| to.2[j] == unk || to.2[j] == key[j]) && !keys.contains(&key) {
-                    keys.push(key);
-                }
-            }
-        }
-        // every cell, where the hole is the whole lattice's
-        keys.push(Vec::new());
-        cells.extend(keys.into_iter().map(|key| ((true, to.1, key), via.clone())));
-    }
-    all.extend(cells);
-    all
+/// The cells a fault of their own left without a value.
+fn faulted_cells(prog: &Program, sets: &[Shard]) -> Vec<U> {
+    let lost = val::dict().atom("support_withdrawn");
+    holes(prog, sets).into_iter().filter(|x| x.2 != lost).map(|(r, key, _)| (true, r, key)).collect()
 }
 
 fn list(mut v: Val) -> Vec<Val> {

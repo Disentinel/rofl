@@ -1,0 +1,67 @@
+-- js-by-call-check.rofl — whom a call runs when what it runs came by the call itself (world js_by_call), over
+-- examples/checks/by-call: functions kept in lists by an event, written on the global object, handed over last after a list of
+-- unknown length, a thing one function makes and another adds members to, a function wrapped in another, a function expression
+-- by its own name, a file imported from the folder the tsconfig builds into (start.js; build/ is not there), the listeners of an
+-- emitter, a function chosen by how many parameters it has, members of a table copied one by one under their names, `this` of a static
+-- method, a parameter that may keep what came in, another object made of the class of `this`, a place counted up to,
+-- a function chosen by whether it is `async`, a class made where it is handed, a symbol the program shares, what a package's clone gives back,
+-- options copied twice, what a reduce gathers into, methods laid on by the names of a table.
+-- `bc_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
+-- (`npm run js:record`).
+bc_ran("src/grown.js", 9, "src/grown.js", 3).  bc_ran("src/grown.js", 13, "src/grown.js", 8).  bc_ran("src/grown.js", 14, "src/grown.js", 2).
+bc_ran("src/grown.js", 15, "src/grown.js", 5).  bc_ran("src/grown.js", 16, "src/grown.js", 10).
+bc_ran("src/handlers.js", 4, "src/handlers.js", 4).  bc_ran("src/handlers.js", 4, "src/handlers.js", 5).  bc_ran("src/handlers.js", 5, "src/handlers.js", 3).
+bc_ran("src/handlers.js", 6, "src/handlers.js", 4).  bc_ran("src/handlers.js", 9, "src/handlers.js", 10).  bc_ran("src/handlers.js", 10, "src/handlers.js", 8).
+bc_ran("src/handlers.js", 11, "src/handlers.js", 9).  bc_ran("src/handlers.js", 15, "src/handlers.js", 15).  bc_ran("src/handlers.js", 15, "src/handlers.js", 18).
+bc_ran("src/handlers.js", 17, "src/handlers.js", 13).  bc_ran("src/handlers.js", 18, "src/handlers.js", 14).  bc_ran("src/handlers.js", 19, "src/handlers.js", 15).
+bc_ran("src/handlers.js", 20, "src/handlers.js", 5).  bc_ran("src/handlers.js", 21, "src/handlers.js", 20).
+bc_ran("src/last.js", 2, "src/last.js", 3).  bc_ran("src/last.js", 3, "src/last.js", 2).  bc_ran("src/last.js", 6, "src/last.js", 8).
+bc_ran("src/last.js", 8, "src/last.js", 4).  bc_ran("src/last.js", 8, "src/last.js", 5).  bc_ran("src/last.js", 9, "src/last.js", 10).
+bc_ran("src/last.js", 10, "src/last.js", 9).  bc_ran("src/last.js", 12, "src/last.js", 9).
+bc_ran("src/own.cjs", 3, "src/own.cjs", 2).  bc_ran("src/own.cjs", 5, "src/own.cjs", 2).  bc_ran("src/own.cjs", 7, "src/hello.js", 1).
+bc_ran("src/uses.js", 2, "src/globals.js", 3).  bc_ran("src/uses.js", 3, "src/globals.js", 4).
+bc_ran("src/wrapped.js", 2, "src/wrapped.js", 3).  bc_ran("src/wrapped.js", 2, "src/wrapped.js", 4).  bc_ran("src/wrapped.js", 3, "src/wrapped.js", 2).
+bc_ran("src/wrapped.js", 3, "src/wrapped.js", 5).  bc_ran("src/wrapped.js", 4, "src/wrapped.js", 2).  bc_ran("src/wrapped.js", 4, "src/wrapped.js", 6).
+bc_ran("src/wrapped.js", 5, "src/wrapped.js", 2).  bc_ran("src/wrapped.js", 6, "src/wrapped.js", 2).
+bc_ran("src/emits.js", 5, "src/emits.js", 10).  bc_ran("src/emits.js", 6, "src/emits.js", 5).  bc_ran("src/emits.js", 7, "src/emits.js", 13).
+bc_ran("src/emits.js", 11, "src/emits.js", 3).  bc_ran("src/emits.js", 14, "src/emits.js", 6).  bc_ran("src/emits.js", 15, "src/emits.js", 7).
+bc_ran("src/looked-at.js", 4, "src/looked-at.js", 6).  bc_ran("src/looked-at.js", 4, "src/looked-at.js", 7).
+bc_ran("src/looked-at.js", 6, "src/looked-at.js", 2).  bc_ran("src/looked-at.js", 7, "src/looked-at.js", 2).
+bc_ran("src/looked-at.js", 9, "src/looked-at.js", 11).  bc_ran("src/looked-at.js", 11, "src/looked-at.js", 8).
+bc_ran("src/looked-at.js", 13, "src/looked-at.js", 17).  bc_ran("src/looked-at.js", 14, "src/looked-at.js", 18).
+bc_ran("src/looked-at.js", 17, "src/looked-at.js", 12).  bc_ran("src/looked-at.js", 17, "src/looked-at.js", 17).
+bc_ran("src/looked-at.js", 18, "src/looked-at.js", 12).  bc_ran("src/looked-at.js", 19, "src/looked-at.js", 20).
+bc_ran("src/looked-at.js", 23, "src/looked-at.js", 21).  bc_ran("src/looked-at.js", 23, "src/looked-at.js", 22).
+bc_ran("src/tables.js", 4, "src/tables.js", 2).  bc_ran("src/tables.js", 4, "src/tables.js", 3).  bc_ran("src/tables.js", 5, "src/tables.js", 4).
+bc_ran("src/tables.js", 6, "src/tables.js", 7).  bc_ran("src/tables.js", 6, "src/tables.js", 8).  bc_ran("src/tables.js", 7, "src/tables.js", 6).
+bc_ran("src/tables.js", 9, "src/tables.js", 11).  bc_ran("src/tables.js", 10, "src/tables.js", 11).  bc_ran("src/tables.js", 13, "src/tables.js", 9).
+bc_ran("src/tables.js", 14, "src/tables.js", 10).  bc_ran("src/tables.js", 16, "src/tables.js", 18).  bc_ran("src/tables.js", 19, "src/tables.js", 16).
+bc_ran("src/tables.js", 21, "src/tables.js", 15).  bc_ran("src/tables.js", 22, "src/tables.js", 17).
+bc_ran("src/statics.js", 4, "src/statics.js", 3).  bc_ran("src/statics.js", 5, "src/statics.js", 3).  bc_ran("src/statics.js", 6, "src/statics.js", 5).
+bc_ran("src/statics.js", 9, "src/statics.js", 5).  bc_ran("src/statics.js", 9, "src/statics.js", 7).  bc_ran("src/statics.js", 10, "src/statics.js", 6).
+bc_ran("src/statics.js", 10, "src/statics.js", 7).  bc_ran("src/statics.js", 11, "src/statics.js", 4).  bc_ran("src/statics.js", 11, "src/statics.js", 7).
+bc_ran("src/kept.js", 4, "src/kept.js", 7).  bc_ran("src/kept.js", 7, "src/kept.js", 2).  bc_ran("src/kept.js", 8, "src/kept.js", 4).
+bc_ran("src/kept.js", 10, "src/kept.js", 11).  bc_ran("src/kept.js", 11, "src/kept.js", 9).  bc_ran("src/kept.js", 11, "src/kept.js", 10).
+bc_ran("src/kept.js", 14, "src/kept.js", 12).  bc_ran("src/kept.js", 14, "src/kept.js", 13).  bc_ran("src/kept.js", 15, "src/kept.js", 14).
+bc_ran("src/kept.js", 17, "src/kept.js", 16).
+bc_ran("src/kinds.js", 3, "src/kinds.js", 5).  bc_ran("src/kinds.js", 3, "src/kinds.js", 6).  bc_ran("src/kinds.js", 4, "src/kinds.js", 2).
+bc_ran("src/kinds.js", 4, "src/kinds.js", 3).  bc_ran("src/kinds.js", 5, "src/kinds.js", 3).  bc_ran("src/kinds.js", 5, "src/kinds.js", 4).
+bc_ran("src/kinds.js", 5, "src/kinds.js", 7).  bc_ran("src/kinds.js", 5, "src/kinds.js", 8).  bc_ran("src/kinds.js", 6, "src/kinds.js", 5).
+bc_ran("src/kinds.js", 7, "src/kinds.js", 5).  bc_ran("src/kinds.js", 8, "src/kinds.js", 5).  bc_ran("src/kinds.js", 9, "src/kinds.js", 5).
+bc_ran("src/kinds.js", 11, "src/kinds.js", 11).  bc_ran("src/kinds.js", 12, "src/kinds.js", 12).  bc_ran("src/kinds.js", 13, "src/kinds.js", 11).
+bc_ran("src/kinds.js", 13, "src/kinds.js", 12).  bc_ran("src/kinds.js", 14, "src/kinds.js", 13).  bc_ran("src/kinds.js", 15, "src/kinds.js", 13).
+bc_ran("src/kinds.js", 19, "src/kinds.js", 18).  bc_ran("src/kinds.js", 20, "src/kinds.js", 19).  bc_ran("src/kinds.js", 22, "src/kinds.js", 23).
+bc_ran("src/kinds.js", 24, "src/kinds.js", 22).  bc_ran("src/kinds.js", 25, "src/kinds.js", 22).  bc_ran("src/kinds.js", 23, "src/kinds.js", 22).  bc_ran("src/cloned.js", 3, "src/cloned.js", 4).
+bc_ran("src/cloned.js", 5, "src/cloned.js", 3).  bc_ran("src/cloned.js", 6, "src/cloned.js", 4).  bc_ran("src/cloned.js", 7, "src/cloned.js", 3).
+bc_ran("src/cloned.js", 8, "src/cloned.js", 3).  bc_ran("src/cloned.js", 10, "src/cloned.js", 9).
+bc_ran("src/twice.js", 4, "src/twice.js", 3).  bc_ran("src/twice.js", 4, "src/twice.js", 9).  bc_ran("src/twice.js", 7, "src/twice.js", 4).
+bc_ran("src/twice.js", 9, "src/twice.js", 5).  bc_ran("src/twice.js", 11, "src/twice.js", 10).  bc_ran("src/twice.js", 11, "src/twice.js", 11).
+bc_ran("src/twice.js", 24, "src/twice.js", 13).  bc_ran("src/twice.js", 27, "src/twice.js", 24).
+bc_ran("src/twice.js", 28, "src/twice.js", 25).  bc_ran("src/twice.js", 29, "src/twice.js", 26).  bc_ran("src/twice.js", 30, "src/twice.js", 27).
+bc_ran("start.js", 3, "src/hello.js", 1).
+bc_call(C) :- call[value](C).
+bc_call(C) :- construct[value](C).
+bc_says(F, L, G, M) :- bc_call(C), may_run[code](C, X), at[tree](C, F, L), at[tree](X, G, M).
+-- both must be empty: a run the model does not name, a name no run explains
+bc_missing(F, L, G, M) :- bc_ran(F, L, G, M), not bc_says(F, L, G, M).
+bc_extra(F, L, G, M)   :- bc_says(F, L, G, M), not bc_ran(F, L, G, M).

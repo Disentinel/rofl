@@ -19,7 +19,7 @@ explain_request(whynot, ah_q(geven, 101, 1)).
 explain_request(whynot, ah_med(gempty, 1)).
 explain_request(whynot, ah_rank_of(godd, 5, 1)).
 ahy_said(K, A, T)  :- ahy_want(K, A, T), explained[$explain](K, A, _, L), N is str_segs(L, T), N > 1.
-ahy_want(why, ah_med(godd, 6), "median(?V ; ?K : ah_line[main](godd,?K,?V,?_$0)) = 6 [aggregate: 7 members, sealed ah_line@").
+ahy_want(why, ah_med(godd, 6), "median(?V ; ?K : ah_line[main](godd,?K,?V,?_$0)) = 6 [aggregate: 7 members, sealed ah_line").
 ahy_want(why, ah_med(godd, 6), "#5 (").
 ahy_want(why, ah_med(godd, 6), "[2 more members: why all ah_med[main](godd,6)]").
 ahy_want(why_all, ah_med(godd, 6), "#7 (1,k4) h=4").

@@ -21,6 +21,7 @@ bare = []
 [dependencies]
 defmac = "0.2.1"
 serde = { version = "1", features = ["derive"] }
+tap = "1.0.1"
 winnow = "0.7"
 
 [workspace]

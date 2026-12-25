@@ -210,7 +210,7 @@ flag_on[main](f_scim_provisioning)  <= r3db586bf @tick 0
   premises[main](c_scim_provisioning_1,1)  <= re1881b69 @tick 0
     clause_known[main](c_scim_provisioning_1)  <= rdff18905 @tick 0
       ordered[main](f_scim_provisioning,c_scim_provisioning_1,1) [axiom]
-    count(?G : requires[main](c_scim_provisioning_1,?G)) = 1 [aggregate: 1 member, sealed requires@0]
+    count(?G : requires[main](c_scim_provisioning_1,?G)) = 1 [aggregate: 1 member, sealed requires]
       #1 (f_sso_saml) h=1
         requires[main](c_scim_provisioning_1,f_sso_saml) [axiom]
   at_least(1, ?G : requires[main](c_scim_provisioning_1,?G), flag_on[main](?G)) [quorum: the first 1 member]
@@ -232,7 +232,7 @@ flag_on[main](f_scim_provisioning)  <= r3db586bf @tick 0
         premises[main](c_sso_saml_1,0)  <= re1881b69 @tick 0
           clause_known[main](c_sso_saml_1)  <= rdff18905 @tick 0
             ordered[main](f_sso_saml,c_sso_saml_1,1) [axiom]
-          count(?G : requires[main](c_sso_saml_1,?G)) = 0 [aggregate: empty group, sealed requires@0]
+          count(?G : requires[main](c_sso_saml_1,?G)) = 0 [aggregate: empty group, sealed requires]
         at_least(0, ?G : requires[main](c_sso_saml_1,?G), flag_on[main](?G)) [quorum: the first 0 members]
 
 the tree bottoms out in admits/3 — the same per-dimension sets the audits

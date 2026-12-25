@@ -39,6 +39,7 @@
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
 mod expand;
+mod far;
 mod packages;
 #[path = "../../../../graph/scanner/skip.rs"]
 mod skip;
@@ -518,9 +519,14 @@ impl Scan<'_> {
         let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
         let tree = self.tree;
         let meant = tree.meant(&name, said, self.nr, byte);
-        let statics = meant.is_none() && !foreign && matches!(&*name, "thread_local" | "std::thread_local");
+        let own: Option<fn(&[expand::T]) -> Option<Vec<expand::T>>> = match &*name {
+            _ if meant.is_some() || foreign => None,
+            "thread_local" | "std::thread_local" => Some(expand::statics),
+            "paste" | "paste::paste" | "::paste::paste" | "paste::item" | "paste::expr" | "pastey::paste" => Some(expand::paste),
+            _ => None,
+        };
         let meant = meant.filter(|m| foreign == (tree.files[m.file].package > 0));
-        if meant.is_none() && !statics {
+        if meant.is_none() && own.is_none() {
             return false;
         }
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
@@ -528,7 +534,7 @@ impl Scan<'_> {
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = meant.map_or_else(|| expand::statics(&ts), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
+        let Some(out) = meant.map_or_else(|| own.and_then(|w| w(&ts)), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {
@@ -970,6 +976,37 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &
     }
 }
 
+/// The files read, each a `-- reads: PATH` line the engine finds a place's text by, and the libraries of the tree:
+/// `extern_crate(Name, File)`, the name another crate says for each and the file of its root, by the manifests under
+/// `dir` and the nearest above it.
+fn roots(dir: &Path, prefix: &str, files: &[String]) -> (String, String) {
+    let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    // (the directory the files are named from: `dir` less the prefix, where it ends with it)
+    let named_from = if prefix.is_empty() { Some(dir.clone()) } else { dir.to_str().and_then(|d| format!("{d}/").strip_suffix(&format!("/{prefix}")).map(std::path::PathBuf::from)) };
+    let mut reads: String = named_from.iter().map(|d| format!("-- root: {}\n", d.display())).chain(files.iter().map(|f| format!("-- reads: {}\n", dir.join(f).display()))).collect();
+    let mut at: Vec<std::path::PathBuf> = files.iter().flat_map(|f| dir.join(f).ancestors().skip(1).take_while(|d| d.starts_with(&dir)).map(Path::to_path_buf).collect::<Vec<_>>()).collect();
+    at.extend(dir.ancestors().skip(1).find(|d| d.join("Cargo.toml").is_file()).map(Path::to_path_buf));
+    at.sort();
+    at.dedup();
+    let mut crates = String::new();
+    for d in at {
+        let Ok(text) = std::fs::read_to_string(d.join("Cargo.toml")) else { continue };
+        reads.push_str(&format!("-- reads: {}\n", d.join("Cargo.toml").display()));
+        let says = |table: &str, key: &str| {
+            let body = text.split_once(&format!("[{table}]"))?.1;
+            let body = body.split("\n[").next()?;
+            body.lines().find_map(|l| Some(l.trim().strip_prefix(key)?.trim_start().strip_prefix('=')?.trim().strip_prefix('"')?.split('"').next()?.to_string()))
+        };
+        let Some(name) = says("lib", "name").or_else(|| says("package", "name")) else { continue };
+        let root = d.join(says("lib", "path").unwrap_or_else(|| "src/lib.rs".into()));
+        let Some(root) = root.strip_prefix(&dir).ok().map(|r| r.to_string_lossy().replace('\\', "/")) else { continue };
+        if files.contains(&root) {
+            crates.push_str(&format!("extern_crate({}, {}).\n", q(&name.replace('-', "_")), q(&format!("{prefix}{root}"))));
+        }
+    }
+    (reads, crates)
+}
+
 fn main() {
     // a macro that calls itself goes deep
     std::thread::Builder::new().stack_size(STACK).spawn(scan).unwrap().join().unwrap();
@@ -1121,6 +1158,20 @@ fn scan() {
         eprint!("{errs}");
     }
     let mut crates = Columns::default();
+    let words: HashSet<&str> = sources.files.iter().filter(|f| f.package == 0).flat_map(|f| far::words(&f.text)).collect();
+    let direct = sources.packages[0].deps.iter().map(|d| &sources.packages[*d]).filter(|p| words.contains(&*p.name));
+    for row in direct.flat_map(|p| far::read(p, &words)) {
+        let (rel, args) = match row {
+            far::Row::Gives(o, n, within, what) => ("far_fn", vec![q(&o), q(&n), q(&within), q(&what)]),
+            far::Row::Hands(o, n, i, j, what) => ("far_hands", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&what)]),
+            far::Row::Trait(o) => ("far_trait", vec![q(&o)]),
+        };
+        if columns {
+            crates.fact(rel, &args.iter().map(|a| &**a).collect::<Vec<_>>());
+        } else {
+            writeln!(all, "{rel}[ast_rs]({}).", args.join(", ")).unwrap();
+        }
+    }
     for (name, root) in manifests.iter().filter_map(|m| packages::library(m)) {
         let Some(f) = root.strip_prefix(&abs).ok().and_then(|f| f.to_str()).filter(|f| files.iter().any(|g| g == f)) else { continue };
         let file = format!("{prefix}{f}");
@@ -1133,6 +1184,8 @@ fn scan() {
     if !crates.blocks.is_empty() {
         crates.write(&mut all);
     }
+    let (reads, crates) = roots(dir, &prefix, &files);
+    let all = reads + &all + &crates;
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),
         None => print!("{all}"),

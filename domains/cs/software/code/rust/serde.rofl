@@ -30,7 +30,8 @@ sd_asks[rust](N, V, W, Name) :- sd_call[rust](_, N, V, W, Name).
 sd_call[rust](C, N, V, W, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, V), sd_may[rust](V, W), rs_serde(W, Name).
 sd_may[rust](V, W) :- var_answers[rust](V, W).
 sd_may[rust](V, "Serialize") :- sd_shape[rust](V, _).
-sd_may[rust](V, W) :- head_of[rust](V, D), derives[rust](D, W).
+sd_may[rust](V, W) :- head_of[rust](V, D), sd_derives[rust](D, W).
+sd_derives[rust](D, W) :- derives[rust](D, W), rs_serde(W, _).
 -- `visitor.visit_i8(self.integer()?)`: what a visitor takes is said by its name
 expects[rust](A, s(Wd, none)) :- sd_call[rust](C, _, _, "Visitor", Name), nth[tree](C, 0, A), rs_visit_takes(Name, Wd).
 edb(rs_visit_takes).
@@ -43,6 +44,7 @@ sd_arg[rust](N, W, Name, J, X) :- sd_call[rust](C, N, _, W, Name), nth[tree](C, 
 -- `T::deserialize(d)`
 sd_path[rust](C, F, p(P)) :- param_path[rust](C, P, "deserialize"), callee[value](C, F).
 sd_path[rust](C, F, T) :- path_call[rust](C, _, "deserialize"), path_ty[rust](C, T), sd_known[rust](T), callee[value](C, F).
+sd_path[rust](C, F, T) :- placed_of[rust](C, "Deserialize", _, T), sd_known[rust](T), callee[value](C, F).
 sd_known[rust](T) :- sd_shape[rust](T, _).
 sd_known[rust](T) :- head_of[rust](T, D), derives[rust](D, "Deserialize").
 sd_asks[rust](F, T, "Deserialize", "deserialize") :- sd_path[rust](_, F, T).
@@ -56,6 +58,10 @@ sd_made[rust](C, 0, X) :- sd_gives[rust](C, value), wanted_in[rust](C, X).
 sd_made[rust](C, 0, X) :- sd_gives[rust](C, opt), wanted_in[rust](C, T), std_kind[rust](T, opt), targ[rust](T, 0, X).
 sd_gives[rust](C, How) :- sd_own[rust](C, _, _, _, M, _, _), rs_seed_gives(M, How).
 is_open[rust](C) :- sd_gives[rust](C, _).
+-- `D::Error::custom(e)`: what serde asks of the type its trait names
+bound_says[rust](pj(P, "Error"), Name, w("Error")) :- proj[rust](_, P, "Error"), bound_key[rust](P, w(W)), rs_serde_fails(W), word_has[rust]("Error", Name).
+edb(rs_serde_fails).
+rs_serde_fails("Deserializer"). rs_serde_fails("Serializer"). rs_serde_fails("SeqAccess"). rs_serde_fails("MapAccess"). rs_serde_fails("EnumAccess"). rs_serde_fails("VariantAccess").
 edb(rs_serde_own).
 rs_serde_own("SeqAccess", "next_element", "next_element_seed", 0). rs_serde_own("MapAccess", "next_key", "next_key_seed", 0).
 rs_serde_own("MapAccess", "next_value", "next_value_seed", 0). rs_serde_own("MapAccess", "next_entry", "next_key_seed", 0).

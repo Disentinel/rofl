@@ -47,7 +47,7 @@ export function instrument(text: string, rel: string): string {
     if (skip) return kids(n);
     const name = ts.isPropertyAccessExpression(c) ? c.name : ts.isElementAccessExpression(c) ? c.argumentExpression : c;
     const i = id(ts.isNewExpression(n) ? 'new' : 'call', rel, n.getStart(sf), name.getStart(sf), line(name.getStart(sf)), depth(n));
-    const arg = `...$R$.c(${i},$f)`;
+    const arg = `...$R$.c(${i},${frame})`;
     const body = () => {
       kids(n);
       const a = n.arguments;
@@ -55,7 +55,7 @@ export function instrument(text: string, rel: string): string {
       else close.push([n.end - 1, a.length && !a.hasTrailingComma ? `,${arg}` : arg]);
     };
     if (c.kind === K.SuperKeyword || inChain(n)) body();
-    else wrap(n, '$R$.r(', body, ',$f)');
+    else wrap(n, '$R$.r(', body, `,${frame})`);
   }
 
   /** Where a function starts without `export default`. */
@@ -63,6 +63,7 @@ export function instrument(text: string, rel: string): string {
     const m = (n as any).modifiers as ts.ModifierLike[] | undefined, a = m?.find((x) => x.kind === K.AsyncKeyword);
     return a ? a.getStart(sf) : m?.length ? m[m.length - 1].end + text.slice(m[m.length - 1].end).search(/\S/) : n.getStart(sf);
   };
+  let frame = '$f';
   function fn(n: ts.FunctionLikeDeclaration) {
     const b = n.body!;
     const own = ts.isMethodDeclaration(n) || ts.isConstructorDeclaration(n) || ts.isAccessor(n);
@@ -74,15 +75,19 @@ export function instrument(text: string, rel: string): string {
     const gen = !!(n as any).asteriskToken, ps = n.parameters;
     const slot = gen && !strict(b) && !ps.some((p) => p.dotDotDotToken);
     const derived = ts.isConstructorDeclaration(n) && !!(n.parent as ts.ClassLikeDeclaration).heritageClauses?.some((h) => h.token === K.ExtendsKeyword);
-    const enter = `const $f=$R$.${gen ? 'b' : 'e'}(${i}${gen ? (slot ? ',$p' : ',null') : ''});`;
+    // a field's value is moved by tsc into the constructor, where it must still see the frame around the class
+    const outer = frame, mine = ts.isConstructorDeclaration(n) ? `$f${i}` : '$f';
+    const enter = `const ${mine}=$R$.${gen ? 'b' : 'e'}(${i}${gen ? (slot ? ',$p' : ',null') : ''});`;
     if (n.name && ts.isComputedPropertyName(n.name)) visit(n.name);
     ps.forEach(visit);
     if (slot) { const e = ps.length ? ps[ps.length - 1].end : -1; close.push([ps.length ? (ps.hasTrailingComma ? ps.end : e) : ps.pos, `${ps.length && !ps.hasTrailingComma ? ',' : ''}$p=$R$.g(${i})`]); }
+    frame = mine;
     if (ts.isBlock(b)) {
       first.push([top(b.statements, b.getStart(sf) + 1), derived ? `;${enter}` : `;${enter}try{`]);
       b.statements.forEach(visit);
-      if (!derived) close.push([b.end - 1, `}finally{$R$.x($f)}`]);
+      if (!derived) close.push([b.end - 1, `}finally{$R$.x(${frame})}`]);
     } else wrap(b, `{${enter}try{return (`, () => visit(b), ')}finally{$R$.x($f)}}');
+    frame = outer;
   }
 
   const inParams = (n: ts.Node): boolean => {
@@ -95,15 +100,15 @@ export function instrument(text: string, rel: string): string {
     if ((n as any).modifiers?.some((m: ts.Node) => m.kind === K.DeclareKeyword)) return;
     if (ts.isFunctionLike(n)) { if ((n as any).body) fn(n as ts.FunctionLikeDeclaration); return; }
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) return call(n);
-    if (ts.isAwaitExpression(n)) return wrap(n, '$R$.u($f,', () => { wrap(n.expression, '$R$.w($f,', () => visit(n.expression), ')'); }, ')');
-    if (ts.isYieldExpression(n)) return wrap(n, '$R$.y($f,', () => { if (n.expression) wrap(n.expression, '$R$.w($f,', () => visit(n.expression!), ')'); }, ')');
+    if (ts.isAwaitExpression(n)) return wrap(n, `$R$.u(${frame},`, () => { wrap(n.expression, `$R$.w(${frame},`, () => visit(n.expression), ')'); }, ')');
+    if (ts.isYieldExpression(n)) return wrap(n, `$R$.y(${frame},`, () => { if (n.expression) wrap(n.expression, `$R$.w(${frame},`, () => visit(n.expression!), ')'); }, ')');
     if (ts.isThrowStatement(n)) return wrap(n.expression, `$R$.t(${id('throw', rel, n.getStart(sf), 0, line(n.getStart(sf)))},`, () => visit(n.expression), ')');
     if (ts.isTryStatement(n) && n.catchClause) {
       const c = n.catchClause, v = c.variableDeclaration, i = id('try', rel, n.getStart(sf), c.getStart(sf), line(n.getStart(sf)));
       const plain = v && ts.isIdentifier(v.name);
       visit(n.tryBlock);
       if (!v) open.push([c.getStart(sf) + 'catch'.length, '($e)']);
-      if (!v || plain) open.push([c.block.getStart(sf) + 1, `$R$.k(${i},${plain ? v!.name.getText(sf) : '$e'},$f);`]);
+      if (!v || plain) open.push([c.block.getStart(sf) + 1, `$R$.k(${i},${plain ? v!.name.getText(sf) : '$e'},${frame});`]);
       visit(c.block);
       if (n.finallyBlock) visit(n.finallyBlock);
       return;

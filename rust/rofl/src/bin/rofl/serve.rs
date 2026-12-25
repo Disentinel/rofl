@@ -1334,7 +1334,8 @@ impl Server {
             None => {
                 let before = ran.keys.ok_or("mesh kept no keys of the world")?;
                 let mut without = World::of(w.front.fork(), w.texts.clone());
-                without.fact_out(&q)?;
+                // (a fact a tick staged is a rule's conclusion, not one the world was given)
+                without.fact_out(&q).map_err(|e| e.strip_prefix("no such fact: ").map(|k| format!("{k} is not a base fact")).unwrap_or(e))?;
                 let after = without.run(&["--keys".into()])?.keys.ok_or("mesh kept no keys of the world")?;
                 partial = crate::load::cut_at(after.iter().chain(&before)).is_some();
                 (before.difference(&after).cloned().collect(), after.difference(&before).cloned().collect())
