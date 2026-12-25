@@ -15,9 +15,17 @@ lb_i(X, I) :- lb_grown[walk](X, I).
 edb(lb_iv). lb_iv(a, iv(1, 2)).
 lb_grown[walk](X, I) :- lb_iv(X, I).
 lb_grown(X, J) :- lb_i(X, I), J is ivadd(I, 1).
+-- and one name with two arities is two relations as well: `lb_near/2` feeds the lattice, `lb_near/1` is told of it
+lattice lb_a(F, min D).
+lb_near(X, walk) :- lb_q(X).
+lb_a(X, 0) :- lb_near(X, walk).
+lb_a(Y, D) :- lb_a(X, E), lb_e(X, Y), D is E + 1.
+lb_near(X) :- lb_a(X, D), D = 1.
 alarm(lb_wrong).
 lb_want(b).
 lb_wrong(said, X) :- lb_want(X), not lb_said(X).
 lb_wrong(said, X) :- lb_said(X), not lb_want(X).
 lb_wrong(two, X) :- lb_q(X), not lb_two[walk](ok).
 lb_wrong(grown, X) :- lb_q(X), not lb_grown(X, iv(2, 3)).
+lb_wrong(near, X) :- lb_want(X), not lb_near(X).
+lb_wrong(near, X) :- lb_near(X), not lb_want(X).

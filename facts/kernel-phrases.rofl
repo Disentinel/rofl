@@ -93,13 +93,13 @@ phrase(lattice_rel, "<0:relation> is a lattice").
 phrase(lattice_any, "some relation is a lattice").
 phrase(lat_op, "the lattice <0:relation> is merged by <1:operation>").
 phrase(lattice_refused, "the lattice <0:relation> is refused because <1:reason>").
-phrase(lat_concl, "<0:rule> concludes <1:relation> in the book <2:book> of this tense").
-phrase(lat_adds, "<0:rule> reads <1:relation> in the book <2:book> positively").
-phrase(lat_takes, "<0:rule> reads <1:relation> in the book <2:book>").
-phrase(lat_asked, "some rule reads <0:relation> in the book <1:book>").
-phrase(lat_told, "some rule concludes <0:relation> in the book <1:book>").
-phrase(lat_meet, "a read of <0:relation> in the book <1:book> sees what is concluded in the book <2:book>").
-phrase(lat_reach, "the lattice <0:relation> depends on <1:relation> in the book <2:book>").
+phrase(lat_concl, "<0:rule> concludes <1:relation> in the book <2:book> with <3:number> arguments of this tense").
+phrase(lat_adds, "<0:rule> reads <1:relation> in the book <2:book> with <3:number> arguments positively").
+phrase(lat_takes, "<0:rule> reads <1:relation> in the book <2:book> with <3:number> arguments").
+phrase(lat_asked, "some rule reads <0:relation> in the book <1:book> with <2:number> arguments").
+phrase(lat_told, "some rule concludes <0:relation> in the book <1:book> with <2:number> arguments").
+phrase(lat_meet, "a read of <0:relation> in the book <1:book> sees what is concluded in the book <2:book> with <3:number> arguments").
+phrase(lat_reach, "the lattice <0:relation> depends on <1:relation> in the book <2:book> with <3:number> arguments").
 phrase(lat_feeds, "the lattice <1:relation> depends on what <0:rule> concludes").
 phrase(lat_read, "the premise at <1:position> of <0:rule> reads the lattice <2:relation>").
 phrase(lat_inner, "the premise at <1:position> of <0:rule> reads the lattice <2:relation> inside its recursion").
@@ -133,7 +133,7 @@ phrase(tag_step, "<0:operator> is a semiring tag's ⊗").
 phrase(tag_lattice, "the semiring <0:algebra> is the order lattice of its ⊕").
 phrase(counting_tag, "<0:relation> is a counting tag").
 phrase(lat_iv_step, "<0:rule> computes a hull's value by an interval function from the value read at <1:position>").
-phrase(unw_reach, "<0:relation> depends on <1:relation> in the book <2:book> through relations none of which declares a widening").
+phrase(unw_reach, "<0:relation> depends on <1:relation> in the book <2:book> through relations none of which declares a widening with <3:number> arguments").
 phrase(unw_feeds, "<1:relation> depends on what <0:rule> concludes through relations none of which declares a widening").
 -- policy.rofl
 phrase(rule_reads, "the rules of <0:relation> read <1:relation>").

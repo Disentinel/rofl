@@ -25,6 +25,7 @@ r(r9, l(opaque_closed, [v("A")]), [l(rule_reads, [v("A"), v("B")]), l(opaque_clo
 
 export const SAFETY_DENSE = `edb(premise_var).
 edb(slot_arity).
+edb(lit_arity).
 r(r1, l(slot, [v("R"), v("K"), left]), [l(premise_lit, [v("R"), v("K"), f("$builtin", [v("_$0"), v("_$1")])])]).
 r(r2, l(slot, [v("R"), v("K"), right]), [l(premise_lit, [v("R"), v("K"), f("$builtin", [v("_$0"), v("_$1")])])]).
 r(r3, l(binds_at, [v("R"), v("K"), v("V")]), [l(premise_var, [v("R"), v("K"), pos, v("_$0"), v("V")])]).
@@ -106,8 +107,8 @@ r(r51, l(agg_refused, [v("R"), unsafe]), [l(agg_op, [v("R"), v("_$0"), v("_$1")]
 r(r52, l(agg_refused, [v("R"), reads_live_kernel]), [l(premise_agg, [v("R"), v("Rel")]), l(live_kernel_rel, [v("Rel")])]).
 r(r53, l(agg_refused, [v("R"), key_on_threshold]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_keyed, [v("R"), v("K")])]).
 r(r54, l(agg_refused, [v("R"), threshold_needs_a_term]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_no_value, [v("R"), v("K")])]).
-r(r55, l(thr_read, [v("R"), v("Q"), v("B")]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("_$0"), f("$lit", [v("Q"), v("B"), v("_$1"), v("_$2")])])]).
-r(r56, l(thr_read, [v("R"), v("Q"), v("B")]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("_$0"), f("$not", [f("$lit", [v("Q"), v("B"), v("_$1"), v("_$2")])])])]).
+r(r55, l(thr_read, [v("R"), v("Q"), v("B"), v("N")]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("J"), f("$lit", [v("Q"), v("B"), v("_$0"), v("_$1")])]), l(lit_arity, [v("I"), v("J"), v("Q"), v("N")])]).
+r(r56, l(thr_read, [v("R"), v("Q"), v("B"), v("N")]), [l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("J"), f("$not", [f("$lit", [v("Q"), v("B"), v("_$0"), v("_$1")])])]), l(lit_arity, [v("I"), v("J"), v("Q"), v("N")])]).
 needs_holistic_key(median).
 needs_holistic_key(quantile).
 one_value_op(median).
@@ -137,7 +138,6 @@ r(r77, l(dominated_reader, [v("R")]), [l(analysed, [v("R")]), l(premise_pos, [v(
 r(r78, l(dominated_reader, [v("R")]), [l(analysed, [v("R")]), l(premise_neg, [v("R"), dominated_by])]).
 edb(premise_arith).
 edb(structure_decl).
-edb(lit_arity).
 r(r79, l(lattice_rel, [v("P")]), [l(lattice_decl, [v("P"), v("_$0"), v("_$1")])]).
 r(r80, l(lattice_any, []), [l(lattice_rel, [v("_$0")])]).
 r(r81, l(lat_op, [v("P"), v("Op")]), [l(lattice_decl, [v("P"), v("_$0"), v("Op")])]).
@@ -157,22 +157,22 @@ r(r93, l(lat_aggval, [v("R"), v("A"), v("X")]), [l(lat_aggval, [v("R"), v("A"), 
 r(r94, l(lat_aggval, [v("R"), v("A"), v("X")]), [l(lat_aggval, [v("R"), v("A"), v("Y")]), l(premise_var, [v("R"), v("J"), right, v("_$0"), v("Y")]), l(premise_lit, [v("R"), v("J"), f("$builtin", [s("="), v("_$1")])]), l(premise_var, [v("R"), v("J"), left, v("_$2"), v("X")])]).
 r(r95, l(lat_aggval, [v("R"), v("A"), v("X")]), [l(lat_aggval, [v("R"), v("A"), v("Y")]), l(premise_var, [v("R"), v("J"), left, v("_$0"), v("Y")]), l(premise_lit, [v("R"), v("J"), f("$builtin", [s("="), v("_$1")])]), l(premise_var, [v("R"), v("J"), right, v("_$2"), v("X")])]).
 r(r96, l(agg_refused, [v("R"), lattice_two_algebras]), [l(concludes, [v("R"), v("H")]), l(lat_op, [v("H"), v("Op")]), l(lat_aggval, [v("R"), v("A"), v("V")]), l(premise_var, [v("R"), 0, hval, v("_$0"), v("V")]), b("!=", v("A"), v("Op"))]).
-r(r97, l(lat_concl, [v("R"), v("A"), v("B")]), [l(lattice_any, []), l(conclusion_tense, [v("R"), now]), l(conclusion_lit, [v("R"), v("_$0"), f("$lit", [v("A"), v("B"), v("_$1"), v("_$2")])])]).
-r(r98, l(lat_concl, [v("R"), v("A"), f("$var", [any])]), [l(lattice_rel, [v("A")]), l(concludes, [v("R"), v("A")]), l(conclusion_tense, [v("R"), now])]).
-r(r99, l(lat_adds, [v("R"), v("X"), v("B")]), [l(lattice_any, []), l(premise_lit, [v("R"), v("_$0"), f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])])]).
-r(r100, l(lat_adds, [v("R"), v("X"), v("B")]), [l(lattice_any, []), l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("_$0"), f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])])]).
-r(r101, l(lat_takes, [v("R"), v("X"), v("B")]), [l(lat_adds, [v("R"), v("X"), v("B")])]).
-r(r102, l(lat_takes, [v("R"), v("X"), v("B")]), [l(lattice_any, []), l(premise_lit, [v("R"), v("_$0"), f("$not", [f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])])])]).
-r(r103, l(lat_takes, [v("R"), v("X"), v("B")]), [l(lattice_any, []), l(agg_inner, [v("R"), v("_$0"), v("I")]), l(premise_lit, [v("I"), v("_$1"), f("$lit", [v("X"), v("B"), v("_$2"), v("_$3")])])]).
-r(r104, l(lat_takes, [v("R"), v("X"), v("B")]), [l(lattice_any, []), l(agg_inner, [v("R"), v("_$0"), v("I")]), l(premise_lit, [v("I"), v("_$1"), f("$not", [f("$lit", [v("X"), v("B"), v("_$2"), v("_$3")])])])]).
-r(r105, l(lat_asked, [v("X"), v("B")]), [l(lat_takes, [v("_$0"), v("X"), v("B")])]).
-r(r106, l(lat_told, [v("X"), v("C")]), [l(lat_concl, [v("_$0"), v("X"), v("C")])]).
-r(r107, l(lat_meet, [v("X"), v("B"), v("B")]), [l(lat_asked, [v("X"), v("B")]), l(lat_told, [v("X"), v("B")])]).
-r(r108, l(lat_meet, [v("X"), f("$var", [v("V")]), v("C")]), [l(lat_asked, [v("X"), f("$var", [v("V")])]), l(lat_told, [v("X"), v("C")])]).
-r(r109, l(lat_meet, [v("X"), v("B"), f("$var", [v("V")])]), [l(lat_asked, [v("X"), v("B")]), l(lat_told, [v("X"), f("$var", [v("V")])])]).
-r(r110, l(lat_reach, [v("P"), v("X"), v("B")]), [l(lat_feeds, [v("R"), v("P")]), l(lat_takes, [v("R"), v("X"), v("B")])]).
+r(r97, l(lat_concl, [v("R"), v("A"), v("B"), v("N")]), [l(lattice_any, []), l(conclusion_tense, [v("R"), now]), l(conclusion_lit, [v("R"), v("_$0"), f("$lit", [v("A"), v("B"), v("_$1"), v("_$2")])]), l(lit_arity, [v("R"), 0, v("A"), v("N")])]).
+r(r98, l(lat_concl, [v("R"), v("A"), f("$var", [any]), v("N")]), [l(lattice_rel, [v("A")]), l(concludes, [v("R"), v("A")]), l(conclusion_tense, [v("R"), now]), l(lit_arity, [v("R"), 0, v("A"), v("N")])]).
+r(r99, l(lat_adds, [v("R"), v("X"), v("B"), v("N")]), [l(lattice_any, []), l(premise_lit, [v("R"), v("J"), f("$lit", [v("X"), v("B"), v("_$0"), v("_$1")])]), l(lit_arity, [v("R"), v("J"), v("X"), v("N")])]).
+r(r100, l(lat_adds, [v("R"), v("X"), v("B"), v("N")]), [l(lattice_any, []), l(agg_op, [v("R"), v("K"), at_least]), l(agg_inner, [v("R"), v("K"), v("I")]), l(premise_lit, [v("I"), v("J"), f("$lit", [v("X"), v("B"), v("_$0"), v("_$1")])]), l(lit_arity, [v("I"), v("J"), v("X"), v("N")])]).
+r(r101, l(lat_takes, [v("R"), v("X"), v("B"), v("N")]), [l(lat_adds, [v("R"), v("X"), v("B"), v("N")])]).
+r(r102, l(lat_takes, [v("R"), v("X"), v("B"), v("N")]), [l(lattice_any, []), l(premise_lit, [v("R"), v("J"), f("$not", [f("$lit", [v("X"), v("B"), v("_$0"), v("_$1")])])]), l(lit_arity, [v("R"), v("J"), v("X"), v("N")])]).
+r(r103, l(lat_takes, [v("R"), v("X"), v("B"), v("N")]), [l(lattice_any, []), l(agg_inner, [v("R"), v("_$0"), v("I")]), l(premise_lit, [v("I"), v("J"), f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])]), l(lit_arity, [v("I"), v("J"), v("X"), v("N")])]).
+r(r104, l(lat_takes, [v("R"), v("X"), v("B"), v("N")]), [l(lattice_any, []), l(agg_inner, [v("R"), v("_$0"), v("I")]), l(premise_lit, [v("I"), v("J"), f("$not", [f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])])]), l(lit_arity, [v("I"), v("J"), v("X"), v("N")])]).
+r(r105, l(lat_asked, [v("X"), v("B"), v("N")]), [l(lat_takes, [v("_$0"), v("X"), v("B"), v("N")])]).
+r(r106, l(lat_told, [v("X"), v("C"), v("N")]), [l(lat_concl, [v("_$0"), v("X"), v("C"), v("N")])]).
+r(r107, l(lat_meet, [v("X"), v("B"), v("B"), v("N")]), [l(lat_asked, [v("X"), v("B"), v("N")]), l(lat_told, [v("X"), v("B"), v("N")])]).
+r(r108, l(lat_meet, [v("X"), f("$var", [v("V")]), v("C"), v("N")]), [l(lat_asked, [v("X"), f("$var", [v("V")]), v("N")]), l(lat_told, [v("X"), v("C"), v("N")])]).
+r(r109, l(lat_meet, [v("X"), v("B"), f("$var", [v("V")]), v("N")]), [l(lat_asked, [v("X"), v("B"), v("N")]), l(lat_told, [v("X"), f("$var", [v("V")]), v("N")])]).
+r(r110, l(lat_reach, [v("P"), v("X"), v("B"), v("N")]), [l(lat_feeds, [v("R"), v("P")]), l(lat_takes, [v("R"), v("X"), v("B"), v("N")])]).
 r(r111, l(lat_feeds, [v("R"), v("P")]), [l(lattice_rel, [v("P")]), l(concludes, [v("R"), v("P")]), l(conclusion_tense, [v("R"), now])]).
-r(r112, l(lat_feeds, [v("R"), v("P")]), [l(lat_reach, [v("P"), v("X"), v("B")]), l(lat_meet, [v("X"), v("B"), v("C")]), l(lat_concl, [v("R"), v("X"), v("C")])]).
+r(r112, l(lat_feeds, [v("R"), v("P")]), [l(lat_reach, [v("P"), v("X"), v("B"), v("N")]), l(lat_meet, [v("X"), v("B"), v("C"), v("N")]), l(lat_concl, [v("R"), v("X"), v("C"), v("N")])]).
 r(r113, l(lat_read, [v("R"), v("K"), v("P")]), [l(premise_lit, [v("R"), v("K"), f("$lit", [v("P"), v("_$0"), v("_$1"), v("_$2")])]), l(lattice_rel, [v("P")])]).
 r(r114, l(lat_inner, [v("R"), v("K"), v("P")]), [l(lat_read, [v("R"), v("K"), v("P")]), l(lat_feeds, [v("R"), v("P")])]).
 r(r115, l(lattice_outer, [v("R"), v("P")]), [l(lat_read, [v("R"), v("K"), v("P")]), n(l(lat_inner, [v("R"), v("K"), v("P")]))]).
@@ -250,9 +250,9 @@ iv_op(s("ivmeet")).
 r(r154, l(lat_step, [v("R"), v("K"), v("Y"), v("J"), v("X"), grow_iv]), [l(lat_mv, [v("R"), v("K"), v("Y"), grow_iv]), l(premise_arith, [v("R"), v("J"), f("$var", [v("X")]), v("Op"), f("$var", [v("Y")]), v("E")]), l(iv_op, [v("Op")]), l(lat_clean, [v("R"), v("K"), v("E")])]).
 r(r155, l(lat_step, [v("R"), v("K"), v("Y"), v("J"), v("X"), grow_iv]), [l(lat_mv, [v("R"), v("K"), v("Y"), grow_iv]), l(premise_arith, [v("R"), v("J"), f("$var", [v("X")]), v("Op"), v("E"), f("$var", [v("Y")])]), l(iv_op, [v("Op")]), b("!=", v("Op"), s("ivmul")), l(lat_clean, [v("R"), v("K"), v("E")])]).
 r(r156, l(lat_iv_step, [v("R"), v("K")]), [l(lat_step, [v("R"), v("K"), v("_$0"), v("J"), v("_$1"), grow_iv]), l(premise_arith, [v("R"), v("J"), v("_$2"), v("Op"), v("_$3"), v("_$4")]), l(iv_op, [v("Op")])]).
-r(r157, l(unw_reach, [v("P"), v("X"), v("B")]), [l(unw_feeds, [v("R"), v("P")]), l(lat_takes, [v("R"), v("X"), v("B")]), n(l(lat_widened, [v("X")]))]).
+r(r157, l(unw_reach, [v("P"), v("X"), v("B"), v("N")]), [l(unw_feeds, [v("R"), v("P")]), l(lat_takes, [v("R"), v("X"), v("B"), v("N")]), n(l(lat_widened, [v("X")]))]).
 r(r158, l(unw_feeds, [v("R"), v("P")]), [l(lat_iv_step, [v("S"), v("K")]), l(lat_inner, [v("S"), v("K"), v("P")]), n(l(lat_widened, [v("P")])), l(concludes, [v("R"), v("P")]), l(conclusion_tense, [v("R"), now])]).
-r(r159, l(unw_feeds, [v("R"), v("P")]), [l(unw_reach, [v("P"), v("X"), v("B")]), l(lat_meet, [v("X"), v("B"), v("C")]), l(lat_concl, [v("R"), v("X"), v("C")])]).
+r(r159, l(unw_feeds, [v("R"), v("P")]), [l(unw_reach, [v("P"), v("X"), v("B"), v("N")]), l(lat_meet, [v("X"), v("B"), v("C"), v("N")]), l(lat_concl, [v("R"), v("X"), v("C"), v("N")])]).
 r(r160, l(agg_refused, [v("R"), lattice_unwidened]), [l(lat_iv_step, [v("R"), v("K")]), l(lat_inner, [v("R"), v("K"), v("P")]), l(unw_feeds, [v("R"), v("P")])]).
 r(r161, l(agg_refused, [v("R"), lattice_unwidened]), [l(lat_iv_step, [v("R"), v("K")]), l(lat_inner, [v("R"), v("K"), v("H")]), l(concludes, [v("R"), v("H")]), n(l(lat_widened, [v("H")]))]).
 unbounded(s("concat")).
@@ -266,13 +266,13 @@ r(r167, l(unb_up, [v("H"), v("Y")]), [l(unb_up, [v("H"), v("X")]), l(premise_pos
 r(r168, l(unb_up, [v("H"), v("Y")]), [l(unb_up, [v("H"), v("X")]), l(premise_agg, [v("R"), v("X")]), l(concludes, [v("R"), v("Y")]), l(conclusion_tense, [v("R"), now])]).
 r(r169, l(unb_walks_tree, [v("R")]), [l(unb_rule, [v("R"), v("_$0")]), l(premise_pos, [v("R"), v("T")]), l(structure_decl, [v("T"), v("_$1"), tree])]).
 r(r170, l(unb_near, [v("R")]), [l(unb_rule, [v("R"), v("H")]), l(conclusion_tense, [v("R"), now]), l(unb_read, [v("R"), v("P")]), l(unb_up, [v("H"), v("P")])]).
-r(r171, l(unb_dep, [v("R"), v("X"), v("B")]), [l(unb_near, [v("R")]), l(conclusion_lit, [v("R"), v("_$0"), f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])])]).
-r(r172, l(unb_dep, [v("R"), v("Y"), v("B")]), [l(unb_meets, [v("R"), v("S")]), l(conclusion_tense, [v("S"), now]), l(conclusion_lit, [v("S"), v("_$0"), f("$lit", [v("Y"), v("B"), v("_$1"), v("_$2")])])]).
-r(r173, l(unb_in, [v("S"), v("X"), v("B")]), [l(unb_dep, [v("_$0"), v("X"), v("_$1")]), l(premise_pos, [v("S"), v("X")]), l(premise_lit, [v("S"), v("_$2"), f("$lit", [v("X"), v("B"), v("_$3"), v("_$4")])])]).
-r(r174, l(unb_in, [v("S"), v("X"), v("B")]), [l(unb_dep, [v("_$0"), v("X"), v("_$1")]), l(premise_agg, [v("S"), v("X")]), l(agg_inner, [v("S"), v("_$2"), v("I")]), l(premise_lit, [v("I"), v("_$3"), f("$lit", [v("X"), v("B"), v("_$4"), v("_$5")])])]).
-r(r175, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), v("B")]), l(unb_in, [v("S"), v("X"), v("B")])]).
-r(r176, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), v("_$0")]), l(unb_in, [v("S"), v("X"), f("$var", [v("_$1")])])]).
-r(r177, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), f("$var", [v("_$0")])]), l(unb_in, [v("S"), v("X"), v("_$1")])]).
+r(r171, l(unb_dep, [v("R"), v("X"), v("B"), v("N")]), [l(unb_near, [v("R")]), l(conclusion_lit, [v("R"), v("_$0"), f("$lit", [v("X"), v("B"), v("_$1"), v("_$2")])]), l(lit_arity, [v("R"), 0, v("X"), v("N")])]).
+r(r172, l(unb_dep, [v("R"), v("Y"), v("B"), v("N")]), [l(unb_meets, [v("R"), v("S")]), l(conclusion_tense, [v("S"), now]), l(conclusion_lit, [v("S"), v("_$0"), f("$lit", [v("Y"), v("B"), v("_$1"), v("_$2")])]), l(lit_arity, [v("S"), 0, v("Y"), v("N")])]).
+r(r173, l(unb_in, [v("S"), v("X"), v("B"), v("N")]), [l(unb_dep, [v("_$0"), v("X"), v("_$1"), v("_$2")]), l(premise_pos, [v("S"), v("X")]), l(premise_lit, [v("S"), v("K"), f("$lit", [v("X"), v("B"), v("_$3"), v("_$4")])]), l(lit_arity, [v("S"), v("K"), v("X"), v("N")])]).
+r(r174, l(unb_in, [v("S"), v("X"), v("B"), v("N")]), [l(unb_dep, [v("_$0"), v("X"), v("_$1"), v("_$2")]), l(agg_inner, [v("S"), v("_$3"), v("I")]), l(premise_lit, [v("I"), v("K"), f("$lit", [v("X"), v("B"), v("_$4"), v("_$5")])]), l(lit_arity, [v("I"), v("K"), v("X"), v("N")])]).
+r(r175, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), v("B"), v("N")]), l(unb_in, [v("S"), v("X"), v("B"), v("N")])]).
+r(r176, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), v("_$0"), v("N")]), l(unb_in, [v("S"), v("X"), f("$var", [v("_$1")]), v("N")])]).
+r(r177, l(unb_meets, [v("R"), v("S")]), [l(unb_dep, [v("R"), v("X"), f("$var", [v("_$0")]), v("N")]), l(unb_in, [v("S"), v("X"), v("_$1"), v("N")])]).
 r(r178, l(agg_refused, [v("R"), unbounded_in_recursion]), [l(unb_meets, [v("R"), v("R")]), n(l(unb_walks_tree, [v("R")]))]).
 r(r179, l(lat_use, [v("R"), v("K"), v("X"), v("J"), v("S")]), [l(lat_taint, [v("R"), v("K"), v("X")]), l(premise_var, [v("R"), v("J"), v("S"), v("_$0"), v("X")])]).
 r(r180, l(lat_misuse, [v("R")]), [l(lat_use, [v("R"), v("K"), v("X"), v("J"), v("S")]), n(l(lat_ok, [v("R"), v("K"), v("X"), v("J"), v("S")]))]).
@@ -330,10 +330,10 @@ r(r223, l(lat_misuse, [v("R")]), [l(lex_track, [v("R"), v("K")]), l(lex_pos, [v(
 r(r224, l(lat_misuse, [v("R")]), [l(lex_head, [v("R")]), l(premise_var, [v("R"), 0, oval, v("_$0"), v("X")]), l(lat_taint, [v("R"), v("K"), v("X")]), n(l(ord_has_org, [v("R"), v("K"), v("X")]))]).
 r(r225, l(ord_rule, [v("R")]), [l(lat_inner, [v("R"), v("_$0"), v("P")]), l(ord_rel, [v("P")])]).
 r(r226, l(ord_rule, [v("R")]), [l(concludes, [v("R"), v("H")]), l(ord_rel, [v("H")])]).
-r(r227, l(lat_live, [v("A"), v("C")]), [l(lat_inner, [v("R"), v("_$0"), v("_$1")]), l(lat_concl, [v("R"), v("A"), v("C")])]).
-r(r228, l(lat_live, [v("A"), v("C")]), [l(lat_adds, [v("R"), v("X"), v("B")]), n(l(lattice_rel, [v("X")])), l(lat_meet, [v("X"), v("B"), v("D")]), l(lat_live, [v("X"), v("D")]), l(lat_concl, [v("R"), v("A"), v("C")])]).
-r(r229, l(agg_refused, [v("R"), threshold_lattice]), [l(thr_read, [v("R"), v("Q"), v("_$0")]), l(lattice_rel, [v("Q")])]).
-r(r230, l(agg_refused, [v("R"), threshold_lattice]), [l(thr_read, [v("R"), v("Q"), v("B")]), l(lat_meet, [v("Q"), v("B"), v("C")]), l(lat_live, [v("Q"), v("C")])]).
+r(r227, l(lat_live, [v("A"), v("C"), v("N")]), [l(lat_inner, [v("R"), v("_$0"), v("_$1")]), l(lat_concl, [v("R"), v("A"), v("C"), v("N")])]).
+r(r228, l(lat_live, [v("A"), v("C"), v("N")]), [l(lat_adds, [v("R"), v("X"), v("B"), v("M")]), n(l(lattice_rel, [v("X")])), l(lat_meet, [v("X"), v("B"), v("D"), v("M")]), l(lat_live, [v("X"), v("D"), v("M")]), l(lat_concl, [v("R"), v("A"), v("C"), v("N")])]).
+r(r229, l(agg_refused, [v("R"), threshold_lattice]), [l(thr_read, [v("R"), v("Q"), v("_$0"), v("_$1")]), l(lattice_rel, [v("Q")])]).
+r(r230, l(agg_refused, [v("R"), threshold_lattice]), [l(thr_read, [v("R"), v("Q"), v("B"), v("N")]), l(lat_meet, [v("Q"), v("B"), v("C"), v("N")]), l(lat_live, [v("Q"), v("C"), v("N")])]).
 r(r231, l(agg_refused, [v("R"), threshold_lattice]), [l(agg_op, [v("R"), v("_$0"), at_least]), l(concludes, [v("R"), v("H")]), l(lattice_rel, [v("H")])]).
 r(r232, l(agg_refused, [v("R"), threshold_lattice]), [l(agg_op, [v("R"), v("_$0"), at_least]), l(lat_inner, [v("R"), v("_$1"), v("_$2")])]).
 stratum(analysed, 1).

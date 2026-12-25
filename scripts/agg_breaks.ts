@@ -969,12 +969,31 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "safety.rofl",
-    "lat_meet(X, B, B)       :- lat_asked(X, B), lat_told(X, B).\n",
-    "lat_meet(X, B, C)       :- lat_asked(X, B), lat_told(X, C).\n"
+    "lat_meet(X, B, B, N)       :- lat_asked(X, B, N), lat_told(X, B, N).\n",
+    "lat_meet(X, B, C, N)       :- lat_asked(X, B, N), lat_told(X, C, N).\n"
    ]
   ],
   "expect": {
    "lattice_books": "a threshold may count only what no open lattice"
+  }
+ },
+ {
+  "id": "lattice_arity_forgotten",
+  "what": "safety.rofl takes two relations of one name and two arities for one",
+  "edits": [
+   [
+    "safety.rofl",
+    "lat_meet(X, B, B, N)       :- lat_asked(X, B, N), lat_told(X, B, N).\n",
+    "lat_meet(X, B, B, N)       :- lat_asked(X, B, N), lat_told(X, B, _).\n"
+   ],
+   [
+    "safety.rofl",
+    "lat_feeds(R, P)       :- lat_reach(P, X, B, N), lat_meet(X, B, C, N), lat_concl(R, X, C, N).\n",
+    "lat_feeds(R, P)       :- lat_reach(P, X, B, N), lat_meet(X, B, C, N), lat_concl(R, X, C, _).\n"
+   ]
+  ],
+  "expect": {
+   "lattice_books": "is not monotone in the value"
   }
  },
  {
@@ -983,7 +1002,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "safety.rofl",
-    "lat_meet(X, $var(V), C) :- lat_asked(X, $var(V)), lat_told(X, C).\n",
+    "lat_meet(X, $var(V), C, N) :- lat_asked(X, $var(V), N), lat_told(X, C, N).\n",
     ""
    ]
   ],
@@ -1119,7 +1138,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "safety.rofl",
-    "agg_refused(R, threshold_lattice) :- thr_read(R, Q, _), lattice_rel(Q).\nagg_refused(R, threshold_lattice) :- thr_read(R, Q, B), lat_meet(Q, B, C), lat_live(Q, C).\n",
+    "agg_refused(R, threshold_lattice) :- thr_read(R, Q, _, _), lattice_rel(Q).\nagg_refused(R, threshold_lattice) :- thr_read(R, Q, B, N), lat_meet(Q, B, C, N), lat_live(Q, C, N).\n",
     ""
    ]
   ],

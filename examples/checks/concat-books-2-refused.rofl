@@ -1,0 +1,8 @@
+-- expect-refusal: it makes an unbounded value inside its recursion
+-- examples/checks/concat-books-2-refused.rofl — A RING THROUGH A THRESHOLD IS A RING: `cb2_url` reads its own answer
+-- back from what a threshold counts, and is refused.
+edb(cb2_host). cb2_host("a").
+cb2_url(U) :- cb2_host(U).
+cb2_hit(U, one) :- cb2_url(U).
+cb2_often(H) :- at_least(1, X : cb2_hit(H, X)).
+cb2_url(U) :- cb2_often(H), U is concat(H, "/x").

@@ -1660,11 +1660,14 @@ export class AggEval {
       for (const v of vs) { i++; add(IFACE.premise_var, MAIN, [rid, mki(k), mka(name), mki(i), mks(v)]); }
       add(IFACE.slot_arity, MAIN, [rid, mki(k), mka(name), mki(i)]);
     };
+    const arity = (rid: Term, k: number, l: Lit) => { add('lit_arity', MAIN, [rid, mki(k), mka(l.rel), mki(l.args.length)]); };
     for (const r of rules) {
       const rid = mka(r.id);
       islot(rid, 0, 'head', [...r.clause.head.args, r.clause.head.persp]);
+      arity(rid, 0, r.clause.head);
       r.clause.body.forEach((b, i) => {
         const k = i + 1;
+        if (b.t === 'pos' || b.t === 'neg') arity(rid, k, b.lit);
         if (b.t === 'pos') islot(rid, k, 'pos', [...b.lit.args, b.lit.persp]);
         else if (b.t === 'bi') { islot(rid, k, 'left', [b.l]); islot(rid, k, 'right', [b.r]); }
         else if (b.t === 'agg') {
@@ -1678,6 +1681,7 @@ export class AggEval {
             const kj = mki(j + 1);
             add(V.has_premise, KERNEL_PERSP, [inner, kj]);
             add(V.premise_lit, KERNEL_PERSP, [inner, kj, reifyBodyElem(x)]);
+            if (x.t === 'pos' || x.t === 'neg') arity(inner, j + 1, x.lit);
             if (x.t === 'pos') islot(inner, j + 1, 'pos', [...x.lit.args, x.lit.persp]);
             else if (x.t === 'bi') { islot(inner, j + 1, 'left', [x.l]); islot(inner, j + 1, 'right', [x.r]); }
           });
@@ -1685,18 +1689,6 @@ export class AggEval {
       });
     }
     const lattices = [...this.latticeRows];
-    const subs: [string, number][] = [...this.subs].map(([r, x]) => [r, x.arity]);
-    if (subs.length > 0) {
-      const isSub = (rel: string) => subs.some(([p]) => p === rel);
-      for (const r of rules) {
-        const rid = mka(r.id);
-        const head = r.clause.head;
-        if (isSub(head.rel)) add('lit_arity', MAIN, [rid, mki(0), mka(head.rel), mki(head.args.length)]);
-        r.clause.body.forEach((b, i) => {
-          if ((b.t === 'pos' || b.t === 'neg') && isSub(b.lit.rel)) add('lit_arity', MAIN, [rid, mki(i + 1), mka(b.lit.rel), mki(b.lit.args.length)]);
-        });
-      }
-    }
     // A DECLARED ORDER'S RELATIONS and how many values each compares
     const ords = new Map<string, number>();
     for (const f of this.store.relAll(V.order_comp)) {
@@ -1720,13 +1712,11 @@ export class AggEval {
           islot(rid, 0, 'hkey', [...head.args.slice(0, Math.max(0, n - 1)), head.persp]);
           const last = head.args[n - 1];
           islot(rid, 0, 'hval', last !== undefined && last.k === 'v' ? [last] : []);
-          add('lit_arity', MAIN, [rid, mki(0), mka(head.rel), mki(n)]);
         }
         r.clause.body.forEach((b, i) => {
           const k = i + 1;
           if (b.t === 'neg') {
             islot(rid, k, 'neg', [...b.lit.args, b.lit.persp]);
-            if (isLat(b.lit.rel)) add('lit_arity', MAIN, [rid, mki(k), mka(b.lit.rel), mki(b.lit.args.length)]);
           } else if (b.t === 'pos' && ords.has(b.lit.rel)) {
             const m = ords.get(b.lit.rel)!, n = b.lit.args.length;
             const key = b.lit.args.slice(0, Math.max(0, n - m)), comps = b.lit.args.slice(Math.max(0, n - m));
@@ -1742,7 +1732,6 @@ export class AggEval {
             const n = b.lit.args.length;
             islot(rid, k, 'lkey', [...b.lit.args.slice(0, Math.max(0, n - 1)), b.lit.persp]);
             islot(rid, k, 'lval', n > 0 ? [b.lit.args[n - 1]] : []);
-            add('lit_arity', MAIN, [rid, mki(k), mka(b.lit.rel), mki(n)]);
           } else if (b.t === 'bi' && b.op === 'is') {
             const sh = arithShape(b.r);
             if (sh !== null) add('premise_arith', MAIN, [rid, mki(k), reifyTerm(b.l), mks(sh[0]), reifyTerm(sh[1]), reifyTerm(sh[2])]);
