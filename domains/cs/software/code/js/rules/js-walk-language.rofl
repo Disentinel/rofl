@@ -90,7 +90,6 @@ takes[walk](Y, V)          :- next_send[flow](G, V), nearest_v[flow](G, Y), yiel
 -- step its `next` gives back. `ei(J)`: J of each thing it gives; `nx(J)`: of the `value` of a step
 -- (`yield* inner()`: a loop over the outer one gets what the inner one yields)
 elof[walk](U, E)           :- loop_decl[walk](D, _), decl_value[flow](D, E), delegates[value](_, E), bare_binder[code](D, N, File), binder_read[code](D, N, File, U).
-lands[walk](V, J)          :- does[walk](C, at(each, J)), gen_of[flow](C, F), yields[flow](F, V), not delegates[value](_, V).
 does[walk](X, at(each, J)) :- does[walk](C, at(each, J)), gen_of[flow](C, F), yields[flow](F, X), delegates[value](_, X).
 elof[walk](T, X)           :- pattern_elem[value](P, _, T), pattern_source[code](P, X), gen_of[flow](X, _).
 has[walk](O, symbol_iterator, M)    :- obj_method[code](O, M), of_iterator[walk](M).
@@ -554,7 +553,8 @@ takes[walk](U, X)          :- then_call[flow](M, X, "then"), arg_node[code](M, 0
 -- a list out of a field or a parameter is filled by strangers, and its places by place did not end on vscode
 elof[walk](T, X)           :- pattern_elem[value](P, _, T), pattern_source[code](P, X), near_list[walk](X).
 elof_at[walk](T, I)        :- pattern_elem[value](P, I, T), pattern_source[code](P, X), near_list[walk](X).
-near_list[walk](X)         :- array[value](X).
+near_list[walk](X)         :- array[value](X), not pushed_pair[walk](X).
+pushed_pair[walk](X)       :- array[value](X), arg_at[flow](C, _, X), member_call[flow](C, _, P), adds(P, _).
 near_list[walk](X)         :- rest_elems[value](_, _, X).
 near_list[walk](X)         :- from_pattern[walk](X), takes[walk](X, Y), near_list[walk](Y).
 near_list[walk](X)         :- from_pattern[walk](X), near_copy[walk](X, Y), near_list[walk](Y).

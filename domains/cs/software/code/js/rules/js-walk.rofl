@@ -304,6 +304,15 @@ src[walk](gv(F), E) :- yielded[walk](F, E).
 bound[walk](F) :- from_field[walk](gv(F), _).
 returns_own[walk](F) :- from_field[walk](gv(F), _).
 of[walk](O, gv(F), ea(J)) :- of[walk](O, ret(F), J), yielded[walk](F, _), asks_el[walk](J).
+-- `yield [e.uri, e.value]`: each place of what is yielded is a place too, `gp(M, I)`, and what is done with it is asked of the object walked
+src[walk](gp(F, I), E) :- yielded[walk](F, A), elem_at[walk](A, I, E).
+bound[walk](F) :- from_field[walk](gp(F, _), _).
+returns_own[walk](F) :- from_field[walk](gp(F, _), _).
+of[walk](O, gp(F, I), J) :- of[walk](O, gv(F), T), own_place[walk](F, I), at_place[walk](T, I, J).
+own_place[walk](F, I) :- from_field[walk](gp(F, I), _).
+at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, nth(I), J).
+at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, each, J).
+own_part[walk](A, E) :- yielded[walk](_, A), elem_at[walk](A, _, E), of_own[walk](E).
 yields_free[walk](F, E) :- yielded[walk](F, E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
 does[walk](E, ea(J)) :- yields_free[walk](F, E), out[walk](F, J), takes_el[walk](J).
 -- a function whose result or whose writes depend on the object it is run on
@@ -618,8 +627,8 @@ thing[walk](O) :- modm[walk](O, _, _).
 thing[walk](O) :- spread[walk](O, _).
 thing[walk](O) :- elem[walk](O, _).
 thing[walk](O) :- literal_obj[walk](O).
-lands[walk](V, J) :- asked[walk](O, each, J), elem[walk](O, V).
-lands[walk](V, J) :- asked[walk](O, nth(K), J), elem_at[walk](O, K, V).
+lands[walk](V, J) :- asked[walk](O, each, J), elem[walk](O, V), not own_part[walk](O, V).
+lands[walk](V, J) :- asked[walk](O, nth(K), J), elem_at[walk](O, K, V), not own_part[walk](O, V).
 lands[walk](V, J) :- asked[walk](O, K, J), has[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), modm[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).

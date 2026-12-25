@@ -2420,7 +2420,8 @@ It prints `v8_missed`, a value V8 has that the model neither names nor says it d
 wrong there); `v8_open`, one the model does not name and says so; `v8_more`, one it names and V8 did not show (the other
 branch, or a set wider than it need be); `v8_unrun` and `v8_idle`, a function run by one of the two alone. The model says
 it does not know by `value_unknown[flow](E)`: with no such row the values `lit_at[flow]` and `node_at[flow]` name for E
-are all there are. It answers for what is asked: conclude `value_asked[flow](E)`.
+are all there are. Of a comparison of what it does not know it says `two_ways[flow](E)`: `true` or `false`, either. It
+answers for what is asked: conclude `value_asked[flow](E)`.
 
 Over code nobody marked, every expression says its value: a copy of the directory is rewritten (the text of the program
 stays where it was, each expression wrapped in a call that hands it on), each `--run` runs there, and what V8 showed at
@@ -2429,6 +2430,7 @@ an expression of the `--src` files is set against what @js names at it:
 ```
 npm run js:v8 -- ~/src/qs --src 'lib/*.js' --src 'test/*.js' --run "npx tape 'test/*.js'"
 npm run js:v8 -- ~/src/qs --again        # after a change of the rules: the kept run asked anew
+npm run js:v8 -- --random 200 --seed 1   # 200 programs nobody wrote, the same ones for the same seed
 ```
 
 It prints how many places were named whole, how many of them for certain (the model also says that is all), how many are

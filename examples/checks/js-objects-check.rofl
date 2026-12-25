@@ -67,6 +67,12 @@ ob_expected("queues.ts", 29, "C.hit").     ob_expected("queues.ts", 29, "List.sh
 -- a class below hands a map of its own up, `super(new Keyed())`: it is in the field of the heir's objects alone (heirs.ts)
 ob_expected("heirs.ts", 11, "A.hit").      ob_expected("heirs.ts", 11, "Owner.get").
 ob_expected("heirs.ts", 13, "B.hit").      ob_expected("heirs.ts", 13, "Owner.get").
+-- a map whose generator gives pairs, `yield [e.uri, e.value]`: each map gives out its own values, whichever way it is walked (pairs.ts)
+ob_expected("pairs.ts", 15, "Cat.hit").    ob_expected("pairs.ts", 15, "Uri.key").
+ob_expected("pairs.ts", 16, "Dog.hit").    ob_expected("pairs.ts", 16, "ByUri.entries").
+ob_expected("pairs.ts", 17, "Dog.hit").    ob_expected("pairs.ts", 20, "Cat.hit").
+-- `const [first] = cows`: no place of a generator is followed there
+ob_unknown("pairs.ts", 19).
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

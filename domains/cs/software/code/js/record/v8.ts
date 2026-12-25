@@ -2,7 +2,7 @@
 // (examples/checks/v8/src). A program says `use('tag', x)` where a value is read and `hit('tag')` where a function runs.
 // Each runs in V8, what it showed stands as facts beside the model over the same files, and
 // examples/checks/js-v8-check.rofl says where the two differ. `--write` keeps the facts for the world js_v8; `--check`
-// fails where this Node shows other than what is kept.
+// fails where this Node shows other than what is kept. `--random N [--seed S]`: over programs nobody wrote (random.ts).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +23,14 @@ const spelt = (v: unknown): string => {
   return Object.is(v, -0) ? '0' : String(v);
 };
 
+if (args.includes('--random')) {
+  const num = (k: string, or: number) => args.includes(k) ? Number(args[args.indexOf(k) + 1]) : or;
+  const n = num('--random', NaN), seed = num('--seed', 1), made = path.join(root, '.cache/js-values/random-programs');
+  if (!(n > 0) || !Number.isInteger(seed)) { console.error('js:v8 -- --random N [--seed S]: how many programs, and the number to start from'); process.exit(2); }
+  (await import('./random.ts')).programs(made, n, seed);
+  (await import('./foreign.ts')).foreign([made, '--src', '*.js', '--run', 'for f in *.js; do node "$f"; done', '--out', path.join(root, '.cache/js-values/random')]);
+  process.exit(0);
+}
 if (args.includes('--run') || args.includes('--again')) { (await import('./foreign.ts')).foreign(args); process.exit(0); }
 
 const rows = new Set<string>();

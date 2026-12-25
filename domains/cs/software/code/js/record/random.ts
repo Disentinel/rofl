@@ -1,5 +1,9 @@
 // random.ts — programs nobody wrote, for `npm run js:v8 -- --random N [--seed S]`: small, of one seed always the same,
 // typed enough to run to the end. What each expression is worth V8 says (foreign.ts).
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
 type T = { t: 'num' | 'str' | 'bool' } | { t: 'obj'; keys: [string, T][] } | { t: 'arr'; of: T } | { t: 'fn'; args: T[]; to: T } | { t: 'inst'; c: Class };
 type Class = { name: string; ctor: T[]; fields: [string, T][]; methods: [string, T[], T][] };
 
@@ -116,4 +120,16 @@ export function program(seed: number): string {
     return `(${ps.map((p) => p.name).join(', ')}) { ${block(1)} return ${expr(to)}; }`;
   });
   return some(14, () => stmt()).join('\n') + '\n';
+}
+
+/** The first `n` programs from `seed` on that run to their end, each a file of `dir`. */
+export function programs(dir: string, n: number, seed: number): void {
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = seed, kept = 0; kept < n; i++) {
+    const text = program(i);
+    try { vm.runInNewContext(text, {}, { timeout: 200 }); } catch { continue; }
+    fs.writeFileSync(path.join(dir, `p${i}.js`), text);
+    kept++;
+  }
 }

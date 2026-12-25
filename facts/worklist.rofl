@@ -5147,6 +5147,12 @@ work_state(w_js_promise_and_its_value, open).
 work(w_js_v8_says_unknown,
   "WHERE @js SAYS IT DOES NOT KNOW AND COULD (2026-12-24): 225 of 721 tags of the 18 programs of examples/checks/v8/src (`npm run js:v8`, `v8_open`). Most are numbers and text the kernel has no builtin for (bits, powers, floats, upper case, regular expressions, JSON); no call hangs on them. What a call can hang on: a class that extends Map or Array (`this.get(k)`), a key joined of parts (`{ [`${k}Key`]: f }`), a method bound to another object (`new A().say.bind(o)`), entries mapped and made an object again, a counter a loop changes, a rejection by a function that wraps Promise.reject.").
 work_state(w_js_v8_says_unknown, open).
+work(w_js_v8_wrong_on_code_set_aside,
+  "The values @js names wrongly on libraries set aside from the repair (f_two_operands_of_one_operation_are_not_two_lists): 121 of 3 048 places of json5, 49 of 5 325 of object-inspect, 62 of 51 439 of picomatch. `npm run js:v8 -- DIR --src GLOB --run CMD` lists them; reading them spends the set, so choose another first").
+work_state(w_js_v8_wrong_on_code_set_aside, open).
+work(w_js_pair_pushed_to_a_list_is_not_walked_by_place,
+  "A PAIR PUT INTO A LIST BY `push` IS NOT FOLLOWED OUT OF IT BY PLACE (2026-12-25). `changed.push([key, value])`, then `for (const [k, v] of changed)`: what is done with `v` is not asked of `value`. Followed (near_list[walk] without pushed_pair[walk]), one such loop of vscode (vs/platform/configuration/common/configurations.ts, line 291) joined what the settings hold to every file address: 9.0 of 9.07 million rows of the price, for no call a test saw. Next: ask it where the list stays in the function that made it and the pair is written there.").
+work_state(w_js_pair_pushed_to_a_list_is_not_walked_by_place, open).
 work(w_js_closures_of_one_maker_meet,
   "WHAT A MAKER'S CLOSURE IS HANDED MEETS WHAT ITS OTHER CLOSURES ARE (2026-12-24). async with its tests, about 200 of 274 missed calls: `initialParams(fn)` gives back `(...args) => { const callback = args.pop(); return fn.call(this, args, callback) }`, and `fn` is another function at every use, so to say what `fn` is handed the walk would have to keep which maker's call this closure is of. Passing it without that gives each use the callbacks of all (tried, the names no test saw grew by thousands), so today it is unknown. Next: the closure as a thing of its own call, as `wr(C)` is for a function wrapped whole (js-named-calls.rofl).").
 work_state(w_js_closures_of_one_maker_meet, open).
