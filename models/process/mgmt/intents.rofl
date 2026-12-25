@@ -644,7 +644,7 @@ bet(t_ux_research, "the research on passing a perspective over @ux: an independe
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
-capacity(threads, 4).  settles(d_slots, threads).
+capacity(threads, 6).  settles(d_slots, threads).  settles(d_six_1224, threads).
 
 -- ======================================================================= MAINTENANCE, A STANDING TRACK (2026-12-12)
 -- Vadim 19:55Z, after the day's CI numbers (PR CI 12 min held by the `node` job; a train pass ~45 min, about 2 requests
@@ -818,3 +818,5 @@ bet(t_why_scale, "why, whynot and excise answer over large worlds instead of dyi
 bet(t_js_foreign, "@js checked against real test runs of other repositories and taught what it missed (thread «Научить модель JS чужому коду»)").  aims_at(t_js_foreign, js_rust_max).  forecast(t_js_foreign, m_vscode_files_held, up).
 -- what the push of 2026-12-23 set aside for now (his words 16:38Z and 17:21Z): beating codegraph, other languages
 settles(d_push_1223, compete).  settles(d_push_1223, stdlib).
+-- Vadim 2026-12-24 17:51Z: «давай поаккуратнее с тредами, оставь 6. Остальные на паузу пока», 17:51Z «И новые не поднимай без моей явной просьбы»
+decided(d_six_1224, vadim, 20261224, "six threads at most, the rest paused for now; no new thread without his explicit ask").
