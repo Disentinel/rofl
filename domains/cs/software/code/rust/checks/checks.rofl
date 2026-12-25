@@ -1,5 +1,6 @@
 -- domains/cs/software/code/rust/checks/checks.rofl — WHAT THE COMPILER LETS THROUGH, over @rust_std (docs/cli.md, *Checks of code*).
--- check[check](What, At, With): At is where to look, With the other end of it.
+-- check[check](What, At, With): At is where to look, With the other end of it. Asked first; aside[check](What, At, With, Why) is what
+-- is true too and most often harmless or meant.
 --
 --   read_as_empty    At drops the error of a read (`.unwrap_or_default()`, `.ok()`, `if let Ok(..)`, `Err(_) => {}`) and goes on
 --                    as if the file were empty or not there; With writes over the same file. One read that fails loses it
@@ -140,7 +141,7 @@ handed_on[check](N) :- is_try[error](T), passes[value](T, N).
 looked_at[check](N) :- lost[check](N, _, _, _), in_arm[check](A, N), rs_arm(M, _, A), rs_arm(M, _, A2), arm_of[check](A2, P), ctor[check](P, "Err"), not blind[check](P), A2 != A.
 nearest in_arm[check](A, N) of parent[tree](A, N) where is_arm[check](A).
 is_arm[check](A) :- rs_k[ast_rs](A, match_arm).
-rewrites[check](N, W) :- lost[check](N, _, O, disk_read), not second_path[check](O), path_of[check](O, A), place[check](A, K, L), written[check](K, L, W), not compared[check](N), not yes_no[check](N), not handed_on[check](N), not looked_at[check](N).
+rewrites[check](N, W) :- lost[check](N, _, O, disk_read), not second_path[check](O), path_of[check](O, A), place[check](A, K, L), written[check](K, L, W), W != O, not compared[check](N), not yes_no[check](N), not handed_on[check](N), not looked_at[check](N).
 over_empty[check](N, W) :- rewrites[check](N, W), near[check](N, W), not where_read[check](N, W).
 read_as_empty[check](N, W) :- over_empty[check](N, W), not whole_anew[check](N, W).
 -- what is written is made of what was read, so an empty one drops the rest, or is made anew at random (a key, an id). A file
@@ -159,8 +160,10 @@ written_of[check](W, V) :- written_of[check](W, X), ref[value](X, _), denotes[ru
 written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), denotes[rust](X, P), param[value](F, I, P), ran[rust](C, F), arg[rust](C, I, A).
 written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), denotes[rust](X, F), binds[value](F, "self"), ran[rust](C, F), arg[rust](C, self, A).
 written_of[check](W, E) :- written_of[check](W, X), ran[rust](X, F), given_back[rust](F, E).
-loses[check](N, W) :- over_empty[check](N, W), written_of[check](W, N).
-loses[check](N, W) :- over_empty[check](N, W), written_of[check](W, X), call_effect[effect](X, random).
+loses[check](N, W) :- loses_text[check](N, W).
+loses_text[check](N, W) :- over_empty[check](N, W), written_of[check](W, N).
+loses[check](N, W) :- rolls[check](N, W).
+rolls[check](N, W) :- over_empty[check](N, W), written_of[check](W, X), call_effect[effect](X, random).
 -- `match read(p).ok() { Some(old) => write(p, ..), .. }`: written only where it did read
 comes_to[check](N, N) :- rewrites[check](N, _).
 comes_to[check](N, C) :- comes_to[check](N, X), std_call[rust](C, X, _).
@@ -224,6 +227,8 @@ runner[check](F) :- is_async[check](F).
 nearest run_by[check](R, N) of parent[tree](R, N) where runner[check](R).
 edb(blocks). blocks(net_connect). blocks(net_request). blocks(sleep). blocks(dns).
 awaited[check](C) :- rs_k[ast_rs](N, await_expression), child[ast_rs](N, c, 0, C).
+-- `x = socket.recv(..) => ..`, an arm of select!
+awaited[check](C) :- awaited[check](P), rs_k[ast_rs](P, parenthesized_expression), child[ast_rs](P, c, 0, C).
 -- handed to a call that is awaited: `timeout(d, command.output()).await`
 awaited[check](C) :- awaited[check](W), nth[tree](W, _, C).
 awaited[check](C) :- awaited[check](W), callee[value](W, M), member[value](M, C, _), call_effect[effect](C, _).
@@ -420,10 +425,34 @@ moved_away[check](X) :- use_of[check](_, X), value[value](_, X).
 moved_away[check](X) :- use_of[check](_, X), given_back[rust](_, X).
 not_flushed[check](C, V) :- put_in[check](D, C), file_name[check](D, V), not settled[check](D).
 
-check[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
-check[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
-check[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
-check[check](told_by_text, C, X)   :- by_own_text[check](C, X).
-check[check](one_by_hash, C, O)    :- one_by_hash[check](C, O).
-check[check](locked_twice, W, C) :- locked_twice[check](W, C).
-check[check](not_flushed, C, V) :- not_flushed[check](C, V).
+noticed[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
+noticed[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
+noticed[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
+noticed[check](told_by_text, C, X)   :- by_own_text[check](C, X).
+noticed[check](one_by_hash, C, O)    :- one_by_hash[check](C, O).
+noticed[check](locked_twice, W, C) :- locked_twice[check](W, C).
+noticed[check](not_flushed, C, V) :- not_flushed[check](C, V).
+
+-- 6. WHAT IS SAID FIRST, AND WHAT IS PUT ASIDE: check[check] holds what a maintainer would mend, aside[check] what is true and most
+-- often harmless or meant, with why (f_what_tells_a_real_finding)
+check[check](What, At, With) :- noticed[check](What, At, With), not set_aside[check](What, At, With).
+set_aside[check](What, At, With) :- aside[check](What, At, With, _).
+-- a script of the build, a template, a test: who runs it sees what it did
+aside[check](What, At, With, not_shipped) :- noticed[check](What, At, With), at[tree](At, File, _), aside_file[check](File).
+aside_file[check](File) :- noticed[check](_, At, _), at[tree](At, File, _), N is str_segs(File, "/"), folder_no(I), J is I + 1, J < N, D is str_seg(File, "/", I), beside_code(D).
+edb(folder_no). folder_no(0). folder_no(1). folder_no(2). folder_no(3). folder_no(4). folder_no(5). folder_no(6). folder_no(7).
+edb(beside_code). beside_code("scripts"). beside_code("script"). beside_code("templates"). beside_code("test"). beside_code("tests"). beside_code("__tests__"). beside_code("e2e"). beside_code("testing").
+beside_code("examples"). beside_code("example"). beside_code("docs"). beside_code("benchmarks"). beside_code("storybook"). beside_code("xtask").
+-- its own text, and the program works until somebody rewords it
+aside[check](told_by_text, C, S, tidying) :- noticed[check](told_by_text, C, S).
+-- a file that does not read gives a new key or id: mostly meant
+aside[check](read_as_empty, H, W, made_anew) :- noticed[check](read_as_empty, H, W), over_empty[check](H,  W), not loses_text[check](H, W), rolls[check](H, W).
+-- a pause of a retry or of a loop: milliseconds, and the loop of a program of its own
+aside[check](waits_in_async, C, A, a_pause) :- noticed[check](waits_in_async, C, A), blk_site[check](C, sleep).
+-- a program that tells one thing of the machine and ends: milliseconds. What fetches, builds or profiles is said first
+aside[check](waits_in_async, C, A, answers_at_once) :- noticed[check](waits_in_async, C, A), run_as[check](C, X), callee[value](X, _), nth[tree](X, 0, P), literal[value](P, L), quick_name[check](L, Name), quick(Name).
+run_as[check](C, C) :- noticed[check](waits_in_async, C, _).
+run_as[check](C, R) :- run_as[check](C, X), callee[value](X, M), member[value](M, R, _).
+quick_name[check](L, Name) :- run_as[check](_, X), nth[tree](X, 0, P), literal[value](P, L), string is type_of(L), N is str_segs(L, "/"), I is N - 1, Name is str_seg(L, "/", I).
+edb(quick). quick("which"). quick("where"). quick("uname"). quick("sw_vers"). quick("sysctl"). quick("id"). quick("who"). quick("whoami"). quick("ps"). quick("ls"). quick("hostname").
+quick("df"). quick("lsb_release"). quick("lspci"). quick("loginctl"). quick("launchctl"). quick("tasklist"). quick("diskutil"). quick("xrandr"). quick("getconf"). quick("pgrep"). quick("kill").

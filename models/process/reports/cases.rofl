@@ -1,0 +1,74 @@
+-- models/process/reports/cases.rofl — what the checks found in other people's projects and we saw fail, 2026-12-24.
+-- reports.rofl reads it; the story of each is in cases/.
+
+aims_at("hoppscotch/hoppscotch", "next", "e285fd03b4").
+aims_at("Kong/insomnia", "develop", "4b31dc089c").
+aims_at("laurent22/joplin", "dev", "46a239878e").
+aims_at("louislam/uptime-kuma", "master", "90ad84f78c").
+aims_at("firebase/firebase-tools", "main", "5ec8c693bb").
+aims_at("excalidraw/excalidraw", "master", "c2afe49b0c").
+aims_at("lerna/lerna", "main", "28d09c00e4").
+aims_at("lycheeverse/lychee", "master", "c9b8dba172").
+
+asks_first("hoppscotch/hoppscotch", "an issue or a word with the owners before a change").
+asks_first("firebase/firebase-tools", "a signed contributor agreement").
+asks_first("louislam/uptime-kuma", "the sender reads, understands and tries the change by hand, and says that AI was used").
+takes_none("laurent22/joplin", "requests from approved contributors only; no issues found by asking an AI for bugs (AGENTS.md)").
+
+bug(hoppscotch_tooltip, "hoppscotch/hoppscotch", pattern_remembers, "packages/hoppscotch-common/src/helpers/editor/extensions/HoppPredefinedVariables.ts:68").
+bug(hoppscotch_variables, "hoppscotch/hoppscotch", pattern_remembers, "packages/hoppscotch-common/src/helpers/curl/curlparser.ts:41").
+bug(insomnia_restore, "Kong/insomnia", waits_for_nothing, "packages/insomnia/src/main/backup.ts:79").
+bug(joplin_fetch, "laurent22/joplin", past_the_handler, "packages/utils/net.ts:17").
+bug(joplin_queue, "laurent22/joplin", past_the_handler, "packages/transcribe/src/services/queue/SqliteQueue.ts:71").
+bug(uptime_kuma_answers, "louislam/uptime-kuma", past_the_handler, "server/notification-providers/pagerduty.js:21").
+bug(firebase_missing_file, "firebase/firebase-tools", past_the_handler, "src/frameworks/compose/discover/filesystem.ts:47").
+bug(excalidraw_link, "excalidraw/excalidraw", past_the_handler, "excalidraw-app/data/index.ts:249").
+bug(lerna_listeners, "lerna/lerna", never_taken_off, "libs/core/src/lib/npmlog/index.ts:161").
+bug(lychee_style, "lycheeverse/lychee", locked_twice, "lychee-lib/src/extract/html/html5ever.rs:137").
+
+-- the branch looked at and their requests searched, 2026-12-24
+gone_at(hoppscotch_variables, "e285fd03b4", "https://github.com/hoppscotch/hoppscotch/pull/6563").
+told_already(hoppscotch_variables, "https://github.com/hoppscotch/hoppscotch/pull/6563").
+told_already(insomnia_restore, "https://github.com/Kong/insomnia/pull/10575").
+told_already(joplin_fetch, "https://github.com/laurent22/joplin/issues/16392").
+told_already(excalidraw_link, "https://github.com/excalidraw/excalidraw/pull/12592").
+told_already(lychee_style, "https://github.com/lycheeverse/lychee/pull/2380").
+seen_at(hoppscotch_tooltip, "e285fd03b4").
+seen_at(insomnia_restore, "4b31dc089c").
+seen_at(joplin_fetch, "46a239878e").
+seen_at(joplin_queue, "46a239878e").
+seen_at(uptime_kuma_answers, "90ad84f78c").
+seen_at(firebase_missing_file, "5ec8c693bb").
+seen_at(excalidraw_link, "c2afe49b0c").
+seen_at(lerna_listeners, "28d09c00e4").
+seen_at(lychee_style, "c9b8dba172").
+searched(hoppscotch_tooltip, "tooltip variable; lastIndex; predefined variables", "e285fd03b4").
+searched(firebase_missing_file, "readOrNull", "5ec8c693bb").
+searched(lerna_listeners, "disableProgress OR MaxListenersExceededWarning", "28d09c00e4").
+searched(uptime_kuma_answers, "return await notification", "90ad84f78c").
+
+test_red(hoppscotch_tooltip, "HoppPredefinedVariables.spec.ts", "e285fd03b4").
+test_green(hoppscotch_tooltip, "HoppPredefinedVariables.spec.ts", "e285fd03b4").
+fails_live(hoppscotch_tooltip, "their plugin in Chromium, ten hovers", "e285fd03b4", "1 0 1 0 1 0 1 0 1 0").
+fails_live(insomnia_restore, "see/insomnia.mjs", "4b31dc089c", "of 25 files restored: 17, 1, 1").
+fails_live(joplin_fetch, "see/joplin.mjs", "46a239878e", "asked 1 of 3").
+fails_live(joplin_queue, "see/joplin.mjs", "46a239878e", "tried 1 of 3").
+fails_live(uptime_kuma_answers, "see/kuma.mjs", "90ad84f78c", "Request failed with status code 400").
+fails_live(firebase_missing_file, "see/firebase.mjs", "5ec8c693bb", "throws ENOENT").
+fails_live(excalidraw_link, "see/excalidraw.mjs", "c2afe49b0c", "alerts shown: 0").
+fails_live(lerna_listeners, "see/lerna.mjs", "28d09c00e4", "12 times on and off, 12 listeners left").
+
+story(hoppscotch_tooltip, "cases/hoppscotch.md").
+story(insomnia_restore, "cases/insomnia.md").
+story(joplin_fetch, "cases/joplin.md").
+story(joplin_queue, "cases/joplin.md").
+story(uptime_kuma_answers, "cases/uptime-kuma.md").
+story(firebase_missing_file, "cases/firebase-tools.md").
+story(excalidraw_link, "cases/excalidraw.md").
+story(lerna_listeners, "cases/lerna.md").
+story(lychee_style, "cases/lychee.md").
+
+own_tests(hoppscotch_tooltip, "e285fd03b4", 0).
+-- the letters and the films lie with the project's files, out of this tree, until they are sent
+film(hoppscotch_tooltip, "pipeline/hoppscotch/tooltip-every-second-time.mp4").
+letter(hoppscotch_tooltip, "pipeline/hoppscotch/issue.md").
