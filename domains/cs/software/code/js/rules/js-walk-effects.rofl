@@ -21,9 +21,13 @@ de[walk](F, E) :- call_effect[effect](C, E), does_it[walk](C, F).
 fe[walk](F, E) :- de[walk](F, E).
 fe[walk](F, E) :- te[walk](F, E).
 te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F).
+-- `class A { id = newId(); constructor() {} }`: the constructor works out the first values of the fields
+te[walk](M, E) :- fe[walk](CD, E), ctor[walk](CD, M).
 -- `d.dispose()`, d a parameter or a field of its own: WHICH d is not said here but by who hands it, so where the answers are
 -- several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
 open_call[walk](C)  :- loaned_call[walk](C), N is count(G : answer[walk](C, G)), N > 1.
+-- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
+open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
 answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G).
 answer[walk](C, G)  :- cb_loaned[walk](C, I), hruns[walk](C, I, G).
 loaned_call[walk](C)  :- mem[walk](N, X, _), loaned[walk](X, _), callee[walk](C, N).
@@ -31,6 +35,8 @@ loaned_call[walk](N)  :- mem[walk](N, X, _), loaned[walk](X, _), a_mem[walk](N),
 loaned_call[walk](C)  :- callee[walk](C, N), loaned[walk](N, handed).
 loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk](C, G), not member_or_fn[walk](G).
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
+-- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
+loaned_call[walk](C)  :- callee[walk](C, N), mem[walk](N, T, _), this_of[walk](T, _).
 cb_loaned[walk](C, I) :- own_cb[walk](C, I), arg[walk](C, I, A), loaned[walk](A, _), not x_then[walk](C, _, _).
 loaned[walk](X, handed) :- a_param[walk](X).
 loaned[walk](X, handed) :- rest[walk](X, _, _).
@@ -39,6 +45,16 @@ loaned[walk](X, handed) :- each_of[walk](X, _, _).
 loaned[walk](X, handed) :- elof[walk](X, Y), not in_sight[walk](Y).
 loaned[walk](X, own)    :- of_own[walk](X).
 loaned[walk](X, H)      :- part[walk](X, Y), loaned[walk](Y, H).
+-- what stands in it came with it: `const { observer } = queue[i]; observer.end()`
+loaned[walk](X, H)      :- mem[walk](X, Y, _), loaned[walk](Y, H).
+-- a function that gives back what is not its own (`this.provider(uri)`, `getLogger()`) lends it on; what it was handed by
+-- this very call and gives back is as loaned as it was here
+loaned[walk](C, H)      :- lends[walk](F, H), runs[walk](C, F).
+loaned[walk](C, H)      :- gets_back[walk](C, A), loaned[walk](A, H).
+lends[walk](F, H)       :- x_ret[walk](F, Y), loaned[walk](Y, H), not is_param[walk](Y, F, _).
+lends[walk](F, handed)  :- x_ret[walk](F, Y), is_param[walk](Y, M, _), M != F.
+gets_back[walk](C, A)   :- runs[walk](C, F), gives_handed[walk](F, I), arg[walk](C, I, A).
+gives_handed[walk](F, I)  :- x_ret[walk](F, Y), is_param[walk](Y, F, I).
 part[walk](X, Y) :- takes[walk](X, Y).
 part[walk](X, Y) :- element_of[walk](X, Y).
 part[walk](X, Y) :- same[walk](X, Y).
@@ -157,6 +173,7 @@ promise_in[walk](T, G) :- born_of[walk](G, w(T)).
 promise_in[walk](U, G) :- promise_in[walk](T, G), w_in[walk](T, U), waits[walk](U).
 promise_in[walk](U, G) :- promise_in[walk](T, G), w_in[walk](T, wait(w(U))).
 open_wait[walk](A)  :- awaited[walk](A, _), N is count(G : awaited[walk](A, G)), N > 1.
+open_wait[walk](A)  :- x_await[walk](A, C), open_call[walk](C).
 sits_out[walk](A, F) :- x_await[walk](A, _), does_it[walk](A, F).
 sits_out[walk](L, F) :- x_iter[walk](L, _), does_it[walk](L, F).
 sits_out[walk](M, F) :- k_catch[walk](M), waited[walk](M, A), sits_out[walk](A, F).
