@@ -641,7 +641,12 @@ Declared as facts:
    - N [is the value of](js-named-calls.rofl.md#takes) a node X;
    - [`own_key`](js-dataflow.rofl.md#own_key)(CD, X, something) in the walk.
 
-<a id="own_run"></a>`own_run`(F, C) if [`kept_in`](js-named-calls.rofl.md#kept_in)(CD, F) and [`in_own_body`](#in_own_body)(C, CD).
+<a id="own_run"></a>`own_run`(F, C) if [`own_run_in`](#own_run_in)(F, C, something).
+
+<a id="own_run_in"></a>`own_run_in`(F, C, CD) if all of:
+  - [`kept_in`](js-named-calls.rofl.md#kept_in)(X, F);
+  - a class CD [is said to stand on](#above_said) a class X;
+  - [`in_own_body`](#in_own_body)(C, CD).
 
 <a id="ran"></a>`ran`(O, X, F) if all of:
   - an object O [is asked of the object](#of) key(a class Y, a key K) and T;
@@ -651,8 +656,9 @@ Declared as facts:
 
 A node is asked run_on(O, C) if all of:
   - F [is asked of its argument](#socket) at an index I run(C);
-  - [`own_run`](#own_run)(F, C);
+  - [`own_run_in`](#own_run_in)(F, C, CD);
   - [`ran`](#ran)(O, X, F);
+  - [`may_hold`](#may_hold)(O, CD);
   - an invocation X [gets](js-jsx.rofl.md#arg) at I it.
 
 <a id="ran_on"></a>`ran_on`(O, C, B) either:
@@ -809,17 +815,25 @@ A node is asked a job J if [`owned`](#owned)(it, T) and a job T [hands on](js-na
 
 A node is asked a job J if F [is asked of its argument](#socket) at an index I J and [`hands`](js-text.rofl.md#hands)(F, I, it).
 
+> `(...xs) => all(xs)`: the list of the rest is a list like any other, and holds what each call hands from there on
+
+`born`(U) if [`rest`](js-text.rofl.md#rest)(U, something, something).
+
+`thing`(U) if [`rest`](js-text.rofl.md#rest)(U, something, something).
+
+`has_k`(U, `each`) if [`rest`](js-text.rofl.md#rest)(U, something, something).
+
 `lands`(X, T), in the walk either:
 
 1. if all of:
+   - [`asked`](#asked)(U, `each`, T);
    - [`rest`](js-text.rofl.md#rest)(U, F, P);
-   - a node U [is asked](js-libraries.rofl.md#does) at(`each`, T);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
    - I >= P;
 2. if all of:
+   - [`asked`](#asked)(U, nth(K), T);
    - [`rest`](js-text.rofl.md#rest)(U, F, P);
-   - a node U [is asked](js-libraries.rofl.md#does) at(nth(K), T);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - an index I is P + K;
    - an invocation C [gets](js-jsx.rofl.md#arg) at I a node X.
@@ -2274,6 +2288,29 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
 5. if [`asked`](#asked)(O, K, J) and [`written`](js-text.rofl.md#written)(O, K, V).
 
 A node is asked at(K, J) if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J)) and [`spread`](js-jsx.rofl.md#spread)(O, it).
+
+> `globalThis` is one object wherever it is named: what is written on it at one place is read at another
+
+<a id="whole_world"></a>`whole_world`(E) if all of:
+  - a node E [refers to the free](js-dataflow.rofl.md#free_global) W in some file;
+  - [`names_world`](#names_world)(W);
+  - unless some invocation [calls what is at](js-jsx.rofl.md#callee) E.
+
+`names_world` includes "globalThis", "window", "self", "global".
+
+`thing`(E) if [`whole_world`](#whole_world)(E).
+
+`born`(E) if [`whole_world`](#whole_world)(E).
+
+<a id="on_world"></a>`on_world`(K, V) if [`whole_world`](#whole_world)(E) and [`written`](js-text.rofl.md#written)(E, K, V).
+
+`has_k`(E, K) if [`whole_world`](#whole_world)(E) and [`on_world`](#on_world)(K, something).
+
+`lands`(V, J), in the walk if [`asked`](#asked)(E, K, J), [`whole_world`](#whole_world)(E), and [`on_world`](#on_world)(K, V).
+
+Declared as facts:
+
+- <a id="names_world"></a>`names_world` — rows in this file
 
 > AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
 > it holds under the key what that call hands, not what any call does
@@ -3902,6 +3939,33 @@ In the walk:
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
   - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
 
+> `this.now = this.next`: what lay in the list lies in it under the other name too
+
+`need`(O, N, T) either:
+
+1. if all of:
+   - [`need`](js-named-calls.rofl.md#need)(O, el(K), T);
+   - an object O [is made of](js-named-calls.rofl.md#class_of) a class B;
+   - B [stands on](#above) a class CD;
+   - [`moved`](#moved)(CD, K, L);
+   - N is el(L);
+2. if all of:
+   - [`need`](js-named-calls.rofl.md#need)(any(B), el(K), T);
+   - a class B [stands on](#above) a class CD;
+   - [`moved`](#moved)(CD, K, L);
+   - O is any(B);
+   - N is el(L).
+
+<a id="moved"></a>`moved`(CD, K, L) if all of:
+  - [`sets_this`](js-text.rofl.md#sets_this)(CD, K, V);
+  - [`field_said`](#field_said)(CD, V, L);
+  - L differs from K.
+
+<a id="field_said"></a>`field_said`(CD, V, L) either:
+
+1. if a class CD [reads its own key](#own_mem) V and L, and [`listed`](#listed)(CD, L);
+2. if a node V [is the value of](js-named-calls.rofl.md#takes) a node X and [`field_said`](#field_said)(CD, X, L).
+
 > `this.map.values()` is the list again, and stands where the field stands
 
 <a id="el_mem"></a>`el_mem`(C, O, K) if [`cut_from`](#cut_from)(C, O, K).
@@ -3920,6 +3984,26 @@ In the walk:
    - a node L [reads a key of](js-structure.rofl.md#object_of) a node X;
    - [`list_use`](#list_use)(X, O, K);
    - N is el(K).
+
+> what the list or the map is made with lies in it too: `tasks = [first]`, `new Set([a])`, `new Map([["add", f]])`
+
+A class keeps el(K) and V if [`sets_this`](js-text.rofl.md#sets_this)(it, K, L) and [`lies_from`](#lies_from)(L, V).
+
+El(K) is asked for if [`sets_this`](js-text.rofl.md#sets_this)(something, K, L) and [`lies_from`](#lies_from)(L, something).
+
+<a id="lies_from"></a>`lies_from`(L, V) either:
+
+1. if [`elem`](js-jsx.rofl.md#elem)(L, V);
+2. if [`made_whole`](#made_whole)(L, "Set", X) and [`elem`](js-jsx.rofl.md#elem)(X, V);
+3. if all of:
+   - [`made_whole`](#made_whole)(L, "Map", X);
+   - [`elem`](js-jsx.rofl.md#elem)(X, P);
+   - [`elem_at`](js-dataflow.rofl.md#elem_at)(P, 1, V) in the walk.
+
+<a id="made_whole"></a>`made_whole`(L, W, X) if all of:
+  - an invocation L [is an instance](js-globals.rofl.md#es_instance) of a name W from some release;
+  - L [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - [`array`](#array)(X).
 
 > a computed key that is a symbol (`o[kReady] = v`) names one member, as a written name does
 
@@ -4306,6 +4390,12 @@ A node is asked at(nth(K), R) if all of:
   - [`a_list`](#a_list)(C);
   - a node C [is asked](js-libraries.rofl.md#does) a job R;
   - R [waits on a key](js-libraries.rofl.md#rd_t).
+
+> put into another list, it is asked for by whoever takes it out there
+
+`used_here`(U) if [`puts`](js-jsx.rofl.md#puts)(something, el(something), U).
+
+`used_here`(X) if a node U [is the value of](js-named-calls.rofl.md#takes) a node X and [`used_here`](#used_here)(U).
 
 `el_rd`(R) if [`map_asks`](#map_asks)(something, R).
 
