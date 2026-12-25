@@ -1,4 +1,8 @@
-interface CardProps { title: string; previous?: number; onDelete?: () => void }
+interface CardProps {
+  title: string;
+  previous?: number; // !prop_ignored
+  onDelete?: () => void;
+}
 
 export function Card({ title, onDelete }: CardProps) {
   return <button onClick={onDelete}>{title}</button>;
@@ -14,8 +18,9 @@ export function Page() {
       <Card title="a" onDelete={() => {}} />
       <Card
         title="b"
-        previous={1} // !prop_ignored
+        previous={1}
       />
+      <Card title="d" previous={2} />
       <Rest title="c" previous={1} />
     </main>
   );

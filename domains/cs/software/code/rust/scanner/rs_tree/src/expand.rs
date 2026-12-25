@@ -2,7 +2,7 @@
 //! the first that takes them, and the right side written out. Every token keeps the place it was written at, in the
 //! macro's body or in the call.
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// Where a token stands: the file (an index into the scan's) and the byte.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -10,23 +10,23 @@ pub struct At(pub usize, pub usize);
 
 #[derive(Clone, Debug)]
 pub enum T {
-    Tok(Rc<str>, At),
+    Tok(Arc<str>, At),
     /// a bracketed group, `(`, `[`, `{`, or ` ` for what an `$x:expr` stood for and must stay one
-    Group(char, Rc<[T]>, At, At),
+    Group(char, Arc<[T]>, At, At),
 }
 
 enum P {
-    Lit(Rc<str>),
+    Lit(Arc<str>),
     Group(char, Vec<P>),
-    Var(Rc<str>, Rc<str>),
-    Rep(Vec<P>, Option<Rc<str>>, char),
+    Var(Arc<str>, Arc<str>),
+    Rep(Vec<P>, Option<Arc<str>>, char),
 }
 
 enum B {
     One(Vec<T>),
     Many(Vec<Binds>),
 }
-type Binds = BTreeMap<Rc<str>, B>;
+type Binds = BTreeMap<Arc<str>, B>;
 
 pub struct Macro {
     pub file: usize,
@@ -38,7 +38,7 @@ pub struct Macro {
     pub block: Option<(usize, usize)>,
     /// a call of another macro declares it, and `span` is the call's
     pub made: bool,
-    rules: Vec<(Vec<P>, Rc<[T]>)>,
+    rules: Vec<(Vec<P>, Arc<[T]>)>,
 }
 
 /// `$crate` of a macro, as one token till the crate it is of is known
@@ -193,7 +193,7 @@ fn is(t: &T, s: &str) -> bool {
     matches!(t, T::Tok(x, _) if &**x == s)
 }
 
-fn name(t: Option<&T>) -> Option<Rc<str>> {
+fn name(t: Option<&T>) -> Option<Arc<str>> {
     match t {
         Some(T::Tok(x, _)) if &**x == CRATE => Some(x.clone()),
         Some(T::Tok(x, _)) if x.starts_with(word) && !x.starts_with(|c: char| c.is_ascii_digit()) => Some(x.clone()),
@@ -202,7 +202,7 @@ fn name(t: Option<&T>) -> Option<Rc<str>> {
 }
 
 /// what follows a `$( .. )`: its separator, its `*`, `+` or `?`, and how many tokens they take
-fn repeat(ts: &[T]) -> Option<(Option<Rc<str>>, char, usize)> {
+fn repeat(ts: &[T]) -> Option<(Option<Arc<str>>, char, usize)> {
     let op = |t: Option<&T>| match t {
         Some(T::Tok(x, _)) if matches!(&**x, "*" | "+" | "?") => x.chars().next(),
         _ => None,
@@ -313,7 +313,7 @@ fn take(ps: &[P], ts: &[T], mut i: usize, b: &mut Binds) -> Option<usize> {
                 }
                 let mut vars = Vec::new();
                 names(inner, &mut vars);
-                let mut by: BTreeMap<Rc<str>, Vec<Binds>> = vars.into_iter().map(|v| (v, Vec::new())).collect();
+                let mut by: BTreeMap<Arc<str>, Vec<Binds>> = vars.into_iter().map(|v| (v, Vec::new())).collect();
                 for mut one in all {
                     for (v, to) in &mut by {
                         to.push(one.remove_entry(v).into_iter().collect());
@@ -331,7 +331,7 @@ fn may_end(ps: &[P], t: &T) -> bool {
     matches!(ps.last(), Some(P::Rep(l, None, '?')) if matches!(&l[..], [P::Lit(x)] if is(t, x)))
 }
 
-fn names(ps: &[P], out: &mut Vec<Rc<str>>) {
+fn names(ps: &[P], out: &mut Vec<Arc<str>>) {
     for p in ps {
         match p {
             P::Var(v, _) => out.push(v.clone()),
@@ -363,14 +363,21 @@ fn fragment(kind: &str, ts: &[T]) -> Option<usize> {
             (true, _) => 1,
             _ => 0,
         }),
+        // no value begins so: `> $x:expr` is another arm's
+        "expr" | "expr_2021" if [">", ">=", "=", "==", "=>", "->", "@", "?", "+", "/", "%", "^", ":", ".", "~", ","].iter().any(|s| is(first, s)) => None,
         "expr" | "expr_2021" | "stmt" => {
             let (mut i, mut depth) = (0, 0i32);
             while let Some(t) = ts.get(i) {
+                // `|a, b: T| a + b`: the commas of what a closure takes
+                if depth == 0 && is(t, "|") && (i == 0 || !ends(&ts[i - 1])) {
+                    i += 2 + ts[i + 1..].iter().position(|t| is(t, "|"))?;
+                    continue;
+                }
                 let of = |w: &[&str]| w.iter().any(|w| is(t, w));
                 if depth > 0 || of(&["<"]) && i > 0 && is(&ts[i - 1], "::") {
                     // `collect::<Result<_, _>>()`
                     depth += of(&["<"]) as i32 - of(&[">"]) as i32 - 2 * of(&[">>"]) as i32;
-                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) {
+                } else if of(&[",", ";", "=>"]) || i > 0 && of(&["if"]) && ends(&ts[i - 1]) || i > 0 && follows(&ts[i - 1], t) {
                     break;
                 }
                 i += 1;
@@ -444,7 +451,7 @@ thread_local! {
 
 /// The names a rule gives the variables of a macro it writes, `$d x` where `$d` stands for a `$`: each time the rule
 /// is written out they are other names, so two rounds of it can stand side by side.
-fn variables(ts: &[T], b: &Binds, out: &mut Vec<Rc<str>>) {
+fn variables(ts: &[T], b: &Binds, out: &mut Vec<Arc<str>>) {
     for (i, t) in ts.iter().enumerate() {
         match t {
             T::Group(_, g, ..) => variables(g, b, out),
@@ -454,7 +461,7 @@ fn variables(ts: &[T], b: &Binds, out: &mut Vec<Rc<str>>) {
     }
 }
 
-fn renamed(ts: &[T], own: &[Rc<str>], nr: usize) -> Vec<T> {
+fn renamed(ts: &[T], own: &[Arc<str>], nr: usize) -> Vec<T> {
     ts.iter()
         .map(|t| match t {
             T::Tok(x, a) if own.contains(x) => T::Tok(format!("{x}__{nr}").into(), *a),
@@ -514,7 +521,7 @@ fn write(ts: &[T], env: &[&Binds], out: &mut Vec<T>) -> Option<()> {
     Some(())
 }
 
-fn used(ts: &[T], out: &mut Vec<Rc<str>>) {
+fn used(ts: &[T], out: &mut Vec<Arc<str>>) {
     for (i, t) in ts.iter().enumerate() {
         match t {
             T::Group(_, g, ..) => used(g, out),
@@ -530,6 +537,13 @@ fn ends(t: &T) -> bool {
         T::Group(..) => true,
         T::Tok(x, _) => (x.starts_with(word) || x.ends_with(['"', '\''])) && !matches!(&**x, "else" | "return" | "break" | "in" | "match" | "move" | "as" | "yield"),
     }
+}
+
+/// `0 1 i8::MIN`: a value begins at `t` where another has ended
+fn follows(before: &T, t: &T) -> bool {
+    const KEY: &[&str] = &["as", "async", "await", "break", "const", "continue", "dyn", "else", "for", "if", "impl", "in", "let", "loop", "match", "move", "mut", "raw", "ref", "return", "static", "unsafe", "while", "yield"];
+    let value = |t: &T| matches!(t, T::Tok(x, _) if (x.starts_with(word) || x.ends_with('"')) && !KEY.contains(&&**x));
+    value(before) && value(t)
 }
 
 pub fn place(t: &T) -> At {
@@ -581,6 +595,111 @@ fn joins(t: &T) -> bool {
     matches!(t, T::Tok(x, _) if !x.starts_with(word) && !matches!(&**x, "." | "::" | "?" | "!") && !x.starts_with(['"', '\'']) || &**x == "as")
 }
 
+/// What `thread_local! { static A: T = x; }` writes: `static A: LocalKey<T> = x;`.
+pub fn statics(ts: &[T]) -> Option<Vec<T>> {
+    let mut out = Vec::new();
+    for item in ts.split(|t| is(t, ";")).filter(|i| !i.is_empty()) {
+        let colon = item.iter().position(|t| is(t, ":"))?;
+        let at = colon + item[colon..].iter().position(|t| is(t, "="))?;
+        let here = place(&item[colon]);
+        let tok = |s: &str| T::Tok(s.into(), here);
+        out.extend_from_slice(&item[..=colon]);
+        out.extend([tok("LocalKey"), tok("<")]);
+        out.extend_from_slice(&item[colon + 1..at]);
+        out.extend([tok(">"), item[at].clone()]);
+        out.extend(item[at + 1..].iter().filter(|t| !is(t, "const")).cloned());
+        out.push(tok(";"));
+    }
+    Some(out).filter(|o| !o.is_empty())
+}
+
+/// What `paste! { fn [<get_ $x:snake>]() }` writes: each `[< .. >]` as the one name its pieces make.
+pub fn paste(ts: &[T]) -> Option<Vec<T>> {
+    ts.iter()
+        .map(|t| match t {
+            T::Group('[', g, a, _) if g.len() > 2 && is(&g[0], "<") && is(&g[g.len() - 1], ">") => Some(T::Tok(pasted(&g[1..g.len() - 1])?.into(), g.get(1).map_or(*a, place))),
+            T::Group(o, g, a, z) => Some(T::Group(*o, paste(g)?.into(), *a, *z)),
+            t => Some(t.clone()),
+        })
+        .collect()
+}
+
+fn pasted(ts: &[T]) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < ts.len() {
+        match &ts[i] {
+            T::Tok(x, _) if &**x == ":" => {
+                let (last, how) = (parts.last_mut()?, name(ts.get(i + 1))?);
+                *last = match &*how {
+                    "lower" => last.to_lowercase(),
+                    "upper" => last.to_uppercase(),
+                    "snake" => snake(last),
+                    "camel" => last.split('_').map(|w| w.chars().take(1).flat_map(char::to_uppercase).chain(w.chars().skip(1)).collect::<String>()).collect(),
+                    _ => return None,
+                };
+                i += 1;
+            }
+            T::Tok(x, _) => parts.push(x.trim_matches('"').trim_start_matches("r#").replace('-', "_")),
+            T::Group(' ', g, ..) => parts.push(pasted(g)?),
+            T::Group(..) => return None,
+        }
+        i += 1;
+    }
+    let all = parts.concat();
+    (!all.is_empty() && all.trim_start_matches('\'').chars().all(word)).then_some(all)
+}
+
+fn snake(s: &str) -> String {
+    let mut out = String::new();
+    let mut before = '_';
+    for c in s.chars() {
+        if c.is_uppercase() && before != '_' && !before.is_uppercase() {
+            out.push('_');
+        }
+        out.extend(c.to_lowercase());
+        before = c;
+    }
+    out
+}
+
+/// The branches of a `select!` as code the grammar knows, an expression a branch: `P = F, if C => H` is
+/// `if C { if let P = (F).await { H } }`, and `else => H` a block. None where it is another crate's form (`recv(r) -> m => ..`).
+pub fn select(ts: &[T]) -> Option<Vec<T>> {
+    let mut out = Vec::new();
+    let mut i = if ts.len() > 1 && is(&ts[0], "biased") && is(&ts[1], ";") { 2 } else { 0 };
+    while i < ts.len() {
+        let k = i + ts[i..].iter().position(|t| is(t, "=>"))?;
+        let (head, a) = (&ts[i..k], place(&ts[k]));
+        let tok = |x: &str| T::Tok(x.into(), a);
+        let block = |x: Vec<T>| T::Group('{', x.into(), a, a);
+        i = k + 2;
+        let mut does = ts.get(k + 1..i)?.to_vec();
+        if !matches!(does[0], T::Group('{', ..)) || ts.get(i).is_some_and(|t| is(t, ".") || is(t, "?")) {
+            i = k + 1 + ts[k + 1..].iter().position(|t| is(t, ",")).unwrap_or(ts.len() - k - 1);
+            does = vec![block(ts[k + 1..i].to_vec())];
+        }
+        i += ts.get(i).is_some_and(|t| is(t, ",")) as usize;
+        if let Some(e) = head.iter().position(|t| is(t, "=")) {
+            let guard = (e..head.len()).find(|j| is(&head[*j], ",") && head.get(j + 1).is_some_and(|t| is(t, "if")));
+            let mut one = vec![tok("if"), tok("let")];
+            one.extend_from_slice(&head[..e]);
+            one.extend([tok("="), T::Group('(', head[e + 1..guard.unwrap_or(head.len())].into(), place(&head[e]), a), tok("."), tok("await")]);
+            one.append(&mut does);
+            if let Some(g) = guard {
+                one = head[g + 1..].iter().cloned().chain([block(one)]).collect();
+            }
+            out.append(&mut one);
+        } else if head.len() == 1 && ["else", "complete", "default"].iter().any(|w| is(&head[0], w)) {
+            out.append(&mut does);
+        } else {
+            return None;
+        }
+        out.push(tok(","));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 /// the same tokens, each at the place `to` gives for it
 pub fn moved(ts: Vec<T>, to: &dyn Fn(At) -> At) -> Vec<T> {
     ts.into_iter()
@@ -625,7 +744,7 @@ impl Macro {
 }
 
 /// the macros `ts` declares, by name, each with the tokens of its rules
-pub fn declared(ts: &[T]) -> Vec<(Rc<str>, Rc<[T]>)> {
+pub fn declared(ts: &[T]) -> Vec<(Arc<str>, Arc<[T]>)> {
     let at = |i: usize| match &ts[i..] {
         [m, _, n, T::Group(_, g, ..), ..] if is(m, "macro_rules") => Some((name(Some(n))?, g.clone())),
         _ => None,

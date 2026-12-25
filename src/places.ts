@@ -6,6 +6,7 @@ import type { Rofl } from './api.ts';
 
 export class Places {
   private reads: string[] = [];
+  private roots: string[] = [];
   private lines = new Map<string, string[] | null>();
   private sites: [string, string][] | null = null;
   private at = new Map<string, string[] | null>();
@@ -18,6 +19,7 @@ export class Places {
       try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
       for (const l of text.split('\n').map((l) => l.replace(/\r$/, ''))) {
         if (l.startsWith('-- reads: ')) this.reads.push(l.slice('-- reads: '.length));
+        else if (l.startsWith('-- root: ')) this.roots.push(l.slice('-- root: '.length));
         else if (!l.startsWith('--') && l.trim() !== '') break;
       }
     }
@@ -37,15 +39,28 @@ export class Places {
     return this.at.get(v)!;
   }
 
+  private path(file: string): string | undefined {
+    const deeper = this.reads.filter((p) => p.endsWith(`/${file}`)).sort((a, b) => a.length - b.length);
+    return [...this.roots.map((r) => `${r}/${file}`), file, ...deeper].find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } });
+  }
+
+  /** The path a reader standing here opens the file by, else the name the scan gave it. */
+  private here(file: string): string {
+    const p = this.path(file);
+    const dir = `${fs.realpathSync('.')}/`;
+    const real = p === undefined ? file : fs.realpathSync(p);
+    return real.startsWith(dir) ? real.slice(dir.length) : file;
+  }
+
   private text(file: string, line: number): string | null {
     if (!this.lines.has(file)) {
-      const path = [file, ...this.reads.filter((p) => p.endsWith(`/${file}`))].find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } });
+      const path = this.path(file);
       this.lines.set(file, path === undefined ? null : fs.readFileSync(path, 'utf8').split('\n').map((l) => l.replace(/\r$/, '')));
     }
     const l = this.lines.get(file)?.[line - 1]?.trim();
     if (l === undefined) return null;
     const cs = Array.from(l);
-    return cs.length > 100 ? `${cs.slice(0, 100).join('')}…` : l;
+    return cs.length > 200 ? `${cs.slice(0, 200).join('')}…` : l;
   }
 
   /** The lines a row's places add under it, each `\n  V: File:Line  text`. */
@@ -54,7 +69,7 @@ export class Places {
       const at = this.site(x);
       if (at === null) return '';
       const t = at.length === 2 && /^\d+$/.test(at[1]) ? this.text(at[0], Number(at[1])) : null;
-      return `\n  ${v}: ${at.join(':')}${t ? `  ${t}` : ''}`;
+      return `\n  ${v}: ${(t === null ? at : [this.here(at[0]), at[1]]).join(':')}${t ? `  ${t}` : ''}`;
     }).join('');
   }
 }

@@ -98,7 +98,7 @@ plurality[main](e1,a)  <= rf4120aab @tick 0
   votes[main](e1,a,8)  <= r1679e53b @tick 0
     election[main](e1) [axiom]
     cand[main](a) [axiom]
-    count(?V : rank[main](e1,?V,a,1)) = 8 [aggregate: 8 members, sealed rank@1]
+    count(?V : rank[main](e1,?V,a,1)) = 8 [aggregate: 8 members, sealed rank]
       #1 (v10) h=2
         rank[main](e1,v10,a,1)  <= r1304dff4 @tick 0
           ballot[main](e1,v10,a,c,b,d) [axiom]

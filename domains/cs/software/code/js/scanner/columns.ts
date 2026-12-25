@@ -5,7 +5,7 @@ export { COLUMNS } from '../../../../../../src/parser.ts';
 const radix36 = (n: number) => n.toString(36);
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
 
-/** Facts of the text form whose arguments are strings and integers, as one table and a block a relation. */
+/** Facts of the text form whose arguments are strings, integers and atoms, as one table and a block a relation. */
 export function toColumns(facts: string[]): string {
   const terms: string[] = [], index = new Map<string, number>();
   const blocks = new Map<string, number[][]>();
@@ -13,7 +13,7 @@ export function toColumns(facts: string[]): string {
   for (const f of facts) {
     const m = /^(\w+)(?:\[(\w+)\])?\((.*)\)\.$/s.exec(f);
     if (!m) throw new Error(`toColumns: not a fact: ${f}`);
-    const args = [...m[3].matchAll(/"((?:[^"\\]|\\.)*)"|(-?\d+)/gs)].map((a) => (a[1] !== undefined ? `s ${esc(a[1].replace(/\\(["\\])/g, '$1'))}` : `i ${a[2]}`));
+    const args = [...m[3].matchAll(/"((?:[^"\\]|\\.)*)"|(-?\d+)|(\w+)/gs)].map((a) => (a[1] !== undefined ? `s ${esc(a[1].replace(/\\(["\\])/g, '$1'))}` : a[2] !== undefined ? `i ${a[2]}` : `a ${a[3]}`));
     const key = `${m[1]} ${m[2] ?? '-'} ${args.length}`;
     let cols = blocks.get(key);
     if (!cols) blocks.set(key, (cols = args.map(() => [])));
@@ -22,6 +22,42 @@ export function toColumns(facts: string[]): string {
   const out = [`T ${terms.length}`, ...terms];
   for (const [key, cols] of blocks) out.push(`R ${key} ${cols[0]?.length ?? 0}`, ...cols.map((c) => c.map(radix36).join(' ')));
   return out.join('\n') + '\n';
+}
+
+const TABLE = Buffer.from('\nT ');
+
+/** The blocks of a column text, each from its table to the next, handed on once whole, and first what stands above them. Read as bytes: a corpus's scan is longer than a string may be. */
+export function blocks(each: (block: Buffer) => Promise<void> | void, above: (text: Buffer) => Promise<void> | void = () => {}) {
+  let held: Buffer = Buffer.from('\n'), begun = false;
+  const upTo = async (last: boolean) => {
+    let at = held.indexOf(TABLE);
+    if (!begun && (at >= 0 || last)) { begun = true; await above(held.subarray(1, at < 0 ? held.length : at + 1)); }
+    while (at >= 0) {
+      const next = held.indexOf(TABLE, at + 1);
+      if (next < 0 && !last) break;
+      await each(held.subarray(at + 1, next < 0 ? held.length : next + 1));
+      at = next;
+      if (next >= 0) held = held.subarray(next), at = 0;
+    }
+  };
+  return { read: async (chunk: Buffer) => { held = Buffer.concat([held, chunk]); await upTo(false); }, end: () => upTo(true) };
+}
+
+/** What names the file a block is of: the first term of its table, the root of the file's tree. */
+export function blockOf(block: Buffer): string {
+  const a = block.indexOf(10) + 1;
+  return block.toString('utf8', a, block.indexOf(10, a));
+}
+
+/** The path of the file a block is of, as its `file[ast_oxc](Root, Path)` says it; undefined where it says none. */
+export function fileOf(block: Buffer): string | undefined {
+  const at = block.indexOf('\nR file ast_oxc 2 1\n');
+  if (at < 0) return undefined;
+  const [, , , path] = block.toString('utf8', at, Math.min(block.length, at + 64)).split('\n');
+  let from = block.indexOf(10) + 1;
+  for (let i = parseInt(path, 36); i > 0; i--) from = block.indexOf(10, from) + 1;
+  const term = block.toString('utf8', from, block.indexOf(10, from));
+  return term.startsWith('s ') ? term.slice(2).replace(/\\([\\nr])/g, (_, c) => (c === 'n' ? '\n' : c === 'r' ? '\r' : '\\')) : undefined;
 }
 
 /** A counter of the facts in the column form, read a whole line at a time. */

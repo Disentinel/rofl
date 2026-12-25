@@ -34,10 +34,16 @@ Reads:
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of), [selects](js-dataflow.rofl.md#selects)
 - from js-env: [reaches](js-env.rofl.md#reaches)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the main:
   - <a id="lib_static_shape"></a>`lib_static_shape`
+
+## Words
+
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A node may be as `node` it if it [is an instance](#es_instance) of some name from some release.
 
 ## A GLOBAL AS A FACT, not a spelling — the relation the effect layer joins
 
@@ -61,10 +67,10 @@ In the audit:
 
 In the code:
 
-<a id="es_static"></a>N selects the static Key of Name from a release Rel if all of:
+<a id="es_static"></a>A node selects the static Key of Name from a release Rel if all of:
   - a node O [is the global](#es_global) Name of some release with some form;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - N [selects](js-dataflow.rofl.md#selects) Key;
+  - it [reads a key of](js-structure.rofl.md#object_of) O;
+  - it [selects](js-dataflow.rofl.md#selects) Key;
   - Name [has the static](#lib_static) Key since Rel.
 
 > a member off a KNOWN global that TypeScript does not carry: a newer
@@ -75,7 +81,7 @@ In the audit:
 
 <a id="es_static_unattributed"></a>A node selects an unattributed static Key of Name if all of:
   - a node O [is the global](#es_global) Name of some release with some form;
-  - [`object_of`](js-structure.rofl.md#object_of)(it, O);
+  - it [reads a key of](js-structure.rofl.md#object_of) O;
   - it [selects](js-dataflow.rofl.md#selects) Key;
   - unless Name [has the static](#lib_static) Key since some release.
 
@@ -95,7 +101,7 @@ A call
 
 <a id="es_global_construct"></a>A node constructs the global Name of a release Rel if all of:
   - it [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](js-named-calls.rofl.md#callee)(it, N) in the value;
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - a node N [is the global](#es_global) Name of Rel with some form.
 
 > `new Math()` is a TypeError and the model says why: `Math` is a
@@ -154,10 +160,8 @@ In the flow:
   - Name [is a global](#lib_global) since some release with a form Form;
   - Form [is constructible](#constructible_form).
 
-`may_be`(X, `node`, X) if X [is an instance](#es_instance) of some name from some release.
-
 The prototype of a node E is P if all of:
-  - [`node_of`](js-dataflow.rofl.md#node_of)(E, X);
+  - E [holds the node](js-dataflow.rofl.md#node_of) X;
   - X [is an instance](#es_instance) of Name from some release;
   - Name [has the prototype](#lib_global_prototype) P.
 
@@ -177,8 +181,8 @@ In the audit:
 <a id="es_instance_unattributed"></a>A call calls an unattributed instance member Key of Name if all of:
   - it [is unresolved](js-callgraph.rofl.md#unresolved_call) with some shape;
   - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
+  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [holds the node](js-dataflow.rofl.md#node_of) X;
   - X [is an instance](#es_instance) of Name from some release;
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - unless Name [has the prototype](#lib_global_prototype) some prototype.

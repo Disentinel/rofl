@@ -3744,11 +3744,14 @@ check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-modules.
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("vscode_side_effects", "examples/checks/vscode-mini-facts.rofl").
@@ -3782,11 +3785,14 @@ check_file("js_instances", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_instances", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_instances", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_instances", "examples/checks/instances-facts.rofl").
@@ -3819,11 +3825,14 @@ check_file("js_rest", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_rest", "examples/vscode/side-effects.rofl").
@@ -3856,11 +3865,14 @@ check_file("js_default_export", "domains/cs/software/code/js/rules/js-modules.ro
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_default_export", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_default_export", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_default_export", "examples/checks/default-export-facts.rofl").
@@ -3895,11 +3907,14 @@ check_file("js_api_effects", "domains/cs/software/code/graph/effects/typescript.
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_api_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_api_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_api_effects", "examples/checks/js-api-effects-facts.rofl").
@@ -3937,11 +3952,14 @@ check_file("js_es_effects", "domains/cs/software/code/graph/effects/typescript.r
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_es_effects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_es_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_es_effects", "examples/checks/js-es-effects-facts.rofl").
@@ -3981,11 +3999,14 @@ check_file("js_taint", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_taint", "examples/checks/js-taint-facts.rofl").
@@ -4026,11 +4047,14 @@ check_file("js_errors", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_errors", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_errors", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_errors", "examples/checks/js-errors-facts.rofl").
@@ -4069,11 +4093,14 @@ check_file("js_workspace", "domains/cs/software/code/js/rules/js-api-effects.rof
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_workspace", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_workspace", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_workspace", "examples/checks/js-workspace-facts.rofl").
@@ -4109,11 +4136,14 @@ check_file("js_deadcode", "domains/cs/software/code/js/rules/js-api-effects.rofl
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_deadcode", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_deadcode", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_deadcode", "examples/checks/js-deadcode-facts.rofl").
@@ -4150,16 +4180,198 @@ check_file("js_throws", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_throws", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_throws", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_throws", "examples/checks/js-throws-facts.rofl").
 check_file("js_throws", "examples/checks/js-throws-check.rofl").
 check_opt("js_throws", one_engine, rust).
+
+check_world("js_libraries").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_libraries", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_libraries", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_libraries", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-libraries.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_libraries", "examples/checks/js-libraries-facts.rofl").
+check_file("js_libraries", "examples/checks/js-libraries-check.rofl").
+check_opt("js_libraries", one_engine, rust).
+
+check_world("js_emitters").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_emitters", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_emitters", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_emitters", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-libraries.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_emitters", "examples/checks/js-emitters-facts.rofl").
+check_file("js_emitters", "examples/checks/js-emitters-check.rofl").
+check_opt("js_emitters", one_engine, rust).
+-- a function handed on in a pair, in what a pattern leaves, in JSX: run where it arrives, and one that is not, is not
+check_world("js_handed").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_handed", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_handed", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_handed", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_handed", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_handed", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-libraries.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_handed", "examples/checks/js-handed-facts.rofl").
+check_file("js_handed", "examples/checks/js-handed-check.rofl").
+check_opt("js_handed", one_engine, rust).
+check_world("js_own_jsx").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-libraries.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_own_jsx", "examples/checks/js-own-jsx-facts.rofl").
+check_file("js_own_jsx", "examples/checks/js-handed-check.rofl").
+check_opt("js_own_jsx", one_engine, rust).
 -- concurrency (models/process/analysis/matrix.rofl, cell concurrency x typescript): what runs as a task of its own and
 -- what two tasks share (domains/cs/software/code/js/rules/js-concurrency.rofl), over examples/checks/concurrency/src:
 -- each case owes what its name says (floating, race, loop, serial, detached, shared, thread) and its twin the absence:
@@ -4197,11 +4409,14 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl")
 check_file("js_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
@@ -4246,11 +4461,14 @@ check_file("js_guards", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-guards.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_guards", "examples/checks/js-guards-facts.rofl").
@@ -4294,11 +4512,14 @@ check_file("js_types", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_types", "examples/checks/js-types-facts.rofl").
@@ -4340,11 +4561,14 @@ check_file("js_type_places", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_type_places", "examples/checks/js-type-places-facts.rofl").
@@ -4387,11 +4611,14 @@ check_file("js_typed_shapes", "domains/cs/software/code/concurrency/races.rofl")
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_typed_shapes", "examples/checks/js-typed-shapes-facts.rofl").
@@ -4434,16 +4661,65 @@ check_file("js_typed_owner", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_typed_owner", "examples/checks/js-typed-owner-facts.rofl").
 check_file("js_typed_owner", "examples/checks/js-typed-owner-check.rofl").
 check_opt("js_typed_owner", one_engine, rust).
+
+-- js_given_names: a function asked by the name that holds what a wrapper gave back (`save = useCallback(fn)`), examples/checks/given-names
+check_world("js_given_names").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_given_names", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_given_names", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_given_names", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_given_names", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_given_names", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_given_names", "examples/checks/js-given-names-facts.rofl").
+check_file("js_given_names", "examples/checks/js-given-names-check.rofl").
+check_opt("js_given_names", one_engine, rust).
 
 -- js_callers_by_name: the call graph asked by a function's name, each call at its line (`callers[code]`, `callees[code]`),
 -- and `window.localStorage` read as `localStorage` (examples/checks/js-callers-by-name-check.rofl); every cbn_*_missing and
@@ -4482,11 +4758,14 @@ check_file("js_callers_by_name", "domains/cs/software/code/concurrency/races.rof
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_callers_by_name", "examples/checks/js-callers-by-name-facts.rofl").
@@ -4530,11 +4809,14 @@ check_file("js_definitions_globals", "domains/cs/software/code/concurrency/races
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_definitions_globals", "examples/checks/js-definitions-globals-facts.rofl").
@@ -4579,11 +4861,14 @@ check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-concurrency
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_heldout_fixes", "examples/checks/js-heldout-fixes-facts.rofl").
@@ -4628,11 +4913,14 @@ check_file("js_search", "domains/cs/software/code/js/rules/js-concurrency.rofl")
 check_file("js_search", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_search", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_search", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_search", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_search", "examples/checks/js-search-facts.rofl").
@@ -4676,11 +4964,14 @@ check_file("js_fields", "domains/cs/software/code/js/rules/js-guards.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_fields", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_fields", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_fields", "examples/checks/js-fields-facts.rofl").
@@ -4715,11 +5006,14 @@ check_file("concat_value", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("concat_value", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("concat_value", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("concat_value", "examples/checks/concat-facts.rofl").
@@ -4754,11 +5048,14 @@ check_file("services", "domains/cs/software/code/js/rules/js-modules.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("services", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("services", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("services", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("services", "domains/cs/net/rules/net-addr.rofl").
@@ -4817,11 +5114,14 @@ check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-modules
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("vscode_surface_split", "examples/checks/vscode-split-facts.rofl").
@@ -4856,11 +5156,14 @@ check_file("scan_requests", "domains/cs/software/code/js/rules/js-modules.rofl")
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("scan_requests", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("scan_requests", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("scan_requests", "examples/checks/scan-world.rofl").
@@ -4906,9 +5209,14 @@ check_file("product_rofl", "facts/worklist.rofl").
 check_world("gates_rust").
 check_file("gates_rust", "domains/cs/software/code/roles/roles.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/cfg.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/names.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/types.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/shown.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/asked.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/boxed.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/parsers.rofl").
+check_file("gates_rust", "domains/cs/software/code/rust/serde.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/calls.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/drops.rofl").
 check_file("gates_rust", "domains/cs/software/code/rust/flow.rofl").
@@ -4922,9 +5230,14 @@ check_opt("gates_rust", one_engine, rust).
 check_world("parity_rs_instances").
 check_file("parity_rs_instances", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_instances", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_instances", "domains/cs/software/code/rust/flow.rofl").
@@ -4942,9 +5255,14 @@ check_opt("parity_rs_instances", one_engine, rust).
 check_world("parity_rs_keyed").
 check_file("parity_rs_keyed", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_keyed", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_keyed", "domains/cs/software/code/rust/flow.rofl").
@@ -4962,9 +5280,14 @@ check_opt("parity_rs_keyed", one_engine, rust).
 check_world("parity_rs_strings").
 check_file("parity_rs_strings", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_strings", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_strings", "domains/cs/software/code/rust/flow.rofl").
@@ -4982,9 +5305,14 @@ check_opt("parity_rs_strings", one_engine, rust).
 check_world("parity_rs_guards").
 check_file("parity_rs_guards", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_guards", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_guards", "domains/cs/software/code/rust/flow.rofl").
@@ -5002,9 +5330,14 @@ check_opt("parity_rs_guards", one_engine, rust).
 check_world("parity_rs_service").
 check_file("parity_rs_service", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_service", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_service", "domains/cs/software/code/rust/flow.rofl").
@@ -5048,11 +5381,14 @@ check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("parity_polyglot", "domains/cs/net/rules/net-addr.rofl").
@@ -5067,9 +5403,14 @@ check_file("parity_polyglot", "domains/cs/software/web/js/rules/fetch.rofl").
 check_file("parity_polyglot", "domains/cs/software/web/js/rules/express.rofl").
 check_file("parity_polyglot", "domains/cs/software/web/rules/service.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/rust/flow.rofl").
@@ -5087,9 +5428,14 @@ check_opt("parity_polyglot", one_engine, rust).
 check_world("parity_rs_calls").
 check_file("parity_rs_calls", "domains/cs/software/code/roles/roles.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/cfg.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/names.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/types.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/shown.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/asked.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/boxed.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/parsers.rofl").
+check_file("parity_rs_calls", "domains/cs/software/code/rust/serde.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/calls.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/drops.rofl").
 check_file("parity_rs_calls", "domains/cs/software/code/rust/flow.rofl").
@@ -5164,11 +5510,14 @@ check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/roles/roles.rofl").
@@ -5202,11 +5551,14 @@ check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/roles/roles.rofl").
@@ -5240,11 +5592,14 @@ check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-modules.
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/roles/roles.rofl").
@@ -5278,11 +5633,14 @@ check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-modules
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/roles/roles.rofl").
@@ -5327,11 +5685,14 @@ check_file("js_assign_order", "domains/cs/software/code/js/rules/js-modules.rofl
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-concat.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-surface.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_assign_order", "domains/cs/software/code/roles/roles.rofl").
@@ -6718,9 +7079,14 @@ check_opt("pypi_derive", one_engine, rust).
 check_world("crates_derive").
 check_file("crates_derive", "domains/cs/software/code/roles/roles.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/cfg.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/names.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/types.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/shown.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/asked.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/boxed.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/parsers.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/serde.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/calls.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/drops.rofl").
 check_file("crates_derive", "domains/cs/software/code/rust/flow.rofl").
@@ -6739,9 +7105,14 @@ check_opt("crates_derive", one_engine, rust).
 check_world("rust_oracle").
 check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/flow.rofl").
@@ -6757,14 +7128,33 @@ check_file("rust_oracle", "domains/cs/software/code/rust/std/oracle.rofl").
 check_file("rust_oracle", "examples/rust/oracle/expected.rofl").
 check_file("rust_oracle", "examples/rust/oracle/facts.rofl").
 check_opt("rust_oracle", one_engine, rust).
+-- a function asked for by a name, a long one too (rust/calls.rofl, runs_named and defined): held::fill, Held::fill, Sink::fill;
+-- named_missing and named_extra must be empty, seen_at says where each stands.
+check_world("rust_named").
+check_file("rust_named", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_named", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_named", "examples/rust/named/facts.rofl").
+check_file("rust_named", "examples/rust/named/check.rofl").
+check_opt("rust_named", one_engine, rust).
+
 -- who runs whom in Rust and what fails (rust/types.rofl, calls.rofl, std/errors.rofl) against examples/rust/runs, a crate
 -- that was run: expected.rofl is the record its verify/ wrote. runs_score(H, M, X). Rust only, as rust_oracle
 check_world("rust_runs").
 check_file("rust_runs", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/flow.rofl").
@@ -6779,9 +7169,31 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/facts/std-surface.rof
 check_file("rust_runs", "domains/cs/software/code/rust/std/std-effects.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/reach.rofl").
+check_file("rust_runs", "examples/rust/runs/reach-check.rofl").
 check_file("rust_runs", "examples/rust/runs/expected.rofl").
 check_file("rust_runs", "examples/rust/runs/facts.rofl").
 check_opt("rust_runs", one_engine, rust).
+check_opt("rust_runs", space, 2000000).
+
+check_world("rust_package").
+check_file("rust_package", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/cfg.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/serde.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_package", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_package", "examples/rust/whole/expected.rofl").
+check_file("rust_package", "examples/rust/whole/facts.rofl").
+check_opt("rust_package", one_engine, rust).
 -- what a Rust function does with its inputs (rust/summaries.rofl, summary[rust]) against examples/rust/summaries: what
 -- each function of src/ hands from a parameter, self or a field to its result, a field, a &mut parameter or an effect's
 -- argument, said in expected.rofl before the rules and asserted by verify/ under cargo run; sum_score(H, M, W, N). Rust
@@ -6789,9 +7201,14 @@ check_opt("rust_runs", one_engine, rust).
 check_world("rust_summaries").
 check_file("rust_summaries", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_summaries", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_summaries", "domains/cs/software/code/rust/flow.rofl").
@@ -6815,9 +7232,14 @@ check_opt("rust_summaries", one_engine, rust).
 check_world("rust_taint").
 check_file("rust_taint", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/cfg.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/names.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/types.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/serde.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/calls.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/drops.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/flow.rofl").
@@ -6840,6 +7262,7 @@ check_opt("rust_taint", one_engine, rust).
 check_world("checks_rust").
 check_file("checks_rust", "domains/cs/software/code/roles/roles.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/cfg.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/names.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/types.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/calls.rofl").
@@ -6898,9 +7321,12 @@ check_file("checks_js", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("checks_js", "domains/cs/software/code/js/oxc-roles.rofl").
@@ -7664,11 +8090,14 @@ check_file("react_oracle", "domains/cs/software/code/js/rules/js-api-effects.rof
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_oracle", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("react_oracle", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("react_oracle", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
@@ -7710,11 +8139,14 @@ check_file("react_deps", "domains/cs/software/code/js/rules/js-api-effects.rofl"
 check_file("react_deps", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("react_deps", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
@@ -7757,11 +8189,14 @@ check_file("react_cross", "domains/cs/software/code/js/rules/js-api-effects.rofl
 check_file("react_cross", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("react_cross", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
@@ -7857,11 +8292,14 @@ check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-types.rofl
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/oxc-roles.rofl").
@@ -7906,11 +8344,14 @@ check_file("js_by_name", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_name", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_by_name", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/oxc-roles.rofl").
@@ -7955,17 +8396,116 @@ check_file("js_by_object", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_object", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_by_object", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_by_object", "examples/checks/js-by-object-facts.rofl").
 check_file("js_by_object", "examples/checks/js-by-object-check.rofl").
 check_opt("js_by_object", one_engine, rust).
+check_world("js_by_call").
+check_file("js_by_call", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/model-units.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_by_call", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_by_call", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_by_call", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-fields.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-search.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_by_call", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_by_call", "examples/checks/js-by-call-facts.rofl").
+check_file("js_by_call", "examples/checks/js-by-call-check.rofl").
+check_opt("js_by_call", one_engine, rust).
+check_world("js_by_table").
+check_file("js_by_table", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/model-units.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_by_table", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_by_table", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_by_table", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-fields.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-search.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_by_table", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_by_table", "examples/checks/js-by-table-facts.rofl").
+check_file("js_by_table", "examples/checks/js-by-table-check.rofl").
+check_opt("js_by_table", one_engine, rust).
 
 check_world("js_objects").
 check_file("js_objects", "domains/cs/software/code/roles/roles.rofl").
@@ -8004,11 +8544,14 @@ check_file("js_objects", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_objects", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_objects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_objects", "domains/cs/software/code/js/oxc-roles.rofl").
@@ -8053,153 +8596,129 @@ check_file("js_ways", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_ways", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_ways", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_ways", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_ways", "examples/checks/js-ways-facts.rofl").
 check_file("js_ways", "examples/checks/js-ways-check.rofl").
 check_opt("js_ways", one_engine, rust).
+check_world("js_strings").
+check_file("js_strings", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/model-units.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_strings", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_strings", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_strings", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_strings", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-fields.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-search.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-jsx.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-prototypes.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-named-calls.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-values.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_strings", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_strings", "examples/checks/js-strings-facts.rofl").
+check_file("js_strings", "examples/checks/js-strings-check.rofl").
+check_opt("js_strings", one_engine, rust).
 
 -- WHAT WHYCHECK STILL FINDS, `whycheck_owes(World, Count, Why)`: how many answers of the world the Rust engine words, or gives,
--- otherwise than src/api.ts, and the item of facts/worklist.rofl that is to mend them. Read by scripts/goldens.ts whycheckOwes and
+-- otherwise than src/api.ts, and why: which of the two is right, or what differs that no reader is wronged by. Read by scripts/goldens.ts whycheckOwes and
 -- held by scripts/whycheck.ts: another number is red, more or fewer, so that the list only shrinks. The run prints the number to write.
-whycheck_owes("agg_cell_holes", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_holes_scale", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_holes_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_cell_shrug", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_given_agg", 3, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_strata", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_cell_shrug_wfs", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_shrug_why", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_strata", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_cell_wfs", 5, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_count_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_count_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_below", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_below_sum", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_budget", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_chain", 6, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_cycle", 6, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_elems", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_elems_gated", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_eval", 6, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_groups", 1, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_holes", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_keys", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_mark", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_neg", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_retract", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_tick", 1, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_tree", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_two", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_why", 2, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_wide", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_datastrat_wide_int", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_empty_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_holes", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_strata", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_holistic_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_incr_thr_after", 3, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_int_range", 6, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_delta_first_hole", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_reflect", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_safety", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_strata", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_ticks", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_join_why", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_cap", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_cap_oracle", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_holes", 8, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_label_oracle", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_eval", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_lattice_strata_stock", 4, "an aggregate over cells the data order is sealed at another round (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_ticks", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_lattice_witness", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_minmax_shrug", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_minmax_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_narrow_eval", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_narrow_why", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_precise_holes", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_rank_tuple_holes", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_holes", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_order_why", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sub_ticks", 5, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_eval", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_holes", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_shrug", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sugar_why", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sum_shrug", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_sum_ticks", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tag_holes", 3, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tag_ticks", 6, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tagc_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_tagc_phrase", 2, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_tagc_ticks", 6, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_holes", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_shrug", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_ticks", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_threshold_wfs", 3, "the reference calls unknown what is decided here; an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_unknown_beside_hole", 4, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_unknown_beside_hole_strata", 4, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows)").
-whycheck_owes("agg_why_dag_past", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("agg_widen_budget", 2, "the reference calls unknown what is decided here; the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_cut", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_eval", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_holes", 8, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_phrase", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_safety", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_shrug", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("agg_widen_ticks", 1, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("asks_kernel_reads", 1, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_asked_hole", 9, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_cycle", 12, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_cycle_fixpoint", 22, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_done", 19, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_fixpoint_nonlinear", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_fixpoint_rows", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_join_bound", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_neg_flush", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_neg_hole", 18, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_pos_hole", 12, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_query", 3, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_scc", 6, "the reference calls unknown what is decided here; what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("demand_scc_rows", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_scc_unknown", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("demand_shrug_read", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_function_tick", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("ds_tree_retract_edge_sealed", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_retract_other", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_retract_other_sealed", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("ds_tree_tick", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("ds_tree_unknown_edge", 30, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation", 6, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise); the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation_scale", 4, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("holes_negation_ticks", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("jodit_fixture", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("mgmt_workers", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("product_rofl", 6, "a question the reference refuses is answered with exit 0 (w_whycheck_answers_worded_otherwise); what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("prov_lazy", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("prov_lazy_retain", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("readiness_atlas", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("readiness_rofl", 2, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("rules_agg", 2, "what an unknown rests on is said in other words: its label, its root, the line that says it is not known (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("sealed_provenance", 5, "an excise names other rows: of the kernel, of a shrug, of a later tick (w_excise_names_other_rows); a sealed world asked for its derivations is partial in both, each saying why in its own words").
-whycheck_owes("sensors_t3", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why_nocarry", 1, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("staged_neg_why_plain", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("sus", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("unify_occurs", 2, "derived_by names a call by its open form and no derivation of a past tick (w_derivations_asked_of_calls_and_ticks)").
-whycheck_owes("visual_blocks-release", 2, "an open answer is told as open where the reference unfolds it (w_whycheck_answers_worded_otherwise)").
-whycheck_owes("visual_genui", 4, "the same proof with other members first, or another height (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("agg_cell_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_cell_holes_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_cell_shrug_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_count_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_below", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_below_sum", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_datastrat_budget", 1, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_datastrat_chain", 1, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_datastrat_mark", 5, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("agg_empty_holes", 3, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_empty_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_holistic_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_holistic_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_join_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_join_reflect", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_safety", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_join_why", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_label_cap", 2, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("agg_label_holes", 2, "src/api.ts says `the same under every value of` a member's unknown place; the engine keeps the value and not what it was decided over (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("agg_lattice_eval", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
+whycheck_owes("agg_minmax_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_precise_holes", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
+whycheck_owes("agg_rank_tuple_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sub_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sub_order_why", 1, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_sugar_eval", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sugar_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sugar_shrug", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_sum_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("agg_tagc_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_threshold_shrug", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("agg_threshold_wfs", 2, "only one firing could be, so the threshold is known not to be reached, where src/api.ts leaves it unknown").
+whycheck_owes("agg_unknown_beside_hole", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_unknown_beside_hole_strata", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("agg_widen_budget", 2, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_widen_cut", 2, "the budget cuts the two runs at another step; both say `partial`").
+whycheck_owes("agg_widen_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
+whycheck_owes("agg_widen_holes", 8, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("asks_kernel_reads", 1, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
+whycheck_owes("demand_asked_hole", 2, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("demand_cycle", 8, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_done", 9, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled; asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("demand_fixpoint_rows", 6, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_neg_flush", 2, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`)").
+whycheck_owes("demand_pos_hole", 11, "what an unknown rests on is said by the call as asked, where src/api.ts says it by the widest call it tabled (`_`); asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("demand_scc", 8, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("demand_scc_rows", 6, "a relation answered on demand: the proof is told whole and every call is counted, where src/api.ts says `open P [builtin]` or counts only the calls it tabled").
+whycheck_owes("ds_function_tick", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("ds_tree_retract_other", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("ds_tree_tick", 1, "of a fact a past tick held one rule is named, where src/api.ts names each that concluded it (w_whycheck_answers_worded_otherwise)").
+whycheck_owes("ds_tree_unknown_edge", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
+whycheck_owes("holes_negation_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("mgmt_workers", 2, "two proofs of one fact, or two premises of one rule, told in another order").
+whycheck_owes("prov_lazy_retain", 1, "the derivations of a tick past `retain` are told, where src/api.ts has dropped them").
+whycheck_owes("sensors_t3", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("staged_neg_why_plain", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
+whycheck_owes("visual_blocks-release", 2, "a variable nobody names is written by its own name, not `?0`").

@@ -18,7 +18,7 @@ awy_holds(K, A, T) :- explained[$explain](K, A, _, L), awy_want(K, A, T), N is s
 awy_want(why, aw_loop(head, iv(0, 10)), "is a shrug: inherited").
 awy_want(why, aw_loop(head, iv(0, 10)), "root $lattice(aw_loop, main, 0, [head]) is a shrug: widened, a declared widening enclosed the value: the least value lies within it, and is not known; within(iv(0, 10))").
 awy_want(why, aw_loop(head, iv(0, 10)), "iv(0, 2) joined with iv(1, 3) is iv(0, 3), widened to iv(0, 9)").
-awy_want(why, aw_at(body, iv(0, 9)), "aw_at(body, _) is a shrug: inherited, the answer reads another answer that is a shrug; from([$lattice(aw_loop, main, 0, [head])])").
+awy_want(why, aw_at(body, iv(0, 9)), "aw_at(body, iv(0, 9)) is a shrug: inherited, the answer reads another answer that is a shrug; from([$lattice(aw_loop, main, 0, [head])])").
 awy_want(why, aw_at(body, iv(0, 9)), "[widened: after 2 improvements").
 awy_want(whynot, aw_loop(head, iv(0, 10)), "aw_loop[main](head) has no value: hole(widening_forced) [lattice hull]").
 awy_want(whynot, aw_loop(head, iv(0, 10)), "the least value lies within iv(0, 10), which is an over-approximation of it").

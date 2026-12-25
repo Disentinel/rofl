@@ -488,9 +488,11 @@ fn sweep_orphans(dir: &Path) {
             }
             continue;
         }
-        // that a world could not stay live, the world gone
-        if let Some(world) = name.strip_suffix(".live.no") {
-            if !dir.join(world).exists() {
+        // an answer of a scan a live world read, or what it was asked and did not hold, the world gone (one just written
+        // is of a world being raised)
+        if let Some((sock, _)) = name.split_once(".live.scan").or_else(|| name.split_once(".live.asks")) {
+            let old = || e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d.as_secs() > 600);
+            if !dir.join(format!("{sock}.live")).exists() && old() {
                 let _ = std::fs::remove_file(e.path());
             }
             continue;
@@ -531,25 +533,58 @@ pub fn seen() -> Option<PathBuf> {
 /// given back; a socket no world answers is taken out. What it ended, a line each.
 #[cfg(unix)]
 pub fn down() {
-    use std::io::{BufRead, Write};
     let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return };
     let mut n = 0;
     for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
         let p = e.path();
         if p.extension().is_none_or(|x| x != "live") { continue; }
-        let Ok(mut c) = std::os::unix::net::UnixStream::connect(&p) else {
-            let _ = std::fs::remove_file(&p);
-            continue;
-        };
-        let mut line = String::new();
-        let said = writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok());
-        if said {
+        if lower(&p) {
             n += 1;
             eprintln!("lowered {}", p.display());
         }
     }
     eprintln!("{n} live world{} lowered", if n == 1 { "" } else { "s" });
 }
+
+/// The live world at `sock` told to end; whether one was there.
+#[cfg(unix)]
+fn lower(sock: &Path) -> bool {
+    use std::io::{BufRead, Write};
+    let Ok(mut c) = std::os::unix::net::UnixStream::connect(sock) else {
+        let _ = std::fs::remove_file(sock);
+        return false;
+    };
+    let mut line = String::new();
+    writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok())
+}
+
+/// The socket this run's own world is live at, or would be.
+#[cfg(unix)]
+pub static MINE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The memory is short: of the worlds of other projects left live, the one asked longest ago is told to end (asked when
+/// its lock was last touched). The looks at the memory go on meanwhile.
+#[cfg(unix)]
+pub fn lower_oldest() {
+    static AT_IT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    use std::sync::atomic::Ordering::Relaxed;
+    let Some(mine) = MINE.lock().unwrap().clone() else { return };
+    if AT_IT.swap(true, Relaxed) { return; }
+    std::thread::spawn(move || {
+        let asked = |p: &Path| std::fs::metadata(format!("{}.lock", p.display())).and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+        let mut others: Vec<PathBuf> = Path::new(&mine).parent().and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "live") && p != Path::new(&mine)).collect();
+        others.sort_by_key(|p| asked(p));
+        if let Some(p) = others.iter().find(|p| lower(p)) {
+            eprintln!("the memory is short: the live world asked longest ago is lowered ({})", p.display());
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        AT_IT.store(false, Relaxed);
+    });
+}
+
+#[cfg(not(unix))]
+pub fn lower_oldest() {}
 
 fn cache_home() -> Option<PathBuf> {
     std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
@@ -628,8 +663,12 @@ pub struct ScanUnit {
 impl ScanUnit {
     /// What the session's scan `r` brought, read against it.
     pub fn of(s: &mut rofl::session::Session, r: &rofl::engine::ScanRec) -> ScanUnit {
-        let facts = s.facts_of(&r.unit).map(|f| f.0).unwrap_or_default();
-        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts, failed: r.unit.starts_with("scan_failed(") }
+        ScanUnit { facts: s.facts_of(&r.unit).map(|f| f.0).unwrap_or_default(), ..ScanUnit::read(r) }
+    }
+
+    /// The scan `r` without what it brought.
+    pub fn read(r: &rofl::engine::ScanRec) -> ScanUnit {
+        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts: Vec::new(), failed: r.unit.starts_with("scan_failed(") }
     }
 }
 

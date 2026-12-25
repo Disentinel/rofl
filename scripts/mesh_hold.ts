@@ -5,11 +5,14 @@
 // With `--drop`, every base fact whose hash N divides is taken out after the fixpoint instead (`rofl mesh --drop N`),
 // against the world evaluated without them (`--drop-fresh N`). With `--churn`, four changes one after another: those
 // facts taken out and given back, then so by another hash (`rofl mesh --churn N`), against the world as it began.
-//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--jobs N] [--facts F] [--only W...]
+//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--sealed] [--jobs N] [--facts F] [--only W...]
+// With `--sealed` every world keeps no derivation: what still stands of what a change may take is then found by its rules
+// read backwards, not by the derivations kept.
 // `--facts F` writes what each world did as facts for models/engine/delta-declines.rofl, which says of each decline
 // whether it is right or what it waits for.
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { worlds, declared, placed, parse, expectedRefusal, type World } from './goldens.ts';
 
@@ -21,6 +24,9 @@ const N = opt('--hold', '3');
 const jobs = Number(opt('--jobs', '3'));
 const drop = args.includes('--drop');
 const churn = args.includes('--churn');
+const seal = path.join(os.tmpdir(), `mesh-hold-${process.pid}.rofl`);
+const sealed = args.includes('--sealed') ? [seal] : [];
+if (sealed.length) fs.writeFileSync(seal, 'sealed(provenance).\n');
 const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
 const golden = parse();
 const seen = new Set<string>();
@@ -33,7 +39,7 @@ function run(a: string[]): Promise<[number, string, string]> {
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
-    const t = setTimeout(() => p.kill('SIGKILL'), 60_000);
+    const t = setTimeout(() => p.kill('SIGKILL'), 20_000);
     p.on('close', (c) => { clearTimeout(t); done([c ?? -1, out, err]); });
   });
 }
@@ -47,12 +53,12 @@ const facts: string[] = [];
 let bad = 0;
 async function one(w: World) {
   if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
-  const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files.filter((f) => !expectedRefusal(f))];
-  const [c0, o0] = await run(['mesh', '-w', '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
-  if (c0 !== 0) { counts.refused = (counts.refused || 0) + 1; return; }
+  const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files.filter((f) => !expectedRefusal(f)), ...sealed];
+  const [c0, o0, e0] = await run(['mesh', '-w', '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
+  if (c0 !== 0) { if (process.env.DBG) console.log(w.name, c0, e0.slice(-300)); counts.refused = (counts.refused || 0) + 1; return; }
   const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : churn ? '--churn' : '--hold', N, ...files]);
   let v: string;
-  if (c1 === 3 && /then: not by delta/.test(e1)) {
+  if (c1 !== 0 && /then: not by delta/.test(e1)) {
     v = 'declined';
     const why = (e1.match(/then: not by delta: ([^\n]*)/)?.[1] ?? '').replace(/\(.*$/, '').trim();
     reasons[why] = (reasons[why] || 0) + 1;
@@ -80,4 +86,5 @@ if (Object.keys(reasons).length) console.error('declined because:', JSON.stringi
 if (Object.keys(leftBy).length) console.error('facts left as they are because:', JSON.stringify(leftBy));
 console.log(JSON.stringify(counts));
 if (args.includes('--facts')) fs.writeFileSync(opt('--facts', ''), facts.sort().join('\n') + '\n');
+fs.rmSync(seal, { force: true });
 process.exit(bad ? 1 : 0);
