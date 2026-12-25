@@ -266,14 +266,32 @@ mod large {
     }
 }
 
+/// A block the system refused is asked for once more after what was freed is given back; refused again, the process
+/// ends in the watcher's words (memory.rs) and not by the abort of the allocation.
+#[inline]
+fn sure(ask: impl Fn() -> *mut u8) -> *mut u8 {
+    let p = ask();
+    if !p.is_null() { return p; }
+    refused(ask)
+}
+
+#[cold]
+#[inline(never)]
+fn refused(ask: impl Fn() -> *mut u8) -> *mut u8 {
+    crate::hold_freed(false);
+    let p = ask();
+    if p.is_null() && !rofl::arena::may_be_refused() { crate::memory::end_refused(); }
+    p
+}
+
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         count(l.size() as isize);
         #[cfg(unix)]
         if large::takes(l.size(), l.align()) || large::spills(l.size(), l.align()) {
-            return large::alloc(l.size());
+            return sure(|| large::alloc(l.size()));
         }
-        MiMalloc.alloc(l)
+        sure(|| MiMalloc.alloc(l))
     }
     /// A block of its own is zeros as the system maps it: a column of zeros touches no page until it is written.
     unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
@@ -282,7 +300,7 @@ unsafe impl GlobalAlloc for Counting {
             return self.alloc(l);
         }
         count(l.size() as isize);
-        MiMalloc.alloc_zeroed(l)
+        sure(|| MiMalloc.alloc_zeroed(l))
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         count(-(l.size() as isize));
@@ -318,7 +336,7 @@ unsafe impl GlobalAlloc for Counting {
             }
         }
         count(n as isize - l.size() as isize);
-        MiMalloc.realloc(p, l, n)
+        sure(|| MiMalloc.realloc(p, l, n))
     }
 }
 
@@ -581,7 +599,7 @@ fn rule_tables(l: &rofl::Loaded) {
 
 fn costliest<S: std::hash::BuildHasher>(by: &std::collections::HashMap<rofl::term::Sym, u64, S>) -> Vec<(rofl::term::Sym, u64)> {
     let mut by: Vec<_> = by.iter().map(|(k, v)| (*k, *v)).collect();
-    by.sort_by_key(|x| std::cmp::Reverse(x.1));
+    by.sort_by_key(|x| (std::cmp::Reverse(x.1), x.0));
     by.truncate(20);
     by
 }

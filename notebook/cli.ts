@@ -17,7 +17,7 @@ import { concernsOf, homeOf, translatorVocab, type Stop } from '../playground/ho
 import { viaDaemon } from './serve.ts';
 import { engineOf } from '../playground/rust.ts';
 import { choose, llm, models, type Ask } from './model.ts';
-import { counted, framesOf, zoom, type View } from './draw.ts';
+import { framesOf, zoom, type View } from './draw.ts';
 import { backendOf } from './draw-text.ts';
 import { answer, BUDGET, PER_ROUND, PROTOCOL, readTracked, ROUNDS, workspace, type Repo, type Where } from './reader.ts';
 import { sentenceOf, translateOne as translateCell_ } from './translate.ts';

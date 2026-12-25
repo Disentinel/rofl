@@ -16,29 +16,24 @@ pub fn safety() -> &'static str {
 }
 
 #[cfg(feature = "breaks")]
+#[allow(dead_code)]
 mod text {
     include!("kernel_text.rs");
 }
 
 #[cfg(feature = "breaks")]
-fn overridden() -> Option<&'static (String, String)> {
+fn overridden() -> Option<&'static str> {
     use std::sync::OnceLock;
-    static K: OnceLock<Option<(String, String)>> = OnceLock::new();
+    static K: OnceLock<Option<String>> = OnceLock::new();
     K.get_or_init(|| {
         let path = std::env::var("ROFL_KERNEL_OVERRIDE").ok().filter(|p| !p.is_empty())?;
         let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("ROFL_KERNEL_OVERRIDE {path}: {e}"));
-        let (policy, safety) = (text::extract(&src, "POLICY_DENSE"), text::extract(&src, "SAFETY_DENSE"));
-        Some((safety.clone(), text::kernel_hash(&policy, &safety)))
+        Some(text::extract(&src, "SAFETY_DENSE"))
     })
-    .as_ref()
+    .as_deref()
 }
 
 #[cfg(feature = "breaks")]
 pub fn safety() -> &'static str {
-    overridden().map_or(SAFETY_DENSE, |k| k.0.as_str())
-}
-
-#[cfg(feature = "breaks")]
-pub fn hash() -> &'static str {
-    overridden().map_or(KERNEL_HASH, |k| k.1.as_str())
+    overridden().unwrap_or(SAFETY_DENSE)
 }

@@ -252,7 +252,8 @@ impl Poss {
 
 pub enum Regions {
     No,
-    Decided(Val),
+    /// the value every region gives, and the labels it does not depend on
+    Decided(Val, Vec<Val>),
     Cond(Val),
     Capped(i64),
 }
@@ -483,7 +484,7 @@ pub fn region_decide(op: &str, param: Option<i64>, gkey: &[Val], projs: &[&[Val]
         vs.push(v);
     }
     if vs.iter().all(|v| *v == vs[0]) {
-        return Regions::Decided(vs[0]);
+        return Regions::Decided(vs[0], labels);
     }
     let idx: Vec<usize> = (0..regs.len()).collect();
     Regions::Cond(by_node(&labels, &regs, &vs, &consts, 0, &idx))

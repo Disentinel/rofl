@@ -1,6 +1,6 @@
 // Where an answer's nodes stand (the Rust engine's rust/rofl/src/bin/rofl/place.rs, byte for byte): a value the
-// world's plan places, `site[fixpointplan](Rel, Book)` (`at[tree](N, File, Line)`), said under its row as
-// `  V: File:Line  text`, the text read from the file as named, else where a file of facts says its scan read it.
+// world's plan places, `site[fixpointplan](Rel, Book)` (`at[tree](N, File, Line)`), said in its stead as
+// `V: File:Line  text`, the text read from the file as named, else where a file of facts says its scan read it.
 import * as fs from 'node:fs';
 import type { Rofl } from './api.ts';
 
@@ -63,13 +63,16 @@ export class Places {
     return cs.length > 200 ? `${cs.slice(0, 200).join('')}…` : l;
   }
 
-  /** The lines a row's places add under it, each `\n  V: File:Line  text`. */
-  under(bindings: Record<string, string>): string {
-    return Object.entries(bindings).map(([v, x]) => {
+  /** A row's bindings, a value the world places said by its place, `V: File:Line  text`, in the stead of the value: on
+   *  the row's line when every binding is placed, else under it. */
+  row(text: string, bindings: Record<string, string>): string {
+    const bound: string[] = [], placed: string[] = [];
+    for (const [v, x] of Object.entries(bindings)) {
       const at = this.site(x);
-      if (at === null) return '';
+      if (at === null) { bound.push(`${v} = ${x}`); continue; }
       const t = at.length === 2 && /^\d+$/.test(at[1]) ? this.text(at[0], Number(at[1])) : null;
-      return `\n  ${v}: ${(t === null ? at : [this.here(at[0]), at[1]]).join(':')}${t ? `  ${t}` : ''}`;
-    }).join('');
+      placed.push(`${v}: ${(t === null ? at : [this.here(at[0]), at[1]]).join(':')}${t ? `  ${t}` : ''}`);
+    }
+    return placed.length === 0 ? text : [...(bound.length ? [bound.join(', ')] : []), ...placed].join('\n  ');
   }
 }

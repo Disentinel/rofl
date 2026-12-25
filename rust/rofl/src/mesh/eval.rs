@@ -1226,30 +1226,6 @@ fn scalar_text(t: &T, slots: &[Val]) -> Option<String> {
     }
 }
 
-/// `hash(Seed, X)`: a name of fixed width for X under Seed, keeping Seed's text up to its first `_`.
-fn hash_name(a: &str, b: &str) -> String {
-    let mut v: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in a.bytes().chain(std::iter::once(0x1f)).chain(b.bytes()) {
-        v = (v ^ byte as u64).wrapping_mul(0x100_0000_01b3);
-    }
-    v ^= v >> 30;
-    v = v.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    v ^= v >> 27;
-    v = v.wrapping_mul(0x94d0_49bb_1331_11eb);
-    v ^= v >> 31;
-    const D: &[u8] = b"0123456789abcdefghijklmnopqrstuv";
-    let mut out = String::with_capacity(32);
-    match a.strip_prefix('a').and_then(|n| n.find('_').filter(|&c| c > 0).map(|c| &n[..=c])) {
-        Some(p) => out.push_str(p),
-        None => out.push('h'),
-    }
-    for _ in 0..13 {
-        out.push(D[(v & 31) as usize] as char);
-        v >>= 5;
-    }
-    out
-}
-
 fn str_text(t: &T, slots: &[Val]) -> Option<String> {
     let v = match strop(t, slots) {
         Str::Refused => return None,
@@ -1307,7 +1283,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     }
     if &*n == "hash" {
         return match (scalar_text(&args[0], slots), scalar_text(&args[1], slots)) {
-            (Some(a), Some(b)) => Str::Value(d.atom(&hash_name(&a, &b))),
+            (Some(a), Some(b)) => Str::Value(d.atom(&crate::engine::hash_name(&a, &b))),
             _ => Str::Refused,
         };
     }
@@ -2673,10 +2649,7 @@ impl Cx {
             _ => (db, name, tick()),
         };
         let d = val::dict();
-        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
-        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-        let fact = d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]);
-        self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(at)], cur, &[AXIOM]);
+        self.emit(prog, db, &[d.fact(name, row), prog.rules[ri].rid, val::int(at)], cur, &[AXIOM]);
     }
 
     /// Each value a settled front dominated, by the first member of the front in the order of their texts that
@@ -2765,16 +2738,11 @@ impl Cx {
                 continue;
             }
             let name = &prog.rels[rel].name;
-            let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
-            let fact = |row: &[Val]| {
-                let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-                d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
-            };
             let cell = lattice_term(name, &key);
             let mut cs = prog.conflicts.lock().unwrap();
             let ps = cs.entry(cell).or_default();
             for p in &parties {
-                let f = fact(p);
+                let f = d.fact(name, p);
                 if !ps.contains(&f) {
                     ps.push(f);
                 }
@@ -2795,12 +2763,7 @@ impl Cx {
         let Some(db) = prog.dominated_by else { return };
         let d = val::dict();
         let name = &prog.rels[rel].name;
-        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
-        let fact = |row: &[Val]| {
-            let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-            d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list])
-        };
-        let row = [fact(v), fact(by), d.atom(rule)];
+        let row = [d.fact(name, v), d.fact(name, by), d.atom(rule)];
         self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
@@ -3219,7 +3182,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some(_) => {}
                 None => {
                     let d = val::dict();
-                    let list = vals.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let list = d.list(&vals);
                     let cell = d.func(d.atom("$cell"), &[prog.rules[plan.rule].rid, *at, val::int(tick()), list]);
                     cx.hole_fact(prog, cell, "agg_type_error", cur);
                 }
@@ -3499,8 +3462,8 @@ pub fn lattice_whole(rel: &str) -> Val {
 
 pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     let d = val::dict();
-    let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
-    let list = key.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+    let (name, book) = val::book_of(rel);
+    let list = d.list(key);
     d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(tick()), list])
 }
 
@@ -5013,10 +4976,10 @@ impl Worker {
                 for (i, def) in prog.trees.iter().enumerate() {
                     let ix = prog.tree(i, &sh);
                     let name = &prog.rels[def.rel].name;
-                    let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+                    let (r, book) = val::book_of(name);
                     let (edge, step) = (d.atom(&def.edge), d.atom(&def.step));
                     ix.each(None, None, None, |a, x| {
-                        let list = [a, x].iter().rev().fold(d.atom("$nil"), |l, &v| d.func(d.atom("$cons"), &[v, l]));
+                        let list = d.list(&[a, x]);
                         out.push([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), if ix.parent(x) == Some(a) { edge } else { step }, val::int(tick())]);
                     });
                 }
@@ -5526,7 +5489,8 @@ impl Worker {
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         let param = if ag.params > 0 { val::as_int(rows[0][g]) } else { None };
                         match crate::mesh::label::region_decide(&ag.op, param, &k, &[], &[], &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
                                 let mut row = k;
                                 row.push(v);
                                 out.push((ag.into, row));
@@ -5602,7 +5566,11 @@ impl Worker {
                         let param = if ag.params > 0 { known.first().or(rows.first()).and_then(|r| val::as_int(r[g])) } else { None };
                         let mine: Vec<&crate::mesh::label::Poss> = ps.iter().collect();
                         match crate::mesh::label::region_decide(&ag.op, param, k, &projs, &vals, &mine) {
-                            crate::mesh::label::Regions::Decided(v) => {
+                            crate::mesh::label::Regions::Decided(v, by) => {
+                                // (members that could not move it whatever their unknowns leave nothing to say)
+                                if moved(ag, g, rows, m, xs.get(k), |r| !plain(&prog, ag.of, r, t)) {
+                                    prog.regions_decided.lock().unwrap().insert((ag.into, k.clone()), by);
+                                }
                                 decided.insert(k.clone(), v);
                                 continue;
                             }
@@ -5664,6 +5632,7 @@ impl Worker {
                         let same: Vec<(&crate::mesh::label::Poss, bool)> = ps.iter().filter(|(q, _)| q.pat == p.pat).map(|(q, s)| (q, *s)).collect();
                         let v = crate::mesh::label::new_group_value(&ag.op, l, at, &same).unwrap_or(unk());
                         key.push(v);
+                        key.resize(prog.rels[ag.into].arity, unk());
                         if made.contains(&key) {
                             continue;
                         }
@@ -5783,6 +5752,8 @@ impl Worker {
                 None => srcs.get(&(ai, row.clone())).cloned().unwrap_or_default(),
             };
             row.push(hole_val.get(&(ai, row.clone())).copied().unwrap_or(unk()));
+            // (a subsumptive cell may hold more than one value column, all of them unknown)
+            row.resize(prog.rels[ag.into].arity, unk());
             if prog.edges_on {
                 let n = crate::mesh::shrug::node(&prog, ag.into, &row);
                 prog.edges.lock().unwrap().extend(rests.into_iter().map(|r| (n, r)));

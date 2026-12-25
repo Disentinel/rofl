@@ -1,9 +1,13 @@
-must(read_as_empty, "lib.rs", 8).
-must(read_as_empty, "lib.rs", 14).
-must(rights_not_set, "lib.rs", 54).
-must(waits_in_async, "lib.rs", 59).
-must(told_by_text, "lib.rs", 78).
-must(locked_twice, "lib.rs", 112).
-must(locked_twice, "lib.rs", 124).
-must(not_flushed, "lib.rs", 141).
-must(waits_in_async, "lib.rs", 156).
+must(read_as_empty, "lib.rs", 9).
+must(read_as_empty, "lib.rs", 15).
+must(rights_not_set, "lib.rs", 55).
+must(aside(waits_in_async, a_pause), "lib.rs", 60).
+must(aside(told_by_text, tidying), "lib.rs", 79).
+must(one_by_hash, "lib.rs", 91).
+must(one_by_hash, "lib.rs", 97).
+must(locked_twice, "lib.rs", 145).
+must(locked_twice, "lib.rs", 157).
+must(not_flushed, "lib.rs", 174).
+must(aside(waits_in_async, a_pause), "lib.rs", 189).
+must(waits_in_async, "lib.rs", 213).
+must(aside(waits_in_async, answers_at_once), "lib.rs", 217).
