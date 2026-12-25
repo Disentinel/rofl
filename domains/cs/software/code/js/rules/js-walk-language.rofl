@@ -115,7 +115,7 @@ does[walk](L, at("next", back(nx(J)))) :- asked[walk](L, each, J), has[walk](L, 
 jobs[walk](nx(J), at("value", J))   :- asked[walk](L, each, J), has[walk](L, "next", _).
 plain_t[walk](nx(J))       :- asked[walk](L, each, J), has[walk](L, "next", _).
 
--- `p.then(f)` is worth what f gives back; `p.catch(h)` that, or p
+-- `p.then(f)` is worth what f gives back, `p.finally(f)` what p is; `p.catch(h)` what h gives back, or p unless p was refused (`kept_value`, js-walk-throws.rofl)
 takes[walk](M, E)          :- then_call[flow](M, _, K), K != "finally", arg_node[code](M, _, H), ret[walk](H, E).
 takes[walk](M, X)          :- then_call[flow](M, X, "finally").
 

@@ -464,7 +464,7 @@ Nx(J) hands on at("value", J) if [`asked`](js-walk.rofl.md#asked)(L, `each`, J) 
 
 `plain_t`(nx(J)) if [`asked`](js-walk.rofl.md#asked)(L, `each`, J) and [`has`](js-jsx.rofl.md#has)(L, "next", something).
 
-> `p.then(f)` is worth what f gives back; `p.catch(h)` that, or p
+> `p.then(f)` is worth what f gives back, `p.finally(f)` what p is; `p.catch(h)` what h gives back, or p unless p was refused (`kept_value`, js-walk-throws.rofl)
 
 A node M is the value of a node E either:
 
