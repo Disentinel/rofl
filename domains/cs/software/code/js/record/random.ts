@@ -129,7 +129,7 @@ export function programs(dir: string, n: number, seed: number): void {
   for (let i = seed, kept = 0; kept < n; i++) {
     const text = program(i);
     try { vm.runInNewContext(text, {}, { timeout: 200 }); } catch { continue; }
-    fs.writeFileSync(path.join(dir, `p${i}.js`), text);
+    fs.writeFileSync(path.join(dir, `p${i}.js`), text.replaceAll('; ', ';\n'));
     kept++;
   }
 }

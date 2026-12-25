@@ -774,11 +774,15 @@ one_after[walk](E)           :- sees_binder[code](E, D), counts_up[walk](D), cou
 operates[walk](E, Op, 0, L) :- bin_op[code](E, Op, L, _), reckons(Op).
 operates[walk](E, Op, 1, R) :- bin_op[code](E, Op, _, R), reckons(Op).
 edb(reckons). reckons("+"). reckons("-"). reckons("*"). reckons("/"). reckons("%").
-sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "+", V is A + B, V < 200, V > -200.
-sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "-", V is A - B, V < 200, V > -200.
-sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "*", V is A * B, V < 200, V > -200.
-sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "/", B != 0, V is A / B, A is V * B, V < 200, V > -200.
-sum_is[walk](E, Op, A, B, V) :- two_ints[walk](E, Op, A, B), Op = "%", B > 0, A >= 0, Q is A / B, P is Q * B, V is A - P.
+-- (two numbers that both come from elsewhere are reckoned while they are small: at a hundred places of vscode every number met every other)
+small_two[walk](E, Op, A, B) :- two_ints[walk](E, Op, A, B), written_side[walk](E).
+small_two[walk](E, Op, A, B) :- two_ints[walk](E, Op, A, B), A < 50, A > -50, B < 50, B > -50.
+written_side[walk](E)      :- operates[walk](E, Op, _, X), reckons(Op), one_text[walk](X).
+sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "+", V is A + B, V < 200, V > -200.
+sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "-", V is A - B, V < 200, V > -200.
+sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "*", V is A * B, V < 200, V > -200.
+sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "/", B != 0, V is A / B, A is V * B, V < 200, V > -200.
+sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "%", B > 0, A >= 0, Q is A / B, P is Q * B, V is A - P.
 worth[walk](E, V)          :- sum_is[walk](E, _, _, _, V).
 came_out[walk](E, A, B)    :- sum_is[walk](E, _, A, B, _).
 -- (a text joined to a text is js-concat.rofl's: a rule that joins may not read what it made)
