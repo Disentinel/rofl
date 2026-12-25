@@ -1,0 +1,5 @@
+-- WHAT IS WRITTEN TWICE: what `@twins` names (docs/cli.md, *Code written twice*), over the facts `rs_tree --twins` and
+-- `oxc_scan --twins` write of Rust and JS/TS. It reads no model of a language.
+library(twins, "1.0.0").
+needs_engine(twins, "1.8.1").
+files(twins, "twins.files").

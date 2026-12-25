@@ -68,6 +68,18 @@ impl Batch {
         }
     }
 
+    /// The relation an answer's fields go to, beside `whole`, the one that takes its text as it came; `whole` itself
+    /// where no other is declared.
+    fn answer_beside(&self, whole: &str) -> Result<String, String> {
+        let mut rels: Vec<&str> = self.answers.iter().map(|a| a.0.as_str()).filter(|r| *r != whole).collect();
+        rels.sort_unstable();
+        match rels[..] {
+            [] => Ok(whole.into()),
+            [r] => Ok(r.into()),
+            _ => Err(format!("a {} capability answers in one relation beside {whole}; '{}' declares {}", self.kind, self.cap, rels.join(", "))),
+        }
+    }
+
     fn wants_named(&self) -> Vec<(String, serde_json::Value, Option<String>)> {
         self.wants.iter().zip(&self.named).zip(&self.idem).map(|((w, a), i)| (w.0.clone(), a.clone(), i.clone())).collect()
     }
@@ -224,20 +236,20 @@ fn runner(b: &Batch) -> Option<Box<dyn FnOnce() -> Result<String, String> + Send
         "mcp" => {
             let tool = b.tool.clone().unwrap_or_else(|| b.cap.clone());
             let text = b.answers.contains(&("mcp_text".to_string(), 2));
-            let rel = b.answers.iter().map(|a| a.0.clone()).find(|r| r != "mcp_text").unwrap_or_else(|| "mcp_text".into());
+            let rel = b.answer_beside("mcp_text");
             let fields = b.fields.clone();
             let wants = b.wants_named();
             let auth = b.auth.clone();
-            Some(Box::new(move || crate::mcp::call(&cmd, &auth, &tool, &rel, &fields, text, &wants)))
+            Some(Box::new(move || crate::mcp::call(&cmd, &auth, &tool, &rel?, &fields, text, &wants)))
         }
         "openapi" => {
             let op = b.op.clone();
-            let rel = b.answers.iter().map(|a| a.0.clone()).find(|r| r != "http_body").unwrap_or_else(|| "http_body".into());
+            let rel = b.answer_beside("http_body");
             let fields = b.fields.clone();
             let wants = b.wants_named();
             let cap = b.cap.clone();
             Some(Box::new(move || match op {
-                Some(op) => crate::openapi::call(&cmd, &op, &rel, &fields, &wants),
+                Some(op) => crate::openapi::call(&cmd, &op, &rel?, &fields, &wants),
                 None => Err(format!("'{cap}' has no `http_op({cap}, Method, Path)`")),
             }))
         }

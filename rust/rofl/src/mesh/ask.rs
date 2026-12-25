@@ -256,7 +256,7 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
         }
     }
     for (name, arity, rows) in blocks {
-        let (rel, bk) = name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        let (rel, bk) = val::book_of(name);
         // the rows whose values are all atoms, strings or integers go in columns, the rest as text; each value
         // looked up once: its number in the table, or None where it is written as text
         let (mut table, mut terms): (crate::mesh::HashMap<u64, Option<usize>>, String) = (Default::default(), String::new());

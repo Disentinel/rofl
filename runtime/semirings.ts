@@ -7,15 +7,8 @@
 // and test/semiring.test.ts checks it against a cyclic fixture.
 
 import {
-  type Semiring, BOUNDED, CLOSED, BOUNDED_UNFOLDING, type Discipline,
+  type Semiring, BOUNDED, CLOSED, BOUNDED_UNFOLDING,
 } from '../src/semiring.ts';
-
-/** Discipline names, for reports. The kernel keeps the numbers. */
-export const DISCIPLINE_NAME: Record<Discipline, string> = {
-  [BOUNDED]: 'bounded',
-  [CLOSED]: 'closed',
-  [BOUNDED_UNFOLDING]: 'bounded-unfolding',
-};
 
 // ---------------------------------------------------------------------------
 // derivability
@@ -499,9 +492,6 @@ export function contradictionsAdded(n: number): () => Chaos {
   }
   return () => n;
 }
-
-/** One fresh contradiction per firing, the unit case of the hook above. */
-export const oneContradictionPerFiring = contradictionsAdded(1);
 
 export function renderChaos(c: Chaos): string {
   if (c === REJECTED) return 'rejected';
