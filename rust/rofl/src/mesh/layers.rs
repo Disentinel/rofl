@@ -286,10 +286,13 @@ fn standing(s: &Set, mut to: Set, lost: &std::sync::atomic::AtomicBool) -> Set {
 pub fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], from: u64, whole: bool) -> (Vec<Vec<Set>>, Vec<Held>) {
     let rows = img.rows_of(|_| true);
     let rows = &rows;
+    let placed = |r: usize| kept[r] && prog.rels[r].tree.is_none() && (whole || read_above(prog, r, from));
+    // (each row in its set, in the set's table, and in every arrangement of it)
+    super::spill::ahead((0..prog.rels.len()).filter(|&r| placed(r)).map(|r| rows[r].rows.len() * 8 * (2 + prog.rels[r].stores.len())).sum());
     let sets = std::thread::scope(|sc| {
         let ts: Vec<_> = (0..workers).map(|me| sc.spawn(move || {
             let mut sets = eval::fresh_sets(prog);
-            for (r, set) in sets.iter_mut().enumerate().filter(|(r, _)| kept[*r] && prog.rels[*r].tree.is_none() && (whole || read_above(prog, *r, from))) {
+            for (r, set) in sets.iter_mut().enumerate().filter(|(r, _)| placed(*r)) {
                 let x = &rows[r];
                 if x.arity == 0 {
                     if x.n > 0 && fact_owner(prog, r, &[], workers) == me {
@@ -299,6 +302,9 @@ pub fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], fro
                 }
                 for row in x.rows.chunks(x.arity).filter(|row| fact_owner(prog, r, row, workers) == me) {
                     set.insert(row);
+                }
+                if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
+                    set.freeze();
                 }
             }
             sets

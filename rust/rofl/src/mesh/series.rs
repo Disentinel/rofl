@@ -165,6 +165,22 @@ pub fn round(layer: u64, round: u64, news: usize, top: &[(&str, usize)], firings
     }
 }
 
+/// The round after layer `layer`'s last one is still being made, and these relations gained most rows for it so far: a
+/// round of minutes says what it makes before it ends.
+pub fn coming(layer: u64, top: &[(&str, usize)]) {
+    if !own() {
+        return;
+    }
+    let mut g = RUN.lock().unwrap();
+    let Some(run) = g.as_mut() else { return };
+    let t = trace_start().elapsed().as_secs_f64() - run.t0;
+    let tops: Vec<String> = top.iter().map(|(n, c)| format!("[{},{c}]", esc(n))).collect();
+    if let Some(w) = run.file.as_mut() {
+        let _ = writeln!(w, "{{\"t\":{t:.3},\"layer\":{layer},\"rss_mb\":{},\"coming\":[{}]}}", status_mb("VmRSS:"), tops.join(","));
+        let _ = w.flush();
+    }
+}
+
 /// The run ended: its series is flushed, and a run that left one is a line of `runs.jsonl`.
 pub fn done(workers: usize, rounds: u64, steps: u64, rows: u64) {
     if !own() {

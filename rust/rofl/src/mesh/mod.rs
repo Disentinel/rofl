@@ -5,7 +5,7 @@ mod cycle;
 mod delta;
 mod eval;
 pub use why::partial as why_partial;
-pub use eval::{elapsed_ms, trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
+pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 pub mod layers;
 mod join;
@@ -1192,6 +1192,7 @@ pub const IN_PLACE: &str = "in place";
 pub fn main(args: Vec<String>) {
     let given_args = args.clone();
     *ARGV.lock().unwrap() = args;
+    eval::hear();
     // past the memory wall this process spills, the kernel's evaluation of the world it loads included
     if !spill::off() {
         crate::engine::WALL_SPILLS.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -4027,6 +4028,11 @@ pub fn main(args: Vec<String>) {
             kept_sets.lock().unwrap().clear();
         }
         let img = ((!cut || partly) && !raised).then(|| {
+            // (of a world a wall stopped only what is whole is taken by the next run: the rest, the rows that ran away
+            // among them, is not written)
+            if cut {
+                results.iter_mut().enumerate().filter(|(r, _)| !is_whole(*r) && !prog.rels[*r].name.contains('$')).for_each(|(_, x)| *x = Default::default());
+            }
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
             let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
             let lost = cut && !faults.is_empty() || of_cells;

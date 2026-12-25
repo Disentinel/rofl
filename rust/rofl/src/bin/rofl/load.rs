@@ -129,6 +129,8 @@ fn cut_why(s: &Session) -> String {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
+    } else if rofl::mesh::TOLD.load(std::sync::atomic::Ordering::Relaxed) {
+        "it was told to stop (SIGUSR1); the same question goes on from the layers it ended".into()
     } else if rofl::mesh::CLOCK_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
         let ms = rofl::mesh::DEADLINE.load(std::sync::atomic::Ordering::Relaxed);
         format!("the clock wall of {} s that --budget set was met; a longer --budget goes further", ms.div_ceil(1000))
