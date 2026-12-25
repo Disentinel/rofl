@@ -35,6 +35,23 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
   const json = (p: string): any => { const t = read(p); if (t === undefined) return undefined;
     try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')); } catch { return undefined; } } };
   const configs = new Set<string>(), packages = new Set<string>(), imports = new Set<string>();
+  // where a tsconfig says its files are built: `outDir`, and the folder they are built from, `rootDir`, else what `include` has in common
+  const built: [string, string][] = [];
+  for (const m of manifests) if (!m.endsWith('package.json')) {
+    const c = json(m), o = c?.compilerOptions ?? {}, dir = dirOf(m);
+    if (typeof o.outDir !== 'string') continue;
+    const heads = (Array.isArray(c.include) ? c.include : ['']).filter((g: unknown) => typeof g === 'string')
+      .map((g: string) => under(dir, /[*?]/.test(g) ? g.slice(0, g.search(/[*?]/)).replace(/[^/]*$/, '') : /\.\w+$/.test(g) ? dirOf(g) : g).split('/'));
+    let n = 0;
+    while (heads.length && heads.every((h: string[]) => n < h.length && h[n] === heads[0][n])) n++;
+    const to = under(dir, o.outDir), from = typeof o.rootDir === 'string' ? under(dir, o.rootDir) : heads[0]?.slice(0, n).join('/') || dir;
+    if (to === from || to === '.' || to.startsWith('..')) continue;
+    built.push([to, from]);
+    out.push(`built_dir[fs](${q(dirOf(to))}, ${q(to.slice(to.lastIndexOf('/') + 1))}, ${q(from)}).`);
+    for (let d = dirOf(to); d !== '.' && d !== dir; d = dirOf(d)) out.push(`built_dir[fs](${q(dirOf(d))}, ${q(d.slice(d.lastIndexOf('/') + 1))}, ${q(d)}).`);
+  }
+  // a path a manifest names, and the source it is built from
+  const both = (p: string) => [p, ...built.filter(([to]) => p.startsWith(`${to}/`)).map(([to, from]) => under(from, p.slice(to.length + 1)))];
   for (const m of manifests) {
     // `real` is where the manifest stands, `dir` the directory of the scan it speaks for
     const real = dirOf(m), dir = real.startsWith('..') ? '.' : real, base = m.slice(m.lastIndexOf('/') + 1);
@@ -56,7 +73,7 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       out.push(`pkg_name[fs](${q(dir)}, ${q(pkg.name)}).`);
       let rank = 0;
       const leaves = (v: unknown, sub: string) => {
-        if (typeof v === 'string') out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(under(real, v))}).`);
+        if (typeof v === 'string') for (const p of both(under(real, v))) out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(p)}).`);
         else if (Array.isArray(v)) for (const x of v) leaves(x, sub);
         else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, sub);
       };

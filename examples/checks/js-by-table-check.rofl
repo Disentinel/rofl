@@ -1,0 +1,36 @@
+-- js-by-table-check.rofl — whom a call runs when its function lies in a table filled under names that came (world js_by_table),
+-- over examples/checks/by-table/src: tables a function fills and gives back, methods put on `this` by a list from another file,
+-- a method for each verb the host knows, members copied by their descriptions, and an object made from a prototype with a
+-- member of its own beside it; what is kept under the name a call says (settings.cjs), what a base finds on the object made from
+-- it (made.cjs), members under the program's own symbols (symbols.cjs), methods replaced in a loop (replaced.js).
+-- `bt_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
+-- (`npm run js:record`).
+bt_ran("application.cjs", 5, "application.cjs", 7).  bt_ran("application.cjs", 12, "application.cjs", 12).  bt_ran("application.cjs", 14, "application.cjs", 7).
+bt_ran("create.cjs", 4, "create.cjs", 4).  bt_ran("create.cjs", 10, "create.cjs", 3).  bt_ran("create.cjs", 12, "application.cjs", 3).
+bt_ran("filled.js", 4, "filled.js", 4).  bt_ran("filled.js", 9, "filled.js", 2).  bt_ran("filled.js", 9, "filled.js", 5).
+bt_ran("filled.js", 16, "filled.js", 16).  bt_ran("filled.js", 17, "filled.js", 14).  bt_ran("filled.js", 21, "filled.js", 11).
+bt_ran("filled.js", 22, "filled.js", 17).  bt_ran("filled.js", 28, "filled.js", 11).  bt_ran("filled.js", 28, "filled.js", 24).
+bt_ran("filled.js", 29, "filled.js", 17).  bt_ran("filled.js", 33, "filled.js", 24).  bt_ran("filled.js", 37, "filled.js", 31).
+bt_ran("filled.js", 38, "filled.js", 33).  bt_ran("filled.js", 39, "filled.js", 34).
+bt_ran("index.js", 4, "create.cjs", 8).  bt_ran("index.js", 5, "request.cjs", 6).
+bt_ran("request.cjs", 7, "application.cjs", 13).  bt_ran("request.cjs", 7, "request.cjs", 5).  bt_ran("request.cjs", 12, "request.cjs", 9).
+bt_ran("request.cjs", 13, "application.cjs", 13).
+bt_ran("verbs.js", 6, "verbs.js", 6).  bt_ran("verbs.js", 20, "verbs.js", 4).  bt_ran("verbs.js", 20, "verbs.js", 7).
+bt_ran("verbs.js", 20, "verbs.js", 12).  bt_ran("verbs.js", 20, "verbs.js", 17).
+bt_ran("made.cjs", 10, "made.cjs", 11).  bt_ran("made.cjs", 13, "made.cjs", 10).  bt_ran("made.cjs", 3, "made.cjs", 4).
+bt_ran("made.cjs", 4, "made.cjs", 8).  bt_ran("made.cjs", 7, "made.cjs", 6).  bt_ran("made.cjs", 9, "made.cjs", 3).
+bt_ran("replaced.js", 10, "replaced.js", 3).  bt_ran("replaced.js", 10, "replaced.js", 4).  bt_ran("replaced.js", 12, "replaced.js", 10).
+bt_ran("replaced.js", 13, "replaced.js", 10).  bt_ran("settings.cjs", 10, "settings.cjs", 3).  bt_ran("settings.cjs", 11, "settings.cjs", 3).
+bt_ran("settings.cjs", 12, "settings.cjs", 10).  bt_ran("settings.cjs", 12, "settings.cjs", 8).  bt_ran("settings.cjs", 13, "settings.cjs", 11).
+bt_ran("settings.cjs", 13, "settings.cjs", 8).  bt_ran("settings.cjs", 8, "settings.cjs", 3).  bt_ran("settings.cjs", 9, "settings.cjs", 2).
+bt_ran("symbols.cjs", 11, "symbols.cjs", 10).  bt_ran("symbols.cjs", 12, "symbols.cjs", 11).  bt_ran("symbols.cjs", 13, "symbols.cjs", 11).
+bt_ran("symbols.cjs", 8, "symbols.cjs", 5).  bt_ran("symbols.cjs", 9, "symbols.cjs", 6).
+-- a loop may leave a method as it was (`replaced.js`): nothing in the text says that every one is replaced, or that none twice
+bt_open("replaced.js", 10, "replaced.js", 10).  bt_open("replaced.js", 12, "replaced.js", 3).  bt_open("replaced.js", 13, "replaced.js", 4).
+bt_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
+bt_call(C) :- call[value](C).
+bt_call(C) :- construct[value](C).
+bt_says(F, L, G, M) :- bt_call(C), may_run[code](C, X), at[tree](C, P, L), at[tree](X, Q, M), bt_name(P, F), bt_name(Q, G).
+-- both must be empty: a run the model does not name, a name no run explains
+bt_missing(F, L, G, M) :- bt_ran(F, L, G, M), not bt_says(F, L, G, M).
+bt_extra(F, L, G, M)   :- bt_says(F, L, G, M), not bt_ran(F, L, G, M), not bt_open(F, L, G, M).

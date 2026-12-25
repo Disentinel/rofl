@@ -204,6 +204,11 @@ sees_decl[code](E, D) :- named_decl[code](D, Name, File), decl_region[code](D, S
                          name_scope[code](E, Name, File, S).
 sees_decl[code](E, D) :- decl_at_top[code](D), named_decl[code](D, Name, File),
                          top_read[code](E, Name, File).
+-- `(function pass(i) { ... pass(i + 1) })(0)`: a function or class expression by its own name, inside itself; a parameter or
+-- a `var` of that name in it is what the name says instead
+sees_decl[code](E, X) :- own_name[code](X, Name, File, itself), name_scope[code](E, Name, File, X), not hides_itself[code](X).
+hides_itself[code](X) :- own_name[code](X, Name, _, itself), param_bound[flow](X, Name).
+hides_itself[code](X) :- own_name[code](X, Name, File, itself), region_binds[code](X, Name, File, _).
 scoped_name[code](Name, File) :- scope_declares[code](_, Name, File).
 
 name_cand[code](E, Name, File, S)  :- read_under[code](E, Name, File, S), scope_declares[code](S, Name, File).
@@ -410,6 +415,20 @@ write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[fl
                                 step_in[code](S, W), seq_at[code](B, K, S), I < K, K <= J.
 write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[flow](D, W),
                                 seq_at[code](B, K, W), I < K, K <= J.
+
+-- (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
+-- handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
+-- body runs, so it counts wherever it stands, unless a step up to I names one
+write_misses[flow](P, E) :- anew[flow](P, B, I), inner_read[flow](P, E), nth[tree](B, J, S), J > I, inside[tree](S, E), not decl[value](S, function).
+write_misses[flow](P, E) :- anew[flow](P, B, I), inner_read[flow](P, E), nth[tree](B, _, S), inside[tree](S, E), decl[value](S, function),
+                            not run_early[flow](B, I).
+anew[flow](P, B, I)      :- surely[flow](P, A), A != P, param_node[flow](F, _, _, P), body[value](F, B), nth[tree](B, I, A), strict[tree](B),
+                            not may_keep[flow](P).
+-- `inst ??= {}`: what came in may be there still
+may_keep[flow](P)        :- write_of[flow](P, A), logical[value](A, _, _, _).
+inner_read[flow](P, E)   :- read_of[flow](P, E), bhome[flow](P, F), home_of[flow](E, G), G != F.
+run_early[flow](B, I)    :- anew[flow](_, B, I), nth[tree](B, K, T), K <= I, not decl[value](T, function), inside[tree](T, N),
+                            sees_decl[code](N, G), decl[value](G, function), nth[tree](B, _, G).
 
 -- (a') a write inside a function made after the read: a function expression, an arrow, a method exists only once the
 -- line that makes it ran, so what it writes cannot reach a read on an earlier line (no loop of the binding's function
@@ -1006,7 +1025,7 @@ dead_in[code](A, C) :- dead_arm[code](A), inside[tree](A, C).
 dead_site[code](C)  :- dead_in[code](_, C), call_like[code](C).
 dead_site[code](C)  :- dead_arm[code](C), call_like[code](C).
 
-mention[code](F, E)     :- sees_decl[code](E, F), hoisted[value](F, _), fn_node[code](F),
+mention[code](F, E)     :- sees_decl[code](E, F), decl[value](F, function), fn_node[code](F),
                            target[value](F, I), E != I.
 mention[code](F, E)     :- sees_binder[code](E, D), binder[code](D, _, F, _), fn_node[code](F),
                            assign[value](D, I, F), E != I.
@@ -2017,7 +2036,12 @@ selects[flow](N, Key)       :- selects_c[flow](N, Key).
 selects_c[flow](N, Key)     :- computed_key[code](N, P), lit_key[flow](P, Key).
 -- the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
 -- `null` their names, a number that is not an integer and a bigint the property their text names
-lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), int is type_of(Key).
+lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), int is type_of(Key), not counts[code](P).
+-- `for (let i = 0; i < xs.length; i++) use(xs[i])`: i is no 0 there, but any
+counts[code](P)             :- counter[code](D), sees_binder[code](P, D), computed_key[code](_, P).
+counter[code](D)            :- unary[value](_, "++", X), sees_binder[code](X, D).
+counter[code](D)            :- unary[value](_, "--", X), sees_binder[code](X, D).
+counter[code](D)            :- compound_write[code](_, L), sees_binder[code](L, D).
 lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), string is type_of(Key), not key_index[code](Key, _).
 lit_key[flow](P, I)         :- lit_of[flow](P, S), computed_key[code](_, P), key_index[code](S, I).
 lit_key[flow](P, Key)       :- lit_of[flow](P, A), computed_key[code](_, P), key_word(A, Key).
@@ -2030,9 +2054,12 @@ big_index[code](B, I)       :- key_index[code](S, I), B = bigint(S).
 selects_c[flow](N, Key)     :- symbol_ref[code](P, Key), computed_key[code](N, P).
 -- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 -- same value wherever it flows and no other key
-own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+own_symbol[code](S, S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+-- (`Symbol.for('rec')` is the same symbol wherever the program says that name)
+own_symbol[code](S, symbol_for(N)) :- call[value](S), callee[value](S, G), prop_name[code](G, O, "for"), free_global[code](O, "Symbol", _), nth[tree](S, 0, A), literal[value](A, N).
+symbol_key[code](P, S) :- own_symbol[code](P, S), computed_key[code](_, P).
 symbol_key[code](P, S) :- sees_binder[code](P, D), symbol_decl[code](D, S).
-symbol_decl[code](D, S) :- assign[value](D, _, S), own_symbol[code](S).
+symbol_decl[code](D, K) :- assign[value](D, _, S), own_symbol[code](S, K).
 symbol_decl[code](D, S) :- assign[value](D, _, X), symbol_key[code](X, S).
 -- and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
 symbol_out[code](T, N, S) :- exports_value[code](X, N, T), symbol_or_name[code](X, S).
@@ -2041,7 +2068,7 @@ given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, 
 given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, X), sees_binder[code](X, D), assign[value](D, _, O).
 symbol_out[code](T, N, S) :- free_global[code](O, "exports", T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
 symbol_out[code](T, N, S) :- cjs_module_exports[code](O, T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
-symbol_or_name[code](S, S) :- own_symbol[code](S).
+symbol_or_name[code](S, K) :- own_symbol[code](S, K).
 symbol_or_name[code](X, S) :- symbol_key[code](X, S).
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](D, T), imports_name[code](L, N, D, File), ident_in[code](E, L, File).
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), required_as[code](D, C), pat_local[code](D, L, P, File),
@@ -2049,6 +2076,7 @@ symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), 
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), required_as[code](D, C), sees_binder[code](O, D), prop_name[code](E, O, N).
 symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](D, T), imports_ns[code](L, D, File), ident_in[code](O, L, File), prop_name[code](E, O, N).
 required_as[code](D, C) :- require_site[code](C), assign[value](D, _, C).
+required_as[code](D, C) :- required_as[code](B, C), sees_binder[code](X, B), assign[value](D, _, X).
 selects_c[flow](N, S)       :- computed_key[code](N, P), symbol_key[code](P, S).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
@@ -2291,7 +2319,7 @@ may_be[flow](M, node, M) :- obj_method[code](_, M).
 may_be[flow](M, node, M) :- class_method_of[flow](_, M).
 may_be[flow](M, node, M) :- hoisted[value](M, _), fn_node[code](M).
 
-may_be[flow](E, node, F) :- sees_decl[code](E, F), hoisted[value](F, _), fn_node[code](F).
+may_be[flow](E, node, F) :- sees_decl[code](E, F), decl[value](F, function), fn_node[code](F).
 
 from_value[flow](P, X) :- has[value](O, P), obj_lit[code](O), value[value](P, X).
 pattern_entry[code](P, T) :- pattern_prop[value](Q, _, T), object_pat[code](Q), parent[tree](Q, P), parent[tree](P, T), not assign[value](P, _, _).
@@ -2500,6 +2528,9 @@ may_be[flow](I, node, P) :- import_site[code](I, dynamic_import), module_target[
 member_value[flow](P, Name, F) :- module_object[flow](P, Target),
                                   exports_name[code](F, Name, Target).
 
+-- `require('./m').default`, `ns.default`
+member_value[flow](P, "default", X) :- default_declaration[code](E, X), at[tree](E, Target, _), module_object[flow](P, Target).
+
 imports_default[code](Local, D, File) :-
     binding[code](D, Sp, Local, "default"), at[tree](D, File, _).
 
@@ -2658,16 +2689,21 @@ external_package[code](Spec, C, node_builtin) :- external_site[code](I, Spec), s
 -- method's name: `runs_coroutine(Pkg, Key, I)` runs the generator function at
 -- argument I as a coroutine, so a `yield p` in it is p's value, as an `await`
 -- is, and the call is what the generator returns; `returns_argument(Pkg, Key,
--- I)` is the argument I itself. Key `call` is the package called as it is,
+-- I)` is the argument I itself; `copies_argument(Pkg, Key, I)` is a new object
+-- with what the argument I holds, of the same prototype. Key `call` is the package called as it is,
 -- another a member of it, read off it or imported by name. A package used on
 -- one site only (a company's runner) gets its rows there, in the world that
 -- loads it.
 edb(runs_coroutine).
 runs_coroutine("co", call, 0).
 edb(returns_argument).
+edb(copies_argument).
+copies_argument("@hapi/hoek", "clone", 0). copies_argument("lodash", "clone", 0). copies_argument("lodash", "cloneDeep", 0).
+copies_argument("lodash.clonedeep", call, 0). copies_argument("klona", "klona", 0).
 
 contract_key(Pkg, Key) :- runs_coroutine(Pkg, Key, _).
 contract_key(Pkg, Key) :- returns_argument(Pkg, Key, _).
+contract_key(Pkg, Key) :- copies_argument(Pkg, Key, _).
 contract_pkg[flow](Spec, Pkg) :- external_package[code](Spec, Pkg, _), contract_key(Pkg, _).
 
 contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), contract_key(Pkg, call),

@@ -19,7 +19,7 @@ Reads:
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new)
 - from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result)
+- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
@@ -53,10 +53,19 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
-3. if all of:
+2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+> `s.emit('open', a)` runs what `s.on('open', h)` was handed
+
+`walked`(C, F) either:
+
+1. if all of:
+   - [`told_at`](js-named-calls.rofl.md#told_at)(X, C);
+   - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
+   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
+2. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - a node C [makes an object of](js-jsx.rofl.md#new) some class;
+   - C [makes an object of](js-jsx.rofl.md#new) some class;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 > `x.size` where size is a getter runs it

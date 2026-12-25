@@ -330,6 +330,17 @@ A site
   - Seg differs from "";
   - D [holds the directory](#dir_at) Seg being C;
   - K1 is K + 1.
+
+> `../build/lib/x.js`, where the tsconfig builds into `build` and build was not scanned: the source it is built from
+
+A site
+
+- walks at a step K1 to a directory C if all of:
+  - it [walks](#walk) at a step K to a directory D;
+  - [`walk_seg`](#walk_seg)(it, K, Seg);
+  - [`built_dir`](#built_dir)(D, Seg, C);
+  - K1 is K + 1;
+  - unless D [holds the directory](#has_dir) Seg.
 - <a id="resolved_import"></a>resolves to the file T if all of:
   - it [walks](#walk) at a step K to a directory D;
   - [the source text](#site_source) of it is S;
@@ -456,6 +467,28 @@ A site
   - R2 < R.
 - <a id="ts_resolved"></a>names under typescript T if it [may name under typescript](#ts_candidate) T at a rank R, unless it [passes over under typescript](#ts_passed_over) R.
 
+> `require('../..')`, a folder with a manifest of its own: the file its package.json names, before the folder's index
+
+<a id="folder_cand"></a>`folder_cand`(D, T, R2) if all of:
+  - [`pkg_target`](#pkg_target)(D, "", R, P);
+  - [`bare_probe`](#bare_probe)(X, K);
+  - a file T is concat(P, X);
+  - some directory [holds the file](#file_at) some text being T;
+  - R2 is R * 100 + K.
+
+<a id="folder_passed"></a>`folder_passed`(D, R) if all of:
+  - [`folder_cand`](#folder_cand)(D, something, R);
+  - [`folder_cand`](#folder_cand)(D, something, R2);
+  - R2 < R.
+
+<a id="folder_main"></a>`folder_main`(D, T) if [`folder_cand`](#folder_cand)(D, T, R), unless [`folder_passed`](#folder_passed)(D, R).
+
+A site may name under typescript T at 19 if all of:
+  - it [walks](#walk) at a step N to a directory D;
+  - [the source text](#site_source) of it is S;
+  - N is the number of segments of S split by "/";
+  - [`folder_main`](#folder_main)(D, T).
+
 <a id="module_target"></a>A site I means the file T either:
 
 1. if I [resolves to the file](#resolved_import) T;
@@ -479,6 +512,12 @@ Declared as facts:
 - <a id="ts_config"></a>`ts_config` — no rows: declared so a rule may read it
 - <a id="ts_scope"></a>`ts_scope` — rows from the rules in this file
 - <a id="ts_path"></a>`ts_path` — no rows: declared so a rule may read it
+
+> `built_dir[fs](Dir, Name, Source)`: a tsconfig builds into the folder Name of Dir what stands in Source
+
+Declared as facts:
+
+- <a id="built_dir"></a>`built_dir` — no rows: declared so a rule may read it
 - <a id="pkg_import"></a>`pkg_import` — no rows: declared so a rule may read it
 - <a id="pkg_scope"></a>`pkg_scope` — no rows: declared so a rule may read it
 

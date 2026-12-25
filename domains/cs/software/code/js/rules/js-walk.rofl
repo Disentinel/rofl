@@ -48,17 +48,35 @@ whole[walk](X) :- literal_obj[walk](X).
 whole[walk](X) :- new_at[walk](X).
 
 -- THE ARGUMENT
-socket[walk](F, I, J) :- param[walk](E, F, I), does[walk](E, J), not keeper_fn[walk](F), not no_object[walk](E), not guarded[walk](E).
+socket[walk](F, I, J) :- param[walk](E, F, I), does[walk](E, J), not keeper_fn[walk](F), not no_object[walk](E), not no_call[walk](E), not guarded[walk](E).
+-- `typeof x === 'function' ? x(el) : use(x)`: there x is any thing but a function,
+-- and no call runs it
+socket[walk](F, I, J) :- no_call[walk](E), param[walk](E, F, I), does[walk](E, J), of_a_thing[walk](J), not keeper_fn[walk](F), not guarded[walk](E).
+no_call[walk](U) :- typeof_test[code](G, Name, File, "function", yes), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
+no_call[walk](U) :- typeof_test[code](G, Name, File, "function", no), holds_at[walk](N, G, truthy), named_within[walk](U, N, Name, File).
+no_call[walk](U) :- typeof_test[code](G, Name, File, "object", yes), holds_at[walk](N, G, truthy), named_within[walk](U, N, Name, File).
+no_call[walk](U) :- typeof_test[code](G, Name, File, "object", no), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
+of_a_thing[walk](at(K, T)) :- no_call[walk](E), does[walk](E, at(K, T)).
+of_a_thing[walk](put(K, V)) :- no_call[walk](E), does[walk](E, put(K, V)).
+of_a_thing[walk](T) :- no_call[walk](E), does[walk](E, T), tok[walk](T).
 socket[walk](F, I, J) :- param[walk](E, F, I), past_guard[walk](E, J), not keeper_fn[walk](F), not no_object[walk](E).
 socket[walk](F, I, what(A)) :- no_object[walk](E), param[walk](E, F, I), does[walk](E, what(A)), not keeper_fn[walk](F).
 -- `if (typeof x === 'object') .. else use(x)`, `typeof x === 'string' ? use(x) : ..`: at such a read x is no object, whatever
 -- objects the callers hand; only which string or number it is is asked of them
-no_object[walk](U) :- typeof_test[code](G, Name, File, T, yes), not has_methods(T), executes_if[value](N, G, truthy), named_within[walk](U, N, Name, File).
-no_object[walk](U) :- typeof_test[code](G, Name, File, "object", yes), executes_if[value](N, G, falsy), named_within[walk](U, N, Name, File).
-no_object[walk](U) :- typeof_test[code](G, Name, File, T, no), not has_methods(T), executes_if[value](N, G, falsy), named_within[walk](U, N, Name, File).
-no_object[walk](U) :- typeof_test[code](G, Name, File, "object", no), executes_if[value](N, G, truthy), named_within[walk](U, N, Name, File).
+no_object[walk](U) :- typeof_test[code](G, Name, File, T, yes), not has_methods(T), holds_at[walk](N, G, truthy), named_within[walk](U, N, Name, File).
+no_object[walk](U) :- typeof_test[code](G, Name, File, "object", yes), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
+no_object[walk](U) :- typeof_test[code](G, Name, File, T, no), not has_methods(T), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
+no_object[walk](U) :- typeof_test[code](G, Name, File, "object", no), holds_at[walk](N, G, truthy), named_within[walk](U, N, Name, File).
 named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, File), inside[tree](N, U), ident_in[code](U, Name, File).
-guards_name[walk](N, Name, File) :- typeof_test[code](G, Name, File, _, _), executes_if[value](N, G, _).
+named_within[walk](N, N, Name, File) :- guards_name[walk](N, Name, File), ident_in[code](N, Name, File).
+guards_name[walk](N, Name, File) :- typeof_test[code](G, Name, File, _, _), holds_at[walk](N, G, _).
+guards_name[walk](N, Name, File) :- length_test[walk](G, Name, File, _, _), holds_at[walk](N, G, _).
+-- ...in the arm of the test, or past it where the arm leaves: `if (typeof x === 'function') return x(el)`
+holds_at[walk](N, G, How) :- a_test[walk](G), executes_if[value](N, G, How).
+holds_at[walk](N, G, falsy) :- a_test[walk](G), executes_if[value](A, G, truthy), completes_abruptly[code](A), parent[tree](S, A),
+                        nth[tree](B, J, S), strict[tree](B), nth[tree](B, I, N), I > J.
+a_test[walk](G) :- typeof_test[code](G, _, _, _, _).
+a_test[walk](G) :- length_test[walk](G, _, _, _, _).
 -- `if (x instanceof C) { use(x) }`, `if (x instanceof C) return; use(x)`: at such a read x is an object of C, or none of C; so
 -- `Array.isArray(this.raw) ? this.raw : [this.raw]`. What is done there is one job behind a door, `gd(U)`; an object goes through
 -- it, to `gu(U)`, by the class it was made of, a list by being one.
@@ -68,6 +86,13 @@ kind_test[walk](G, O, CD)   :- binary[value](G, "instanceof", O, C), node_of[flo
 kind_test[walk](G, O, host(Name)) :- binary[value](G, "instanceof", O, C), free_global[code](C, Name, _), not of_all(Name).
 kind_test[walk](G, O, list) :- binary[value](G, "instanceof", O, C), free_global[code](C, "Array", _).
 kind_test[walk](G, O, list) :- callback_site[code](G, "Array", "isArray"), arg_at[flow](G, 0, O).
+-- `isAsync(f) ? asyncify(f) : f`, where `isAsync` reads `f[Symbol.toStringTag] === 'AsyncFunction'`: whether a function is `async` its
+-- text says, so each function that comes goes one way
+kind_test[walk](G, O, async_fn) :- resolves[code](G, F), says_async[walk](F), nth[tree](G, 0, O).
+kind_test[walk](G, O, async_fn) :- tag_test[walk](G, O).
+says_async[walk](F) :- returns[flow](F, G), tag_test[walk](G, O), param[walk](O, F, 0).
+tag_test[walk](G, O) :- binary[value](G, "===", N, A), literal[value](A, "AsyncFunction"), selects_c[flow](N, symbol_to_string_tag), object_of[code](N, O).
+by_fn_kind[walk](U) :- guard[walk](U, _, async_fn).
 -- what is tested, by how it is written: `x`, `x.k`, `this.k`
 ref_of[walk](O, Name, none, File) :- ident_in[code](O, Name, File).
 ref_of[walk](O, Name, K, File)    :- mem[walk](O, X, K), ident_in[code](X, Name, File).
@@ -75,6 +100,8 @@ ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), this_of[walk](X, _), at
 ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _).
 tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, _), kind_test[walk](G, O, _), ref_of[walk](O, B, K, File).
 ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), inside[tree](N, U), ref_of[walk](U, B, K, File).
+-- (the arm may be the read itself: `Array.isArray(x) ? x : [x]`)
+ref_within[walk](N, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](N, B, K, File).
 set_within[walk](N, B, K, File)    :- ref_within[walk](L, N, B, K, File), assigned[walk](L).
 assigned[walk](L) :- assign[value](_, L, _).
 tested_at[walk](N, G, truthy) :- executes_if[value](N, G, truthy).
@@ -93,8 +120,8 @@ guarded[walk](U)     :- guard[walk](U, _, _).
 of_a_kind[walk](U)   :- guard[walk](U, truthy, _).
 no_list[walk](U)     :- guard[walk](U, falsy, list).
 past_guard[walk](U, gd(U)) :- guarded[walk](U), busy[walk](U).
-past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), does[walk](U, run(C)).
-past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), does[walk](U, run_on(O, C)).
+past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_fn_kind[walk](U), does[walk](U, run(C)).
+past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_fn_kind[walk](U), does[walk](U, run_on(O, C)).
 past_guard[walk](U, own(O, T)) :- guarded[walk](U), does[walk](U, own(O, T)).
 tok_b[walk](gd(U)) :- past_guard[walk](U, gd(U)).
 tok_b[walk](gu(U)) :- past_guard[walk](U, gd(U)).
@@ -213,8 +240,19 @@ member_fn[walk](M) :- a_ctor[walk](M).
 a_ctor[walk](M) :- ctor[walk](_, M).
 member_fn[walk](M) :- class_method[code](_, M).
 back_to[walk](C, A) :- runs[walk](C, F), gives_back[walk](F, I), not prim_at[walk](F), arg[walk](C, I, A).
-back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), callee[walk](C, N), mem[walk](N, R, _).
-gives_back[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), not no_object[walk](E).
+back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), callee[walk](C, N), mem[walk](N, R, _), not invokes[walk](C, _, _).
+-- `f.call(o)` gives back o where f gives back its `this`
+back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), invokes[walk](C, _, _), arg_at[flow](C, 0, R).
+gives_back[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), not no_object[walk](E), not by_fn_kind[walk](E).
+-- `isAsync(f) ? asyncify(f) : f`: the argument comes back only where it is of that kind, so each call has a door of its own to it
+some_back[walk](F, I, How) :- src[walk](ret(F), E), param[walk](E, F, I), guard[walk](E, How, async_fn).
+back_door[walk](A, bk(C, How), C, How) :- runs[walk](C, F), some_back[walk](F, I, How), arg[walk](C, I, A).
+does[walk](A, gd(U)) :- back_door[walk](A, U, C, _), busy[walk](C).
+at_door[walk](gd(U), U, C) :- back_door[walk](_, U, C, _), busy[walk](C).
+tok_b[walk](T)     :- at_door[walk](T, _, _).
+tok_b[walk](gu(U)) :- at_door[walk](_, U, _).
+jobs[walk](gu(U), J) :- at_door[walk](_, U, C), does[walk](C, J).
+doors_in[walk](T, U) :- at_door[walk](T, U, _).
 -- `append(parent, ...children)` that gives back `children[0]`: each call its own argument
 gives_back[walk](F, I) :- src[walk](ret(F), E), rest_at[walk](E, F, I).
 rest_at[walk](E, F, I) :- elof_at[walk](E, K), object_of[code](E, U), rest[walk](U, F, P), I is P + K.
@@ -247,7 +285,7 @@ thru[walk](E) :- mem[walk](E, X, _), own_key[walk](_, X, _).
 thru[walk](E) :- callee[walk](E, N), thru[walk](N).
 from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E).
-from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _).
+from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
@@ -363,7 +401,7 @@ inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk
 inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
 inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD).
 inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD).
-class_of[walk](O, CD) :- obj_new[walk](E, O), new[walk](E, CD).
+class_of[walk](O, CD) :- obj_new[walk](E, O), new_seen[walk](E, CD).
 obj_new[walk](E, o(C, W, E)) :- inst[walk](o(C, W, E), _).
 class_of[walk](s(CD), CD) :- cls[walk](CD).
 class_of[walk](any(CD), CD) :- cls[walk](CD).
@@ -615,7 +653,31 @@ not_back[walk](fd(P)) :- tok[walk](fd(P)).
 not_back[walk](cp(F, I)) :- tok[walk](cp(F, I)).
 does[walk](O, at(K, J)) :- per_call[walk](O, K), in_place[walk](O, T), j_at[walk](T, K, J).
 
-runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not getter[walk](F).
+runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not getter[walk](F), not by_length[walk](C).
+-- `if (f.length === 2) f(err, done); else f(err, self, done)`: at each call only a function of so many parameters
+runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not getter[walk](F).
+by_length[walk](C) :- length_said[walk](C, _, _, _).
+length_said[walk](C, Op, K, How) :- length_test[walk](G, Name, File, Op, K), holds_at[walk](N, G, How), named_within[walk](U, N, Name, File), callee[value](C, U).
+length_test[walk](G, Name, File, Op, K) :- binary[value](G, Op, L, R), prop_name[code](L, X, "length"), ident_in[code](X, Name, File), lit_of[flow](R, K),
+                        int is type_of(K), length_op(Op).
+edb(length_op).
+length_op("==="). length_op("=="). length_op("!=="). length_op("!="). length_op("<"). length_op(">"). length_op("<="). length_op(">=").
+fits[walk](C, N) :- by_length[walk](C), a_length[walk](N), not misfits[walk](C, N).
+misfits[walk](C, N) :- length_said[walk](C, Op, K, truthy), a_length[walk](N), not length_is[walk](N, Op, K).
+misfits[walk](C, N) :- length_said[walk](C, Op, K, falsy), length_is[walk](N, Op, K).
+length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_same(Op), N = K.
+length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_other(Op), N != K.
+length_is[walk](N, "<", K) :- length_test[walk](_, _, _, "<", K), a_length[walk](N), N < K.
+length_is[walk](N, ">", K) :- length_test[walk](_, _, _, ">", K), a_length[walk](N), N > K.
+length_is[walk](N, "<=", K) :- length_test[walk](_, _, _, "<=", K), a_length[walk](N), N <= K.
+length_is[walk](N, ">=", K) :- length_test[walk](_, _, _, ">=", K), a_length[walk](N), N >= K.
+a_length[walk](N) :- takes_n[walk](_, N).
+-- the length of a function: its parameters up to the first that has a default
+takes_n[walk](F, 0) :- is_fn[walk](F), not counted[walk](F, 0).
+takes_n[walk](F, N) :- counted[walk](F, I), N is I + 1, not counted[walk](F, N).
+counted[walk](F, 0) :- is_fn[walk](F), param[value](F, 0, P), not has_default[walk](P).
+counted[walk](F, N) :- counted[walk](F, I), N is I + 1, param[value](F, N, P), not has_default[walk](P).
+has_default[walk](P) :- decl[value](P, param), assign[value](_, P, _).
 runs[walk](C, F) :- runs_plain[walk](C, F).
 runs_plain[walk](C, F) :- settled[walk](C, F), not plain[walk](C).
 plain[walk](C) :- callee[walk](C, _), not sup[walk](C).
@@ -625,7 +687,7 @@ no_ctor[walk](CD) :- cls[walk](CD), not has_ctor[walk](CD).
 has_ctor[walk](CD) :- ctor[walk](CD, _).
 builds[walk](CD, M) :- ctor[walk](CD, M).
 builds[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), builds[walk](S, M).
-runs_plain[walk](E, M) :- new[walk](E, CD), no_ctor[walk](CD), builds[walk](CD, M).
+runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M).
 -- A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 -- The job travels as one and is opened only where a value is born, and there only the keys the value
 -- has are taken: so the askers of a function are not multiplied by the places on the way.
@@ -665,9 +727,34 @@ at_obj[walk](E, T) :- does[walk](E, T), full[walk](T), born[walk](E), not is_fn[
 obj_key[walk](K) :- has_k[walk](_, K).
 obj_key[walk](K) :- class_k[walk](_, K).
 leads[walk](T, K) :- j_at[walk](T, K, _), obj_key[walk](K).
-leads[walk](T, K) :- j_full[walk](T, U), leads[walk](U, K).
+leads[walk](T, K) :- handed_to[walk](T, U), leads[walk](U, K).
+-- (a copy of a copy: what it is handed as, `ro(U)`, asks what U asks)
+handed_to[walk](T, U) :- j_full[walk](T, U), base_t[walk](T), base_t[walk](U).
+handed_to[walk](T, U) :- j_full[walk](T, ro(U)), base_t[walk](T).
+-- the question asked by a job under a key; a copy asks it as the thing itself does
+asks_by[walk](T, K, rd(T, K)) :- base_t[walk](T), leads[walk](T, K).
+asks_by[walk](ro(T), K, rd(T, K)) :- ro_from[walk](T), leads[walk](T, K).
 puts_in[walk](T, K, V) :- j_put[walk](T, K, V).
-puts_in[walk](T, K, V) :- j_full[walk](T, U), puts_in[walk](U, K, V).
+puts_in[walk](T, K, V) :- j_full[walk](T, U), base_t[walk](T), puts_in[walk](U, K, V).
+-- WHAT IS COPIED FROM IS ASKED WHAT THE COPY IS ASKED, whole, as the one job `ro(T)`: T, but what T writes stays on the copy
+does[walk](S, R) :- written[walk](O, copied, S), at_obj[walk](O, T), ro_of[walk](T, R).
+does[walk](S, R) :- written[walk](O, copied, S), open_h[walk](O, T), ro_of[walk](T, R).
+does[walk](S, R) :- put_on[walk](O, copied, S), at_job[walk](O, T), ro_of[walk](T, R).
+at_job[walk](O, T) :- inst[walk](O, T), full[walk](T).
+ro_from[walk](T) :- written[walk](O, copied, _), at_obj[walk](O, T).
+ro_from[walk](T) :- written[walk](O, copied, _), open_h[walk](O, T).
+ro_from[walk](T) :- put_on[walk](O, copied, _), at_job[walk](O, T).
+ro_of[walk](T, ro(T)) :- ro_from[walk](T), base_t[walk](T).
+ro_of[walk](ro(T), ro(T)) :- ro_from[walk](ro(T)).
+jobs[walk](ro(T), T) :- ro_of[walk](T, ro(T)), base_t[walk](T).
+tok_b[walk](ro(T)) :- ro_of[walk](_, ro(T)).
+base_t[walk](gd(U)) :- tok_b[walk](gd(U)).
+base_t[walk](gu(U)) :- tok_b[walk](gu(U)).
+base_t[walk](lo(F)) :- tok_b[walk](lo(F)).
+base_t[walk](fd(P)) :- tok_b[walk](fd(P)).
+base_t[walk](rt(F)) :- tok_b[walk](rt(F)).
+base_t[walk](as(F, I)) :- tok_b[walk](as(F, I)).
+base_t[walk](ea(J)) :- tok_b[walk](ea(J)).
 rd_t[walk](rd(T, K)) :- does[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- inst[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- holds[walk](_, at(K, rd(T, K))).
@@ -677,16 +764,16 @@ jobs[walk](R, R) :- rd_t[walk](R).
 -- what stands behind it is read there only: a value on its way is given the question, not its list
 -- a function there is run, given back from, or handed on: only that is kept of all behind the question
 jobs_in[walk](T, J) :- looked[walk](T), runs_in[walk](T, J).
-runs_in[walk](R, run(C)) :- rd_in[walk](R, run(C)).
-runs_in[walk](R, run_on(O, C)) :- rd_in[walk](R, run_on(O, C)).
-runs_in[walk](R, back(J)) :- rd_in[walk](R, back(J)).
-runs_in[walk](R, hrun(M, I)) :- rd_in[walk](R, hrun(M, I)).
+runs_in[walk](R, run(C)) :- rd_un[walk](R, run(C)).
+runs_in[walk](R, run_on(O, C)) :- rd_un[walk](R, run_on(O, C)).
+runs_in[walk](R, back(J)) :- rd_un[walk](R, back(J)).
+runs_in[walk](R, hrun(M, I)) :- rd_un[walk](R, hrun(M, I)).
 runs_in[walk](R, J) :- rd_un[walk](R, U), runs_in[walk](U, J).
 jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, J).
 comes_in[walk](R) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R).
-comes_in[walk](U) :- comes_in[walk](S), rd_un[walk](S, U), rd_t[walk](U).
 jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R), runs_in[walk](R, J).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), born[walk](E).
+ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), modm[walk](E, _, _).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), pkg[walk](E, _).
 ends_at[walk](C, R) :- does[walk](C, R), rd_t[walk](R), by_call[walk](C, _, _).
 -- a parameter of a function kept in a field, or of the one that keeps it: there a run of the object's own body goes by the object
@@ -699,14 +786,39 @@ read_open[walk](R) :- in_tok[walk](_, R).
 read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
 read_open[walk](R) :- comes_in[walk](R).
 read_open[walk](R) :- at_this[walk](_, R).
-behind[walk](T, K, T) :- read_open[walk](rd(T, K)).
-stood[walk](T, K) :- behind[walk](_, K, T).
-step_k[walk](T, K, U) :- j_full[walk](T, U), leads[walk](U, K), stood[walk](T, K).
-behind[walk](S, K, U) :- behind[walk](S, K, T), step_k[walk](T, K, U).
-rd_in[walk](rd(S, K), J) :- behind[walk](S, K, T), j_at[walk](T, K, X), jobs[walk](X, J).
-rd_in[walk](rd(S, K), back(X)) :- behind[walk](S, K, T), j_at[walk](T, K, back(X)).
-reader[walk](rd(S, K), N) :- looked[walk](rd(S, K)), rd_t[walk](rd(S, K)), behind[walk](S, K, T), j_at[walk](T, K, to(N)).
+stood[walk](T, K) :- read_open[walk](rd(T, K)).
+step_k[walk](T, K, U) :- handed_to[walk](T, U), leads[walk](U, K), stood[walk](T, K).
+rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, J).
+rd_in[walk](rd(T, K), back(X)) :- stood[walk](T, K), j_at[walk](T, K, back(X)).
+-- which reads ask it: only where that is looked at
+read_by[walk](R) :- looked[walk](R), rd_t[walk](R).
+read_by[walk](rd(U, K)) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U).
+reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), j_at[walk](T, K, to(N)).
+reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U), reader[walk](rd(U, K), N).
 rd_at[walk](R, K, J) :- rd_in[walk](R, at(K, J)).
+-- A QUESTION THAT LEADS TO ANOTHER ONE HOLDS THE ANSWERS OF BOTH, so what is given it is given the answers, and never the other
+-- question to open again: in a ring of questions each would open all the others
+-- (and a job that holds another whole asks what that one is asked: one step, so that a ring of jobs keeps its list once)
+goes_to_rd[walk](rd(T, K), rd(U, K)) :- step_k[walk](T, K, U).
+goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, U), rd_t[walk](U).
+goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X), hands_rd[walk](X, U).
+-- (what is not opened where the job is told: `tok_b` has the answers already)
+hands_rd[walk](to(A), U) :- jobs[walk](to(A), U), rd_t[walk](U).
+hands_rd[walk](rs(A), U) :- jobs[walk](rs(A), U), rd_t[walk](U).
+hands_rd[walk](fr(A), U) :- jobs[walk](fr(A), U), rd_t[walk](U).
+hands_rd[walk](fm(A, B), U) :- jobs[walk](fm(A, B), U), rd_t[walk](U).
+hands_rd[walk](ks(A, B), U) :- jobs[walk](ks(A, B), U), rd_t[walk](U).
+hands_rd[walk](ob(A, B), U) :- jobs[walk](ob(A, B), U), rd_t[walk](U).
+hands_rd[walk](par(A, B), U) :- jobs[walk](par(A, B), U), rd_t[walk](U).
+hands_rd[walk](cp(A, B), U) :- jobs[walk](cp(A, B), U), rd_t[walk](U).
+hands_rd[walk](dp(A, B), U) :- jobs[walk](dp(A, B), U), rd_t[walk](U).
+hands_rd[walk](th(A, B), U) :- jobs[walk](th(A, B), U), rd_t[walk](U).
+hands_rd[walk](me(A, B, C), U) :- jobs[walk](me(A, B, C), U), rd_t[walk](U).
+hands_rd[walk](kt(A, B, C), U) :- jobs[walk](kt(A, B, C), U), rd_t[walk](U).
+hands_rd[walk](as(A, B), U) :- jobs[walk](as(A, B), U), rd_t[walk](U), kept_fn[walk](A).
+read_open[walk](U) :- goes_to_rd[walk](_, U).
+rd_at[walk](R, K, J) :- goes_to_rd[walk](R, U), rd_at[walk](U, K, J).
+rd_un[walk](R, J) :- goes_to_rd[walk](R, U), rd_un[walk](U, J).
 not_at[walk](to(A)) :- jobs[walk](_, to(A)).
 not_at[walk](rs(A)) :- jobs[walk](_, rs(A)).
 not_at[walk](fr(A)) :- jobs[walk](_, fr(A)).
@@ -722,7 +834,6 @@ not_at[walk](th(A, B)) :- jobs[walk](_, th(A, B)).
 not_at[walk](as(A, B)) :- jobs[walk](_, as(A, B)).
 not_at[walk](rt(A)) :- jobs[walk](_, rt(A)).
 not_at[walk](fd(A)) :- jobs[walk](_, fd(A)).
-not_at[walk](rd(A, B)) :- jobs[walk](_, rd(A, B)).
 not_at[walk](run(A)) :- jobs[walk](_, run(A)).
 not_at[walk](run_on(A, B)) :- jobs[walk](_, run_on(A, B)).
 not_at[walk](back(A)) :- jobs[walk](_, back(A)).
@@ -735,6 +846,9 @@ not_at[walk](what(A)) :- jobs[walk](_, what(A)).
 not_at[walk](wait(A)) :- jobs[walk](_, wait(A)).
 not_at[walk](els(A)) :- jobs[walk](_, els(A)).
 not_at[walk](ea(A)) :- jobs[walk](_, ea(A)).
+not_at[walk](said(A)) :- jobs[walk](_, said(A)).
+not_at[walk](by(A)) :- jobs[walk](_, by(A)).
+not_at[walk](swap(A)) :- jobs[walk](_, swap(A)).
 not_at[walk](kept(A, B, C)) :- jobs[walk](_, kept(A, B, C)).
 not_at[walk](kt(A, B, C)) :- jobs[walk](_, kt(A, B, C)).
 not_at[walk](back(X)) :- j_at[walk](_, _, back(X)).
@@ -746,14 +860,15 @@ all_at[walk](E, R) :- ends_at[walk](E, R), pkg[walk](E, _).
 all_at[walk](E, R) :- ends_at[walk](E, R), by_call[walk](E, _, _).
 all_at[walk](E, R) :- ends_at[walk](E, R), param[walk](E, _, _).
 all_at[walk](E, R) :- ends_at[walk](E, R), is_fn[walk](E).
-jobs[walk](T, J) :- in_tok[walk](T, R), rd_in[walk](R, J).
+jobs[walk](T, J) :- in_tok[walk](T, R), rd_un[walk](R, J).
+jobs[walk](T, at(K, J)) :- in_tok[walk](T, R), rd_at[walk](R, K, J).
 inst[walk](O, J) :- inst[walk](O, R), rd_un[walk](R, J).
 inst[walk](O, at(K, J)) :- inst[walk](O, R), rd_at[walk](R, K, J), obj_k[walk](O, K).
 at_this[walk](X, R) :- in_literal[walk](X, _), does[walk](X, R), rd_t[walk](R).
-of_this[walk](X, J) :- at_this[walk](X, R), rd_in[walk](R, J).
+of_this[walk](X, J) :- at_this[walk](X, R), rd_un[walk](R, J).
+of_this[walk](X, at(K, J)) :- at_this[walk](X, R), rd_at[walk](R, K, J).
 holds[walk](O, J) :- of_this[walk](X, J), in_literal[walk](X, O).
-does[walk](X, U) :- of_this[walk](X, U), rd_t[walk](U).
-does[walk](E, at(K, rd(T, K))) :- at_obj[walk](E, T), has_k[walk](E, K), leads[walk](T, K), not per_call[walk](E, K).
+does[walk](E, at(K, R)) :- at_obj[walk](E, T), has_k[walk](E, K), asks_by[walk](T, K, R), not per_call[walk](E, K).
 does[walk](E, put(K, V)) :- at_obj[walk](E, T), puts_in[walk](T, K, V).
 open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[walk](E).
 -- through a door: what was made by `new` by its class, a literal and a list only where the test says "not of the class"
@@ -771,6 +886,15 @@ plain_door[walk](U) :- guarded[walk](U), not of_a_kind[walk](U).
 doors_in[walk](gd(U), U) :- past_guard[walk](U, gd(U)).
 doors_in[walk](T, U) :- j_full[walk](T, V), doors_in[walk](V, U).
 shut[walk](gd(U)) :- of_a_kind[walk](U).
+shut[walk](gd(U)) :- by_fn_kind[walk](U).
+does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), lets_fn[walk](F, U).
+fn_came[walk](F, T) :- does[walk](F, T), is_fn[walk](F), tok[walk](T).
+lets_fn[walk](F, U) :- by_kind[walk](U, How), of_fn_kind[walk](F, How).
+by_kind[walk](U, How) :- guard[walk](U, How, async_fn).
+by_kind[walk](U, How) :- back_door[walk](_, U, _, How).
+of_fn_kind[walk](F, truthy) :- is_fn[walk](F), mark[value](F, async), not mark[value](F, generator).
+of_fn_kind[walk](F, falsy)  :- is_fn[walk](F), not mark[value](F, async).
+of_fn_kind[walk](F, falsy)  :- mark[value](F, async), mark[value](F, generator).
 -- a job that holds nothing to do with a thing is not opened
 full[walk](T) :- j_at[walk](T, _, _).
 full[walk](T) :- j_put[walk](T, _, _).
@@ -793,6 +917,7 @@ open[walk](E, T) :- does[walk](E, T), fn_tok[walk](T), is_fn[walk](E).
 fn_tok[walk](T) :- j_back[walk](T, _).
 fn_tok[walk](T) :- j_hrun[walk](T, _, _).
 fn_tok[walk](T) :- j_run[walk](T, _).
+fn_tok[walk](T) :- at_door[walk](T, U, _), fn_tok[walk](gu(U)).
 fn_tok[walk](T) :- j_run_on[walk](T, _, _).
 fn_tok[walk](T) :- j_tok[walk](T, U), not shut[walk](T), fn_tok[walk](U).
 does[walk](E, run(C)) :- open[walk](E, T), j_run[walk](T, C).
@@ -802,15 +927,16 @@ does[walk](E, back(J)) :- open[walk](E, T), j_back[walk](T, J).
 does[walk](E, hrun(M, I)) :- open[walk](E, T), j_hrun[walk](T, M, I).
 -- `{ ...meta, k: v }`: meta is given the job as it came, not every job inside it, or each such function would hold a copy of all
 does[walk](A, T) :- does[walk](E, T), full[walk](T), spread[walk](E, A).
+does[walk](A, R) :- does[walk](E, R), rd_t[walk](R), spread[walk](E, A).
 has_k[walk](E, K) :- has[walk](E, K, _).
 has_k[walk](E, K) :- modm[walk](E, K, _).
 has_k[walk](E, each) :- elem[walk](E, _).
 has_k[walk](B, each) :- bag[walk](B).
 -- what lies in it at no place said may be the one at any place
 -- (asked of the job, not kept with each list)
-does[walk](E, at(nth(K), rd(T, nth(K)))) :- at_obj[walk](E, T), has_k[walk](E, each), leads[walk](T, nth(K)).
+does[walk](E, at(nth(K), R)) :- at_obj[walk](E, T), has_k[walk](E, each), asks_by[walk](T, nth(K), R).
 does[walk](E, at(nth(K), J)) :- ends_at[walk](E, R), rd_at[walk](R, nth(K), J), has_k[walk](E, each).
-holds[walk](O, at(nth(K), rd(T, nth(K)))) :- open_h[walk](O, T), has_k[walk](O, each), leads[walk](T, nth(K)).
+holds[walk](O, at(nth(K), R)) :- open_h[walk](O, T), has_k[walk](O, each), asks_by[walk](T, nth(K), R).
 obj_key[walk](nth(K)) :- elof_at[walk](_, K).
 has_k[walk](E, nth(K)) :- elem_at[walk](E, K, _).
 has_k[walk](E, K) :- does[walk](E, put(K, _)).
@@ -824,15 +950,15 @@ obj_k[walk](O, K) :- class_of[walk](O, CD), class_k[walk](CD, K).
 obj_k[walk](any(CD), K) :- below_k[walk](CD, K).
 -- which keys, the class says: every object of it is asked the same of the same job
 class_at[walk](CD, T) :- inst[walk](O, T), full[walk](T), class_of[walk](O, CD).
-class_asks[walk](CD, T, K) :- class_at[walk](CD, T), class_k[walk](CD, K), leads[walk](T, K).
-inst[walk](O, at(K, rd(T, K))) :- inst[walk](O, T), class_of[walk](O, CD), class_asks[walk](CD, T, K).
-any_asks[walk](CD, T, K) :- inst[walk](any(CD), T), full[walk](T), below_k[walk](CD, K), leads[walk](T, K).
-inst[walk](any(CD), at(K, rd(T, K))) :- any_asks[walk](CD, T, K).
+class_asks[walk](CD, T, K, R) :- class_at[walk](CD, T), class_k[walk](CD, K), asks_by[walk](T, K, R).
+inst[walk](O, at(K, R)) :- inst[walk](O, T), class_of[walk](O, CD), class_asks[walk](CD, T, K, R).
+any_asks[walk](CD, K, R) :- inst[walk](any(CD), T), full[walk](T), below_k[walk](CD, K), asks_by[walk](T, K, R).
+inst[walk](any(CD), at(K, R)) :- any_asks[walk](CD, K, R).
 inst[walk](O, put(K, V)) :- inst[walk](O, T), full[walk](T), puts_in[walk](T, K, V).
 open_h[walk](O, T) :- does[walk](O, T), full[walk](T), modm[walk](O, _, _).
 open_h[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
 open_h[walk](O, T) :- of_this[walk](X, T), full[walk](T), in_literal[walk](X, O).
-holds[walk](O, at(K, rd(T, K))) :- open_h[walk](O, T), has_k[walk](O, K), leads[walk](T, K).
+holds[walk](O, at(K, R)) :- open_h[walk](O, T), has_k[walk](O, K), asks_by[walk](T, K, R).
 -- which doors, the class says too
 class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), let_in[walk](CD, U).
 class_door[walk](CD, T, U) :- class_at[walk](CD, T), host_class[walk](CD), doors_in[walk](T, U), host_door[walk](U).
@@ -850,6 +976,8 @@ runs_in[walk](T, run_on(O, C)) :- j_run_on[walk](T, O, C).
 runs_in[walk](T, back(J)) :- j_back[walk](T, J).
 runs_in[walk](T, hrun(M, I)) :- j_hrun[walk](T, M, I).
 runs_in[walk](T, J) :- j_tok[walk](T, U), not shut[walk](T), runs_in[walk](U, J).
+-- a door by the kind of a function goes along as it is: each function that comes to it goes in or not
+runs_in[walk](T, gd(U)) :- j_tok[walk](T, gd(U)), by_kind[walk](U, _).
 looked[walk](T) :- met[walk](_, T).
 looked[walk](T) :- of[walk](_, key(A, K), T), kept[walk](A, K, F), kept_fn[walk](F).
 looked[walk](T) :- brought[walk](_, _, _, T).
@@ -865,15 +993,16 @@ j_tok[walk](T, U) :- jobs[walk](T, U), tok_b[walk](U), tok_b[walk](T).
 -- is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,
 -- a parameter of `map` is X's argument. `cp(F, I)`: all that is asked of the parameter I of F.
 inner_call[walk](C, M, J) :- callee[walk](C, N), is_param[walk](N, M, J).
+-- another object of the class of `this` is not `this`: what hangs on it does not hang on the call around
 hung[walk](C, I, E) :- inner_call[walk](C, _, _), arg[walk](C, I, E).
-hung[walk](C, I, X) :- hung[walk](C, I, E), takes[walk](E, X).
+hung[walk](C, I, X) :- hung[walk](C, I, E), takes[walk](E, X), not made_as_this[walk](E, _), not twin_of[walk](E, _).
 hangs_on[walk](C, I, M, L, it, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), param[walk](E, M, L).
 hangs_on[walk](C, I, M, L, run, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), is_param[walk](N, M, L).
-hangs_on[walk](C, I, M, L, call(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), mem[walk](N, X, K), is_param[walk](X, M, L).
+hangs_on[walk](C, I, M, L, call(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), not made_as_this[walk](E, _), mem[walk](N, X, K), is_param[walk](X, M, L).
 hangs_on[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, X, K), is_param[walk](X, M, L).
 hangs_on[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), elof[walk](E, X), is_param[walk](X, M, L).
 hangs_this[walk](C, I, M, it) :- hung[walk](C, I, T), inner_call[walk](C, M, _), this_of[walk](T, M).
-hangs_this[walk](C, I, M, call(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), mem[walk](N, T, K), this_of[walk](T, M).
+hangs_this[walk](C, I, M, call(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), not made_as_this[walk](E, _), mem[walk](N, T, K), this_of[walk](T, M).
 hangs_this[walk](C, I, M, read(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, T, K), this_of[walk](T, M).
 -- `each(f) { for (const [, e] of this.map) f(e.value) }`: what lies in the map of the very object `each` is called on
 hangs_this[walk](C, I, M, read(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), in_member[walk](M, CD), own_key[walk](CD, E, K).
@@ -903,9 +1032,22 @@ handed_at[walk](F, X) :- arg[walk](X, _, F), is_fn[walk](F).
 one_site[walk](F) :- handed_at[walk](F, _).
 runs_any[walk](X, G) :- runs[walk](X, G).
 for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs_plain[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), not one_site[walk](F).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I).
+-- `task(...args, done)`, `args.push(done); task.apply(this, args)`: handed over after a list of unknown length, done is what
+-- task has last
+handed_by[walk](F, I, A) :- after_list[walk](C, A), runs_plain[walk](C, F), last_param[walk](F, I).
+lands[walk](A, T)        :- rest[walk](U, F, _), does[walk](U, at(each, T)), runs[walk](C, F), after_list[walk](C, A).
+last_param[walk](F, I)   :- param_of[flow](F, I, _), J is I + 1, not param_of[flow](F, J, _), not has_rest[walk](F).
+has_rest[walk](F)        :- param_rest[code](F, _, _, _).
+after_list[walk](C, A)   :- after_spread[code](C, I), argument_at[code](C, I, A), N is I + 1, not argument_at[code](C, N, _), not spread_args[value](C, I, _).
+after_list[walk](C, A)   :- spread_args[value](C, _, L), ends_in[walk](L, A), not after_spread_any[walk](C).
+after_list[walk](C, A)   :- invokes[walk](C, _, "apply"), arg_at[flow](C, 1, L), ends_in[walk](L, A).
+after_spread_any[walk](C) :- after_spread[code](C, _).
+ends_in[walk](L, A)      :- member_call[flow](L, _, "concat"), last_arg[flow](L, A), fn_node[code](A).
+ends_in[walk](L, A)      :- reads_param[walk](L, F, N), reads_param[walk](R, F, N), put_in[walk](R, A), fn_node[code](A).
+reads_param[walk](L, F, N) :- param_use[flow](F, N, L).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), not one_site[walk](F), not bound_so[walk](F, I).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G), not bound_so[walk](F, I).
 onward[walk](A, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), beside[walk](C, I, M, L, W), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
 onward[walk](R, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), hangs_this[walk](C, I, M, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), not of_scope[walk](R).
 free_this[walk](CD, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), hangs_this[walk](C, I, M, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), in_class[walk](R, CD).
@@ -927,6 +1069,10 @@ list_use[walk](C, O, K) :- cut_from[walk](C, O, K).
 cut_from[walk](C, O, K) :- list_call[walk](C, G, O, K), gives_list(G).
 -- what `get`, `shift` or `at` takes out of it may be a map or a list again, with a place of its own (one level: below it, all is one)
 list_use[walk](C, O, W) :- list_call[walk](C, G, O, K), gives_el(G), not gives_list(G), within[walk](K, W).
+-- `this.on[ev] = []`, `this.on[ev].push(h)`: a list under each name
+list_use[walk](U, O, el(K)) :- rows_kept[walk](CD, K), own_mem[walk](CD, X, K), mem[walk](X, O, K), elof[walk](U, X).
+rows_kept[walk](CD, K)     :- own_mem[walk](B, X, K), object_of[code](L, X), assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L),
+                              host_list[walk](V), above_said[walk](CD, B).
 within[walk](K, el(K))     :- listed[walk](_, K).
 within[walk](el(K), el(K)) :- listed[walk](_, K).
 -- the list handed on whole, `dispose(this.queue)`, `return this.map.values()`: an element taken out of it there lies here
@@ -953,17 +1099,16 @@ asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, U), takes_el[walk](U).
 el_rd[walk](R)          :- need[walk](_, K, R), listed[walk](_, K), rd_t[walk](R).
 el_rd[walk](R)          :- of[walk](_, ret(F), R), yielded[walk](F, _), rd_t[walk](R).
 el_rd[walk](R)          :- ea_of[walk](J), jobs[walk](J, R), rd_t[walk](R).
-el_rd[walk](U)          :- el_rd[walk](R), rd_un[walk](R, U), rd_t[walk](U).
 read_open[walk](R)         :- el_rd[walk](R).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, each, T).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, nth(_), T).
 ask_el[walk](R, ea(U))  :- el_rd[walk](R), rd_un[walk](R, U), takes_el[walk](U).
-ask_el[walk](R, X)      :- el_rd[walk](R), rd_un[walk](R, U), ask_el[walk](U, X).
 ea_of[walk](U)          :- ask_el[walk](_, ea(U)).
 need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), ask_el[walk](R, X).
 of[walk](O, gv(F), X)   :- of[walk](O, ret(F), R), yielded[walk](F, _), ask_el[walk](R, X).
 asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, R), ask_el[walk](R, _).
-jobs[walk](ea(J), X)    :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T), jobs[walk](T, X).
+jobs[walk](ea(J), X)    :- el_of[walk](J, T), jobs[walk](T, X).
+el_of[walk](J, T)       :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T).
 jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, ea(U)).
 direct[walk](to(N))     :- busy[walk](N).
 direct[walk](rs(C))     :- result[walk](C, _).
@@ -996,11 +1141,11 @@ puts[walk](O, el(K), V) :- assign[value](A, L, V), plain_assign[flow](A), open_k
 open_key[walk](L)       :- computed_key[code](L, Q), not symbol_key[code](Q, _).
 el_mem[walk](C, O, el(K)) :- gives_out[walk](C, O, K).
 el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), loop_use[walk](U, X).
-el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), elof[walk](U, X).
+el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), elof[walk](U, X), not by_key[walk](U).
 -- `for (const [k, v] of this.map)`: v
 el_mem[walk](U, O, el(K)) :- list_call[walk](_, "set", _, K), list_use[walk](X, O, K), loop_decl[walk](D, X), destructures_at[code](D, L, 1, File),
                              binder_read[code](D, L, File, U).
-el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), arg_at[flow](C, 0, F), listed_cb[walk](G, 0, _), param[walk](U, F, 0).
+el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), given_el[walk](C, G, U).
 -- A LIST, A MAP OR A DICTIONARY WRITTEN IN A FUNCTION (`const r = []; r.push(x); return r`, `d[key] = v`): what is put in it
 -- where it is in sight lies in it under `each`, and whoever takes an element out, there or far from there, asks it so.
 bag[walk](B)            :- host_list[walk](B), not passed_on[walk](B).
@@ -1010,6 +1155,11 @@ in_bag[walk](X, B)      :- takes[walk](X, B), bag[walk](B).
 in_bag[walk](X, B)      :- takes[walk](X, Y), in_bag[walk](Y, B).
 in_bag[walk](X, B)      :- takes[walk](X, B), literal_obj[walk](B).
 puts[walk](X, each, V)  :- in_bag[walk](X, _), put_in[walk](X, V), not part_out[walk](X, V).
+-- `const on = { open: [], close: [] }`, `on[ev].push(h)`: into the lists it holds
+puts[walk](X, each, V)  :- elof[walk](X, T), row_of[walk](T, _), put_in[walk](X, V).
+comes_to[walk](X, A)    :- put_in[walk](X, _), elof[walk](X, T), row_of[walk](T, A).
+row_of[walk](T, A)      :- literal_obj[walk](T), has[walk](T, _, A), array[value](A).
+row_of[walk](T, A)      :- takes[walk](T, X), row_of[walk](X, A).
 put_in[walk](X, V)      :- mem[walk](N, X, P), adds(P, I), callee[walk](C, N), arg_at[flow](C, I, V).
 -- (`handlers[name] = handler` of a function's own two parameters is said by key at each call, store_pkey, and not of any key)
 put_in[walk](X, V)      :- assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L), object_of[code](L, X), not entry_write[code](L, _),
@@ -1024,7 +1174,10 @@ copied_again[walk](C, A, F, I) :- part_of[walk](A, F, I), arg_at[flow](C, I, A),
 copy_of[walk](V, F, I)  :- part_of[walk](V, F, I).
 copy_of[walk](C, F, I)  :- copied_again[walk](C, _, F, I).
 copy_of[walk](V, F, I)  :- takes[walk](V, X), copy_of[walk](X, F, I).
-copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), copy_of[walk](V, F, I).
+copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), copy_of[walk](V, F, I), not renamed[walk](X, V).
+-- (`r[name_of(x)] = x` puts them under other names than they had: a table made of `o`, and no copy)
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), call[value](N).
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), mem[walk](N, _, _).
 copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), object_of[code](L, X), entry_write[code](L, A), is_param[walk](A, F, I).
 gives_back[walk](F, I)  :- copies[walk](F, I).
 part_out[walk](X, V)    :- copies[walk](F, I), part_of[walk](V, F, I), put_in[walk](X, V).
@@ -1036,11 +1189,20 @@ lands[walk](V, J)       :- asked[walk](B, nth(_), J), written[walk](B, each, V).
 -- `xs.pop()`, `for (const x of xs)`, `xs.forEach(x => ..)`, `m.get(k)` take one out; `xs.slice()`, `xs.filter(f)`, `Object.values(d)`
 -- give a list of the same; what `xs.map(f)` holds is what f gives back
 list_op[walk](C, X, G)  :- member_call[flow](C, X, G), not list_use[walk](X, _, _).
+-- `Array.prototype.slice.call(arguments, 1)`, `Array.from(arguments)`
+list_op[walk](C, X, G)  :- invokes[walk](C, M, "call"), prop_name[code](M, _, G), gives_list(G), arg_at[flow](C, 0, X).
+list_op[walk](C, X, "slice") :- callback_site[code](C, "Array", "from"), arg_at[flow](C, 0, X).
 far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G), not keyless[walk](C, G).
 -- `observable.get()`: a map is never read without a key
 keyless[walk](C, "get") :- member_call[flow](C, _, "get"), not arg_at[flow](C, 0, _).
 far_el[walk](U, X)      :- loop_use[walk](U, X), not list_use[walk](X, _, _).
-far_el[walk](U, X)      :- list_op[walk](C, X, G), listed_cb[walk](G, 0, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+far_el[walk](U, X)      :- list_op[walk](C, X, G), given_el[walk](C, G, U).
+-- the parameter an element comes to: the first, and in `xs.reduce((all, x) => .., from)` the second (the first too where no `from` is)
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), listed_cb[walk](G, 0, _), not folds(G), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, F), param[walk](U, F, 1).
+given_el[walk](C, G, U) :- member_call[flow](C, _, G), folds(G), not arg_at[flow](C, 1, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
+edb(folds).
+folds("reduce"). folds("reduceRight").
 far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
 -- `[...xs]` holds what xs holds
 does[walk](X, at(each, J)) :- asked[walk](B, each, J), spread_elems[value](B, _, X).
@@ -1056,13 +1218,56 @@ used_here[walk](U) :- elof[walk](_, U).
 used_here[walk](U) :- ret[walk](_, U).
 used_here[walk](U) :- loop_use[walk](_, U).
 used_here[walk](U) :- list_op[walk](_, U, _).
+-- `const done = args.pop(); done(v)`: used by its name
+used_here[walk](U) :- takes[walk](N, U), used_here[walk](N), far_el[walk](U, X), given_list[walk](X).
+-- what a call was handed is few: `const done = args.pop(); after(p, done)` is asked as a parameter is, where the text says
+-- whom it is handed to. Through a function that is itself handed in (`fn(args, done)`) the calls of all its makers would meet
+used_here[walk](U) :- far_el[walk](U, X), given_list[walk](X), named_taker[walk](U).
+named_taker[walk](A) :- resolves[code](C, _), arg_at[flow](C, _, A).
+named_taker[walk](U) :- takes[walk](N, U), named_taker[walk](N).
+given_list[walk](X) :- rest[walk](X, _, _).
+given_list[walk](X) :- takes[walk](X, Y), given_list[walk](Y).
+given_list[walk](C) :- list_op[walk](C, X, G), gives_list(G), given_list[walk](X).
 same[walk](C, X)        :- list_op[walk](C, X, G), gives_list(G).
+-- (`args.slice(-1)[0]`: what is first there need not be first in args)
+does[walk](X, at(each, J)) :- list_op[walk](C, X, G), gives_list(G), does[walk](C, at(nth(_), J)).
 same[walk](C, X)        :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
-lands[walk](E, T)       :- list_op[walk](C, _, "map"), does[walk](C, at(each, T)), arg_at[flow](C, 0, F), ret[walk](F, E).
-lands[walk](E, T)       :- list_op[walk](C, _, "map"), does[walk](C, at(nth(_), T)), arg_at[flow](C, 0, F), ret[walk](F, E).
-map_asks[walk](C, R)    :- list_op[walk](C, _, "map"), does[walk](C, R), rd_t[walk](R).
+lands[walk](E, T)       :- map_gives[walk](C, E), does[walk](C, at(each, T)).
+lands[walk](E, T)       :- map_gives[walk](C, E), does[walk](C, at(nth(_), T)).
+-- (`ts.map((t) => wrap(t))`, `ts.map(wrap)`; the list is a thing of its own, and may be handed on whole)
+map_gives[walk](C, E)   :- list_op[walk](C, _, "map"), arg_at[flow](C, 0, F), ret[walk](F, E).
+-- ...and `ts.map(wrap)` is one call of `wrap` for each element, `each(C)`: handed what lies in ts, `el(C)`, it gives what C holds
+runs_plain[walk](each(C), G) :- mapped[walk](C, _, G).
+arg[walk](each(C), 0, el(C)) :- mapped[walk](C, _, _).
+el_does[walk](C, T)     :- does[walk](el(C), T).
+does[walk](X, at(each, T)) :- el_does[walk](C, T), mapped[walk](C, X, _).
+jobs[walk](run(C), run(C)) :- el_does[walk](_, run(C)).
+jobs[walk](run_on(O, C), run_on(O, C)) :- el_does[walk](_, run_on(O, C)).
+jobs[walk](own(O, T), own(O, T)) :- el_does[walk](_, own(O, T)).
+jobs[walk](hrun(M, I), hrun(M, I)) :- el_does[walk](_, hrun(M, I)).
+jobs[walk](at(K, T), at(K, T)) :- el_does[walk](_, at(K, T)).
+jobs[walk](put(K, V), put(K, V)) :- el_does[walk](_, put(K, V)).
+jobs[walk](back(T), back(T)) :- el_does[walk](_, back(T)).
+result[walk](each(C), T) :- mapped[walk](C, _, _), does[walk](C, at(each, T)).
+result[walk](each(C), T) :- mapped[walk](C, _, _), does[walk](C, at(nth(_), T)).
+result[walk](each(C), T) :- mapped[walk](C, _, _), map_asks[walk](C, R), ask_el[walk](R, T).
+a_list[walk](C)         :- map_gives[walk](C, _).
+a_list[walk](C)         :- mapped[walk](C, _, _).
+mapped[walk](C, X, G)   :- list_op[walk](C, X, "map"), arg_at[flow](C, 0, F), node_of[flow](F, G), fn_value[flow](G), F != G, not of_itself[walk](C, G).
+-- (`copy(v) { .. v.children.map(copy) }`, by itself or through the functions it calls, walks a tree of any depth: its lists
+-- within lists are not told apart)
+of_itself[walk](C, G)   :- goes_to[walk](G, H), nearest_v[flow](H, C), list_op[walk](C, _, "map").
+goes_to[walk](G, G)     :- list_op[walk](X, _, "map"), arg_at[flow](X, 0, F), node_of[flow](F, G), fn_value[flow](G).
+goes_to[walk](G, H)     :- goes_to[walk](G, M), leads_to[walk](M, H).
+leads_to[walk](M, H)    :- resolves[code](B, H), nearest_v[flow](M, B).
+leads_to[walk](M, H)    :- fn_value[flow](H), nearest_v[flow](M, H).
+born[walk](C)           :- a_list[walk](C).
+has_k[walk](C, each)    :- a_list[walk](C).
+does[walk](C, at(nth(K), R)) :- a_list[walk](C), at_obj[walk](C, T), asks_by[walk](T, nth(K), R).
+from_else[walk](ret(F), C) :- src[walk](ret(F), C), a_list[walk](C).
+map_asks[walk](C, R)    :- a_list[walk](C), does[walk](C, R), rd_t[walk](R).
 el_rd[walk](R)          :- map_asks[walk](_, R).
-lands[walk](E, X)       :- map_asks[walk](C, R), ask_el[walk](R, X), arg_at[flow](C, 0, F), ret[walk](F, E).
+lands[walk](E, X)       :- map_asks[walk](C, R), ask_el[walk](R, X), map_gives[walk](C, E).
 edb(gives_list).
 gives_list("slice"). gives_list("filter"). gives_list("values"). gives_list("reverse"). gives_list("sort"). gives_list("concat").
 -- WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands

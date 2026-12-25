@@ -1197,8 +1197,10 @@ check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
 check[checks]("facts/goldens.rofl", "js_api_effects", world).
 check[checks]("facts/goldens.rofl", "js_assign_order", world).
+check[checks]("facts/goldens.rofl", "js_by_call", world).
 check[checks]("facts/goldens.rofl", "js_by_name", world).
 check[checks]("facts/goldens.rofl", "js_by_object", world).
+check[checks]("facts/goldens.rofl", "js_by_table", world).
 check[checks]("facts/goldens.rofl", "js_callers_by_name", world).
 check[checks]("facts/goldens.rofl", "js_concurrency", world).
 check[checks]("facts/goldens.rofl", "js_deadcode", world).
