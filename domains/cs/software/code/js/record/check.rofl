@@ -51,6 +51,9 @@ has_table[seen](H, K)    :- host_does[seen](H, K, _).
 did_e[seen](F, E, How)   :- did[ran](F, H, K, How), host_does[seen](H, K, E).
 shown[seen](effect_found, F, E)  :- did_e[seen](F, E, direct), effect_of[effect](F, E).
 shown[seen](effect_missed, F, E) :- did_e[seen](F, E, direct), not effect_of[effect](F, E).
+-- of the missed: said at a call of F as done by code F does not name; or the nearest call below F that nobody knows is said
+shown[seen](effect_by_other, F, E) :- shown[seen](effect_missed, F, E), by_other[effect](F, _, E).
+shown[seen](effect_open, F, E)     :- shown[seen](effect_missed, F, E), not by_other[effect](F, _, E), unknown_below[effect](F, _).
 -- done by a package, whose code the model was not given
 shown[seen](package_effect, F, E) :- did_e[seen](F, E, package), not did_e[seen](F, E, direct).
 shown[seen](effect_unseen, F, E)  :- entered[ran](F, _), effect_of[effect](F, E), is_effect[seen](E), not did_e[seen](F, E, direct), not did_e[seen](F, E, package).

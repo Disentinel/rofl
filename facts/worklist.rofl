@@ -5219,6 +5219,15 @@ work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "examples/rust/runs/src/cha
 work(w_rust_what_an_impl_gives_by_the_trait_s_argument,
   "`impl<'a, T> Cut<'a, T> for usize { type Out = &'a T; }`: WHAT T IS THERE IS SAID ONLY BY THE BOUND `I: Cut<'a, T>` OF THE CALLER (2026-12-24, `npm run rs:record` on bitvec). `says(X, Name, Y)` is of the type alone, so a parameter of the trait and not of the type is unknown in Y, and `row.cut(1).green()` goes no further: of bitvec's 187 calls missed the largest single cause. Next: `says` asked with the trait's arguments where a bound of the called function gives them.").
 work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).
+work(w_js_effects_left_on_the_whole_vscode,
+  "WHAT IS LEFT OF FALSE EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-24). After open calls 7145 of 145 633 functions are said to start a process, and of 6315 effects said of the functions the tests ran 921 were seen. By the forecast over the exported edges the next sources are single functions, not a ring: event.ts:1411 (the leak monitor's stderr, said of all 4638 that subscribe, true but noise), fileService.ts:1091 (any provider behind one method), observableValue.ts:57. 25 to 19 recorded effects are missed with nothing said, among them ahpJsonlLogger.ts:163, a queue of closures written later.").
+work_state(w_js_effects_left_on_the_whole_vscode, open).
 work(w_a_phrase_speaks_for_every_book,
   "A phrase names a relation and no book, so `lib_call[typed](C, R, P, Key)` is rendered and hovered in the words of `lib_call[code](C, P, Key, Rel)`: a wrong sentence (2026-12-24). It is the one of six such names in the JS rules, same arity in two books and one phrase, whose columns differ. Rename the relation, or let `sig` name its book.").
 work_state(w_a_phrase_speaks_for_every_book, open).
+work(w_a_join_that_never_met,
+  "A RULE WHOSE TWO SIDES NEVER SHARED A VALUE IS FOUND BY SCRIPTS OUTSIDE THE TREE (2026-12-24, f_two_sides_that_never_met_are_a_stale_rule): the state is printed and read back in Python, 1.6 minutes over eight worlds, and most of what it names is code too rare for the sample. Next: the engine counts it as it joins (`rofl explain` already knows what each premise was asked and matched), and a rule is named that is new or changed and whose join met nothing in any world of `npm test`.").
+work_state(w_a_join_that_never_met, open).
+work(w_a_limit_met_between_two_looks,
+  "UNDER `ulimit -d` THE ENGINE MAY STILL ABORT ON AN ALLOCATION (2026-12-24, seen once in CI, job cargo (1) of #640, whose change touches no Rust): `under_a_limit_of_the_shell_the_engine_ends_in_words` died of SIGABRT, `memory allocation of 33554432 bytes failed`, with 500 MB allowed; 21 runs of it here passed, 15 of them five at a time. The watcher (memory.rs, `watch`) looks at intervals, and what the workers map between two looks may pass the limit. Next: an allocation that fails ends the process in the same words and exit 5 (`std::alloc::set_alloc_error_hook`, or the global allocator's own null), however late the watcher is.").
+work_state(w_a_limit_met_between_two_looks, open).

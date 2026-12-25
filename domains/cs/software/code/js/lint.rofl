@@ -286,6 +286,7 @@ shape_ok(type_word_at, twin_bodies, "disjoint: the written types, a part of the 
 -- the walk of values (rules/js-walk*.rofl)
 lint_instance(runs, 1, 2).
 lint_instance(enters, 1, 2).
+lint_instance(heard_own, 1, 2).   -- a call of an object the function made, and the listener it runs
 lint_no_instance(back_to, "a call and its own argument, both written at one place").
 lint_no_instance(hangs, "a call and its own argument or receiver, both written at one place").
 lint_no_instance(on_reject, "a call of then or catch and its own handler").
@@ -295,6 +296,7 @@ lint_no_instance(list_op, "a call of a method of a list or a map and the receive
 lint_no_instance(x_then, "a call of then and the promise it is written on").
 lint_plant(F, A) :- runs[walk](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- enters[walk](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- heard_own[walk](C, F), nth[tree](C, _, A).
 -- what the jobs, the places and the objects of the walk hold
 lint_inside(T, X) :- cs_part(T), T = run(X).
 lint_inside(T, X) :- cs_part(T), T = run_on(X, _).
@@ -568,7 +570,10 @@ lint_inside(T, X) :- cs_part(T), T = of(_, X).
 -- 2405 files of vscode reads 277 M rows with them against 271 M without
 shape_ok(kept_by, instance_lost, "one_fact_of_the_class: a function M gives back and all it was ever made around, asked only where the call that made it is not known").
 shape_ok(made_known, instance_lost, "one_fact_of_the_class: whether the maker of what a call runs is known, a yes").
-shape_ok(on_obj, instance_lost, "names_the_instance: the object is in the head, and its effects are all its functions do").
+shape_ok(promise_in, instances_meet, "names_the_instance: whose promise it is stays in the head at every place it comes to").
+shape_ok(awaited, instances_meet, "names_the_instance: the await and the function whose promise comes to it; where they are several nothing is said of who waits").
+shape_ok(heard, instance_lost, "names_the_instance: the call is in the head, and it was joined to the listener through the one object it is called on").
+shape_ok(heard_own, instance_lost, "names_the_instance: the call is in the head, and the object it is called on is made in the same function").
 shape_ok(acts_on, instances_meet, "names_the_instance: the object and the call are both in the head").
 shape_ok(at_once_in, instances_meet, "one_fact_of_the_class: a callback of M's own text, for every call of M alike").
 shape_ok(cfg_field, instances_meet, "known_loss: a setting put into a field of a class is read in every object of it").

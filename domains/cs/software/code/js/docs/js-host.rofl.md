@@ -44,7 +44,7 @@ Reads:
   - <a id="runtime_version"></a>A runtime R is the version V of a runtime F (`runtime_version(R, F, V)`)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
 - from js-dataflow, in the code: [binder](js-dataflow.rofl.md#binder), [declarator_id](js-dataflow.rofl.md#declarator_id), [external_import](js-dataflow.rofl.md#external_import), [free_global](js-dataflow.rofl.md#free_global), [pat_in](js-dataflow.rofl.md#pat_in), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value), [external_value](js-dataflow.rofl.md#external_value), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [applies](js-dataflow.rofl.md#applies), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [external_value](js-dataflow.rofl.md#external_value), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-env: [reaches](js-env.rofl.md#reaches)
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-modules, in the code: [builtin_canonical](js-modules.rofl.md#builtin_canonical), [import_ident_key](js-modules.rofl.md#import_ident_key)
@@ -436,18 +436,29 @@ In the flow:
 
 <a id="env_object"></a>`env_object`(M) if [`env_member`](#env_member)(M).
 
-`env_object`(E) if a node E [holds the node](js-dataflow.rofl.md#node_of) M and [`env_member`](#env_member)(M).
+> handed to a function, `read(process.env)`, and given back by one, `const env = () => process.env`
 
-`env_object`(R) if all of:
-  - D [binds the pattern](js-dataflow.rofl.md#declarator_id) R;
-  - R [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and some target;
-  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node Init;
-  - [`env_member`](#env_member)(Init).
+`env_object`(U) either:
 
-`env_object`(E) if all of:
-  - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
-  - D [binds](js-dataflow.rofl.md#binder) some name to a node Init in some file;
-  - [`env_object`](#env_object)(Init).
+1. if all of:
+   - [`env_object`](#env_object)(Y);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
+   - [`applies`](js-dataflow.rofl.md#applies)(C, F);
+   - F [takes](js-dataflow.rofl.md#param_of) Name at I;
+   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
+2. if all of:
+   - [`env_object`](#env_object)(X);
+   - F [returns](js-dataflow.rofl.md#returns) a node X;
+   - [`applies`](js-dataflow.rofl.md#applies)(U, F);
+3. if all of:
+   - D [binds the pattern](js-dataflow.rofl.md#declarator_id) U;
+   - U [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and some target;
+   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node Init;
+   - [`env_member`](#env_member)(Init);
+4. if all of:
+   - a node U [sees](js-dataflow.rofl.md#sees_binder) D;
+   - D [binds](js-dataflow.rofl.md#binder) some name to a node Init in some file;
+   - [`env_object`](#env_object)(Init).
 
 <a id="env_key"></a>`env_key`(a [member access](js-dataflow.rofl.md#member_node_v) M) if [`env_object`](#env_object)(O) and M [reads a key of](js-structure.rofl.md#object_of) a node O.
 

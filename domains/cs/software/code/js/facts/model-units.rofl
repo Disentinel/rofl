@@ -1716,6 +1716,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callers)
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_why).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", blind_call).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", blind_in).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_depth).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_below).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_step).
@@ -2993,6 +2994,12 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", does_it
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", de).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", fe).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", te).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", open_call).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", answer).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", loaned_call).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", cb_loaned).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", loaned).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", part).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", param_run).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", param_given).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", run_arg).
@@ -3025,10 +3032,15 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_wi
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_by).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", of_class).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", leads_to_run).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", on_obj).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", heard).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", heard_own).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", acts_on).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", taken_off).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", busy).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", awaited).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", promise_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", open_wait).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", sits_out).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", born).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", host_at).
@@ -3120,6 +3132,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", transitive_e
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", effect_of).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", fn_or_file).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", handed_run).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", open_call).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", heard).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", by_other).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", external_call).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", n_throws).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", ways_on).
