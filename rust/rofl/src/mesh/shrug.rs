@@ -33,7 +33,7 @@ pub fn node(prog: &Program, rel: usize, row: &[Val]) -> Val {
 /// An atom of `rel` in its book: itself in main, `in(Book, Atom)` in another.
 pub fn target(rel: &str, row: &[Val]) -> Val {
     let d = val::dict();
-    let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
+    let (name, book) = val::book_of(rel);
     let atom = if row.is_empty() { d.atom(name) } else { d.func(d.atom(name), row) };
     in_book(book, atom)
 }
@@ -211,6 +211,9 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
     }
     // a rule's fault into a lattice is its cell's: the cell is the root
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
+    // a lattice's cell that faulted says its fault alone (one_reason)
+    let faulted: HashSet<Val> = holes.iter().filter(|(t, c)| is(*t, "$lattice") && crate::shrug::reason_of(c) == Some("fault")).map(|(t, _)| *t).collect();
+    holes.retain(|(t, c)| c != "support_withdrawn" || !faulted.contains(t));
     let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
     for (a, b) in prog.edges.lock().unwrap().iter() {
         if a != b {
@@ -356,14 +359,14 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         }
         let mut on: HashSet<Val> = HashSet::from_iter([n]);
         let mut stack: Vec<(Val, Vec<Val>, usize, Vec<Val>)> = vec![(n, next_of(n), 0, Vec::new())];
-        let mut cyclic = false;
         loop {
             let top = stack.last_mut().unwrap();
             if top.2 < top.1.len() {
                 let y = top.1[top.2];
                 top.2 += 1;
+                // (every way round a cycle walked again is as many walks as there are ways)
                 if on.contains(&y) {
-                    cyclic = true;
+                    return None;
                 } else if let Some(s) = stop(y).or_else(|| memo.get(&y).cloned()) {
                     top.3.extend(s);
                 } else {
@@ -377,12 +380,10 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             on.remove(&x);
             s.sort_unstable();
             s.dedup();
-            if !cyclic {
-                memo.insert(x, s.clone());
-            }
+            memo.insert(x, s.clone());
             match stack.last_mut() {
                 Some(p) => p.3.extend(s),
-                None => return (!cyclic).then_some(s),
+                None => return Some(s),
             }
         }
     };
@@ -404,9 +405,12 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             let near = name.map(|x| rests_on(&x)).unwrap_or_default();
             return if near.is_empty() { from_all } else { d.func(d.atom("from"), &[list(&sorted(near))]) };
         }
-        let sinks = below(n).unwrap_or_else(|| walk(n));
-        if sinks.is_empty() {
-            return from_all;
+        let mut sinks = below(n).unwrap_or_else(|| walk(n));
+        // (itself, where a walk back from it comes round: named only where nothing else is)
+        if sinks.iter().any(|x| *x != n) {
+            sinks.retain(|x| *x != n);
+        } else if sinks.is_empty() {
+            return if stop(n).is_some_and(|s| s.contains(&n)) { d.func(d.atom("from"), &[list(&[n])]) } else { from_all };
         }
         d.func(d.atom("from"), &[list(&sorted(sinks))])
     };
@@ -550,10 +554,13 @@ fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
 /// fired, which one of them could read.
 #[allow(clippy::too_many_arguments)]
 pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
+    // (the rules a question's cone left out read nothing)
+    let runs = |r: &&RRule| prog.coned.as_ref().is_none_or(|c| prog.rel_ix.get(&(r.head.rel.clone(), r.head.args.len())).is_none_or(|&i| c[i]));
+    let run: Vec<&RRule> = rules.iter().filter(runs).collect();
     let d = val::dict();
     // strict readers of unknown, by the relation of the atom they read
     let mut strict = Vec::new();
-    for r in rules {
+    for r in &run {
         for b in &r.body {
             match b {
                 RB::Neg(l) if l.rel.starts_with("unknown[") => strict.push(l.args.clone()),
@@ -562,7 +569,7 @@ pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             }
         }
     }
-    let reads_unknown = |rel: &str| rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
+    let reads_unknown = |rel: &str| run.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| {
         let mut v = Vec::new();
         reads(b, "unknown[", false, &mut v);
         !v.is_empty()
@@ -586,7 +593,7 @@ pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         return Some(format!("program rejected: unknown is read under not or in an aggregate of {w}, which itself reads unknown"));
     }
     let mut readers = Vec::new();
-    for r in rules {
+    for r in &run {
         r.body.iter().for_each(|b| reads(b, "shrug[$kernel]", false, &mut readers));
     }
     if readers.is_empty() {

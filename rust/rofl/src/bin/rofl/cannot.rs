@@ -1,6 +1,6 @@
 //! An empty answer that could not have been anything else: the question, or every rule that could answer it, reads a
 //! relation nothing concludes, no fact has and nothing declares, or reads it by a number of arguments or in a book it
-//! does not have. Read from the files' text, only after an answer came empty.
+//! does not have. Read from the files' text, before a world is evaluated and after an answer came empty.
 
 use rofl::rofl_parse::{self as rp, Book, Clause, Elem, Lit};
 use rofl::term::Heap;
@@ -36,6 +36,8 @@ impl World {
         let mut w = World::default();
         for (i, (_, text)) in files.iter().enumerate() {
             if rp::is_columns(text) || !(text.contains(":-") || text.contains("edb(")) {
+                let asks = |l: &str| ["scan_request(", "permit(", "want "].iter().any(|w| l.starts_with(w));
+                if text.lines().any(asks) { return None; }
                 w.data.push(text.clone());
                 continue;
             }
@@ -211,7 +213,7 @@ pub fn why(files: &[(String, String)], q: &str) -> Option<String> {
     let cs = rp::parse(&mut w.h, &format!("{}.", q.trim().trim_end_matches('.'))).ok()?;
     let [c] = cs.as_slice() else { return None };
     let want = Want { book: if c.head.book == Book::Bare { None } else { w.book(&c.head) }, ..w.want(&c.head) };
-    if w.kernel(&want.name) { return None; }
+    if w.kernel(&want.name) || want.book.as_deref().is_some_and(|b| rofl::mesh::prof::asked(&format!("{}[{b}]", want.name))) { return None; }
     if w.may(&want, &w.live()) && w.heads.contains_key(&want.name) { return None; }
     let names = w.reach(&want);
     w.read_data(&names);

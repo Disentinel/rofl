@@ -16,6 +16,21 @@ pub unsafe trait Pod: Copy + 'static {}
 
 thread_local! {
     static APPENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static REFUSABLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the block being allocated may be refused, its caller going another way: any other the binary's allocator
+/// ends the process for.
+pub fn may_be_refused() -> bool {
+    REFUSABLE.with(|a| a.get())
+}
+
+/// `f`, which asks for room and takes no for an answer (`try_reserve`).
+pub fn refusable<R>(f: impl FnOnce() -> R) -> R {
+    let was = REFUSABLE.with(|a| a.replace(true));
+    let r = f();
+    REFUSABLE.with(|a| a.set(was));
+    r
 }
 
 /// Whether the block being allocated is a column's that is written once at its end and only read after: what the

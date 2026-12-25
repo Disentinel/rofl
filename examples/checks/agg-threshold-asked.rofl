@@ -1,0 +1,8 @@
+-- examples/checks/agg-threshold-asked.rofl — A THRESHOLD'S HOLE IS WRITTEN FOR A GROUP THE RULE ASKS: `b` holds a member whose test
+-- cannot be read, and no rule asks at_least of `b`, so nothing is left unknown.
+edb(ta_want). ta_want(a).
+edb(ta_r). ta_r(a, 1). ta_r(a, 2). ta_r(b, z). ta_r(b, 2).
+ta_two(X) :- ta_want(X), at_least(2, Y : ta_r(X, Y), Z is Y + 1, Z > 0).
+alarm(ta_wrong).
+ta_wrong(not_two)         :- not ta_two(a).
+ta_wrong(unasked(C, Why)) :- hole[$kernel](C, Why).

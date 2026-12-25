@@ -1,7 +1,8 @@
-must(prop_ignored, "card.tsx", 3).
+must(aside(prop_ignored, tidying), "card.tsx", 3).
+must(prop_ignored, "card.tsx", 5).
 must(read_as_empty, "state.ts", 10).
 must(read_as_empty, "state.ts", 21).
-must(told_by_text, "state.ts", 54).
+must(aside(told_by_text, tidying), "state.ts", 54).
 must(promise_as_value, "state.ts", 85).
 must(past_the_handler, "state.ts", 96).
 must(pattern_remembers, "state.ts", 115).
@@ -13,3 +14,21 @@ must(new_value_dropped, "state.ts", 140).
 must(waits_for_nothing, "state.ts", 145).
 must(pattern_remembers, "state.ts", 154).
 must(new_value_dropped, "state.ts", 163).
+must(new_value_dropped, "state.ts", 200).
+must(promise_as_value, "state.ts", 221).
+must(promise_as_value, "state.ts", 231).
+must(waits_for_nothing, "state.ts", 235).
+must(past_the_handler, "state.ts", 249).
+must(past_the_handler, "state.ts", 250).
+must(past_the_handler, "state.ts", 251).
+must(promise_as_value, "state.ts", 278).
+must(past_the_handler, "state.ts", 289).
+must(past_the_handler, "state.ts", 301).
+must(past_the_handler, "state.ts", 306).
+must(aside(past_the_handler, passed_on), "state.ts", 331).
+must(past_the_handler, "state.ts", 340).
+must(aside(read_as_empty, made_anew), "state.ts", 349).
+must(past_the_handler, "state.ts", 359).
+must(aside(past_the_handler, as_above), "state.ts", 360).
+must(aside(past_the_handler, same_way), "state.ts", 373).
+must(past_the_handler, "state.ts", 402).

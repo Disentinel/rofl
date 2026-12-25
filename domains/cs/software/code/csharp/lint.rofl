@@ -6,6 +6,8 @@ lint_inside(T, X) :- cs_part(T), T = fld(X, _).
 lint_inside(T, X) :- cs_part(T), T = fld(_, X).
 lint_inside(T, X) :- cs_part(T), T = res(X).
 lint_inside(T, X) :- cs_part(T), T = src(X).
+lint_inside(T, X) :- cs_part(T), T = var(X, _).
+lint_inside(T, X) :- cs_part(T), T = var(_, X).
 
 -- where the call or the object is lost, and why it stays
 shape_ok(flows, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").

@@ -1,4 +1,5 @@
 //! What domains/cs/software/code/rust/checks says and what it keeps silent about; `// !NAME` marks a line it must name.
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -56,7 +57,7 @@ pub fn token(p: &Path, t: &str) -> io::Result<()> {
 }
 
 fn pause() {
-    std::thread::sleep(Duration::from_millis(50)); // !waits_in_async
+    std::thread::sleep(Duration::from_millis(50)); // !aside(waits_in_async, a_pause)
 }
 
 pub async fn serve() {
@@ -75,7 +76,7 @@ fn find(id: u32) -> Result<u32, String> {
 pub fn ask(id: u32) -> Option<u32> {
     match find(id) {
         Ok(n) => Some(n),
-        Err(e) if e.contains("no job") => None, // !told_by_text
+        Err(e) if e.contains("no job") => None, // !aside(told_by_text, tidying)
         Err(e) => panic!("{e}"),
     }
 }
@@ -83,6 +84,38 @@ pub fn ask(id: u32) -> Option<u32> {
 // the text of another program, which this one cannot type
 pub fn locked(out: Result<u32, String>) -> bool {
     matches!(out, Err(e) if e.contains("database is locked"))
+}
+
+// whichever the hash gives first
+pub fn answers_in(rels: &HashSet<String>) -> Option<&String> {
+    rels.iter().find(|r| *r != "text") // !one_by_hash
+}
+
+// the busiest, of two as busy whichever the hash gives first
+pub fn busiest(steps: &HashMap<String, u64>) -> Vec<(&String, &u64)> {
+    let mut by: Vec<_> = steps.iter().collect();
+    by.sort_by_key(|x| std::cmp::Reverse(x.1)); // !one_by_hash
+    by
+}
+
+// of two as busy the first by name
+pub fn busiest_well(steps: &HashMap<String, u64>) -> Vec<(&String, &u64)> {
+    let mut by: Vec<_> = steps.iter().collect();
+    by.sort_by_key(|x| (std::cmp::Reverse(x.1), x.0));
+    by
+}
+
+// the only one, one looked for by what it equals, and whether there is one
+pub fn sole(rels: &HashSet<String>) -> Option<&String> {
+    if rels.len() == 1 { rels.iter().next() } else { None }
+}
+
+pub fn numbered(ids: &HashMap<String, u32>, n: u32) -> Option<&String> {
+    ids.iter().find(|(_, i)| **i == n).map(|(k, _)| k)
+}
+
+pub fn any_long(rels: &HashSet<String>) -> bool {
+    rels.iter().find(|r| r.len() > 9).is_some()
 }
 
 // a list made whole from elsewhere: what the old one held is not in it, and nothing is lost
@@ -153,7 +186,7 @@ pub async fn download_well(p: &Path, part: &[u8]) -> io::Result<()> {
 }
 
 fn settle() {
-    std::thread::sleep(Duration::from_millis(50)); // !waits_in_async
+    std::thread::sleep(Duration::from_millis(50)); // !aside(waits_in_async, a_pause)
 }
 
 // what a branch of `select!` waits for is code of the function
@@ -169,4 +202,28 @@ pub fn rewrite(p: &Path, line: &str) -> io::Result<()> {
     let mut all = fs::read_to_string(p).unwrap_or_else(|_| panic!("cannot read {}", p.display()));
     all.push_str(line);
     fs::write(p, all)
+}
+
+// one opening for both: nothing was read before it
+pub fn both(p: &Path) -> Option<fs::File> {
+    fs::OpenOptions::new().read(true).write(true).open(p).ok()
+}
+
+fn fetched() -> bool {
+    std::process::Command::new("git").arg("fetch").output().is_ok() // !waits_in_async
+}
+
+fn version() -> bool {
+    std::process::Command::new("/usr/bin/uname").arg("-r").output().is_ok() // !aside(waits_in_async, answers_at_once)
+}
+
+pub async fn brought() -> bool {
+    fetched() && version()
+}
+
+pub async fn heard(socket: hbb_common::tokio::net::UdpSocket, buf: &mut [u8]) -> usize {
+    tokio::select! {
+        n = socket.recv(buf) => n.unwrap_or(0),
+        _ = tokio::time::sleep(Duration::from_millis(50)) => 0,
+    }
 }

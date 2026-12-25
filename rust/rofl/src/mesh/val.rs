@@ -11,6 +11,28 @@ const STR: u64 = 2;
 pub const FUNC: u64 = 3;
 const INT: u64 = 4;
 
+/// A relation's name and its book, of `rel[book]`; `rel` alone is of `main`.
+pub fn book_of(name: &str) -> (&str, &str) {
+    name.split_once('[').map_or((name, "main"), |(r, b)| (r, b.trim_end_matches(']')))
+}
+
+/// Two sorted runs as one.
+pub fn merged(a: &[[u64; 2]], b: &[[u64; 2]], mut out: Vec<[u64; 2]>) -> Vec<[u64; 2]> {
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() && j < b.len() {
+        if a[i] <= b[j] {
+            out.push(a[i]);
+            i += 1;
+        } else {
+            out.push(b[j]);
+            j += 1;
+        }
+    }
+    out.extend_from_slice(&a[i..]);
+    out.extend_from_slice(&b[j..]);
+    out
+}
+
 #[inline]
 pub fn mix(h: u64, v: u64) -> u64 {
     // the shift carries the high bits a multiply leaves alone down, so the next word cannot cancel them
@@ -177,20 +199,7 @@ impl Shard {
                 break;
             }
             let (b, a) = (self.runs.pop().unwrap(), self.runs.pop().unwrap());
-            let mut out: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(a.len() + b.len()));
-            let (mut i, mut j) = (0, 0);
-            while i < a.len() && j < b.len() {
-                if a[i] <= b[j] {
-                    out.push(a[i]);
-                    i += 1;
-                } else {
-                    out.push(b[j]);
-                    j += 1;
-                }
-            }
-            out.extend_from_slice(&a[i..]);
-            out.extend_from_slice(&b[j..]);
-            self.runs.push(out);
+            self.runs.push(merged(&a, &b, crate::arena::appended(|| Vec::with_capacity(a.len() + b.len()))));
         }
         moved
     }
@@ -420,6 +429,16 @@ impl Dict {
         self.put((hash_bytes(STR, s) << 3) | STR, Entry::Str(s.to_string()))
     }
 
+    pub fn list(&self, vs: &[Val]) -> Val {
+        vs.iter().rev().fold(self.atom("$nil"), |l, &v| self.func(self.atom("$cons"), &[v, l]))
+    }
+
+    /// `$fact(Rel, Book, Args)`, the fact `row` of the relation `name` (`rel[book]`).
+    pub fn fact(&self, name: &str, row: &[Val]) -> Val {
+        let (rel, book) = book_of(name);
+        self.func(self.atom("$fact"), &[self.atom(rel), self.atom(book), self.list(row)])
+    }
+
     pub fn func(&self, name: Val, args: &[Val]) -> Val {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
         let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
@@ -509,5 +528,18 @@ mod tests {
         let (x, y) = (super::dict().atom(a), super::dict().atom(b));
         assert_ne!(x, y);
         assert!(super::home(x).is_some() && super::home(x) == super::home(y));
+    }
+
+    /// Chains `f(f(...a))` of many leaves: the dictionary stops the run where two of its terms share a hash.
+    #[test]
+    fn terms_nested_deep_are_values_of_their_own() {
+        let d = super::dict();
+        let f = d.atom("nested");
+        for leaf in 0..64 {
+            let mut v = d.atom(&format!("leaf{leaf}"));
+            for _ in 0..10_000 {
+                v = d.func(f, &[v]);
+            }
+        }
     }
 }

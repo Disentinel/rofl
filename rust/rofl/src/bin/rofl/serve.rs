@@ -87,7 +87,8 @@
 //!                                                        every other request loads it too before it is answered
 //!                                                        (src/adapter.rs `Post`)
 //!   {"op":"tick","session":2}
-//!   {"op":"state","session":2,"path":"out.txt"}
+//!   {"op":"state","session":2,"path":"out.txt"}   (as `rows`: of a world not evaluated yet, a fork or one just
+//!                                                        loaded, what was given alone, and "evaluated":false says so)
 //!   {"op":"keep","session":2,"path":"w.kept"}  -> {"path":...,"bytes":n}: the world as a kept image; an evaluated
 //!                                                        world opens evaluated (`open` with `keptPath`); with
 //!                                                        "volume":true, as a volume (`open` with `volumePath`)
@@ -551,12 +552,32 @@ impl World {
         !s.eval.rules.iter().any(|r| r.clause.head.rel == rel) && !s.eval.view_names().iter().any(|v| v == name)
     }
 
+    /// An answer read off the world as it stands, which says where that is the world as given and not evaluated yet.
+    fn as_given(&self, mut told: Value) -> Value {
+        if self.seen.is_none() && self.raised.is_none() {
+            told["evaluated"] = json!(false);
+        }
+        told
+    }
+
     /// The world evaluated, its session filled with every row and derivation where it was not yet.
     fn full(&mut self) {
         if let (false, Some(s), Some(h)) = (self.filled, self.seen.as_mut(), self.held.as_ref()) {
             h.fill(s);
         }
         self.filled = true;
+    }
+
+    /// A world a tick moved is from there on the session that reached it: a change, or a fork, begins at its tick and
+    /// not at the texts it was made of.
+    fn goes_on(&mut self) {
+        let Some(s) = self.seen.as_mut() else { return };
+        self.front = s.fork();
+        (self.texts, self.name, self.raised) = (None, None, None);
+        if let Some(k) = self.kept.take() {
+            let _ = std::fs::remove_file(k);
+        }
+        self.version += 1;
     }
 
     /// The front took an addition: a world evaluated is evaluated again now, one not yet is left to be. What
@@ -808,6 +829,7 @@ impl Server {
                 let t = w.settle()?.tick().map_err(|e| rofl::describe(&e))?;
                 // (what is asked now is of the tick reached, which the session holds, not of the world it began as)
                 w.held = None;
+                w.goes_on();
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
@@ -979,10 +1001,10 @@ impl Server {
         // (a relation the kept rows hold none of is read without filling the session)
         let raised = w.raised().and_then(|img| img.count(&rel, persp.as_deref()));
         if raised == Some(0) || !w.filled && w.held.as_ref().and_then(|h| h.count(&rel, persp.as_deref())) == Some(0) {
-            return Ok(json!({ "facts": [] }));
+            return Ok(w.as_given(json!({ "facts": [] })));
         }
-        let s = w.now();
-        Ok(json!({ "facts": facts_of_rel(s, &rel, persp.as_deref(), &at) }))
+        let facts = facts_of_rel(w.now(), &rel, persp.as_deref(), &at);
+        Ok(w.as_given(json!({ "facts": facts })))
     }
 
     fn op_holding(&mut self, r: &Value) -> Result<Value, String> {
@@ -1260,7 +1282,8 @@ impl Server {
         let w = self.world(r)?;
         w.afresh_where(|h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
-        if let Some(h) = w.held.as_ref() {
+        let view = s.of_view(&q)?;
+        if let Some(h) = w.held.as_ref().filter(|_| !view) {
             let lit = s.why_lit(&q)?;
             if let Some(t) = s.why_by(h, &lit, &q, all) {
                 return Ok(json!({ "text": t? }));
@@ -1305,7 +1328,8 @@ impl Server {
         if let Some(e) = s.outside(&q) {
             return Err(e);
         }
-        let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
+        let view = s.of_view(&q)?;
+        let walked = w.held.as_ref().filter(|_| !view).and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
             None => s.whynot(&q, &b)?,
@@ -1354,14 +1378,25 @@ impl Server {
         }
         let s = w.now();
         let cs = s.eval.canonical_state();
-        match path {
+        let told = match path {
             Some(p) => {
                 std::fs::write(&p, &cs).map_err(|e| format!("{p}: {e}"))?;
-                Ok(json!({ "path": p, "bytes": cs.len() }))
+                json!({ "path": p, "bytes": cs.len() })
             }
-            None => Ok(json!({ "bytes": cs.len(), "state": cs })),
-        }
+            None => json!({ "bytes": cs.len(), "state": cs }),
+        };
+        Ok(w.as_given(told))
     }
+}
+
+/// A client that is killed while a request evaluates is not seen by the loop that reads its requests, and the evaluation
+/// would go on for nobody: the process ends once whoever read its answers is gone.
+#[cfg(unix)]
+fn ends_with_its_reader() {
+    let mut out = libc::pollfd { fd: 1, events: 0, revents: 0 };
+    // SAFETY: one pollfd, owned by this frame.
+    while unsafe { libc::poll(&mut out, 1, -1) } < 0 || out.revents == 0 {}
+    std::process::exit(0)
 }
 
 /// `rofl serve FILE...` serves a world: the files loaded and evaluated as session 1 before the first request, which
@@ -1393,6 +1428,8 @@ pub fn main(files: Vec<String>) {
         }
         srv.keep(w);
     }
+    #[cfg(unix)]
+    std::thread::spawn(ends_with_its_reader);
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {

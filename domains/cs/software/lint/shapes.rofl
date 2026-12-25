@@ -117,7 +117,11 @@ cs_half_known(R, K, J) :- cs_pos(R, K, _), cs_slot(R, K, J, A), cs_holds_var(A, 
 cs_known_by(R, K, V) :- cs_pos(R, K0, _), cs_slot(R, K0, _, A), cs_holds_var(A, V), cs_pos(R, K, _), K0 < K.
 cs_known_by(R, K, V) :- cs_eq_binds(R, K0, V), cs_pos(R, K, _), K0 < K.
 cs_cbound(R, K, V)   :- cs_eq_binds(R, K0, V), cs_pos(R, K, _), K0 < K.
-hit_cross_product(R) :- cs_pos(R, K, Rel), not cs_conn(R, K), cs_occ(R, K, _), not cs_bounded(Rel).
+hit_cross_product(R) :- cs_pos(R, K, Rel), not cs_conn(R, K), cs_brings(R, K), not cs_bounded(Rel).
+-- a premise that brings a name, bare or in a term; a term nobody named is taken to hold one (`lint_inside` says what it holds)
+cs_brings(R, K)      :- cs_occ(R, K, _).
+cs_brings(R, K)      :- cs_slot(R, K, _, A), cs_holds_var(A, _).
+cs_brings(R, K)      :- cs_slot(R, K, _, A), cs_shut(A, _).
 
 cs_other_new(R, K, K2, X) :- cs_pos(R, K2, _), cs_occ(R, K2, V), V != X, cs_occ(R, K, X),
                              not cs_bound_by(R, K, V), not cs_occ(R, K, V).
@@ -228,5 +232,7 @@ shape_hit(twin_bodies, R) :- hit_twin_bodies(R).
 shape_hit_head(Shape, R, H) :- shape_hit(Shape, R), concludes(R, H), not lint_kernel(H), H != lint_plant.
 shape_excused(H, Shape)  :- shape_ok(H, Shape, _).
 shape_alarm(Shape, H)    :- shape_hit_head(Shape, _, H), not shape_excused(H, Shape).
+-- each rule of an alarm: `rofl ask 'shape_rule(S, H, R)'` says its file, its line and its text
+shape_rule(Shape, H, R)  :- shape_hit_head(Shape, R, H), not shape_excused(H, Shape).
 shape_ok_stale(H, Shape) :- shape_ok(H, Shape, _), concludes(_, H), not shape_hit_head(Shape, _, H), not lint_part(yes).
 

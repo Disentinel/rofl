@@ -5,6 +5,7 @@
 //! The vocabulary and the model files are the tree's: the nearest directory above the `.rofl.md` that holds
 //! `boot.rofl` and `facts/phrases.rofl`, else the one above the binary (`rust/target/<profile>/rofl`). The JS model
 //! (`model: js`) is the list `domains/cs/software/code/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
+mod blind;
 mod blocks;
 mod omap;
 #[macro_use]
@@ -241,8 +242,9 @@ pub const VIEW_RELS: [&str; 80] = ["node", "link", "inside", "tagged", "link_tag
     "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
     "scene_node", "scene_layer", "terrain_land", "terrain_height", "terrain_river", "terrain_lake", "terrain_site", "terrain_summit", "terrain_leg", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of", "kind_reads", "kind_marks", "kind_like"];
 
-/// Each word of `t` that `hit` takes, with the char after it, where no word char or `$` stands before it.
-fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
+/// `t` with `before` put before each word that `hit` takes, by the word, the char after it and what follows, where no `$`
+/// stands before it.
+fn words_at(t: &str, before: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
     let w = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let (cs, mut out, mut i) = (t.chars().collect::<Vec<_>>(), String::new(), 0);
     while i < cs.len() {
@@ -251,7 +253,7 @@ fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> S
         while j < cs.len() && w(cs[j]) { j += 1; }
         let word: String = cs[i..j].iter().collect();
         let rest: String = cs[j..].iter().take(64).collect();
-        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(PIC); }
+        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(before); }
         out.push_str(&word);
         i = j;
     }
@@ -262,7 +264,7 @@ fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> S
 /// (notebook/book.ts `pictured`).
 pub fn pictured(t: &str, names: &[String]) -> String {
     if names.is_empty() { return t.to_string(); }
-    let out = words_at(t, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
+    let out = words_at(t, PIC, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
     let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
     rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({PIC}{}{}", &c[1], &c[2], &c[3]))
 }
@@ -272,7 +274,7 @@ pub fn pictured(t: &str, names: &[String]) -> String {
 pub fn clashes(model: &str, said: &str) -> Vec<String> {
     let t = model.split('\n').map(|l| l.find("--").map_or(l, |i| &l[..i])).collect::<Vec<_>>().join("\n");
     let mut found: HashSet<String> = HashSet::new();
-    words_at(&t, |word, next, rest| {
+    words_at(&t, PIC, |word, next, rest| {
         if VIEW_RELS.contains(&word) && (next == Some('(') || rx::test(r"^\[\w+\]\(", rest)) { found.insert(word.to_string()); }
         false
     });
@@ -663,24 +665,13 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     if !["uses(", "loads(", "scan_root(", "packages("].iter().any(|w| text.contains(w)) { return Ok(None); }
     let mut h = crate::term::Heap::default();
     let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
-    let facts = |rel: &str| -> Vec<Vec<String>> {
-        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
-        }).collect()
-    };
+    let facts = |rel: &str| facts_named(&h, &clauses, rel);
     let (uses, loads, roots, packages) = (facts("uses"), facts("loads"), facts("scan_root"), facts("packages"));
     if uses.is_empty() && loads.is_empty() && roots.is_empty() && packages.is_empty() { return Ok(None); }
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     let mut out = Vec::new();
-    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
-    if !uses.is_empty() {
-        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
-        let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
-        out.extend(libs::files_of(&chosen)?);
-        for l in &chosen {
-            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
-        }
-    }
+    let (chosen, scanners) = libraries_and_scanners(&uses, facts("scanner"))?;
+    out.extend(libs::files_of(&chosen)?);
     for l in &loads {
         let at = normal(&dir.join(&l[0]));
         if at.is_dir() { out.extend(rofl_files(&at)?) } else { out.push(at) }
@@ -701,6 +692,26 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// The arguments of each fact of `rel` a world file states.
+fn facts_named(h: &crate::term::Heap, clauses: &[crate::rofl_parse::Clause], rel: &str) -> Vec<Vec<String>> {
+    clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
+        c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
+    }).collect()
+}
+
+/// The libraries `uses` names, and the scanner of each name: the world's own, then its library's.
+#[allow(clippy::type_complexity)]
+fn libraries_and_scanners(uses: &[Vec<String>], own: Vec<Vec<String>>) -> Result<(Vec<libs::Lib>, Vec<(String, String)>), String> {
+    let mut scanners: Vec<(String, String)> = own.into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
+    if uses.is_empty() { return Ok((Vec::new(), scanners)); }
+    let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
+    let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+    for l in &chosen {
+        if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
+    }
+    Ok((chosen, scanners))
 }
 
 /// Each `scan_root(NAME, DIR)` of a world file as the scan it asks for: the library, the scanner's command with its
@@ -730,19 +741,8 @@ pub fn world_scans(path: &Path) -> Result<Vec<(String, String, PathBuf)>, String
     let text = read_file(path)?;
     let mut h = crate::term::Heap::default();
     let clauses = crate::rofl_parse::parse(&mut h, &text).map_err(|e| format!("{}: {e:?}", path.display()))?;
-    let facts = |rel: &str| -> Vec<Vec<String>> {
-        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
-        }).collect()
-    };
-    let uses = facts("uses");
-    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
-    if !uses.is_empty() {
-        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
-        for l in &libs::resolve(&asks, &tree_roots(), engine_version())? {
-            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
-        }
-    }
+    let facts = |rel: &str| facts_named(&h, &clauses, rel);
+    let (_, scanners) = libraries_and_scanners(&facts("uses"), facts("scanner"))?;
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     scans_of(path, &dir, &facts("scan_root"), &facts("skip"), &scanners)
 }
@@ -841,9 +841,13 @@ fn nuget_lock(lock: &Path) -> Result<Held, String> {
         .collect())
 }
 
+/// The value of the TOML line `k = "value"`.
+fn val(l: &str, k: &str) -> Option<String> {
+    l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string())
+}
+
 /// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
 fn cargo_lock(text: &str) -> Held {
-    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
     let mut held = Held::new();
     let (mut name, mut ver, mut reg): (Option<String>, Option<String>, bool) = (None, None, false);
     for l in text.lines().map(str::trim).chain(["[end]"]) {
@@ -865,7 +869,6 @@ fn cargo_lock(text: &str) -> Held {
 /// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
 fn pypi_lock(text: &str) -> Held {
     let norm = |n: &str| n.trim().split(['-', '_', '.']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase();
-    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
     let mut held = Held::new();
     let (mut table, mut name, mut ver): (bool, Option<String>, Option<String>) = (false, None, None);
     for l in text.lines().map(str::trim) {

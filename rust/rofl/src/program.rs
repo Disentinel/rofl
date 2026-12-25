@@ -1698,6 +1698,19 @@ pub fn written(e: &mut Eval, sources: &[(String, String)], ids: &[Sym], copies: 
     at
 }
 
+/// Each rule of a file's text: its line, its name in the kernel's book and its text.
+pub fn rules_at(e: &mut Eval, text: &str) -> Vec<(usize, String, String)> {
+    let Ok(cs) = rofl_parse::clause_lines(&mut e.h, text) else { return Vec::new() };
+    let mut out = Vec::new();
+    for (line, c) in cs.into_iter().filter(|(_, c)| plain_rule(c)) {
+        let said = rofl_parse::rule_line(&e.h, &c);
+        for (id, _) in rules_named(e, &said).unwrap_or_default() {
+            out.push((line, e.h.name(id).to_string(), said.clone()));
+        }
+    }
+    out
+}
+
 fn plain_rule(c: &rofl_parse::Clause) -> bool {
-    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == Tense::Now
+    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && matches!(c.head.tense, Tense::Now | Tense::Next)
 }

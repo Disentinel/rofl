@@ -509,7 +509,7 @@ ask`, which keeps it by itself, or kept at a name by `rofl load --kept F`.
 
 **A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
-relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+relation by `rofl mesh`) and names the hole `budget_exhausted`. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
@@ -563,6 +563,10 @@ a change of how a world is kept or taken on.
 **A lattice read by its own recursion keeps the history of its changes**: after a delta its rows are those of a fresh
 run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
 lattice is evaluated from the files first, so it says what a fresh run says.
+
+**Two projects over one library each keep a world, and a live world, of their own**: a world is taken on from a kept one
+of another list of files only where more of its bytes stay than come and go. Naming the project's own files one by one
+(`rofl ask L @js .rofl/code.rofl` beside a `.rofl/world.rofl` that loads the same) is asking the project's world, said on stderr.
 
 **An edit leaves the world live**, of facts, of rules or of a source a scan read, whatever the world holds,
 `sealed(provenance)` and `asks` too. The live world is raised from the kept state and takes that edit as its first change
@@ -783,6 +787,8 @@ site, so an answer read from the volume names `File:Line` and its text as one fr
 lexer, so a conclusion computed once is a base fact of the next world: a million rows of facts take 1.0 s to read in
 columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18). From a kept world
 (`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
+Of a lattice the settled values go, one a cell. What the question leaves unknown is no row and so not in V: it is said
+on stderr, a line each, and the exit is 5.
 
 **Several volumes, one world.** Volumes are files of a world like any other: name them, or list them in a world
 file. `loads(DIR)` in a world file loads every `.rofl` file and every volume under DIR (a file that opens with the header
@@ -833,7 +839,8 @@ world is fetched before it is opened); a world evaluated in parts by several eng
 through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or over Timely's channels with
 `ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
 their pages and words to one another instead of polling a store, and a run waits until every engine has connected
-(src/bin/rofl/wire.rs). **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
+(src/bin/rofl/wire.rs). Name ports the system does not give to
+connections (on Linux below 32768): an engine that calls one before its owner listens may be given it to call from, and all wait. **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
 src/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
 (Ed25519, made at the first run and kept in `~/.config/rofl/node.key`) listens at a free port, signed, and answers
 each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
@@ -965,7 +972,8 @@ views unfold, and is named once, where it is written, its steps the sum of its c
 premises of its dearest copy (vscode/src/vs/base: `keyed_put` 396 M steps in 9 copies, no copy dear enough alone to be
 named). `--ask L` evaluates only the cone of the question, as `rofl ask`
 does; with no `--ask` every layer runs, so such a run leaves half of the free disk alone and stops there as at any wall, where
-before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
+before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3); one a file of
+which does not read is not explained at all (exit 2, `"ok":false`), since a world short of its rules is another world. `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
@@ -1108,7 +1116,8 @@ A rule that reads a relation at an arity no rule concludes and no fact has, wher
 said on stderr and run: `diag: arity: RULE reads has_lit/2, which no rule concludes and no fact has; its rules
 conclude it at 1`. The literal matches no row, so a negated one is always true; the other arity may be a form the
 data brings, so the world is not refused.
-A state dump of a cut world exits 0; its holes are in the dump.
+A state dump of a cut world exits 0; its holes are in the dump. `rofl load --kept F` of a world a wall cut keeps none
+and prints no state, so it exits 5 and says the wall.
 
 ## Model libraries
 
@@ -1128,6 +1137,7 @@ of its own and a manifest, `library.rofl`:
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
 | `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
+| `twins` | `domains/cs/software/code/twins/` | the same code in two places of Rust or JS/TS, and what one copy asks and the other does not (*Code written twice*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
@@ -2308,37 +2318,81 @@ and as much for each `rofl why` run alone, since each builds the world.
 ### Checks of code: `@js_checks`, `@rust_checks`
 
 One question names the places where a program loses data or stands still and no compiler says so; `At` is where to look, `With` the
-other end of it:
+other end of it. A second gives what is true too and most often harmless or meant, with why it is not said first:
 
 ```
 rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
 rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
+rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 ```
 
-| What | in | what is wrong | real / true and harmless / wrong |
-|---|---|---|---|
-| `past_the_handler` | JS | `return load(u)` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs | 37 / 17 / 0 |
-| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | Rust 2 / 3 / 1, JS 5 / 6 / 5 |
-| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 |
-| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer: `if (!allowed(u))` is never so | 2 / 2 / 0 |
-| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 |
-| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 |
-| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 |
-| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met |
-| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 |
-| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 |
-| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 (the run before) |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 |
-| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | Rust 0 / 3 / 0, JS 0 / 28 / 0 |
-| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 |
+| What | in | what is wrong | known projects | unseen projects | mends it names |
+|---|---|---|---|---|---|
+| `past_the_handler` | JS | `return load(u)` or `load(u);` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs (or its `finally` ran too early) | 37 / 17 / 0 | 20 / 36 / 0 | 5 of 14, now 9 |
+| `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 | 1 / 7 / 0 | 18 of 25, now 20 |
+| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer, at the call or by the name it was given: `if (!allowed(u))` is never so; or throws it | 2 / 2 / 0 | 6 / 0 / 28 | 3 of 15, now 4 |
+| `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 | 3 / 0 / 0 | 4 of 4 |
+| `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 | 2 / 0 / 0 | 1 of 2 |
+| `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | 7 / 9 / 6 | 2 / 7 / 5 | |
+| `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 | 2 / 0 / 7 | |
+| `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 2 / 0 / 0 | |
+| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 | none met | 2 of 4 |
+| `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
+| `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 / 0 / 3 (16 crates) | not asked yet | |
+| `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
+| `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | 0 / 31 / 0 | 0 / 26 / 0 | |
+| `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 | 1 / 51 / 1 | |
 
-The numbers are findings read in the code of 103 open projects (51 Rust, 52 JS and TypeScript; one reader, 2026-12-24;
-the rules were mended on the same projects), in the order to look at them; the last two rows are for tidying, not for bugs. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
+Three numbers are findings that are real, true and harmless, and wrong, read by one reader (2026-12-24): first in 103 open projects, on
+which the rules were mended; then in 138 others, in two rounds, each by rules nobody touched after they saw its projects. Of the 65
+projects of the first round **12 of 129 were real and 34 wrong**, 25 of the wrong ones from one cause, closed since. What told the real
+ones from the rest then became `aside`, and in the 73 of the second round (four gave no answer in time) `check` gave **21 real of 69, 9 wrong**, and `aside` 10 real of 52, nine
+of them in one file whose handler has words for the user ready before it throws the same error on; it is said first since.
+The last column is what the checks miss: 110 mends people made of errors of these kinds, each
+asked of the code before it: they named 33, and after the misses were read 43 (five did not answer in 150 s). **A silent check is no proof**: the commonest mend, an `await` forgotten on a
+call whose answer nobody takes (31 of the 110), is named only inside a `try` with a handler, since most such calls are meant so. The last two rows are
+for tidying, not for bugs, and are aside. A project of over two thousand files is asked folder by folder (`rofl scan apps/web`): each
 takes seconds where the whole takes minutes, and what one folder calls in another is not seen.
+
+| Why aside | what tells it from an error |
+|---|---|
+| `tidying` | the program's own text, or a prop given and not taken: it works until somebody rewords it. A prop that tells of a failure (`error`) is said first |
+| `not_shipped` | a script, a template, a test, a page of docs (`scripts/`, `templates/`, `test/`) |
+| `passed_on` | the handler ends in `throw e` and adds nothing to `e`: the failure goes out the same way, by it or past it |
+| `says_it_itself` | the function called takes every failure of its own |
+| `same_way` | the handler answers by the same function: where the one fails, so does the other |
+| `as_above` | the same call before the same handler, a few lines up |
+| `made_anew` | a key or an id that does not read is made anew |
+| `a_pause`, `answers_at_once` | a sleep, or a program that tells one thing of the machine and ends (`ps`, `sw_vers`) |
+
+What was found in projects of others and seen to fail there is kept in models/process/reports/cases, with how to see it again; how far
+each is from being told to its authors is a question: `rofl ask 'next_step(B, Do)' models/process/reports/reports.rofl models/process/reports/cases.rofl`.
 
 They are libraries of their own, so a world that does not name them pays nothing; asked, the Rust ones take a tenth of the steps of the
 model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
+
+### Code written twice: `@twins`
+
+Two questions over Rust and JS/TS that need no model of the language, only the scanners' `--twins` (built with `cargo build --release` in
+their folders, domains/cs/software/code/rust/scanner/rs_tree and js/scanner/oxc_scan), which writes each statement's hash in the stead of the tree:
+
+```
+rs_tree src src/ --twins > twins.rofl            # Rust
+oxc_scan src --twins >> twins.rofl               # JS and TypeScript
+rofl ask 'apart[twin](What, At, With)' @twins twins.rofl
+rofl ask 'same_code[twin](Size, At, With)' @twins twins.rofl
+```
+
+`apart` names two copies that differ by a check: before and after the `if` at `At` the two are the same and `With` has no such `if`
+(`guard_missing`), or both do the same when they hold and `At` asks one thing more, or lets one case more (`condition_shorter`). `same_code` names the
+statements written again from `With` on, `Size` nodes of the tree in all, the longest run once. Names count, comments do not.
+
+It is a list to read, not a verdict: which of the two copies is right only the code says. On the engine (110 files, 0.5 s) reading
+its pairs and their near kin gave three real bugs of about 100; 27 places in 22 crates of others (1.1 M lines, 4 s) gave none. `same_code`
+is the list of what to make one function of: 19 functions of the engine were made of its pairs. What is written in more than 12 places is taken for a
+habit of the language; the sizes are facts in twins.rofl. Checked by `npm test` as `checks_twins`.
 
 ### The side-effect question: which value reaches a call that changes the world
 
@@ -2661,7 +2715,8 @@ read or conclude `[B]`, and below them every rule concluding what one of them re
 downward, so it reads nothing the rest concludes (`engine/stages.rs`). It is evaluated first and whole; what it
 concluded outside `[B]` and a rule above it reads are its lemmas, kept as given facts; `[B]`'s facts are dropped, and
 so is what it concluded that nothing above reads; the rest of the program is evaluated over the lemmas. A question
-about a dropped relation is refused, naming why (exit 4), never answered empty. The answers are the whole world's. The JS model cuts oxc's raw tree,
+about a dropped relation is refused, naming why (exit 4), never answered empty; one let go because nothing above reads it is
+answered, and `rofl load` prints it with the rest of the state. The answers are the whole world's. The JS model cuts oxc's raw tree,
 `cut[fixpointplan](ast_oxc)` in domains/cs/software/code/js/oxc-roles.rofl: about 390 rules below (a relation is below or above
 whole: every rule concluding one goes with the first taken), the roles and a few more above.
 stderr says it: `diag: stage: N rules below, L lemmas, D facts of [B] cut, U nothing above reads; widest below: …`, the last naming the
@@ -2717,7 +2772,7 @@ them and the rest wait for it.
 line on stdin, one answer a line on stdout.
 
     {"op":"edit","path":F,"rofl":TEXT}   file F of the world now reads TEXT  -> {"ok":true,"out":N,"added":M,"ms":T,"read_ms":R}
-    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
+    {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it; of a world loaded and not evaluated yet, the rows given, and "evaluated":false says so (`state` too)
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
     {"op":"steps"}                       the steps every worker fired since the world began and the rows their joins read; an edit's and files' answer says its own as `steps` and `reads`
