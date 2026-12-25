@@ -26,6 +26,7 @@ does[walk](X, at(each, to(C))) :- one_settles[walk](C, X), busy[walk](C).
 asker[walk](C)       :- one_settles[walk](C, _).
 one_settles[walk](C, X) :- races[walk](C, X), not array[value](X).
 -- (where the promises are written in sight the call is each of them, so that `return Promise.race([p, late])` gives each caller its own p)
+takes[walk](C, X)    :- x_comb[walk](C, "resolve"), arg_at[flow](C, 0, X).
 takes[walk](C, E)    :- races[walk](C, X), array[value](X), array_elem[flow](X, I, E), not spread_elems[value](X, I, E).
 races[walk](C, X)    :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
 races[walk](C, X)    :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
@@ -704,8 +705,10 @@ hands_oddly[walk](C)       :- member_call[flow](C, _, "apply").
 hands_oddly[walk](C)       :- member_call[flow](C, _, "bind").
 defaulted[walk](F, I)      :- x_pdef[walk](F, I, _).
 stops[walk](E)             :- asked_what[walk](E), param[walk](E, F, I), not answer_comes[walk](as(F, I)), not defaulted[walk](F, I).
--- WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold
-lands[walk](lv(undefined), J) :- asked[walk](A, nth(I), J), written_len[walk](A, N), int is type_of(I), I >= N.
+-- WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold.
+-- It is one value for the whole program: asked what it is and nothing else, or what one place writes into it another would read out of it
+does[walk](lv(undefined), what(A)) :- not_there[walk](J), asks_what[walk](J, A).
+not_there[walk](J)         :- asked[walk](A, nth(I), J), written_len[walk](A, N), int is type_of(I), I >= N.
 written_len[walk](A, N)    :- array[value](A), not grows[walk](A), N is count(I : elem_at[walk](A, I, _)).
 written_len[walk](A, 0)    :- array[value](A), not grows[walk](A), not elem_at[walk](A, _, _).
 lacks[walk](O, J) :- asked[walk](O, K, J), plain_lit[walk](O), string is type_of(K), not holds_own[walk](O, K), not of_every[walk](K), not with_else[walk](J).
@@ -713,7 +716,7 @@ lacks[walk](O, J) :- does[walk](O, T), plain_lit[walk](O), j_at[walk](T, K, J), 
                               not of_every[walk](K), not else_given[walk](T, K).
 lacks[walk](O, rd(T, K)) :- at_obj[walk](O, T), plain_lit[walk](O), lit_k[walk](T, K), string is type_of(K), not holds_own[walk](O, K),
                               not of_every[walk](K), not else_given[walk](T, K).
-lands[walk](lv(undefined), J) :- lacks[walk](O, J), not spread_in[walk](O).
+not_there[walk](J)         :- lacks[walk](O, J), not spread_in[walk](O).
 -- (`{ ...base, k: v }` asks base for k and has its own: whether base is asked for itself the job does not say)
 unsure[walk](J)            :- lacks[walk](O, J), spread_in[walk](O), lit_tok[walk](J).
 spread_in[walk](O)         :- spread[walk](_, A), node_of[flow](A, O).

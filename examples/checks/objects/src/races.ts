@@ -8,3 +8,7 @@ async function bee() { return new Bee(); }
 export async function ants() { const x: any = await inTime(ant(), 5); x.hit(); }
 export async function bees() { const x: any = await inTime(bee(), 5); x.hit(); }
 ants(); bees();
+const wrapped = (v: any) => Promise.resolve(v);
+export async function bee2() { const x: any = await wrapped(new Bee()); x.hit(); }
+export async function ant2() { const x: any = await wrapped(new Ant()); x.hit(); }
+bee2(); ant2();
