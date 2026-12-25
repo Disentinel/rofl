@@ -198,6 +198,11 @@ wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), 
 -- `from: G::NodeId` of a graph that the call gives
 wanted[rust](E, Y) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
 wants_said[rust](X, N) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X).
+-- `cells.fill_with(|| Store::new(true))`
+wanted[rust](B, X) :- fills[rust](N, B), at_ty[rust](N, T), elem_in[rust](T, X).
+fills[rust](N, B) :- method_at[rust](C, N, M), rs_fills(M, I), nth[tree](C, I, Cl), body[value](Cl, B), is_open[rust](B).
+edb(rs_fills).
+rs_fills("fill_with", 0). rs_fills("resize_with", 1).
 -- `mem::replace(&mut self.name, "".into())`
 wanted[rust](E, T) :- is_open[rust](E), nth[tree](C, 1, E), callee[value](C, F), member[value](F, P, "replace"), std_owner[rust](P, "mem"), nth[tree](C, 0, A), ty[rust](A, T).
 -- what stands beside it in a comparison
@@ -282,6 +287,7 @@ asks_tr[rust](C, X, w("FromIterator"), "from_iter") :- method_at[rust](C, _, "co
 -- ===================================================================== AN OPERATOR WITH ONE SIDE
 implicit[rust](N, G, operator) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, Tr, G).
 asks_tr[rust](N, V, w(Tr), Name) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, V), var_ty[rust](V), word_has[rust](Tr, Name).
+called_on[rust](N, G, T) :- unary[value](N, Op, X), rs_one_side(Op, _), implicit[rust](N, G, operator), ty[rust](X, T).
 edb(rs_one_side).
 rs_one_side("!", "Not"). rs_one_side("-", "Neg").
 
