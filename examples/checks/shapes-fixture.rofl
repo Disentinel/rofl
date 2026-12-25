@@ -41,6 +41,10 @@ fx_t4(X, Y)    :- fx_a[data](X, Z), fx_b[data](Y, Z), fx_c[data](Y).
 fx_cpt(F, N)    :- fx_fn[data](F), fx_kinds(K), fx_node[data](P, K), fx_child[data](P, F), fx_name[data](P, N).
 fx_cpt_ok(F, N) :- fx_kinds(K), fx_node[data](P, K), fx_child[data](P, F), fx_fn[data](F), fx_name[data](P, N).
 
+-- cross_product hidden in a term: a value the head opens is no join, a term tied by what it holds is
+fx_cpi(F, V)    :- fx_fn[data](F), fx_arg[data](_, _, fx_lit(V)).
+fx_cpi_ok(F, V) :- fx_fn[data](F), fx_arg[data](F, _, fx_lit(V)).
+
 -- a copy of one derived premise: two names for one relation (the head arguments agree); the same
 -- over scanned data is an alias, a name that says why, and is not a finding
 fx_nv[data](A, N) :- fx_raw[data](A, N, _).

@@ -6,6 +6,7 @@
 -- control that is hit, and a shape with no plant at all.
 exp(cross_product, fx_cp).
 exp(cross_product, fx_cpt).
+exp(cross_product, fx_cpi).
 exp(closure_wide_end, fx_cw).
 exp(project_then_negate, fx_pn).
 exp(existence_scan, fx_ex).
@@ -38,7 +39,7 @@ exp_copy(fx_t2, fx_t1).
 exp_copy(fx_cc1, fx_cc2).
 exp_copy(fx_cc2, fx_cc1).
 control(fx_cp_ok). control(fx_cw_ok). control(fx_pn_ok). control(fx_ex_ok).
-control(fx_cpt_ok). control(fx_al1). control(fx_al2). control(fx_nv). control(fx_near_ok). control(fx_sd_ok). control(fx_t4). control(fx_key).
+control(fx_cpt_ok). control(fx_cpi_ok). control(fx_al1). control(fx_al2). control(fx_nv). control(fx_near_ok). control(fx_sd_ok). control(fx_t4). control(fx_key).
 control(fx_il_ok). control(fx_il_lb). control(fx_ilo_ok). control(fx_il_one). control(fx_il_shut). control(fx_mt_ok). control(fx_wf_ok).
 shape_name(cross_product). shape_name(closure_wide_end). shape_name(project_then_negate).
 shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost). shape_name(instances_meet). shape_name(word_first).

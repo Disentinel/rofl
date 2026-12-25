@@ -6,6 +6,9 @@
 //! world partial with a sentence naming the disk, never a kill. Spill files leave nothing in their directory. A
 //! cluster of two processes, one of them budgeted, answers as one process.
 //! Every interval the runs wait on is set to milliseconds (`ROFL_WATCH_MS=1`); each run is bounded by `LIMIT`.
+#[path = "common/ports.rs"]
+mod ports;
+use ports::ports;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -264,24 +267,6 @@ fn a_world_in_columns_answers_as_its_text_and_spills() {
     let small = run(&cols, &budget(&spill));
     spilled_whole(&base, &small).unwrap_or_else(|e| panic!("in columns: {e}"));
     let _ = std::fs::remove_dir_all(&d);
-}
-
-/// Two free ports, `p` and `p + 1`, for each of `n` processes.
-fn ports(n: usize) -> Vec<u16> {
-    let mut out = Vec::new();
-    let mut held = Vec::new();
-    while out.len() < n {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let p = l.local_addr().unwrap().port();
-        if p < u16::MAX && !out.iter().any(|&q: &u16| q.abs_diff(p) < 2) {
-            if let Ok(l2) = std::net::TcpListener::bind(("127.0.0.1", p + 1)) {
-                out.push(p);
-                held.push(l2);
-            }
-        }
-        held.push(l);
-    }
-    out
 }
 
 #[test]

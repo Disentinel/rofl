@@ -712,7 +712,7 @@ fn read_cells(a: &Assembled, runs: &[&super::Cell], parts: &mut [PartC], k: &Ker
         h
     };
     let book = read_book(parts, &a.phrases, &read_home, true);
-    let names: HashSet<String> = own_relations(parts, &book, k).iter().map(|r| r.strip_prefix(OWN).unwrap_or(r).to_string()).chain(a.pictures.iter().map(|p| format!("{}{p}", super::PIC))).collect();
+    let names: HashSet<String> = own_relations(parts, &book, a, k).iter().map(|r| r.strip_prefix(OWN).unwrap_or(r).to_string()).chain(a.pictures.iter().map(|p| format!("{}{p}", super::PIC))).collect();
     let own_of = |t: &str| owned(t, &names);
     let mut vocab = Vocabulary::new();
     vocab.blanks = true;
@@ -733,13 +733,20 @@ fn read_cells(a: &Assembled, runs: &[&super::Cell], parts: &mut [PartC], k: &Ker
     rd
 }
 
-fn own_relations(parts: &[PartC], book: &super::Book, k: &Kernel) -> HashSet<String> {
-    let mut own: HashSet<String> = book.learned.iter().filter_map(|l| rx::exec(r"^phrase\((\w+),", l).map(|m| g(&m, 1).to_string())).filter(|r| !drawn(r) && (k.foreign.contains(r) || !k.world_rels.contains(r))).collect();
+/// The relations the notebook concludes as its own. A name the model has in one book of its own alone, and says in no
+/// sentence, is none of the notebook's business: the notebook's is another relation, unless a cell `extends` it.
+fn own_relations(parts: &[PartC], book: &super::Book, a: &Assembled, k: &Kernel) -> HashSet<String> {
+    let extended: HashSet<&str> = parts.iter().flat_map(|p| &p.asks).filter(|x| x.kind == "extends").map(|x| x.lit.as_str()).collect();
+    // (an anchor that names a relation of a world the notebook reads gives it a sentence and concludes nothing: it stays the world's)
+    let concluded: HashSet<String> = book.read.iter().flatten().flat_map(|r| r.defined.iter().cloned()).chain(parts.iter().filter(|p| !p.form_md).flat_map(|p| rx::each(r"(?m)^([a-z_]\w*)\(", &p.clauses)).map(|m| g(&m, 1).to_string())).collect();
+    let inner = |r: &str| concluded.contains(r) && !k.said.contains(r) && !extended.contains(r) && a.home.get(r).is_some_and(|b| b != "main");
+    let free = |r: &str| !drawn(r) && (k.foreign.contains(r) || !k.world_rels.contains(r) || inner(r));
+    let mut own: HashSet<String> = book.learned.iter().filter_map(|l| rx::exec(r"^phrase\((\w+),", l).map(|m| g(&m, 1).to_string())).filter(|r| free(r)).collect();
     for p in parts.iter().filter(|p| !p.form_md) {
         if let Ok(pr) = program(&p.clauses) {
             for cl in &pr.clauses {
                 let rel = pr.h.name(cl.head.rel).to_string();
-                if !cl.want && cl.head.book == Book::Bare && !k.said.contains(&rel) && !k.written.contains(&rel) && !drawn(&rel) && (k.foreign.contains(&rel) || !k.world_rels.contains(&rel)) { own.insert(rel); }
+                if !cl.want && cl.head.book == Book::Bare && !k.said.contains(&rel) && !k.written.contains(&rel) && free(&rel) { own.insert(rel); }
             }
         }
     }

@@ -653,7 +653,7 @@ learned(k_an_agent_told_to_ask_first_does_and_one_that_saw_why_does_not, t_ux_re
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
-capacity(threads, 6).  settles(d_slots, threads).  settles(d_six_1224, threads).
+capacity(threads, 7).  settles(d_slots, threads).  settles(d_six_1224, threads).  settles(d_seven_1225, threads).
 
 -- ======================================================================= MAINTENANCE, A STANDING TRACK (2026-12-12)
 -- Vadim 19:55Z, after the day's CI numbers (PR CI 12 min held by the `node` job; a train pass ~45 min, about 2 requests
@@ -829,3 +829,5 @@ bet(t_js_foreign, "@js checked against real test runs of other repositories and 
 settles(d_push_1223, compete).  settles(d_push_1223, stdlib).
 -- Vadim 2026-12-24 17:51Z: «давай поаккуратнее с тредами, оставь 6. Остальные на паузу пока», 17:51Z «И новые не поднимай без моей явной просьбы»
 decided(d_six_1224, vadim, 20261224, "six threads at most, the rest paused for now; no new thread without his explicit ask").
+-- Vadim 2026-12-25 08:54Z: «Продолжай те треды которые на паузе или ожидают каких то ответов»; 09:00Z: «По мере того как треды заканчивают можешь поднимать следующие, лимит 6-7 тредов одновременно»
+decided(d_seven_1225, vadim, 20261225, "the pause lifted; as threads finish the next may start, six or seven working at once").

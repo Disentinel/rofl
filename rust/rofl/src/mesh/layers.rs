@@ -81,7 +81,7 @@ pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<Told> {
     }
     if let Some(ps) = world::PROMISES.get() {
         for p in ps.iter() {
-            for (r, o) in prog.rels.iter().zip(own.iter_mut()).filter(|(r, _)| r.name.split('[').next() == Some(p.rel.as_str())) {
+            for (r, o) in prog.rels.iter().zip(own.iter_mut()).filter(|(r, _)| p.of(&r.name, r.arity)) {
                 o.push(format!("{} promises {p:?}", r.arity));
             }
         }

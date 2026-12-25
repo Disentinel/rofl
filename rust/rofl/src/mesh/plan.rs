@@ -353,6 +353,10 @@ pub struct Program {
     pub rel_ix: HashMap<(String, usize), usize>,
     /// Under a cone, the relations it holds: a question of another is the session's to refuse.
     pub coned: Option<Vec<bool>>,
+    /// Under a cone, the relations that hold the rows their readers can match and not all of the world's (`cut_from`).
+    pub short: Vec<bool>,
+    /// Under a cone, by relation, the patterns of the rows its readers can match told by a number, 0 where they read any.
+    pub read_by: Vec<u64>,
     /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
     /// not all that hold.
     pub called: std::collections::HashSet<String>,
@@ -385,6 +389,7 @@ pub struct Program {
     /// (`--strata`) runs every stratum, its table judged at the end.
     pub stopped: std::sync::Mutex<(usize, Vec<bool>)>,
     pub stops_readers: bool,
+    given_alone: std::sync::OnceLock<Vec<bool>>,
     /// The relations the wall stopped a fact of.
     pub cut_rels: std::sync::Mutex<std::collections::BTreeSet<usize>>,
     pub wall: &'static str,
@@ -760,6 +765,15 @@ impl Program {
         self.cut_rels.lock().unwrap().insert(rel);
     }
 
+    /// Whether no rule and no fold makes a row of `rel`.
+    pub fn given_alone(&self, rel: usize) -> bool {
+        self.given_alone.get_or_init(|| {
+            let mut given = vec![true; self.rels.len()];
+            self.rules.iter().map(|x| x.head.rel).chain(self.aggs.iter().map(|a| a.into)).for_each(|r| given[r] = false);
+            given
+        }).get(rel).copied().unwrap_or(false)
+    }
+
     /// Whether `rel` reads, through rules and folds, what the wall stopped: past the space wall it does not run.
     pub fn reads_the_cut(&self, rel: usize) -> bool {
         let cut = self.cut_rels.lock().unwrap();
@@ -767,7 +781,7 @@ impl Program {
         if st.0 != cut.len() || st.1.len() != self.rels.len() {
             // (a given relation past the wall is still given: what reads it runs)
             let mut hit = vec![false; self.rels.len()];
-            for &r in cut.iter().filter(|&&r| self.rules.iter().any(|x| x.head.rel == r) || self.aggs.iter().any(|a| a.into == r)) {
+            for &r in cut.iter().filter(|&&r| !self.given_alone(r)) {
                 hit[r] = true;
             }
             let mut grew = true;
@@ -1256,6 +1270,15 @@ impl Program {
         self.coned = Some(need);
     }
 
+    /// The relations `ask` names: `name` in every book, `name[book]`, or `name[book]/N` of that many arguments alone.
+    pub fn named(&self, ask: &[String]) -> Vec<usize> {
+        let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
+        (0..self.rels.len()).filter(|&i| {
+            let r = &self.rels[i];
+            names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
+        }).collect()
+    }
+
     /// THE ROWS A RULE CAN EVER READ, by the constants in its premises: per relation, `None` where a reader may see any
     /// row (a premise with no constant, an aggregate, a tree, a lattice, what the host reads: `host`), else the
     /// patterns its rows must match, a row no pattern matches being one no rule can read nor any reader see through a
@@ -1346,6 +1369,23 @@ impl Program {
         }
     }
 
+    /// The relations whose rows are not all of the world's, where facts of `cut` were left out by `pats`: those, and what
+    /// a rule concludes from one of them, but for a relation read whole, whose rows are whole.
+    pub fn cut_from(&mut self, mut cut: Vec<bool>, pats: &[Option<Vec<Vec<Option<Val>>>>]) {
+        loop {
+            let more: Vec<usize> = self.rules.iter().filter(|r| !cut[r.head.rel] && pats[r.head.rel].is_some() && r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if cut[a.rel]))).map(|r| r.head.rel).collect();
+            if more.is_empty() {
+                break;
+            }
+            more.iter().for_each(|&h| cut[h] = true);
+        }
+        self.short = cut;
+        self.read_by = pats.iter().map(|ps| ps.as_ref().map_or(0, |ps| {
+            // (in any order: each pattern told apart, a constant from its absence)
+            ps.iter().map(|p| crate::mesh::val::hash_row(7, &p.iter().flat_map(|c| [c.is_some() as u64, c.unwrap_or(0)]).collect::<Vec<_>>())).fold(1, u64::wrapping_add).max(1)
+        })).collect();
+    }
+
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
     /// `reads_holes`: a rule the front end's cone left out reads `hole`, as the whole world's do.
     pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool) -> Result<Program, String> {
@@ -1423,12 +1463,7 @@ impl Program {
         p.lattices(&lattices);
         if !ask.is_empty() {
             let of_kernel = asks_of_kernel(ask);
-            // (`name[book]/N`: of that many arguments alone)
-            let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
-                let r = &p.rels[i];
-                names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
-            }).collect();
+            let ask = p.named(ask);
             // a relation the engine writes itself, which no rule here speaks of, keeps every rule; a name the world
             // does not have keeps none, and is said at once
             if !ask.is_empty() || !of_kernel {

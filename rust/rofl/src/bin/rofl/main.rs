@@ -105,6 +105,23 @@ fn project_world() -> Option<String> {
     here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
+/// The files of the project's world `w`, and the flags of the run, where the files named are the same ones without `w`
+/// itself, and `w` says nothing but which files they are.
+fn same_world(w: &str, args: &[String]) -> Option<Vec<String>> {
+    let real = |f: &str| std::fs::canonicalize(f).ok();
+    let (files, flags): (Vec<&String>, Vec<&String>) = args.iter().partition(|a| std::path::Path::new(a).is_file());
+    // (a word that is neither a file nor a flag is a flag's value, whose place matters)
+    if flags.iter().any(|a| !a.starts_with("--")) || files.iter().any(|f| real(f) == real(w)) { return None; }
+    let mut h = rofl::term::Heap::default();
+    let cs = rofl::rofl_parse::parse(&mut h, &std::fs::read_to_string(w).ok()?).ok()?;
+    if cs.iter().any(|c| !c.body.is_empty() || !matches!(h.name(c.head.rel), "uses" | "loads")) { return None; }
+    let world = listed(vec![w.to_string()]);
+    let set = |fs: &mut dyn Iterator<Item = &String>| fs.filter_map(|f| real(f)).collect::<std::collections::BTreeSet<_>>();
+    if set(&mut files.into_iter()) != set(&mut world.iter().filter(|f| real(f) != real(w))) { return None; }
+    eprintln!("these are the files of {w}: its world answers");
+    Some(flags.into_iter().cloned().chain(world).collect())
+}
+
 /// Whether the files a question names are libraries alone, each of them already in the project's world: `ask Q @js` in a
 /// project scanned over @js is asked of the project, where the library by itself holds no code and would answer "(empty)".
 fn of_the_project(files: &[String]) -> bool {
@@ -192,6 +209,10 @@ fn run(mut args: Vec<String>) {
             if args.is_empty() {
                 eprintln!("rofl {cmd} needs the question first, then the files");
                 std::process::exit(load::USAGE);
+            }
+            // files that are the project world's own, named one by one, are that world: it is kept, and may be live
+            if named_world {
+                if let Some(w) = project_world().and_then(|w| same_world(&w, &args[1..])) { args.splice(1.., w); }
             }
             // a question that names no library and no world is asked of the project's, the files it names after the world's
             if !named_world {
