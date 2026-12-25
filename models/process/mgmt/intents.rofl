@@ -646,6 +646,7 @@ bet(t_ux_research, "the research on passing a perspective over @ux: an independe
 -- group. No: right answers 0.983 with the command reference alone, 0.979 with the advice, 0.981 after three exercises;
 -- rofl asked before text search in 11, 22 and 6 of 24 tasks. Half the tasks were answered whole by all, so there was
 -- little to win. The package keeps the line of advice and gets no exercises. m_ux_hits was not measured by it
+runs(pr_642, t_ux_research).
 learned(k_an_agent_told_to_ask_first_does_and_one_that_saw_why_does_not, t_ux_research).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
