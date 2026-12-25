@@ -3,7 +3,7 @@
 
 -- what a promise comes to: what is handed to `resolve`, wherever it is called; what is handed to `reject` it holds under
 -- `rejected`, and `.catch(e => ..)`, `.then(f, e => ..)` and a `catch` round an `await` read it there
-does[walk](A, J)            :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J).
+does[walk](A, J)            :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J), not by_caller[walk](C, A).
 lands[walk](A, J)           :- settles[walk](R, C, 1), arg[walk](R, 0, A), does[walk](C, at(rejected, J)).
 -- whatever the promise is of, `then` hands its first function what the promise comes to, and is what that function gives back.
 -- (Asked where that function itself reads the value, runs it or gives it back; one only handed on, `p.then(v => done(v))` in a

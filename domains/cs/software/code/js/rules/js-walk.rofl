@@ -243,10 +243,22 @@ back_to[walk](C, A) :- runs[walk](C, F), gives_back[walk](F, I), not prim_at[wal
 back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), callee[walk](C, N), mem[walk](N, R, _), not invokes[walk](C, _, _).
 -- `f.call(o)` gives back o where f gives back its `this`
 back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), invokes[walk](C, _, _), arg_at[flow](C, 0, R).
-gives_back[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), not no_object[walk](E), not by_fn_kind[walk](E).
+gives_back[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), not no_object[walk](E), not by_fn_kind[walk](E), not by_list[walk](E).
 -- `isAsync(f) ? asyncify(f) : f`: the argument comes back only where it is of that kind, so each call has a door of its own to it
 some_back[walk](F, I, How) :- src[walk](ret(F), E), param[walk](E, F, I), guard[walk](E, How, async_fn).
 back_door[walk](A, bk(C, How), C, How) :- runs[walk](C, F), some_back[walk](F, I, How), arg[walk](C, I, A).
+-- `Array.isArray(v) ? v[0] : v`: a list does not come back, and any other thing does
+by_list[walk](U)            :- guard[walk](U, _, list).
+back_but[walk](F, I, How)   :- src[walk](ret(F), E), param[walk](E, F, I), guard[walk](E, How, list), not no_object[walk](E).
+back_door[walk](A, bl(C, How), C, How) :- runs[walk](C, F), back_but[walk](F, I, How), arg[walk](C, I, A).
+list_door[walk](bl(C, How), How) :- back_door[walk](_, bl(C, How), C, How).
+full[walk](gd(U)) :- list_door[walk](U, _), full[walk](gu(U)).
+j_lit[walk](gd(U), gu(U)) :- list_door[walk](U, falsy), full[walk](gu(U)).
+does[walk](E, gu(U)) :- at_obj[walk](E, T), doors_in[walk](T, U), list_door[walk](U, falsy), not array[value](E).
+does[walk](E, gu(U)) :- at_obj[walk](E, T), doors_in[walk](T, U), list_door[walk](U, truthy), array[value](E).
+does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), list_door[walk](U, falsy).
+class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), list_door[walk](U, falsy).
+open_h[walk](O, gu(U)) :- open_h[walk](O, T), doors_in[walk](T, U), list_door[walk](U, falsy).
 does[walk](A, gd(U)) :- back_door[walk](A, U, C, _), busy[walk](C).
 at_door[walk](gd(U), U, C) :- back_door[walk](_, U, C, _), busy[walk](C).
 tok_b[walk](T)     :- at_door[walk](T, _, _).
@@ -402,6 +414,7 @@ in_param[walk](A, F) :- is_param[walk](A, F, _).
 does[walk](A, back(J)) :- onward[walk](A, run, J).
 does[walk](A, at(K, back(J))) :- onward[walk](A, call(K), J).
 does[walk](A, at(K, J)) :- onward[walk](A, read(K), J).
+does[walk](A, at(nth(K), J)) :- onward[walk](A, read(K), J), int is type_of(K).
 loose[walk](F, J) :- does[walk](F, back(T)), is_fn[walk](F), jobs[walk](T, J).
 loose[walk](F, J) :- does[walk](F, J), getter[walk](F).
 
@@ -902,7 +915,7 @@ does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), lets_fn[walk]
 fn_came[walk](F, T) :- does[walk](F, T), is_fn[walk](F), tok[walk](T).
 lets_fn[walk](F, U) :- by_kind[walk](U, How), of_fn_kind[walk](F, How).
 by_kind[walk](U, How) :- guard[walk](U, How, async_fn).
-by_kind[walk](U, How) :- back_door[walk](_, U, _, How).
+by_kind[walk](bk(C, How), How) :- back_door[walk](_, bk(C, How), C, How).
 of_fn_kind[walk](F, truthy) :- is_fn[walk](F), mark[value](F, async), not mark[value](F, generator).
 of_fn_kind[walk](F, falsy)  :- is_fn[walk](F), not mark[value](F, async).
 of_fn_kind[walk](F, falsy)  :- mark[value](F, async), mark[value](F, generator).

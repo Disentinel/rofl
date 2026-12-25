@@ -17,8 +17,9 @@ fulfils[walk](N, X)  :- pair_held[walk](D, N, "promise"), pair_held[walk](D, M, 
 pair_of[walk](P, C)  :- callback_site[code](C, "Promise", "withResolvers"), pattern_source[code](P, C).
 pair_held[walk](D, N, K) :- callback_site[code](C, "Promise", "withResolvers"), decl_value[flow](D, C), sees_binder[code](O, D), prop_name[code](N, O, K).
 names_a_use[walk](T, N) :- pat_local[code](D, L, T, File), binder_read[code](D, L, File, N).
-does[walk](X, J)     :- fulfils[walk](C, X), does[walk](C, J), not given_back_by[walk](C, _).
-given_back_by[walk](C, F) :- fulfils[walk](C, _), ret_lit[walk](F, C).
+does[walk](X, J)     :- fulfils[walk](C, X), does[walk](C, J), not by_caller[walk](C, X).
+-- (a promise a function gives back is worth X for each caller by itself: `src`)
+by_caller[walk](C, X) :- fulfils[walk](C, X), ret_lit[walk](_, C).
 src[walk](P, X)      :- src[walk](P, C), fulfils[walk](C, X).
 -- `await Promise.all(xs)` is xs with every element waited for; `race` and `any` are one of them
 same[walk](C, X)     :- x_comb[walk](C, "all"), arg_at[flow](C, 0, X).

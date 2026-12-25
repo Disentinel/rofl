@@ -29,6 +29,7 @@ lint_inside(T, X) :- cs_part(T), T = me(_, _, X).
 lint_inside(T, X) :- cs_part(T), T = th(X, _).
 lint_inside(T, X) :- cs_part(T), T = th(_, X).
 lint_inside(T, X) :- cs_part(T), T = bk(X, _).
+lint_inside(T, X) :- cs_part(T), T = bl(X, _).
 lint_inside(T, X) :- cs_part(T), T = nth(X).
 lint_inside(T, X) :- cs_part(T), T = copy(X, _).
 lint_inside(T, X) :- cs_part(T), T = copy(_, X).
