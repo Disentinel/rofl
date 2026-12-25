@@ -10,7 +10,7 @@ asker[walk](N) :- mem[walk](N, _, _).
 asker[walk](E) :- el_mem[walk](E, _, _).
 asker[walk](U) :- elof[walk](U, _).
 asker[walk](C) :- hangs[walk](C, _, _).
-jobs[walk](to(N), J) :- does[walk](N, J), asker[walk](N), not guarded[walk](N).
+jobs[walk](to(N), J) :- does[walk](N, J), asker[walk](N), not guarded[walk](N), not under_key[walk](N, _).
 jobs[walk](to(N), J) :- asker[walk](N), past_guard[walk](N, J).
 jobs[walk](rs(C), J) :- result[walk](C, J), returns[walk](C).
 returns[walk](C) :- runs[walk](C, F), returns_own[walk](F).
@@ -324,7 +324,7 @@ bound[walk](F) :- own_via[walk](F, _).
 bound[walk](F) :- own_thru[walk](F, _, _).
 
 -- THE RESULT: what does not depend on the object goes to the source at once
-result[walk](C, J) :- does[walk](C, J), callee[walk](C, _).
+result[walk](C, J) :- does[walk](C, J), callee[walk](C, _), not under_key[walk](C, _).
 result[walk](N, J) :- does[walk](N, J), reads[walk](N).
 reads[walk](N) :- settled[walk](N, F), getter[walk](F), a_mem[walk](N).
 a_mem[walk](N) :- mem[walk](N, _, _).

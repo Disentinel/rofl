@@ -259,6 +259,11 @@ dk_reach[walk](E, X) :- dec_param[walk](_, _, E), takes[walk](E, X).
 dk_reach[walk](E, Y) :- dk_reach[walk](E, X), takes[walk](X, Y).
 di_key[walk](K) :- dk_reach[walk](_, K), call[value](K).
 di_key[walk](E) :- dec_param[walk](_, _, E), call[value](E).
+-- (a key no parameter is decorated with, `get(ILog)` alone, is one by who made it)
+di_key[walk](K) :- key_maker[walk](F), run_named[walk](K, F).
+key_maker[walk](F) :- di_key[walk](K), run_named[walk](K, F).
+run_named[walk](K, F) :- callee[value](K, N), takes[walk](N, F), is_fn[walk](F).
+run_named[walk](K, F) :- callee[value](K, N), imp[walk](N, F), is_fn[walk](F).
 kref[walk](K, K) :- di_key[walk](K).
 kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
 pkey[walk](F, I, K) :- dec_param[walk](F, I, E), kref[walk](E, K).
@@ -281,5 +286,7 @@ new_seen[walk](S, C) :- di_made[walk](S, C).
 new_at[walk](S) :- di_made[walk](S, _).
 arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.
-takes[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
+-- the function it runs gives back whatever it is asked for: the call asks its own key and not the function
+takes[walk](S, V) :- under_key[walk](S, V).
+under_key[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
 runs_plain[walk](S, M) :- di_made[walk](S, C), ctor[walk](C, M).

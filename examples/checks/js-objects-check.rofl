@@ -73,6 +73,11 @@ ob_expected("pairs.ts", 16, "Dog.hit").    ob_expected("pairs.ts", 16, "ByUri.en
 ob_expected("pairs.ts", 17, "Dog.hit").    ob_expected("pairs.ts", 20, "Cat.hit").
 -- `const [first] = cows`: no place of a generator is followed there
 ob_unknown("pairs.ts", 19).
+-- `return Promise.race([p.finally(f), late])`: whoever waits gets its own promise's worth, not that of every other caller (races.ts)
+ob_expected("races.ts", 8, "Ant.hit").     ob_expected("races.ts", 9, "Bee.hit").
+-- a container asked by a key, `accessor.get(IFox)`, gives what is held under that key and nothing else of it (services.ts)
+ob_expected("services.ts", 18, "Fox.hit"). ob_expected("services.ts", 19, "Hen.hit"). ob_expected("services.ts", 20, "Elk.hit").
+ob_expected("services.ts", 18, "Services.run"). ob_expected("services.ts", 19, "Services.run"). ob_expected("services.ts", 20, "Services.run").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

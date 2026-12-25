@@ -24,8 +24,11 @@ src[walk](P, X)      :- src[walk](P, C), fulfils[walk](C, X).
 same[walk](C, X)     :- x_comb[walk](C, "all"), arg_at[flow](C, 0, X).
 does[walk](X, at(each, to(C))) :- one_settles[walk](C, X), busy[walk](C).
 asker[walk](C)       :- one_settles[walk](C, _).
-one_settles[walk](C, X) :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
-one_settles[walk](C, X) :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
+one_settles[walk](C, X) :- races[walk](C, X), not array[value](X).
+-- (where the promises are written in sight the call is each of them, so that `return Promise.race([p, late])` gives each caller its own p)
+takes[walk](C, E)    :- races[walk](C, X), array[value](X), array_elem[flow](X, I, E), not spread_elems[value](X, I, E).
+races[walk](C, X)    :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
+races[walk](C, X)    :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
 
 -- WHAT A HANDLER IS GIVEN, `p.catch((e) => ..)`, `p.then(f, (e) => ..)`, and what a `catch (e)` around a call catches: the value rejected or
 -- thrown. Where that value is a parameter of the function called, it is the argument of this call

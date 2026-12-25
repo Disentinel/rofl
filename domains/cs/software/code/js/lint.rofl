@@ -498,7 +498,7 @@ shape_ok(filled_with, instances_meet, "names_the_instance: one expression and wh
 shape_ok(dk_reach, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(kref, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(list_use, instances_meet, "names_the_instance: one field and the names it is given in one body; the object is the one the receiver is. Read from the text of the rule, rows not measured").
-shape_ok(takes, instances_meet, "known_loss: a value kept in a container by a key comes to every place the key is asked at; the key is one object, the container is not told from another that has the same key").
+shape_ok(under_key, instances_meet, "known_loss: a value kept in a container by a key comes to every place the key is asked at; the key is one object, the container is not told from another that has the same key").
 shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
 shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
