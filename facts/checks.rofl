@@ -3235,6 +3235,16 @@ check_world("concat_books").
 check_file("concat_books", "examples/checks/concat-books.rofl").
 check_file("concat_books", "examples/checks/concat-books-refused.rofl").
 check_refuses("concat_books", "concat-books-refused.rofl").
+check_world("safety_names").
+check_file("safety_names", "examples/checks/safety-names.rofl").
+-- and so do the checks of a recursion through a lattice (f_the_lattice_check_goes_by_the_book)
+check_world("lattice_books").
+check_opt("lattice_books", together, 1).
+check_file("lattice_books", "examples/checks/lattice-books.rofl").
+check_file("lattice_books", "examples/checks/lattice-books-1-refused.rofl").
+check_file("lattice_books", "examples/checks/lattice-books-2-refused.rofl").
+check_file("lattice_books", "examples/checks/lattice-books-3-refused.rofl").
+check_file("lattice_books", "examples/checks/lattice-books-4-refused.rofl").
 
 -- w_data_structures: who reads ast_within / ast_in and what each asks of the tree
 check_world("ast_within_readers").

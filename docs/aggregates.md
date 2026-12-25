@@ -2146,7 +2146,7 @@ the value first and an integer after; never from an order lattice's value,
 never into a plain relation). Because they compute new ends from the value, a
 recursion through one need not settle: every cycle an interval function lies
 on must pass a relation declared `widen N`, or the rule is refused,
-`lattice_unwidened` (`unw_edge`, `unw_reach`). The cycles are over relations,
+`lattice_unwidened` (`unw_feeds`, `unw_reach`). The cycles are over relations, each by its name and book,
 as every safety rule's are: two program points of one hull are that hull
 reading itself, so a loop written as one relation declares its widening on
 that relation, and one written as a head relation and a body relation

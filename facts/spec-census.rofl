@@ -1276,6 +1276,7 @@ check[checks]("facts/goldens.rofl", "js_ways", world).
 check[checks]("facts/goldens.rofl", "js_workspace", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
+check[checks]("facts/goldens.rofl", "lattice_books", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
 check[checks]("facts/goldens.rofl", "lifecycle_forgetful", world).
 check[checks]("facts/goldens.rofl", "lifecycle_leaky", world).
@@ -1338,6 +1339,7 @@ check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).
+check[checks]("facts/goldens.rofl", "safety_names", world).
 check[checks]("facts/goldens.rofl", "scan_requests", world).
 check[checks]("facts/goldens.rofl", "sealed_provenance", world).
 check[checks]("facts/goldens.rofl", "sealed_retract", world).

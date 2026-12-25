@@ -964,6 +964,34 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "lattice_book_forgotten",
+  "what": "safety.rofl takes two relations of one name in two books for one",
+  "edits": [
+   [
+    "safety.rofl",
+    "lat_meet(X, B, B)       :- lat_asked(X, B), lat_told(X, B).\n",
+    "lat_meet(X, B, C)       :- lat_asked(X, B), lat_told(X, C).\n"
+   ]
+  ],
+  "expect": {
+   "lattice_books": "a threshold may count only what no open lattice"
+  }
+ },
+ {
+  "id": "lattice_any_book_unread",
+  "what": "safety.rofl takes a read of any book for a read of none",
+  "edits": [
+   [
+    "safety.rofl",
+    "lat_meet(X, $var(V), C) :- lat_asked(X, $var(V)), lat_told(X, C).\n",
+    ""
+   ]
+  ],
+  "expect": {
+   "lattice_books": "was to be refused"
+  }
+ },
+ {
   "id": "lattice_lt_as_gt",
   "what": "a threshold below the value is taken as the monotone one for a min",
   "edits": [
@@ -1091,7 +1119,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "safety.rofl",
-    "agg_refused(R, threshold_lattice) :- thr_read(R, Q), lat_live(Q, _).\n",
+    "agg_refused(R, threshold_lattice) :- thr_read(R, Q, _), lattice_rel(Q).\nagg_refused(R, threshold_lattice) :- thr_read(R, Q, B), lat_meet(Q, B, C), lat_live(Q, C).\n",
     ""
    ]
   ],
@@ -1973,7 +2001,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "safety.rofl",
-    "agg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, P), concludes(R, H), unw_reach(P, H).\nagg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, H), concludes(R, H), not lat_widened(H).\n",
+    "agg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, P), unw_feeds(R, P).\nagg_refused(R, lattice_unwidened) :- lat_iv_step(R, K), lat_inner(R, K, H), concludes(R, H), not lat_widened(H).\n",
     ""
    ]
   ],
