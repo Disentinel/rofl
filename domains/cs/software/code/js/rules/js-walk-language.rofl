@@ -28,6 +28,7 @@ asker[walk](C)       :- one_settles[walk](C, _).
 one_settles[walk](C, X) :- races[walk](C, X), not array[value](X).
 -- (where the promises are written in sight the call is each of them, so that `return Promise.race([p, late])` gives each caller its own p)
 takes[walk](C, X)    :- x_comb[walk](C, "resolve"), arg_at[flow](C, 0, X).
+may_be[flow](C, node, C) :- x_comb[walk](C, "resolve").
 takes[walk](C, E)    :- races[walk](C, X), array[value](X), array_elem[flow](X, I, E), not spread_elems[value](X, I, E).
 races[walk](C, X)    :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
 races[walk](C, X)    :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
@@ -713,6 +714,8 @@ stops[walk](E)             :- asked_what[walk](E), param[walk](E, F, I), not ans
 -- WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold.
 -- It is one value for the whole program: asked what it is and nothing else, or what one place writes into it another would read out of it
 does[walk](lv(undefined), what(A)) :- not_there[walk](J), asks_what[walk](J, A).
+said[walk](J, lit, undefined) :- not_there[walk](J), lit_tok[walk](J).
+said[walk](J, lit, undefined) :- not_there[walk](T), jobs[walk](T, J), lit_tok[walk](J).
 not_there[walk](J)         :- asked[walk](A, nth(I), J), written_len[walk](A, N), int is type_of(I), I >= N.
 written_len[walk](A, N)    :- array[value](A), not grows[walk](A), N is count(I : elem_at[walk](A, I, _)).
 written_len[walk](A, 0)    :- array[value](A), not grows[walk](A), not elem_at[walk](A, _, _).
