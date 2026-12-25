@@ -534,6 +534,7 @@ impl Scan<'_> {
         let stands = n.parent().is_some_and(|p| p.kind() == "block" || p.kind() == "expression_statement");
         let ways = if stands { [vec![("", "")], ways].concat() } else { ways };
         // an attribute on a closure's parameter, or on a block, is not in the grammar: read once more without any
+        let out = expand::typed(&out, ty);
         let bare = expand::bare(&out);
         for (out, (head, tail)) in ways.iter().map(|w| (&out, w)).chain(ways.iter().map(|w| (&bare, w))) {
             let (mut t, mut from) = (head.to_string(), vec![(0, meant.map_or(At(self.nr, at), |m| At(m.file, m.span.0)))]);
@@ -1150,6 +1151,7 @@ fn scan() {
             far::Row::Gives(o, n, within, what) => ("far_fn", vec![q(&o), q(&n), q(&within), q(&what)]),
             far::Row::Hands(o, n, i, j, what) => ("far_hands", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&what)]),
             far::Row::Trait(o) => ("far_trait", vec![q(&o)]),
+            far::Row::Alias(o, j) => ("far_alias", vec![q(&o), j.to_string()]),
         };
         if columns {
             crates.fact(rel, &args.iter().map(|a| &**a).collect::<Vec<_>>());

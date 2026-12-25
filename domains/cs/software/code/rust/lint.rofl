@@ -222,3 +222,13 @@ shape_ok(derefs_into, word_first, "small_side: the types of the crate with a Der
 shape_ok(sig_says, word_first, "small_side: what the signature of one function of another package says, a word or two").
 shape_ok(index_how, project_then_negate, "small_side: the sorts of value something is read by, a few in a crate").
 shape_ok(tcall, cross_product, "inside_a_term: the premises meet in the type T, whose word is tup(_), which the shape does not open").
+shape_ok(asks_with, cross_product, "small_side: the traits over a trait with an argument, a few in a crate, by their own functions").
+shape_ok(expects, cross_product, "inside_a_term: the premises meet in the variable inside fill(C), which the shape does not open").
+shape_ok(loop_value, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(called_on, word_first, "small_side: a table of two rows, the operators with one side").
+shape_ok(fn_gives, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+lint_no_instance(arg_said, "a type applied and its argument, both written at one place").
+lint_no_instance(bare_arg, "a type applied and its argument, both written at one place, under a `&` or not").
+lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").
+lint_no_instance(each_path, "a call of a method and the path handed to it, both written at one place").
+lint_no_instance(each_takes, "a call of a method and the path handed to it, both written at one place").
