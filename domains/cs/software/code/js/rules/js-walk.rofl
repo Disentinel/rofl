@@ -165,9 +165,10 @@ in_own_body[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), is_param[wal
 in_own_body[walk](C, CD) :- own_body_call[walk](C, CD).
 in_own_body[walk](C, CD) :- callee[walk](C, N), elof[walk](N, X), own_key[walk](CD, X, _).
 in_own_body[walk](C, CD) :- callee[walk](C, N), takes[walk](N, X), own_key[walk](CD, X, _).
-own_run[walk](F, C) :- kept_in[walk](CD, F), in_own_body[walk](C, CD).
+own_run[walk](F, C) :- own_run_in[walk](F, C, _).
+own_run_in[walk](F, C, CD) :- kept_in[walk](A, F), above_said[walk](CD, A), in_own_body[walk](C, CD).
 ran[walk](O, X, F) :- of[walk](O, key(A, K), T), kept[walk](A, K, F), kept_fn[walk](F), jobs_in[walk](T, run(X)).
-does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run[walk](F, C), ran[walk](O, X, F), arg[walk](X, I, A).
+does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run_in[walk](F, C, CD), ran[walk](O, X, F), may_hold[walk](O, CD), arg[walk](X, I, A).
 ran_on[walk](O, C, B) :- does[walk](B, run_on(O, C)), is_fn[walk](B).
 ran_on[walk](O, C, M) :- met[walk](M, T), jobs_in[walk](T, run_on(O, C)), not getter[walk](M), not setter[walk](M).
 runs[walk](C, B) :- ran_on[walk](_, C, B).
@@ -214,8 +215,12 @@ fed[walk](o(X, W, E), M, I, T) :- into[walk](o(X, W, E), M, I, T).
 carries[walk](M) :- into[walk](_, M, _, _).
 bound[walk](M) :- carries[walk](M).
 does[walk](E, J) :- socket[walk](F, I, J), hands[walk](F, I, E).
-lands[walk](A, T) :- rest[walk](U, F, P), does[walk](U, at(each, T)), runs[walk](C, F), arg[walk](C, I, A), I >= P.
-lands[walk](A, T) :- rest[walk](U, F, P), does[walk](U, at(nth(K), T)), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
+-- `(...xs) => all(xs)`: the list of the rest is a list like any other, and holds what each call hands from there on
+born[walk](U) :- rest[walk](U, _, _).
+thing[walk](U) :- rest[walk](U, _, _).
+has_k[walk](U, each) :- rest[walk](U, _, _).
+lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), runs[walk](C, F), arg[walk](C, I, A), I >= P.
+lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
 
 -- WHERE A PLACE TAKES ITS VALUE FROM, inside the class: a place is what a function gives back, or a key of a class
 src[walk](ret(F), E) :- ret[walk](F, E).
@@ -646,6 +651,16 @@ lands[walk](V, J) :- asked[walk](O, K, J), has[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), modm[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
 does[walk](A, at(K, J)) :- holds[walk](O, at(K, J)), spread[walk](O, A).
+
+-- `globalThis` is one object wherever it is named: what is written on it at one place is read at another
+whole_world[walk](E)    :- free_global[code](E, W, _), names_world(W), not callee[walk](_, E).
+edb(names_world).
+names_world("globalThis"). names_world("window"). names_world("self"). names_world("global").
+thing[walk](E)          :- whole_world[walk](E).
+born[walk](E)           :- whole_world[walk](E).
+on_world[walk](K, V)    :- whole_world[walk](E), written[walk](E, K, V).
+has_k[walk](E, K)       :- whole_world[walk](E), on_world[walk](K, _).
+lands[walk](V, J)       :- asked[walk](E, K, J), whole_world[walk](E), on_world[walk](K, V).
 
 -- AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
 -- it holds under the key what that call hands, not what any call does
@@ -1157,10 +1172,23 @@ dictionary[walk](V)     :- empty_object[walk](V).
 has_own[walk](V)        :- has[walk](V, _, _).
 list_call[walk](C, G, O, K) :- list_use[walk](X, O, K), mem[walk](N, X, G), callee[walk](C, N).
 gives_out[walk](C, O, K)    :- list_call[walk](C, G, O, K), gives_el(G), not gives_list(G).
+-- `this.now = this.next`: what lay in the list lies in it under the other name too
+need[walk](O, el(L), T) :- need[walk](O, el(K), T), class_of[walk](O, B), above[walk](B, CD), moved[walk](CD, K, L).
+need[walk](any(B), el(L), T) :- need[walk](any(B), el(K), T), above[walk](B, CD), moved[walk](CD, K, L).
+moved[walk](CD, K, L)   :- sets_this[walk](CD, K, V), field_said[walk](CD, V, L), L != K.
+field_said[walk](CD, V, L) :- own_mem[walk](CD, V, L), listed[walk](CD, L).
+field_said[walk](CD, V, L) :- takes[walk](V, X), field_said[walk](CD, X, L).
 -- `this.map.values()` is the list again, and stands where the field stands
 el_mem[walk](C, O, K)       :- cut_from[walk](C, O, K).
 puts[walk](O, el(K), V) :- list_call[walk](C, P, O, K), adds(P, I), arg_at[flow](C, I, V).
 puts[walk](O, el(K), V) :- assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L), object_of[code](L, X), list_use[walk](X, O, K).
+-- what the list or the map is made with lies in it too: `tasks = [first]`, `new Set([a])`, `new Map([["add", f]])`
+kept[walk](A, el(K), V) :- sets_this[walk](A, K, L), lies_from[walk](L, V).
+known[walk](el(K))      :- sets_this[walk](_, K, L), lies_from[walk](L, _).
+lies_from[walk](L, V)   :- elem[walk](L, V).
+lies_from[walk](L, V)   :- made_whole[walk](L, "Set", A), elem[walk](A, V).
+lies_from[walk](L, V)   :- made_whole[walk](L, "Map", A), elem[walk](A, P), elem_at[walk](P, 1, V).
+made_whole[walk](L, W, A)  :- es_instance[flow](L, W, _), arg_at[flow](L, 0, A), array[value](A).
 -- a computed key that is a symbol (`o[kReady] = v`) names one member, as a written name does
 open_key[walk](L)       :- computed_key[code](L, Q), not symbol_key[code](Q, _).
 el_mem[walk](C, O, el(K)) :- gives_out[walk](C, O, K).
@@ -1290,6 +1318,9 @@ has_k[walk](C, each)    :- a_list[walk](C).
 does[walk](C, at(nth(K), R)) :- a_list[walk](C), at_obj[walk](C, T), asks_by[walk](T, nth(K), R).
 from_else[walk](ret(F), C) :- src[walk](ret(F), C), a_list[walk](C).
 map_asks[walk](C, R)    :- a_list[walk](C), does[walk](C, R), rd_t[walk](R).
+-- put into another list, it is asked for by whoever takes it out there
+used_here[walk](U) :- puts[walk](_, el(_), U).
+used_here[walk](X) :- takes[walk](U, X), used_here[walk](U).
 el_rd[walk](R)          :- map_asks[walk](_, R).
 lands[walk](E, X)       :- map_asks[walk](C, R), ask_el[walk](R, X), map_gives[walk](C, E).
 edb(gives_list).
