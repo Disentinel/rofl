@@ -473,7 +473,7 @@ A node M is the value of a node E either:
    - K differs from "finally";
    - M [is handed](js-structure.rofl.md#arg_node) at some index a node H;
    - H [gives back](js-text.rofl.md#ret) E;
-2. if M [calls a then](js-controlflow.rofl.md#then_call) on E a key K and K differs from "then".
+2. if M [calls a then](js-controlflow.rofl.md#then_call) on E "finally".
 
 > `super.k` read in a method, or `super.m()` given back: the base's own, on the same object
 

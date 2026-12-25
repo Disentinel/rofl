@@ -117,7 +117,7 @@ plain_t[walk](nx(J))       :- asked[walk](L, each, J), has[walk](L, "next", _).
 
 -- `p.then(f)` is worth what f gives back; `p.catch(h)` that, or p
 takes[walk](M, E)          :- then_call[flow](M, _, K), K != "finally", arg_node[code](M, _, H), ret[walk](H, E).
-takes[walk](M, X)          :- then_call[flow](M, X, K), K != "then".
+takes[walk](M, X)          :- then_call[flow](M, X, "finally").
 
 -- `super.k` read in a method, or `super.m()` given back: the base's own, on the same object
 of[walk](O, ret(M2), J)    :- of[walk](O, ret(M), J), gives_super[walk](M, M2).
