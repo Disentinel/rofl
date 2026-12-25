@@ -556,7 +556,11 @@ stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), may_b
 stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), value_unknown[flow](P).
 
 -- what `p.then((v) => ..)` hands on is what p is worth; `Promise.allSettled(xs)` hands a record of each
-takes[walk](U, X)          :- then_call[flow](M, X, "then"), arg_node[code](M, 0, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
+-- (asked for a text or a number alone: with things it is one more way round the ring for every promise, and the whole vscode did not end)
+does[walk](X, J)           :- then_hands[walk](U, X), does[walk](U, J), lit_tok[walk](J).
+does[walk](X, what(A))     :- then_hands[walk](U, X), does[walk](U, what(A)).
+leads_on[walk](U)          :- then_hands[walk](U, _).
+then_hands[walk](U, X)     :- then_call[flow](M, X, "then"), arg_node[code](M, 0, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
 
 -- `const [a, b] = xs` BY PLACE, where the list is written in sight, at the end of a function called there, or waited for by `Promise.all`:
 -- a list out of a field or a parameter is filled by strangers, and its places by place did not end on vscode
@@ -575,8 +579,9 @@ near_copy[walk](X, Y)      :- host_src[flow](X, same, Y).
 near_copy[walk](X, Y)      :- x_comb[walk](X, "all"), arg_at[flow](X, 0, Y).
 near_copy[walk](X, Y)      :- member_call[flow](X, Y, G), gives_list(G).
 
--- an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it
-framed[walk](B, top, J)    :- result[walk](C, J), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
+-- an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it (a text or a number, as above)
+framed[walk](B, top, J)    :- result[walk](C, J), lit_tok[walk](J), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
+framed[walk](B, top, what(A)) :- result[walk](C, what(A)), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
 -- `Old.call(this, v)` in a class written as a function is its `super(v)`
 sup[walk](C)               :- invokes[walk](C, _, "call"), arg_at[flow](C, 0, T), this_of[walk](T, F), fn_class[walk](F).
 
