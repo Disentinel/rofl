@@ -5263,7 +5263,15 @@ work(w_js_walk_a_method_filled_in_below,
 work_state(w_js_walk_a_method_filled_in_below, open).
 work(w_js_hyper_does_not_end,
   "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
-work_state(w_js_hyper_does_not_end, open).
+work_state(w_js_hyper_does_not_end, done).
+work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/rules/js-bundles.rofl").
+work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/scanner/cli.ts").
+work(w_explain_over_js_takes_a_minute,
+  "`rofl explain` OVER @js TAKES A MINUTE WHATEVER THE WORLD (2026-12-25): 58 s of one core over a toy of three files whose layers take under a second, on the release build; 111 s on the fast one over 98 files of hyper. It is asked after every change of a rule. Next: where the minute goes, the rewrite of rules or the profile, on examples/checks/js-bundles-facts.rofl.").
+work_state(w_explain_over_js_takes_a_minute, open).
+work(w_js_claude_mem_with_its_tests,
+  "claude-mem WITH ITS tests/ DOES NOT END IN 200 s (2026-12-25): 4006 files, 20.9 M facts, release build, 4 cores, 15 GB of memory; without tests/ 1676 files take 51 s. The 10 GB it may use are full at 30 s, then 85 GB go through the disk; the steps stop at 336.7 M at about 165 s, and the run was cut at 200 s with no answer. Not known: whether rules multiply over the tests or the world is only that large. Next: the steps by layer against the world without tests/ (layer 108, plain_t[walk] and jobs[walk], was still growing after 125 rounds), then `rofl explain` with a budget.").
+work_state(w_js_claude_mem_with_its_tests, open).
 work(w_js_skips_code_in_node_modules,
   "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
 work_state(w_js_skips_code_in_node_modules, open).
@@ -5311,7 +5319,12 @@ work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "domains/cs/software/code/r
 work_closed_by(w_rust_impl_by_what_a_borrow_reaches, "examples/rust/runs/src/chains.rs").
 work(w_rust_what_an_impl_gives_by_the_trait_s_argument,
   "`impl<'a, T> Cut<'a, T> for usize { type Out = &'a T; }`: WHAT T IS THERE IS SAID ONLY BY THE BOUND `I: Cut<'a, T>` OF THE CALLER (2026-12-24, `npm run rs:record` on bitvec). `says(X, Name, Y)` is of the type alone, so a parameter of the trait and not of the type is unknown in Y, and `row.cut(1).green()` goes no further: of bitvec's 187 calls missed the largest single cause. Next: `says` asked with the trait's arguments where a bound of the called function gives them.").
-work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).
+work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, done).
+work_closed_by(w_rust_what_an_impl_gives_by_the_trait_s_argument, "domains/cs/software/code/rust/types.rofl").
+work_closed_by(w_rust_what_an_impl_gives_by_the_trait_s_argument, "examples/rust/runs/src/kin.rs").
+work(w_rust_misses_of_one_line_each,
+  "WHAT IS LEFT OF THE CALLS OF 46 CRATES IS A ROW OR TWO TO A CAUSE (2026-12-25, f_rust_a_type_said_by_a_trait). bitvec 29, petgraph with its tests 30, ron with its tests 16, winnow 15, bigdecimal 13, serde_json 12. The larger: `<_>::zero()` of a type the place says, a `&G` where G is a `&` itself through a chain of generic functions, `Into` over an impl for every N, a list compared by the PartialEq of its element with another type (`Token == TokenKind`), what a trait's closure with no value answers (`impl ControlFlow for ()`), a Visitor of serde asked through a trait the crate has not.").
+work_state(w_rust_misses_of_one_line_each, open).
 work(w_js_effects_left_on_the_whole_vscode,
   "WHAT IS LEFT OF FALSE EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-24). After open calls 7145 of 145 633 functions are said to start a process, and of 6315 effects said of the functions the tests ran 921 were seen. By the forecast over the exported edges the next sources are single functions, not a ring: event.ts:1411 (the leak monitor's stderr, said of all 4638 that subscribe, true but noise), fileService.ts:1091 (any provider behind one method), observableValue.ts:57. 25 to 19 recorded effects are missed with nothing said, among them ahpJsonlLogger.ts:163, a queue of closures written later.").
 work_state(w_js_effects_left_on_the_whole_vscode, open).

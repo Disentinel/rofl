@@ -1,0 +1,29 @@
+-- js-bundles-check.rofl — many modules packed into one file are many modules (world js_bundles), over
+-- examples/checks/bundles/src: what webpack 3, webpack 5 and esbuild write. `bu_expected(File, Line, Name)`: the call of
+-- that line runs the function Name of a module, and no other module's function of the same key.
+bu_expected("webpack3.js", 54, "openDoor").    bu_expected("webpack3.js", 55, "openWindow").
+bu_expected("webpack3.js", 56, "knock").       bu_expected("webpack3.js", 57, "bell").
+bu_expected("webpack3.js", 58, "lamp").        bu_expected("webpack3.js", 61, "knock").
+bu_expected("webpack3.js", 62, "knock").
+-- what knock is handed, straight and through the default of its module
+bu_expected("webpack3.js", 38, "guest").       bu_expected("webpack3.js", 38, "thief").     bu_expected("webpack3.js", 38, "cat").
+bu_expected("webpack5.js", 32, "speak").       bu_expected("webpack5.js", 33, "speak").
+bu_expected("webpack5.js", 34, "feedAll").     bu_expected("webpack5.js", 35, "wash").
+bu_expected("webpack5.js", 12, "speak").
+bu_expected("esbuild.js", 17, "openA").        bu_expected("esbuild.js", 19, "openDoor2").
+bu_expected("esbuild.js", 20, "openWindow2").  bu_expected("esbuild.js", 21, "openA").       bu_expected("esbuild.js", 22, "openB").
+bu_runs(B, L, N) :- may_run[code](C, F), at[tree](C, File, L), bu_file(File, B), bu_named(F, N).
+bu_named(F, N) :- fn_name[code](F, N), bu_expected(_, _, N).
+bu_file(File, B) :- at[tree](_, File, _), bu_expected(B, _, _), B is str_seg(File, "/", 1).
+-- both must be empty
+bu_missing(B, L, N) :- bu_expected(B, L, N), not bu_runs(B, L, N).
+bu_extra(B, L, N) :- bu_runs(B, L, N), not bu_expected(B, L, N).
+-- each `require` of a packer names its module by where the module begins: Cat and Dog are told apart by the line they run at
+bu_unit(B, L, M) :- asks_unit[walk](C, F), at[tree](C, File, L), at[tree](F, File, M), bu_file(File, B).
+bu_speaks(L, M) :- may_run[code](C, F), at[tree](C, File, L), bu_file(File, "webpack5.js"), fn_name[code](F, "speak"), at[tree](F, File, M).
+bu_wrong(L) :- bu_speaks(L, M), bu_speaks(L, K), M != K.
+-- the module that is another's, `module.exports = require("fs")`, is that one for whoever asks
+bu_effect(L, E) :- effect_of[effect](F, E), at[tree](F, File, L), bu_file(File, "webpack3.js").
+bu_owes(32, disk_read). bu_owes(46, disk_read). bu_owes(46, disk_write). bu_owes(46, disk_delete).
+bu_effect_missing(L, E) :- bu_owes(L, E), not bu_effect(L, E).
+bu_effect_extra(L, E) :- bu_effect(L, E), not bu_owes(L, E).

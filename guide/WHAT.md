@@ -12,7 +12,8 @@ but with one of three things:
   read, so you know how far the answer reaches.
 
 The questions are written as sentences. The model that turns code into facts
-ships with ROFL for JavaScript and TypeScript; the rules that turn facts into
+ships with ROFL for JavaScript and TypeScript, and from the command line for Rust
+and twenty more languages ([AGENTS.md](AGENTS.md)); the rules that turn facts into
 answers are yours to read, change and add to.
 
 ## A shop in two files
@@ -220,7 +221,7 @@ is a function, its name is `charge`, this statement is a `throw`, it sits in
 that function. Those are the facts: 304 of them for these two files. **Rules** say what follows from facts: a function that
 contains a `throw` throws outright; a function that calls one that may throw
 may throw itself, unless the call is inside a `try`. The JavaScript model is
-about twenty files of such rules, written in the same sentences you saw in
+files of such rules, written in the same sentences you saw in
 the notebook. Your rule, `a name N is a risky export if ...`, is one more
 line in the same language, and it gets the same `why` and `whynot` as the
 rules that ship.

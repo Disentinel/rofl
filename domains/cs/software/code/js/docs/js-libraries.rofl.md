@@ -21,6 +21,7 @@ default: walk
 Reads:
 
 - from js-api-effects, in the effect: [api_call](js-api-effects.rofl.md#api_call)
+- from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -214,7 +215,7 @@ Declared as facts:
 
 A key K is asked for if [`lib_name`](#lib_name)(something, K, something, something).
 
-<a id="does"></a>A node is asked a job J if [`typed_same`](#typed_same)(C, it) and a node C [is asked](#does) J.
+A node is asked a job J if [`typed_same`](#typed_same)(C, it) and a node C [is asked](js-bundles.rofl.md#does) J.
 
 <a id="typed_same"></a>`typed_same`(C, X) if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key K and K is "withTypes".
 

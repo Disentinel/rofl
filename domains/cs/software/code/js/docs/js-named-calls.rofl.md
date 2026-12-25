@@ -18,14 +18,15 @@ default: walk
 
 Reads:
 
+- from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [packs](js-bundles.rofl.md#packs), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [counts](js-dataflow.rofl.md#counts), [declarator_id](js-dataflow.rofl.md#declarator_id), [destructures_at](js-dataflow.rofl.md#destructures_at), [obj_method](js-dataflow.rofl.md#obj_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [ext_call](js-dataflow.rofl.md#ext_call), [is_param](js-dataflow.rofl.md#is_param), [key_at](js-dataflow.rofl.md#key_at), [lit_of](js-dataflow.rofl.md#lit_of), [member_at](js-dataflow.rofl.md#member_at), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [literal_obj](js-jsx.rofl.md#literal_obj), [mem](js-jsx.rofl.md#mem), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [runs_plain](js-jsx.rofl.md#runs_plain)
-- from js-libraries: [does](js-libraries.rofl.md#does), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [runs_plain](js-jsx.rofl.md#runs_plain)
+- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [one_of](js-prototypes.rofl.md#one_of), [proto](js-prototypes.rofl.md#proto), [walks_all](js-prototypes.rofl.md#walks_all)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -133,13 +134,13 @@ A node is asked els(to(E)) if [`names_a`](#names_a)(to(E)) and [`element_of`](#e
 2. if E [is an element of](js-text.rofl.md#elof) X.
 
 A node is asked at(el(a key K), T) if all of:
-  - a node X [reads the key](js-jsx.rofl.md#mem) of it K;
-  - X [is asked](js-libraries.rofl.md#does) els(T);
+  - a node X [reads the key](js-bundles.rofl.md#mem) of it K;
+  - X [is asked](js-bundles.rofl.md#does) els(T);
   - unless it [is the this of some class](js-walk.rofl.md#of_scope).
 
-`need`(any(CD), el(K), T) if a class CD [reads its own key](js-walk.rofl.md#own_mem) X and K, and X [is asked](js-libraries.rofl.md#does) els(T).
+`need`(any(CD), el(K), T) if a class CD [reads its own key](js-walk.rofl.md#own_mem) X and K, and X [is asked](js-bundles.rofl.md#does) els(T).
 
-<a id="els_at"></a>`els_at`(L, T) if a node L [is asked](js-libraries.rofl.md#does) els(T).
+<a id="els_at"></a>`els_at`(L, T) if a node L [is asked](js-bundles.rofl.md#does) els(T).
 
 `els_at`(L, T) if a node L [opens](js-walk.rofl.md#open) a job U and [`j_els`](#j_els)(U, T).
 
@@ -154,7 +155,7 @@ A node is asked at(el(a key K), T) if all of:
 
 <a id="full"></a>A job holds work if [`j_els`](#j_els)(it, something).
 
-<a id="free"></a>`free`(els(T)) if some node [is asked](js-libraries.rofl.md#does) els(T).
+<a id="free"></a>`free`(els(T)) if some node [is asked](js-bundles.rofl.md#does) els(T).
 
 `lands`(V, T), in the walk if [`els_at`](#els_at)(L, T) and [`elem`](js-jsx.rofl.md#elem)(L, V).
 
@@ -170,7 +171,7 @@ A node is asked at(el(a key K), T) if all of:
    - [`names_in`](js-prototypes.rofl.md#names_in)(L, K);
    - N is `lit`;
 2. if all of:
-   - a node E [is asked](js-libraries.rofl.md#does) what(A);
+   - a node E [is asked](js-bundles.rofl.md#does) what(A);
    - [`one_name`](js-prototypes.rofl.md#one_name)(E, K);
    - N is `lit`.
 
@@ -203,7 +204,7 @@ A node L is asked a job N either:
    - a job U [hands on](#jobs) els(T);
    - N is els(T).
 
-<a id="jobs"></a>Kt(K, By, T) hands on kept(K, By, T) if some node [is asked](js-libraries.rofl.md#does) els(kt(K, By, T)).
+<a id="jobs"></a>Kt(K, By, T) hands on kept(K, By, T) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
 
 `looked`(R) if [`grouped`](#grouped)(C, something) and [`given_back`](#given_back)(C, at(something, R)).
 
@@ -228,13 +229,13 @@ A node E is asked a job J either:
 
 <a id="sorted"></a>`sorted`(E, K, By, T) either:
 
-1. if a node E [is asked](js-libraries.rofl.md#does) kept(K, By, T) and [`has`](js-jsx.rofl.md#has)(E, By, something);
+1. if a node E [is asked](js-bundles.rofl.md#does) kept(K, By, T) and [`has`](js-jsx.rofl.md#has)(E, By, something);
 2. if all of:
    - a node E [opens](js-walk.rofl.md#open) a job U;
    - [`j_kept`](#j_kept)(U, K, By, T);
    - [`has`](js-jsx.rofl.md#has)(E, By, something).
 
-`free`(kept(K, By, T)) if some node [is asked](js-libraries.rofl.md#does) els(kt(K, By, T)).
+`free`(kept(K, By, T)) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
 
 `sorted`(E, K, By, X) if all of:
   - [`has`](js-jsx.rofl.md#has)(E, By, something);
@@ -264,7 +265,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
 <a id="given_back"></a>`given_back`(C, J) either:
 
-1. if a node C [is asked](js-libraries.rofl.md#does) a job J and [`by_table`](#by_table)(C);
+1. if a node C [is asked](js-bundles.rofl.md#does) a job J and [`by_table`](#by_table)(C);
 2. if an invocation C [is asked of its result](#result) J and [`by_table`](#by_table)(C).
 
 <a id="by_table"></a>`by_table`(C) either:
@@ -282,7 +283,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 1. if [`key_at`](js-dataflow.rofl.md#key_at)(KN) in the walk, unless [`named_near`](#named_near)(KN);
 2. if all of:
    - [`small_of`](#small_of)(C, KN);
-   - a node C [is asked](js-libraries.rofl.md#does) what(X);
+   - a node C [is asked](js-bundles.rofl.md#does) what(X);
    - [`for_a_call`](#for_a_call)(X).
 
 `names_a`(T) if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, something, U).
@@ -488,6 +489,7 @@ An invocation C gets at an index J a node X either:
    - C [passes](js-dataflow.rofl.md#arg_at) X at an index I;
    - I > 0;
    - J is I - 1;
+   - unless [`packs`](js-bundles.rofl.md#packs)(C);
 2. if all of:
    - C [runs through](#invokes) some node by "apply";
    - C [passes](js-dataflow.rofl.md#arg_at) a node L at 1;
@@ -513,12 +515,12 @@ An invocation C gets at an index J a node X either:
    - [`given_this`](#given_this)(F);
    - [`assign`](#assign)(something, M, F);
    - a node M [names the key](js-structure.rofl.md#prop_name) of some node a key K;
-   - a node N [reads the key](js-jsx.rofl.md#mem) of some node K;
+   - a node N [reads the key](js-bundles.rofl.md#mem) of some node K;
 2. if all of:
    - [`given_this`](#given_this)(F);
    - [`assign`](#assign)(something, M, F);
-   - a node M [reads the key](js-jsx.rofl.md#mem) of some node a key K;
-   - a node N [reads the key](js-jsx.rofl.md#mem) of some node K.
+   - a node M [reads the key](js-bundles.rofl.md#mem) of some node a key K;
+   - a node N [reads the key](js-bundles.rofl.md#mem) of some node K.
 
 <a id="param"></a>`param`(T, F, -1) if [`given_this`](#given_this)(F) and a node T [is the this of](js-text.rofl.md#this_of) F.
 
@@ -526,7 +528,7 @@ An invocation C gets at an index J a node X either:
 
 `param`(T, F, -1) if [`static_fn`](#static_fn)(F, something) and a node T [is the this of](js-text.rofl.md#this_of) F.
 
-`given_member`(N) if [`static_fn`](#static_fn)(something, K) and a node N [reads the key](js-jsx.rofl.md#mem) of some node a key K.
+`given_member`(N) if [`static_fn`](#static_fn)(something, K) and a node N [reads the key](js-bundles.rofl.md#mem) of some node a key K.
 
 <a id="static_fn"></a>`static_fn`(F, K) if all of:
   - some class [has the open method](js-dataflow.rofl.md#class_method) F;
@@ -546,7 +548,7 @@ A node is asked as(F, -1) if [`put_at`](#put_at)(F, it) and as(F, -1) [is a job 
 
 `put_at`(F, O) if [`by_name`](#by_name)(F, something, O).
 
-`given_member`(N) if [`by_name`](#by_name)(something, K, something) and a node N [reads the key](js-jsx.rofl.md#mem) of some node a key K.
+`given_member`(N) if [`by_name`](#by_name)(something, K, something) and a node N [reads the key](js-bundles.rofl.md#mem) of some node a key K.
 
 <a id="by_name"></a>`by_name`(F, K, O) either:
 
@@ -778,7 +780,7 @@ An invocation calls what is at a node X if [`new_open`](#new_open)(it, X).
 
 > `new this.constructor(this.client)` is another object of the class of `this`, asked as `this` is
 
-<a id="takes"></a>A node is the value of a node T if [`made_as_this`](#made_as_this)(it, T).
+A node is the value of a node T if [`made_as_this`](#made_as_this)(it, T).
 
 <a id="made_as_this"></a>`made_as_this`(E, T) if all of:
   - [`new_open`](#new_open)(E, X);
@@ -797,7 +799,7 @@ A node is the value of a node T if [`twin_of`](#twin_of)(it, T).
 <a id="got_proto"></a>`got_proto`(P, T) either:
 
 1. if a call P [calls the static](js-globals.rofl.md#es_static_call) "getPrototypeOf" of some name from some release and P [passes](js-dataflow.rofl.md#arg_at) a node T at 0;
-2. if a node P [is the value of](#takes) a node X and [`got_proto`](#got_proto)(X, T).
+2. if a node P [is the value of](js-bundles.rofl.md#takes) a node X and [`got_proto`](#got_proto)(X, T).
 
 > ...and what is asked of the prototype itself is asked of x
 
@@ -806,17 +808,17 @@ A node T is asked a job N either:
 1. if all of:
    - a call P [calls the static](js-globals.rofl.md#es_static_call) "getPrototypeOf" of some name from some release;
    - P [passes](js-dataflow.rofl.md#arg_at) T at 0;
-   - P [is asked](js-libraries.rofl.md#does) at(K, J);
+   - P [is asked](js-bundles.rofl.md#does) at(K, J);
    - N is at(K, J);
 2. if all of:
    - a call P [calls the static](js-globals.rofl.md#es_static_call) "getPrototypeOf" of some name from some release;
    - P [passes](js-dataflow.rofl.md#arg_at) T at 0;
-   - P [is asked](js-libraries.rofl.md#does) N;
+   - P [is asked](js-bundles.rofl.md#does) N;
    - N [holds work](#full);
 3. if all of:
    - a call P [calls the static](js-globals.rofl.md#es_static_call) "getPrototypeOf" of some name from some release;
    - P [passes](js-dataflow.rofl.md#arg_at) T at 0;
-   - P [is asked](js-libraries.rofl.md#does) N;
+   - P [is asked](js-bundles.rofl.md#does) N;
    - N [waits on a key](js-libraries.rofl.md#rd_t).
 
 > ...and what it is handed of `this` is what `this` was made with
@@ -850,7 +852,7 @@ A node T is asked a job N either:
   - [`param`](#param)(X, something, something);
   - unless [`new_said`](js-prototypes.rofl.md#new_said)(E).
 
-<a id="new_seen"></a>`new_seen`(E, CD) if a node CD [is asked](js-libraries.rofl.md#does) run(E) and CD [stands as a class](js-prototypes.rofl.md#cls).
+<a id="new_seen"></a>`new_seen`(E, CD) if a node CD [is asked](js-bundles.rofl.md#does) run(E) and CD [stands as a class](js-prototypes.rofl.md#cls).
 
 A node makes an object of a class CD if [`new_seen`](#new_seen)(it, CD).
 
@@ -879,7 +881,7 @@ A node makes an object of a class CD if [`new_met`](#new_met)(it, CD).
   - an invocation E [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
 <a id="class_met"></a>`class_met`(CD, T) if all of:
-  - a node CD [is asked](js-libraries.rofl.md#does) a job T;
+  - a node CD [is asked](js-bundles.rofl.md#does) a job T;
   - CD [stands as a class](js-prototypes.rofl.md#cls);
   - T [is a job of its own](js-walk-throws.rofl.md#tok).
 
@@ -902,15 +904,15 @@ A node is asked a job J if all of:
 
 <a id="filled_fn"></a>`filled_fn`(F) either:
 
-1. if a node F [is asked](js-libraries.rofl.md#does) put(something, something) and F [is a function](js-text.rofl.md#is_fn);
+1. if a node F [is asked](js-bundles.rofl.md#does) put(something, something) and F [is a function](js-text.rofl.md#is_fn);
 2. if all of:
-   - a node F [is asked](js-libraries.rofl.md#does) a job T;
+   - a node F [is asked](js-bundles.rofl.md#does) a job T;
    - F [is a function](js-text.rofl.md#is_fn);
    - [`puts_in`](js-walk.rofl.md#puts_in)(T, something, something).
 
 <a id="at_obj"></a>A node meets a job T if all of:
   - [`filled_fn`](#filled_fn)(it);
-  - it [is asked](js-libraries.rofl.md#does) T;
+  - it [is asked](js-bundles.rofl.md#does) T;
   - T [holds work](#full).
 
 > MEMBERS COPIED FROM ONE OBJECT ONTO ANOTHER: `Object.assign(api.util, { reset }, more)`. A member asked of the first is asked of
@@ -971,7 +973,7 @@ A node is asked a job J if all of:
 <a id="described_at"></a>`described_at`(D, S) either:
 
 1. if a call D [calls the static](js-globals.rofl.md#es_static_call) "getOwnPropertyDescriptor" of "Object" from some release and D [passes](js-dataflow.rofl.md#arg_at) a node S at 0;
-2. if a node D [is the value of](#takes) a node X and [`described_at`](#described_at)(X, S).
+2. if a node D [is the value of](js-bundles.rofl.md#takes) a node X and [`described_at`](#described_at)(X, S).
 
 > ...or by a plain write under the name in turn: `for (const k of Object.keys(from)) to[k] = from[k]`, `Object.keys(from).forEach(k => ..)`
 
@@ -1028,7 +1030,7 @@ A node is asked a job J if all of:
 
 <a id="row_at"></a>`row_at`(M, V) if [`under_name`](#under_name)(M, something, something) and [`assign`](#assign)(M, something, V).
 
-`row_at`(M, X) if [`row_at`](#row_at)(M, V) and a node V [is the value of](#takes) a node X.
+`row_at`(M, X) if [`row_at`](#row_at)(M, V) and a node V [is the value of](js-bundles.rofl.md#takes) a node X.
 
 <a id="name_of"></a>`name_of`(N, D) if [`in_turn`](#in_turn)(N) and a node N [sees](js-dataflow.rofl.md#sees_binder) D.
 
@@ -1069,15 +1071,15 @@ A node is asked a job J if all of:
 
 1. if all of:
    - [`row_at`](#row_at)(Y, V);
-   - a node V [reads the key](js-jsx.rofl.md#mem) of a node R a key M;
+   - a node V [reads the key](js-bundles.rofl.md#mem) of a node R a key M;
    - `string` is type_of(M);
-2. if [`part_at`](#part_at)(Y, M, X) and a node X [is the value of](#takes) a node R.
+2. if [`part_at`](#part_at)(Y, M, X) and a node X [is the value of](js-bundles.rofl.md#takes) a node R.
 
 > (the table is found first, once: `rows(O, M)` goes from O to where the table is written, and only the names it holds are asked of O)
 
 A node is asked put(rows(O, M), it) if [`each_put`](#each_put)(O, M, it).
 
-<a id="rows_of"></a>`rows_of`(O, M, K, V) if a node B [is asked](js-libraries.rofl.md#does) put(rows(O, M), something) and [`has`](js-jsx.rofl.md#has)(B, K, V).
+<a id="rows_of"></a>`rows_of`(O, M, K, V) if a node B [is asked](js-bundles.rofl.md#does) put(rows(O, M), something) and [`has`](js-jsx.rofl.md#has)(B, K, V).
 
 `lands`(V, pk(O, M, K)), in the walk if [`rows_of`](#rows_of)(O, M, K, V) and [`each_asked`](#each_asked)(O, K, something).
 
@@ -1086,7 +1088,7 @@ Pk(O, M, K) hands on at(M, J) if [`each_asked`](#each_asked)(O, K, J) and [`rows
 <a id="each_asked"></a>`each_asked`(O, K, J) either:
 
 1. if [`rows_of`](#rows_of)(O, something, K, something) and [`asked`](js-walk.rofl.md#asked)(O, K, J);
-2. if [`rows_of`](#rows_of)(O, something, K, something) and O [is asked](js-libraries.rofl.md#does) at(K, J);
+2. if [`rows_of`](#rows_of)(O, something, K, something) and O [is asked](js-bundles.rofl.md#does) at(K, J);
 3. if all of:
    - [`rows_of`](#rows_of)(O, something, K, something);
    - O [meets](#at_obj) a job T;
@@ -1095,7 +1097,7 @@ Pk(O, M, K) hands on at(M, J) if [`each_asked`](#each_asked)(O, K, J) and [`rows
 
 Rd(T, K) waits on a key if [`each_asked`](#each_asked)(something, K, rd(T, K)).
 
-<a id="each_put"></a>`each_put`(O, M, S) if a node O [is asked](js-libraries.rofl.md#does) put(each_at(M), S) and [`born`](#born)(O).
+<a id="each_put"></a>`each_put`(O, M, S) if a node O [is asked](js-bundles.rofl.md#does) put(each_at(M), S) and [`born`](#born)(O).
 
 > ...and `this` in such a member is whoever it is called on
 
@@ -1104,7 +1106,7 @@ A node R is asked a job N either:
 1. if all of:
    - [`picked`](#picked)(F, M);
    - a node X [is the this of](js-text.rofl.md#this_of) F;
-   - X [is asked](js-libraries.rofl.md#does) at(K2, J);
+   - X [is asked](js-bundles.rofl.md#does) at(K2, J);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`member_called`](#member_called)(C, R, K);
    - K differs from M;
@@ -1112,7 +1114,7 @@ A node R is asked a job N either:
 2. if all of:
    - [`picked`](#picked)(F, M);
    - a node X [is the this of](js-text.rofl.md#this_of) F;
-   - X [is asked](js-libraries.rofl.md#does) as(G, I);
+   - X [is asked](js-bundles.rofl.md#does) as(G, I);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`member_called`](#member_called)(C, R, K);
    - K differs from M;
@@ -1124,7 +1126,7 @@ A node R is asked a job N either:
   - a node V [holds the node](js-dataflow.rofl.md#node_of) F;
   - F [is a function value](js-surface.rofl.md#fn_value).
 
-<a id="member_called"></a>`member_called`(C, R, K) if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and N [reads the key](js-jsx.rofl.md#mem) of a node R a key K.
+<a id="member_called"></a>`member_called`(C, R, K) if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and N [reads the key](js-bundles.rofl.md#mem) of a node R a key K.
 
 > ...or by a package that does nothing else
 
@@ -1177,7 +1179,7 @@ A node S is asked a job N either:
 13. if [`at_copy`](#at_copy)(O, K, rt(A)) and E is rt(A);
 14. if [`at_copy`](#at_copy)(O, K, fd(A)) and E is fd(A).
 
-<a id="copied_on"></a>`copied_on`(E) if a node E [is asked](js-libraries.rofl.md#does) put(`copied`, something) and [`born`](#born)(E).
+<a id="copied_on"></a>`copied_on`(E) if a node E [is asked](js-bundles.rofl.md#does) put(`copied`, something) and [`born`](#born)(E).
 
 <a id="all_at"></a>`all_at`(E, R) if [`copied_on`](#copied_on)(E) and a node E [ends at](js-walk.rofl.md#ends_at) a job R.
 
@@ -1218,7 +1220,7 @@ A node is the value of a node F if [`binds_fn`](#binds_fn)(it, F, N) and N < 2.
   - unless [`unbound`](#unbound)(F).
 
 <a id="unbound"></a>`unbound`(F) if all of:
-  - a node Y [is the value of](#takes) a node F;
+  - a node Y [is the value of](js-bundles.rofl.md#takes) a node F;
   - F [is a function value](js-surface.rofl.md#fn_value);
   - [`ref`](#ref)(Y, something);
   - unless [`object_bound`](#object_bound)(Y).
@@ -1234,7 +1236,7 @@ A node is asked run(bd(C, B)) if [`bound_call`](#bound_call)(C, B) and [`says_ar
 <a id="bound_call"></a>`bound_call`(C, B) either:
 
 1. if all of:
-   - a node B [is asked](js-libraries.rofl.md#does) run(an invocation C);
+   - a node B [is asked](js-bundles.rofl.md#does) run(an invocation C);
    - [`says_args`](#says_args)(B, something, something);
    - C [calls what is at](js-jsx.rofl.md#callee) some node;
 2. if all of:
@@ -1249,7 +1251,7 @@ A node is asked run(bd(C, B)) if [`bound_call`](#bound_call)(C, B) and [`says_ar
 <a id="bind_asks"></a>`bind_asks`(B, T) either:
 
 1. if all of:
-   - a node B [is asked](js-libraries.rofl.md#does) a job T;
+   - a node B [is asked](js-bundles.rofl.md#does) a job T;
    - [`says_args`](#says_args)(B, something, something);
    - T [is a job of its own](js-walk-throws.rofl.md#tok);
 2. if all of:
@@ -1339,7 +1341,7 @@ Declared as facts:
 
 <a id="gives_written"></a>`gives_written`(F, E) if F [gives back](js-text.rofl.md#ret) a node E.
 
-`gives_written`(F, S) if [`gives_written`](#gives_written)(F, E) and a node E [is the value of](#takes) a node S.
+`gives_written`(F, S) if [`gives_written`](#gives_written)(F, E) and a node E [is the value of](js-bundles.rofl.md#takes) a node S.
 
 <a id="hands_to"></a>`hands_to`(M, X) either:
 
@@ -1356,7 +1358,7 @@ Declared as facts:
 <a id="wrapped_call"></a>`wrapped_call`(C, S) either:
 
 1. if all of:
-   - a node S [is asked](js-libraries.rofl.md#does) run(an invocation C);
+   - a node S [is asked](js-bundles.rofl.md#does) run(an invocation C);
    - [`wraps_fn`](#wraps_fn)(S, something);
    - C [calls what is at](js-jsx.rofl.md#callee) some node;
 2. if all of:
@@ -1371,7 +1373,7 @@ Declared as facts:
 <a id="wrap_asks"></a>`wrap_asks`(S, T) either:
 
 1. if all of:
-   - a node S [is asked](js-libraries.rofl.md#does) a job T;
+   - a node S [is asked](js-bundles.rofl.md#does) a job T;
    - [`wraps_fn`](#wraps_fn)(S, something);
    - T [is a job of its own](js-walk-throws.rofl.md#tok);
 2. if all of:
@@ -1389,7 +1391,7 @@ A node X is asked a job N either:
    - N is run(wr(C));
    - unless [`within_wrapper`](#within_wrapper)(X);
 2. if all of:
-   - a node S [is asked](js-libraries.rofl.md#does) run(wr(C));
+   - a node S [is asked](js-bundles.rofl.md#does) run(wr(C));
    - [`wraps_fn`](#wraps_fn)(S, X);
    - N is run(wr(C));
    - unless [`within_wrapper`](#within_wrapper)(X).
@@ -1402,7 +1404,7 @@ A node is the value of a node T if [`merge_to_arg`](js-dataflow.rofl.md#merge_to
 
 > `this` in a method written in an object that is copied is what it was copied onto: `Object.assign(o, { m() { this.x } })`
 
-A node is asked a job J if [`copied_this`](#copied_this)(X, it) and a node X [is asked](js-libraries.rofl.md#does) J.
+A node is asked a job J if [`copied_this`](#copied_this)(X, it) and a node X [is asked](js-bundles.rofl.md#does) J.
 
 <a id="copied_this"></a>`copied_this`(X, T) if all of:
   - [`copies`](#copies)(something, T, S);
@@ -1422,7 +1424,7 @@ A node is asked a job J if [`copied_this`](#copied_this)(X, it) and a node X [is
 
 <a id="from_option"></a>`from_option`(key(A, F), M, I, K) if all of:
   - key(A, F) [is filled from](js-walk.rofl.md#src) a node E;
-  - E [reads the key](js-jsx.rofl.md#mem) of a node R a key K;
+  - E [reads the key](js-bundles.rofl.md#mem) of a node R a key K;
   - [`is_param`](js-dataflow.rofl.md#is_param)(R, M, I) in the walk;
   - some class [is built by](js-prototypes.rofl.md#ctor) M.
 
@@ -1512,7 +1514,7 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 <a id="tabled"></a>`tabled`(B, V) if all of:
   - [`written`](js-text.rofl.md#written)(B, `each`, V);
   - [`under_a_name`](#under_a_name)(V);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B);
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
   - unless [`literal`](#literal)(V, something);
   - unless a node V [has the computed key](js-dataflow.rofl.md#computed_key) some node;
   - unless [`copied_row`](#copied_row)(V).
@@ -1548,7 +1550,7 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 
 <a id="says_key"></a>`says_key`(B, K) either:
 
-1. if [`literal_obj`](js-jsx.rofl.md#literal_obj)(B) and [`has`](js-jsx.rofl.md#has)(B, K, something);
+1. if [`literal_obj`](js-bundles.rofl.md#literal_obj)(B) and [`has`](js-jsx.rofl.md#has)(B, K, something);
 2. if [`in_bag`](js-walk.rofl.md#in_bag)(X, B) and [`mwrite_at`](js-dataflow.rofl.md#mwrite_at)(X, K, something).
 
 > ...the table a member of another object, `ctx.made[name] = f`, `api.ends[name] ??= {}`
@@ -1556,7 +1558,7 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 `puts`(X, `each`, V) if all of:
   - [`name_came`](#name_came)(X, V);
   - [`in_sight_of`](#in_sight_of)(X, V);
-  - a node X [reads the key](js-jsx.rofl.md#mem) of some node some key;
+  - a node X [reads the key](js-bundles.rofl.md#mem) of some node some key;
   - [`put_in`](#put_in)(X, V);
   - unless [`in_bag`](js-walk.rofl.md#in_bag)(X, something);
   - unless X [is the this of some class](js-walk.rofl.md#of_scope).
@@ -1571,9 +1573,9 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 2. if [`name_came`](#name_came)(X, V) and [`or_assign`](#or_assign)(something, something, V).
 
 <a id="owner_seen"></a>`owner_seen`(X) if all of:
-  - a node X [reads the key](js-jsx.rofl.md#mem) of a node R some key;
+  - a node X [reads the key](js-bundles.rofl.md#mem) of a node R some key;
   - [`in_bag`](js-walk.rofl.md#in_bag)(R, B);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B).
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B).
 
 <a id="put_in"></a>`put_in`(X, V) if all of:
   - [`or_assign`](#or_assign)(Y, L, V);
@@ -1618,7 +1620,7 @@ A node X is the value of a node V either:
 
 <a id="one_table"></a>`one_table`(X) either:
 
-1. if a node X [reads the key](js-jsx.rofl.md#mem) of some node some key;
+1. if a node X [reads the key](js-bundles.rofl.md#mem) of some node some key;
 2. if a node X [holds the node](js-dataflow.rofl.md#node_of) some node.
 
 `stores_key`(G, N, M, X) if all of:
@@ -1762,7 +1764,7 @@ A key K is asked for if [`put_said`](#put_said)(something, K, something).
 A node is asked run(C) if all of:
   - [`asked`](js-walk.rofl.md#asked)(B, `each`, to(N));
   - [`by_a_name`](#by_a_name)(N);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B);
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
   - to(N) [hands on](#jobs) run(C);
   - [`has`](js-jsx.rofl.md#has)(B, something, it);
   - it [is a function](js-text.rofl.md#is_fn).
@@ -1774,7 +1776,7 @@ A node is asked run(C) if all of:
   - [`row_of`](js-walk.rofl.md#row_of)(B, X);
   - [`used_here`](js-walk.rofl.md#used_here)(N);
   - [`by_a_name`](#by_a_name)(N);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B).
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B).
 
 > ...or an object from a table of objects: `types[name].parse(v)`
 
@@ -1782,7 +1784,7 @@ A node is asked run(C) if all of:
   - [`asked`](js-walk.rofl.md#asked)(B, `each`, to(N));
   - [`at_hand`](#at_hand)(N);
   - [`by_a_name`](#by_a_name)(N);
-  - [`literal_obj`](js-jsx.rofl.md#literal_obj)(B);
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
   - [`has`](js-jsx.rofl.md#has)(B, something, V);
   - unless V [is a function](js-text.rofl.md#is_fn).
 
@@ -1843,11 +1845,11 @@ Declared as facts:
 <a id="of_member"></a>`of_member`(N, X) either:
 
 1. if a node N [has the computed key](js-dataflow.rofl.md#computed_key) some node and X is N;
-2. if a node N [is the value of](#takes) X and X [has the computed key](js-dataflow.rofl.md#computed_key) some node.
+2. if a node N [is the value of](js-bundles.rofl.md#takes) X and X [has the computed key](js-dataflow.rofl.md#computed_key) some node.
 
 <a id="at_hand"></a>`at_hand`(N) either:
 
-1. if some node [reads the key](js-jsx.rofl.md#mem) of a node N some key;
+1. if some node [reads the key](js-bundles.rofl.md#mem) of a node N some key;
 2. if some function [gives back](js-text.rofl.md#ret) a node N;
 3. if [`back_to`](js-walk.rofl.md#back_to)(something, N).
 
@@ -1876,14 +1878,14 @@ A node M is asked a job X either:
    - a node N [has the computed key](js-dataflow.rofl.md#computed_key) P;
    - [`in_turn`](#in_turn)(P);
    - N [reads a key of](js-structure.rofl.md#object_of) a node O;
-2. if [`read_off`](#read_off)(N, X) and a node X [is the value of](#takes) a node O.
+2. if [`read_off`](#read_off)(N, X) and a node X [is the value of](js-bundles.rofl.md#takes) a node O.
 
 `lands`(V, J), in the walk if all of:
   - [`swapped`](#swapped)(E, V);
   - [`need`](#need)(o(something, something, E), K, J);
   - `string` is type_of(K).
 
-<a id="swapped"></a>`swapped`(E, V) if a node E [is asked](js-libraries.rofl.md#does) swap(V) and [`new_at`](js-jsx.rofl.md#new_at)(E).
+<a id="swapped"></a>`swapped`(E, V) if a node E [is asked](js-bundles.rofl.md#does) swap(V) and [`new_at`](js-jsx.rofl.md#new_at)(E).
 
 A node is asked swap(V) if [`set_in_turn`](#set_in_turn)(it, V).
 
@@ -1904,8 +1906,8 @@ A node is asked swap(V) if [`set_in_turn`](#set_in_turn)(it, V).
 
 <a id="second_name"></a>`second_name`(N, M) either:
 
-1. if some node [has the computed key](js-dataflow.rofl.md#computed_key) N and N [is the value of](#takes) a node M;
-2. if [`second_name`](#second_name)(something, N) and a node N [is the value of](#takes) a node M.
+1. if some node [has the computed key](js-dataflow.rofl.md#computed_key) N and N [is the value of](js-bundles.rofl.md#takes) a node M;
+2. if [`second_name`](#second_name)(something, N) and a node N [is the value of](js-bundles.rofl.md#takes) a node M.
 
 <a id="walked_name"></a>`walked_name`(D) either:
 
@@ -1950,7 +1952,7 @@ A node is the value of a node X if [`hears`](#hears)(it, X, something, something
 
 <a id="bound_emit"></a>`bound_emit`(B, X, E) if all of:
   - [`says_args`](#says_args)(B, F, something);
-  - a node F [reads the key](js-jsx.rofl.md#mem) of some node "emit";
+  - a node F [reads the key](js-bundles.rofl.md#mem) of some node "emit";
   - an invocation B [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
   - B [passes](js-dataflow.rofl.md#arg_at) a node Y at 1;
   - Y [holds the literal](js-dataflow.rofl.md#lit_of) E.
@@ -2023,7 +2025,7 @@ A node is asked a job J if [`queue_of`](#queue_of)(it, something, something) and
    - E is -1;
 2. if all of:
    - [`queue_of`](#queue_of)(C, something, something);
-   - a node C [is asked](js-libraries.rofl.md#does) put(`queued`, O);
+   - a node C [is asked](js-bundles.rofl.md#does) put(`queued`, O);
    - N is qu(C);
    - E is 0.
 

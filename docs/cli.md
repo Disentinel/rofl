@@ -382,7 +382,8 @@ keeps there only a world its caller names (`name` of `fresh` or `fork`, below), 
 (The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
 deleted in 2.0, 2026-12-11.)
 
-**A world larger than memory stops there.** Every `rofl` process watches the
+**The memory a process may use, and what happens past it.** Mesh spills to disk and goes on (*The mesh engine spills past
+the wall*, below); what this paragraph says of a stop holds where the disk is full too. Every `rofl` process watches the
 memory it may use: the least memory limit of its cgroup less a quarter, against
 the cgroup's anonymous and shared memory (so the Node of a notebook in the same
 container counts, and a segment cooled to a `/tmp` of tmpfs); without a limit,
@@ -1461,6 +1462,10 @@ it does, or the entry it `gets out` of. The way up is kept once for all throws (
 `throw_caught`, `throw_out`, `caught_by` and `thrown_by[flow]` are views over it: no row for each function and throw.
 Checked by
 `npm test` as `js_throws` over `examples/checks/throws/src`.
+**A bundle** is read as the modules it was packed from (`domains/cs/software/code/js/rules/js-bundles.rofl`): in a file
+webpack or esbuild wrote each module has its own `exports`, `__webpack_require__(12)` and `require_door()` name their
+module, and `asks_unit[walk](Call, Module)` says which. Nothing to switch on.
+
 **JSX** is read by `@js` itself (`domains/cs/software/code/js/rules/js-jsx.rofl`): `<App onSave={f}>text</App>` runs
 App with `{ onSave: f, children: text }`, a function or a class (its `render` and the methods React calls on it), through
 `memo`, `forwardRef`, `<Menu.Item>` and `{...props}` alike, so `callers[code]("App", Site, In)` names its elements and
@@ -1825,10 +1830,10 @@ names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. `paste!` is written out too. What a function
 of another package gives, and what it hands a closure, is read from its signature in the same sources: of the packages
 Cargo.toml names, the names the tree says (`far_fn[ast_rs](Owner, Name, In, What)`, `far_hands[ast_rs](Owner, Name, I, J, What)`,
-`scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
+an alias that is a borrow of its own J-th argument is `far_alias[ast_rs](Name, J)`; `scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
 machine has no sources of gives no type, and the calls after it are said as unknown. Against the calls rustc lists for this engine, 10 305
-of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 329
-of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 123 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 336 of 3 523 (f_rust_a_value_after_a_chain, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
+of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 338
+of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 155 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 494 of 3 523 (f_rust_a_value_after_a_chain, f_rust_a_type_said_by_a_trait, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in
 60 s, 10 GB for the evaluation and 14 GB while the world is written, and the next in 0.4 s (f_rust_memory_at_scale). After an edit a question is answered in 0.2 to 0.6 s from the live world where the
@@ -2279,7 +2284,7 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 
 | stage | runs on | reads | writes |
 |---|---|---|---|
-| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
+| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts`, `.min.js` and what is minified under any other name (half of the text on lines past 500 characters, and code; how many and which is said on stderr, `rofl scan DIR FILE` reads one) left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
 | the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), and `built_dir[fs](Dir, Name, Source)` where it builds into an `outDir` (a path into a folder that was not scanned is read in the source it is built from), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |

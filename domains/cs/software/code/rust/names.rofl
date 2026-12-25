@@ -62,12 +62,19 @@ nearest in_cond[rust](V, N) of parent[tree](V, N) where is_cond_value[rust](V).
 read_before[rust](N, L) :- cond_value[rust](N, L), near_scope[rust](S, N), not has_lets[rust](S).
 read_before[rust](N, L) :- in_cond[rust](V, N), cond_value[rust](V, L), near_scope[rust](S, N), near_scope[rust](S, V), not has_lets[rust](S).
 is_read_before[rust](N) :- read_before[rust](N, _).
+-- what a `for` runs over is read outside the loop: `for d in d.iter()` reads the `d` around it
+loop_value[rust](V) :- iterates[value](_, _, V).
+nearest in_loop_value[rust](V, N) of parent[tree](V, N) where loop_value[rust](V).
+loop_reads[rust](N, L) :- iterates[value](L, _, N).
+loop_reads[rust](N, L) :- in_loop_value[rust](V, N), iterates[value](L, _, V), near_scope[rust](L, N).
+is_read_before[rust](N) :- loop_reads[rust](N, _).
 
 in_scope[rust](S, N) :- near_scope[rust](S, N), not has_lets[rust](S), not is_read_before[rust](N).
 in_scope[rust](S, N) :- at_step[rust](N, Bk, I), step_scope[rust](Bk, I, S), not is_let_bound[rust](N).
 in_scope[rust](after(D), B) :- let_bound[rust](B, D).
 in_scope[rust](P, after(D)) :- let_step[rust](Bk, I, D), step_scope[rust](Bk, I, P).
 in_scope[rust](before(L), N) :- read_before[rust](N, L).
+in_scope[rust](P, N) :- loop_reads[rust](N, L), in_scope[rust](P, L).
 in_scope[rust](P, before(L)) :- cond_value[rust](_, L), near_scope[rust](S, L), in_scope[rust](P, S).
 
 -- ===================================================================== MODULES AND THEIR FILES
@@ -165,6 +172,9 @@ scope_bind[rust](S, Name, S) :- named[rust](S, Name), scope[rust](S).
 impl[rust](I) :- declared[value](I, _), scope[rust](I), not body[value](I, _).
 scope_bind[rust](I, "Self", T) :- impl[rust](I), declared[value](I, T).
 scope_bind[rust](T, "Self", N) :- decl[type](T, trait), target[type](T, N).
+scope_bind[rust](D, "Self", N) :- made_type[rust](D), target[type](D, N).      -- `struct Flags(<Self as Made>::Bits);`
+made_type[rust](D) :- decl[type](D, struct).
+made_type[rust](D) :- decl[type](D, enum).
 scope_has[rust](S, Name) :- scope_bind[rust](S, Name, B), not off_import[rust](B).
 -- `#[cfg(old)] use node::req;` over `use util::*;`: what is brought in in another build does not hide the glob's
 off_import[rust](B) :- in_import[rust](U, B), cfg_off[rust](U).

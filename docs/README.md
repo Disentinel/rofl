@@ -10,7 +10,7 @@ derived from `boot.rofl`),
 `inquiry-kinds.md` (typed inquiry roots), `three-valued-answers.md` (the
 alternating fixpoint and what `unknown` means), `intents.md` (a world that
 wants: `want` heads, capabilities declared in an adapter's book, adapters as
-federated books; designed, not built).
+federated books; built, how each phase was built at its end).
 
 **A run** — `scaling-a-corpus.md` (the incremental ingest loop over the whole
 of eslint, and the four defects the run found that reading did not),
@@ -47,9 +47,10 @@ a check harness or leftovers).
 **The plan** — `roadmap.md` (what the next version commits to, each item naming
 the finding that holds its evidence). `sentence-form.md` closes one question of the plan: the
 Markdown sentence form as a source after 1.1, what the round trip established,
-what the form is now, and what is open. `releases/2.0.md` is what mesh, the one engine of 2.0, changes (in progress until tagged); `releases/1.9.md` is what changed since
-1.8.1, what an agent must do differently and the known gaps; `releases/1.8.md`, `1.7.md`, `1.6.md`, `1.5.md`, `1.4.md`,
-`1.3.md`, `1.2.md` and `1.1.md` (since 1.0.5) before it.
+what the form is now, and what is open.
+
+**The releases** — `releases/2.1.md` is the current one: what changed, what an agent must do differently, the known
+gaps. `releases/` has a file for each version before it, back to 1.1; 2.0 is where mesh became the one engine.
 
 **The programme** — `formal-reasoning-landscape.md` (ROFL among the formal
 reasoning systems, and why the projection is ROFL-centric by construction).

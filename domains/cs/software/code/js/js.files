@@ -34,6 +34,7 @@ rules/js-types.rofl
 rules/js-fields.rofl
 rules/js-search.rofl
 rules/js-text.rofl
+rules/js-bundles.rofl
 rules/js-jsx.rofl
 rules/js-prototypes.rofl
 rules/js-named-calls.rofl
