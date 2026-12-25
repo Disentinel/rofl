@@ -4542,9 +4542,14 @@ A node is asked something if all of:
   - [`getkey`](#getkey)(K);
   - unless [`sure`](#sure)(it).
 
+> (a method that gives back what the read came for, `readonly x = this.keep(new X())`, ran where the field was filled)
+
 `enters`(N, G) either:
 
-1. if [`gives`](js-walk-effects.rofl.md#gives)(something, G, to(N)), unless a member N [is only written](js-controlflow.rofl.md#only_written);
+1. if all of:
+   - [`gives`](js-walk-effects.rofl.md#gives)(something, G, to(N));
+   - G [is a getter](js-named-calls.rofl.md#getter);
+   - unless a member N [is only written](js-controlflow.rofl.md#only_written);
 2. if all of:
    - [`met`](#met)(G, R);
    - G [is a getter](js-named-calls.rofl.md#getter);

@@ -48,6 +48,12 @@ heard[effect](C, G, E)  :- heard[walk](C, G), effect_of[effect](G, E).
 -- one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
 by_other[effect](F, C, E) :- open_call[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F).
 by_other[effect](F, C, E) :- heard[effect](C, _, E), does_it[walk](C, F).
+by_other[effect](F, C, E) :- from_hand[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F).
+by_other[effect](F, C, E) :- left_later[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F), not effect_of[effect](F, E).
+-- C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
+from_hand[effect](C, G) :- handed_run[walk](C, G), not open_call[walk](C).
+-- `p.then(G)`, which the function does not wait for: G runs when it has ended
+left_later[effect](C, G) :- x_then[walk](C, _, _), hruns[walk](C, _, G).
 -- a call that runs code of a package the corpus does not hold
 external_call[code](C, S) :- external_value[flow](C, S), call_site[code](C, _).
 external_call[code](C, S) :- pkg_of[walk](C, S), callee[walk](C, _).

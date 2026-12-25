@@ -23,6 +23,7 @@ Reads:
 - from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
+- from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
@@ -199,7 +200,24 @@ In the effect:
    - [`open_call`](#open_call)(C, G);
    - [the effect](#effect_of) of G is an effect E;
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
-2. if [`heard`](#heard)(C, something, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F).
+2. if [`heard`](#heard)(C, something, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+3. if all of:
+   - [`from_hand`](#from_hand)(C, G);
+   - [the effect](#effect_of) of G is an effect E;
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+4. if all of:
+   - [`left_later`](#left_later)(C, G);
+   - [the effect](#effect_of) of G is an effect E;
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+   - unless [the effect](#effect_of) of F is E.
+
+> C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
+
+<a id="from_hand"></a>`from_hand`(C, G) if [`handed_run`](#handed_run)(C, G) in the walk, unless [`open_call`](#open_call)(C) in the walk.
+
+> `p.then(G)`, which the function does not wait for: G runs when it has ended
+
+<a id="left_later"></a>`left_later`(C, G) if [`x_then`](js-text.rofl.md#x_then)(C, something, something) and [`hruns`](js-walk.rofl.md#hruns)(C, something, G).
 
 > a call that runs code of a package the corpus does not hold
 

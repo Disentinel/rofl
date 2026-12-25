@@ -8,6 +8,9 @@ em_named(F) :- em_said(F, _, W), W = "none".
 -- both must be empty
 em_missing(N, E) :- em_owes(F, E), not effect_of[effect](F, E), not heard_in(F, E), fn_name[code](F, N).
 heard_in(F, E) :- by_other[effect](F, C, E), heard[effect](C, _, E).
+-- `handed`: a call in it runs what the function, or its object, was handed, and the model says which call does what
+em_missing(N, handed) :- em_said(F, N, "handed"), not by_other[effect](F, _, _).
+em_named(F) :- em_said(F, _, "handed").
 em_missing(N, open) :- em_said(F, N, "open"), not unknown_below[effect](F, _).
 em_named(F) :- em_said(F, _, "open").
 em_extra(N, E)   :- em_named(F), effect_of[effect](F, E), not em_owes(F, E), fn_name[code](F, N).
