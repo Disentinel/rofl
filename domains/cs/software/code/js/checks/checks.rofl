@@ -272,39 +272,39 @@ does_it[check](A) :- arg_at[flow](C, 1, A), callee_of[code](C, N), selects[flow]
 edb(makes_new). makes_new[check]("trim"). makes_new[check]("toLowerCase"). makes_new[check]("toUpperCase"). makes_new[check]("concat").
 makes_new[check]("padStart"). makes_new[check]("padEnd"). makes_new[check]("trimEnd"). makes_new[check]("trimStart"). makes_new[check]("toSorted"). makes_new[check]("filter"). makes_new[check]("slice").
 
-found[check](read_as_empty, H, W) :- read_as_empty[check](H, W).
-found[check](told_by_text, C, S)  :- by_own_text[check](C, S).
-found[check](prop_ignored, M, F)  :- prop_dropped[check](F, M).
-found[check](promise_as_value, C, F) :- promise_asked[check](C, F).
-found[check](waits_for_nothing, A, F) :- waits_nothing[check](A, F).
-found[check](past_the_handler, E, H) :- past_handler[check](E, H).
-found[check](pattern_remembers, C, R) :- remembers[check](C, R).
-found[check](never_taken_off, C, A) :- never_off[check](C, A).
-found[check](sorted_by_yes_no, C, F) :- yes_no_sort[check](C, F).
-found[check](new_value_dropped, C, N) :- dropped[check](C, N).
+noticed[check](read_as_empty, H, W) :- read_as_empty[check](H, W).
+noticed[check](told_by_text, C, S)  :- by_own_text[check](C, S).
+noticed[check](prop_ignored, M, F)  :- prop_dropped[check](F, M).
+noticed[check](promise_as_value, C, F) :- promise_asked[check](C, F).
+noticed[check](waits_for_nothing, A, F) :- waits_nothing[check](A, F).
+noticed[check](past_the_handler, E, H) :- past_handler[check](E, H).
+noticed[check](pattern_remembers, C, R) :- remembers[check](C, R).
+noticed[check](never_taken_off, C, A) :- never_off[check](C, A).
+noticed[check](sorted_by_yes_no, C, F) :- yes_no_sort[check](C, F).
+noticed[check](new_value_dropped, C, N) :- dropped[check](C, N).
 
 -- 11. WHAT IS SAID FIRST, AND WHAT IS PUT ASIDE: check[check] holds what a maintainer would mend, aside[check] what is true and most
 -- often harmless or meant, with why (f_what_tells_a_real_finding)
-check[check](What, At, With) :- found[check](What, At, With), not set_aside[check](What, At, With).
+check[check](What, At, With) :- noticed[check](What, At, With), not set_aside[check](What, At, With).
 set_aside[check](What, At, With) :- aside[check](What, At, With, _).
 -- a script of the build, a template, a test: who runs it sees what it did
-aside[check](What, At, With, not_shipped) :- found[check](What, At, With), at[tree](At, File, _), aside_file[check](File).
-aside_file[check](File) :- found[check](_, At, _), at[tree](At, File, _), N is str_segs(File, "/"), folder_no(I), J is I + 1, J < N, D is str_seg(File, "/", I), beside_code(D).
+aside[check](What, At, With, not_shipped) :- noticed[check](What, At, With), at[tree](At, File, _), aside_file[check](File).
+aside_file[check](File) :- noticed[check](_, At, _), at[tree](At, File, _), N is str_segs(File, "/"), folder_no(I), J is I + 1, J < N, D is str_seg(File, "/", I), beside_code(D).
 edb(folder_no). folder_no(0). folder_no(1). folder_no(2). folder_no(3). folder_no(4). folder_no(5). folder_no(6). folder_no(7).
 edb(beside_code). beside_code("scripts"). beside_code("script"). beside_code("templates"). beside_code("test"). beside_code("tests"). beside_code("__tests__"). beside_code("e2e"). beside_code("testing").
 beside_code("examples"). beside_code("example"). beside_code("docs"). beside_code("benchmarks"). beside_code("storybook"). beside_code("xtask").
 -- its own text, and the program works until somebody rewords it
-aside[check](told_by_text, C, S, tidying) :- found[check](told_by_text, C, S).
+aside[check](told_by_text, C, S, tidying) :- noticed[check](told_by_text, C, S).
 -- a file that does not read gives a new key or id: mostly meant
-aside[check](read_as_empty, H, W, made_anew) :- found[check](read_as_empty, H, W), over_empty[check](H, C, W), not loses_text[check](C, W).
+aside[check](read_as_empty, H, W, made_anew) :- noticed[check](read_as_empty, H, W), over_empty[check](H, C, W), not loses_text[check](C, W).
 -- a prop named and not taken is a leftover, but where it tells of a failure: nobody will see it
-aside[check](prop_ignored, M, F, tidying) :- found[check](prop_ignored, M, F), not tells_failure[check](M).
-tells_failure[check](M) :- found[check](prop_ignored, M, _), key[type](M, K), failure_prop(K).
+aside[check](prop_ignored, M, F, tidying) :- noticed[check](prop_ignored, M, F), not tells_failure[check](M).
+tells_failure[check](M) :- noticed[check](prop_ignored, M, _), key[type](M, K), failure_prop(K).
 edb(failure_prop). failure_prop("error"). failure_prop("errors"). failure_prop("errorMessage"). failure_prop("isError"). failure_prop("hasError"). failure_prop("onError").
 -- `return load(u)`, and `load` takes every failure of its own: none comes to this handler
-aside[check](past_the_handler, E, H, says_it_itself) :- found[check](past_the_handler, E, H), returns[value](_, E), may_run[code](E, _), not lets_out[check](E).
-lets_out[check](E) :- found[check](past_the_handler, E, _), may_run[code](E, G), lets_go[check](G).
-callee_there[check](G) :- found[check](past_the_handler, E, _), may_run[code](E, G).
+aside[check](past_the_handler, E, H, says_it_itself) :- noticed[check](past_the_handler, E, H), returns[value](_, E), may_run[code](E, _), not lets_out[check](E).
+lets_out[check](E) :- noticed[check](past_the_handler, E, _), may_run[code](E, G), lets_go[check](G).
+callee_there[check](G) :- noticed[check](past_the_handler, E, _), may_run[code](E, G).
 lets_go[check](G) :- callee_there[check](G), not async_body[code](G).
 lets_go[check](G) :- callee_there[check](G), nearest_v[flow](G, W), awaits[value](W, _), not taken_in[check](G, W).
 lets_go[check](G) :- callee_there[check](G), nearest_v[flow](G, X), exits[value](X, throw).
@@ -313,19 +313,19 @@ lets_go[check](G) :- callee_there[check](G), not takes_some[check](G).
 takes_some[check](G) :- taken_in[check](G, _).
 taken_in[check](G, W) :- callee_there[check](G), nearest_v[flow](G, W), try_walk[code](T, W), catch_of[flow](T, _), nearest_v[flow](G, T).
 -- `catch (e) { log(e); throw e }`: it goes out the same way, by the handler or past it
-aside[check](past_the_handler, E, H, passed_on) :- found[check](past_the_handler, E, H), returns[value](_, E), throws_same[check](H), not adds_to[check](H), not words_ready[check](H).
-throws_same[check](H) :- found[check](past_the_handler, _, H), parent[tree](H, B), parent[tree](B, X), throws[value](X, V), ref[value](V, Name), catch_param[flow](H, P), binds[value](P, Name).
-adds_to[check](H) :- found[check](past_the_handler, _, H), catch_param[flow](H, P), binds[value](P, Name), inside[tree](H, X), assign[value](X, T, _), member[value](T, O, _), ref[value](O, Name).
+aside[check](past_the_handler, E, H, passed_on) :- noticed[check](past_the_handler, E, H), returns[value](_, E), throws_same[check](H), not adds_to[check](H), not words_ready[check](H).
+throws_same[check](H) :- noticed[check](past_the_handler, _, H), parent[tree](H, B), parent[tree](B, X), throws[value](X, V), ref[value](V, Name), catch_param[flow](H, P), binds[value](P, Name).
+adds_to[check](H) :- noticed[check](past_the_handler, _, H), catch_param[flow](H, P), binds[value](P, Name), inside[tree](H, X), assign[value](X, T, _), member[value](T, O, _), ref[value](O, Name).
 -- `warning(`Upload failed: ${e}. If the error persists ..`)` before the throw: words for the user, never said
-words_ready[check](H) :- found[check](past_the_handler, _, H), inside[tree](H, C), arg_at[flow](C, _, A), callee_of[code](C, N), not quiet_word[check](N), words[check](H, A).
-words[check](H, A) :- found[check](past_the_handler, _, H), inside[tree](H, A), literal[value](A, L), string is type_of(L), N is str_segs(L, " "), N > 1.
-words[check](H, A) :- found[check](past_the_handler, _, H), inside[tree](H, A), oxc_c[ast_oxc](A, quasis, _, Q), oxc_a[ast_oxc](Q, value_cooked, L), N is str_segs(L, " "), N > 1.
+words_ready[check](H) :- noticed[check](past_the_handler, _, H), inside[tree](H, C), arg_at[flow](C, _, A), callee_of[code](C, N), not quiet_word[check](N), words[check](H, A).
+words[check](H, A) :- noticed[check](past_the_handler, _, H), inside[tree](H, A), literal[value](A, L), string is type_of(L), N is str_segs(L, " "), N > 1.
+words[check](H, A) :- noticed[check](past_the_handler, _, H), inside[tree](H, A), oxc_c[ast_oxc](A, quasis, _, Q), oxc_a[ast_oxc](Q, value_cooked, L), N is str_segs(L, " "), N > 1.
 quiet_word[check](N) :- callee_of[code](_, N), selects[flow](N, K), traces(K).
 edb(traces). traces("debug"). traces("trace").
 -- the same call dropped twice before one handler is one thing to mend: the first is said
-aside[check](past_the_handler, E, H, as_above) :- found[check](past_the_handler, E, H), as_above[check](E, H).
+aside[check](past_the_handler, E, H, as_above) :- noticed[check](past_the_handler, E, H), as_above[check](E, H).
 as_above[check](E, H) :- to_same[check](E, H, G, L), to_same[check](_, H, G, L2), L2 < L.
-to_same[check](E, H, G, L) :- found[check](past_the_handler, E, H), may_run[code](E, G), at[tree](E, _, L).
+to_same[check](E, H, G, L) :- noticed[check](past_the_handler, E, H), may_run[code](E, G), at[tree](E, _, L).
 -- `reply(200)` before a handler that says `reply(500)`: where the one fails, so does the other
-aside[check](past_the_handler, E, H, same_way) :- found[check](past_the_handler, E, H), may_run[code](E, G), says_by[check](H, G).
-says_by[check](H, G) :- found[check](past_the_handler, _, H), inside[tree](H, C), may_run[code](C, G).
+aside[check](past_the_handler, E, H, same_way) :- noticed[check](past_the_handler, E, H), may_run[code](E, G), says_by[check](H, G).
+says_by[check](H, G) :- noticed[check](past_the_handler, _, H), inside[tree](H, C), may_run[code](C, G).

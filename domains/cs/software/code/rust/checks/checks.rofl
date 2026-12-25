@@ -390,32 +390,32 @@ moved_away[check](X) :- use_of[check](_, X), value[value](_, X).
 moved_away[check](X) :- use_of[check](_, X), given_back[rust](_, X).
 not_flushed[check](C, V) :- put_in[check](D, C), file_name[check](D, V), not settled[check](D).
 
-found[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
-found[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
-found[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
-found[check](told_by_text, C, X)   :- by_own_text[check](C, X).
-found[check](locked_twice, W, C) :- locked_twice[check](W, C).
-found[check](not_flushed, C, V) :- not_flushed[check](C, V).
+noticed[check](read_as_empty, N, W)  :- read_as_empty[check](N, W).
+noticed[check](rights_not_set, N, O) :- rights_not_set[check](N, O).
+noticed[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
+noticed[check](told_by_text, C, X)   :- by_own_text[check](C, X).
+noticed[check](locked_twice, W, C) :- locked_twice[check](W, C).
+noticed[check](not_flushed, C, V) :- not_flushed[check](C, V).
 
 -- 6. WHAT IS SAID FIRST, AND WHAT IS PUT ASIDE: check[check] holds what a maintainer would mend, aside[check] what is true and most
 -- often harmless or meant, with why (f_what_tells_a_real_finding)
-check[check](What, At, With) :- found[check](What, At, With), not set_aside[check](What, At, With).
+check[check](What, At, With) :- noticed[check](What, At, With), not set_aside[check](What, At, With).
 set_aside[check](What, At, With) :- aside[check](What, At, With, _).
 -- a script of the build, a template, a test: who runs it sees what it did
-aside[check](What, At, With, not_shipped) :- found[check](What, At, With), at[tree](At, File, _), aside_file[check](File).
-aside_file[check](File) :- found[check](_, At, _), at[tree](At, File, _), N is str_segs(File, "/"), folder_no(I), J is I + 1, J < N, D is str_seg(File, "/", I), beside_code(D).
+aside[check](What, At, With, not_shipped) :- noticed[check](What, At, With), at[tree](At, File, _), aside_file[check](File).
+aside_file[check](File) :- noticed[check](_, At, _), at[tree](At, File, _), N is str_segs(File, "/"), folder_no(I), J is I + 1, J < N, D is str_seg(File, "/", I), beside_code(D).
 edb(folder_no). folder_no(0). folder_no(1). folder_no(2). folder_no(3). folder_no(4). folder_no(5). folder_no(6). folder_no(7).
 edb(beside_code). beside_code("scripts"). beside_code("script"). beside_code("templates"). beside_code("test"). beside_code("tests"). beside_code("__tests__"). beside_code("e2e"). beside_code("testing").
 beside_code("examples"). beside_code("example"). beside_code("docs"). beside_code("benchmarks"). beside_code("storybook"). beside_code("xtask").
 -- its own text, and the program works until somebody rewords it
-aside[check](told_by_text, C, S, tidying) :- found[check](told_by_text, C, S).
+aside[check](told_by_text, C, S, tidying) :- noticed[check](told_by_text, C, S).
 -- a file that does not read gives a new key or id: mostly meant
-aside[check](read_as_empty, H, W, made_anew) :- found[check](read_as_empty, H, W), over_empty[check](H,  W), not loses_text[check](H, W), rolls[check](H, W).
+aside[check](read_as_empty, H, W, made_anew) :- noticed[check](read_as_empty, H, W), over_empty[check](H,  W), not loses_text[check](H, W), rolls[check](H, W).
 -- a pause of a retry or of a loop: milliseconds, and the loop of a program of its own
-aside[check](waits_in_async, C, A, a_pause) :- found[check](waits_in_async, C, A), blk_site[check](C, sleep).
+aside[check](waits_in_async, C, A, a_pause) :- noticed[check](waits_in_async, C, A), blk_site[check](C, sleep).
 -- a program that tells one thing of the machine and ends: milliseconds. What fetches, builds or profiles is said first
-aside[check](waits_in_async, C, A, answers_at_once) :- found[check](waits_in_async, C, A), run_as[check](C, X), callee[value](X, _), nth[tree](X, 0, P), literal[value](P, L), quick_name[check](L, Name), quick(Name).
-run_as[check](C, C) :- found[check](waits_in_async, C, _).
+aside[check](waits_in_async, C, A, answers_at_once) :- noticed[check](waits_in_async, C, A), run_as[check](C, X), callee[value](X, _), nth[tree](X, 0, P), literal[value](P, L), quick_name[check](L, Name), quick(Name).
+run_as[check](C, C) :- noticed[check](waits_in_async, C, _).
 run_as[check](C, R) :- run_as[check](C, X), callee[value](X, M), member[value](M, R, _).
 quick_name[check](L, Name) :- run_as[check](_, X), nth[tree](X, 0, P), literal[value](P, L), string is type_of(L), N is str_segs(L, "/"), I is N - 1, Name is str_seg(L, "/", I).
 edb(quick). quick("which"). quick("where"). quick("uname"). quick("sw_vers"). quick("sysctl"). quick("id"). quick("who"). quick("whoami"). quick("ps"). quick("ls"). quick("hostname").
