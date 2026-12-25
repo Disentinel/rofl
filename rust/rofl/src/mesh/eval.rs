@@ -228,9 +228,20 @@ pub fn trace() -> bool {
     *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
 }
 
+/// The start of the run: of the run that made this one again, where one did (`ROFL_MESH_SINCE`, the milliseconds it had
+/// taken), so that a time given to a run is given once.
 pub fn trace_start() -> &'static std::time::Instant {
     static T: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    T.get_or_init(std::time::Instant::now)
+    T.get_or_init(|| {
+        let now = std::time::Instant::now();
+        let since = std::env::var("ROFL_MESH_SINCE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        now.checked_sub(std::time::Duration::from_millis(since)).unwrap_or(now)
+    })
+}
+
+/// The milliseconds since the run began.
+pub fn elapsed_ms() -> u64 {
+    trace_start().elapsed().as_millis() as u64
 }
 
 pub fn time(s: u64, r: u64, h: u64) -> u64 {

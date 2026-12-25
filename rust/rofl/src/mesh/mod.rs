@@ -5,7 +5,7 @@ mod cycle;
 mod delta;
 mod eval;
 pub use why::partial as why_partial;
-pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
+pub use eval::{elapsed_ms, trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 pub mod layers;
 mod join;
@@ -502,9 +502,11 @@ pub(crate) fn put(f: impl AsRef<std::path::Path>, text: impl AsRef<[u8]>) {
     std::fs::write(&f, text).unwrap_or_else(|e| file_failed(f.as_ref(), e));
 }
 
-/// This binary, to be run again.
+/// This binary, to be run again: its clock goes on from this run's, so that a `--budget 90s` is given once.
 fn this_binary() -> std::process::Command {
-    std::process::Command::new(std::env::current_exe().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e)))
+    let mut c = std::process::Command::new(std::env::current_exe().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e)));
+    c.env("ROFL_MESH_SINCE", eval::elapsed_ms().to_string());
+    c
 }
 
 /// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
@@ -3187,7 +3189,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new(), session };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, socket: Vec::new(), session };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add, true) {
@@ -3199,6 +3201,7 @@ pub fn main(args: Vec<String>) {
                 eprintln!("rss with the first change: {} MB, {} words of base facts", rss_mb(), live.base.iter().map(|x| x.2.len()).sum::<usize>());
             }
         }
+        eval::DEADLINE.store(0, std::sync::atomic::Ordering::Relaxed);
         // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own

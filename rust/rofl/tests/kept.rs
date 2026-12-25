@@ -511,6 +511,30 @@ fn a_time_budget_cuts_a_question(brk: Option<&str>) -> Result<(), String> {
     ensure(kept == 0, || format!("{kept} worlds kept from a cut"))
 }
 
+/// The time is given to the run once, a rule come or a fact come that the kept or the live world would take by delta
+/// included; and once it is out again, the world answers as before.
+fn a_time_budget_cuts_a_delta(brk: Option<&str>) -> Result<(), String> {
+    let d = Dir::new("clock-delta");
+    let chain: String = (0..4000).map(|i| format!("edge(n{i}, n{}).\n", i + 1)).collect();
+    d.write("long.rofl", &format!("edb(on).\nsealed(provenance).\n{chain}reach(X, Y) :- edge(X, Y).\n"));
+    let more = "reach(X, Z) :- on(yes), reach(X, Y), edge(Y, Z).\n";
+    let ask = |t: &[&str]| rofl(&d, brk, &[&["ask", "reach(n0, X)"], t, &["long.rofl", "more.rofl"]].concat());
+    let cut = |said: &str, r: Ran| ensure(r.code == 5 && r.out.contains("[partial: the clock wall of 1 s"), || format!("{said}: {} {:?} {:?}", r.code, r.out, r.err));
+    let whole = |said: &str, r: Ran| ensure(r.code == 0 && r.out.trim() == "X = n1", || format!("{said}: {} {:?} {:?}", r.code, r.out, r.err));
+    d.write("more.rofl", "on(no).\n");
+    whole("the world", ask(&[]))?;
+    d.write("more.rofl", &format!("on(yes).\n{more}"));
+    cut("a rule come", ask(&["--budget", "1s"]))?;
+    d.write("more.rofl", &format!("on(no).\n{more}"));
+    whole("the rule idle", ask(&[]))?;
+    d.write("more.rofl", &format!("on(no).\non(so).\n{more}"));
+    whole("the world left live", ask(&[]))?;
+    d.write("more.rofl", &format!("on(yes).\n{more}"));
+    cut("a fact come to the live world", ask(&["--budget", "1s"]))?;
+    d.write("more.rofl", &format!("on(no).\n{more}"));
+    whole("the fact gone", ask(&[]))
+}
+
 /// A sealed world kept by itself answers a why from disk as it does fresh: a firing solved again, or a refusal.
 fn a_sealed_world_kept_by_itself_whys_as_fresh(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("implicit-sealed");
@@ -900,8 +924,9 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
 
 type Case = fn(Option<&str>) -> Result<(), String>;
 
-const CASES: [(&str, Case); 34] = [
+const CASES: [(&str, Case); 35] = [
     ("a_time_budget_cuts_a_question", a_time_budget_cuts_a_question),
+    ("a_time_budget_cuts_a_delta", a_time_budget_cuts_a_delta),
     ("answers_as_fresh", answers_as_fresh),
     ("a_rule_file_edited", a_rule_file_edited),
     ("boot_edited", boot_edited),

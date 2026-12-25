@@ -514,7 +514,10 @@ relation by `rofl mesh`) and names the hole `budget_exhausted`. With `--kept F` 
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
-from the start of the run, the scan of the world's files included. A question verb keeps what a stopped world had
+from the start of the run, the scan of the world's files included. It is given once: a change taken by delta, into the
+kept world or a live one, stops at it too, what the change left untouched is taken whole from the kept world, and the
+files put back as they were are answered as before (vs/base, 311 files: rules that run away, `--budget 20s`, 30 s; the
+rules taken out again, 7 s). A question verb keeps what a stopped world had
 whole: every layer that ended before the wall. The same question with more time takes those layers and goes on from
 there (2405 files of vscode: stopped at 60 s, then 125 s more to the end), and the answers of the stopped run are never taken for the whole ones. `rofl checkpoint drop F...`
 takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
@@ -2817,6 +2820,7 @@ line on stdin, one answer a line on stdout.
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
     {"op":"steps"}                       the steps every worker fired since the world began and the rows their joins read; an edit's and files' answer says its own as `steps` and `reads`
     {"op":"rules","top":N,"relations":M} since the last time this was asked: the N rules whose joins read the most rows, `rules`, each `[text, rows]`; the M (N) relations that gained most facts, `relations`, each `[name, facts, held]`; the N relations whose rows the joins read most, `read`, each `[name, rows]`
+    any op with "ms":N                   a change it makes that takes longer than N ms is stopped, answers `"ok":false`, and the world ends
     {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
     {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
 
