@@ -6,8 +6,8 @@ jy_missing(N) :- fn_label[flow](F, N), "by" is str_pre(N, "_"), not jy_does(N).
 jy_extra(N)   :- jy_does(N), "none" is str_pre(N, "_").
 -- empty too: a number met where a text is looked for (number.js) is no text, not an unknown, which would stand in every answer
 jy_unknown(R) :- shrug[$kernel](R, fault, _).
--- `Reflect.construct(Class, args)` runs the constructor of the class it was handed
-jy_missing("Reflect.construct") :- jy_file(yes), not jy_reflected(yes).
-jy_file(yes)      :- fn_label[flow](_, "reflect").
-jy_reflected(yes) :- runs_now[code](C, _), nearest_v[flow](F, C), fn_label[flow](F, "reflect").
+-- `(Class) => new Class(x)` runs the constructor of the class it was handed
+jy_missing(N) :- jy_makes(N), fn_label[flow](_, N), not jy_made(N).
+jy_makes("create").
+jy_made(N)    :- jy_makes(N), fn_label[flow](F, N), nearest_v[flow](F, C), runs_now[code](C, _).
 alarm(jy_missing).  alarm(jy_extra).

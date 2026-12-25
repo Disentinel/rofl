@@ -5241,6 +5241,21 @@ work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, open).
 work(w_js_effects_left_on_the_whole_vscode,
   "WHAT IS LEFT OF FALSE EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-24). After open calls 7145 of 145 633 functions are said to start a process, and of 6315 effects said of the functions the tests ran 921 were seen. By the forecast over the exported edges the next sources are single functions, not a ring: event.ts:1411 (the leak monitor's stderr, said of all 4638 that subscribe, true but noise), fileService.ts:1091 (any provider behind one method), observableValue.ts:57. 25 to 19 recorded effects are missed with nothing said, among them ahpJsonlLogger.ts:163, a queue of closures written later.").
 work_state(w_js_effects_left_on_the_whole_vscode, open).
+work(w_js_classes_a_container_makes,
+  "WHAT A CONTAINER MAKES OF CLASSES BOUND BY A TOKEN (2026-12-25). vscode's `registerSingleton(IFoo, Foo)` and `new SyncDescriptor(Foo)` meet at one `Reflect.construct(ctor, args.concat(serviceArgs))` (instantiationService.ts:162), 60 of the calls missed over 2405 files. Said as `Reflect.construct(C, args)` runs the constructor of C it names 28 of them, and the whole of src/vs does not end: 11 570 classes meet at that place, and each argument goes to every one. Next: the class by the token it was asked with, `accessor.get(IFoo)`, so that a caller meets its own class only.").
+work_state(w_js_classes_a_container_makes, open).
+work(w_js_rules_the_whole_vscode_does_not_end_with,
+  "RULES RIGHT ON 2405 FILES THAT THE WHOLE OF src/vs DOES NOT END WITH (2026-12-25, each measured beside the rules that are in). Calls each names of those missed: `o[k]` with a key not known, of any value of o, 21; the results of `concat`, `slice`, `Array.from`, `Promise.all` as lists 17; `const [a, b] = pair` by the place, the pairs of `entries()`, `{ [Kind.A]: x }` by the value of the key, 11 together; a value put into a local list, `expr.push(e)`, asked for by whoever takes it out, 5. `Object.freeze(o)` is o was left out with them, not tried alone. What tells early that a world will not end: the news of the ring summed by round, 35 million at round 90 and 51 million at its end in a world that ends, 68 million at round 150 in one that does not. The diff that has them all is in the history of the branch of this change. Next: one of them at a time over the whole of src/vs, narrowed to the object at hand.").
+work_state(w_js_rules_the_whole_vscode_does_not_end_with, open).
+work(w_js_list_kept_inside_another_object,
+  "A LIST KEPT IN A MEMBER OF ANOTHER OBJECT (2026-12-25): `this.listeners = { data: [], error: [], end: [] }`, `this.listeners.error.slice(0).forEach(l => l(e))` (stream.ts:316-328), 8 calls of vscode. Said as `puts(X, each, V)` it ends on 2405 files and does not together with the rules of lists on the whole of src/vs. Next: the place by both keys, as a field is.").
+work_state(w_js_list_kept_inside_another_object, open).
+work(w_js_table_of_kinds_by_a_field,
+  "A TABLE OF KINDS PICKED BY A FIELD OF WHAT IS HANDED IN (2026-12-25): `getEntryTypeConfig(entry.connection.type).address(entry.connection)` (remoteAgentHostService.ts:667 and its two callers), 14 calls of vscode missed: the table is a Map or a switch in another function, the key a string of another object.").
+work_state(w_js_table_of_kinds_by_a_field, open).
+work(w_js_objects_that_came_over_a_channel,
+  "OBJECTS OF ANOTHER PROCESS (2026-12-25): `ProxyChannel.toService(channel)` answers any method by its name, `this._mainService.onDidCloseConnection(..)` (sshRemoteAgentHostServiceImpl.ts), about 20 calls of vscode missed, and `toString` on what came by JSON. The code says no class there; the honest answer is unknown with the channel named, and today it is silence.").
+work_state(w_js_objects_that_came_over_a_channel, open).
 work(w_a_phrase_speaks_for_every_book,
   "A phrase names a relation and no book, so `lib_call[typed](C, R, P, Key)` is rendered and hovered in the words of `lib_call[code](C, P, Key, Rel)`: a wrong sentence (2026-12-24). It is the one of six such names in the JS rules, same arity in two books and one phrase, whose columns differ. Rename the relation, or let `sig` name its book.").
 work_state(w_a_phrase_speaks_for_every_book, open).

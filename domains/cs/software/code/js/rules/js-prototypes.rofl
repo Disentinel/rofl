@@ -71,7 +71,6 @@ key_text_of[walk](E, K)    :- lit_key[flow](E, K).
 key_text_of[walk](E, K)    :- wants_name[walk](E), lit_of[flow](E, K).
 key_text_of[walk](E, K)    :- wants_name[walk](E), one_name[walk](E, K).
 wants_name[walk](E)        :- computed_key[code](_, E).
-wants_name[walk](E)        :- key_expr[value](_, E).
 wants_name[walk](E)        :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 1, E).
 one_name[walk](U, K)       :- names_in[walk](L, K), list_at[walk](X, L), one_of[walk](U, X).
 one_of[walk](U, X)         :- loop_use[walk](U, X).
