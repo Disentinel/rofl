@@ -623,7 +623,7 @@ impl<'a> Why<'a> {
                     continue;
                 }
                 let (mw, mr, mi) = me.at.get(f).unwrap();
-                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
                 for (wi, wt) in wits.iter().enumerate() {
                     if wits[..wi].contains(wt) {
                         continue;
@@ -638,7 +638,7 @@ impl<'a> Why<'a> {
                 .into_iter()
                 .map(|(m, f)| {
                     let (mw, mr, mi) = me.at.get(f).unwrap();
-                    let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                    let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
                     let h = wits.iter().map(|wt| me.member_height(wt, ag.skip)).min().unwrap_or(0);
                     (h, m, f, 0)
                 })
@@ -649,7 +649,7 @@ impl<'a> Why<'a> {
         if !extreme_of(&ag.op) {
             for x in members.iter_mut() {
                 let Some((mw, mr, mi)) = me.at.get(x.2) else { continue };
-                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
                 // (derivations that read the same are told once: what tells them apart is not shown)
                 let mut ranked: Vec<(u32, Vec<String>, usize)> = Vec::new();
                 let mut read = HashSet::default();
@@ -820,7 +820,7 @@ impl<'a> Why<'a> {
                     for i in 0..set.n {
                         for wit in set.witnesses(i) {
                             if (wit[0] & 0xffff_ffff) as usize == ri {
-                                if let Some(g) = empty_group(prog, &*self, ai, wit) {
+                                if let Some(g) = empty_group(prog, &*self, ai, &wit) {
                                     if seen.insert(g.clone()) {
                                         groups.push((g, ag.empty));
                                     }
@@ -864,7 +864,7 @@ impl<'a> Why<'a> {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
                             let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                            let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                            let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize);
                             for (wi, wt) in wits.iter().enumerate() {
                                 // the same derivation found twice is one
                                 if wits[..wi].contains(wt) {
@@ -900,7 +900,7 @@ impl<'a> Why<'a> {
                         let list = d.list(&proj);
                         out[2].extend([c, n, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
+                        let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize);
                         // one derivation of a member stands for it: the one reached, or the least by its premises' keys
                         let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
                         let sig = |ps: &Vec<val::Val>| {
@@ -938,7 +938,7 @@ impl<'a> Why<'a> {
                         for i in 0..set.n {
                             for wit in set.witnesses(i) {
                                 if (wit[0] & 0xffff_ffff) as usize == zi {
-                                    let slots = slots_of(prog, &*self, wit);
+                                    let slots = slots_of(prog, &*self, &wit);
                                     let mut row: Vec<val::Val> = def.by.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                     row.push(crate::mesh::eval::build(&def.need, &slots));
                                     if seen.insert(row.clone()) {
@@ -954,7 +954,7 @@ impl<'a> Why<'a> {
                     for i in 0..set.n {
                         for wit in set.witnesses(i) {
                             if (wit[0] & 0xffff_ffff) as usize == ri {
-                                if let Some(row) = premise_of(prog, ri, wit, |b| matches!(b, B::Pos(a) if a.rel == def.cnt)).and_then(|p| self.row(p)) {
+                                if let Some(row) = premise_of(prog, ri, &wit, |b| matches!(b, B::Pos(a) if a.rel == def.cnt)).and_then(|p| self.row(p)) {
                                     if seen.insert(row.clone()) {
                                         quorums.push(row);
                                     }
@@ -976,7 +976,7 @@ impl<'a> Why<'a> {
                         let list = d.list(&proj);
                         out[2].extend([c, k, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+                        let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().next().unwrap_or_default();
                         if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                             for p in self.prem_terms(def.skip, &wit) {
                                 out[3].extend([c, k, p]);
@@ -1017,7 +1017,7 @@ impl<'a> Why<'a> {
                     let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
                     // a join's value is one member: the join of every contribution, each said as a fact of its own
                     if matches!(r.lat.as_deref(), Some("union" | "hull" | "bitor")) {
-                        let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+                        let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
                         if wits.is_empty() {
                             continue;
                         }
@@ -1038,7 +1038,7 @@ impl<'a> Why<'a> {
                         for wt in wits.iter().filter(|_| cover.is_empty()) {
                             h = h.max(self.wit_height(wt));
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
-                            for slots in in_bound(prog, &*self, wt) {
+                            for slots in in_bound(prog, &*self, &wt) {
                                 let args: Vec<val::Val> = head.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                 let mut c = row[..key].to_vec();
                                 c.extend_from_slice(&args[key..]);
@@ -1058,7 +1058,7 @@ impl<'a> Why<'a> {
                     }
                     // a derivation that reads the fact itself gives it nothing
                     let me = crate::mesh::eval::fid(rel, &row);
-                    let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+                    let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
                     // nor one that read a value the lattice has since improved on, unless the value was reached only
                     // through the cell's own earlier values
                     let key = &row[..r.own.unwrap_or(row.len())];
@@ -1080,7 +1080,7 @@ impl<'a> Why<'a> {
                     ms.dedup_by(|a, b| a.1 == b.1 && a.2 == b.2);
                     // the lowest derivation that does not read the fact itself: where the members chosen above cite
                     // each other round, one of them is said by it
-                    let mut all: Vec<Member> = set.witnesses(i).into_iter().map(|x| x.to_vec()).filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED && !Self::prems(x).contains(&me)).map(|wt| self.member(&wt)).collect();
+                    let mut all: Vec<Member> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED && !Self::prems(x).contains(&me)).map(|wt| self.member(&wt)).collect();
                     all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
                     let mut shown = String::new();
                     d.show(fact, &mut shown);
@@ -1738,7 +1738,7 @@ impl<'a> Why<'a> {
             me.line(depth + 1, &format!("#{} {s} h={}", k + 1, said(h)));
             if let Some((w, rel, i)) = me.at.get(f) {
                 // (the member's lowest derivation, by what it reads: whichever came first is the world's history)
-                let wits: Vec<Vec<u64>> = me.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+                let wits: Vec<Vec<u64>> = me.sets[w as usize][rel as usize].witnesses(i as usize);
                 let wit = match wits.iter().all(|wt| !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED) {
                     true => {
                         let keys: Vec<(u32, Vec<String>)> = wits.iter().map(|wt| {
@@ -2122,7 +2122,7 @@ impl<'a> Why<'a> {
                             vec![v]
                         } else {
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
-                            in_bound(prog, &*self, wt).iter().map(|slots| {
+                            in_bound(prog, &*self, &wt).iter().map(|slots| {
                                 let x = crate::mesh::eval::build(head.args.last().unwrap(), slots);
                                 crate::mesh::join::value(op, x).unwrap_or(x)
                             }).collect()
@@ -2255,8 +2255,8 @@ impl<'a> Why<'a> {
         let Some((w, rel, i)) = self.at.get(f) else { return Vec::new() };
         let mut wits: Vec<Vec<u64>> = Vec::new();
         // (the same derivation found twice is one: a change that took it out and found it again keeps both)
-        let mut once: HashSet<&[u64]> = HashSet::default();
-        wits.extend(self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().filter(|wt| once.insert(wt)).map(|wt| wt.to_vec()));
+        let mut once: HashSet<Vec<u64>> = HashSet::default();
+        wits.extend(self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().filter(|wt| once.insert(wt.clone())));
         if self.prog.rels[rel as usize].open && wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) {
             let row = self.row(f).unwrap_or_default();
             let any = crate::mesh::eval::any();
@@ -2265,7 +2265,7 @@ impl<'a> Why<'a> {
                 .iter()
                 .flat_map(|sh| {
                     let set = &sh[rel as usize];
-                    (0..set.n).filter(|&j| set.row(j).contains(&any) && set.row(j).iter().zip(&row).all(|(a, b)| *a == any || a == b)).flat_map(|j| set.witnesses(j).into_iter().map(|x| x.to_vec())).collect::<Vec<_>>()
+                    (0..set.n).filter(|&j| set.row(j).contains(&any) && set.row(j).iter().zip(&row).all(|(a, b)| *a == any || a == b)).flat_map(|j| set.witnesses(j).into_iter()).collect::<Vec<_>>()
                 })
                 .collect();
             if !general.is_empty() {
@@ -2451,7 +2451,7 @@ impl<'a> Why<'a> {
                 continue;
             }
             let Some((w, rel, i)) = self.at.get(x) else { continue };
-            let ws: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(wt) }).collect();
+            let ws: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(&wt) }).collect();
             for wt in &ws {
                 todo.extend(wt.iter().copied());
             }

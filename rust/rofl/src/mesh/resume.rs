@@ -8,9 +8,14 @@ use super::plan::Program;
 use super::store::{Set, Words};
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt8");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt9");
 /// The state of a world that keeps no derivations: its rows are the image's, and here is only what they do not say.
 const ROWS: u64 = u64::from_le_bytes(*b"meshrow2");
+
+/// The forms the derivations of `sets` are told by: this program's, and after them those of rules gone (form::Moves).
+fn forms<'a>(prog: &'a Program, sets: impl Iterator<Item = &'a Set>) -> &'a super::form::Forms {
+    sets.map(|s| &*s.forms).fold(&*prog.forms, |a, b| if b.len() > a.len() { b } else { a })
+}
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 
@@ -306,6 +311,7 @@ pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values
     };
     let mut head = vec![MAGIC, sets.len() as u64];
     shape(prog, &mut head);
+    super::form::put(forms(prog, sets.iter().flat_map(|s| s.iter())), &mut head);
     out(&head);
     if !values {
         out(&[0]);
@@ -387,7 +393,7 @@ fn held_words(h: &Held) -> Vec<u64> {
 
 /// The words of `encode`, the sets given and not copied: a state is most of what the evaluation holds, and a copy of it
 /// was the highest the process stood.
-pub fn give(prog: &Program, base: &Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Vec<Words> {
+pub fn give(prog: &Program, base: Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Vec<Words> {
     let at = {
         let shards: Vec<_> = sets.iter().map(|s| super::store::Shard::Own(s)).collect();
         std::sync::Arc::into_inner(At::of_shards(&shards)).expect("an index just made").into_pairs()
@@ -395,14 +401,21 @@ pub fn give(prog: &Program, base: &Facts, sets: Vec<Vec<Set>>, held: &[Held]) ->
     let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&at.as_flattened()[At::part(&at, b)])).collect();
     let mut head = vec![MAGIC, sets.len() as u64];
     shape(prog, &mut head);
+    super::form::put(forms(prog, sets.iter().flatten()), &mut head);
     {
         let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
         let mut put = |w: &[u64]| head.extend_from_slice(w);
-        put_values(base, &sets, &held.iter().collect::<Vec<_>>(), &mut put);
-        put_base(base, &mut put);
+        put_values(&base, &sets, &held.iter().collect::<Vec<_>>(), &mut put);
     }
-    let mut n = head.len() as u64;
-    let mut out = vec![Words::Own(head)];
+    let mut out = vec![Words::Own(head), Words::Own(vec![base.len() as u64])];
+    for (n, a, rows) in base {
+        let mut w = Vec::new();
+        text(&mut w, &n);
+        w.extend([a as u64, rows.len() as u64]);
+        out.extend([w, rows].map(Words::Own));
+    }
+    out.retain(|p| !p.is_empty());
+    let mut n = out.iter().map(|p| p.len() as u64).sum::<u64>();
     let mut places = Vec::new();
     for (sh, h) in sets.into_iter().zip(held) {
         for s in sh {
@@ -427,6 +440,8 @@ pub fn give(prog: &Program, base: &Facts, sets: Vec<Vec<Set>>, held: &[Held]) ->
 pub struct Kept {
     pub rels: Vec<(String, usize)>,
     pub rules: Vec<String>,
+    /// What each derivation keeps beside its fact, by the rules' numbers then.
+    pub forms: std::sync::Arc<super::form::Forms>,
     pub base: Facts,
     pub sets: Vec<Vec<Set>>,
     pub held: Vec<Held>,
@@ -447,12 +462,12 @@ pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<us
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
 /// relations and rules place them where these are not the ones it was kept by.
 pub fn decode(prog: &Program, workers: usize, ws: &[u64], mapped: Option<&'static [u64]>) -> Result<State, String> {
-    let Kept { rels, rules, base, sets, held } = read(prog, ws, mapped)?;
+    let Kept { rels, rules, forms, base, sets, held } = read(prog, ws, mapped)?;
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
-    if same && !worn(&sets) {
+    if same && forms.starts_with(&prog.forms) && !worn(&sets) {
         return Ok(State { base, sets, held, rules: (0, 0) });
     }
-    let (sets, held, moved) = place(prog, workers, &rels, &rules, sets, held)?;
+    let (sets, held, moved) = place(prog, workers, &rels, (&rules, &forms), sets, held)?;
     Ok(State { base, sets, held, rules: moved })
 }
 
@@ -487,6 +502,9 @@ pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Resul
     }
     let nu = next()? as usize;
     let rules: Vec<String> = (0..nu).map(|_| name(&mut next)).collect::<Result<_, _>>()?;
+    let nf = next()? as usize;
+    let forms: Vec<u64> = (0..nf).map(|_| next()).collect::<Result<_, _>>()?;
+    let forms = std::sync::Arc::new(super::form::read(&forms).ok_or(damaged)?);
     let nv = next()? as usize;
     let vals: Vec<u64> = (0..nv).map(|_| next()).collect::<Result<_, _>>()?;
     val::dict().define(&vals);
@@ -536,6 +554,7 @@ pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Resul
         let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
         rels.iter().zip(sh).map(|(r, at)| {
             let mut s = prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1));
+            s.forms = std::sync::Arc::clone(&forms);
             let n = match mapped {
                 Some(m) => s.read_mapped(&m[at.clone()])?,
                 None => s.read_words(&ws[at.clone()])?,
@@ -549,7 +568,7 @@ pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Resul
         let ts: Vec<_> = blocks.iter().map(|sh| sc.spawn(move || read(sh))).collect();
         ts.into_iter().map(|t| t.join().ok().flatten()).collect::<Option<Vec<_>>>()
     }).ok_or(damaged)?;
-    Ok(Kept { rels, rules, base, sets, held })
+    Ok(Kept { rels, rules, forms, base, sets, held })
 }
 
 /// Whether the rows taken out are more than half as many as those that stand.
@@ -605,7 +624,7 @@ fn moved(prog: &Program, rels: &[(String, usize)], rules: &[String]) -> Result<M
 /// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
 /// sets, placed as this program and `workers` place them: each row in the worker and the relation that holds it
 /// now, each derivation naming the rule and the facts by their ids now.
-fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
+fn place(prog: &Program, workers: usize, rels: &[(String, usize)], (rules, forms): (&[String], &super::form::Forms), sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
     use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
     // (a relation this run does not name has its place held for it)
     let held_for = |r: usize| prog.rels.get(r).is_some_and(|x| x.name == format!("$was{r}")).then_some(r);
@@ -627,36 +646,14 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     if in_place {
         let mut sets = sets;
         let mut held = held;
-        // (every rule where it was: no derivation is said anew)
-        let as_was = rule_to.iter().enumerate().all(|(r, to)| *to == Some(r));
+        let moves = super::form::Moves::new(prog, forms, &rule_to);
         for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {
-            sh.extend(super::eval::fresh_sets(prog).into_iter().skip(sh.len()));
-            for (r, s) in sh.iter_mut().enumerate().filter(|_| !as_was) {
-                for i in 0..s.n {
-                    if s.superseded(i) {
-                        continue;
-                    }
-                    let f = if h.founded.is_empty() { 0 } else { fid(r, s.row(i)) };
-                    let first = h.founded.get(&f).copied();
-                    let (mut gone, mut founded) = (false, None);
-                    s.map_rules(i, |w| {
-                        let now = rule_now(w[0]);
-                        gone |= now == REMOVED;
-                        if first.is_some() && first == Some(super::eval::broken_key(f, w)) {
-                            let mut nw = w.to_vec();
-                            nw[0] = nw[0] & !0xffff_ffff | now;
-                            founded = Some(super::eval::broken_key(f, &nw));
-                        }
-                        now
-                    });
-                    if gone {
-                        h.removed.push((r as u32, i as u32));
-                    }
-                    if let Some(k) = founded {
-                        h.founded.insert(f, k);
-                    }
-                }
+            let mut founded = Default::default();
+            for (r, s) in sh.iter_mut().enumerate() {
+                h.removed.extend(rename(s, r, &moves, &h.founded, &mut founded));
             }
+            h.founded.extend(founded);
+            sh.extend(super::eval::fresh_sets(prog).into_iter().skip(sh.len()));
             h.fresh = fresh.clone();
         }
         // a group's owner is said by the store its aggregate reads, whose place the rules come or gone may move
@@ -731,6 +728,20 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         k.fresh = fresh.clone();
     }
     Ok((out, kept, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())))
+}
+
+/// The rule of each derivation of `s`, relation `r`, said as `moves` says it, and what `was` says a fact is founded on
+/// by the rule's number now, in `founded`. The rows that a derivation by a rule gone stands for.
+pub fn rename(s: &mut Set, r: usize, moves: &super::form::Moves, was: &crate::mesh::HashMap<u64, u64>, founded: &mut crate::mesh::HashMap<u64, u64>) -> Vec<(u32, u32)> {
+    use super::eval::{broken_key, fid, REMOVED};
+    let on: Vec<(usize, u64, usize)> = (0..s.n).filter(|&i| !was.is_empty() && !s.superseded(i)).filter_map(|i| {
+        let f = fid(r, if s.w == 0 { &[] } else { s.row(i) });
+        let first = was.get(&f)?;
+        Some((i, f, s.witnesses(i).iter().position(|w| broken_key(f, w) == *first)?))
+    }).collect();
+    s.move_rules(moves);
+    founded.extend(on.into_iter().map(|(i, f, k)| (f, broken_key(f, &s.witnesses(i)[k]))));
+    (0..s.n).filter(|&i| !moves.none() && !s.superseded(i) && s.by(i).any(|x| x == REMOVED)).map(|i| (r as u32, i as u32)).collect()
 }
 
 /// The words of the set at the head of `ws`, where the sum written after them is theirs.
@@ -849,8 +860,11 @@ pub fn given(ws: &'static [u64]) -> Result<Vec<(String, usize)>, String> {
     for _ in 0..c.word()? {
         c.text()?;
     }
-    let n = c.word()? as usize;
-    c.take(n)?;
+    // (what the derivations keep, then the values)
+    for _ in 0..2 {
+        let n = c.word()? as usize;
+        c.take(n)?;
+    }
     (0..c.word()?).map(|_| {
         let (name, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
         c.take(len)?;
@@ -889,6 +903,8 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     if let Some(o) = other {
         return Err(format!("it was kept by other rules: {o}"));
     }
+    let n = c.word()? as usize;
+    let forms = super::form::read(&ws[c.take(n)?]).filter(|f| f.starts_with(&prog.forms)).map(std::sync::Arc::new).ok_or("its derivations were told otherwise")?;
     // (the values the sets name, found when the dictionary is asked for one it does not hold)
     let n = c.word()? as usize;
     let vals = c.take(n)?;
@@ -916,7 +932,10 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     let pairs = c.take(2 * np)?;
     let sums = c.take(256)?;
     let at = At::of_map(&ws[pairs], &ws[sums]);
-    let fresh = (0..workers).map(|_| super::eval::fresh_sets(prog).into_iter().map(Some).collect()).collect();
+    let fresh = (0..workers).map(|_| super::eval::fresh_sets(prog).into_iter().map(|mut s| {
+        s.forms = std::sync::Arc::clone(&forms);
+        Some(s)
+    }).collect()).collect();
     let made = (0..workers).map(|_| (0..nr).map(|_| std::sync::OnceLock::new()).collect()).collect();
     let (sums, read) = std::sync::mpsc::channel::<&'static [u64]>();
     let read = std::sync::Arc::new(std::sync::Mutex::new(read));

@@ -47,10 +47,11 @@ const MAX_ALTERNATIONS: usize = 10_000;
 const MAX_DS_ROUNDS: usize = 1_000;
 
 /// What a round concluded, every relation `rels` names, for the driver to read.
-pub fn write<'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &'a Vec<Val>)>) {
+pub fn write<'a, R: AsRef<[Val]> + ?Sized + 'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &'a R)>) {
     let mut s = String::new();
     let mut seen = crate::mesh::HashSet::default();
     for (n, a, count, rows) in rels {
+        let rows = rows.as_ref();
         if a == 0 {
             if count > 0 {
                 s.push_str(n);

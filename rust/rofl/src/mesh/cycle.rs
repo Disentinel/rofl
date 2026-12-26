@@ -66,7 +66,7 @@ pub fn cells(prog: &Program, sets: &[Vec<Set>], open: &[usize]) -> Vec<(usize, V
 /// The cells `cyc` withdrawn with everything that rests on them: a fact of the open lattices' strata stands by a
 /// derivation whose premises all stand, a lattice cell whose value now does not stand goes whole. Taken out of the
 /// sets and the results; the cells that went with them, beside `cyc`, are returned.
-pub fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [(usize, u64, Vec<u64>)], open: &[usize], cyc: &[(usize, Vec<u64>)]) -> Vec<(usize, Vec<u64>)> {
+pub fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [super::store::Gathered], open: &[usize], cyc: &[(usize, Vec<u64>)]) -> Vec<(usize, Vec<u64>)> {
     use crate::mesh::eval::prems;
     let low = open.iter().map(|&r| prog.rels[r].stratum).min().unwrap_or(0);
     let cyc: HashSet<(usize, Vec<u64>)> = cyc.iter().cloned().collect();
@@ -91,7 +91,7 @@ pub fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [(usize, u6
                 }
                 for wt in set.witnesses(i) {
                     let rule = wt[0] & 0xffff_ffff;
-                    derivs.push((f, if rule == AXIOM { Vec::new() } else { prems(wt) }));
+                    derivs.push((f, if rule == AXIOM { Vec::new() } else { prems(&wt) }));
                 }
             }
         }
@@ -145,7 +145,7 @@ pub fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [(usize, u6
         let row = sets[w][r].row(i).to_vec();
         let e = &mut results[r];
         if let Some(p) = e.2.chunks(row.len().max(1)).position(|x| x == row.as_slice()) {
-            e.2.drain(p * row.len()..(p + 1) * row.len());
+            e.2.vec().drain(p * row.len()..(p + 1) * row.len());
         }
         e.0 = e.0.saturating_sub(1);
         e.1 = e.1.wrapping_sub(crate::mesh::val::hash_row(7, &row));

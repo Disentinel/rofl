@@ -3,6 +3,7 @@
 //! that hop; a partial solution goes to the worker of the next key at the next hop; a derived fact goes to the
 //! worker of its hash, which drops it if it is held already. Timely says when a time is over everywhere.
 
+use crate::mesh::form::BRIEF;
 use crate::mesh::plan::{AggDef, Program, Step, Ver, B, M, T};
 use crate::mesh::store::{Arrangement, Ins, Order, Set};
 use crate::mesh::val::{self, Val};
@@ -806,6 +807,7 @@ pub fn fresh_sets(prog: &Program) -> Vec<Set> {
         .enumerate()
         .map(|(i, mut s)| {
             s.first = prog.stands.get(i).is_some_and(|&x| x).then(Vec::new);
+            s.forms = Arc::clone(&prog.forms);
             s
         })
         .collect()
@@ -882,6 +884,8 @@ pub struct Worker {
     pub given_at: u64,
     /// The cells of the groups a layer of the data gave that no cell of their own named.
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// `Program::store_read`.
+    store_read: Vec<Option<u32>>,
 }
 
 /// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
@@ -2003,35 +2007,64 @@ impl Cx {
         out
     }
 
-    /// How the solution at hand was derived: the rule, then the id of each premise in the body's order.
-    fn witness(&self, prog: &Program, rule: usize, out: &mut Vec<u64>) {
+    /// The columns of premise `i` of the solution at hand, as its store orders them: the row lives there, which the plan
+    /// holds for as long as the solution.
+    fn prem_row(&self, prog: &Program, i: usize) -> &[Val] {
+        let Prem::Row(p, _, rel) = self.prem[i] else { return &[] };
+        unsafe { std::slice::from_raw_parts(p, prog.rels[rel as usize].arity) }
+    }
+
+    fn prem_id(&self, prog: &Program, i: usize) -> u64 {
+        match self.prem[i] {
+            Prem::Row(_, u32::MAX, rel) => fid(rel as usize, self.prem_row(prog, i)),
+            Prem::Row(_, st, rel) => {
+                let mut by = [0u64; 32];
+                let row = self.prem_row(prog, i);
+                prog.stores[st as usize].perm.iter().zip(row).for_each(|(&c, &v)| by[c] = v);
+                fid(rel as usize, &by[..row.len()])
+            }
+            Prem::Fid(f) => f,
+            Prem::None | Prem::Pair(..) => NONE,
+        }
+    }
+
+    /// The derivation at hand whole: the rule, then the id of each premise in the body's order.
+    fn premises(&self, prog: &Program, rule: usize, out: &mut Vec<u64>) {
         out.clear();
         out.push(rule as u64);
-        let mut row = [0u64; 32];
-        for (i, b) in prog.rules[rule].body.iter().enumerate() {
-            if !matches!(b, crate::mesh::plan::B::Pos(_) | crate::mesh::plan::B::Agg(..)) {
-                continue;
-            }
+        for (i, _) in prog.rules[rule].body.iter().enumerate().filter(|(_, b)| matches!(b, B::Pos(_) | B::Agg(..))) {
             match self.prem[i] {
-                Prem::None => out.push(NONE),
-                Prem::Row(p, st, rel) => {
-                    let w = prog.rels[rel as usize].arity;
-                    // the row lives in its store, which the plan holds for as long as the solution
-                    let r = unsafe { std::slice::from_raw_parts(p, w) };
-                    if st == u32::MAX {
-                        out.push(fid(rel as usize, r));
-                    } else {
-                        for (j, &c) in prog.stores[st as usize].perm.iter().enumerate() {
-                            row[c] = r[j];
-                        }
-                        out.push(fid(rel as usize, &row[..w]));
-                    }
-                }
                 Prem::Pair(t, a, b) => out.extend_from_slice(&[PAIR | t as u64, a, b]),
-                Prem::Fid(f) => out.push(f),
+                _ => out.push(self.prem_id(prog, i)),
             }
         }
         out[0] |= ((out.len() - 1) as u64) << 32;
+    }
+
+    /// How the solution at hand derived `fact`: what its rule's form keeps (mesh/form.rs). In a change it is whole.
+    fn witness(&self, prog: &Program, rule: usize, cur: u64, fact: &[Val], out: &mut Vec<u64>) {
+        let form = prog.forms[rule].as_ref().filter(|_| epoch_of(cur) == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed));
+        let Some(form) = form else { return self.premises(prog, rule, out) };
+        let of = |i: usize| match self.prem[i] {
+            Prem::Row(_, _, rel) => Some((false, rel as usize)),
+            Prem::Pair(t, ..) => Some((true, t as usize)),
+            Prem::None | Prem::Fid(_) => None,
+        };
+        let col = |i: usize, c: usize| match self.prem[i] {
+            Prem::Pair(_, a, b) => [a, b][c],
+            Prem::Row(_, st, _) if st != u32::MAX => self.prem_row(prog, i)[prog.stores[st as usize].perm.iter().position(|&x| x == c).expect("a store holds every column")],
+            _ => self.prem_row(prog, i)[c],
+        };
+        out.clear();
+        out.push(BRIEF | (form.len() as u64) << 32 | rule as u64);
+        if !form.tell(of, col, |i| self.prem_id(prog, i), out) {
+            return self.premises(prog, rule, out);
+        }
+        if cfg!(debug_assertions) {
+            let mut whole = Vec::new();
+            self.premises(prog, rule, &mut whole);
+            assert_eq!(form.whole(fact, &out[1..]), whole, "the form of {}", prog.rules[rule].text);
+        }
     }
 
     /// A derivation found in a change, as the world stood before it. Found from what the change takes out (or, under a
@@ -2081,7 +2114,7 @@ impl Cx {
                     return;
                 }
             } else if prog.rec[rel] {
-                let first = self.founded.get(&f).copied().unwrap_or_else(|| broken_key(f, self.sets[rel].witnesses(i)[0]));
+                let first = self.founded.get(&f).copied().unwrap_or_else(|| broken_key(f, &self.sets[rel].witnesses(i)[0]));
                 if broken_key(f, wit) != first {
                     return;
                 }
@@ -2199,7 +2232,7 @@ impl Cx {
             let keep: Vec<bool> = cx.sets[rel].witnesses(i).iter().map(|w| cx.supported(prog, f, w)).collect();
             let mut k = keep.into_iter().rev();
             // (the chain is walked from its last derivation: `witnesses` gives them first to last)
-            self.sets[rel].retain_witnesses(i, |_| k.next().unwrap_or(true));
+            self.sets[rel].retain_witnesses(i, || k.next().unwrap_or(true));
         }
     }
 
@@ -3027,7 +3060,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         let mut wit = std::mem::take(&mut cx.wbuf);
         if told(prog, cur) {
-            cx.witness(prog, plan.rule, &mut wit);
+            cx.witness(prog, plan.rule, cur, &row[..n], &mut wit);
         }
         cx.emit(prog, rule.head.rel, &row[..n], cur, &wit);
         cx.wbuf = wit;
@@ -4039,7 +4072,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -4251,7 +4284,7 @@ impl Worker {
                 self.cx.derive_gone(&prog, rel as usize, &row, e << 56, &[REMOVED]);
                 continue;
             }
-            let gone: Vec<Vec<u64>> = set.witnesses(i as usize).into_iter().filter(|w| w[0] & 0xffff_ffff == REMOVED).map(<[u64]>::to_vec).collect();
+            let gone: Vec<Vec<u64>> = set.witnesses(i as usize).into_iter().filter(|w| w[0] & 0xffff_ffff == REMOVED).collect();
             for w in gone {
                 self.cx.derive_gone(&prog, rel as usize, &row, e << 56, &w);
             }
@@ -4368,7 +4401,7 @@ impl Worker {
                         if self.cx.held.contains(&f) || self.cx.is_cnt[r as usize] || matches!(self.cx.sets[r as usize].lat, Some(crate::mesh::store::Order::Join(_))) {
                             return None;
                         }
-                        self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, w)))
+                        self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, &w)))
                     }).collect();
                     for (r, i, f, k) in seeds {
                         if prog.rec[r as usize] {
@@ -5002,6 +5035,7 @@ impl Worker {
             self.cx.sub_check(&prog, s, t);
         }
         self.let_go(s, keep, indexes);
+        prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum as u64 + 1 == s).for_each(|(_, set)| set.settle());
         if trace() && self.cx.me == 0 {
             self.census(s);
         }
@@ -5271,6 +5305,13 @@ impl Worker {
     fn let_go(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let prog = Arc::clone(&self.prog);
         let mut mine = None;
+        for (st, _) in self.store_read.iter().enumerate().filter(|(_, l)| l.is_some_and(|l| l as u64 + 1 == s)) {
+            let rel = prog.stores[st].rel;
+            if indexes || !keep[rel] {
+                let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+                mine[st] = Arrangement::new(prog.rels[rel].arity, prog.stores[st].ks.clone());
+            }
+        }
         for (r, rel) in prog.rels.iter().enumerate() {
             if (rel.last_read as u64) >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
@@ -5895,7 +5936,7 @@ impl Worker {
                     self.cx.stands_on = (h >> 32) as u16;
                     self.cx.negseed = h & NEGBIT != 0;
                     let w = prog.rels[rel].arity;
-                    let nw = if told(&prog, cur) { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
+                    let nw = if told(&prog, cur) { 1 + ((data[i + 1 + w] & !BRIEF) >> 32) as usize } else { 0 };
                     if !prog.doms.is_empty() && prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
                         // a value of a subsumptive relation sent before this worker read its dominance's rows
                         self.cx.dom_wait.push((rel, data[i + 1..i + 1 + w].to_vec(), cur, data[i + 1 + w..i + 1 + w + nw].to_vec()));
