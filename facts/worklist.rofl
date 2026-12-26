@@ -5342,7 +5342,9 @@ work(w_js_effects_the_next_sources_on_vscode,
 work_state(w_js_effects_the_next_sources_on_vscode, open).
 work(w_js_effect_of_the_heir_he_made,
   "WHO MAKES AN OBJECT OF ONE CLASS IS NOT TOLD WHAT THAT HEIR DOES (2026-12-25). `new Round().draw()`, where draw is of the class above and calls `this.paint()`, each heir its own: the call is open in draw, and the one who made a Round hears only that it is not known, though he knows which. undici says 336 of its 565 recorded effects with every heir's effects given to everybody and 233 with the call open, the 103 all said at the call. Next: of_class of the object the call is made on chooses among the answers, as made_with does for a function an object was handed.").
-work_state(w_js_effect_of_the_heir_he_made, open).
+work_state(w_js_effect_of_the_heir_he_made, done).
+work_closed_by(w_js_effect_of_the_heir_he_made, "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+work_closed_by(w_js_effect_of_the_heir_he_made, "examples/checks/js-emitters-check.rofl").
 work(w_js_what_one_hands_over_is_unknown_to_him_too,
   "WHO HANDS OVER A FUNCTION THE MODEL DOES NOT KNOW WHOLE IS NOT TOLD SO (2026-12-25). `new Queue(() => clock.now()).next()`, clock from outside: the effects of what one hands over are said of him who does it (hands_run, held_run), an unknown in it is said at the call that runs it, in Queue.next, and not of the one who handed it over; so his effect_of is short and nothing says so. Next: unknown_depth of js-api-effects.rofl by the same steps the effects take.").
 work_state(w_js_what_one_hands_over_is_unknown_to_him_too, open).

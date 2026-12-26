@@ -35,6 +35,7 @@ direct_effect[effect](F, E) :- de[walk](F, E), fn_or_file[walk](F).
 transitive_effect[effect](F, E) :- te[walk](F, E), fn_or_file[walk](F).
 effect_of[effect](F, E) :- direct_effect[effect](F, E).
 effect_of[effect](F, E) :- transitive_effect[effect](F, E).
+effect_of[effect](F, E) :- as_heir[walk](F, _, E).
 fn_or_file[walk](F) :- fn_value[flow](F).
 fn_or_file[walk](P) :- top_call[code](_, P).
 handed_run[effect](C, G) :- handed_run[walk](C, G).
@@ -50,6 +51,15 @@ by_other[effect](F, C, E) :- open_call[effect](C, G), effect_of[effect](G, E), d
 by_other[effect](F, C, E) :- heard[effect](C, _, E), does_it[walk](C, F).
 by_other[effect](F, C, E) :- from_hand[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F).
 by_other[effect](F, C, E) :- left_later[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F), not effect_of[effect](F, E).
+by_other[effect](F, C, E) :- by_class[effect](C, _, E), does_it[walk](C, F), not effect_of[effect](F, E).
+-- `dispatcher.close()`, a method that does E for some of its heirs: whose object it is C does not say
+by_class[effect](C, G, E) :- as_heir[walk](G, _, E), enters[walk](C, G), not open_call[walk](C), not fe[walk](G, E).
+-- what C does because of the class of the object it runs a method on, or hands on to be run
+by_known[effect](C, E) :- as_heir[walk](G, D, E), on_class[walk](C, G, D), not open_call[walk](C), not open_class[walk](C).
+by_known[effect](C, E) :- as_heir[walk](G, D, E), heir_says[walk](C, D, G).
+by_known[effect](C, E) :- fe[walk](G, E), heir_says[walk](C, _, G).
+by_known[effect](C, E) :- as_heir[walk](G, D, E), given_run[walk](C, D, G).
+by_known[effect](C, E) :- fe[walk](G, E), given_run[walk](C, _, G).
 -- C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
 from_hand[effect](C, G) :- handed_run[walk](C, G), not open_call[walk](C).
 -- `p.then(G)`, which the function does not wait for: G runs when it has ended

@@ -39,10 +39,41 @@ function getLogger_none() { return current; }
 export function startLoggers_none() { setLogger_none({ say() { fetch('/log'); } }); setLogger_none({ say() { console.log('said'); } }); }
 export function change_open() { getLogger_none()?.say(); }
 
-abstract class Shape { protected abstract paint(): void; draw_open() { this.paint(); } }
+// a method that its heirs finish does what they do, and who runs it on an object he knows gets what that one does; who
+// hands the object on knows it as well, and who was handed it does not
+abstract class Shape {
+  protected abstract paint(): void;
+  draw_net() { this.paint(); }
+  show_net() { press_open(this); }
+}
 class Round extends Shape { protected paint() { fetch('/round'); } }
-class Flat extends Shape { protected paint() { console.log('flat'); } }
-export function drawBoth_open() { new Round().draw_open(); new Flat().draw_open(); }
+class Dot extends Shape { protected paint() {} }
+class Loud extends Shape { draw_net() { fetch('/loud'); } protected paint() {} }
+export function drawRound_net() { new Round().draw_net(); }
+export function drawDot_none() { new Dot().draw_net(); }
+export function press_open(s: Shape) { s.draw_net(); }
+export function pressRound_net() { press_open(new Round()); }
+export function pressDot_none() { press_open(new Dot()); }
+export function pressLoud_net() { press_open(new Loud()); }
+export class Frame { constructor(private readonly inside: Shape) {} drawInside_open() { this.inside.draw_net(); } }
+export function frameRound_none() { return new Frame(new Round()); }
+export function frameDot_open() { new Frame(new Dot()).drawInside_open(); }
+// one it keeps is its own
+export class Board {
+  private readonly shapes = new Map<string, Shape>();
+  fill_none(big: boolean) { this.shapes.set('a', big ? new Round() : new Dot()); }
+  drawAll_net() { this.shapes.get('a')!.draw_net(); }
+}
+
+// nobody handed the wire in: the class chose among its own, and does what either does
+class Fast { send() { fetch('/fast'); } }
+class Slow { send() {} }
+export class Link {
+  private wire: Fast | Slow = new Slow();
+  speed_none(up: boolean) { this.wire = up ? new Fast() : new Slow(); }
+  send_net() { this.wire.send(); }
+}
+export function sendOne_net() { new Link().send_net(); }
 
 interface Observer { end(): void; }
 export class Turn {

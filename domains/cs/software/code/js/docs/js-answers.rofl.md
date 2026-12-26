@@ -26,7 +26,7 @@ Reads:
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
+- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -167,7 +167,8 @@ In the effect:
 <a id="effect_of"></a>The effect of F is an effect E either:
 
 1. if [the direct effect](#direct_effect) of F is E;
-2. if [the effect by its calls](#transitive_effect) of F is E.
+2. if [the effect by its calls](#transitive_effect) of F is E;
+3. if [`as_heir`](js-walk-effects.rofl.md#as_heir)(F, something, E).
 
 In the walk:
 
@@ -209,7 +210,33 @@ In the effect:
    - [`left_later`](#left_later)(C, G);
    - [the effect](#effect_of) of G is an effect E;
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
-   - unless [the effect](#effect_of) of F is E.
+   - unless [the effect](#effect_of) of F is E;
+5. if all of:
+   - [`by_class`](#by_class)(C, something, E);
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+   - unless [the effect](#effect_of) of F is an effect E.
+
+> `dispatcher.close()`, a method that does E for some of its heirs: whose object it is C does not say
+
+<a id="by_class"></a>`by_class`(C, G, E) if all of:
+  - [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, something, E);
+  - [`enters`](js-named-calls.rofl.md#enters)(C, G);
+  - unless [`open_call`](#open_call)(C) in the walk;
+  - unless [`fe`](js-walk-effects.rofl.md#fe)(G, E).
+
+> what C does because of the class of the object it runs a method on, or hands on to be run
+
+<a id="by_known"></a>`by_known`(C, E) either:
+
+1. if all of:
+   - [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, D, E);
+   - [`on_class`](js-walk-effects.rofl.md#on_class)(C, G, D);
+   - unless [`open_call`](#open_call)(C) in the walk;
+   - unless [`open_class`](js-walk-effects.rofl.md#open_class)(C);
+2. if [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, D, E) and [`heir_says`](js-walk-effects.rofl.md#heir_says)(C, D, G);
+3. if [`fe`](js-walk-effects.rofl.md#fe)(G, E) and [`heir_says`](js-walk-effects.rofl.md#heir_says)(C, something, G);
+4. if [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, D, E) and [`given_run`](#given_run)(C, D, G) in the walk;
+5. if [`fe`](js-walk-effects.rofl.md#fe)(G, E) and [`given_run`](#given_run)(C, something, G) in the walk.
 
 > C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
 
