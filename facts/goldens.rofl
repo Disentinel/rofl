@@ -101,7 +101,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "3ba4993a54ba5cad", 42265).
+golden_state("notebook_ledger", "94d1a0b5596f5708", 42265).
 golden_state("notebook_mcp", "6457e66019dd6d46", 1142).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -209,7 +209,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "319e8f4f731b49ca", 33373).
+golden_state("rules_findings", "2cbff09c0b1171bd", 33373).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -529,7 +529,7 @@ golden_state("agg_narrow_why", "ac73bbbee157e3e0", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "196c4d66839c3b7a", 53755).
+golden_state("agg_proofs", "14a0cba3c7c85cc9", 53755).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "100cc1c36474ede6", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).

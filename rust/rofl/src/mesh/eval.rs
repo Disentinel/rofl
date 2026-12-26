@@ -4267,6 +4267,10 @@ impl Worker {
     /// What each relation held before change `e`, taken before the first row of it comes, from here or another worker.
     fn enter_epoch(&mut self, e: u64) {
         if e > self.cx.epoch {
+            // (the rules come with the change before are rules like any other to this one)
+            if self.cx.epoch > 0 {
+                self.cx.fresh_plans.clear();
+            }
             self.cx.epoch = e;
             for x in [&mut self.cx.over, &mut self.cx.held, &mut self.cx.retracted, &mut self.cx.broken, &mut self.cx.counted] {
                 x.clear();
