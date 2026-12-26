@@ -157,6 +157,7 @@ struct Scope {
     handed_ask: Vec<Told>,
     handed_excise: Vec<Excised>,
     handed_rows: Option<image::Image>,
+    handed_resume: Option<Result<Vec<store::Words>, &'static str>>,
     req_round: u32,
     carried: u64,
     rule_holes: Vec<String>,
@@ -202,6 +203,7 @@ impl Scope {
             std::mem::swap(&mut *HANDED_ASK.lock().unwrap(), &mut x.handed_ask);
             std::mem::swap(&mut *HANDED_EXCISE.lock().unwrap(), &mut x.handed_excise);
             std::mem::swap(&mut *HANDED_ROWS.lock().unwrap(), &mut x.handed_rows);
+            std::mem::swap(&mut *HANDED_RESUME.lock().unwrap(), &mut x.handed_resume);
             std::mem::swap(&mut *RULE_HOLES.lock().unwrap(), &mut x.rule_holes);
             std::mem::swap(&mut *RULE_HOLED.lock().unwrap(), &mut x.rule_holed);
             std::mem::swap(&mut *CARRIED_BY.lock().unwrap(), &mut x.carried_by);
@@ -576,7 +578,7 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     }
     let workers = view.workers();
     let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
-    if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+    if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
         return Err("it holds unknowns".into());
     }
     let mut asked = Vec::new();
@@ -1670,7 +1672,7 @@ pub fn main(args: Vec<String>) {
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
     let hand = HAND.load(std::sync::atomic::Ordering::Relaxed);
     let rules_read_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
-    let reads_shrug = asks_why || state || hand || keys || rules_read_shrug;
+    let reads_shrug = asks_why || state || hand || keys || resident || rules_read_shrug;
     let first = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none();
     // what no rule reads is written from this evaluation itself, after it: no evaluation before it is needed
     let shrug_after = reads_shrug && first && !rules_read_shrug && !facts.iter().any(|f| f.0 == "shrug[$kernel]" && !f.2.is_empty());
@@ -1989,6 +1991,8 @@ pub fn main(args: Vec<String>) {
             let none = || (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
             (p.unk_rows, p.met) = (none(), none());
             p.unk_sum = (0..p.rels.len()).map(|_| Default::default()).collect();
+            p.wild_at = (0..p.rels.len()).map(|_| Default::default()).collect();
+            p.faulted_at = (0..p.rules.len()).map(|_| Default::default()).collect();
             p.called = std::mem::take(&mut called);
             p.unfolds = std::mem::take(&mut unfolds);
             p
@@ -2131,7 +2135,8 @@ pub fn main(args: Vec<String>) {
     if hand && (keep_state || layers_from.is_some()) && layers::refused(&prog).is_none() && !shrug::judged(&rules) {
         prog.sigs = layers::sigs(&prog, &facts);
     }
-    let holes_given: crate::mesh::HashSet<[u64; 2]> = facts.iter().filter(|f| f.0 == "hole[$kernel]").flat_map(|f| f.2.chunks_exact(2).map(|x| [x[0], x[1]])).collect();
+    prog.holes_given = facts.iter().filter(|f| f.0 == "hole[$kernel]").flat_map(|f| f.2.chunks_exact(2).map(|x| [x[0], x[1]])).collect();
+    prog.deep = delta::deep(&prog);
     let mut prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
     let mut ds_first = false;
@@ -2232,7 +2237,7 @@ pub fn main(args: Vec<String>) {
             img.define_labelled();
             // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
-            let st = std::thread::scope(|sc| {
+            let mut st = std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
                 let st = if resume::is_rows(ws) && prog.wit { Err("it keeps no derivations, and a question asks them".to_string()) } else if resume::is_rows(ws) { resume::of_rows(&prog, workers, &img) } else { resume::decode(&prog, workers, ws, Some(img.state_in_place())) };
                 if !whole.join().unwrap_or(false) {
@@ -2240,6 +2245,7 @@ pub fn main(args: Vec<String>) {
                 }
                 st
             })?;
+            st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = diff(&st.base, &facts);
@@ -2609,7 +2615,7 @@ pub fn main(args: Vec<String>) {
                 let gone: Vec<bool> = (0..prog.rels.len()).map(|r| parts.iter().any(|p| p.gone[r].is_some())).collect();
                 let sets: Vec<Vec<store::Set>> = parts.iter_mut().map(|p| std::mem::take(&mut p.sets)).collect();
                 eval::rebuild(&prog, &sets, &shards2, checkpoint::tag(s), &gone);
-                resumed = Some(resume::State { base: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0) });
+                resumed = Some(resume::State { base: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0), unknown: Vec::new() });
             }
             Ok(None) => {}
             Err(e) => eprintln!("checkpoint: not taken up, evaluated from the start: {e}"),
@@ -2628,9 +2634,12 @@ pub fn main(args: Vec<String>) {
         let idle: Vec<bool> = prog.rels.iter().enumerate().map(|(r, x)| x.last_read as u64 <= t.from && !prog.trees.iter().any(|d| d.of == r)).collect();
         eval::rebuild(&prog, &t.sets, &shards2, given_at - 1, &idle);
         let gone = |me: usize| if left.contains(&true) { left.iter().enumerate().map(|(r, &l)| l.then(|| kept_img.as_ref().filter(|_| me == 0).map_or((0, 0), |i| (i.rows_at(r), i.told_at(r).sum)))).collect() } else { Vec::new() };
-        resumed = Some(resume::State { base: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0) });
+        resumed = Some(resume::State { base: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0), unknown: Vec::new() });
     }
     let still = !took && then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
+    let unknown: Vec<(usize, Vec<u64>)> = resumed.as_mut().map(|st| std::mem::take(&mut st.unknown)).unwrap_or_default().into_iter().filter_map(|(n, a, rows)| Some((*prog.rel_ix.get(&(n, a))?, rows))).collect();
+    eval::rebuild_unknown(&prog, &unknown, &shards2, time(prog.strata as u64, 0, 0));
+    let unknown = Arc::new(unknown);
     let resumed = resumed.map(|st| {
         if resume_at == prog.strata as u64 && (resident || !still) && !took {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
@@ -2761,6 +2770,7 @@ pub fn main(args: Vec<String>) {
         let debug = Arc::clone(&debug2);
         let resid = Arc::clone(&res2);
         let resumed = Arc::clone(&resumed2);
+        let unknown = Arc::clone(&unknown);
         let ckpt = ckpt.clone();
         let still_same = still_same.clone();
         let kept_founded = Arc::clone(&kept_founded2);
@@ -2778,6 +2788,7 @@ pub fn main(args: Vec<String>) {
                     let mut wk = Worker::new(me, peers, prog, shards);
                     wk.cx.threads = threads;
                     wk.cx.again = still_same;
+                    wk.hold_unknown(&unknown);
                     let mut facts = Some(facts);
                     let mut fed = (0, 0);
                     let mut layer: Option<Capability<u64>> = Some(cap0);
@@ -2915,15 +2926,14 @@ pub fn main(args: Vec<String>) {
                                 let s = stratum_of(*c.time());
                                 if f >= *c.time() {
                                     // a change given after the fixpoint: fired in its layer 0 as a world's first facts are
-                                    // (a world that holds unknowns, which a delta does not yet say again: every worker says so,
-                                    // whichever holds them, or the rest wait for it)
-                                    if live && epoch_of(*c.time()) == 0 && wk.prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) {
-                                        declined("the world holds unknowns");
+                                    // (every worker says so, whichever holds the unknown, or the rest wait for it)
+                                    if live && epoch_of(*c.time()) == 0 && delta::holds_deep(&wk.prog) {
+                                        declined(eval::DEEP);
                                     }
                                     // a change: what it takes out marked as it is given, what it adds given in the first layer's
-                                    // last pass; each layer then goes four times (eval::phase)
+                                    // last passes; each layer then goes five times (eval::phase)
                                     let t = *c.time();
-                                    let end = if epoch_of(t) > 0 { 4 * wk.prog.strata as u64 } else { wk.prog.strata as u64 };
+                                    let end = if epoch_of(t) > 0 { eval::PHASES * wk.prog.strata as u64 } else { wk.prog.strata as u64 };
                                     if s == end && parked {
                                         let Some(ch) = resid.inbox[me].lock().unwrap().pop_front() else { break };
                                         then_facts.push_back(ch);
@@ -2957,8 +2967,11 @@ pub fn main(args: Vec<String>) {
                                             let p = Arc::clone(&wk.prog);
                                             wk.cx.prune_witnesses(&p);
                                         }
-                                        if epoch_of(t) > 0 && !still && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
+                                        if epoch_of(t) > 0 && !still && !wk.cx.next_holes.is_empty() {
                                             declined("the change made unknowns");
+                                        }
+                                        if resident {
+                                            resid.unknown.lock().unwrap().extend(wk.unknown_now());
                                         }
                                         if resident && epoch_of(t) > 0 {
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
@@ -3189,8 +3202,10 @@ pub fn main(args: Vec<String>) {
     if resident {
         res.wait(1);
         ds_cycle();
+        let shrugs = live::Shrugs { rules: rules.clone(), undefined: wfs_undefined.clone(), stated: stated.clone() };
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, socket: Vec::new(), session };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, socket: Vec::new(), session, shrugs };
+        live.say_unknown(&late_holes.lock().unwrap());
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add, true) {
@@ -3446,7 +3461,9 @@ pub fn main(args: Vec<String>) {
             let mut have: HashSet<Vec<u64>> = e.2.chunks(3).map(<[u64]>::to_vec).collect();
             for row in rows.chunks(3) {
                 let held = sets.iter().any(|sh| sh.get(r).is_some_and(|set| set.contains(row)));
-                if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(r)).filter(|_| !held) {
+                // (where its worker finds it: a change takes it out as a fact given)
+                let owner = eval::fact_owner(&prog, r, row, sets.len().max(1));
+                if let Some(set) = sets.get_mut(owner).and_then(|sh| sh.get_mut(r)).filter(|_| !held) {
                     set.insert(row);
                     let i = set.n - 1;
                     set.witness(i, &[eval::AXIOM]);
@@ -3459,6 +3476,11 @@ pub fn main(args: Vec<String>) {
                     e.1 = e.1.wrapping_add(val::hash_row(7, row));
                     e.2.extend_from_slice(row);
                 }
+            }
+            // (a state kept as rows reads each worker's share where it lies among them: resume::rows_state)
+            let lie: Vec<u64> = order.lock().unwrap().iter().filter_map(|&w| sets.get(w)?.get(r)).flat_map(|set| set.held().flatten().copied()).collect();
+            if lie.len() == e.2.len() {
+                e.2 = lie;
             }
         }
     }
@@ -3963,16 +3985,10 @@ pub fn main(args: Vec<String>) {
         }
         let wall = val::dict().atom(wall_name(&prog));
         let holes: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
-        let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
+        let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !prog.holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
         // (a rule's hole is said again by its relation, evaluated again; that of a lattice's or a count's cell is found by
         // evaluating the world anew with the cell held)
         let of_cells = faults.iter().any(|&at| !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")));
-        // (one given is a fact as another: that a sealed world's derivations are not to be read)
-        let holed = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]));
-        // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
-        if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
-            declined("the change made unknowns");
-        }
         // a world a wall of the machine stopped keeps the layers it had whole, for a run of it with more
         let whole = if cut { whole } else { u64::MAX };
         let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
@@ -3999,14 +4015,15 @@ pub fn main(args: Vec<String>) {
         if keep_state {
             *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
                 (true, _) if !partly => Err("a wall cut it"),
-                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
+                _ if !partly && delta::holds_deep(&prog) => Err(eval::DEEP),
                 (_, Some(why)) => Err(why),
                 _ if raised && sealed => Err("nothing of it changed"),
                 (true, _) if sealed => Err("a wall cut it"),
-                _ if holed && sealed => Err("it holds unknowns, which a delta does not yet say again"),
                 _ => {
                     base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
                     base0.extend(gave);
+                    let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & (1 << 40 | 1 << 41) != 0).map(|x| (x.0 & !(1 << 40 | 1 << 41), x.1.clone())).collect();
+                    base0.extend(resume::unknown_facts(&prog, &unk));
                     let held = kept_founded.lock().unwrap();
                     if sealed {
                         let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
