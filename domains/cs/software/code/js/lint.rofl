@@ -770,7 +770,6 @@ shape_ok(trap_of, instance_lost, "names_the_instance: the proxy stands for the o
 shape_ok(for_name, instance_lost, "names_the_instance: the member read is in the head, and a function is there only as one of those its name was handed to").
 shape_ok(hands_target, instance_lost, "one_fact_of_the_class: which place of the trap's own call holds the target, said of the text of the trap; the target itself is in trap_has, by its place").
 shape_ok(asked_by, instances_meet, "one_fact_of_the_class: a member read of what a trap gave, by the member; what it was handed and gave back is not said through it").
-shape_ok(reads_of, instances_meet, "names_the_instance: what is read on of one member or one proxy, both ends in the head").
 shape_ok(reads_in, instances_meet, "names_the_instance: the question is in the head, and a member is read by it or by one it holds").
 shape_ok(is_it, instances_meet, "names_the_instance: an expression and the `new Proxy` or the call it is written as, a step of the text").
 shape_ok(by_the_name, instances_meet, "names_the_instance: a return and the place of the name in the function it is written in, a step of the text").
@@ -780,4 +779,3 @@ shape_ok(for_a_run, twin_bodies, "alias_of_a_derived: the members a call is made
 shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
 shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
 shape_ok(runs_now, twin_bodies, "alias_of_a_derived: what came from behind a proxy both runs and may run; the two books are read apart").
-shape_ok(watched, twin_bodies, "alias_of_a_derived: the few places whose jobs are looked through, so that `does` is read once").

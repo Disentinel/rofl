@@ -2092,38 +2092,9 @@ A node is asked hrun(M, I) if [`binds_fn`](js-named-calls.rofl.md#binds_fn)(B, i
 2. if [`array`](#array)(X);
 3. if X [is the value of](js-bundles.rofl.md#takes) a node Y and [`few_in`](#few_in)(Y).
 
-> WHAT STANDS BEFORE AN OBJECT, `new Proxy(target, handler)`: the target's own, and the handler's traps run where it is read
-
-<a id="proxied"></a>`proxied`(P, T, H) if all of:
-  - [`construct`](#construct)(P);
-  - [`callee`](js-jsx.rofl.md#callee)(P, N) in the value;
-  - a node N [refers to the free](js-dataflow.rofl.md#free_global) "Proxy" in some file;
-  - an invocation P [passes](js-dataflow.rofl.md#arg_at) a node T at 0;
-  - P [passes](js-dataflow.rofl.md#arg_at) a node H at 1.
-
-A node T is asked a job J either:
-
-1. if [`proxied`](#proxied)(P, T, something) and a node P [is asked](js-bundles.rofl.md#does) J;
-2. if [`proxied`](#proxied)(P, something, T), [`asked_by`](#asked_by)(P, N), and J is at("get", cv(N)).
-
-A job E hands on a job X either:
-
-1. if [`converts_by`](#converts_by)(N, something, something), E is cv(N), and X is run(N);
-2. if all of:
-   - [`proxied`](#proxied)(P, something, something);
-   - [`asked_by`](#asked_by)(P, N);
-   - E is cv(N);
-   - X is run(N).
+Cv(N) hands on run(N) if [`converts_by`](#converts_by)(N, something, something).
 
 `plain_t`(cv(N)) if [`converts_by`](#converts_by)(N, something, something).
-
-<a id="asked_by"></a>`asked_by`(P, N) either:
-
-1. if a node P [is asked](js-bundles.rofl.md#does) at(something, to(N));
-2. if all of:
-   - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
-   - X [holds the node](js-dataflow.rofl.md#node_of) P;
-   - [`proxied`](#proxied)(P, something, something).
 
 > A STRING BUILT FROM PARTS is known where its text is asked (`concat_wanted`, js-concat.rofl) and every part of it is
 

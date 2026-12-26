@@ -33,13 +33,10 @@ is_it[walk](P, P)           :- proxied[walk](P, _, _).
 is_it[walk](C, C)           :- callee[walk](C, _), arg_at[flow](C, _, X), a_param[walk](X).
 is_it[walk](E, P)           :- is_it[walk](X, P), takes[walk](E, X).
 asked_by[walk](P, N)        :- mem[walk](N, X, _), node_of[flow](X, P), proxied[walk](P, _, _).
-asked_by[walk](P, N)        :- proxied[walk](P, _, _), reads_of[walk](P, N).
--- the members read of a proxy, or of what a proxy's member gives: at once, or by a job that holds others
-watched[walk](P)            :- proxied[walk](P, _, _).
-watched[walk](N)            :- asked_by[walk](_, N).
-done_to[walk](X, J)         :- watched[walk](X), does[walk](X, J).
-reads_of[walk](X, M)        :- done_to[walk](X, at(_, to(M))), a_mem[walk](M).
-reads_of[walk](X, M)        :- done_to[walk](X, T), reads_in[walk](T, M).
+-- the members read of what a proxy's member gives, in sight of it: a proxy made in one place stands for all that place makes, and
+-- followed through what a library's functions share it would be asked for the members of every other object
+reads_of[walk](N, M)        :- asked_by[walk](_, N), mem[walk](M, N, _).
+reads_of[walk](N, M)        :- asked_by[walk](_, N), from_value[flow](X, N), mem[walk](M, X, _).
 -- THE TRAP IS ASKED ONCE WHAT IT GIVES BACK, `tc(P)`, and not once for each read. Of what comes a function is run, a proxy is read on, an
 -- object of a class has its methods run. Handed all that is done to every member of every proxy, the objects a library keeps behind its
 -- proxies would each hold what every user of it writes and reads: immer with its tests did not end
@@ -132,22 +129,18 @@ holds_for[walk](N, T, W)    :- implies[walk](G, H, T, W), either_way(O, H), exec
 ret_holds[walk](E, T, W)    :- holds_for[walk](E, T, W), ret[walk](_, E).
 ret_holds[walk](E, T, W)    :- holds_for[walk](N, T, W), inside[tree](N, E), ret[walk](F, E), name_test[walk](T, F, _).
 -- `const [draft, state] = cond ? forMap(v) : forObject(v); return draft`: the same of a function that gives back a part of a pair
-part_given[walk](F, E)      :- src[walk](ret(F), E), takes[walk](E, E).
+part_given[walk](F, E)      :- src[walk](ret(F), E), takes[walk](E, E), pattern_elem[value](_, _, E).
 value_asked[flow](E)        :- part_given[walk](F, E), out[walk](F, _).
 part_is[walk](F, V)         :- part_given[walk](F, E), value_of[walk](E, node, V), acts[walk](V).
 asked_by[walk](V, M)        :- part_is[walk](F, V), proxied[walk](V, _, _), reads_in[walk](rt(F), M).
 behind[walk](C, G)          :- part_is[walk](F, V), reads_in[walk](rt(F), M), callee[walk](C, M), method_at[walk](V, M, G).
 -- which members are read by a job that holds others
-opened[walk](T)             :- done_to[walk](_, T), tok_b[walk](T).
 opened[walk](rt(F))         :- part_is[walk](F, _).
 opened[walk](U)             :- opened[walk](T), j_tok[walk](T, U).
 reads_in[walk](T, N)        :- opened[walk](T), j_at[walk](T, _, to(N)), a_mem[walk](N).
 reads_in[walk](T, N)        :- opened[walk](T), j_tok[walk](T, U), reads_in[walk](U, N).
 -- (`recipe(draft)` in a method: the parameter of the recipe that one object was given)
-by_owner[walk](rt(F), T)    :- part_is[walk](F, _), out[walk](F, own(_, T)).
-by_owner[walk](P, T)        :- proxied[walk](P, _, _), done_to[walk](P, own(_, T)).
+by_owner[walk](F, T)        :- part_is[walk](F, _), out[walk](F, own(_, T)).
 opened[walk](U)             :- by_owner[walk](_, T), jobs[walk](T, U), tok_b[walk](U).
-owner_reads[walk](S, N)     :- by_owner[walk](S, T), jobs[walk](T, at(_, to(N))), a_mem[walk](N).
-owner_reads[walk](S, N)     :- by_owner[walk](S, T), jobs[walk](T, U), reads_in[walk](U, N).
-reads_in[walk](rt(F), N)    :- owner_reads[walk](rt(F), N).
-asked_by[walk](P, N)        :- proxied[walk](P, _, _), owner_reads[walk](P, N).
+reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, at(_, to(N))), a_mem[walk](N).
+reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, U), reads_in[walk](U, N).

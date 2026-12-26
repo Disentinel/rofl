@@ -5201,7 +5201,7 @@ work(w_js_closures_of_one_maker_meet,
 work_state(w_js_closures_of_one_maker_meet, open).
 work(w_js_object_behind_a_proxy,
   "A CALL ON A PROXY IS NOT THE CALL OF ITS TRAP (2026-12-24). immer with its tests, most of 659 missed calls of 3739: `draft.items.push(x)` goes through the `get` trap of `new Proxy(target, traps)`, which gives back a method of its own; `draft.set(k, v)` runs the Map the library builds in its place. Next: a member asked of `new Proxy(t, h)` is asked of what `h.get` gives back, and of `t` where the trap may let it through.").
-work_state(w_js_object_behind_a_proxy, open).
+work_state(w_js_object_behind_a_proxy, done).
 work(w_js_objects_built_by_initialisers,
   "OBJECTS A LIBRARY BUILDS BY RUNNING LISTS OF INITIALISERS OVER THEM (2026-12-24). zod v4, 1141 of 4144 missed calls on the first look and after the round: `$constructor(name, (inst, def) => { inst._zod.parse = .. })` makes every class of the library by one function, 706 of the losses are `X._zod.run(..)`. Of these many are schemas only a test makes. Next: measure zod together with its tests first, then say which part is the maker's.").
 work_state(w_js_objects_built_by_initialisers, open).
@@ -5376,3 +5376,11 @@ work_state(w_a_limit_met_between_two_looks, open).
 work(w_js_values_cost_a_third_of_the_whole_vscode,
   "WHAT `@js` SAYS OF VALUES COSTS A THIRD OF THE WHOLE OF src/vs (2026-12-25): 6352 files take 1005 M firings where main with #649 takes 698 M, and 674 s on 4 cores where it takes 592. It ends (the news of the ring 46 million at round 100, 86 million at 150, 103 million at the end), and names 66 more real calls over the 2405 files, 81 s where they took 63. Left to look at, by /root/.cache/rofl/runs/*.jsonl of such a run: promise_in 1.8 -> 7.3 M rows, runs_in 2.4 -> 6.7 M, rd_un 1.0 -> 3.3 M, asks_what and what_in 4 M together, which only `not_there` and the unknowns read.").
 work_state(w_js_values_cost_a_third_of_the_whole_vscode, open).
+work_closed_by(w_js_object_behind_a_proxy, "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
+work_closed_by(w_js_object_behind_a_proxy, "examples/checks/v8/src/proxy.js").
+work(w_js_what_a_function_behind_a_proxy_is_handed,
+  "@js: a call of a member of a proxy runs the function the trap gives for the name, and what the call hands it and what it gives back are not carried: one trap answers for every proxy of a library, and carried through it the arguments of all its users met each other and immer did not end. It needs the proxy the call stands before kept beside the call. Also said at no call yet: which of two classes of proxied object a member is of where both have it (immer's Map and Set drafts both answer `draft.has(..)`: most of the 170 calls no test made that came with the rules), the `get` method of a handler that is an object of a class, and a target that lies in a field (`new Proxy(this.ctx, traps)`).").
+work_state(w_js_what_a_function_behind_a_proxy_is_handed, open).
+work(w_js_part_of_a_pair_is_given_back,
+  "@js: `const [a, b] = pair(); return a`: the return takes the place `a`, and that place takes itself, so what is asked of the call is not asked of the first of the pair. immer's `createProxy` gives its draft so, and js-walk-proxy.rofl reads such a return for proxies alone (`part_given`).").
+work_state(w_js_part_of_a_pair_is_given_back, open).
