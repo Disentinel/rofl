@@ -237,6 +237,8 @@ pub struct Live {
     pub seen: Vec<Option<(u64, std::time::SystemTime)>>,
     /// an edit the world could not take: it no longer follows its files
     pub broken: bool,
+    /// when the change asked for now is to stop, in milliseconds since the run began; 0, never
+    pub until: u64,
     /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
     /// was moved to
     pub socket: Vec<String>,
@@ -347,6 +349,8 @@ impl Live {
                     continue;
                 }
             };
+            // (`ms`: the time whoever asks still has; a change past it is stopped, and the world with it)
+            self.until = r["ms"].as_u64().map_or(0, |ms| super::eval::elapsed_ms() + ms.max(1));
             let answer = match r["op"].as_str() {
                 Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), temps),
                 Some("sync") => self.sync(temps),
@@ -675,9 +679,19 @@ impl Live {
                 }
             }
         }
+        // (set for the change alone: the files read alone beside it evaluate too)
+        if self.until > 0 {
+            super::eval::DEADLINE.store(self.until, std::sync::atomic::Ordering::Relaxed);
+        }
         self.res.give(by);
         self.evals += 1;
         self.res.wait(self.evals);
+        super::eval::DEADLINE.store(0, std::sync::atomic::Ordering::Relaxed);
+        // (its rows are the cut's now, neither the world before the change nor the one after it)
+        if super::eval::stopped() {
+            self.broken = true;
+            return Err(serde_json::json!({ "ok": false, "error": "the change met a wall" }));
+        }
         Ok(())
     }
 

@@ -172,6 +172,22 @@ pub static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::n
 /// A scoped run that meets the memory wall of the machine as a run of its own does (rofl serve's world); the kernel's
 /// policy, scoped inside it, does not.
 pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Told to stop by whoever watches it (`kill -USR1`): the clock wall, met now.
+pub static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// From here on SIGUSR1 stops the world as its time run out would: it answers what it has whole, and keeps it.
+#[cfg(unix)]
+pub fn hear() {
+    extern "C" fn told(_: libc::c_int) {
+        TOLD.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    // SAFETY: the handler only stores an atomic
+    unsafe { libc::signal(libc::SIGUSR1, told as *const () as libc::sighandler_t) };
+}
+
+#[cfg(not(unix))]
+pub fn hear() {}
+
 /// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
 pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -193,7 +209,7 @@ pub fn walled() -> bool {
         return true;
     }
     let d = DEADLINE.load(Relaxed);
-    if d > 0 && trace_start().elapsed().as_millis() as u64 >= d {
+    if d > 0 && elapsed_ms() >= d || TOLD.load(Relaxed) {
         CLOCK_WALL.store(true, Relaxed);
         CLOCK_STOPPED.store(true, Relaxed);
         return true;
@@ -228,9 +244,20 @@ pub fn trace() -> bool {
     *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
 }
 
+/// The start of the run: of the run that made this one again, where one did (`ROFL_MESH_SINCE`, the milliseconds it had
+/// taken), so that a time given to a run is given once.
 pub fn trace_start() -> &'static std::time::Instant {
     static T: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    T.get_or_init(std::time::Instant::now)
+    T.get_or_init(|| {
+        let now = std::time::Instant::now();
+        let since = std::env::var("ROFL_MESH_SINCE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        now.checked_sub(std::time::Duration::from_millis(since)).unwrap_or(now)
+    })
+}
+
+/// The milliseconds since the run began.
+pub fn elapsed_ms() -> u64 {
+    trace_start().elapsed().as_millis() as u64
 }
 
 pub fn time(s: u64, r: u64, h: u64) -> u64 {
@@ -331,6 +358,8 @@ pub struct Pass {
 pub struct Stats {
     pub rounds: u64,
     pub firings: u64,
+    /// When it last said the rows it holds.
+    pub told: Option<std::time::Instant>,
     /// Firings already added to `engine::STEPS_DONE`, which a run's progress and a live world's change say.
     pub said: u64,
     /// Reads already added to `engine::READS_DONE`.
@@ -832,6 +861,7 @@ pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gon
                         if row.is_empty() {
                             to[o].pending.push(0);
                         } else {
+                            crate::mesh::spill::room(&mut to[o].pending, row.len());
                             to[o].pending.extend_from_slice(&row);
                         }
                     }
@@ -4237,6 +4267,10 @@ impl Worker {
     /// What each relation held before change `e`, taken before the first row of it comes, from here or another worker.
     fn enter_epoch(&mut self, e: u64) {
         if e > self.cx.epoch {
+            // (the rules come with the change before are rules like any other to this one)
+            if self.cx.epoch > 0 {
+                self.cx.fresh_plans.clear();
+            }
             self.cx.epoch = e;
             for x in [&mut self.cx.over, &mut self.cx.held, &mut self.cx.retracted, &mut self.cx.broken, &mut self.cx.counted] {
                 x.clear();
@@ -4358,8 +4392,9 @@ impl Worker {
                     // what comes: the facts given, the rows a rule come reads, then what came below, and what a
                     // negation no longer blocks
                     let fresh: Vec<usize> = self.cx.fresh_plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
-                    for p in fresh {
-                        let r = prog.plans[p].src.as_ref().unwrap().0;
+                    // (a relation several rules come read is given once: each row of it fires them all)
+                    let read: std::collections::BTreeSet<usize> = fresh.iter().map(|&p| prog.plans[p].src.as_ref().unwrap().0).collect();
+                    for r in read {
                         news.extend((0..self.cx.sets[r].n).filter(|&i| !self.cx.sets[r].superseded(i)).map(|i| (r as u32 | FNEWS, i as u32)));
                     }
                     if s == 0 {
@@ -4676,10 +4711,8 @@ impl Worker {
             news.clear();
             news.extend(keyed.into_iter().map(|(rel, _, i)| (rel, i)));
         }
-        if !self.cx.resumed {
-            self.cx.stats.rounds += 1;
-        }
-        self.cx.resumed = false;
+        let begins = !std::mem::replace(&mut self.cx.resumed, false);
+        self.cx.stats.rounds += begins as u64;
         let prog = Arc::clone(&self.prog);
         let f = self.cx.stats.firings;
         crate::engine::STEPS_DONE.fetch_add(f.saturating_sub(self.cx.stats.said) as i64, std::sync::atomic::Ordering::Relaxed);
@@ -4703,7 +4736,8 @@ impl Worker {
                 }
             }
         }
-        if self.cx.me == 0 {
+        // (a round that stopped to send goes on here with what is left of its news: it is said once)
+        if self.cx.me == 0 && begins {
             let mut by = vec![0usize; prog.rels.len()];
             for (rel, _) in &news {
                 by[(*rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS & !RNEWS) as usize] += 1;
@@ -4819,6 +4853,10 @@ impl Worker {
             self.starts[si].as_ref().unwrap().1.of(&row, !unknown && !prog.rels[rel].open, &mut cand);
             for &p in &cand {
                 let plan = &prog.plans[p];
+                // (a rule come has read the layers below as they stand now, what this change brought them with it)
+                if !unknown && !reseed && prog.rels[rel].stratum < prog.rules[plan.rule].stratum && self.cx.fresh_plans.iter().any(|&f| prog.plans[f].rule == plan.rule) {
+                    continue;
+                }
                 if reseed && prog.rels[prog.rules[plan.rule].head.rel].lat.is_none() {
                     continue;
                 }
@@ -5023,9 +5061,30 @@ impl Worker {
         self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
     }
 
+    /// Each second a worker says how many rows of each relation it holds, and every five the series is told the most
+    /// held by all of them: in a round of minutes too.
+    fn say_held(&mut self, layer: u64) {
+        if self.cx.stats.told.is_some_and(|t| t.elapsed().as_secs() < 1) || crate::mesh::INNER.load(std::sync::atomic::Ordering::Relaxed) > 0 {
+            return;
+        }
+        self.cx.stats.told = Some(std::time::Instant::now());
+        static HELD: std::sync::Mutex<Vec<Vec<usize>>> = std::sync::Mutex::new(Vec::new());
+        let mut by = HELD.lock().unwrap();
+        by.resize(self.cx.peers, Vec::new());
+        by[self.cx.me] = self.cx.sets.iter().map(|x| x.n).collect();
+        if self.cx.me == 0 {
+            let all = |r: usize| by.iter().filter_map(|w| w.get(r)).sum::<usize>();
+            let mut top: Vec<(&str, usize)> = self.prog.rels.iter().enumerate().map(|(r, x)| (x.name.as_str(), all(r))).filter(|x| x.1 > 0).collect();
+            top.sort_unstable_by_key(|x| std::cmp::Reverse(x.1));
+            top.truncate(20);
+            super::series::held(layer, &top);
+        }
+    }
+
     /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
     pub fn pass(&mut self) -> bool {
         let Some(mut c) = self.cx.pass.take() else { return false };
+        self.say_held(c.s);
         let prog = Arc::clone(&self.prog);
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
@@ -5039,6 +5098,8 @@ impl Worker {
             let none: [&[Val]; 1] = [&[]];
             let rows = img.at(r);
             let at = c.k;
+            // (what a row taken stands on is not told: a change that breaks any derivation of it looks for another)
+            self.cx.stands_on = 0;
             for (i, row) in rows.chunks(w.max(1)).chain(none.into_iter().filter(|_| w == 0 && img.rows_at(r) > 0)).enumerate().skip(at) {
                 if i.is_multiple_of(1024) && self.cx.out_words() > out_cap() && i > at {
                     c.k = i;
@@ -5810,6 +5871,7 @@ impl Worker {
     /// when the outboxes filled, or the end.
     pub fn take(&mut self, t: u64, data: &[u64], mut i: usize) -> usize {
         self.enter_epoch(epoch_of(t));
+        self.say_held(stratum_of(t));
         let prog = Arc::clone(&self.prog);
         let cur = round_of(t);
         read_all!(self.shards, g, sh);

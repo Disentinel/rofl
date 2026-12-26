@@ -23,6 +23,7 @@ struct Run {
     file: Option<std::io::BufWriter<std::fs::File>>,
     path: Option<std::path::PathBuf>,
     flushed: f64,
+    held_at: f64,
     rss_at: f64,
     rss: u64,
     layer: u64,
@@ -92,7 +93,7 @@ pub fn round(layer: u64, round: u64, news: usize, top: &[(&str, usize)], firings
     if g.is_none() {
         LAYERS.lock().unwrap().clear();
     }
-    let run = g.get_or_insert_with(|| Run { t0: now, lines: Vec::new(), file: None, path: None, flushed: 0.0, rss_at: -1.0, rss: 0, layer: u64::MAX, layer_t0: 0.0, news: Vec::new(), said_at: 0.0 });
+    let run = g.get_or_insert_with(|| Run { t0: now, lines: Vec::new(), file: None, path: None, flushed: 0.0, held_at: 0.0, rss_at: -1.0, rss: 0, layer: u64::MAX, layer_t0: 0.0, news: Vec::new(), said_at: 0.0 });
     let t = now - run.t0;
     if t - run.rss_at >= 0.5 {
         run.rss = status_mb("VmRSS:");
@@ -163,6 +164,18 @@ pub fn round(layer: u64, round: u64, news: usize, top: &[(&str, usize)], firings
             );
         }
     }
+}
+
+/// `top`: the relations that hold most rows in layer `layer`, by all the workers. A round of minutes says so too.
+pub fn held(layer: u64, top: &[(&str, usize)]) {
+    let mut g = RUN.lock().unwrap();
+    let Some(run) = g.as_mut() else { return };
+    let t = trace_start().elapsed().as_secs_f64() - run.t0;
+    let Some(w) = run.file.as_mut().filter(|_| t - run.held_at >= 5.0) else { return };
+    run.held_at = t;
+    let tops: Vec<String> = top.iter().map(|(n, c)| format!("[{},{c}]", esc(n))).collect();
+    let _ = writeln!(w, "{{\"t\":{t:.3},\"layer\":{layer},\"rss_mb\":{},\"held\":[{}]}}", status_mb("VmRSS:"), tops.join(","));
+    let _ = w.flush();
 }
 
 /// The run ended: its series is flushed, and a run that left one is a line of `runs.jsonl`.
