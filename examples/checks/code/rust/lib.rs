@@ -167,6 +167,91 @@ impl Queue {
     }
 }
 
+pub struct Ledger {
+    rows: std::sync::Mutex<Vec<i64>>,
+    sum: std::sync::Mutex<i64>,
+    max: std::sync::Mutex<i64>,
+}
+
+impl Ledger {
+    fn recount(&self, rows: &[i64]) {
+        *self.sum.lock().unwrap() = rows.iter().sum();
+    }
+
+    pub fn add(&self, x: i64) {
+        let mut rows = self.rows.lock().unwrap();
+        rows.push(x);
+        self.recount(&rows); // !two_orders
+        *self.max.lock().unwrap() = x;
+    }
+
+    pub fn check(&self) -> bool {
+        let sum = self.sum.lock().unwrap();
+        self.rows.lock().unwrap().iter().sum::<i64>() == *sum // !two_orders
+    }
+
+    // in the order `add` has
+    pub fn check_well(&self) -> bool {
+        let rows = self.rows.lock().unwrap();
+        rows.iter().max() == Some(&*self.max.lock().unwrap())
+    }
+}
+
+static TURN: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+
+// a function that comes back to itself: `seen` of the inner run is not the outer's, so `TURN` under the one and the other under
+// `TURN` are no two orders of two locks
+pub fn walk(names: &[String], again: bool) -> usize {
+    let seen = std::sync::Mutex::new(names.len());
+    let all = seen.lock().unwrap();
+    if again {
+        let turn = TURN.lock().unwrap();
+        return walk(&names[*turn..], false) + *all;
+    }
+    *all
+}
+
+pub mod kept {
+    pub static NOTES: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
+    pub fn note(n: usize) {
+        let mut notes = NOTES.lock().unwrap();
+        notes.push(n + *super::TURN.lock().unwrap()); // !two_orders
+    }
+}
+
+pub fn next_turn() {
+    let mut turn = TURN.lock().unwrap();
+    *turn += kept::NOTES.lock().unwrap().len(); // !two_orders
+}
+
+// two locks made here, taken both ways by one run alone; and by two threads
+pub fn halves(xs: &[i64]) -> i64 {
+    let left = std::sync::Mutex::new(xs.len());
+    let right = std::sync::Mutex::new(xs.len());
+    {
+        let a = left.lock().unwrap();
+        *right.lock().unwrap() -= *a / 2;
+    }
+    {
+        let b = right.lock().unwrap();
+        *left.lock().unwrap() -= *b;
+    }
+    let done = std::sync::Mutex::new(0);
+    let todo = std::sync::Mutex::new(xs.to_vec());
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let mut t = todo.lock().unwrap();
+            *done.lock().unwrap() += t.pop().unwrap_or(0); // !two_orders
+        });
+        s.spawn(|| {
+            let d = done.lock().unwrap();
+            todo.lock().unwrap().push(*d); // !two_orders
+        });
+    });
+    done.into_inner().unwrap()
+}
+
 pub async fn download(p: &Path, parts: Vec<Vec<u8>>) -> io::Result<()> {
     use tokio::io::AsyncWriteExt;
     let mut file = tokio::fs::File::create(p).await?;

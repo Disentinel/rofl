@@ -1869,7 +1869,7 @@ edited file's facts are a `.rofl` of their own. A folder that `scan_root` scans 
 kind than those before in 2.6 to 4.3 s, where evaluating anew takes 13 s (f_a_world_that_scans_stays_live,
 f_a_live_world_is_raised_with_its_cone).
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
-(f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
+(f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody`, only `tests`, or `another_build` (off under `#[cfg]` in the default one);
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
 not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
@@ -2369,6 +2369,7 @@ rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 | `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 | 2 / 0 / 7 | |
 | `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 2 / 0 / 0 | |
 | `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 | none met | 2 of 4 |
+| `two_orders` | Rust | `At` takes a lock while another is held, and `With` takes the two the other way round: two threads wait for each other. A lock a called function makes for itself is not its caller's, so a function that calls itself does not meet its own locals | none in the engine's own code; no other project asked yet | | |
 | `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
 | `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 / 0 / 3 (16 crates) | not asked yet | |
 | `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
