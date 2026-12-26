@@ -5336,7 +5336,18 @@ work(w_rust_misses_of_one_line_each,
 work_state(w_rust_misses_of_one_line_each, open).
 work(w_js_effects_left_on_the_whole_vscode,
   "WHAT IS LEFT OF FALSE EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-24). After open calls 7145 of 145 633 functions are said to start a process, and of 6315 effects said of the functions the tests ran 921 were seen. By the forecast over the exported edges the next sources are single functions, not a ring: event.ts:1411 (the leak monitor's stderr, said of all 4638 that subscribe, true but noise), fileService.ts:1091 (any provider behind one method), observableValue.ts:57. 25 to 19 recorded effects are missed with nothing said, among them ahpJsonlLogger.ts:163, a queue of closures written later.").
-work_state(w_js_effects_left_on_the_whole_vscode, open).
+work_state(w_js_effects_left_on_the_whole_vscode, done).
+work_closed_by(w_js_effects_left_on_the_whole_vscode, "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+work_closed_by(w_js_effects_left_on_the_whole_vscode, "examples/checks/js-emitters-check.rofl").
+work(w_js_effects_the_next_sources_on_vscode,
+  "THE NEXT SINGLE SOURCES OF UNSEEN EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-25), each by what would go were it silent, of 3182 effects said of the functions the tests ran: resources.ts:160 and :150 (os_info, 448 and 94: `extUri` picks how to compare paths by the platform, true and seen by no test that asks it late), fileService.ts:192 (random, 167: a search tree shuffles what it is filled with), agentHostStateManager.ts:1891 (67). They are named true, so the first question is whether os_info of a value worked out once at import is an effect of who reads it.").
+work_state(w_js_effects_the_next_sources_on_vscode, open).
+work(w_js_effect_of_the_heir_he_made,
+  "WHO MAKES AN OBJECT OF ONE CLASS IS NOT TOLD WHAT THAT HEIR DOES (2026-12-25). `new Round().draw()`, where draw is of the class above and calls `this.paint()`, each heir its own: the call is open in draw, and the one who made a Round hears only that it is not known, though he knows which. undici says 336 of its 565 recorded effects with every heir's effects given to everybody and 233 with the call open, the 103 all said at the call. Next: of_class of the object the call is made on chooses among the answers, as made_with does for a function an object was handed.").
+work_state(w_js_effect_of_the_heir_he_made, open).
+work(w_js_what_one_hands_over_is_unknown_to_him_too,
+  "WHO HANDS OVER A FUNCTION THE MODEL DOES NOT KNOW WHOLE IS NOT TOLD SO (2026-12-25). `new Queue(() => clock.now()).next()`, clock from outside: the effects of what one hands over are said of him who does it (hands_run, held_run), an unknown in it is said at the call that runs it, in Queue.next, and not of the one who handed it over; so his effect_of is short and nothing says so. Next: unknown_depth of js-api-effects.rofl by the same steps the effects take.").
+work_state(w_js_what_one_hands_over_is_unknown_to_him_too, open).
 work(w_js_classes_a_container_makes,
   "WHAT A CONTAINER MAKES OF CLASSES BOUND BY A TOKEN (2026-12-25). vscode's `registerSingleton(IFoo, Foo)` and `new SyncDescriptor(Foo)` meet at one `Reflect.construct(ctor, args.concat(serviceArgs))` (instantiationService.ts:162), 60 of the calls missed over 2405 files. Said as `Reflect.construct(C, args)` runs the constructor of C it names 28 of them, and the whole of src/vs does not end: 11 570 classes meet at that place, and each argument goes to every one. Next: the class by the token it was asked with, `accessor.get(IFoo)`, so that a caller meets its own class only.").
 work_state(w_js_classes_a_container_makes, open).
