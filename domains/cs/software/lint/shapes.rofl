@@ -16,6 +16,7 @@
 --   twin_bodies          one body under two heads (a copy, when the head arguments agree too)
 --   instance_lost        a call (an object) ties two values and is not in the head: a rule speaks of the instance, not the class
 --   word_first           a new fact enters a premise by a number or a name alone while another is bound by a node (order.rofl)
+--   name_twice           a column some rules of a relation fill with a text and others with a node (names.rofl)
 --
 -- The ones that are not here are the engine's: a premise that receives news
 -- standing behind others (DELTA_BEHIND_PREFIX, 49 % of sealed rule time) is
@@ -37,6 +38,8 @@
 --   one_fact_of_the_class  instance_lost: the head says one thing of the function, and what is joined to it later is not of one call
 --   alias_of_a_derived     a second name for a derived relation, kept for what the name says (a book,
 --                          a reader's vocabulary); the head's total over all its arms is given
+--   both_by_design         name_twice: the column holds a text or a node on purpose, and what each is
+--   node_in_a_term         name_twice: both are nodes, and the lint takes the one that came out of a term for a word
 --   one_to_one             instances_meet: both values are of one instance, though the rule reads as if they were not
 --   unread                 nobody has looked yet: the finding was there when the lint first ran over the model
 

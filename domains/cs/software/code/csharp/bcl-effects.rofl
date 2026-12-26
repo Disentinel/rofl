@@ -314,6 +314,8 @@ bcl_loud(T, Y, K, E) :- bcl_some(T, Y, K, S, E), not bcl_lacks(T, Y, K, S, E).
 bcl_split(T, Y) :- bcl_lacks(T, Y, _, _, _).
 bcl_noisy(T, Y) :- bcl_loud(T, Y, _, _).
 bcl_noisy(T, Y) :- bcl_cond(T, Y, _, _, _).
+-- the effect of a parameter the call gives, where the number of arguments alone does not say it
+bcl_cond(T, Y, K, J, E) :- bcl_argn(T, Y, K, Mi), bcl_eff_null(Mi, J, E), J < K, not bcl_loud(T, Y, K, E).
 -- a member @graph's table says is what the table says
 bcl_tsaid(T, Y) :- api_effect(csharp, T, Y, _).
 api_argc(csharp, T, Y, K, E) :- bcl_loud(T, Y, K, E), not bcl_tsaid(T, Y).

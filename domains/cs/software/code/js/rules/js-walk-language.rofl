@@ -33,13 +33,7 @@ takes[walk](C, E)    :- races[walk](C, X), array[value](X), array_elem[flow](X, 
 races[walk](C, X)    :- x_comb[walk](C, "race"), arg_at[flow](C, 0, X).
 races[walk](C, X)    :- x_comb[walk](C, "any"), arg_at[flow](C, 0, X).
 
--- WHAT A HANDLER IS GIVEN, `p.catch((e) => ..)`, `p.then(f, (e) => ..)`, and what a `catch (e)` around a call catches: the value rejected or
--- thrown. Where that value is a parameter of the function called, it is the argument of this call
-need_rejected[flow](X)  :- handler_use[walk](_, X).
-handler_use[walk](U, X) :- takes_rejection[flow](M, X), on_reject[walk](M, X, I), arg_node[code](M, I, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
-handler_use[walk](U, X) :- takes_rejection[flow](M, X), on_reject[walk](M, X, I), arg_node[code](M, I, H), param[value](H, 0, U), pat_in[code](U, _, _).
-rejects_at[walk](U, X, V) :- handler_use[walk](U, X), rejected_need[flow](X, V).
-rejects_at[walk](U, V, V) :- handler_use[walk](U, X), callback_site[code](X, "Promise", "reject"), arg_at[flow](X, 0, V).
+-- WHAT A `catch (e)` AROUND A CALL CATCHES: the value rejected or thrown (what `p.catch((e) => ..)` is given: js-walk-forms.rofl, `rejected`). Where that value is a parameter of the function called, it is the argument of this call
 rejects_at[walk](P, X, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).
 rejects_at[walk](P, C, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_walk[code](T, C), runs[code](C, G), sync_body[code](G), thrown_need[flow](G, V).
 rejects_at[walk](P, V, V) :- catch_of[flow](T, H), catch_param[flow](H, P), thrown_in[flow](T, V).

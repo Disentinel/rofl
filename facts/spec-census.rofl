@@ -1284,6 +1284,7 @@ check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
 check[checks]("facts/goldens.rofl", "lifecycle_forgetful", world).
 check[checks]("facts/goldens.rofl", "lifecycle_leaky", world).
 check[checks]("facts/goldens.rofl", "lifecycle_overwrites", world).
+check[checks]("facts/goldens.rofl", "lint_names", world).
 check[checks]("facts/goldens.rofl", "lint_silent", world).
 check[checks]("facts/goldens.rofl", "mgmt_awaits", world).
 check[checks]("facts/goldens.rofl", "mgmt_workers", world).

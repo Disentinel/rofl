@@ -103,16 +103,14 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
 lands[walk](V, J)          :- outside_put[walk](C, K, V), asked_outside[walk](C, K, J).
-asked_outside[walk](C, K, J) :- made_outside[walk](C), does[walk](C, at(K, J)).
-outside_put[walk](C, K, V) :- made_outside[walk](C), does[walk](C, put(K, V)).
-made_outside[walk](C)      :- call[value](C), not of_corpus[walk](C).
+asked_outside[walk](C, K, J) :- call[value](C), does[walk](C, at(K, J)).
+outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)).
 -- the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 laid_on[walk](E, K, V)     :- does[walk](E, put(K, V)), new_at[walk](E).
 lands[walk](V, J)          :- laid_o[walk](O, K, V), need[walk](O, K, J).
 laid_o[walk](O, K, V)      :- laid_on[walk](E, K, V), obj_new[walk](E, O).
 -- ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 -- call gave back, and on no other thing `create` makes
-made_outside[walk](C)      :- filled_with[walk](C, _, _), call[value](C).
 does[walk](C, J)           :- grown[walk](C, F), out[walk](F, J).
 grown[walk](C, F)          :- filled_with[walk](C, _, _), call[value](C), from_call[walk](ret(F), C).
 does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
