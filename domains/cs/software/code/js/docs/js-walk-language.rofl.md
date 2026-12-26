@@ -81,7 +81,6 @@ Reads:
   - <a id="key_expr"></a>`key_expr`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
-  - <a id="object"></a>`object`
   - <a id="optional"></a>`optional`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
@@ -2064,50 +2063,9 @@ A node is asked hrun(M, I) if [`binds_fn`](js-named-calls.rofl.md#binds_fn)(B, i
 2. if [`array`](#array)(X);
 3. if X [is the value of](js-bundles.rofl.md#takes) a node Y and [`few_in`](#few_in)(Y).
 
-> WHAT STANDS BEFORE AN OBJECT, `new Proxy(target, handler)`: a handler that has `get` answers for the target, one written without it
-> lets every question through; the trap runs for a read in sight of its proxy. (Every proxy's target asked all that the proxy is asked,
-> and a run of the trap for every place that reads it, went round without end over vue, where each component stands behind one.)
-
-<a id="proxied"></a>`proxied`(P, T, H) if all of:
-  - [`construct`](#construct)(P);
-  - [`callee`](js-jsx.rofl.md#callee)(P, N) in the value;
-  - a node N [refers to the free](js-dataflow.rofl.md#free_global) "Proxy" in some file;
-  - an invocation P [passes](js-dataflow.rofl.md#arg_at) a node T at 0;
-  - P [passes](js-dataflow.rofl.md#arg_at) a node H at 1.
-
-A node is asked a job J if all of:
-  - [`proxied`](#proxied)(P, it, something);
-  - [`bare`](#bare)(P);
-  - a node P [is asked](js-bundles.rofl.md#does) J.
-
-<a id="bare"></a>`bare`(P) if all of:
-  - [`proxied`](#proxied)(P, something, H);
-  - a node H [holds the node](js-dataflow.rofl.md#node_of) L;
-  - [`object`](#object)(L);
-  - unless [`traps_get`](#traps_get)(L).
-
-<a id="traps_get"></a>`traps_get`(L) either:
-
-1. if [`obj_method`](js-dataflow.rofl.md#obj_method)(L, M) and a node M [spells](js-structure.rofl.md#key_name) "get";
-2. if L [has the property](js-dataflow.rofl.md#obj_prop) Q holding some node and Q [spells](js-structure.rofl.md#key_name) "get".
-
-A node is asked at("get", cv(N)) if [`proxied`](#proxied)(P, something, it) and [`asked_by`](#asked_by)(P, N).
-
-A job E hands on a job X either:
-
-1. if [`converts_by`](#converts_by)(N, something, something), E is cv(N), and X is run(N);
-2. if all of:
-   - [`proxied`](#proxied)(P, something, something);
-   - [`asked_by`](#asked_by)(P, N);
-   - E is cv(N);
-   - X is run(N).
+Cv(N) hands on run(N) if [`converts_by`](#converts_by)(N, something, something).
 
 `plain_t`(cv(N)) if [`converts_by`](#converts_by)(N, something, something).
-
-<a id="asked_by"></a>`asked_by`(P, N) if all of:
-  - a node N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
-  - X [holds the node](js-dataflow.rofl.md#node_of) P;
-  - [`proxied`](#proxied)(P, something, something).
 
 > A STRING BUILT FROM PARTS is known where its text is asked (`concat_wanted`, js-concat.rofl) and every part of it is
 

@@ -154,7 +154,7 @@ const GAPS: Record<string, Record<string, string[]>> = {
   handedV8: {},
   restV8: {},
   putsV8: {},
-  formsV8: { w_js_forms_left: ['ran_app2:run', 'ran_ea:run', 'ran_iter_pat:run', 'ran_obj_pat:run', 'ran_proxy:run'] },
+  formsV8: { w_js_forms_left: ['ran_app2:run', 'ran_ea:run', 'ran_iter_pat:run', 'ran_obj_pat:run'] },
   orderV8: { w_js_v8_order_of_a_field: ['tally.loop:7', 'loose.before:undefined', 'undef.ret:undefined', 'lack.param:undefined', 'deep.drop:undefined', 'lib.either:26'] },
 };
 /** Whether what `run` found missing is what GAPS names for it, no more and no less. */
