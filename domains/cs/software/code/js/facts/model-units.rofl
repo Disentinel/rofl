@@ -3436,8 +3436,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", proxy_of)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", hands_up).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", is_it).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", asked_by).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", watched).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", done_to).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", reads_of).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", jobs).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", trap_call).
@@ -3482,7 +3480,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", part_is).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", opened).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", reads_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", by_owner).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", owner_reads).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", walked).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", read_runs).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callers).

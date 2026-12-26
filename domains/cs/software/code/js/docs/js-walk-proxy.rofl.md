@@ -45,6 +45,7 @@ Reads:
   - <a id="executes_if"></a>`executes_if`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
+  - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="spread_elems"></a>`spread_elems`
 
 ## Words
@@ -148,27 +149,21 @@ A node is asked a job J if [`given_proxy`](#given_proxy)(C, it) and a node C [is
    - N is P;
 3. if [`is_it`](#is_it)(X, N) and P [is the value of](js-bundles.rofl.md#takes) a node X.
 
-<a id="asked_by"></a>`asked_by`(P, N) either:
+<a id="asked_by"></a>`asked_by`(P, N) if all of:
+  - a node N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
+  - X [holds the node](js-dataflow.rofl.md#node_of) P;
+  - [`proxied`](#proxied)(P, something, something).
 
-1. if all of:
-   - a node N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
-   - X [holds the node](js-dataflow.rofl.md#node_of) P;
-   - [`proxied`](#proxied)(P, something, something);
-2. if [`proxied`](#proxied)(P, something, something) and [`reads_of`](#reads_of)(P, N).
+> the members read of what a proxy's member gives, in sight of it: a proxy made in one place stands for all that place makes, and
+> followed through what a library's functions share it would be asked for the members of every other object
 
-> the members read of a proxy, or of what a proxy's member gives: at once, or by a job that holds others
+<a id="reads_of"></a>`reads_of`(N, M) either:
 
-<a id="watched"></a>`watched`(P) either:
-
-1. if [`proxied`](#proxied)(P, something, something);
-2. if [`asked_by`](#asked_by)(something, P).
-
-<a id="done_to"></a>`done_to`(X, J) if [`watched`](#watched)(X) and a node X [is asked](js-bundles.rofl.md#does) a job J.
-
-<a id="reads_of"></a>`reads_of`(X, M) either:
-
-1. if [`done_to`](#done_to)(X, at(something, to(M))) and [`a_mem`](js-walk.rofl.md#a_mem)(M);
-2. if [`done_to`](#done_to)(X, T) and [`reads_in`](#reads_in)(T, M).
+1. if [`asked_by`](#asked_by)(something, N) and a node M [reads the key](js-bundles.rofl.md#mem) of a node N some key;
+2. if all of:
+   - [`asked_by`](#asked_by)(something, N);
+   - [`from_value`](js-dataflow.rofl.md#from_value)(X, N);
+   - a node M [reads the key](js-bundles.rofl.md#mem) of a node X some key.
 
 > THE TRAP IS ASKED ONCE WHAT IT GIVES BACK, `tc(P)`, and not once for each read. Of what comes a function is run, a proxy is read on, an
 > object of a class has its methods run. Handed all that is done to every member of every proxy, the objects a library keeps behind its
@@ -546,7 +541,10 @@ Declared as facts:
 
 > `const [draft, state] = cond ? forMap(v) : forObject(v); return draft`: the same of a function that gives back a part of a pair
 
-<a id="part_given"></a>`part_given`(F, E) if ret(F) [is filled from](js-walk-language.rofl.md#src) a node E and E [is the value of](js-bundles.rofl.md#takes) E.
+<a id="part_given"></a>`part_given`(F, E) if all of:
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+  - E [is the value of](js-bundles.rofl.md#takes) E;
+  - [`pattern_elem`](#pattern_elem)(something, something, E).
 
 In the flow:
 
@@ -572,11 +570,10 @@ In the walk:
 
 > which members are read by a job that holds others
 
-<a id="opened"></a>`opened`(T) if [`done_to`](#done_to)(something, T) and a job T [is a door](js-walk.rofl.md#tok_b).
+<a id="opened"></a>`opened`(N) either:
 
-`opened`(rt(F)) if [`part_is`](#part_is)(F, something).
-
-`opened`(U) if [`opened`](#opened)(T) and [`j_tok`](js-walk.rofl.md#j_tok)(T, U).
+1. if [`part_is`](#part_is)(F, something) and N is rt(F);
+2. if [`opened`](#opened)(T) and [`j_tok`](js-walk.rofl.md#j_tok)(T, N).
 
 <a id="reads_in"></a>`reads_in`(T, N) either:
 
@@ -588,31 +585,23 @@ In the walk:
 
 > (`recipe(draft)` in a method: the parameter of the recipe that one object was given)
 
-<a id="by_owner"></a>`by_owner`(N, T) either:
-
-1. if all of:
-   - [`part_is`](#part_is)(F, something);
-   - F [hands out](js-walk.rofl.md#out) own(something, T);
-   - N is rt(F);
-2. if [`proxied`](#proxied)(N, something, something) and [`done_to`](#done_to)(N, own(something, T)).
+<a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk.rofl.md#out) own(something, T).
 
 `opened`(U) if all of:
   - [`by_owner`](#by_owner)(something, T);
   - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
   - U [is a door](js-walk.rofl.md#tok_b).
 
-<a id="owner_reads"></a>`owner_reads`(S, N) either:
+`reads_in`(E, N) either:
 
 1. if all of:
-   - [`by_owner`](#by_owner)(S, T);
+   - [`by_owner`](#by_owner)(F, T);
    - a job T [hands on](js-named-calls.rofl.md#jobs) at(something, to(N));
    - [`a_mem`](js-walk.rofl.md#a_mem)(N);
+   - E is rt(F);
 2. if all of:
-   - [`by_owner`](#by_owner)(S, T);
+   - [`by_owner`](#by_owner)(F, T);
    - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
-   - [`reads_in`](#reads_in)(U, N).
-
-`reads_in`(rt(F), N) if [`owner_reads`](#owner_reads)(rt(F), N).
-
-`asked_by`(P, N) if [`proxied`](#proxied)(P, something, something) and [`owner_reads`](#owner_reads)(P, N).
+   - [`reads_in`](#reads_in)(U, N);
+   - E is rt(F).
 
