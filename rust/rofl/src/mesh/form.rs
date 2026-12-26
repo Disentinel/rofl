@@ -158,27 +158,38 @@ impl Form {
     }
 
     /// The derivation whole: the rule and how many words follow, then its premises' ids; `row` the fact it concludes.
-    pub fn whole(&self, row: &[Val], words: &[u64]) -> Vec<u64> {
-        let mut slots = vec![0; self.nvars];
-        self.head.iter().zip(row).for_each(|(t, &v)| take(t, v, &mut slots));
-        let mut ids = vec![None; self.prems.len()];
-        for (w, &x) in self.words.iter().zip(words) {
-            match *w {
-                Word::Var(_, _, v) => slots[v as usize] = x,
-                Word::Id(i) => ids[i] = Some(x),
+    pub fn whole(&self, row: &[Val], words: impl Iterator<Item = u64>) -> Vec<u64> {
+        // (the variables, the ids told, and a premise's columns: one room for each, taken again by the next derivation)
+        thread_local! { static ROOM: std::cell::RefCell<(Vec<Val>, Vec<Option<u64>>, Vec<Val>)> = const { std::cell::RefCell::new((Vec::new(), Vec::new(), Vec::new())) } }
+        ROOM.with_borrow_mut(|(slots, ids, cols)| {
+            slots.clear();
+            slots.resize(self.nvars, 0);
+            ids.clear();
+            ids.resize(self.prems.len(), None);
+            self.head.iter().zip(row).for_each(|(t, &v)| take(t, v, slots));
+            for (w, x) in self.words.iter().zip(words) {
+                match *w {
+                    Word::Var(_, _, v) => slots[v as usize] = x,
+                    Word::Id(i) => ids[i] = Some(x),
+                }
             }
-        }
-        let mut out = vec![0];
-        for (p, id) in self.prems.iter().zip(ids) {
-            let at = |t: &T| super::eval::build(t, &slots);
-            match (p, id) {
-                (_, Some(f)) => out.push(f),
-                (Prem::Fact(rel, args), None) => out.push(fid(*rel, &args.iter().map(at).collect::<Vec<_>>())),
-                (Prem::Pair(t, [a, b]), None) => out.extend([PAIR | *t as u64, at(a), at(b)]),
+            let at = |t: &T| if let T::Var(v) = t { slots[*v as usize] } else { super::eval::build(t, slots) };
+            let mut out = Vec::with_capacity(1 + 3 * self.prems.len());
+            out.push(0);
+            for (p, id) in self.prems.iter().zip(ids) {
+                match (p, *id) {
+                    (_, Some(f)) => out.push(f),
+                    (Prem::Fact(rel, args), None) => {
+                        cols.clear();
+                        cols.extend(args.iter().map(at));
+                        out.push(fid(*rel, cols));
+                    }
+                    (Prem::Pair(t, [a, b]), None) => out.extend([PAIR | *t as u64, at(a), at(b)]),
+                }
             }
-        }
-        out[0] = self.rule | ((out.len() - 1) as u64) << 32;
-        out
+            out[0] = self.rule | ((out.len() - 1) as u64) << 32;
+            out
+        })
     }
 }
 

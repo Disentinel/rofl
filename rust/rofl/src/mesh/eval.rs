@@ -2063,7 +2063,7 @@ impl Cx {
         if cfg!(debug_assertions) {
             let mut whole = Vec::new();
             self.premises(prog, rule, &mut whole);
-            assert_eq!(form.whole(fact, &out[1..]), whole, "the form of {}", prog.rules[rule].text);
+            assert_eq!(form.whole(fact, out[1..].iter().copied()), whole, "the form of {}", prog.rules[rule].text);
         }
     }
 

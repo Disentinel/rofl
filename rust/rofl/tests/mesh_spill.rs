@@ -313,7 +313,7 @@ fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Outp
     let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
     c.args([verb, "q(n1)"]).arg(file).env("XDG_CACHE_HOME", dir).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY");
     if small {
-        c.env("ROFL_MEMORY", "100M").env("ROFL_SPILL_RESERVE", "100T");
+        c.env("ROFL_MEMORY", "190M").env("ROFL_SPILL_RESERVE", "100T");
     }
     c.output().unwrap()
 }
@@ -323,8 +323,8 @@ fn explanations_that_do_not_fit_are_left_out_and_said() {
     let d = dir("unproved");
     let file = d.join("w.rofl");
     let mut text = String::from("edb(e).\nr(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\nq(X) :- r(X, X).\n");
-    for i in 0..900 {
-        (1..4).for_each(|k| text += &format!("e(n{i}, n{}).\n", (i + k * 7) % 900));
+    for i in 0..1300 {
+        (1..4).for_each(|k| text += &format!("e(n{i}, n{}).\n", (i + k * 7) % 1300));
     }
     std::fs::write(&file, text).unwrap();
     let said = |o: &std::process::Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());

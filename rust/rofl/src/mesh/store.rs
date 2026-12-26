@@ -449,7 +449,7 @@ impl Set {
         if h & WHOLE == 0 {
             let form = self.forms[code as usize].as_ref().expect("a derivation told by its rule's form");
             let row = if self.w == 0 { &[][..] } else { self.row(i) };
-            return form.whole(row, &words(from, form.len()).collect::<Vec<_>>());
+            return form.whole(row, words(from, form.len()));
         }
         let n = self.wits.get(from) as usize;
         std::iter::once(rule_of(code) | (n as u64) << 32).chain(words(from + 1, n)).collect()
