@@ -87,7 +87,7 @@ function run(q: string, dir: string, t?: number): Promise<{ code: number; out: s
       if (lines.length === read) return;
       for (const l of lines.slice(read)) count(t, JSON.parse(l));
       read = lines.length;
-      write(t);
+      write();
       away = ask(`runs_away(${t}, Layer, Relation, Rows)`)[0];
       if (away) p.kill('SIGUSR1');
     };
@@ -97,24 +97,16 @@ function run(q: string, dir: string, t?: number): Promise<{ code: number; out: s
 }
 
 const rows = new Map<string, number>();
-const given = new Map<string, number>();
+const given = new Set<string>();
 const step0 = said.length;
-// what a round still being made gained so far, until the round itself is told
-const coming = new Map<string, number>();
-/** A round of the engine's series: its news by relation (one worker's share, alike for every relation). */
-function count(t: number, r: { layer?: number; top?: [string, number][]; coming?: [string, number][] }) {
-  coming.clear();
-  for (const [rel, n] of r.coming ?? []) coming.set(`${t}, ${r.layer}, ${str(rel)}`, n);
-  for (const [rel, n] of r.top ?? []) {
-    if (r.layer === 0) { if (t === 1) given.set(rel, (given.get(rel) ?? 0) + n); continue; }
-    const k = `${t}, ${r.layer}, ${str(rel)}`;
-    rows.set(k, (rows.get(k) ?? 0) + n);
-  }
+/** A line of the engine's series: the relations given, by name, and the rows the largest hold so far. */
+function count(t: number, r: { layer?: number; top?: [string, number][]; held?: [string, number][] }) {
+  if (r.layer === 0) for (const [rel] of r.top ?? []) given.add(rel);
+  for (const [rel, n] of r.held ?? []) rows.set(given.has(rel) ? str(rel) : `${t}, ${r.layer}, ${str(rel)}`, n);
 }
-function write(_: number) {
+function write() {
   said.length = step0;
-  for (const [r, n] of given) said.push(`given(${str(r)}, ${n}).`);
-  for (const k of new Set([...rows.keys(), ...coming.keys()])) said.push(`grew(${k}, ${(rows.get(k) ?? 0) + (coming.get(k) ?? 0)}).`);
+  for (const [k, n] of rows) said.push(k.startsWith('"') ? `given(${k}, ${n}).` : `grew(${k}, ${n}).`);
 }
 
 /** Every row of the relation this rule concludes. */
@@ -133,7 +125,7 @@ for (let t = 1; ; t++) {
     break;
   }
   const { Layer, Relation, Rows } = r.away;
-  console.log(`${t}. layer ${Layer}: ${Relation} runs away, ${took}, ${Rows} rows of one worker so far; taken out:`);
+  console.log(`${t}. layer ${Layer}: ${Relation} runs away, ${took}, ${Rows} rows so far; taken out:`);
   const its = rules.filter((x) => x.head === Relation);
   if (!its.length) { console.error(`no rule of the model concludes ${Relation}; ${work}`); process.exit(1); }
   for (const x of its) {
@@ -147,15 +139,15 @@ for (let t = 1; ; t++) {
 }
 console.log(out.length ? `runs away: ${out.join(', ')}` : 'nothing runs away');
 if (check) {
-  const most = ask('made(T, Relation, Rows)').filter((m) => !out.includes(m.Relation) && +m.Rows < 100_000).sort((a, b) => +b.Rows - +a.Rows);
-  const asked = [...new Set(most.map((m) => m.Relation))].flatMap((m) => rules.find((r) => r.head === m) ?? []).slice(0, 12);
+  const left = [...new Map(rules.filter((r) => !out.includes(r.head)).map((r) => [r.head, r])).values()];
+  const asked = left.filter((_, i) => i % Math.ceil(left.length / 24) === 0);
   const other: string[] = [];
   for (const r of asked) {
     const [here, anew] = [await run(all(r), cache), await run(all(r), path.join(work, 'fresh'))];
     if (here.code !== 0 || anew.code !== 0 || here.out !== anew.out) other.push(r.head);
   }
   if (other.length) { console.error(`answer otherwise than from the files: ${other.join(', ')}; the copy of the model is ${work}`); process.exit(1); }
-  console.log(`${asked.length} of the largest relations answer as evaluated from the files`);
+  console.log(`${asked.length} relations across the model answer as evaluated from the files`);
 }
 fs.rmSync(work, { recursive: true, force: true });
 process.exit(0);

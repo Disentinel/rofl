@@ -1039,6 +1039,22 @@ time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
 growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 407673 over the last 4 rounds), 6970 MB resident; most new: wput[flow] 228732, bare_node[flow] 5286, via_sum[flow] 3943, via_holds[flow] 3924 (series: ~/.cache/rofl/runs/1797586283-25584.jsonl)
 ```
 
+Every 5 seconds of a run, in a round of minutes too, a line without `news` says `held`: the twenty relations that hold
+most rows, by all the workers.
+
+**Which rule runs away: `npm run engine:layers -- FACTS.rofl... [--lib F.files]... [--check]`** (a checkout, not the npm
+package). A model (`@js`, or the files of each `--lib`) is taken over the facts with no cone, layer by layer, as the
+engine takes any world, and watched by the series: where a relation holds more than four times the rows of the largest
+one given (models/engine/by-layers.rofl, `may_outgrow`), the run is told to stop, the relation's rules are printed with
+their place and what they read, taken out of a copy of the model, and the run goes on from the layers that were whole.
+So one run names every runaway relation, and the model and the facts are as they were. The relation named may itself be
+innocent and multiply what a rule below it made too much of: look at what it reads. `--check` sets some two dozen of the
+relations left against a world evaluated from the files. It costs the kept image on disk (src/vs: 14 GB, and 30 GB of
+spill). A run away shows only at the size it happens at: over vs/base (311 files) `keyed_runs_m` is an ordinary relation.
+
+**A world is told to stop from outside by `kill -USR1 PID`**: it stops as at a `--budget` whose time is up, answers what
+it has and keeps the layers that were whole, for the next run to go on from.
+
 **Which rule makes a world explode: `rofl explain --scale world.rofl`.** Over a world file that scans a folder
 (`scan_root`, *A world file*), `rofl explain --scale[=N,N,...,all] [--budget 2m] world.rofl` takes the files the
 scanner reads in path order, each scanned alone with the configuration it reads beside it (package.json,

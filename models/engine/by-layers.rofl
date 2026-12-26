@@ -1,13 +1,13 @@
 -- Which relation runs away as a model is evaluated layer by layer, from the log scripts/by_layers.ts writes:
--- given(R, N) the rows given of R, grew(Try, Layer, R, N) the rows the rules made of it in that layer so far,
+-- given(R, N) the rows given of R, grew(Try, Layer, R, N) the rows R held in that layer, the largest relations alone,
 -- reads(R, S) a rule of R reads S. How far a relation may outgrow the largest one given, and why so far:
 -- f_a_runaway_rule_is_found_by_the_rows_it_makes.
 edb(given). edb(grew). edb(reads).
-may_outgrow(10).
+may_outgrow(4).
 
 largest_given(N) :- N is max(M : given(_, M)).
 made(T, R, N) :- N is max(M : grew(T, _, R, M)).
-runs_away(T, L, R, N) :- grew(T, L, R, N), largest_given(G), may_outgrow(K), N > K * G.
+runs_away(T, L, R, N) :- made(T, R, N), grew(T, L, R, N), largest_given(G), may_outgrow(K), N > K * G.
 
 -- what a rule of it multiplies: the rows that lay below it
 multiplies(T, R, S, N) :- runs_away(T, _, R, _), reads(R, S), S != R, made(T, S, N).

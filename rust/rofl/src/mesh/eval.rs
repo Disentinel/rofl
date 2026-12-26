@@ -358,8 +358,8 @@ pub struct Pass {
 pub struct Stats {
     pub rounds: u64,
     pub firings: u64,
-    /// When the series was last told, and the rows of each relation as the last round began.
-    pub told: Option<(std::time::Instant, Vec<usize>)>,
+    /// When it last said the rows it holds.
+    pub told: Option<std::time::Instant>,
     /// Firings already added to `engine::STEPS_DONE`, which a run's progress and a live world's change say.
     pub said: u64,
     /// Reads already added to `engine::READS_DONE`.
@@ -4707,10 +4707,8 @@ impl Worker {
             news.clear();
             news.extend(keyed.into_iter().map(|(rel, _, i)| (rel, i)));
         }
-        if !self.cx.resumed {
-            self.cx.stats.rounds += 1;
-        }
-        self.cx.resumed = false;
+        let begins = !std::mem::replace(&mut self.cx.resumed, false);
+        self.cx.stats.rounds += begins as u64;
         let prog = Arc::clone(&self.prog);
         let f = self.cx.stats.firings;
         crate::engine::STEPS_DONE.fetch_add(f.saturating_sub(self.cx.stats.said) as i64, std::sync::atomic::Ordering::Relaxed);
@@ -4734,7 +4732,8 @@ impl Worker {
                 }
             }
         }
-        if self.cx.me == 0 {
+        // (a round that stopped to send goes on here with what is left of its news: it is said once)
+        if self.cx.me == 0 && begins {
             let mut by = vec![0usize; prog.rels.len()];
             for (rel, _) in &news {
                 by[(*rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS & !RNEWS) as usize] += 1;
@@ -4743,7 +4742,6 @@ impl Worker {
             top.sort_unstable_by_key(|x| std::cmp::Reverse(x.1));
             top.truncate(4);
             super::series::round(stratum_of(r), (r >> 8) & 0xffffffff, news.len(), &top, self.cx.stats.firings, self.cx.stats.reads);
-            self.cx.stats.told = Some((std::time::Instant::now(), self.cx.sets.iter().map(|x| x.n).collect()));
         }
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
@@ -5059,20 +5057,30 @@ impl Worker {
         self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
     }
 
-    /// Every few seconds of a round that does not end, the series is told what it makes.
-    fn coming(&mut self, layer: u64) {
-        let Some((at, held)) = self.cx.stats.told.as_mut().filter(|x| x.0.elapsed().as_secs() >= 5) else { return };
-        *at = std::time::Instant::now();
-        let mut top: Vec<(&str, usize)> = self.cx.sets.iter().zip(held.iter()).enumerate().filter(|(_, (x, &n))| x.n > n).map(|(r, (x, n))| (self.prog.rels[r].name.as_str(), x.n - n)).collect();
-        top.sort_unstable_by_key(|x| std::cmp::Reverse(x.1));
-        top.truncate(4);
-        super::series::coming(layer, &top);
+    /// Each second a worker says how many rows of each relation it holds, and every five the series is told the most
+    /// held by all of them: in a round of minutes too.
+    fn say_held(&mut self, layer: u64) {
+        if self.cx.stats.told.is_some_and(|t| t.elapsed().as_secs() < 1) || crate::mesh::INNER.load(std::sync::atomic::Ordering::Relaxed) > 0 {
+            return;
+        }
+        self.cx.stats.told = Some(std::time::Instant::now());
+        static HELD: std::sync::Mutex<Vec<Vec<usize>>> = std::sync::Mutex::new(Vec::new());
+        let mut by = HELD.lock().unwrap();
+        by.resize(self.cx.peers, Vec::new());
+        by[self.cx.me] = self.cx.sets.iter().map(|x| x.n).collect();
+        if self.cx.me == 0 {
+            let all = |r: usize| by.iter().filter_map(|w| w.get(r)).sum::<usize>();
+            let mut top: Vec<(&str, usize)> = self.prog.rels.iter().enumerate().map(|(r, x)| (x.name.as_str(), all(r))).filter(|x| x.1 > 0).collect();
+            top.sort_unstable_by_key(|x| std::cmp::Reverse(x.1));
+            top.truncate(20);
+            super::series::held(layer, &top);
+        }
     }
 
     /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
     pub fn pass(&mut self) -> bool {
         let Some(mut c) = self.cx.pass.take() else { return false };
-        self.coming(c.s);
+        self.say_held(c.s);
         let prog = Arc::clone(&self.prog);
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
@@ -5859,7 +5867,7 @@ impl Worker {
     /// when the outboxes filled, or the end.
     pub fn take(&mut self, t: u64, data: &[u64], mut i: usize) -> usize {
         self.enter_epoch(epoch_of(t));
-        self.coming(stratum_of(t));
+        self.say_held(stratum_of(t));
         let prog = Arc::clone(&self.prog);
         let cur = round_of(t);
         read_all!(self.shards, g, sh);
