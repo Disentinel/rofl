@@ -189,7 +189,8 @@ keeper_fn[walk](M) :- kept_in[walk](A, _), above_said[walk](B, A), field[walk](B
 -- (`super.fire(e)` of one class below is not what another class below, or the base itself, was handed: the object is of the
 -- class the call stands in)
 hands_super[walk](M, I, A, CD) :- supm[walk](N, _), callee[walk](C, N), runs[walk](C, M), keeper_fn[walk](M), arg[walk](C, I, A), super_in[walk](N, CD).
-super_in[walk](N, CD) :- supm[walk](N, _), object_of[code](N, S), inside[tree](M, S), class_method_of[flow](CD, M).
+super_in[walk](N, CD) :- super_stands[walk](_, N, _, CD).
+super_stands[walk](M, N, S, CD) :- supm[walk](N, _), object_of[code](N, S), inside[tree](M, S), class_method_of[flow](CD, M).
 into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), is_param[walk](A, N, L).
 given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), not a_param[walk](A).
 given_own[walk](O, A, T) :- enter[walk](O, A, T), not a_param[walk](A).
@@ -393,10 +394,10 @@ does[walk](E, J) :- framed[walk](F, _, J), from_new[walk](ret(F), E).
 -- THE SCOPE OF A FUNCTION BORN IN ANOTHER: what it gives back may hang on a parameter or on `this` of the function
 -- around it. Born for the call C (its frame), it takes them from C; with no frame, from every call.
 captures[walk](B, F, I, run, N) :- src[walk](ret(B), E), callee[walk](E, N), is_param[walk](N, F, I), F != B.
-captures[walk](B, F, I, call(K), X) :- src[walk](ret(B), E), callee[walk](E, N), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I), F != B.
+captures[walk](B, F, I, call(K), X) :- src[walk](ret(B), E), callee[walk](E, N), not by_ctor[walk](E), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I), F != B.
 captures[walk](B, F, I, read(K), X) :- src[walk](ret(B), E), mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I), F != B.
 captures[walk](B, F, I, it, E) :- src[walk](ret(B), E), param[walk](E, F, I), F != B.
-captures_this[walk](B, CD, call(K)) :- src[walk](ret(B), E), callee[walk](E, N), own_key[walk](CD, N, K), not member_fn[walk](B), is_fn[walk](B).
+captures_this[walk](B, CD, call(K)) :- src[walk](ret(B), E), callee[walk](E, N), not by_ctor[walk](E), own_key[walk](CD, N, K), not member_fn[walk](B), is_fn[walk](B).
 captures_this[walk](B, CD, read(K)) :- src[walk](ret(B), E), own_key[walk](CD, E, K), not member_fn[walk](B), is_fn[walk](B).
 onward[walk](A, W, fm(B, C)) :- framed[walk](B, C, _), captures[walk](B, F, I, W, _), runs[walk](C, F), arg[walk](C, I, A), not of_scope[walk](A).
 onward[walk](X, W, fm(B, none)) :- framed[walk](B, none, _), captures[walk](B, _, _, W, X).
@@ -516,8 +517,8 @@ called[walk](any(CD), C) :- callee[walk](C, N), own_key[walk](CD, N, _).
 -- a key: a method is run, a getter or a run method gives back, a field is a place of the object
 may_hold[walk](O, A) :- class_of[walk](O, CD), above[walk](CD, A).
 may_hold[walk](any(CD), B) :- above[walk](B, CD).
-meets[walk](O, M, J) :- need[walk](O, K, J), class_of[walk](O, CD), look[walk](CD, K, M), member_or_fn[walk](M).
-meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), look_below[walk](CD, K, M), member_or_fn[walk](M).
+meets[walk](O, M, J) :- need[walk](O, K, J), K != "constructor", class_of[walk](O, CD), look[walk](CD, K, M), member_or_fn[walk](M).
+meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), K != "constructor", look_below[walk](CD, K, M), member_or_fn[walk](M).
 -- `super.m()`: the class is written, the one the method's class stands on, whatever object `this` is
 does[walk](M, run(C)) :- callee[walk](C, N), super_read[flow](N, B, K), look[walk](B, K, M), is_fn[walk](M).
 -- the nearest one: a class's own hides the one above
@@ -726,7 +727,7 @@ no_ctor[walk](CD) :- cls[walk](CD), not has_ctor[walk](CD).
 has_ctor[walk](CD) :- ctor[walk](CD, _).
 builds[walk](CD, M) :- ctor[walk](CD, M).
 builds[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), builds[walk](S, M).
-runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M).
+runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M), not made_bare[walk](E, _).
 -- A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 -- The job travels as one and is opened only where a value is born, and there only the keys the value
 -- has are taken: so the askers of a function are not multiplied by the places on the way.
