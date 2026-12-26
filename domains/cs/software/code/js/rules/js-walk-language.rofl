@@ -536,14 +536,18 @@ few_in[walk](X)            :- given_list[walk](X).
 few_in[walk](X)            :- array[value](X).
 few_in[walk](X)            :- takes[walk](X, Y), few_in[walk](Y).
 
--- WHAT STANDS BEFORE AN OBJECT, `new Proxy(target, handler)`: the target's own, and the handler's traps run where it is read
+-- WHAT STANDS BEFORE AN OBJECT, `new Proxy(target, handler)`: a handler that has `get` answers for the target, one written without it
+-- lets every question through; the trap runs for a read in sight of its proxy. (Every proxy's target asked all that the proxy is asked,
+-- and a run of the trap for every place that reads it, went round without end over vue, where each component stands behind one.)
 proxied[walk](P, T, H)     :- construct[value](P), callee[value](P, N), free_global[code](N, "Proxy", _), arg_at[flow](P, 0, T), arg_at[flow](P, 1, H).
-does[walk](T, J)           :- proxied[walk](P, T, _), does[walk](P, J).
+does[walk](T, J)           :- proxied[walk](P, T, _), bare[walk](P), does[walk](P, J).
+bare[walk](P)              :- proxied[walk](P, _, H), node_of[flow](H, L), object[value](L), not traps_get[walk](L).
+traps_get[walk](L)         :- obj_method[code](L, M), key_name[code](M, "get").
+traps_get[walk](L)         :- obj_prop[code](L, Q, _), key_name[code](Q, "get").
 does[walk](H, at("get", cv(N))) :- proxied[walk](P, _, H), asked_by[walk](P, N).
 jobs[walk](cv(N), run(N))  :- converts_by[walk](N, _, _).
 jobs[walk](cv(N), run(N))  :- proxied[walk](P, _, _), asked_by[walk](P, N).
 plain_t[walk](cv(N))       :- converts_by[walk](N, _, _).
-asked_by[walk](P, N)       :- does[walk](P, at(_, to(N))).
 asked_by[walk](P, N)       :- mem[walk](N, X, _), node_of[flow](X, P), proxied[walk](P, _, _).
 
 -- A STRING BUILT FROM PARTS is known where its text is asked (`concat_wanted`, js-concat.rofl) and every part of it is

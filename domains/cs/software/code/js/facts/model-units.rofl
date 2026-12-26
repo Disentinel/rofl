@@ -3382,6 +3382,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", has_wo
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", runs).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", few_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", proxied).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", bare).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", traps_get).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", asked_by).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", then_hands).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", elof_at).
