@@ -171,12 +171,17 @@ pub fn column<R>(f: impl FnOnce() -> R) -> R {
 /// the spill has started or where the copy would pass the memory it may use. The evaluation's own walls are no longer
 /// looked at then, and a copy that passed them would meet the edge where the system kills.
 pub fn copy<R>(bytes: usize, f: impl FnOnce() -> R) -> R {
+    ahead(bytes);
+    column(f)
+}
+
+/// `bytes` are about to be made at once, between two looks at the memory: the spill starts now where they would pass it.
+pub fn ahead(bytes: usize) {
     use crate::engine::{DATA_ON_DISK, MEMORY_LIMIT, MEMORY_USED};
     let may = MEMORY_LIMIT.load(Relaxed);
     if !DATA_ON_DISK.load(Relaxed) && may > 0 && MEMORY_USED.load(Relaxed).saturating_add(bytes as i64) >= may {
         press();
     }
-    column(f)
 }
 
 /// Whether a copy of `bytes` fits the memory the process may use, or the disk under it above the spill's reserve. Where

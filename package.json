@@ -57,6 +57,7 @@
     "rs:record": "node --experimental-strip-types --no-warnings domains/cs/software/code/rust/record/run.ts",
     "engine": "sh scripts/engine.sh",
     "engine:features": "sh scripts/features.sh",
+    "engine:layers": "node --experimental-strip-types scripts/by_layers.ts",
     "product": "sh scripts/product.sh",
     "depends": "node --experimental-strip-types scanners/depends.ts",
     "docs": "node --experimental-strip-types scripts/render_docs.ts",
