@@ -214,6 +214,8 @@ shape_ok(eff_latent, instance_lost, "one_fact_of_the_class: a function does what
 shape_ok(eff_module, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(gen_step, instance_lost, "names_the_instance: the call that steps a generator is in the head, the call that made it is not. Read from the text of the rule, rows not measured").
 shape_ok(iter_elem, instance_lost, "known_loss: every generator a value may be yields to every reader of it. Read from the text of the rule, rows not measured").
+shape_ok(keyed_runs_m, cross_product, "join_is_keyed: a view, never held; every reader asks it of two functions it has, each looked up in a set of its own. Stored it was 422 M of the 1146 M facts of vscode's src/vs").
+shape_ok(keyed_drops_in, cross_product, "join_is_keyed: a view, never held; its one reader has the function and the collection, each looked up in a set of its own").
 shape_ok(keyed_dsure_at, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(keyed_sure_at, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(next_send, instance_lost, "known_loss: every generator a value may be yields to every reader of it. Read from the text of the rule, rows not measured").

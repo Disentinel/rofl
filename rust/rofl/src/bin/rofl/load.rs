@@ -129,6 +129,8 @@ fn cut_why(s: &Session) -> String {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
+    } else if rofl::mesh::TOLD.load(std::sync::atomic::Ordering::Relaxed) {
+        "it was told to stop (SIGUSR1); the same question goes on from the layers it ended".into()
     } else if rofl::mesh::CLOCK_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
         let ms = rofl::mesh::DEADLINE.load(std::sync::atomic::Ordering::Relaxed);
         format!("the clock wall of {} s that --budget set was met; a longer --budget goes further", ms.div_ceil(1000))
@@ -1212,7 +1214,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if !on_mesh(o) {
         return None;
     }
-    let (mut args, _) = world_args(o, &[if o.json { "--door-json" } else { "--door" }]);
+    let (mut args, clock) = world_args(o, &[if o.json { "--door-json" } else { "--door" }]);
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());
@@ -1233,7 +1235,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if let Some(p) = from.as_ref().map(|r| r.0.clone()).or(own) {
         asked.extend(["--layers".into(), p]);
     }
-    let resume = from.filter(|(p, _)| std::env::var_os("ROFL_MESH_ANEW").is_none() && !image_cut(p));
+    // (nor with no time left: a delta stopped gives nothing, and the layers no change reached are whole)
+    let late = clock > 0 && rofl::mesh::elapsed_ms() >= clock;
+    let resume = from.filter(|(p, _)| std::env::var_os("ROFL_MESH_ANEW").is_none() && !image_cut(p) && !late);
     if let Some((p, took)) = &resume {
         let beside = took.iter().any(|f| f.ends_with(" (gone)")) || !std::path::Path::new(&image_path(slot.as_deref().unwrap_or(""))).exists();
         // (nothing changed since it was kept: a why or a whynot walks it in place)
@@ -1363,6 +1367,14 @@ fn kept_scans(img: &str) -> Vec<rofl::engine::ScanRec> {
 fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     use std::io::{BufRead, Write};
     use std::os::unix::process::CommandExt;
+    // the time the run has left: a change of the live world takes no more of it
+    let clock = rofl::mesh::CLOCK.load(std::sync::atomic::Ordering::Relaxed);
+    let left = || clock.saturating_sub(rofl::mesh::elapsed_ms());
+    if clock > 0 && left() == 0 { return false }
+    let timed = |mut q: serde_json::Value| {
+        if clock > 0 { q["ms"] = left().max(1).into(); }
+        q
+    };
     let img = image_path(slot);
     let sock = format!("{img}.live");
     let wider = format!("{sock}.asks");
@@ -1380,6 +1392,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            if clock > 0 { args.extend(["--budget".into(), format!("{}s", left().div_ceil(1000).max(1))]); }
             // (raised with the cone it was kept with: its rules are then the ones kept, and nothing is evaluated; and
             // with what a live world before it was asked and did not hold)
             if let Some(mut asks) = question_rels(o) {
@@ -1391,7 +1404,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             args.extend(["--resume".into(), img.clone()]);
             args.extend(files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
-            let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).process_group(0).spawn() {
+            let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).env_remove("ROFL_MESH_SINCE").process_group(0).spawn() {
                 Ok(c) => c,
                 Err(_) => return false,
             };
@@ -1432,10 +1445,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         None
     };
     // (a world live at a slot may hold the files of another, near it: it takes this run's first)
-    if talk(serde_json::json!({ "op": "files", "files": files }), "could not take this run's files").is_none() {
+    if talk(timed(serde_json::json!({ "op": "files", "files": files })), "could not take this run's files").is_none() {
         return false;
     }
-    let Some(synced) = talk(serde_json::json!({ "op": "sync" }), "could not take the files as they are") else {
+    let Some(synced) = talk(timed(serde_json::json!({ "op": "sync" })), "could not take the files as they are") else {
         // (one of the files as they are is raised in its place, once its memory is given back)
         for _ in 0..1500 {
             if std::os::unix::net::UnixStream::connect(&sock).is_err() { break }

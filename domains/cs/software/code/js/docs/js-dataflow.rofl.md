@@ -40,7 +40,7 @@ Reads:
 - from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
-- from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop), [eff_ring](js-effects.rofl.md#eff_ring)
+- from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop), [eff_one](js-effects.rofl.md#eff_one), [eff_ring](js-effects.rofl.md#eff_ring), [eff_weight](js-effects.rofl.md#eff_weight)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
@@ -3907,12 +3907,41 @@ Declared as facts:
 
 <a id="keyed_target"></a>`keyed_target`(M) if [`keyed_again`](#keyed_again)(something, something, M).
 
-<a id="keyed_runs_m"></a>`keyed_runs_m`(M, M) if [`keyed_target`](#keyed_target)(M).
+> What a call may run. Most of a large program is one ring of functions that all reach one another, so of two
+> functions it is asked first whether a path goes through the busiest function; only the paths that miss its ring are
+> followed for each function in question, backwards along the call graph.
 
-> what a call may run, asked backwards from the functions in question along
-> the call graph
+<a id="keyed_hub"></a>`keyed_hub`(H) if all of:
+  - W is the greatest V such that ([`eff_weight`](js-effects.rofl.md#eff_weight)(something, V));
+  - [`eff_one`](js-effects.rofl.md#eff_one)(W);
+  - [`eff_weight`](js-effects.rofl.md#eff_weight)(H, W).
 
-`keyed_runs_m`(F, M) if a node F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_runs_m`](#keyed_runs_m)(G, M).
+<a id="keyed_to_hub"></a>`keyed_to_hub`(F) either:
+
+1. if [`keyed_hub`](#keyed_hub)(H) and a node F [has a call to](js-effects.rofl.md#eff_calls) H;
+2. if a node F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_to_hub`](#keyed_to_hub)(G).
+
+<a id="keyed_from_hub"></a>`keyed_from_hub`(G) either:
+
+1. if [`keyed_hub`](#keyed_hub)(H) and a node H [has a call to](js-effects.rofl.md#eff_calls) G;
+2. if [`keyed_from_hub`](#keyed_from_hub)(F) and a node F [has a call to](js-effects.rofl.md#eff_calls) G.
+
+<a id="keyed_ring"></a>`keyed_ring`(F) if [`keyed_to_hub`](#keyed_to_hub)(F) and [`keyed_from_hub`](#keyed_from_hub)(F).
+
+<a id="keyed_past_hub"></a>`keyed_past_hub`(M, N) either:
+
+1. if [`keyed_target`](#keyed_target)(M) and N is M, unless [`keyed_ring`](#keyed_ring)(M);
+2. if all of:
+   - M [has a call to](js-effects.rofl.md#eff_calls) G;
+   - [`keyed_past_hub`](#keyed_past_hub)(G, N);
+   - unless [`keyed_ring`](#keyed_ring)(M).
+
+`keyed_runs_m` of F and M is read through its rules and never stored.
+
+<a id="keyed_runs_m"></a>`keyed_runs_m`(F, M) either:
+
+1. if [`keyed_to_hub`](#keyed_to_hub)(F) and [`keyed_from_hub`](#keyed_from_hub)(M);
+2. if [`keyed_past_hub`](#keyed_past_hub)(F, M).
 
 <a id="keyed_runs_out"></a>`keyed_runs_out`(F) either:
 
@@ -4324,19 +4353,33 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
 
 > walked up from the removals of the one collection, not down through everything the function runs
 
+<a id="keyed_dropper"></a>`keyed_dropper`(F, H) if all of:
+  - [`keyed_hop_fn`](#keyed_hop_fn)(something, H);
+  - [`keyed_drop`](#keyed_drop)(D, H);
+  - F [is nearest to](#nearest_v) a node D.
+
+<a id="keyed_hub_drops"></a>`keyed_hub_drops`(H) if [`keyed_dropper`](#keyed_dropper)(F, H) and [`keyed_from_hub`](#keyed_from_hub)(F).
+
+<a id="keyed_drops_past"></a>`keyed_drops_past`(F, H) either:
+
+1. if [`keyed_dropper`](#keyed_dropper)(F, H), unless [`keyed_ring`](#keyed_ring)(F);
+2. if all of:
+   - F [has a call to](js-effects.rofl.md#eff_calls) G;
+   - [`keyed_drops_past`](#keyed_drops_past)(G, H);
+   - unless [`keyed_ring`](#keyed_ring)(F).
+
+`keyed_drops_in` of F and H is read through its rules and never stored.
+
 <a id="keyed_drops_in"></a>`keyed_drops_in`(F, H) either:
 
-1. if all of:
-   - [`keyed_hop_fn`](#keyed_hop_fn)(something, H);
-   - [`keyed_drop`](#keyed_drop)(D, H);
-   - F [is nearest to](#nearest_v) a node D;
-2. if F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_drops_in`](#keyed_drops_in)(G, H).
+1. if [`keyed_to_hub`](#keyed_to_hub)(F) and [`keyed_hub_drops`](#keyed_hub_drops)(H);
+2. if [`keyed_drops_past`](#keyed_drops_past)(F, H).
 
 > What a run may remove from a collection is asked of a few functions; the calls are walked down from those alone,
 > and only into a function that may remove anything (`drops_any`, one row a function): the pairs of every function
 > with every function it reaches grew with the square of the corpus.
 
-<a id="keyed_dropper"></a>`keyed_dropper`(G) if [`keyed_drop`](#keyed_drop)(D, something) and G [is nearest to](#nearest_v) a node D.
+`keyed_dropper`(G) if [`keyed_drop`](#keyed_drop)(D, something) and G [is nearest to](#nearest_v) a node D.
 
 <a id="drops_any"></a>`drops_any`(G) either:
 

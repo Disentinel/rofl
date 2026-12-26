@@ -189,6 +189,7 @@ check[checks]("rust/rofl/tests/kept_layers.rs", "a_world_kept_without_derivation
 check[checks]("rust/rofl/tests/kept_layers.rs", "what_an_edit_does_not_move_is_not_evaluated_again", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_hole_is_evaluated_again_and_no_layer_it_does_not_reach", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_question_asked_twice_is_answered_twice", test).
+check[checks]("rust/rofl/tests/kept_layers.rs", "a_recursion_taken_as_it_was_goes_with_what_it_stands_on", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_walked_closure_is_taken_as_its_edges", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_rule_come_beside_a_lattice_is_evaluated_alone", test).
 check[checks]("rust/rofl/tests/kept_layers.rs", "a_rule_come_over_a_walked_closure_says_its_pairs", test).

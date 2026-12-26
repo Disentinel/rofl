@@ -77,6 +77,16 @@ fn a_question_asked_twice_is_answered_twice() {
     }
 }
 
+/// A recursion taken as it was, then a rule under it gone by delta: a row taken says nothing of what it stands on, so it
+/// goes with the one derivation it had. It was marked with the derivation some other rule fired last, and stayed.
+#[test]
+fn a_recursion_taken_as_it_was_goes_with_what_it_stands_on() {
+    let w = |more: &str| format!("edb(e).\nedb(n).\nedb(up).\nedb(wt).\nsealed(provenance).\nlattice low(F, max W).\ne(f, g).\nn(x).\nup(x, y).\nwt(f, 5).\nwt(g, 3).\nlow(F, W) :- wt(F, W).\nring(F) :- e(F, G), low(F, W), low(G, W).\nv(X) :- a(X).\nh(X) :- ring(X).\nh(X) :- v(X).\nh(Y) :- h(X), up(X, Y).\n{more}\n");
+    let (a, l) = ("a(X) :- n(X).", "low(F, W) :- e(F, G), low(G, W).");
+    let said = steps("stands", &[w(&format!("{a}\n{l}")), w(a), w("")], &["h(X)", "--state"]);
+    assert!(said[1].contains(TAKEN) && said[2].contains("by delta"), "{said:?}");
+}
+
 /// A closure walked as a tree holds no rows: it is walked again over its edges, not taken beside them.
 #[test]
 fn a_walked_closure_is_taken_as_its_edges() {

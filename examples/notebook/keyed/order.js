@@ -303,3 +303,28 @@ function topDeep() { midDeep(); }
 deepMap.set('e', 35);
 topDeep();
 use('deep.drop', deepMap.get('e'));
+class Ring {
+  constructor() { this.slotsRing = new Map(); this.left = 2; this.drops = false; }
+  run(again) {
+    this.slotsRing.set('r', 36);
+    if (again) return;
+    this.slotsRing.delete('r');
+    this.hop();
+    use('ring.again', this.slotsRing.get('r'));
+  }
+  hop() {
+    if (this.left-- <= 0) { this.run(true); return; }
+    this.r1(); this.r2(); this.r3(); this.r4(); this.r5(); this.r6();
+  }
+  r1() { this.hop(); }
+  r2() { this.hop(); }
+  r3() { this.hop(); }
+  r4() { this.hop(); }
+  r5() { this.hop(); }
+  r6() { this.hop(); dropRing(); }
+}
+const ringMap = new Map();
+const ring = new Ring();
+function dropRing() { if (ring.drops) ringMap.delete('f'); }
+function putRing(drops) { ringMap.set('f', 37); ring.left = 2; ring.drops = drops; ring.run(false); }
+for (const drops of [false, true]) { putRing(drops); use('ring.drop', ringMap.get('f')); }
