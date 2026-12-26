@@ -5,7 +5,8 @@
 --   always_throws[code](F)        the function F never returns: its body diverges (`panic!`, a call of such a function)
 --   after_abrupt[code](S)         S follows, in its block, a step that completes abruptly: it never runs
 --   unused_fn[code](F, Who)   no path from `main`, nor from what the library or a static calls, runs F: `nobody`, or only
---                         `tests` do. A `pub` function is said too: another crate may still call it
+--                         `tests` do, or only code of `another_build` does (off under `#[cfg]`, cfg.rofl). A `pub` function
+--                         is said too: another crate may still call it
 --   may_not_be_reached[code](F)   no path from `main` runs F for sure: every call of it is guarded or in such a function
 --
 -- What guards: an arm of `if`, `match`, `&&`, `||`, a loop's body, the `else` of `let .. else` (executes_if, the
@@ -81,7 +82,14 @@ used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
 -- one of two under `#[cfg]`, by the other: `twin_of`; and the modules a `#[cfg] use self::std::*` picks from
 used[rust](F, Who)   :- twin_of[rust](F, G), used[rust](G, Who).
 used[rust](F, run)   :- twin_off[rust](W), glob_in[rust](W, M), in_module[rust](M, F), fn_item[rust](F).
+-- what is only in a build this is not: whether that build runs it the default one does not say
+used[rust](F, another_build) :- of_another_build[rust](F), fn_item[rust](F).
+used[rust](F, another_build) :- off_around[rust](_, F), fn_item[rust](F).
+nearest off_around[rust](X, N) of parent[tree](X, N) where of_another_build[rust](X).
+of_another_build[rust](X) :- cfg_off[rust](X), not twin_off[rust](X).
 used_by_run[rust](F) :- used[rust](F, run).
 used_at_all[rust](F) :- used[rust](F, _).
 unused_fn[code](F, tests)  :- used[rust](F, tests), not used_by_run[rust](F), not is_test[rust](F).
+unused_fn[code](F, another_build) :- used[rust](F, another_build), not used_by_run[rust](F), not used_by_tests[rust](F).
+used_by_tests[rust](F) :- used[rust](F, tests).
 unused_fn[code](F, nobody) :- fn_item[rust](F), body[value](F, _), not used_at_all[rust](F).
