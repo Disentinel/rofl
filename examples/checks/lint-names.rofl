@@ -1,0 +1,49 @@
+-- examples/checks/lint-names.rofl — A PREMISE NOBODY CONCLUDES AND A NAME TAKEN TWICE, HELD ON PLANTED RULES.
+-- domains/cs/software/lint/names.rofl over one plant of each way to read what is not there, and beside it the rules that
+-- are right. A plant missed and a right rule named are both alarms.
+sig(ln_at, 1, place). sig(ln_at, 2, word).
+ln_live[data](P, W) :- ln_at[data](P, W).
+
+-- dead: read plainly, under a `not`, under an aggregate, in a book the relation is not of
+ln_plain(P)     :- ln_lives[data](P, _).
+ln_always(P)    :- ln_live[data](P, _), not ln_livs[data](P).
+ln_most(N)      :- N is count(W : ln_liev[data](_, W)).
+ln_elsewhere(P) :- ln_live[other](P, _).
+exp_dead(ln_lives, data, never_fires, nobody). exp_dead(ln_livs, data, always_holds, nobody).
+exp_dead(ln_liev, data, never_fires, nobody). exp_dead(ln_live, other, never_fires, near(ln_live, data)).
+
+-- right: concluded here, declared a fact, said to be given
+ln_fine(P)  :- ln_live[data](P, _), not ln_fact[data](P).
+ln_given(P) :- ln_live[data](P, _), ln_outside[data](P).
+edb(ln_at). edb(ln_fact).
+lint_given(ln_outside, data, "a fixture: said to come from outside").
+
+-- a reason that excuses nothing: the relation is concluded, or nobody reads it
+lint_given(ln_live, data, "a fixture: concluded above").
+lint_given(ln_unread, data, "a fixture: no rule reads it").
+exp_stale(ln_live, data). exp_stale(ln_unread, data).
+
+-- one name, two meanings: the second column a word in one rule and a place in the other
+ln_open[data](P, W) :- ln_at[data](P, W).
+ln_open[data](P, Q) :- ln_at[data](P, W), ln_at[data](Q, W).
+ln_text[data](P, "text") :- ln_at[data](P, _).
+ln_text[data](P, Q)      :- ln_at[data](P, W), ln_at[data](Q, W).
+ln_num[data](P, 0) :- ln_at[data](P, _).
+ln_num[data](P, Q) :- ln_at[data](P, W), ln_at[data](Q, W).
+exp_twice(ln_open). exp_twice(ln_text). exp_twice(ln_num).
+-- and the same two columns under two names, or in two books, or of two arities
+ln_word[data](P, W)     :- ln_at[data](P, W).
+ln_pair[data](P, Q)     :- ln_at[data](P, W), ln_at[data](Q, W).
+ln_word[other](P, Q)    :- ln_at[data](P, W), ln_at[data](Q, W).
+ln_word[data](P, Q, W)  :- ln_at[data](P, W), ln_at[data](Q, W).
+
+ln_dead_missed(P, B)  :- exp_dead(P, B, How, Near), not lint_dead(P, B, How, Near).
+ln_dead_extra(P, B)   :- lint_dead(P, B, _, _), ln_ours(P), not ln_expected(P, B).
+ln_expected(P, B)     :- exp_dead(P, B, _, _).
+ln_ours(ln_live). ln_ours(ln_fact). ln_ours(ln_at). ln_ours(ln_outside). ln_ours(ln_open). ln_ours(ln_word). ln_ours(ln_pair).
+ln_stale_missed(P, B) :- exp_stale(P, B), not lint_given_stale(P, B).
+ln_stale_extra(P, B)  :- lint_given_stale(P, B), not exp_stale(P, B).
+ln_twice_missed(H)    :- exp_twice(H), not shape_hit_head(name_twice, _, H).
+ln_twice_extra(H)     :- shape_hit_head(name_twice, _, H), not exp_twice(H).
+alarm(ln_dead_missed). alarm(ln_dead_extra). alarm(ln_stale_missed). alarm(ln_stale_extra).
+alarm(ln_twice_missed). alarm(ln_twice_extra).

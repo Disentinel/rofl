@@ -233,3 +233,8 @@ lint_no_instance(bare_arg, "a type applied and its argument, both written at one
 lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").
 lint_no_instance(each_path, "a call of a method and the path handed to it, both written at one place").
 lint_no_instance(each_takes, "a call of a method and the path handed to it, both written at one place").
+-- what a scan says and no rule does: the scanner rs_tree leaves a row out where the crate has none of it
+edb(rs_told).
+rs_told(expanded). rs_told(far_alias). rs_told(far_fn). rs_told(far_hands). rs_told(far_trait). rs_told(feature_on). rs_told(has_manifest). rs_told(may_cfg).
+lint_given(P, ast_rs, "the scanner rs_tree writes it") :- rs_told(P).
+lint_given(call_effect, effect, "the effects of the standard library, said by @rust_std where it is loaded") :- not cl_head(_, call_effect, effect).

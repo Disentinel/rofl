@@ -2341,7 +2341,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", in_sight)
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", lands).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", asked_outside).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", outside_put).
-unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", made_outside).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", laid_on).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", laid_o).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", does).
@@ -3217,8 +3216,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", one_se
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", takes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", may_be).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", races).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", need_rejected).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", handler_use).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", rejects_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", handed_there).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-language.rofl", by_this_call).

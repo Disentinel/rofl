@@ -422,10 +422,10 @@ had shape 3.0 itself and saved 4%. Lint: `not_closer`.
 
 ### 3.14 The lint
 
-The library `@lint` (`domains/cs/software/lint`) states ten detectors as rules over the reflection
+The library `@lint` (`domains/cs/software/lint`) states eleven detectors as rules over the reflection
 (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos/neg`, `uses_builtin`):
 `cross_product`, `closure_wide_end`, `project_then_negate`, `existence_scan`,
-`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, `word_first`, each with a `shape_reason`. **`npm test`
+`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, `word_first`, `name_twice`, each with a `shape_reason`. **`npm test`
 lints every language model by itself**: each library of `domains/` that has
 the roles below it is a world `lint_NAME` (`npm test -- --world lint_python`; `lint_web_js` lints
 the network and web models too), every other one a world `lib_NAME` of its rules alone, so that a library that does not load is red, with what the
@@ -453,13 +453,13 @@ the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 register row `shape_ok(Head, Shape, "reason: measurement")` with one of the closed
 reasons (`product_is_the_output`, `one_row_per_key`, `no_nearest_relation`,
 `tried_no_net_gain`, `small_set`, `alias_of_a_derived`, `alias_of_a_role`, and for `instance_lost`
-`known_loss`, `names_the_instance`, `one_fact_of_the_class`, `one_to_one`; `unread` is a finding nobody has looked at yet); a row whose finding is gone
+`known_loss`, `names_the_instance`, `one_fact_of_the_class`, `one_to_one`, and for `name_twice` `both_by_design`, `node_in_a_term`; `unread` is a finding nobody has looked at yet); a row whose finding is gone
 is an alarm (`shape_ok_stale`). A model's register is its `lint.rofl`; a library
 in the folder of another reads that one's too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
 every rule the rewrites changed; over the rewritten model, 59 findings, all
 excused. **Not detected:** delta behind a prefix (the engine's), the materialised
-closure, premises whose cost is a data distribution (said at run time instead, §1). Worlds: `shapes` (both engines,
+closure, premises whose cost is a data distribution (said at run time instead, §1). Worlds: `lint_names` (the plants of `names.rofl`), `shapes` (both engines,
 one planted instance of each shape beside the rewrite that is not one), `lint_NAME`
 of each language (Rust only: red on a finding the register does not excuse and on a
 register row whose finding is gone). Findings: `f_costly_rules_are_shapes`,
@@ -520,6 +520,24 @@ all (`lint_silent`), one no rule reads (`lint_unread`), one whose planted losing
 relation that by its sorts leads from a call to a function, is gone through with the call
 dropped, and is declared neither `lint_instance` nor `lint_no_instance(Rel, Why)`
 (`lint_undeclared`).
+
+**A name that meets nothing, and one that meets by chance** (`names.rofl`, 2026-12-25,
+`f_a_rule_that_reads_nothing_answers_all_the_same`). `lint_dead(P, B, How, Near)`: a premise reads `P[B]`, which no rule of
+the model concludes and no `edb(P)` declares. Plain, the rule `never_fires`; under a `not`, the condition `always_holds`.
+`Near` is the same name in the book where it lives; where no book has it, `npm test` says the living name spelled nearest:
+
+```
+ALARM lint_dead[main] 1: (calle,value,never_fires,nobody) (spelled nearest: callee[value])
+```
+
+`rofl ask 'lint_dead_in(P, B, R)'` says each rule that reads it, its file and line. What truly comes from outside (a scanner,
+a pack loaded beside, a question the asker writes) is a row of the model's `lint.rofl`,
+`lint_given(P, B, "who writes it")`, and a row no longer needed is an alarm (`lint_given_stale`). `edb(P)` names no book, so
+a wrong book of a relation declared so is not seen.
+
+`name_twice`: one relation, a column some rules fill with a text or a number and others with a node, most likely a rule
+written under a name the book already has. It sees only a clash of kinds: of rules planted under a taken name of the same book and arity
+it names one in four (JS 25 %, Rust 22 %, Java 8 %), the rest have columns of the same kinds or of a kind the lint does not know.
 
 **All eleven rewrites together** (s1-s11, facts identical): sealed eval self 4.98 ->
 4.37 s, mcp 3.91 -> 3.55, cli_exits 6.30 -> 5.71, util 9.40 -> 8.16 (-9..-13%);

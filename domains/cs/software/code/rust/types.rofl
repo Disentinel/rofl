@@ -1463,12 +1463,9 @@ hands_by(span, Name, I, What) :- rs_hands(seq, Name, I, What).
 own_kind[rust](D, own) :- own_type[rust](D), not makes_items[rust](D).
 own_kind[rust](D, own_iter) :- makes_items[rust](D).
 makes_items[rust](D) :- impl_type[rust](I, D), impl_assoc[rust](I, "Item", _).
--- a receiver of the crate has the methods of the library its own do not take the place of
-std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_std[rust](N, T), std_kind[rust](T, K), not ours_on[rust](K, Name), not rs_of_list(Name).
-std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_std[rust](N, T), std_kind[rust](T, K), not ours_on[rust](K, Name), rs_of_list(Name), word_of[rust](T, W), not rs_lazy(W).
-ours_on[rust](K, Name) :- impl_key[rust](I, w(W)), has[value](I, G), name[value](G, Name), rs_class(W, K), not rs_iter_kind(K).
-edb(rs_iter_kind).
-rs_iter_kind(seq). rs_iter_kind(iter). rs_iter_kind(span).
+-- a receiver of the library has the library's methods, and one of the crate those its own do not take the place of (below)
+std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_std[rust](N, T), std_kind[rust](T, K), not rs_of_list(Name).
+std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_std[rust](N, T), std_kind[rust](T, K), rs_of_list(Name), word_of[rust](T, W), not rs_lazy(W).
 std_at[rust](C, T, K, Name) :- method_at[rust](C, N, Name), near_ty[rust](N, T), head_of[rust](T, D), not is_trait[rust](D), not has_method[rust](D, Name), own_kind[rust](D, K).
 -- `IntoIterator::into_iter(v)`, `Iterator::map(it, f)`: the method, asked by the name of its trait
 std_at[rust](C, T, K, Name) :- path_std[rust](C, Name, A), ty[rust](A, T), std_kind[rust](T, K).

@@ -114,7 +114,6 @@ second_path[check](C) :- call_effect[effect](C, disk_write), callee[value](C, F)
 edb(to_second). to_second("rename"). to_second("copy").
 part[check](A, A) :- path_of[check](_, A).
 part[check](A, X) :- path_of[check](_, A), inside[tree](A, X).
-part[check](A, Y) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), assign[value](_, B, Y), is_node[rust](Y).
 base[check](A, b(B)) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), local[rust](B).
 base[check](A, b(B)) :- part[check](A, X), ref[value](X, _), denotes[rust](X, B), assign[value](B, _, _), hoisted[value](B, _).
 base[check](A, g(G)) :- part[check](A, X), ran[rust](X, G).
