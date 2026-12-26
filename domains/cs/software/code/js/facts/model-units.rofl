@@ -1732,6 +1732,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_w
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", blind_call).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", blind_in).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_depth).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", steps_from).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_below).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", unknown_step).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
@@ -3062,6 +3063,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", answer)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", loaned_call).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", cb_loaned).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", loaned).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", lends).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", gets_back).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", gives_handed).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", part).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", param_run).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", param_given).
@@ -3441,6 +3445,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", handed_run).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", open_call).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", heard).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", by_other).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", from_hand).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", left_later).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", external_call).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", n_throws).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", ways_on).
