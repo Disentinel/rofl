@@ -1038,7 +1038,7 @@ impl<'a> Why<'a> {
                         for wt in wits.iter().filter(|_| cover.is_empty()) {
                             h = h.max(self.wit_height(wt));
                             let head = &prog.rules[(wt[0] & 0xffff_ffff) as usize].head;
-                            for slots in in_bound(prog, &*self, &wt) {
+                            for slots in in_bound(prog, &*self, wt) {
                                 let args: Vec<val::Val> = head.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                 let mut c = row[..key].to_vec();
                                 c.extend_from_slice(&args[key..]);

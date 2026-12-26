@@ -313,7 +313,7 @@ fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Outp
     let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
     c.args([verb, "q(n1)"]).arg(file).env("XDG_CACHE_HOME", dir).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY");
     if small {
-        c.env("ROFL_MEMORY", "150M").env("ROFL_SPILL_RESERVE", "100T");
+        c.env("ROFL_MEMORY", "100M").env("ROFL_SPILL_RESERVE", "100T");
     }
     c.output().unwrap()
 }

@@ -111,7 +111,7 @@ impl Halves {
 
     #[inline]
     fn push(&mut self, x: u32) {
-        if self.n % 2 == 0 {
+        if self.n.is_multiple_of(2) {
             self.words.vec().push(x as u64);
         } else {
             *self.words.vec().last_mut().unwrap() |= (x as u64) << 32;
@@ -385,7 +385,8 @@ impl Set {
 
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
-        (self.rows.capacity() * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
+        let rows = if let Words::Lent(..) = self.rows { self.rows.len() } else { self.rows.capacity() };
+        (rows * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
     }
 
     /// Bytes in the heap (not on disk): (columns, tables).
