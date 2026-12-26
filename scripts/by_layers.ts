@@ -53,8 +53,12 @@ const rules: Rule[] = files.flatMap(({ to }) => {
   return out;
 });
 
+// every relation the model stores: a view is stored by no world but one that asks for it
+const views = new Set(files.flatMap((f) => [...fs.readFileSync(f.to, 'utf8').matchAll(/^view (\w+)\(/gm)].map((m) => m[1])));
+const name = (r: Rule) => r.head.split('[')[0];
+const stored = rules.filter((r) => !views.has(name(r)));
 const every = path.join(work, 'every.rofl');
-fs.writeFileSync(every, `sealed(provenance).\n${[...new Set(rules.map((r) => r.head.split('[')[0]))].map((r) => `asks(${r}).\n`).join('')}`);
+fs.writeFileSync(every, `sealed(provenance).\n${[...new Set(stored.map(name))].map((r) => `asks(${r}).\n`).join('')}`);
 const world = [...files.map((f) => f.to), ...facts, every];
 const str = (s: string) => JSON.stringify(s);
 const said: string[] = [...new Set(rules.flatMap((r) => r.reads.map((s) => `reads(${str(r.head)}, ${str(s)}).`)))];
@@ -111,7 +115,7 @@ function write() {
 
 /** Every row of the relation this rule concludes. */
 const all = (r: Rule) => `${r.head}(${Array.from({ length: r.arity }, (_, k) => `X${k}`).join(', ')})`;
-const q = all(rules[0]);
+const q = all(stored[0]);
 const out: string[] = [];
 for (let t = 1; ; t++) {
   const t0 = Date.now();
@@ -139,7 +143,7 @@ for (let t = 1; ; t++) {
 }
 console.log(out.length ? `runs away: ${out.join(', ')}` : 'nothing runs away');
 if (check) {
-  const left = [...new Map(rules.filter((r) => !out.includes(r.head)).map((r) => [r.head, r])).values()];
+  const left = [...new Map(stored.filter((r) => !out.includes(r.head)).map((r) => [r.head, r])).values()];
   const asked = left.filter((_, i) => i % Math.ceil(left.length / 24) === 0);
   const other: string[] = [];
   for (const r of asked) {
