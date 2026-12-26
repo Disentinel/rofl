@@ -36,6 +36,13 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("proxy.js", "bagPut").
+ran[v8]("proxy.js", "changing").
+ran[v8]("proxy.js", "direct").
+ran[v8]("proxy.js", "ownFoo").
+ran[v8]("proxy.js", "reading").
+ran[v8]("proxy.js", "targetFoo").
+ran[v8]("proxy.js", "through").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
 saw[v8]("async.js", "afterCatch", "rec").
@@ -543,6 +550,10 @@ saw[v8]("params.js", "spreadCopy", "kk").
 saw[v8]("params.js", "spreadOver", "given").
 saw[v8]("params.js", "spreadOwn", "zz").
 saw[v8]("params.js", "swap", "s2").
+saw[v8]("proxy.js", "pxDirect", "dgo").
+saw[v8]("proxy.js", "pxNoTrap", "ts").
+saw[v8]("proxy.js", "pxOwn", 3).
+saw[v8]("proxy.js", "pxReflect", "go").
 saw[v8]("reflect.js", "accessor", "g1!").
 saw[v8]("reflect.js", "aliased", "viaAlias").
 saw[v8]("reflect.js", "cfgHost", "h1").

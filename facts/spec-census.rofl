@@ -713,6 +713,7 @@ check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-forms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-language", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-proxy", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk", world).
