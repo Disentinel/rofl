@@ -2357,28 +2357,6 @@ impl Eval {
         self.seed_rule_slots(&mut h, &mut pol, rules);
         // A LATTICE'S EXTRA INPUTS, seeded only for a program that declares one.
         let lattices = self.lat.lattice_rows.clone();
-        let main = self.v.main;
-        // A SUBSUMPTIVE RELATION'S LITERALS carry their arity, as a lattice's
-        // do: safety.rofl refuses a rule that writes or reads one at another
-        if self.lat.subs().next().is_some() {
-            let lit_arity = h.atom("lit_arity");
-            let lit_arity = lit_arity.as_atom().unwrap();
-            let is_sub = |rel: Sym| self.lat.algebra(rel).sub.is_some();
-            for r in rules {
-                let rid = Term::atom(r.id);
-                let head = &r.clause.head;
-                if is_sub(head.rel) {
-                    pol.add(&h, lit_arity, main, &[rid, Term::int(0), Term::atom(head.rel), Term::int(head.args.len() as i64)], F_BASE);
-                }
-                for (i, b) in r.clause.body.iter().enumerate() {
-                    if let BodyElem::Pos(l) | BodyElem::Neg(l) = b {
-                        if is_sub(l.rel) {
-                            pol.add(&h, lit_arity, main, &[rid, Term::int(i as i64 + 1), Term::atom(l.rel), Term::int(l.args.len() as i64)], F_BASE);
-                        }
-                    }
-                }
-            }
-        }
         self.seed_orders_and_lattices(&mut h, &mut pol, rules, &lattices);
         let mut judged: Vec<Vec<Term>> = pol
             .all_facts()
@@ -2496,14 +2474,22 @@ impl Eval {
         let s_agg = Term::atom(self.v.slot_agg);
         let s_agg_res = Term::atom(self.v.slot_agg_res);
         let main = self.v.main;
+        let lit_arity = h.atom("lit_arity").as_atom().unwrap();
+        let arity = |h: &Heap, pol: &mut Store, r: Term, k: i64, l: &Lit| {
+            pol.add(h, lit_arity, main, &[r, Term::int(k), Term::atom(l.rel), Term::int(l.args.len() as i64)], F_BASE);
+        };
         for r in rules {
             let rid = Term::atom(r.id);
             let slot = |h: &mut Heap, pol: &mut Store, k: i64, name: Term, ts: &[Term]| self.seed_slot(h, pol, rid, k, name, ts);
             let mut head_ts = r.clause.head.args.clone();
             head_ts.push(r.clause.head.persp);
             slot(h, pol, 0, s_head, &head_ts);
+            arity(h, pol, rid, 0, &r.clause.head);
             for (i, b) in r.clause.body.iter().enumerate() {
                 let k = i as i64 + 1;
+                if let BodyElem::Pos(l) | BodyElem::Neg(l) = b {
+                    arity(h, pol, rid, k, l);
+                }
                 match b {
                     BodyElem::Pos(l) => {
                         let mut ts = l.args.clone();
@@ -2536,6 +2522,9 @@ impl Eval {
                             pol.add(h, self.v.has_premise, kp, &[inner, kj], F_BASE);
                             let rx = reify_body_elem(h, &self.v, x);
                             pol.add(h, self.v.premise_lit, kp, &[inner, kj, rx], F_BASE);
+                            if let BodyElem::Pos(l) | BodyElem::Neg(l) = x {
+                                arity(h, pol, inner, j as i64 + 1, l);
+                            }
                             match x {
                                 BodyElem::Pos(l) => {
                                     let mut ts = l.args.clone();
@@ -2575,8 +2564,6 @@ impl Eval {
                 Term::atom(self.v.slot_lkey),
                 Term::atom(self.v.slot_lval),
             );
-            let lit_arity = h.atom("lit_arity");
-            let lit_arity = lit_arity.as_atom().unwrap();
             let is_lat = |rel: Sym| lattices.iter().any(|(p, _, _)| *p == rel);
             let ord_of = |rel: Sym| ords.iter().find(|(p, _)| *p == rel).map(|(_, m)| *m);
             let s_oval = h.atom("oval");
@@ -2607,7 +2594,6 @@ impl Eval {
                     self.seed_slot(h, pol, rid, 0, s_hkey, &key);
                     let val: Vec<Term> = head.args.last().filter(|t| t.is_var()).copied().into_iter().collect();
                     self.seed_slot(h, pol, rid, 0, s_hval, &val);
-                    pol.add(h, lit_arity, main, &[rid, Term::int(0), Term::atom(head.rel), Term::int(n as i64)], F_BASE);
                 }
                 for (i, b) in r.clause.body.iter().enumerate() {
                     let k = i as i64 + 1;
@@ -2616,9 +2602,6 @@ impl Eval {
                             let mut ts = l.args.clone();
                             ts.push(l.persp);
                             self.seed_slot(h, pol, rid, k, s_neg, &ts);
-                            if is_lat(l.rel) {
-                                pol.add(h, lit_arity, main, &[rid, Term::int(k), Term::atom(l.rel), Term::int(l.args.len() as i64)], F_BASE);
-                            }
                         }
                         BodyElem::Pos(l) if ord_of(l.rel).is_some() => {
                             let m = ord_of(l.rel).unwrap();
@@ -2654,7 +2637,6 @@ impl Eval {
                             self.seed_slot(h, pol, rid, k, s_lkey, &key);
                             let val: Vec<Term> = l.args.last().copied().into_iter().collect();
                             self.seed_slot(h, pol, rid, k, s_lval, &val);
-                            pol.add(h, lit_arity, main, &[rid, Term::int(k), Term::atom(l.rel), Term::int(n as i64)], F_BASE);
                         }
                         BodyElem::Bi { op, l, r: rr } if *op == self.v.op_is => {
                             if let Some((opname, a, b2)) = arith_shape(h, *rr) {

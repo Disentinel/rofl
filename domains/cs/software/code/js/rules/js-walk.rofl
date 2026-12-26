@@ -1335,7 +1335,8 @@ getkey[walk](K) :- field[walk](_, K, G), getter[walk](G).
 getkey[walk](K) :- has[walk](_, K, G), getter[walk](G).
 sure[walk](N) :- settled[walk](N, _).
 busy[walk](N) :- mem[walk](N, _, K), getkey[walk](K), not sure[walk](N).
-enters[walk](N, G) :- gives[walk](_, G, to(N)), not only_written[code](N).
+-- (a method that gives back what the read came for, `readonly x = this.keep(new X())`, ran where the field was filled)
+enters[walk](N, G) :- gives[walk](_, G, to(N)), getter[walk](G), not only_written[code](N).
 enters[walk](N, G) :- met[walk](G, R), getter[walk](G), reader[walk](R, N), not only_written[code](N).
 -- `o.k = v` where k is a setter runs it, and v is its argument
 setkey[walk](K) :- field[walk](_, K, S), setter[walk](S).
