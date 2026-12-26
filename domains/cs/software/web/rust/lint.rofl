@@ -2,3 +2,7 @@
 lint_no_instance(rt_routes, "a router and the handler of a route, both written at one place, not a call of the handler").
 shape_ok(mr_has, cross_product, "small_set: the methods one method router is built with x the handler of each, one call of `get` or `post` gives one. Read from the text of the rule, rows not measured").
 shape_ok(rt_route, cross_product, "small_set: the one path of a `route` call x the methods of the router it is handed. Read from the text of the rule, rows not measured").
+-- service.rofl speaks the words of the JS model, so a Rust service is put on no process yet (w_web_rust_on_a_process)
+edb(web_js_word).
+web_js_word(corpus_file, code). web_js_word(nearest_fn, code). web_js_word(top_call, code). web_js_word(ex_path, flow). web_js_word(str_value, flow).
+lint_given(P, B, "a word of the JS model that service.rofl reads and the Rust model does not say yet: w_web_rust_on_a_process") :- web_js_word(P, B).
