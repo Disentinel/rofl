@@ -421,17 +421,44 @@ function alarmsRaised(r: Rofl, state: string): string[] {
 
 /** Every row of every alarm relation, per book, read off the canonical state
  *  by prefix rather than off the census, whose key pattern cannot spell a
- *  relation name with a digit in it. Shared by both engines. */
+ *  relation name with a digit in it: how many, and the first three. Shared by both engines. */
 function raised(rels: string[], state: string): string[] {
-  const n = new Map<string, number>();
-  for (const l of state.split('\n')) {
+  const rows = new Map<string, string[]>(), lines = state.split('\n');
+  for (const l of lines) {
     for (const rel of rels) {
       if (!l.startsWith(`${rel}[`)) continue;
       const key = l.slice(0, l.indexOf(']') + 1);
-      n.set(key, (n.get(key) ?? 0) + 1);
+      rows.set(key, [...(rows.get(key) ?? []), l.slice(key.length, l.lastIndexOf(')') + 1)]);
     }
   }
-  return [...n].map(([k, c]) => `${k} ${c}`).sort();
+  return [...rows].map(([k, at]) => {
+    const shown = at.slice(0, 3).map((a) => (a.length > 160 ? `${a.slice(0, 160)}...` : a) + (k === 'lint_dead[main]' && a.endsWith(',nobody)') ? spelledLike(a, lines) : ''));
+    return `${k} ${at.length}: ${shown.join(' ')}${at.length > 3 ? ' ...' : ''}`;
+  }).sort();
+}
+
+/** The living name spelled nearest to one nobody concludes (domains/cs/software/lint/names.rofl): the fewest letters to
+ *  change, a third of the name at most. Said here, since no rule can take a relation's name for a text. */
+function spelledLike(row: string, lines: string[]): string {
+  const [dead, book] = row.slice(1).split(',');
+  const letters = (a: string, b: string): number => {
+    let was = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const now = [i];
+      for (let j = 1; j <= b.length; j++) now.push(Math.min(was[j] + 1, now[j - 1] + 1, was[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+      was = now;
+    }
+    return was[b.length];
+  };
+  const living = new Map<string, { p: string; d: number }>();
+  for (const l of lines) {
+    const m = /^cl_head\[main\]\([^,]+,([a-z]\w*),(\w+)\)/.exec(l) ?? /^edb\[main\]\(([a-z]\w*)\)/.exec(l);
+    if (!m) continue;
+    const said = m[2] ? `${m[1]}[${m[2]}]` : m[1];
+    if (!living.has(said)) living.set(said, { p: m[1], d: letters(dead, m[1]) + (m[2] === book ? 0 : 0.5) });
+  }
+  const best = [...living].filter(([, x]) => Math.floor(x.d) * 3 <= Math.max(x.p.length, dead.length)).sort((a, b) => a[1].d - b[1].d || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+  return best ? ` (spelled nearest: ${best})` : ' (nothing spelled like it)';
 }
 
 /** The alarms a Rust state declares: its `alarm[main](rel)` rows. */

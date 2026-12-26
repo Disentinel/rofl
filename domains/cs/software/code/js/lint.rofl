@@ -404,7 +404,6 @@ shape_ok(in_slot, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(known, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(member_value, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(modm, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(of_corpus, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(pat_src, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(returns_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(runs_any, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
@@ -764,3 +763,32 @@ shape_ok(heir_run, instances_meet, "names_the_instance: the token the method is 
 lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
 lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
 shape_ok(unit_by, instance_lost, "one_fact_of_the_class: a module is written at one call of the helper that packs it, and that helper runs it").
+
+-- what is given from outside the rules (names.rofl there)
+lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").
+lint_given(ast_child, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").
+lint_given(body_lit, main, "the pack js-vocabulary.rofl, loaded beside where the rules themselves are audited").
+lint_given(lit_arg, main, "the pack js-vocabulary.rofl, loaded beside where the rules themselves are audited").
+lint_given(lit_rel, main, "the pack js-vocabulary.rofl, loaded beside where the rules themselves are audited").
+lint_given(attr_needs, main, "the pack js-env, loaded beside where the question is about the environment").
+lint_given(outside_attr_needs, main, "the pack js-env, loaded beside where the question is about the environment").
+lint_given(environment, main, "the pack js-env, loaded beside where the question is about the environment").
+lint_given(reaches, audit, "the pack js-env, loaded beside where the question is about the environment").
+lint_given(lib_call, code, "the pack js-env-api.rofl, loaded beside where the question is about the environment").
+lint_given(key_asked, flow, "a question, written by who asks: which values a key holds").
+lint_given(this_asked, flow, "a question, written by who asks: which values `this` holds").
+lint_given(handed_key, flow, "a question, written by who asks: which values are handed on under a key").
+lint_given(handed_on, flow, "a question, written by who asks: which values are handed on").
+lint_given(seek, search, "a question, written by who asks: the words to find a function by").
+
+-- a column that holds a text or a node by design (name_twice)
+shape_ok(contract_fn, name_twice, "both_by_design: a module by its text, or the place that names it").
+shape_ok(external_value, name_twice, "both_by_design: a module by its text, or the place that names it").
+shape_ok(merge_fn, name_twice, "both_by_design: a module by its text, or the place that names it").
+shape_ok(key_name, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
+shape_ok(selects_c, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
+shape_ok(this_read, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
+shape_ok(ran_out, name_twice, "both_by_design: who runs it: a module by its text, nobody, or the call").
+shape_ok(vlib_ns, name_twice, "both_by_design: a namespace by its text (`Math`), or the member that names it").
+shape_ok(writes_field, name_twice, "both_by_design: the text written where it is known, else the expression").
+shape_ok(wsum, name_twice, "both_by_design: a value of the kind the column beside it says").

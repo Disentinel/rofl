@@ -51,12 +51,11 @@ Reads:
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
-- from js-walk-throws: [on_reject](js-walk-throws.rofl.md#on_reject), [tok](js-walk-throws.rofl.md#tok)
+- from js-walk-throws: [tok](js-walk-throws.rofl.md#tok)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from js-walk-values: [asked_lit](js-walk-values.rofl.md#asked_lit), [j_what](js-walk-values.rofl.md#j_what), [lit_k](js-walk-values.rofl.md#lit_k), [lit_tok](js-walk-values.rofl.md#lit_tok)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
-  - <a id="takes_rejection"></a>`takes_rejection`
 - from outside these files, in the main:
   - <a id="host_passes"></a>`host_passes`
   - <a id="host_returns"></a>`host_returns`
@@ -185,56 +184,28 @@ A node is the value of a node E if all of:
 
 <a id="races"></a>`races`(C, X) if [`x_comb`](js-text.rofl.md#x_comb)(C, "race" or "any") and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
 
-> WHAT A HANDLER IS GIVEN, `p.catch((e) => ..)`, `p.then(f, (e) => ..)`, and what a `catch (e)` around a call catches: the value rejected or
-> thrown. Where that value is a parameter of the function called, it is the argument of this call
+> WHAT A `catch (e)` AROUND A CALL CATCHES: the value rejected or thrown (what `p.catch((e) => ..)` is given: js-walk-forms.rofl, `rejected`). Where that value is a parameter of the function called, it is the argument of this call
 
-In the flow:
-
-`need_rejected`(X) if [`handler_use`](#handler_use)(something, X).
-
-In the walk:
-
-<a id="handler_use"></a>`handler_use`(U, X) either:
+<a id="rejects_at"></a>`rejects_at`(P, X, V) either:
 
 1. if all of:
-   - [`takes_rejection`](#takes_rejection)(M, X);
-   - [`on_reject`](js-walk-throws.rofl.md#on_reject)(M, X, I);
-   - an invocation M [is handed](js-structure.rofl.md#arg_node) at an index I a node H;
-   - H [takes](js-dataflow.rofl.md#param_of) Name at 0;
-   - H [uses](js-dataflow.rofl.md#param_use) Name at a node U;
+   - [the catch](js-dataflow.rofl.md#catch_of) of a node T is H;
+   - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
+   - T [holds within its try](js-controlflow.rofl.md#try_walk) Y;
+   - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
+   - [`rejected_need`](js-controlflow.rofl.md#rejected_need)(X, V);
 2. if all of:
-   - [`takes_rejection`](#takes_rejection)(M, X);
-   - [`on_reject`](js-walk-throws.rofl.md#on_reject)(M, X, I);
-   - an invocation M [is handed](js-structure.rofl.md#arg_node) at an index I a node H;
-   - [`param`](js-named-calls.rofl.md#param)(H, 0, U) in the value;
-   - a node U [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and some target.
-
-<a id="rejects_at"></a>`rejects_at`(U, X, V) if [`handler_use`](#handler_use)(U, X) and [`rejected_need`](js-controlflow.rofl.md#rejected_need)(X, V).
-
-`rejects_at`(U, V, V) if all of:
-  - [`handler_use`](#handler_use)(U, X);
-  - a call X [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at "reject";
-  - X [passes](js-dataflow.rofl.md#arg_at) a node V at 0.
-
-`rejects_at`(P, X, V) if all of:
-  - [the catch](js-dataflow.rofl.md#catch_of) of a node T is H;
-  - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
-  - T [holds within its try](js-controlflow.rofl.md#try_walk) Y;
-  - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
-  - [`rejected_need`](js-controlflow.rofl.md#rejected_need)(X, V).
-
-`rejects_at`(P, C, V) if all of:
-  - [the catch](js-dataflow.rofl.md#catch_of) of a node T is H;
-  - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
-  - T [holds within its try](js-controlflow.rofl.md#try_walk) C;
-  - C [runs the function](js-callgraph.rofl.md#runs) G;
-  - G [runs its body at once](js-controlflow.rofl.md#sync_body);
-  - [`thrown_need`](js-controlflow.rofl.md#thrown_need)(G, V).
-
-`rejects_at`(P, V, V) if all of:
-  - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
-  - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
-  - T [throws](js-dataflow.rofl.md#thrown_in) a node V.
+   - [the catch](js-dataflow.rofl.md#catch_of) of a node T is H;
+   - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
+   - T [holds within its try](js-controlflow.rofl.md#try_walk) X;
+   - X [runs the function](js-callgraph.rofl.md#runs) G;
+   - G [runs its body at once](js-controlflow.rofl.md#sync_body);
+   - [`thrown_need`](js-controlflow.rofl.md#thrown_need)(G, V);
+3. if all of:
+   - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
+   - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
+   - T [throws](js-dataflow.rofl.md#thrown_in) a node X;
+   - V is X.
 
 A node is the value of a node P if all of:
   - [the param](js-dataflow.rofl.md#catch_param) of H is P;

@@ -3229,6 +3229,14 @@ check_file("lint_silent", "domains/cs/software/lint/meets.rofl").
 check_file("lint_silent", "domains/cs/software/lint/silent.rofl").
 check_file("lint_silent", "domains/cs/software/lint/lint.rofl").
 check_file("lint_silent", "examples/checks/lint-silent.rofl").
+check_world("lint_names").
+check_file("lint_names", "domains/cs/software/lint/shapes.rofl").
+check_file("lint_names", "domains/cs/software/lint/sorts.rofl").
+check_file("lint_names", "domains/cs/software/lint/meets.rofl").
+check_file("lint_names", "domains/cs/software/lint/order.rofl").
+check_file("lint_names", "domains/cs/software/lint/names.rofl").
+check_file("lint_names", "domains/cs/software/lint/lint.rofl").
+check_file("lint_names", "examples/checks/lint-names.rofl").
 
 -- the check that a rule makes no value inside its recursion asks by name and book (f_a_refusal_took_two_relations_for_one)
 check_world("concat_books").
