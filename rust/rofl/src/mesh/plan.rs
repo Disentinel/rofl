@@ -422,6 +422,18 @@ pub struct Program {
     pub met: Vec<std::sync::atomic::AtomicBool>,
     /// Of each relation, the hash in no order of the rows a hole left unknown.
     pub unk_sum: Vec<std::sync::atomic::AtomicU64>,
+    /// Per relation, whether a change can not say again what is unknown of it (`delta::deep`).
+    pub deep: Vec<bool>,
+    /// Per relation, the columns a row left unknown holds a value not known at.
+    pub wild_at: Vec<std::sync::atomic::AtomicU64>,
+    /// A hole of no rule's own was said, which a change can not say again.
+    pub deep_met: std::sync::atomic::AtomicBool,
+    /// Per rule, the change up to which it is to be run again for the faults it met: they are said anew by each.
+    pub faulted_at: Vec<std::sync::atomic::AtomicU64>,
+    /// The change the tables of what is unknown below were last emptied for.
+    pub said_anew: std::sync::Mutex<u64>,
+    /// The holes the world was given, which no change takes out.
+    pub holes_given: crate::mesh::HashSet<[Val; 2]>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
