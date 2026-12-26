@@ -1401,7 +1401,8 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"one of several does"` (the call runs what the function was handed or keeps,
-`d.dispose()`, and one of the functions it may be has What), `"what it was handed does"` (the call runs a function its
+`d.dispose()`, and one of the functions it may be has What), `"one of its heirs does"` (the call runs a method that has What
+on objects of some class, and which object it is the call does not say), `"what it was handed does"` (the call runs a function its
 caller, or the maker of its object, gave), `"later does"` (`p.then(g)`, g has What), `"a listener does"` (the object it is
 called on holds a listener that has What), `"nothing outside"` (What the API or the function of the program, which
 has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
@@ -1413,7 +1414,10 @@ other user of the class. `effect_of` holds only what the function's own code doe
 the several things a parameter or a field may hold (`d.dispose()`, `await p`), is not said of the function and is said at the call.
 So is a call of what may be nothing (`this.timing?.start()`: whether it is there, who filled the field knows), of a thing
 another function lent (`getLogger()?.info()`, `this.withProvider(uri)`), of an element of a list not written in sight, and
-of a method heirs say each in its own way (`this.save()`):
+of a method heirs say each in its own way (`this.save()`). Who knows which it is hears it: `store.close()`, where close calls
+`this.save()`, does for a caller who has a `FileStore` what a `FileStore` does; `flush(store)` is told of by the one who hands the
+store on; the method `close` itself is said to do what any of its heirs does; and where the class filled a field with things
+of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. The rest is
 `by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
 `unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it. An object the
 function made itself is no other's: `autorun(f)` does what f does. What a library does with a function it is handed is a table in

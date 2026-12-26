@@ -123,13 +123,16 @@ callees[code](A, C, T)  :- fn_label[flow](X, A), inside[tree](X, C), api_full[ef
 -- that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
 -- of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
 -- "one of several does" (the call runs what the function was handed or keeps, and one of the functions it may be has
--- What), "what it was handed does" (the call runs a function its caller, or the maker of its object, gave), "later does"
+-- What), "one of its heirs does" (the call runs a method that does What on an object of some class that stands on its own, and
+-- which object it is the call does not say), "what it was handed does" (the call runs a function its caller, or the maker of its object, gave), "later does"
 -- (`p.then(g)`, which g has What), "a listener does" (the object it is called on holds a listener that has What), none of them in effect_of,
 -- "unknown" (What the API no table says, or "" where the model does not know what the call runs), "unknown through"
 -- (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
 effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), call_effect[effect](C, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
-                                                  not open_call[walk](C), not from_hand[effect](C, G), effect_of[effect](G, E).
+                                                  not open_call[walk](C), not from_hand[effect](C, G), fe[walk](G, E).
+effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_known[effect](C, E).
+effect_why[effect](Name, C, "one of its heirs does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_class[effect](C, _, E), not by_known[effect](C, E).
 effect_why[effect](Name, C, "one of several does", E) :- fn_label[flow](F, Name), does_it[walk](C, F),
                                                          open_call[effect](C, G), effect_of[effect](G, E).
 effect_why[effect](Name, C, "what it was handed does", E) :- fn_label[flow](F, Name), does_it[walk](C, F),

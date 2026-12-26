@@ -25,7 +25,7 @@ te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G)
 te[walk](M, E) :- fe[walk](CD, E), ctor[walk](CD, M).
 -- `d.dispose()`, d a parameter or a field of its own: WHICH d is not said here but by who hands it, so where the answers are
 -- several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
-open_call[walk](C)  :- loaned_call[walk](C), N is count(G : answer[walk](C, G)), N > 1.
+open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(G : answer[walk](C, G)), N > 1.
 -- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
 answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G).
@@ -37,6 +37,41 @@ loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
 -- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
 loaned_call[walk](C)  :- callee[walk](C, N), mem[walk](N, T, _), this_of[walk](T, _).
+-- `client.link = v2 ? connectV2() : connectV1()`, `client.link.write()`: nobody handed these in, whoever filled the field chose
+-- among its own, so all of them are what the call does. One loaned thing put under the name anywhere, and it is open again
+own_choice[walk](C)   :- of_field[walk](C, Q), put_under[walk](Q, _), not lent_under[walk](Q).
+of_field[walk](C, Q)  :- loaned_call[walk](C), callee[walk](C, N), mem[walk](N, X, _), mem[walk](X, _, Q).
+put_under[walk](Q, V) :- of_field[walk](_, Q), puts[walk](_, Q, V).
+put_under[walk](Q, V) :- of_field[walk](_, Q), kept[walk](_, Q, V).
+lent_under[walk](Q)   :- put_under[walk](Q, V), loaned[walk](V, _).
+-- WHAT A METHOD DOES FOR ITS HEIR: `dispatch() { this.send() }`, `send` said by each heir. `as_heir(M, D, E)`: run on an object of
+-- the class D the method M does E. The method is said to do it, as one of its heirs does; who runs it on an object
+-- of a class he knows gets what that class does, and no other caller gets anything of it
+as_heir[walk](F, D, E) :- fe[walk](G, E), heir_says[walk](C, D, G), does_it[walk](C, F).
+as_heir[walk](F, D, E) :- as_heir[walk](G, D, E), heir_says[walk](C, D, G), does_it[walk](C, F).
+heir_says[walk](C, D, G) :- callee[walk](C, N), mem[walk](N, T, K), in_class[walk](T, CD), above[walk](D, CD), look[walk](D, K, G), enters[walk](C, G).
+te[walk](F, E) :- as_heir[walk](M, D, E), on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F).
+-- (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
+open_class[walk](C) :- brought_in[walk](C), N is count(D : on_class[walk](C, _, D)), N > 1.
+brought_in[walk](C) :- on_class[walk](C, _, _), param_run[walk](C, _, _).
+brought_in[walk](C) :- on_class[walk](C, _, _), of_field[walk](C, Q), lent_under[walk](Q).
+by_heir[walk](F) :- heir_says[walk](C, _, _), open_call[walk](C), does_it[walk](C, F).
+by_heir[walk](F) :- by_heir[walk](G), heir_says[walk](C, _, G), does_it[walk](C, F).
+on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, to(N)), callee[walk](C, N), class_of[walk](O, D), O != any(D).
+on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, T), jobs_in[walk](T, run(C)), class_of[walk](O, D), O != any(D).
+-- WHO HANDS A THING KNOWS WHAT IT IS: `send(this, opts)`, `send(d) { d.dispatch() }`. `runs_under(F, I, K, S)`: F runs at S the method
+-- K of its parameter I. Which `dispatch` that is, S does not say (it is open), and the one who hands `this` or a new thing does
+runs_under[walk](B, I, K, C) :- callee[walk](C, N), mem[walk](N, X, K), is_param[walk](X, M, I), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
+runs_under[walk](B, I, K, S) :- param_given[walk](C, J, M, I), asks_under[walk](C, J, K, S), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
+asks_under[walk](C, J, K, S) :- enters[walk](C, G), not open_call[walk](C), runs_under[walk](G, J, K, S).
+hands_key[walk](X, A, K, S) :- asks_under[walk](X, I, K, S), arg[walk](X, I, A).
+heir_says[walk](X, D, H) :- hands_key[walk](X, A, K, S), in_class[walk](A, CD), above[walk](D, CD), look[walk](D, K, H), enters[walk](S, H).
+given_run[walk](X, D, H) :- hands_key[walk](X, A, K, S), given_new[walk](A, D), look[walk](D, K, H), enters[walk](S, H).
+given_new[walk](A, D) :- hands_key[walk](_, A, _, _), new_of[flow](A, D).
+given_new[walk](A, D) :- hands_key[walk](_, A, _, _), takes[walk](A, Y), new_of[flow](Y, D).
+given_new[walk](A, D) :- hands_key[walk](_, A, _, _), own_mem[walk](CD, A, Q), kept[walk](CD, Q, V), new_of[flow](V, D).
+te[walk](F, E) :- fe[walk](H, E), given_run[walk](X, _, H), does_it[walk](X, F).
+te[walk](F, E) :- as_heir[walk](H, D, E), given_run[walk](X, D, H), does_it[walk](X, F).
 cb_loaned[walk](C, I) :- own_cb[walk](C, I), arg[walk](C, I, A), loaned[walk](A, _), not x_then[walk](C, _, _).
 loaned[walk](X, handed) :- a_param[walk](X).
 loaned[walk](X, handed) :- rest[walk](X, _, _).

@@ -26,7 +26,7 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
-- from js-answers: [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_call](js-answers.rofl.md#open_call)
+- from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_call](js-answers.rofl.md#open_call)
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
@@ -36,7 +36,7 @@ Reads:
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from js-text, in the walk: [x_await](js-text.rofl.md#x_await)
-- from js-walk-effects, in the walk: [awaited](js-walk-effects.rofl.md#awaited), [does_it](js-walk-effects.rofl.md#does_it), [gives](js-walk-effects.rofl.md#gives), [loaned](js-walk-effects.rofl.md#loaned), [o_site](js-walk-effects.rofl.md#o_site)
+- from js-walk-effects, in the walk: [awaited](js-walk-effects.rofl.md#awaited), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [gives](js-walk-effects.rofl.md#gives), [loaned](js-walk-effects.rofl.md#loaned), [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the main:
@@ -413,7 +413,8 @@ In the code:
 > that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
 > of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
 > "one of several does" (the call runs what the function was handed or keeps, and one of the functions it may be has
-> What), "what it was handed does" (the call runs a function its caller, or the maker of its object, gave), "later does"
+> What), "one of its heirs does" (the call runs a method that does What on an object of some class that stands on its own, and
+> which object it is the call does not say), "what it was handed does" (the call runs a function its caller, or the maker of its object, gave), "later does"
 > (`p.then(g)`, which g has What), "a listener does" (the object it is called on holds a listener that has What), none of them in effect_of,
 > "unknown" (What the API no table says, or "" where the model does not know what the call runs), "unknown through"
 > (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
@@ -431,48 +432,59 @@ In the effect:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [ends up running](js-answers.rofl.md#runs_here) G;
-   - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
+   - [`fe`](js-walk-effects.rofl.md#fe)(G, E);
    - N is "does through";
    - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
    - unless [`from_hand`](js-answers.rofl.md#from_hand)(C, G);
 3. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+   - [`by_known`](js-answers.rofl.md#by_known)(C, E);
+   - N is "does through";
+4. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+   - [`by_class`](js-answers.rofl.md#by_class)(C, something, E);
+   - N is "one of its heirs does";
+   - unless [`by_known`](js-answers.rofl.md#by_known)(C, E);
+5. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - [`open_call`](js-answers.rofl.md#open_call)(C, G);
    - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
    - N is "one of several does";
-4. if all of:
+6. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - [`from_hand`](js-answers.rofl.md#from_hand)(C, G);
    - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
    - N is "what it was handed does";
-5. if all of:
+7. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - [`left_later`](js-answers.rofl.md#left_later)(C, G);
    - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
    - N is "later does";
-6. if all of:
+8. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - [`heard`](js-answers.rofl.md#heard)(C, something, E);
    - N is "a listener does";
-7. if all of:
+9. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [ends up running](js-answers.rofl.md#runs_here) E;
    - N is "nothing outside";
    - unless [the effect](js-answers.rofl.md#effect_of) of E is some effect;
    - unless [`unknown_depth`](#unknown_depth)(E, something) in the effect;
-8. if all of:
+10. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [ends up running](js-answers.rofl.md#runs_here) G;
    - [`unknown_below`](#unknown_below)(G, E);
    - N is "unknown through";
    - unless [the effect](js-answers.rofl.md#effect_of) of G is some effect;
-9. if all of:
+11. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [goes to the api](#api_at) R and K;
@@ -480,14 +492,14 @@ In the effect:
    - E is concat(R, concat(".", K));
    - N is "nothing outside";
    - unless C [has the effect of its api](#call_effect) some effect;
-10. if all of:
+12. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [goes to the api](#api_at) R and K;
    - E is concat(R, concat(".", K));
    - N is "unknown";
    - unless [`api_said`](#api_said)(C);
-11. if all of:
+13. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [is an outside call](#ext_site);
