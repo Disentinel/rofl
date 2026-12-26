@@ -12,6 +12,7 @@
 --   one_by_hash      At takes one of the elements of the `HashMap` or `HashSet` With, or orders them by their value alone: which
 --                    one, or which of two equal ones is first, is the hash's word, and another in the next run
 --   locked_twice     At takes a lock (or a RefCell's borrow) that With still holds: the thread waits for itself, a RefCell panics
+--   two_orders       At takes a lock while another is held, and With takes the two the other way round: two threads wait for each other
 --   not_flushed      At writes to a file of tokio, opened at With, that is dropped with no flush: the last bytes may come after
 --                    who reads the file next, and their failure is told to nobody
 --
@@ -307,10 +308,10 @@ one_by_hash[check](C, O) :- one_of[check](C, O), not tested[check](C), not asked
 
 -- 5. LOCKED TWICE: At takes a lock (or a RefCell's borrow) that With still holds, by the same path from the same value, in the same
 -- function or in one it calls: the thread waits for itself for ever, and a RefCell panics
-edb(takes). takes("Mutex", "lock", all). takes("RwLock", "write", all). takes("RwLock", "read", some). takes("RefCell", "borrow_mut", all).
-takes("RefCell", "borrow", some). takes("FairMutex", "lock", all).
+edb(takes). takes("Mutex", "lock", all). takes("RwLock", "write", all). takes("RwLock", "read", some). takes("RefCell", "borrow_mut", cell_all).
+takes("RefCell", "borrow", cell_some). takes("FairMutex", "lock", all).
 lock_at[check](C, How, R) :- std_recv[rust](C, W, N), takes(W, N, How), callee[value](C, M), member[value](M, R, _), not tested[check](C).
-edb(clash). clash(all, all). clash(all, some). clash(some, all).
+edb(clash). clash(all, all). clash(all, some). clash(some, all). clash(cell_all, cell_all). clash(cell_all, cell_some). clash(cell_some, cell_all).
 -- where a value is, said from a name of the function: `self.a.b` is p(a, b, no) of self, three fields deep at most
 rooted[check](R) :- lock_at[check](_, _, R).
 rooted[check](A) :- arg[rust](_, _, A).
@@ -330,7 +331,10 @@ edb(shared_copy). shared_copy("clone"). shared_copy("as_ref"). shared_copy("borr
 from[check](X, D, p(K, no, no)) :- field_of[check](X, O, K), from[check](O, D, p(no, no, no)).
 from[check](X, D, p(A, K, no))  :- field_of[check](X, O, K), from[check](O, D, p(A, no, no)), A != no.
 from[check](X, D, p(A, B, K))   :- field_of[check](X, O, K), from[check](O, D, p(A, B, no)), B != no.
-field_of[check](X, O, K) :- rooted[check](X), member[value](X, O, K), not callee[value](_, X).
+field_of[check](X, O, K) :- rooted[check](X), member[value](X, O, K), not callee[value](_, X), not by_path[check](X, _).
+-- `mesh::HANDED`: the static the path says, as `HANDED` is
+by_path[check](X, D) :- rooted[check](X), member[value](X, _, _), denotes[rust](X, D), is_static[check](D).
+from[check](X, D, p(no, no, no)) :- by_path[check](X, D).
 from[check](X, D, P) :- rooted[check](X), unary[value](X, _, O), from[check](O, D, P).
 from[check](X, D, P) :- rooted[check](X), std_call[rust](X, O, W), same_path(W), from[check](O, D, P).
 -- what running F locks: the I-th parameter's, self's, or a static's place P
@@ -398,7 +402,30 @@ under_lock[check](C, S) :- of_arms[check](C, S).
 held_over[check](C, W) :- under_lock[check](C, S), holds_node[check](S, W), callee[value](W, _).
 locked_twice[check](W, C) :- held_over[check](C, W), acts[check](C, D, P, H1), acts[check](W, D, P, H2), clash(H1, H2), runs_here[check](F, C), runs_here[check](F, W), W != C.
 
--- 6. WRITTEN AND NOT FLUSHED: a file of tokio takes the bytes and writes them on another thread; dropped with no flush, the last
+-- 6. TWO ORDERS: At takes a lock while one is held that With, elsewhere, holds the other way round: two threads each wait for the
+-- other's. Which lock it is, is said from the function that holds the first (acts): a static, a field of self by its type, or a name of
+-- that function. A lock a called function makes for itself is no name of its caller's, so a function that comes back to itself does not
+-- meet its own locals there. Two locks both come to by a parameter and ordered in the callee are not looked at from the caller
+order[check](K1, H1, K2, H2, W, R) :- held_over[check](C, W), W != C, acts[check](C, D1, P1, H1), lock_waits(H1), acts[check](W, D2, P2, H2), lock_waits(H2),
+                                      on_thread[check](R, C), on_thread[check](R, W), lock_named[check](D1, P1, K1), lock_named[check](D2, P2, K2), K1 != K2.
+edb(lock_waits). lock_waits(all). lock_waits(some).
+lock_named[check](D, P, k(D, P)) :- lock_place[check](D, P), not has_own_self[check](D).
+lock_named[check](F, P, t(S, P)) :- lock_place[check](F, P), own_self[check](F, S).
+lock_place[check](D, P) :- acts[check](_, D, P, _).
+own_self[check](F, S) :- fn_item[rust](F), binds[value](F, "self"), has[value](I, F), impl_type[rust](I, S).
+has_own_self[check](F) :- own_self[check](F, _).
+-- the function, or the closure run elsewhere than where it is written, that runs C
+on_thread[check](R, C) :- runs_at[check](R, C), not is_inline[check](R).
+is_inline[check](Cl) :- inline[check](Cl, _).
+-- a lock the run of R made is nobody else's while R alone takes it
+made_in[check](k(D, P), R) :- lock_named[check](D, P, k(D, P)), assign[value](L, D, _), rs_k[ast_rs](L, let_declaration), runs_at[check](R, L).
+alone[check](R, K1, K2) :- order[check](K1, _, K2, _, _, R), made_in[check](K1, R).
+alone[check](R, K1, K2) :- order[check](K1, _, K2, _, _, R), made_in[check](K2, R).
+crossed[check](W, W2, R, R2, K1, K2) :- order[check](K1, H1, K2, H2, W, R), order[check](K2, G2, K1, G1, W2, R2), clash(H1, G1), clash(H2, G2).
+two_orders[check](W, W2) :- crossed[check](W, W2, R, R2, _, _), R != R2.
+two_orders[check](W, W2) :- crossed[check](W, W2, R, R, K1, K2), not alone[check](R, K1, K2).
+
+-- 7. WRITTEN AND NOT FLUSHED: a file of tokio takes the bytes and writes them on another thread; dropped with no flush, the last
 -- write may come after who reads the file next, and its failure is told to nobody
 tokio_file[check](V) :- callee[value](V, F), path_text[rust](F, T), tokio_open(T).
 edb(tokio_open). tokio_open("tokio::fs::File::create"). tokio_open("tokio::fs::File::options"). tokio_open("tokio::fs::File::from_std").
@@ -430,9 +457,10 @@ noticed[check](waits_in_async, C, A) :- waits_in_async[check](C, A).
 noticed[check](told_by_text, C, X)   :- by_own_text[check](C, X).
 noticed[check](one_by_hash, C, O)    :- one_by_hash[check](C, O).
 noticed[check](locked_twice, W, C) :- locked_twice[check](W, C).
+noticed[check](two_orders, W, C) :- two_orders[check](W, C).
 noticed[check](not_flushed, C, V) :- not_flushed[check](C, V).
 
--- 6. WHAT IS SAID FIRST, AND WHAT IS PUT ASIDE: check[check] holds what a maintainer would mend, aside[check] what is true and most
+-- 8. WHAT IS SAID FIRST, AND WHAT IS PUT ASIDE: check[check] holds what a maintainer would mend, aside[check] what is true and most
 -- often harmless or meant, with why (f_what_tells_a_real_finding)
 check[check](What, At, With) :- noticed[check](What, At, With), not set_aside[check](What, At, With).
 set_aside[check](What, At, With) :- aside[check](What, At, With, _).

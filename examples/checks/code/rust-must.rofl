@@ -7,7 +7,13 @@ must(one_by_hash, "lib.rs", 91).
 must(one_by_hash, "lib.rs", 97).
 must(locked_twice, "lib.rs", 145).
 must(locked_twice, "lib.rs", 157).
-must(not_flushed, "lib.rs", 174).
-must(aside(waits_in_async, a_pause), "lib.rs", 189).
-must(waits_in_async, "lib.rs", 213).
-must(aside(waits_in_async, answers_at_once), "lib.rs", 217).
+must(two_orders, "lib.rs", 184).
+must(two_orders, "lib.rs", 190).
+must(two_orders, "lib.rs", 219).
+must(two_orders, "lib.rs", 225).
+must(two_orders, "lib.rs", 245).
+must(two_orders, "lib.rs", 249).
+must(not_flushed, "lib.rs", 259).
+must(aside(waits_in_async, a_pause), "lib.rs", 274).
+must(waits_in_async, "lib.rs", 298).
+must(aside(waits_in_async, answers_at_once), "lib.rs", 302).

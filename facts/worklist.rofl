@@ -5190,10 +5190,14 @@ work(w_js_deferred_settles_all_of_its_class,
 work_state(w_js_deferred_settles_all_of_its_class, open).
 work(w_rust_calls_through_a_guard,
   "CALLS @rust DOES NOT NAME, FOUND BY ASKING `unused_fn[code]` OF THE ENGINE AND READING EACH (2026-12-24): a function said to be called by nobody is called (1) on what a RefCell of the crate's own type gives, `nodes.borrow_mut().labelled(..)` of md/nb.rs; (2) on an element of a guard a macro opened, `a[st].changed(e)` under `read_all!` in mesh/eval.rs; (3) `s.read_kept(at)` of mesh/resume.rs and `img.names().zip(..)` of mesh/mod.rs, the receiver bound in a `let ... else` or a closure; (4) as an impl of a trait called through `dyn` (bin/rofl/remote.rs, wire.rs) or named only inside the body of a macro (`$crate::breaks::active()`). Next: a case of each in examples/rust/runs.").
-work_state(w_rust_calls_through_a_guard, open).
+work_state(w_rust_calls_through_a_guard, done).
+work_closed_by(w_rust_calls_through_a_guard, "domains/cs/software/code/rust/types.rofl").
+work_closed_by(w_rust_calls_through_a_guard, "examples/rust/runs/src/guarded.rs").
 work(w_rust_locals_of_a_recursive_function,
   "A LOCAL OF A FUNCTION THAT CALLS ITSELF IS ONE NODE FOR EVERY CALL (2026-12-24). Asked which locks are taken in two orders, @rust answers with pairs of `main` of mesh/mod.rs, whose inner call locks its own `Mutex`, not the caller's: 100 % noise there. A question over locks can be saved only once a local is told apart by the call, or the recursion is said.").
-work_state(w_rust_locals_of_a_recursive_function, open).
+work_state(w_rust_locals_of_a_recursive_function, done).
+work_closed_by(w_rust_locals_of_a_recursive_function, "domains/cs/software/code/rust/checks/checks.rofl").
+work_closed_by(w_rust_locals_of_a_recursive_function, "examples/checks/code/rust/lib.rs").
 work(w_js_export_used_at_home,
   "`unused_export[code]` OF @js NAMES AN EXPORT ITS OWN FILE USES BESIDE ONE NOBODY USES (2026-12-24). Over 275 files of this tree the dead ones (nine functions, deleted) had to be told apart by grep: the first only needs `export` taken off, the second is dead code. Asked again over 190 files: 341 rows, 7 dead; `export` taken off each row's line and `tsc --noUnusedLocals` told them apart in seconds. Next: the row says which.").
 work_state(w_js_export_used_at_home, open).
@@ -5396,6 +5400,15 @@ work_state(w_web_rust_on_a_process, open).
 work(w_lint_takes_a_name_inside_a_term_for_a_word,
   "THE LINT TAKES A NODE THAT COMES OUT OF A TERM FOR A WORD (2026-12-25). In `py_cls(C) :- py_inst(_, C)`, where the class was put in as `inst(C)`, sorts.rofl has nothing to go by and settles on `word`; `name_twice` had to be told so for py_up and py_down. Treating such a name as of no known sort was tried and opened some 25 new alarms of `instances_meet`, each to be read. Next: let `lint_inside` carry the sort of what a term holds.").
 work_state(w_lint_takes_a_name_inside_a_term_for_a_word, open).
+work(w_rust_function_handed_as_a_pointer,
+  "`unused_fn[code]` SAYS NOBODY RUNS A FUNCTION HANDED ON AS A BARE POINTER (2026-12-26). `extern \"C\" fn told`, given to `libc::signal` as `told as *const () as libc::sighandler_t` (mesh/eval.rs), and `small`, which a static holds for the loader (bin/rofl/main.rs). Next: a function named where it is cast, or held by a `#[used]` static, is run by who has the pointer.").
+work_state(w_rust_function_handed_as_a_pointer, open).
+work(w_rust_impl_for_a_reference_through_impl_trait,
+  "THE IMPL FOR `&A` AND FOR `Rc<A>` IS NOT NAMED WHERE THE PARAMETER IS `&(impl Src<T> + ?Sized)` (2026-12-26). arena.rs has `impl Src<T> for Rc<A>` and `for &A`, each handing on to what it holds; `unused_fn[code]` says nobody runs their `vals` and `copied`. Not checked against a run: they may be dead. Next: `npm run rs:record` over the arena's tests, then the rule or the deletion.").
+work_state(w_rust_impl_for_a_reference_through_impl_trait, open).
+work(w_engine_exchange_of_nodes_has_no_caller,
+  "NOBODY CALLS `put`, `get` OR `close` OF THE NODES' `Exchange` (2026-12-26). engine/dist.rs keeps `Dist::ex`, bin/rofl/remote.rs (`Swap`) and wire.rs (`Wire`) make one, and no line of rust/ asks it since the old evaluator went (`.ex` is read nowhere); docs/cli.md, *One world on several engines*, still promises `ROFL_NODE`. Next: say whether mesh meets its nodes another way, then delete the trait with its two impls or the promise.").
+work_state(w_engine_exchange_of_nodes_has_no_caller, open).
 work(w_unknown_in_an_aggregate_takes_no_delta,
   "AN EDIT OF A WORLD WHERE AN UNKNOWN REACHES A FOLD IS STILL EVALUATED WHOLE (2026-12-26). An edit says the unknowns anew (f_a_change_says_the_unknowns_anew), but not where one is a member of an aggregate, a lattice cell, a threshold or a walked closure, or where a rule reads `hole` or `shrug`: 71 worlds of the tree, nearly all of them the checks of the aggregates. Next: fold a group again with the unknown members it has now (mesh/delta.rs `deep`, eval.rs settle_wd). Beside it: an edit says anew ALL that is unknown and runs whole every rule that met a fault, whatever it touched; to unsay only what the change reaches is Gate::reach over the relations it moves.").
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
