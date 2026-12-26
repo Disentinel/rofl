@@ -1,0 +1,58 @@
+-- domains/cs/software/lint/names.rofl — A NAME THAT MEETS NOTHING, AND A NAME THAT MEETS BY CHANCE.
+-- Both are silent: the world answers all the same.
+--   lint_dead(P, B, How, Near)   a premise reads P[B], which no rule of the model concludes and nothing says is given.
+--                                How: the rule `never_fires`, or the negation `always_holds`. Near: `near(Q, D)`, the same
+--                                name where it lives, or `nobody`; then `npm test` names the living one spelled nearest
+--   name_twice                   a shape: one relation, a column some rules fill with a text or a number and others with a
+--                                node: most likely a rule written under a name the book already has
+-- `rofl ask 'lint_dead_in(P, B, R)'` says each rule that reads a dead one, its file and its line.
+--
+-- What a model is given is said by `edb(P)` beside the rules, or by a row of its lint.rofl with the book and who writes it.
+-- `edb` names no book: a premise in a wrong book of a relation declared so is not seen.
+edb(lint_given).       -- lint_given(P, B, Why): P[B] comes from outside the rules, or the model goes without it, and why
+edb(lint_vocabulary).  -- lint_vocabulary(Head): its rules list every word of a vocabulary, whoever writes it
+lint_vocabulary(lint_plant).
+edb(lint_role_book).   -- lint_role_book(B): the relations `role_sort` speaks of are those of the book B
+
+-- every premise, inside a negation and under an aggregate too
+nm_lit(R, never_fires, L)  :- premise_lit(R, _, L), L = $lit(_, _, _, _).
+nm_lit(R, always_holds, L) :- premise_lit(R, _, $not(L)).
+nm_agg(R, T)               :- premise_lit(R, _, $agg(_, _, _, _, T)).
+nm_agg(R, T)               :- nm_agg(R, $cons(_, T)).
+nm_lit(R, never_fires, L)  :- nm_agg(R, $cons(L, _)), L = $lit(_, _, _, _).
+nm_lit(R, always_holds, L) :- nm_agg(R, $cons($not(L), _)).
+nm_reads(R, How, P, B)     :- nm_lit(R, How, $lit(P, B, _, _)), atom is type_of(P), atom is type_of(B), concludes(R, H),
+                              not lint_kernel(H), not lint_vocabulary(H).
+nm_any_book(P)             :- cl_head(_, P, $var(_)).
+nm_dead(R, How, P, B)      :- nm_reads(R, How, P, B), not cl_head(_, P, B), not nm_any_book(P), not edb(P).
+nm_lost(P)                 :- nm_dead(_, _, P, _).
+nm_near(P, near(P, D))     :- nm_lost(P), cl_head(_, P, D).
+nm_near(P, nobody)         :- nm_lost(P), not concludes(_, P).
+lint_dead(P, B, How, Near) :- nm_dead(_, How, P, B), not lint_given(P, B, _), nm_near(P, Near).
+lint_dead_in(P, B, R)      :- nm_dead(R, _, P, B), not lint_given(P, B, _).
+lint_given_stale(P, B)     :- lint_given(P, B, _), nm_reads(_, _, P, B), not nm_dead(_, _, P, B).
+lint_given_stale(P, B)     :- lint_given(P, B, _), not nm_reads(_, _, P, B), not lint_part(yes).
+
+-- what each rule puts in a column of its head; a name that came out of a term, or out of a column such a name went into, is
+-- a word only because no column says otherwise (sorts.rofl): nothing is said of it here
+nm_inner(R, V)          :- cs_pos(R, K, _), cs_slot(R, K, _, A), cs_holds_var(A, V), not cl_bound(R, V).
+nm_soft(R, V)           :- nm_inner(R, V).
+nm_soft(R, V)           :- cl_at(R, K, J, V), cl_prem(R, K, P, B), nm_soft_col(P, B, J).
+-- (the table of the roles is by name: `has[walk](O, K, V)` is no role `has[value](O, M)`)
+nm_soft(R, V)           :- cl_at(R, K, _, V), cl_prem(R, K, P, B), role_sort(P, _, _), lint_role_book(_), not lint_role_book(B).
+nm_soft_col(P, B, J)    :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), nm_soft(R, V).
+nm_puts(R, J, node)     :- cs_hslot(R, J, $var(V)), holds_sort(R, V, S), cl_node(S).
+nm_puts(R, J, word)     :- cs_hslot(R, J, $var(V)), holds_sort(R, V, word), not nm_soft(R, V).
+nm_puts(R, J, word)     :- cs_hslot(R, J, A), string is type_of(A).
+nm_puts(R, J, word)     :- cs_hslot(R, J, A), int is type_of(A).
+nm_open(R, J)           :- cs_hslot(R, J, $var(V)), nm_soft(R, V).
+nm_harity(R, N)         :- cs_head_tail(R, J, $nil), N is J - 1.
+nm_of(R, r(P, B, N))    :- cl_head(R, P, B), cl_free(P, B), nm_harity(R, N).
+-- a column a rule may fill with either (a walk that carries whatever it is given) holds both by design
+nm_col(Q, J, both)      :- nm_of(R, Q), nm_puts(R, J, word), nm_puts(R, J, node).
+nm_col(Q, J, both)      :- nm_of(R, Q), nm_open(R, J).
+nm_col(Q, J, S)         :- nm_of(R, Q), nm_puts(R, J, S), not nm_mixes(R, J), not nm_open(R, J).
+nm_mixes(R, J)          :- nm_puts(R, J, word), nm_puts(R, J, node).
+nm_torn(Q, J)           :- nm_col(Q, J, word), nm_col(Q, J, node), not nm_col(Q, J, both).
+shape_hit(name_twice, R) :- nm_torn(Q, J), nm_of(R, Q), nm_puts(R, J, _).
+shape_reason(name_twice, "some rules of one relation put a text or a number where others put a node: a name the book already has joins what it had in silence; take another name, or say why the column holds both").

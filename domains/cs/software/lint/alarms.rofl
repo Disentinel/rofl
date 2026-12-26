@@ -1,3 +1,4 @@
 -- domains/cs/software/lint/alarms.rofl — WHAT TURNS A LINTED MODEL RED.
 alarm(shape_alarm). alarm(shape_ok_stale). alarm(lint_unopened).
 alarm(lint_blind). alarm(lint_unread). alarm(lint_silent). alarm(lint_undeclared).
+alarm(lint_dead). alarm(lint_given_stale).
