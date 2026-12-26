@@ -1320,6 +1320,10 @@ ty[rust](C, T) :- callee[value](C, F), member[value](F, P, Name), rs_keeps(Name)
 edb(rs_keeps).
 rs_keeps("new"). rs_keeps("new_unchecked"). rs_keeps("clone"). rs_keeps("make_mut"). rs_keeps("from"). rs_keeps("pin"). rs_keeps("unwrap_or_clone"). rs_keeps("as_ref"). rs_keeps("leak").
 ty[rust](C, m("Option", T)) :- callee[value](C, F), member[value](F, P, "get_mut"), rs_path_end[rust](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+-- `Arc::into_inner(a)`, `Rc::try_unwrap(r)`: what it held, where nobody else holds it
+ty[rust](C, m(O, T)) :- callee[value](C, F), member[value](F, P, Name), rs_let_go(Name, O), rs_path_end[rust](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
+edb(rs_let_go).
+rs_let_go("into_inner", "Option"). rs_let_go("try_unwrap", "Result").
 ty[rust](C, T) :- callee[value](C, F), member[value](F, P, "map"), rs_path_end[rust](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 1, Cl), body[value](Cl, B), ty[rust](B, T).
 ty[rust](C, m(W, T)) :- callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_wraps(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
 edb(rs_wraps).
@@ -1539,6 +1543,15 @@ ty[rust](C, m("Option", X)) :- std_op[rust](C, _, opt_given), nth[tree](C, 0, A)
 -- the closure, or the function, given last
 fn_gives[rust](C, X) :- std_op[rust](C, _, How), nth[tree](C, _, Cl), ty[rust](Cl, cl(Cl)), body[value](Cl, B), ty[rust](B, X), rs_by_fn(How).
 fn_gives[rust](C, X) :- std_op[rust](C, _, How), nth[tree](C, _, A), ty[rust](A, it(G)), declared[value](G, N), written[rust](N, X), rs_by_fn(How).
+-- `opt.map(Arc::new)`, `it.map(Mutex::new)`: a holder's own function, given by its path, of what the method hands it
+fn_gives[rust](C, X)       :- to_holder[rust](C, W, X), rs_erased(W).
+fn_gives[rust](C, m(W, X)) :- to_holder[rust](C, W, X), rs_wraps(W).
+to_holder[rust](C, W, X) :- holder_given[rust](C, T, W, arg(I)), targ[rust](T, I, X).
+to_holder[rust](C, W, X) :- holder_given[rust](C, T, W, elem), elem_in[rust](T, X).
+holder_given[rust](C, T, W, What) :- holder_path[rust](C, W), std_at[rust](C, T, K, Name), hands_by(K, Name, 0, What).
+holder_path[rust](C, W) :- nth[tree](C, _, A), member[value](A, P, "new"), rs_path_end[rust](P, W), rs_holds_one(W), not denoted[rust](A).
+rs_holds_one(W) :- rs_erased(W).
+rs_holds_one(W) :- rs_wraps(W).
 edb(rs_by_fn).
 rs_by_fn(fn). rs_by_fn(opt_fn). rs_by_fn(iter_fn). rs_by_fn(res_fn). rs_by_fn(fn_elem).
 ty[rust](C, X) :- std_op[rust](C, _, fn), fn_gives[rust](C, X).

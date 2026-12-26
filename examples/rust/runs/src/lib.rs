@@ -10,6 +10,7 @@ pub mod drops;
 pub mod fails;
 pub mod format;
 pub mod generics;
+pub mod guarded;
 pub mod holders;
 pub mod kin;
 pub mod library;
