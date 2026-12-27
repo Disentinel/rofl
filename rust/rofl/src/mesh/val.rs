@@ -572,16 +572,25 @@ impl Dict {
     }
 
     pub fn show(&self, v: Val, out: &mut String) {
-        self.show_sep(v, out, ", ")
+        self.show_sep(v, out, ", ", |_| None)
     }
 
     /// The term as the engine keys it: no space after a comma.
     pub fn canon(&self, v: Val, out: &mut String) {
-        self.show_sep(v, out, ",")
+        self.show_sep(v, out, ",", |_| None)
     }
 
-    fn show_sep(&self, v: Val, out: &mut String, sep: &str) {
+    /// `canon` where `said` knows the text of some terms: a part of `v` it knows is copied from there.
+    pub fn canon_from<'a>(&self, v: Val, out: &mut String, said: impl Fn(Val) -> Option<&'a str>) {
+        self.show_sep(v, out, ",", said)
+    }
+
+    fn show_sep<'a>(&self, v: Val, out: &mut String, sep: &str, said: impl Fn(Val) -> Option<&'a str>) {
         crate::walk::write(v, out, sep, |v, out| {
+            if let Some(t) = is_func(v).then(|| said(v)).flatten() {
+                out.push_str(t);
+                return None;
+            }
             if let Some(i) = as_int(v) {
                 out.push_str(&i.to_string());
                 return None;

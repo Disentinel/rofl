@@ -1103,7 +1103,7 @@ pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gon
             }
             out
         };
-        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Box::new(cut), parts: Default::default(), sought: prog.wit && !prog.back.is_empty() });
+        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Arc::new(cut), parts: Default::default(), sought: prog.wit && !prog.back.is_empty(), bare: Default::default() });
         parts[st].take()?.into_iter().enumerate().for_each(|(me, a)| a.later(Arc::clone(&late), me));
         Some(())
     };
@@ -1147,6 +1147,8 @@ pub struct Worker {
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// `Program::store_read`.
     store_read: Vec<Option<u32>>,
+    /// `Program::change_reads`.
+    change_reads: Vec<u32>,
     /// The arrangements of the join lattices, each with where the value stands.
     join_stores: Vec<(usize, usize)>,
 }
@@ -4571,7 +4573,7 @@ impl Worker {
         let cx = Cx::new(me, peers, &prog);
         let joins = prog.rels.iter().filter(|r| r.lat.as_deref().and_then(crate::mesh::join::Join::of).is_some());
         let join_stores = joins.flat_map(|r| r.stores.iter().map(|&st| (st, prog.stores[st].perm.iter().position(|&c| c + 1 == r.arity).unwrap()))).collect();
-        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
+        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), change_reads: prog.change_reads(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -5011,6 +5013,12 @@ impl Worker {
             self.seal_upto(t);
             let s = rule_layer(t) as u32;
             let prog = Arc::clone(&self.prog);
+            if phase(t) == OVER {
+                self.let_read_go(s);
+                if trace() && self.cx.me == 0 {
+                    self.census(s as u64);
+                }
+            }
             self.trees_moved(s, epoch_of(t));
             let fires = |r: usize, negs: bool| (if negs { &prog.rels[r].negs } else { &prog.rels[r].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
             let at = |cx: &Cx, r: u32, i: u32| {
@@ -5992,12 +6000,20 @@ impl Worker {
             let (a, b) = set.bytes();
             by[r].0 += a + b;
         }
+        // (an index: its bytes, the store, and the last layer that reads it)
+        let mut indexes: Vec<(usize, usize, u32)> = Vec::new();
+        let mut places = 0;
         {
             let sh = self.shards[self.cx.me].read().unwrap();
             for (i, a) in sh.iter().enumerate() {
                 if let Some(st) = prog.stores.get(i) {
-                    let (x, y) = a.bytes();
-                    by[st.rel].1 += x + y;
+                    let ((x, y), z) = (a.bytes(), a.places_bytes());
+                    by[st.rel].1 += x + y + z;
+                    places += z;
+                    if x + y + z > 0 {
+                        let last = if self.cx.epoch > 0 { self.change_reads[i] } else { self.store_read[i].unwrap_or(prog.rels[st.rel].last_read) };
+                        indexes.push((x + y + z, i, last));
+                    }
                 }
             }
         }
@@ -6017,7 +6033,12 @@ impl Worker {
             heap[3] += y;
         }
         let (hot, _) = crate::mesh::val::dict().len();
-        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB; in its heap: set columns {} tables {}, batch rows {} indexes {} MB; dictionary {hot} values in the heap", trace_start().elapsed(), tot >> 20, heap[0] >> 20, heap[1] >> 20, heap[2] >> 20, heap[3] >> 20);
+        eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB; in its heap: set columns {} tables {}, batch rows {} indexes {} MB, places of kept rows {} MB (every worker's); dictionary {hot} values in the heap", trace_start().elapsed(), tot >> 20, heap[0] >> 20, heap[1] >> 20, heap[2] >> 20, heap[3] >> 20, places >> 20);
+        indexes.sort_unstable_by_key(|x| std::cmp::Reverse(x.0));
+        for &(n, st, last) in indexes.iter().take(8).filter(|x| x.0 >= 1 << 20) {
+            let s = &prog.stores[st];
+            eprintln!("    index {} MB: {} by {:?} of {:?}, last read in layer {last}", n >> 20, prog.rels[s.rel].name, s.ks, s.perm);
+        }
         for b in by.iter().take(8).filter(|b| b.0 + b.1 > 0) {
             let set = &self.cx.sets[b.2];
             eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
@@ -6025,7 +6046,7 @@ impl Worker {
             if set.w > 0 && set.rows.len() / set.w >= 1 << 20 && std::env::var_os("MESH_CENSUS_COLS").is_some() {
                 for c in 0..set.w {
                     let mut n: crate::mesh::HashMap<Val, u32> = Default::default();
-                    for row in set.rows.chunks(set.w) {
+                    for row in (0..set.n).map(|i| set.row(i)) {
                         *n.entry(row[c]).or_default() += 1;
                     }
                     let mut top: Vec<(u32, Val)> = n.iter().map(|(v, k)| (*k, *v)).collect();
@@ -6040,6 +6061,21 @@ impl Worker {
                 }
             }
         }
+    }
+
+    /// Where the memory fills as layer `s` of a change starts: the places of the kept rows no layer from it on reads,
+    /// and the tables of what the layers below conclude. The next change makes again those it reads.
+    fn let_read_go(&mut self, s: u32) {
+        if !crate::mesh::spill::warm() {
+            return;
+        }
+        let read = |a: &(usize, &Arrangement)| self.change_reads.get(a.0).is_some_and(|&l| l < s) && a.1.places_bytes() > 0;
+        let go: Vec<usize> = self.shards[self.cx.me].read().unwrap().iter().enumerate().filter(read).map(|x| x.0).collect();
+        if !go.is_empty() {
+            let mut mine = self.shards[self.cx.me].write().unwrap();
+            go.into_iter().for_each(|st| mine[st].let_places_go());
+        }
+        self.prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum < s).for_each(|(_, set)| set.let_table_go());
     }
 
     /// What no later layer reads: a relation whole, or, where its rows are kept, its `indexes`.

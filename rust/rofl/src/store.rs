@@ -2407,6 +2407,7 @@ impl Store {
             self.bump();
         }
         let mut at = 0;
+        let mut ground = Default::default();
         while at < came.len() {
             let p = head(came[at].1).0;
             let end = came[at..].iter().position(|&(_, k)| head(k).0 != p).map_or(came.len(), |e| at + e);
@@ -2414,7 +2415,7 @@ impl Store {
             let indexed = run.by_pat.is_some();
             for &(id, k) in &came[at..end] {
                 run.arrived.to_mut().push(id);
-                if !head(k).1.iter().all(|a| h.is_ground(*a)) {
+                if !head(k).1.iter().all(|a| h.is_ground_as(*a, &mut ground)) {
                     run.loose.push(id);
                 } else if indexed {
                     run.staged.push(id);

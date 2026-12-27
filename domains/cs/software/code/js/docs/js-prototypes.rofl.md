@@ -19,13 +19,14 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [fixed_read](js-dataflow.rofl.md#fixed_read), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
-- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
+- from js-libraries, in the main: [lib_lays](js-libraries.rofl.md#lib_lays)
+- from js-libraries: [lib_here](js-libraries.rofl.md#lib_here), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -189,6 +190,46 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - C [passes](js-dataflow.rofl.md#arg_at) a node O at 1;
    - [the member](js-dataflow.rofl.md#member_value) K of O holds a node D;
    - [`described`](#described)(D, V).
+
+> `Object.assign(this, AlterMethods)`, `extend(this, AlterMethods)` in a method of the class: `this` in what is put there is that object
+
+`on_proto`(CD, K, V) if [`mixes_in`](#mixes_in)(CD, K, V, something).
+
+<a id="mixes_in"></a>`mixes_in`(CD, K, V, F) if all of:
+  - [`mixed_in`](#mixed_in)(CD, L);
+  - [the member](js-dataflow.rofl.md#member_value) K of a node L holds a node V;
+  - V [holds the node](js-dataflow.rofl.md#node_of) F;
+  - F [is a function value](js-surface.rofl.md#fn_value).
+
+> ...also where such a method names it, `const self = this; return { add() { self.list.push(x) } }`
+
+A node is the this of the class CD if all of:
+  - [`mixes_in`](#mixes_in)(CD, something, something, F);
+  - a node T [is the this of](js-text.rofl.md#this_of) F;
+  - [`fixed_read`](js-dataflow.rofl.md#fixed_read)(it, T).
+
+<a id="mixed_in"></a>`mixed_in`(CD, L) if all of:
+  - [`lays_on`](#lays_on)(something, T, S);
+  - a node T [is the this of](js-text.rofl.md#this_of) M;
+  - a class CD [has the open method](js-dataflow.rofl.md#class_method) M;
+  - a node S [holds the node](js-dataflow.rofl.md#node_of) L;
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(L).
+
+<a id="lays_on"></a>`lays_on`(C, T, S) either:
+
+1. if [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(T, C) and [`merge_from_arg`](js-dataflow.rofl.md#merge_from_arg)(S, C);
+2. if [`lib_puts`](#lib_puts)(C, T, S).
+
+<a id="lib_puts"></a>`lib_puts`(C, T, S) if all of:
+  - [`lib_here`](js-libraries.rofl.md#lib_here)(C, P, F);
+  - [`lib_lays`](js-libraries.rofl.md#lib_lays)(P, F);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node T at 0;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node S at an index I;
+  - I > 0.
+
+`copies`(C, T, S) if [`lib_puts`](#lib_puts)(C, T, S).
+
+A node is the value of a node T if [`lib_puts`](#lib_puts)(it, T, something).
 
 <a id="described"></a>`described`(D, V) if [`has`](js-jsx.rofl.md#has)(D, "value" or "get", V).
 
