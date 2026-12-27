@@ -57,7 +57,7 @@ asked_lit[walk](E, T)   :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E
 asked_lit[walk](E, T)   :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E).
 said[walk](T, VK, X)    :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_kind[walk](VK).
 said[walk](T, lit, K)   :- asked_lit[walk](E, T), one_name[walk](E, K).
-value_of[walk](A, VK, X) :- said[walk](T, VK, X), what_in[walk](T, A).
+value_of[walk](A, VK, X) :- said[walk](T, VK, X), asks_what[walk](T, A).
 read_open[walk](R)         :- said[walk](R, _, _), rd_t[walk](R).
 -- where the question goes on from the place itself, the place is kept: a name that is no object, `x.toLowerCase()`
 goes_from[walk](E)      :- no_object[walk](E).
@@ -65,11 +65,25 @@ goes_from[walk](E)      :- by_table[walk](E), value_end[walk](E).
 open_lit[walk](E, T)    :- asked_lit[walk](E, T), tok_b[walk](T), goes_from[walk](E), not own_text[walk](E, T).
 -- (`return p`: each call is told its own argument, gives_text)
 own_text[walk](E, rt(F)) :- param[walk](E, F, _), no_object[walk](E).
-what_in[walk](T, A)     :- j_what[walk](T, A).
-what_in[walk](T, A)     :- j_tok[walk](T, U), what_in[walk](U, A).
-what_in[walk](R, A)     :- rd_un[walk](R, what(A)).
-what_in[walk](R, A)     :- rd_un[walk](R, U), lit_tok[walk](U), what_in[walk](U, A).
-does[walk](E, what(A))  :- open_lit[walk](E, T), what_in[walk](T, A).
+does[walk](E, what(A))  :- open_lit[walk](E, T), asks_what[walk](T, A).
+-- who asks behind a job, however deep, is looked for only where a value came to it or no object lies (`wants_what`)
+asks_what[walk](T, A)   :- wants_what[walk](T), jobs[walk](T, what(A)).
+asks_what[walk](T, A)   :- wants_what[walk](T), j_tok[walk](T, U), asks_what[walk](U, A).
+asks_what[walk](R, A)   :- wants_what[walk](R), rd_un[walk](R, what(A)).
+asks_what[walk](R, A)   :- wants_what[walk](R), rd_un[walk](R, U), lit_tok[walk](U), asks_what[walk](U, A).
+wants_what[walk](U)     :- wants_what[walk](T), j_tok[walk](T, U), lit_tok[walk](U).
+wants_what[walk](U)     :- wants_what[walk](R), rd_un[walk](R, U), lit_tok[walk](U).
+wants_what[walk](T)     :- said[walk](T, _, _).
+wants_what[walk](T)     :- open_lit[walk](_, T).
+wants_what[walk](T)     :- not_there[walk](T).
+wants_what[walk](T)     :- gives_text[walk](F, _), runs[walk](C, F), does[walk](C, T).
+wants_what[walk](T)     :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T).
+wants_what[walk](T)     :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T).
+wants_what[walk](T)     :- prim_at[walk](F), loose[walk](F, T).
+wants_what[walk](T)     :- prim_place[walk](P), keyed[walk](P, T).
+wants_what[walk](T)     :- prim_place[walk](key(A, K)), place[walk](A, K), need[walk](O, K, T), may_hold[walk](O, A).
+wants_what[walk](T)     :- prim_place[walk](fk(CD, K)), need_any[walk](CD, K, T).
+wants_what[walk](T)     :- text_param[walk](P, _, _), of[walk](_, P, T).
 
 -- the class a class stands on, where the text does not say
 value_asked[flow](S)    :- base_asked[walk](_, S).
