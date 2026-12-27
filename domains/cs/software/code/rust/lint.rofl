@@ -184,6 +184,7 @@ shape_ok(ty, word_first, "small_side: what one type calls a name, a row or a few
 shape_ok(sort_asked, word_first, "small_side: the associated types the crate declares, by name").
 shape_ok(implicit, word_first, "small_side: the impls of an operator for any T beside one for a type, a few in a crate").
 lint_no_instance(box_runs, "a call and the function of a box's own impl, told by the type at one place").
+lint_no_instance(box_goes, "box_runs, or a call on a parameter some call gave a box to: G is one of those it may run").
 lint_no_instance(ctor_holds, "a constructor call and the value in it, both written at one place").
 lint_no_instance(makes_variant, "a call and the variant whose name it is called by, both of one place").
 lint_no_instance(ok_arg, "an `Ok(..)` and the value in it, both written at one place").

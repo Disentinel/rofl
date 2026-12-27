@@ -1,0 +1,23 @@
+-- models/product/state-said.rofl — THE HAND-SAID PART OF state.rofl: which goal a feature works for, and of the code
+-- nothing runs, what somebody knows of it. A draft of 2026-12-27; `stale_said[audit]` names a row the code outgrew.
+--
+-- for_goal(Feature, Intent): the features of models/product/rofl.rofl, the intents of models/process/mgmt/intents.rofl
+for_goal(model, proof).      for_goal(ask, proof).     for_goal(why, proof).
+for_goal(whynot, proof).     for_goal(excise, proof).  for_goal(keep, repeat).
+for_goal(edit, edit).        for_goal(sentences, explore).  for_goal(work, lean).
+
+kept_for("rofl::adapter::Session::collect", "a program on the library, as rofl serve does it for its worlds (tests/post.rs)").
+kept_for("rofl::arena::Region::is_empty", "clippy, len_without_is_empty").
+kept_for("rofl::engine::volumes::FileText::is_empty", "clippy, len_without_is_empty").
+kept_for("rofl::store::Tuples::is_empty", "clippy, len_without_is_empty").
+kept_for("rofl::term::Interner::is_empty", "clippy, len_without_is_empty").
+kept_for("rofl::engine::eval_is_send", "the compiler checks by it that an Eval may go to another thread").
+kept_for("rofl::engine::eval_is_send::send", "the compiler checks by it that an Eval may go to another thread").
+kept_for("rofl::breaks::active", "the build with planted faults runs it (test:agg:breaks)").
+
+misread("bin::rofl::small", w_rust_function_handed_as_a_pointer).
+misread("rofl::mesh::eval::hear::told", w_rust_function_handed_as_a_pointer).
+misread("rofl::arena::A::vals", w_rust_impl_for_a_reference_through_impl_trait).
+misread("rofl::arena::A::copied", w_rust_impl_for_a_reference_through_impl_trait).
+misread("rofl::arena::Rc::vals", w_rust_impl_for_a_reference_through_impl_trait).
+misread("rofl::arena::Rc::copied", w_rust_impl_for_a_reference_through_impl_trait).

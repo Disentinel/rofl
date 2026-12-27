@@ -15,6 +15,7 @@
 --   defined[rust](Name, D)    where a function, a method or a type named Name is written
 --   In all of them Name may be long: "whynot::fill" (its module) or "Held::fill" (its type or trait)
 --   given_run[rust](C, G)  C runs G though it is not the function C names: G is handed to it by its name (`map(Term::int)`),
+--                         C turns G into a bare pointer (`told as *const ()`),
 --                         is called in the body of a macro of the crate, or is the `From` by which a `?` turns an error
 --   unknown_call[rust](C, Why) the model does not know what C runs; Why is where the type was lost: `param`, `argument`, `impl`, `receiver`
 --   callers_unsure[rust](Name, C, F) those of them that may run a function named Name: a list to look through, not an answer
@@ -145,7 +146,7 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
 calls[rust](C, G, typed) :- tcall[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
-calls[rust](C, G, typed) :- box_runs[rust](C, G).
+calls[rust](C, G, typed) :- box_goes[rust](C, G).
 calls[rust](C, G, path)  :- pcall[rust](C, G), not unseen_trait[rust](C, G).
 calls[rust](C, G, typed) :- sent[rust](C, G), not overruled[rust](C, G), not unseen_trait[rust](C, G), not by_box[rust](C).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
@@ -184,6 +185,8 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 -- function of the crate runs it where it calls the parameter
 given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
+-- `told as *const ()`: a bare address is no function any more, and whoever has it runs it: said where it is made
+given_run[rust](N, G)  :- cast_fn[rust](N, G), not casts_to_fn[rust](N).
 -- a function kept in a field, `Tera { escape: html }`, then `(self.escape)(x)`: of all that are put in that field
 given_run[rust](C, G)  :- callee[value](C, F), ty[rust](F, T), fnt_of[rust](T, N), kept_fn[rust](N, G).
 fnt_of[rust](fnt(N), N) :- kept_fn[rust](N, _).

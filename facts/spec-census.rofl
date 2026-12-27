@@ -201,6 +201,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_plain_rules", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_lattice", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_question_answered_on_demand_runs_what_its_rules_read", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "one_world_says_one_thing", test).
@@ -234,7 +235,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_r
 check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is_said", test).
 check[checks]("rust/rofl/tests/live_clock.rs", "a_live_world_past_its_last_epoch_refuses_a_change_and_still_answers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "questions_asked_at_once_start_one_live_world", test).
-check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_unknowns_is_not_raised_at_every_edit", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_unknowns_stays_live", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_sealed_world_raised_live_reads_no_derivation", test).
 check[checks]("rust/rofl/tests/live_one.rs", "an_edit_while_a_live_world_is_raised_is_taken", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_one_project_is_not_turned_into_anothers", test).
@@ -249,6 +250,7 @@ check[checks]("rust/rofl/tests/mentions.rs", "an_unused_export_says_where_its_na
 check[checks]("rust/rofl/tests/mentions.rs", "outside_a_repository_nothing_is_said_of_the_text", test).
 check[checks]("rust/rofl/tests/mentions.rs", "a_file_is_named_by_the_path_that_opens_it", test).
 check[checks]("rust/rofl/tests/mesh_cluster.rs", "several_processes_answer_as_one", test).
+check[checks]("rust/rofl/tests/mesh_cluster.rs", "a_verb_asks_a_world_on_several_processes", test).
 check[checks]("rust/rofl/tests/mesh_lan.rs", "processes_found_on_broadcast_answer_as_one", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_past_its_budget_spills_and_answers_whole", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_its_text_and_spills", test).
@@ -290,6 +292,7 @@ check[checks]("rust/rofl/tests/openapi.rs", "a_key_comes_from_the_environment_an
 check[checks]("rust/rofl/tests/openapi.rs", "client_credentials_get_a_token_once_and_again_when_it_is_refused", test).
 check[checks]("rust/rofl/tests/openapi.rs", "an_mcp_server_that_wants_a_token_says_where_to_get_one", test).
 check[checks]("rust/rofl/tests/post.rs", "a_world_that_does_not_wait_goes_on_and_takes_its_answers_when_they_come", test).
+check[checks]("rust/rofl/tests/post.rs", "a_served_world_does_not_wait_and_its_inbox_brings_the_answers", test).
 check[checks]("rust/rofl/tests/profile.rs", "a_world_that_reads_no_profile_holds_none", test).
 check[checks]("rust/rofl/tests/profile.rs", "the_profile_is_the_same_on_every_run", test).
 check[checks]("rust/rofl/tests/profile.rs", "the_kernels_own_program_is_profiled_beside_the_worlds", test).
@@ -363,6 +366,7 @@ check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_conclu
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
 check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_is_said_where_it_is_and_costs_no_other_question", test).
+check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_in_an_aggregate_is_evaluated_anew", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "a_well_founded_world_is_asked_whynot_twice", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "a_rejected_program_is_refused_in_json", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "explain_takes_the_flags_of_the_world", test).

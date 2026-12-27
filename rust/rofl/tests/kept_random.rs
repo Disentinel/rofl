@@ -93,6 +93,7 @@ enum Of {
     Lattice,
     Tree,
     Sealed,
+    Unknown,
 }
 
 fn fact(r: &mut Rng) -> String {
@@ -105,6 +106,9 @@ fn fact(r: &mut Rng) -> String {
 }
 
 fn rule(r: &mut Rng, of: Of) -> String {
+    if of == Of::Unknown {
+        return faulty(r);
+    }
     let h = r.below(6);
     let to = format!("p{h}");
     // (a negation and a count read what is below, so that every world made has its strata)
@@ -135,6 +139,26 @@ fn rule(r: &mut Rng, of: Of) -> String {
             2 => format!("{to}(X, C) :- best(X, C)."),
             _ => format!("{to}(X, {}) :- {low}(X, _), at_least(2, Y : {low}(X, Y)).", r.below(3)),
         },
+    }
+}
+
+/// A rule among such as meet a fault: an addition over a name, a division by nought.
+fn faulty(r: &mut Rng) -> String {
+    let h = r.below(6);
+    let to = format!("p{h}");
+    let upto = |r: &mut Rng, n: usize| match r.below(n + 1) { 0 => "w".to_string(), i => format!("p{}", i - 1) };
+    let (b, c, low) = (upto(r, h + 1), upto(r, h + 1), upto(r, h));
+    match r.below(10) {
+        0 => format!("{to}(X, M) :- {low}(X, N), M is N + 1."),
+        1 => format!("{to}(X, M) :- w(X, N), M is 6 / (N - 3)."),
+        2 => format!("{to}(X, Y) :- {b}(X, Y)."),
+        3 => format!("{to}(X, Z) :- {b}(X, Y), {c}(Y, Z)."),
+        4 => format!("{to}(X, Y) :- {b}(Y, X)."),
+        5 => format!("{to}(X, Y) :- e(X, Y), not {low}(Y, X)."),
+        6 => format!("{to}(X, X) :- n(X), not {low}(X, _)."),
+        7 => format!("{to}(X, Y) :- {b}(X, Y), n(X)."),
+        8 => format!("q{h}(Z, X) :- {b}(X, Z), {c}(X, _)."),
+        _ => format!("{to}(X, Y) :- e(X, Y), {b}(X, _)."),
     }
 }
 
@@ -181,7 +205,8 @@ fn made(of: Of, seed: u64, worlds: u64) {
                     parent[x] = r.chance(70).then(|| NAMES[r.below(x)]);
                     tree = NAMES.iter().zip(&parent).filter_map(|(x, p)| Some(format!("par({}, {x}).\n", (*p)?))).collect();
                 }
-                Of::Plain => {}
+                Of::Unknown if s % 2 == 0 => head += "sealed(provenance).\n",
+                Of::Plain | Of::Unknown => {}
             }
             let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
             let mut said = rules.clone();
@@ -222,6 +247,11 @@ fn worlds_with_a_tree() {
 #[test]
 fn worlds_that_seal_their_derivations() {
     made(Of::Sealed, 4000, 30);
+}
+
+#[test]
+fn worlds_that_hold_an_unknown() {
+    made(Of::Unknown, 5000, 30);
 }
 
 /// What the edits above found, each the least world that shows it: its rules at each step, asked one question.

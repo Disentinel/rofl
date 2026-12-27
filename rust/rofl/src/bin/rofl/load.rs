@@ -503,8 +503,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_NODE").is_none() {
         state_on_mesh(&o);
     }
-    let node = crate::remote::node().map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
-    let slot = if node.is_some() { None } else { question_slot(&o, &world) };
+    // (one world on several processes, `ROFL_NODE`, is mesh's to evaluate, and is not kept)
+    let slot = if std::env::var_os("ROFL_NODE").is_some_and(|v| !v.is_empty()) { None } else { question_slot(&o, &world) };
     // (on mesh a verb's world is kept as mesh's rows, or not at all)
     let slot = if on_mesh(&o) && !mesh_keeps(&o, &slot) { None } else { slot };
     let shared = slot.as_ref().and_then(|_| crate::remote::store()).map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
@@ -530,8 +530,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
-        // (nor one that holds an unknown, which it would evaluate whole and then decline)
-        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| rofl::mesh::ask::unknowns(&i.rows_for(&[])));
+        // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
+        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
         if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));
@@ -560,7 +560,6 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     let from_disk = opened.is_some();
     let mut s = opened.unwrap_or_else(|| Session::fresh(o.budget));
     set_walls(&o, &mut s);
-    s.eval.dist = node.map(|mut d| { d.answer = question_rels(&o); d });
     let grew = from_disk && grow_cone(&o, &mut s);
     match (&by_delta, &slot) {
         (Some(d), Some(p)) => keep_taken(&o, &world, &mut s, p, d),
@@ -568,16 +567,6 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         _ => {}
     }
     if !from_disk { build_world(&o, &world, &mut s, &slot); }
-    // (the answer, and what it thaws to say where, is node 0's alone)
-    if let Some(d) = s.eval.dist.take() {
-        let x = d.said;
-        eprintln!(
-            "node {} of {}: {} rounds, met the others {} times; {} facts held here, {} given, {} taken, {} kept here; {} firings sent on, {} taken; {} pages given, {} facts came with pages given here; {:.1} MB; {} ms waiting for the others and moving pages, {} ms putting the others' facts, of a pass of {} ms",
-            d.node, d.n, x.rounds, x.phases, x.held, x.sent, x.taken, x.kept, x.carried, x.carried_in, x.answered, x.filled, x.bytes as f64 / 1e6, x.talk_ms, x.take_ms, x.pass_ms
-        );
-        // (node 0 holds what the question reads, and answers it)
-        if d.node != 0 { return; }
-    }
     if let (Some(st), Some(p)) = (&shared, &slot) {
         if let Err(e) = crate::remote::push(st.as_ref(), p) {
             eprintln!("{e}; the world is kept here only");
@@ -709,7 +698,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     let sources = load_sources(o, true);
     // what each file brought is read now, and the texts dropped before the evaluation, not held through it
     // a world mesh evaluates is loaded once, by mesh, but where the old store keeps it as a volume: its files' facts
-    let loads = !on_mesh(o) || s.eval.dist.is_some() || (o.kept.is_none() && slot.is_some() && !mesh_keeps(o, slot));
+    let loads = !on_mesh(o) || (o.kept.is_none() && slot.is_some() && !mesh_keeps(o, slot));
     let units = if loads {
         let loaded = load_files(o, s, &sources);
         (o.kept.is_some() || slot.is_some()).then(|| units_of(loaded))
@@ -877,8 +866,7 @@ static WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A world whose columns mesh put on disk at the memory wall, said on stderr.
-/// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown, and a world that holds
-/// an unknown takes no edit by delta.
+/// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown.
 fn said_unknown(o: &Opts, s: &mut Session) {
     let holed = rofl::mesh::RULE_HOLED.lock().unwrap().clone();
     if o.qs.is_empty() || holed.is_empty() { return; }
@@ -887,7 +875,7 @@ fn said_unknown(o: &Opts, s: &mut Session) {
     let at = rofl::program::written(&mut s.eval, &texts, &ids, &Default::default());
     for ((r, why), id) in holed.iter().zip(&ids) {
         let place = at.get(id).map_or_else(|| format!("rule {r}"), |w| format!("{}:{}", w.file, w.line));
-        eprintln!("unknown: {place}: {}; what the rule concludes there is not known, and no edit of this world is taken by delta until it is mended", rofl::shrug::cause_text(why).unwrap_or(why));
+        eprintln!("unknown: {place}: {}; what the rule concludes there is not known", rofl::shrug::cause_text(why).unwrap_or(why));
     }
     if holed.len() > ids.len() { eprintln!("unknown: and {} rules more (`rofl explain` names them)", holed.len() - ids.len()); }
 }
@@ -1006,29 +994,8 @@ fn load_sources(o: &Opts, say: bool) -> Vec<(String, Option<String>)> {
 fn load_files(o: &Opts, s: &mut Session, sources: &[(String, Option<String>)]) -> Vec<(String, String, rofl::program::Loaded)> {
     let loaded: Vec<(String, String)> = sources.iter().map(|(f, text)| (f.clone(), text.clone().unwrap_or_else(|| read(o.json, f)))).collect();
     let texts: Vec<&str> = loaded.iter().map(|(_, t)| t.as_str()).collect();
-    if s.eval.dist.is_some() {
-        load_own_files(o, s, &texts);
-        return Vec::new();
-    }
     let read = s.load_each(&texts, None).unwrap_or_else(|(i, d)| fail(o.json, FILE_REFUSED, &format!("{} refused:\n  {}", loaded[i].0, rofl::session::few(&d, "\n  "))));
     loaded.into_iter().zip(read).map(|((f, t), r)| (f, t, r)).collect()
-}
-
-/// ONE WORLD ON SEVERAL ENGINES: the core loaded alike by every engine, then only the files that fall to this one.
-fn load_own_files(o: &Opts, s: &mut Session, texts: &[&str]) {
-    let cut = rofl::engine::volumes::cut(texts);
-    let files: Vec<(String, usize, Vec<String>)> = cut.files.iter().map(|(f, t)| (f.clone(), t.len(), rofl::engine::volumes::rels_in(&t.text()))).collect();
-    let d = s.eval.dist.as_ref().unwrap();
-    let (mut split, mine) = rofl::engine::dist::Files::split(d.n, d.node, &files);
-    if let Err((_, e)) = s.load_each(&[cut.core.as_str()], None) { fail(o.json, FILE_REFUSED, &format!("the core refused:\n  {}", rofl::session::few(&e, "\n  "))); }
-    // (a world of one stage is planned over what every engine holds alike: each loads every file)
-    let mine = if s.eval.staged() { mine } else { (0..cut.files.len()).collect() };
-    split.core_loaded(&s.eval.h, s.eval.store.len_ids());
-    let own: Vec<_> = mine.iter().map(|&i| cut.files[i].1.text()).collect();
-    if let Err((k, e)) = s.load_each(&own.iter().map(|t| t.as_ref()).collect::<Vec<_>>(), None) { fail(o.json, FILE_REFUSED, &format!("file {} refused:\n  {}", cut.files[mine[k]].0, rofl::session::few(&e, "\n  "))); }
-    if s.eval.staged() {
-        s.eval.dist.as_mut().unwrap().files = Some(split);
-    }
 }
 
 /// The world below (`--below`), built and evaluated under the run's walls, and fed to this one before it evaluates.

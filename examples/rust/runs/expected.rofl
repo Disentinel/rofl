@@ -1,10 +1,12 @@
 -- expected.rofl — WHAT src/ DID WHEN IT RAN. Written by verify/ (`cargo run > ../expected.rofl` there), not by hand:
 --   saw_call(F, G)         F called G
+--   saw_load(F)            F ran before `main`, called by no function that ran
 --   saw_gave(F, K)         F, run, gave an `Err` (K err) or a `None` (none) back
 --   saw_panic(F, File, L)  F, run, panicked, and the panic started at the line L
 --   saw_fine(F)            F, run, did neither
-edb(saw_call). edb(saw_gave). edb(saw_panic). edb(saw_fine).
+edb(saw_call). edb(saw_load). edb(saw_gave). edb(saw_panic). edb(saw_fine).
 crate_name("lib.rs", "runs").
+saw_load("at_load").
 saw_fine("through_a_generic").
 saw_fine("through_a_parameter").
 saw_fine("through_deref").
@@ -168,6 +170,7 @@ saw_fine("shown_over_a_parameter").
 saw_fine("a_box_with_its_own").
 saw_fine("a_box_of_any").
 saw_fine("a_box_behind_a_trait").
+saw_fine("a_box_lent_to_a_bound").
 saw_fine("a_value_behind_a_trait").
 saw_fine("equal_to_a_slice").
 saw_fine("equal_to_a_lent_text").
@@ -219,6 +222,15 @@ saw_fine("owned_as").
 saw_fine("loaded").
 saw_fine("a_name_walked_by_itself").
 saw_fine("a_type_from_a_macro").
+saw_fine("borrowed_in_a_closure").
+saw_fine("borrowed_of_a_field").
+saw_fine("locks_a_macro_opened").
+saw_fine("taken_out_of_a_lock").
+saw_fine("bound_in_a_let_else").
+saw_fine("let_go_by_its_holder").
+saw_fine("wrapped_by_a_path").
+saw_fine("met_through_dyn").
+saw_fine("named_inside_a_macro").
 saw_call("Back::edge", "Back::edge").
 saw_call("Back::edge", "Net::edge").
 saw_call("Back::index", "At::index").
@@ -227,6 +239,7 @@ saw_call("Box::size", "Brick::size").
 saw_call("Box::twice", "Size::twice").
 saw_call("Case::go", "twig").
 saw_call("Coin::all", "Coin::worth").
+saw_call("Dist::send", "Swap::put").
 saw_call("Filter::run", "louder").
 saw_call("Frame::size", "Square::area").
 saw_call("Grown::into_iter", "Boxed::into_iter").
@@ -301,6 +314,7 @@ saw_call("Pixel::size", "Px::wide").
 saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
 saw_call("Place::turned", "told_by_name").
+saw_call("Pool::moved", "Row::changed").
 saw_call("Road::weigh", "Kilo::grams").
 saw_call("Road::weigh", "Road::length").
 saw_call("Row::cut", "RangeFrom::cut_of").
@@ -313,6 +327,7 @@ saw_call("Shell::index", "Row::index").
 saw_call("Size::twice", "Brick::size").
 saw_call("Skip::places", "pair::places").
 saw_call("String::read_twice", "String::read").
+saw_call("Swap::put", "Dir::put_at").
 saw_call("T::twice_name", "City::name").
 saw_call("Turned::source", "Road::source").
 saw_call("Turned::source", "Turned::source").
@@ -321,9 +336,12 @@ saw_call("Walk::step", "Leaf::green").
 saw_call("Word::eq", "as_long").
 saw_call("Word::eq", "as_said").
 saw_call("Work::next", "part").
+saw_call("Worker::row", "Row::read_kept").
 saw_call("a_bound_of_a_reference", "pull_two").
 saw_call("a_box_behind_a_trait", "Box::size").
 saw_call("a_box_behind_a_trait", "boxed_brick").
+saw_call("a_box_lent_to_a_bound", "weighed").
+saw_call("a_box_lent_to_a_bound", "weighed_within").
 saw_call("a_box_of_any", "Box::twice").
 saw_call("a_box_with_its_own", "Box::size").
 saw_call("a_byte_and_a_statement", "seen").
@@ -445,11 +463,21 @@ saw_call("an_operator_of_one_side", "Row::not").
 saw_call("apply", "twice").
 saw_call("asked_in_a_closure", "Word::long").
 saw_call("asked_in_a_closure", "word").
+saw_call("at_load", "by_a_bare_pointer").
+saw_call("at_load", "by_a_function_pointer").
+saw_call("at_load", "by_an_address").
 saw_call("begin", "Earth::start").
 saw_call("below", "asserted").
+saw_call("borrowed_in_a_closure", "Notes::labelled").
+saw_call("borrowed_of_a_field", "Notes::labelled").
+saw_call("bound_in_a_let_else", "Shown::names").
+saw_call("bound_in_a_let_else", "shown").
+saw_call("by_a_bare_pointer", "woken").
 saw_call("by_a_feature", "quick_way").
+saw_call("by_a_function_pointer", "put_to").
 saw_call("by_a_glob", "wide::room").
 saw_call("by_a_macro", "step").
+saw_call("by_an_address", "woken_late").
 saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
 saw_call("by_an_impl_for_any", "Held::weigh").
@@ -550,14 +578,23 @@ saw_call("lent_to_be_written", "grow").
 saw_call("lent_two_deep", "Inner::deref").
 saw_call("lent_two_deep", "Outer::deref").
 saw_call("lent_two_deep", "wants_a_leaf").
+saw_call("let_go_by_its_holder", "Shown::owned").
+saw_call("let_go_by_its_holder", "shown").
 saw_call("loaded", "Pack::load").
 saw_call("loaded", "Pack::top").
 saw_call("loads", "whole").
+saw_call("locks_a_macro_opened", "Pool::moved").
 saw_call("looked_ahead", "Down::next").
 saw_call("made_of", "Name::from_text").
 saw_call("mapped", "number").
 saw_call("measure", "Square::area").
+saw_call("meet", "Dist::new").
+saw_call("meet", "store").
+saw_call("met_through_dyn", "Dist::send").
+saw_call("met_through_dyn", "Meets::close").
+saw_call("met_through_dyn", "meet").
 saw_call("methods_it_writes", "walk").
+saw_call("named_inside_a_macro", "active").
 saw_call("nearer", "Dock::place").
 saw_call("nearer", "Mile::say").
 saw_call("not_seen_from_here", "Text::text").
@@ -593,6 +630,7 @@ saw_call("piped", "Bud::small").
 saw_call("piped_through_a_closure", "Bud::small").
 saw_call("piped_through_a_closure", "Leaf::into_bud").
 saw_call("pull_two", "lent_mut::pull").
+saw_call("put_to", "twofold").
 saw_call("read", "Far::first").
 saw_call("read", "Guide::deserialize").
 saw_call("read", "In::deserialize_struct").
@@ -617,6 +655,7 @@ saw_call("stored", "bool::read").
 saw_call("stored", "i64::read").
 saw_call("stored", "u8::written").
 saw_call("taken_apart", "Mile::far").
+saw_call("taken_out_of_a_lock", "Worker::row").
 saw_call("takes", "Guard::drop").
 saw_call("tapped", "Bud::small").
 saw_call("tapped", "Leaf::green").
@@ -670,8 +709,14 @@ saw_call("walk_far", "unit::on_with").
 saw_call("walk_far", "unit::stops").
 saw_call("wants_a_leaf", "Leaf::green").
 saw_call("weigh", "Circle::area").
+saw_call("weighed", "Box::size").
+saw_call("weighed", "Brick::size").
 saw_call("weighed", "shelf::weigh").
+saw_call("weighed", "weighed_on").
 saw_call("weighed_here", "shelf::weigh").
+saw_call("weighed_on", "Box::twice").
+saw_call("weighed_on", "Size::twice").
+saw_call("weighed_within", "Brick::size").
 saw_call("what_a_number_cuts", "Row::cut").
 saw_call("what_a_range_cuts", "Row::cut").
 saw_call("what_a_range_cuts", "Row::long").
@@ -680,6 +725,7 @@ saw_call("what_it_holds_is_not_said", "start").
 saw_call("whoever", "Name::from_byte").
 saw_call("whole", "Mile::sides").
 saw_call("word", "Word::of").
+saw_call("wrapped_by_a_path", "Notes::labelled").
 saw_call("written", "Out::serialize_seq").
 saw_call("written", "Out::serialize_struct").
 saw_call("written", "Parts::end").
