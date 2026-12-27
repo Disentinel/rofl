@@ -1510,7 +1510,8 @@ pub fn main(args: Vec<String>) {
                 }
                 // (one kept so is taken on so)
                 let kept_rows = || resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
-                let asks_none = whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+                let ledger = |q: &String| LEDGERS.iter().any(|l| q.split(['(', '[']).next().is_some_and(|n| n.trim() == l.0));
+                let asks_none = whys.is_empty() && whynots.is_empty() && excises.is_empty() && !questions.iter().any(ledger) && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
                 let seeks = asks_none && seek && resume_from.is_none() && ticks == 0 && {
                     let why = sought::refused(&w.rules, &w.lattices);
                     if let Some(why) = why.as_ref().filter(|_| eval::trace()) {
@@ -2241,7 +2242,7 @@ pub fn main(args: Vec<String>) {
     // (a why or a whynot of a world nothing changed in is walked over its image in place; where it can not be, the
     // world is raised from its state, its files read whole)
     if let (Some(f), true) = (resume_from.as_deref(), in_place_tried) {
-        let eligible = !fill && !hand_state && propose.is_none() && !explain && ticks == 0 && staged.is_none() && wfs.is_none() && prog.wit && resume::refused(&prog).is_none() && std::env::var_os("ROFL_NODE").is_none() && !facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
+        let eligible = !fill && !hand_state && propose.is_none() && !explain && ticks == 0 && staged.is_none() && wfs.is_none() && (if whys.is_empty() && whynots.is_empty() { prog.wit || sought } else { prog.wit && (!sought || sought::refused(&rules, &lattices).is_none()) }) && resume::refused(&prog).is_none() && std::env::var_os("ROFL_NODE").is_none() && !facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
         match if eligible { in_place(f, &prog, &questions, &whys, &whynots, &bounds, &mut session) } else { Err("the run asks more than a walk".into()) } {
             Ok(()) => {
                 *RESUMED.lock().unwrap() = Some(Ok(IN_PLACE.into()));
@@ -4031,11 +4032,12 @@ pub fn main(args: Vec<String>) {
         }
         // (what the world is kept as is made once its questions are answered: over claude-mem with its tests it took 33 s)
         let deferred = VERB.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && !cut && excises.is_empty();
-        let bytes = results.iter().map(|r| r.2.len() as u64 * 8).sum::<u64>() + kept_sets.lock().unwrap().iter().flatten().map(|s| s.wit_bytes() as u64).sum::<u64>();
+        let bytes = results.iter().map(|r| r.2.len() as u64 * 8).sum::<u64>() + kept_sets.lock().unwrap().iter().flatten().map(|s| s.wit_bytes() as u64).sum::<u64>() + val::dict().least_words() * 8;
         drop(results);
         let keep = {
             let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
             let unheld = session.as_ref().is_none_or(|s| s.eval.held.is_none());
+            let left = left.clone();
             move || {
                 let mut results = results.lock().unwrap();
                 let wall = val::dict().atom(wall_name(&prog));
@@ -4084,7 +4086,8 @@ pub fn main(args: Vec<String>) {
                             base0.extend(resume::unknown_facts(&prog, &unk));
                             let held = kept_founded.lock().unwrap();
                             if sealed {
-                                let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
+                                // (rows left in the kept world's file lie as its workers held them, not as this run's do)
+                                let rows = |r: usize| if left.get(r) == Some(&true) || prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
                                 Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
                             } else if holds || raised {
                                 let sets = kept_sets.lock().unwrap();

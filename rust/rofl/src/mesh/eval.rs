@@ -3236,10 +3236,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         cx.stats.firings += 1;
         if cx.sought.is_some() {
-            if cx.hunt == Some(fid(rule.head.rel, &row[..n])) {
-                let d = (stand(prog, plan.rule, slots), cx.places_of(prog, plan.rule));
-                cx.sought.as_mut().unwrap().push(d);
-            }
+            let d = (cx.hunt == Some(fid(rule.head.rel, &row[..n]))).then(|| (stand(prog, plan.rule, slots), cx.places_of(prog, plan.rule)));
+            if let Some(s) = &mut cx.sought { s.extend(d) }
             return;
         }
         if cx.unk > 0 {

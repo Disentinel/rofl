@@ -359,9 +359,9 @@ fn a_recursion_on_demand_is_told_from_the_kept_world() {
     assert_eq!(through, ["\"z\"", "\"c\"", "\"b\""], "{why}");
     assert!(kept(&r, "why", "from(\"a\", \"q\")").contains("does not hold"));
     assert!(kept(&r, "whynot", "from(\"a\", \"q\")").contains("failed premise: edge[main]("));
-    // a question the kept rules leave out raises the world once, and the next such question walks it in place
+    // a question the kept rules leave out takes the world on once, and the next such question walks it in place
     let (out, err) = of(&r, "whynot", "last(\"c\")");
-    assert!(err.contains("the question's own rules conclude (1 rule in)"), "{err}");
+    assert!(err.contains("1 relation evaluated again (the change is in last[main])"), "{err}");
     assert_eq!(kept(&r, "whynot", "last(\"c\")"), out);
     assert_eq!(kept(&r, "why", "from(\"a\", \"z\")"), why);
     // and a world that declares a tree is walked in place as any other

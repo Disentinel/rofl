@@ -1145,13 +1145,14 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     true
 }
 
-/// A why over a kept world of rows alone whose files changed since: a run of its own takes the world on as an ask does,
-/// keeping its rows, and the proof is then sought over them in place (evaluated for the why, the world would keep every
+/// A why over a kept world of rows alone whose files changed since, or that left out what it asks: a run of its own
+/// takes the world on as an ask does, keeping its rows, and the proof is then sought over them in place (evaluated for the why, the world would keep every
 /// derivation, and could take nothing of the one kept without them).
 fn rows_first(o: &Opts, args: &[String], slot: &str) {
     let Some((from, took)) = RESUME_FROM.lock().unwrap().clone() else { return };
-    let rows = || rofl::mesh::image::read(&from).is_ok_and(|i| i.rows_alone());
-    if took.is_empty() || o.state || o.out.is_some() || o.qs.iter().all(|q| matches!(q, Q::Ask(_))) || image_cut(&from) || !rows() {
+    let explained = |q: &Q| if let Q::Why(l) | Q::WhyAll(l) | Q::Whynot(l) | Q::WhynotAll(l) = q { l.split(['(', '[']).next().map(|n| n.trim().to_string()) } else { None };
+    let rows = || rofl::mesh::image::read(&from).is_ok_and(|i| i.rows_alone() && (!took.is_empty() || o.qs.iter().filter_map(explained).any(|n| !i.holds(&n))));
+    if o.state || o.out.is_some() || o.qs.iter().all(|q| matches!(q, Q::Ask(_))) || image_cut(&from) || !rows() {
         return;
     }
     let mut asks: Vec<&str> = args.iter().map(String::as_str).filter(|a| *a != "--summary").map(|a| if a.starts_with("--why") { "--ask" } else { a }).collect();

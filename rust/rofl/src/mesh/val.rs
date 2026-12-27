@@ -273,6 +273,11 @@ impl Dict {
         }
     }
 
+    /// The words every value held takes written, at the least: itself, its tag and one of its text or arguments.
+    pub fn least_words(&self) -> u64 {
+        self.0.iter().map(|m| m.lock().unwrap()).map(|m| m.hot.len() as u64 * 3 + m.words.len() as u64).sum()
+    }
+
     /// Every value held, as `encode` writes it, handed to `put` a shard at a time: the whole dictionary written
     /// without a copy of it (mesh/checkpoint.rs).
     pub fn put_all(&self, put: &mut dyn FnMut(&[u64])) {
