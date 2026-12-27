@@ -796,6 +796,16 @@ impl<'a> Why<'a> {
         let prog = self.prog;
         let d = val::dict();
         let mut out: [Vec<val::Val>; 4] = Default::default();
+        // a cell whose members' own body faulted never had them all: it is not sealed
+        let mut unsealed: HashSet<val::Val> = HashSet::default();
+        for set in prog.hole.iter().flat_map(|&h| self.sets.iter().map(move |sh| &sh[h])) {
+            for i in (0..set.n).filter(|&i| !set.dead(i)) {
+                let why = d.text(set.row(i)[1]).unwrap_or_default();
+                if crate::shrug::reason_of(&why) == Some("fault") && !why.starts_with("agg_") {
+                    unsealed.insert(set.row(i)[0]);
+                }
+            }
+        }
         for (ai, ag) in prog.aggs.iter().enumerate() {
             let Some(cell) = &ag.cell else { continue };
             let reader = |r: &&crate::mesh::plan::Rule| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai));
@@ -849,6 +859,10 @@ impl<'a> Why<'a> {
                     groups.push((rest(g), if holed { None } else { ag.empty }));
                 }
             }
+            // where the rule binds the group first, a group it never asked is no cell of the world
+            if ag.share.is_none() && prog.looks_up(ai) && brk!("cells_unasked" => false; true) {
+                groups.retain(|(g, _)| asked.contains(&(ai, g.clone(), false)) || asked.contains(&(ai, g.clone(), true)));
+            }
             // an empty group has no row: the rules that read it say which, in the derivations that read none
             for (ri, r) in prog.rules.iter().enumerate().filter(|(_, r)| r.body.iter().any(|b| matches!(b, B::Agg(i, _) if *i == ai))) {
                 for sh in self.sets {
@@ -877,7 +891,8 @@ impl<'a> Why<'a> {
                           (k, v)
                       }).collect(),
                   };
-                  for (full, v) in &cells {
+                  // (a cell without a value stages nothing: the tick after does not know it)
+                  for (full, v) in cells.iter().filter(|c| !next || c.1.is_some()) {
                     let c = crate::mesh::eval::cell_term(cell, full);
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
@@ -926,7 +941,7 @@ impl<'a> Why<'a> {
                     if let Some(v) = v {
                         out[0].extend([c, *v, val::int(h as i64)]);
                     }
-                    for r in ag.reads.iter().filter(|_| brk!("no_seal" => false; true)) {
+                    for r in ag.reads.iter().filter(|_| brk!("no_seal" => false; !unsealed.contains(&c))) {
                         let n = self.stratum(r);
                         out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
                     }

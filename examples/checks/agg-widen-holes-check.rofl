@@ -122,9 +122,8 @@ alarm(awh_rootless).
 -- expect-no-row: awh_inv[main](
 -- expect-row: hole[$kernel]($lattice(awh_late,main,0,$cons(head,$nil)),arith_overflow)
 -- expect-no-row: awh_late[main](head,
--- (the old engine names the fault, `unbounded_members`, and no widening; mesh widens the cell first and its rule
--- faults on the widened value, so the cell says `widening_forced`: either way withdrawn, its rule's fault said)
--- expect-row: hole[$kernel]($lattice(awh_lm,main,0,$cons(head,$nil)),
+-- expect-row: hole[$kernel]($lattice(awh_lm,main,0,$cons(head,$nil)),unbounded_members)
+-- expect-no-row: hole[$kernel]($lattice(awh_lm,main,0,$cons(head,$nil)),widening_forced)
 -- expect-no-row: awh_lm[main](head,
 -- expect-row: hole[$kernel]($lattice(awh_ni,main,0,$cons(head,$nil)),unbounded_members)
 -- expect-no-row: awh_ni[main](head,
@@ -137,8 +136,7 @@ alarm(awh_rootless).
 -- expect-row: hole[$kernel]($lattice(awh_wf,main,0,$cons(head,$nil)),arith_overflow)
 -- expect-no-row: hole[$kernel]($lattice(awh_wf,main,0,$cons(head,$nil)),widening_forced)
 -- expect-no-row: awh_wf[main](head,
--- (the old engine meets the overflow before the widening is due, mesh the widening first: the cell then is its
--- own root, `widened`, and awh_cq's members are one unknown)
--- expect-row: shrug[$kernel]($lattice(awh_cp,main,0,$cons(head,$nil)),
+-- (the overflow is met on the value the widening gave: the cell is its own root, `widened`, and awh_cq's members one unknown)
+-- expect-row: shrug[$kernel]($lattice(awh_cp,main,0,$cons(head,$nil)),widened,
 -- expect-row: shrug[$kernel](awh_cq(
 -- expect-no-row: awh_cp[main](head,

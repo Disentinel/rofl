@@ -5147,7 +5147,8 @@ work_closed_by(w_rust_cfg_twins, "domains/cs/software/code/rust/cfg.rofl").
 
 work(w_cells_are_asked_with_other_heights,
   "agg_sealed ASKED LEAVES OUT FOUR CELLS (2026-12-24). The tables of the kernel (agg_cell, agg_sealed, agg_member, hole, shrug, unknown) were asked of both engines over the 466 small worlds of facts/checks.rofl. A cell a hole holds whose group nobody asked for was missing and is told now; of agg_precise_holes four are missing still (rules r8c09006d and r972d00cf over g3 and g7). Elsewhere the engine names more cells than src/api.ts, which leaves out those over the kernel's own relations. Next: which path of the aggregate holes those four without noting the group.").
-work_state(w_cells_are_asked_with_other_heights, open).
+work_state(w_cells_are_asked_with_other_heights, done).
+work_closed_by(w_cells_are_asked_with_other_heights, "examples/checks/agg-cells-named.rofl").
 work(w_derivations_asked_of_calls_and_ticks,
   "derived_by ASKED OF rofl serve AFTER TICKS IS OF THE LAST TICK ONLY (2026-12-24). `rofl load --ticks` tells the derivations of every tick; a session told to tick keeps those of a past tick only where derived_by was asked before it, and marks the answer partial otherwise. 7 worlds, owed in facts/checks.rofl. Next: a session of a world with derivations asked for keeps each tick's, or the answer names the ticks it is missing.").
 work_state(w_derivations_asked_of_calls_and_ticks, done).
@@ -5573,16 +5574,19 @@ work(w_the_heaviest_key_of_a_profile_differs_by_workers,
 work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
 work(w_unknowns_rest_on_other_roots,
   "WHAT AN UNKNOWN RESTS ON IS ANOTHER SET OF ROOTS IN EACH ENGINE IN SOME TEN WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). The places and the reasons are the same. In agg_sub_holes, demand_asked_hole and demand_scc mesh names faults the place never read: where it holds no edge from the place it takes every fault the relation rests on (`rests_on`, `from_all` of mesh/shrug.rs), and a wrong cause sends a person to a rule that is no cause. In interval and agg_cell_shrug_wfs_history it leaves one out. Next: the edge written where a subsumption and a call answered on demand read what is not known, and `from_all` gone.").
-work_state(w_unknowns_rest_on_other_roots, open).
+work_state(w_unknowns_rest_on_other_roots, done).
+work_closed_by(w_unknowns_rest_on_other_roots, "facts/goldens.rofl").
 work(w_an_unknown_is_named_wider_in_one_engine,
-  "ONE ENGINE NAMES AN UNKNOWN PLACE WIDER THAN THE OTHER (2026-12-27, unknown_owes of facts/checks.rofl): `da_d(k, $unknown_value)` against `da_d(k, k)`, the call it was asked by; `$cell(R, 1, 0, [$unknown_value])` against `[a]`. Both are true, and the narrow one tells a person more. Next: the narrow name in both.").
+  "WHAT AN UNKNOWN MEETS IS NAMED BY THE ORDER THE PREMISES ARE READ IN (2026-12-27). In every world of the tree the engines name one place (facts/goldens.rofl); in a world written for it they do not: with p(b, ?) unknown and q(a), q(b) known, `o(X) :- q(X), p(_, X)` leaves o(a) and o(b) unknown in mesh and o(?) in src/aggeval.ts, and `o(X) :- p(_, X), q(X)` leaves o(?) in both. All are true, and the narrow one tells a person more: a value not known that met a known row is that row's. Next: the narrow name in both, whatever the order (look_side of mesh/eval.rs keeps a label it met, unifyUnknown of src/unify.ts binds nothing).").
 work_state(w_an_unknown_is_named_wider_in_one_engine, open).
 work(w_typescript_says_more_is_unknown,
   "src/aggeval.ts LEAVES UNKNOWN WHAT mesh DECIDES (2026-12-27, unknown_owes of facts/checks.rofl): a threshold one firing short, a tree under a declared closure, a widening that descends from its hole, `unknown(A)` of a threshold; and it notes a rule answered on demand that would conclude nothing. Next: for each, whether mesh decides rightly, and then src/aggeval.ts as mesh, or the world said to be of one engine.").
-work_state(w_typescript_says_more_is_unknown, open).
+work_state(w_typescript_says_more_is_unknown, done).
+work_closed_by(w_typescript_says_more_is_unknown, "facts/goldens.rofl").
 work(w_mesh_says_more_is_unknown,
   "mesh HOLES CELLS AND PLACES src/aggeval.ts DOES NOT IN SIX WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). In feature_behaviour `X is sum(V ; W : evidence(P, K, Name, W), measures[snap](T, W, M, V))` stands behind cost_metric(M), and mesh sums the group M = answer too, whose values are texts: six holes agg_type_error of cells nobody asked for, and the world is told partial for them. The others: the bridge of a why over holistic aggregates and lattices, demand_neg_flush, and demand_asked_fault, where a rule answered on demand is asked with nothing bound though no premise asks it so, and its str_len of no value is a fault. Next: a group no solution of the premises asks for makes no hole.").
-work_state(w_mesh_says_more_is_unknown, open).
+work_state(w_mesh_says_more_is_unknown, done).
+work_closed_by(w_mesh_says_more_is_unknown, "facts/goldens.rofl").
 work_closed_by(w_js_closures_of_one_maker_meet, "domains/cs/software/code/js/rules/js-named-calls.rofl").
 work_closed_by(w_js_closures_of_one_maker_meet, "examples/checks/v8/src/makers.js").
 work(w_js_object_walked_by_its_own_names,

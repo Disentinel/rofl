@@ -834,6 +834,8 @@ check[checks]("facts/goldens.rofl", "agg_cell_ticks", world).
 check[checks]("facts/goldens.rofl", "agg_cell_wfs", world).
 check[checks]("facts/goldens.rofl", "agg_cell_why", world).
 check[checks]("facts/goldens.rofl", "agg_cell_witness", world).
+check[checks]("facts/goldens.rofl", "agg_cells_below", world).
+check[checks]("facts/goldens.rofl", "agg_cells_named", world).
 check[checks]("facts/goldens.rofl", "agg_count_budget", world).
 check[checks]("facts/goldens.rofl", "agg_count_eval", world).
 check[checks]("facts/goldens.rofl", "agg_count_holes", world).
@@ -1007,6 +1009,7 @@ check[checks]("facts/goldens.rofl", "agg_rank_tuple_syntax", world).
 check[checks]("facts/goldens.rofl", "agg_rank_tuple_why", world).
 check[checks]("facts/goldens.rofl", "agg_rank_tuple_witness", world).
 check[checks]("facts/goldens.rofl", "agg_rederived_provenance", world).
+check[checks]("facts/goldens.rofl", "agg_ring_faults", world).
 check[checks]("facts/goldens.rofl", "agg_slo_demo", world).
 check[checks]("facts/goldens.rofl", "agg_sub_budget", world).
 check[checks]("facts/goldens.rofl", "agg_sub_demo", world).
@@ -1408,6 +1411,7 @@ check[checks]("facts/goldens.rofl", "tick_staged_first", world).
 check[checks]("facts/goldens.rofl", "two_arities", world).
 check[checks]("facts/goldens.rofl", "underscore_names", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
+check[checks]("facts/goldens.rofl", "unknown_past_unknown", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
 check[checks]("facts/goldens.rofl", "ux_vadim", world).

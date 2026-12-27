@@ -1,0 +1,10 @@
+-- examples/checks/agg-cells-below.rofl — THE CELLS OF A WORLD THAT STANDS ON ANOTHER, over agg-wfs-values.rofl: the rows
+-- are those of the counts, which read what the world below concluded (mesh told them of an evaluation without it: nine
+-- losses and no draw), and what is not known below is a shrug here (cb_shrugs; mesh refused to read it).
+cb_draws(N)  :- N is count(X : unknown(wg_win(X))).
+cb_losses(N) :- N is count(X : wv_value(X, -1)).
+cb_cell(N)   :- agg_cell[$kernel](_, N, _).
+cb_shrugs(N) :- N is count(X : shrug[$kernel](X, _, _)).
+-- expect-row: cb_cell[main](4)
+-- expect-row: cb_cell[main](3)
+-- expect-no-row: cb_cell[main](9)
