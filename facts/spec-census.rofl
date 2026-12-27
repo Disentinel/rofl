@@ -271,6 +271,9 @@ check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/nesting.rs", "an_endless_nesting_is_stopped_by_name", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_nesting_that_ends_is_whole", test).
+check[checks]("rust/rofl/tests/nesting.rs", "a_term_deeper_than_a_stack_is_printed_at_every_door", test).
+check[checks]("rust/rofl/tests/nesting.rs", "a_rule_that_writes_a_term_too_deep_is_refused_in_words", test).
+check[checks]("rust/rofl/tests/nesting.rs", "a_server_answers_with_deep_terms_and_long_lists", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_server_says_the_nesting_and_goes_on", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "made_worlds_1_of_4", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "made_worlds_2_of_4", test).
