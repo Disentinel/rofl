@@ -67,10 +67,16 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
 2. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - C [makes an object of](js-jsx.rofl.md#new) some class;
+   - [`news_one`](#news_one)(C);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
+In the walk:
+
+<a id="news_one"></a>`news_one`(C) if a node C [makes an object of](js-jsx.rofl.md#new) some class.
+
 > `x.size` where size is a getter runs it
+
+In the code:
 
 `walked`(N, G) if [`read_runs`](#read_runs)(N, G), unless [`dead_site`](js-dataflow.rofl.md#dead_site)(N).
 

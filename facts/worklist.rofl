@@ -5459,7 +5459,15 @@ work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/softwar
 work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/software/code/js/rules/js-answers.rofl").
 work(w_js_ring_of_questions_copies_every_answer,
   "THE WHOLE OF src/vs STILL TAKES 1057 M FIRINGS, 428 M OF THEM IN THE RING OF THE WALK (2026-12-27; it was 1474 M on main, 698 M before #630; the goal set for w_js_values_cost_a_third_of_the_whole_vscode was about 700). 629 M are outside the ring, in 139 layers, the widest 52 M (the gates) and 49 M (the tree read into roles). In the ring some 130 M are the answers of `rd(T, K)` written along each `goes_to_rd`: one ring of 150 questions about the settings of chat models holds 49 000 answers each and costs 65 M, because a setting of a model is written into the tree all settings are read from (`updateValue`, js: configurationModels.ts) under a key nobody can read; the ring of `named` costs 20 M, `target` 13 M, `viewColumn` 8 M. Tried and dropped: carrying who asks along the questions and not the answers (same answers, 1182 M). Next: a tree written and read by a path (`a.b.c` split at the dots) told apart by its first word, or the answers of a ring kept once by the engine. With the listeners by name (#660) on top the whole takes 1183 M and 667 s: `asks_what` 2.2 -> 4.2 M rows, `lit_at` 1.1 -> 1.9 M, `rd_un` 8.0 -> 9.5 M, for 661 callees more; look there first, at what asks for the text of an event's name.").
-work_state(w_js_ring_of_questions_copies_every_answer, open).
+work_state(w_js_ring_of_questions_copies_every_answer, done).
+work_closed_by(w_js_ring_of_questions_copies_every_answer, "domains/cs/software/code/js/rules/js-walk-paths.rofl").
+work_closed_by(w_js_ring_of_questions_copies_every_answer, "examples/checks/ways/src/settings.js").
+work(w_js_words_asked_of_every_place_of_a_value,
+  "WHAT THE WHOLE OF src/vs STILL PAYS FOR MOST, AFTER THE SETTINGS ARE READ BY THEIR PATH (2026-12-27: 826 M firings on main, some 728 M with #663, #665, #667, #671 and #672, against 915 M and 813 M before; about 700 was the goal). The text rules: `value_of` 21.5 M, `leads` 20.7 M, `asks_what` 14.9 M, and `of(key, what)` at places that hold a primitive 12.9 M. The answers copied from question to question, `rd_un` 72 M and `rd_at` 65 M of the layers of the ring: the ring of `named` alone, 235 questions, 34 M, the ring of the chat models' settings 29 M (it was 65 M), held together no more by a path but by the elements of lists, `ea(..)`, and by reads under a key nobody knows. Next: a question for a text that does not carry which part of the value it came by (`of` told once a place, not once a question), counted first on the dump of the firings by rule.").
+work_state(w_js_words_asked_of_every_place_of_a_value, open).
+work(w_js_comparator_of_every_observable_meets_every_value,
+  "THE COMPARATOR OF ONE OBSERVABLE IS HANDED THE VALUES OF ALL OF THEM (2026-12-27, vscode, base/common/observable). `ObservableValue` keeps its comparator in a field the class writes once, so each of 1374 observables hands its value to the parameters of 101 comparators, and what each asks of its parameter is asked of each value. It is the general case of w_js_closures_of_one_maker_meet: a function in a field is run with what lies in another field of the same object. Next: the field read through the object the comparator was handed to at its `new`.").
+work_state(w_js_comparator_of_every_observable_meets_every_value, open).
 work_closed_by(w_js_object_behind_a_proxy, "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
 work_closed_by(w_js_object_behind_a_proxy, "examples/checks/v8/src/proxy.js").
 work(w_js_what_a_function_behind_a_proxy_is_handed,
@@ -5587,3 +5595,10 @@ work(w_an_open_negation_answers_a_bound_question,
 work_state(w_an_open_negation_answers_a_bound_question, open).
 work_state(w_who_dominates_differs_by_run, done).
 work_closed_by(w_who_dominates_differs_by_run, "rust/rofl/tests/workers_agree.rs").
+work_state(w_who_dominates_differs_by_run, open).
+work(w_js_settings_of_one_object_meet,
+  "WHAT ONE SETTINGS OBJECT HOLDS IS ONE VALUE FOR EVERY NAME (2026-12-27, Express, seen while filming the book's practice 2). `app.set(name, fn)` puts several functions in `this.settings`, and `app.get(name)` gives back every function put there, not the one under that name, so each call of what it gives names them all. Near w_js_ring_of_questions_copies_every_answer, which reads such a tree by its path. Next: a setting read by a name the call says is the value put under that name.").
+work_state(w_js_settings_of_one_object_meet, open).
+work(w_js_render_through_the_app_of_the_request,
+  "res.render DOES NOT REACH app.render (2026-12-27, Express, seen while filming the book's practice 2). response.js calls `this.req.app.render(view, opts, done)`, and the app is put on the request by the router (`req.app = app` in the init middleware), so the call is not named. Next: a field set on the request where it is handed to the handler is read through `this.req` of the response made beside it.").
+work_state(w_js_render_through_the_app_of_the_request, open).
