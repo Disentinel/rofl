@@ -206,11 +206,14 @@ Each child of `ast_in` has one parent and no node is its own ancestor, and `ast_
 | `null` | "null" |
 | `undefined` | "undefined" |
 
-<a id="key_text"></a>`key_text`(S) if [`key`/`literal`](#key)(something, S) and `string` is type_of(S).
+<a id="key_text"></a>`key_text`(S) either:
 
-`key_text`(S) if [`literal`](#literal)(something, bigint(S)).
+1. if [`key`](#key)(something, S) and `string` is type_of(S);
+2. if [`literal`](#literal)(something, S) and `string` is type_of(S);
+3. if [`literal`](#literal)(something, bigint(S));
+4. if [`minus_text`](#minus_text)(something, S).
 
-`key_text`(T) if all of:
+<a id="minus_text"></a>`minus_text`(S, T) if all of:
   - [`key_text`](#key_text)(S);
   - N is the length of S;
   - N > 1;
@@ -246,16 +249,7 @@ Each child of `ast_in` has one parent and no node is its own ancestor, and `ast_
    - L > 1;
    - C is the character 0 of S;
    - C differs from "0";
-3. if all of:
-   - [`key_text`](#key_text)(S);
-   - N is the length of S;
-   - N > 1;
-   - "-" is the character 0 of S;
-   - M is N - 1;
-   - T is the substring of S from 1 of length M;
-   - [`key_index`](#key_index)(T, U);
-   - U > 0;
-   - V is 0 - U.
+3. if [`minus_text`](#minus_text)(S, T), [`key_index`](#key_index)(T, U), U > 0, and V is 0 - U.
 
 A node M spells N either:
 

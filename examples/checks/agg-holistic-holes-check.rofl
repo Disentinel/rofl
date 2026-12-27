@@ -7,8 +7,8 @@
 --   ahp_gmed                   h1 reads ahp_gval(h1, b, _): holed, no row;
 --                              h2 [2, 8, 18] -> median 8
 --   ahp_cnt                    ahp_seen(b) holds by the second rule: a, b, c, d -> 4
--- The positive reader ahp_val2 is not holed: a plain hole's rule holes stay
--- where the plain engine writes them (the TypeScript engine agrees).
+-- The positive reader ahp_val2 leaves out what it would conclude of b, and its
+-- rule says so, `support_withdrawn`, in both engines.
 ahpe_hole(ahp_med,  $nil).
 ahpe_hole(ahp_q,    $nil).
 ahpe_hole(ahp_rank, $nil).
@@ -36,13 +36,14 @@ ahpe_cnt(4).
 ahp_cnt_wrong(N)       :- ahp_cnt(N), not ahpe_cnt(N).
 ahp_cnt_missing(N)     :- ahpe_cnt(N), not ahp_cnt(N).
 -- the plain rule holes: ahp_val's and ahp_gval's and ahp_seen's first rule,
--- for their errors, and none on a positive reader
+-- for their errors, and the positive reader notes what it left out
 ahpe_rule_hole(ahp_val).
 ahpe_rule_hole(ahp_gval).
 ahpe_rule_hole(ahp_seen).
 ahpe_rule_holed(Rel)   :- ahpe_rule_hole(Rel), concludes[$kernel](R, Rel), hole[$kernel]($rule(R), arith_type_error).
 ahp_rule_unholed(Rel)  :- ahpe_rule_hole(Rel), not ahpe_rule_holed(Rel).
-ahp_reader_holed(R, W) :- concludes[$kernel](R, ahp_val2), hole[$kernel]($rule(R), W).
+ahp_reader_noted()     :- concludes[$kernel](R, ahp_val2), hole[$kernel]($rule(R), support_withdrawn).
+ahp_reader_unnoted()   :- not ahp_reader_noted().
 alarm(ahp_hole_unmarked).
 alarm(ahp_hole_extra).
 alarm(ahp_row).
@@ -51,7 +52,7 @@ alarm(ahp_gmed_missing).
 alarm(ahp_cnt_wrong).
 alarm(ahp_cnt_missing).
 alarm(ahp_rule_unholed).
-alarm(ahp_reader_holed).
+alarm(ahp_reader_unnoted).
 
 -- the dataset still holds each case: a fault in a member rule, in a max, in
 -- one group of two, and one whose conclusion holds another way

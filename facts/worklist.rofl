@@ -3890,6 +3890,7 @@ work_spawned(w_add_delta_cost, f_ingest_by_delta_is_exact_and_an_addition_costs_
 work(w_edit_cost_left,
   "WHAT AN EDIT OF ONE FILE STILL COSTS BEYOND ITS SHARE, measured 2026-10-25 at vscode 250 kept (6.0 M facts, release; f_an_addition_sealed_an_aggregate_whole_where_a_fact_below_stood_lower): an 11 357-fact file added 3.4 s against its share 0.65 s; a 402-fact file 0.85 s, nearly all fixed; an 8 048-fact file taken out 6.1 s. (a) THE WRITTEN ORDER: news at premise i re-joins the premises before it in full wherever delta_pick prices the delta-first plan higher, and the estimates are off both ways (the better of the two per rule would take 2.43 s of rule time to 1.77 s); price from what a probe reads, or measure the first round. (b) THE FIXED PART of an edit: opening (0.3-0.4 s), the volume written, a plan and its statistics per rule per round. (c) TAKING A FILE OUT is two to three times adding it (overdeleted and derived again). (d) heights walked under a stood fact given a firing (conclude's old height). Each measured at vscode 250, release, before and after; the goal is an edit that costs the edit.").
 work_state(w_edit_cost_left, open).
+-- 2026-12-27 (f_the_first_edit_read_every_file_again): (e) and (g) MEASURED AGAIN AND CUT, vscode 250 (1.7 M base facts, release, 4 cores, calls[code] under @js). (g) is done: the question repeated takes 0.11 s, its rows read in place (since #522). (e): the first edit after a keep 13.4 -> 4.1 s, the second 18.3 -> 0.6 s, from the files 27 s (2.9 and 0.5 s once #661 halved a derivation's memory), every answer the same: what each file states is kept with the world, so only the edited file is read. LEFT, each in proportion to the world: (i) raising a live world, about 4 s here: the model read and its rules prepared (1 s), the state read and placed (0.7 s), the change told and the indexes it looks through built on first use (1.5 s), the answer said (0.4 s); (j) a file come or gone where no world is live does not raise one: 9 to 11 s, the image written whole again, and the next edit pays the raising. (f) and (h) stand.
 -- 2026-12-11 (f_an_edit_on_mesh_read_and_wrote_the_whole_world): MEASURED AGAIN ON MESH (release, 4 cores, scripts/edit_cost.ts, calls[code] under @js, each file of vscode its own facts file): an edit taken on from the kept state cost what evaluating anew costs (vscode 250, 1.69 M base facts: +402 facts 28.5 s, +10 968 31.8 s, -8 019 32.7 s, fresh 28-35 s; the files parsed twice, the 1.7 GB image read, placed and written whole). Now an edit of a file of facts, and a file come or gone, go to the live world: 1.4-2.6 s a question at vscode 250 (the live world's part 0.03-1.2 s), 2.3-3.4 s at vscode 500 against 51-60 s, every answer the fresh world's. LEFT: (e) the first edit after a keep evaluates whole to go live (22-33 s); (f) a rule edited is taken on from the kept state, in proportion to the world, and every run that evaluates parses its files twice (load_files into a Session mesh then drops, and mesh's own world::load); (g) a question asked again from the kept image reads the whole image with the workers' state (8 s at vscode 250, the goal is about a second); (h) vscode/src/vs/platform (7.9 M base facts) stops at the memory wall on a 15 GB machine (158 s, 13.4 GB, partial), so it was not measured.
 -- 2026-10-25 (f_an_edit_read_and_wrote_again_what_the_world_already_held): (b) and (d), six costs of the world in an edit's fixed part gone (a tree's citers sorted and mapped, an overlay's argument indexes a top over the base's and kept when built since, tags and names checked in the overlay's bytes only, absorb walking only runs with dead ids, a stood fact's old height no longer walked, a run's order kept): a 402-fact file at vscode 250 1.1 -> 0.6 s whole run. LEFT: (a), (c), and an overlay that holds every edit since its base.
 -- 2026-10-25 (f_taking_a_file_out_read_every_row_of_a_kind_once_per_fact): (c) done, an 8 048-fact file taken out at vscode 250 11.5 -> 2.9 s, what adding one costs (a probe with no index of its pattern served by a narrower one; a freed or blocked negation solved once per binding). LEFT: (a), and an overlay that holds every edit since its base.
@@ -4765,7 +4766,6 @@ work(w_time_budget_not_met_in_a_long_round,
 work_state(w_time_budget_not_met_in_a_long_round, done).
 work(w_side_effects_notebook_node_ids_stale,
   "THE SIDE-EFFECT NOTEBOOK ASKS BY NODE IDS THAT NO LONGER NAME ANYTHING (2026-12-22). examples/vscode/side-effects.rofl.md asks `why side_effect_value(nd100d8f9c1968a85_vrukhc1b4n1, ...)` and two more by id; the scanner now gives those nodes other ids (the same call is nd100d8f9c1968a85_5s90vis7e2i58), so each line answers `names nothing in the model` and checks W1-W3 of scripts/nb_check.ts (the value's steps above a why) are red; test:nb is not in CI, so nothing said it. Asked with the current id, the why prints no steps either: its premises are lemmas (`(a lemma, mini/node/pfs.ts:5)`), which the chain does not walk. Next: ask by a sentence or a variable, not an id, and let the chain read a lemma's premises.").
-work_state(w_side_effects_notebook_node_ids_stale, open).
 
 work(w_lint_unread_rows,
   "The lint of rules first ran over the language models other than JS, and over the JS files it had not read, on 2026-12-22 (the JS ones are read, 2026-12-23); the costly shapes it found there (cross_product, twin_bodies, project_then_negate and the rest) stand in each lint.rofl with the reason `unread`. Read them model by model: rewrite the rule, or write the reason with its measurement.").
@@ -4995,14 +4995,21 @@ work(w_js_methods_named_by_a_list_of_the_host,
   "METHODS NAMED BY A LIST THE HOST HOLDS (2026-12-23). express and fastify put a function on an object for each name of `http.METHODS` (`methods.forEach((m) => { app[m] = function () {} })`), and `app.get('/')` finds none: 14 of the 45 calls the model still misses in express. Next: the value of `http.METHODS` as a list of strings, from the host's tables, not from a guess. DONE 2026-12-23: a table filled under names that came answers for any name it does not say itself (js-named-calls.rofl), so `app.get` is found with no list of verbs; what it may name too much, a method asked for that no verb is, is 3 calls in express. 109 -> 142 of 154, with the package that copies members (merge-descriptors) and a helper that only describes a getter.").
 work_state(w_js_methods_named_by_a_list_of_the_host, done).
 work(w_js_object_made_from_a_descriptor,
-  "AN OBJECT MADE BY A SERVICE FROM ITS CLASS IS KNOWN, WHAT ITS CONSTRUCTOR GOT IS NOT (2026-12-23). vscode: `registerEditorContribution(ID, FindController, ...)` and later `createInstance(desc.ctor, this.editor)`: 77 calls of findWidget.ts on the editor were named only because another object of the same base class was made by `new CommonFindController(editor)` elsewhere; a field asks the constructors of its own object now, and those 77 are unknown. Next: the class kept in the descriptor followed to the `new ctor(...args)` that makes it.").
+  "AN OBJECT MADE BY A SERVICE FROM ITS CLASS IS KNOWN, WHAT ITS CONSTRUCTOR GOT IS NOT (2026-12-23). vscode: `registerEditorContribution(ID, FindController, ...)` and later `createInstance(desc.ctor, this.editor)`: 77 calls of findWidget.ts on the editor were named only because another object of the same base class was made by `new CommonFindController(editor)` elsewhere; a field asks the constructors of its own object now, and those 77 are unknown. Since 2026-12-27 (js-walk-container.rofl) the class kept in the descriptor is followed to the call that makes it, and `createInstance(desc.ctor, x)` names every constructor that runs there. Left: what x is to those constructors, and what is made, `made.start()`, is said unknown. Each names a few more real calls over 2405 files (11 of the 32 424), and with either the whole of src/vs does not end: one such call makes all 86 contributions of the editor, and what is asked of the settings, whose keys are not known, is asked by each. Next: what a table of classes is handed asked once for all of them.").
 work_state(w_js_object_made_from_a_descriptor, open).
 work(w_js_reducers_gathered_by_a_builder,
   "FUNCTIONS GATHERED BY A BUILDER INTO A TABLE BUILT IN THE SAME CALL (2026-12-23). redux-toolkit, most of its 190 missed calls: `builder.addCase(type, reducer)` writes `actionsMap[type] = reducer` in a function of its own, the table goes out in an array taken apart by place, and `caseReducers[action.type]` runs it; `api.internalActions.x()` and `slice.actions.x()` are objects filled in a loop over what the caller gave. The dictionaries of w_js_functions_run_from_a_list are half of it. DONE 2026-12-23 but for what is left in w_js_functions_run_from_a_list: with the lists and dictionaries filled in a function and the tables filled under names that came, redux-toolkit went 948 -> 1034 of 1142. What is still lost there comes from redux's own store (`dispatch`, `next`) and from what only a test hands in.").
 work_state(w_js_reducers_gathered_by_a_builder, done).
 work(w_js_handlers_kept_by_a_router,
-  "A HANDLER A ROUTER KEEPS IS NOT KNOWN WHERE IT IS RUN (2026-12-23). hono, half of the 3403 calls it still loses of 16762: `app.get(path, handler)` hands [handler, route] to a router that keeps it in a table of tables, `match` gives back lists cut and mapped from them, and `handler(context, next)` runs what `middleware[i][0][0]` is. Neither the handler nor the `c` it is given is known, so every `c.text()` of a handler is lost with it. The small case: `this.rows[m].push([p, h])`, then `[...a, ...b].filter(([q]) => q === p).map(([, h]) => h)`.").
-work_state(w_js_handlers_kept_by_a_router, open).
+  "A HANDLER A ROUTER KEEPS IS NOT KNOWN WHERE IT IS RUN (2026-12-23). hono, half of the 3403 calls it still loses of 16762: `app.get(path, handler)` hands [handler, route] to a router that keeps it in a table of tables, `match` gives back lists cut and mapped from them, and `handler(context, next)` runs what `middleware[i][0][0]` is. Neither the handler nor the `c` it is given is known, so every `c.text()` of a handler is lost with it. The small case: `this.rows[m].push([p, h])`, then `[...a, ...b].filter(([q]) => q === p).map(([, h]) => h)`. DONE 2026-12-27: most of the 3403 had gone with the rounds between (1265 left on main); the largest cause left was `get req() { return this.#req ??= new HonoRequest(..) }`, whose handler was known and whose `c.req` was not. Now 15710 of 16762, seen by no test 8877 as before; the handler is named where the router's match gives it back but for 17 of the calls. The small case and four shapes beside it: examples/checks/by-name/src/routers.js (10 of its 14 calls before, 14 after).").
+work_state(w_js_handlers_kept_by_a_router, done).
+work_closed_by(w_js_handlers_kept_by_a_router, "examples/checks/by-name/src/routers.js").
+work(w_js_what_hono_still_loses,
+  "WHAT IS LEFT OF THE 1052 CALLS HONO LOSES, BY CAUSE (2026-12-27): `func.call(null, props)` of the JSX renderer, a component kept in a node as its tag (374); toString of a JSX node, run by the host (245); `apply` of the client's Proxy (179); `c.var.echo`, a table made by `Object.fromEntries` of a Map (45); test bodies registered by `describe.each` (26); handlers put together by `composeHandlers` and `Object.assign(composed, { [HANDLER_PARTS]: handlers })` (17).").
+work_state(w_js_what_hono_still_loses, open).
+work(w_js_a_list_a_closure_gives_back,
+  "@js: SHAPES OF A ROUTER THE MODEL STILL LOSES (2026-12-27), each small, none seen to matter in the 30 records. (1) A closure of a method that gives back a field, itself given back: `match(p) { const f = () => this.rows; return f() }`, then `r.match(p)[0]()`; `this.match = f` is written so. (2) A list handed in and given back filtered: `(hs) => hs.filter(..)`; only `(...hs)` is followed. (3) RegExpRouter's `st[p] = [own[p].map((i) => es[i]), []]`, a list picked by indexes. (4) TrieRouter's `t[m] = { handler }` kept in a list and read by `t[m] || t.all`.").
+work_state(w_js_a_list_a_closure_gives_back, open).
 work(w_js_settings_read_by_name,
   "A TABLE OF SETTINGS ANSWERS WITH EVERY SETTING (2026-12-23). express: `app.get('etag fn')` is `return this.set(name)`, and that `return this.settings[name]`: the name is known at the call and lost two functions on, so four functions kept under four names come to each reader: 28 of the 31 names in express no test saw. w_js_keyed_store_by_a_calls_key is the same for a map one function away. 2026-12-24: a name the call says is now told apart at the table itself (js-named-calls.rofl, A NAME THE CALL SAYS; examples/checks/by-table/src/settings.cjs is exact), and express went from 31 names no test saw to 20. The 20 left are of the same table: which way the four functions still meet there was not found.").
 work_state(w_js_settings_read_by_name, open).
@@ -5011,8 +5018,18 @@ work(w_js_pino_first_look,
 work_state(w_js_pino_first_look, done).
 work_closed_by(w_js_pino_first_look, "domains/cs/software/code/js/rules/js-prototypes.rofl").
 work(w_js_lists_in_options,
-  "FUNCTIONS IN A LIST AN OPTIONS OBJECT BRINGS ARE NOT KNOWN WHERE THEY ARE RUN (2026-12-24). vue core, 355 of 4539 calls missed: `nodeTransforms[i](node, context)` runs what `baseCompile` merged from two lists into `transform(ast, { nodeTransforms: [...a, ...b] })`, `exitFns[i]()` what those gave back, `directiveTransforms[name](..)` a table merged by `extend`; and since the functions are not known, neither is the `context` they are handed. marked keeps two calls of the kind, `extensions.renderers[ext.name] = f`. Next: with w_js_functions_run_from_a_list.").
-work_state(w_js_lists_in_options, open).
+  "FUNCTIONS IN A LIST AN OPTIONS OBJECT BRINGS ARE NOT KNOWN WHERE THEY ARE RUN (2026-12-24). vue core, 355 of 4539 calls missed: `nodeTransforms[i](node, context)` runs what `baseCompile` merged from two lists into `transform(ast, { nodeTransforms: [...a, ...b] })`, `exitFns[i]()` what those gave back, `directiveTransforms[name](..)` a table merged by `extend`; and since the functions are not known, neither is the `context` they are handed. marked keeps two calls of the kind, `extensions.renderers[ext.name] = f`. Next: with w_js_functions_run_from_a_list. DONE 2026-12-27: on main 296 were missed, not 355, and the list `nodeTransforms[i]` was already read; lost were the tables by name (`directiveTransforms[name]`) with the context they are handed, a member run through a cast (`model[hook] as Hook`), `exits.push(...more)`, options written over the defaults key by key, `strats[key](..)`. Now 4314 of 4539, 225 missed (js-walk-options.rofl). Seen by no test 689 -> 800, mostly `context.onError(..)` at 20 places newly reached; with every template run through every compiler as well, 5180 -> 5339 of 5646 and 704 -> 743.").
+work_state(w_js_lists_in_options, done).
+work_closed_by(w_js_lists_in_options, "domains/cs/software/code/js/rules/js-walk-options.rofl").
+work(w_js_what_vue_still_loses,
+  "WHAT IS LEFT OF THE 225 CALLS VUE LOSES, BY CAUSE (2026-12-27): 27 are of the recorder, `() => instance` of componentPublicInstance.ts said at calls that run a getter; vnode types that only a caller hands in (Teleport, Suspense, slots); `message(...args)` of compatConfig.ts, a function of a table read by `const { message } = table[key]` where the key comes through a list of rest arguments (10); hooks of vShow and vModel reached through a render function; publicPropertiesMap written over by a function handed in (3).").
+work_state(w_js_what_vue_still_loses, open).
+work(w_js_a_member_run_through_a_choice,
+  "`const f = has(T, k) ? T[k] : T.plain; f(x)` DOES NOT RUN THE MEMBERS OF T (2026-12-27). js-walk-options.rofl runs a member through a cast, `||`, `&&` and `??`, not through `? :`. With it two places of vscode, the factories of buffers and of animations in chatIncrementalRendering.ts, kept the whole of src/vs from ending beside the five changes of the model queued that day (1070 M firings without, 2100 M and growing with); 2405 files and 31 records did not show it. Which of the objects made there is asked for everything was not found. Next: start at BUFFER_MODES[raw](this._domNode).").
+work_state(w_js_a_member_run_through_a_choice, open).
+work(w_js_a_handler_of_one_compiler_at_another,
+  "TWO COMPILERS OVER ONE CONTEXT ARE NOT TOLD APART (2026-12-27). vue: `transform(root, options)` is called by the DOM compiler and by the SSR one, each with options of its own, and `context.onError`, `context.isCustomElement`, `context.directiveTransforms[name]` answer at every place with the functions of all of them: of 39 names no run saw that came with js-walk-options.rofl, 15 are of this (a table of the DOM compiler in ssrTransformElement.ts, the error handler of vue/index.ts in the SSR transforms). Next: which list of transforms a transform came in says which options it can meet.").
+work_state(w_js_a_handler_of_one_compiler_at_another, open).
 work(w_rule_name_taken_twice,
   "A RULE WRITTEN UNDER A NAME THE BOOK ALREADY HAS JOINS IT IN SILENCE (2026-12-24). A trial rule `key_open[walk](B, V)` met the relation `key_open[walk](N, KN)` of the same file, 300 lines above, which means something else: the arity is the same, nothing warned, vscode did not finish and knex gained 9 calls by luck. Next: a lint shape, a relation concluded in two places of one model whose columns are of different kinds (the types of w_rofl_types would say it), or at least by rules far apart under two headings.").
 work_state(w_rule_name_taken_twice, done).
@@ -5094,7 +5111,11 @@ work_state(w_whycheck_answers_worded_otherwise, done).
 work_closed_by(w_whycheck_answers_worded_otherwise, "rust/rofl/src/mesh/why.rs").
 work(w_a_fact_staged_by_two_rules_tells_another_first,
   "OF SEVERAL RULES THAT STAGED ONE FACT THE ENGINE TELLS ANOTHER THAN THE REFERENCE (2026-12-25). `w(X)@next :- v(X), go(). w(X)@next :- w(X).`, both firing at a tick: `why w(a)` at the next says `w(a) <= ` the second rule, src/api.ts the first written. Both hold, and once the tick is over both name every rule. No world of npm test shows it, so whycheck owes nothing. Next: the derivation a staged fact is told by is picked as src/aggeval.ts picks it, not by its height in the tick that staged it (mesh/why.rs, carried).").
-work_state(w_a_fact_staged_by_two_rules_tells_another_first, open).
+work_state(w_a_fact_staged_by_two_rules_tells_another_first, done).
+work_closed_by(w_a_fact_staged_by_two_rules_tells_another_first, "rust/rofl/src/mesh/why/first.rs").
+work(w_why_all_of_a_staged_fact,
+  "`why all` OF A STAGED FACT NAMES EVERY RULE IN THE ENGINE AND ONE IN THE REFERENCE (2026-12-27). `w(X)@next :- v(X). w(X)@next :- w(X).`, both firing at a tick: `why all w(a)` at the next lists both derivations in Rust; src/aggeval.ts keeps the first firing alone (staged, stagedAlts are for a withdrawn premise). The engine is right. whycheck asks `why all` only of a world with aggregates, and none of them stages one fact twice, so nothing is owed. Next: the other firings supported at the boundary in src/aggeval.ts, tickAdvance, or left as it is.").
+work_state(w_why_all_of_a_staged_fact, open).
 work(w_excise_names_other_rows,
   "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24): rows of a shrug the kernel writes (agg_lattice_eval, agg_int_range, sealed_provenance), of a tag's count (agg_tagc_phrase names `ptcr_all@count`, the reference's own inner row), and three it refuses aloud where the reference answers: a fact of the kernel's `edb` of a world below (agg_cell_wfs, agg_threshold_wfs) and a fact a tick carried (aub_held, agg_unknown_beside_hole), which no file gives, so nothing can be evaluated without it. By world in facts/checks.rofl, whycheck_owes. Next: an excise of a carried fact, taken out of what the tick before staged.").
 work_state(w_excise_names_other_rows, done).
@@ -5125,7 +5146,9 @@ work(w_derivations_asked_of_calls_and_ticks,
 work_state(w_derivations_asked_of_calls_and_ticks, open).
 work(w_shrugs_are_not_compared,
   "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown was green. Asked of both engines over 466 small worlds, no unknown fact is missing in the Rust engine; what differs is the label a place is named by (`_` against the call), and `hole($rule(R), support_withdrawn)`, the note that a firing of R was left out: 22 worlds have it more often, four less (agg_join_shrug, agg_lattice_shrug, agg_lattice_holes, agg_tag_holes). Next: one meaning of that note for both engines, then the census of shrugs in the golden.").
-work_state(w_shrugs_are_not_compared, open).
+work_state(w_shrugs_are_not_compared, done).
+work_closed_by(w_shrugs_are_not_compared, "scripts/unknowns.ts").
+work_closed_by(w_shrugs_are_not_compared, "scripts/goldens.ts").
 work(w_a_notebook_run_failed_once_unsaid,
   "ONE RUN OF docs/rings/ring1-phrases.rofl.md UNDER THE TYPESCRIPT KERNEL ENDED WITH EXIT 2 AND 'nothing asked' IN CI (2026-12-24, job readers), among 252 run four at a time; 40 runs eight at a time and a whole nbcheck in the container were alike. The error went to stderr, which nbcheck threw away; it prints it now where the exit codes differ. Next: read it at the next such red.").
 work_state(w_a_notebook_run_failed_once_unsaid, open).
@@ -5137,16 +5160,22 @@ work(w_rust_an_argument_three_deep,
 work_state(w_rust_an_argument_three_deep, open).
 work(w_partial_for_an_unknown_names_the_budget,
   "AN ANSWER PARTIAL FOR AN UNKNOWN SAYS `the step budget of 9223372036854775807 steps was spent` (2026-12-24). Seen where a rule answered on demand hands a string builtin a number: the unknown is the reason, no budget was given. Next: `cut_why` of rust/rofl/src/bin/rofl/load.rs names the unknown and the rule it was met in, as `rofl load` does on stderr.").
-work_state(w_partial_for_an_unknown_names_the_budget, open).
+work_state(w_partial_for_an_unknown_names_the_budget, done).
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "rust/rofl/src/bin/rofl/load.rs").
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "rust/rofl/src/session.rs").
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "examples/checks/demand-asked-fault.rofl").
 work(w_rust_memory_a_fact,
   "MEMORY IS WHAT ENDS @rust AT SCALE, NOT THE RULES (2026-12-24). About 1 KB is held for each fact of the scan while the world is evaluated: 10.5 M facts of 1949 files take 10 GB, so a tree of 11 100 files is past one heap. Done the same day (f_rust_memory_at_scale): the copies of the tree in the rules, the scan in columns, the kept state no longer copied. What is left, by that run: 4.0 GB of it are 85 M derivations, 3.0 GB indexes, 1.7 GB the rows, 0.6 GB values, no relation more than 0.7 GB; then 4 GB more while the world is written, for the rows gathered beside the sets and the index of every fact by its id. Next: the indexes let go before the rows are gathered; the rows read from the sets and not gathered; each package's own layers alone. DONE 2026-12-26 (f_a_fact_says_what_its_rule_matched): at six crates 3.1 KB a fact of the scan at the peak are 1.5 KB, the answers the same.").
 work_state(w_rust_memory_a_fact, done).
 work(w_memory_after_the_derivations,
   "THE WRITING OF THE WORLD TAKES AS MUCH AS THE EVALUATION NOW (2026-12-26, f_a_fact_says_what_its_rule_matched). At six crates 1867 MB at the peak, in the largest layer: sorted rows of the indexes 557, the sets 867, the facts given 112 (held from the start only to be written at the end), the tables of the indexes 103; and nearly that again while the world is written, 399 of it the index of every fact by its id, made whole and sorted. Next: that index made and written a part at a time, by the first byte of the id, as its sums already are; the facts given told by the rows of the sets.").
-work_state(w_memory_after_the_derivations, open).
+work_state(w_memory_after_the_derivations, done).
+work(w_rows_held_for_no_reader,
+  "WHAT AN EVALUATION STILL HOLDS AND NOBODY READS (2026-12-27, f_a_world_was_ready_for_changes_it_never_took). At six crates, of 1724 MB at the peak: the facts given, 82 MB held from the start only to be written at the end, though the sets hold the same rows; and the first sorted copy of a relation, kept to its relation's last reader though no rule reads that copy any more (about 60 MB in the largest layer), since a world with unknowns looks a fact up there. Next: the facts given told by the sets of the relations no rule concludes, and the first copy let go where no unknown came.").
+work_state(w_rows_held_for_no_reader, open).
 work(w_checks_at_the_edge_of_their_time,
   "CHECKS OF CI STAND AT THE EDGE OF THEIR OWN LIMIT, 240 s, and go red by the runner they get (2026-12-26): on main `whycheck` takes lint_csharp in 237 and 238 s (scan_requests 229), and `test:cargo` takes js_sources_edited_go_by_delta and a_js_files_facts_taken_out_are_the_fresh_world in 151 to 236 s; on a quick runner half of it. Each evaluates a whole language model several times. Done when none takes over half its limit on the slow runners, by asking less or by a part of its own, not by a longer limit.").
-work_state(w_checks_at_the_edge_of_their_time, open).
+work_state(w_checks_at_the_edge_of_their_time, done).
 work(w_rust_edit_of_a_scanned_folder,
   "AN EDIT OF ONE FILE OF A SCANNED RUST FOLDER COSTS 9 s ON tokio, AND 1.6 s OF IT IS THE EVALUATION (2026-12-24, `uses(rust). scan_root(rust, \"src\").`). 2.1 s are the scan of the whole folder again, for a macro of one file is written out in another; the rest reads the kept world and writes it whole again. Next: `rs_tree` answered from its previous scan (`ROFL_SCAN_PREVIOUS`) where neither a macro nor the lock moved; the world kept again as what the edit changed. DONE the same day another way (f_a_world_that_scans_stays_live): 9 s to about 2 s, the first edit apart.").
 work_state(w_rust_edit_of_a_scanned_folder, done).
@@ -5176,18 +5205,20 @@ work_state(w_explain_goes_on_past_a_refused_file, done).
 work_closed_by(w_explain_goes_on_past_a_refused_file, "rust/rofl/src/bin/rofl/load.rs").
 work(w_engines_name_other_unknowns,
   "THE TWO ENGINES NAME AN UNKNOWN BY DIFFERENT PLACES (random worlds, 2026-12-24). Over some 2000 made worlds the rows of both engines agree on every path, and in a few of a hundred the names of what is unknown do not: a count whose member has no known group is told by mesh as `$cell(R,K,0,$cons($unknown_value,$nil))` and by TypeScript by `$nil` or not at all, and after a tick a fault left out is `support_withdrawn` in one and `fault_left_out` in the other. Nobody is told a wrong fact by it; `why` of an unknown names a cell more. Next: one name for the cell of no known group, in both.").
-work_state(w_engines_name_other_unknowns, open).
+work_state(w_engines_name_other_unknowns, done).
+work_closed_by(w_engines_name_other_unknowns, "src/aggeval.ts").
+work_closed_by(w_engines_name_other_unknowns, "rust/rofl/src/mesh/mod.rs").
 work(w_out_of_a_lattice_is_refused,
   "A LATTICE CANNOT BE SAVED AS A VOLUME BY A QUESTION, NOR A VIEW ASKED OF `rofl serve` WITHOUT THE SESSION (random worlds, 2026-12-24). `rofl ask --out V` of a lattice is refused (exit 4), and `{\"op\":\"ask\"}` of a view answers `a view mesh's rows cannot answer` where `rofl ask` answers it. Both are said aloud. Next: a volume takes the settled values of a lattice as rows, and serve unfolds the view as ask does.").
 work_state(w_out_of_a_lattice_is_refused, done).
 work_closed_by(w_out_of_a_lattice_is_refused, "rust/rofl/src/mesh/ask.rs").
 work(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve,
   "A VALUE STAGED INTO A LATTICE CELL THAT CANNOT FOLD IT IS SAID AS A ROW IN `rofl serve` (random worlds, 2026-12-24). `lattice best(A, min C). best(Y, Y)@next :- n(Y).` with n of atoms: after a tick `ask best(X, Y)` of serve gives the row and the shrug of the same cell, where `rofl ask --ticks 1` gives the shrug alone. The tick puts what it staged into the session as given facts, whatever the cell made of them. Next: the row read from what mesh closed.").
-work_state(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, open).
+work_state(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, done).
+work_closed_by(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, "rust/rofl/src/engine.rs").
 work(w_unknowns_over_several_processes,
   "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Looked at again 2026-12-24: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process, so each needs an exchange of its own every round. Over 180 random worlds two processes answered as one or refused aloud. Next: the unknown rows travel as the known ones do.").
 work_state(w_unknowns_over_several_processes, open).
-work_state(w_explain_goes_on_past_a_refused_file, open).
 work(w_js_promise_and_its_value,
   "THE WALK TAKES A PROMISE FOR WHAT IT BRINGS (2026-12-24): `await p` that finds no value of p is p itself, so a method put on the promise is run on the value. got: `promise[method] = function ..` for `on`, `once`, `off` is named at 28 calls `response.once(..)` that never run it (`npm run js:record`, `strange`). A promise and its value need two tokens.").
 work_state(w_js_promise_and_its_value, open).
@@ -5221,13 +5252,24 @@ work(w_unused_files_left,
 work_state(w_unused_files_left, open).
 work(w_js_closures_of_one_maker_meet,
   "WHAT A MAKER'S CLOSURE IS HANDED MEETS WHAT ITS OTHER CLOSURES ARE (2026-12-24). async with its tests, about 200 of 274 missed calls: `initialParams(fn)` gives back `(...args) => { const callback = args.pop(); return fn.call(this, args, callback) }`, and `fn` is another function at every use, so to say what `fn` is handed the walk would have to keep which maker's call this closure is of. Passing it without that gives each use the callbacks of all (tried, the names no test saw grew by thousands), so today it is unknown. Next: the closure as a thing of its own call, as `wr(C)` is for a function wrapped whole (js-named-calls.rofl).").
-work_state(w_js_closures_of_one_maker_meet, open).
+work_state(w_js_closures_of_one_maker_meet, done).
 work(w_js_object_behind_a_proxy,
   "A CALL ON A PROXY IS NOT THE CALL OF ITS TRAP (2026-12-24). immer with its tests, most of 659 missed calls of 3739: `draft.items.push(x)` goes through the `get` trap of `new Proxy(target, traps)`, which gives back a method of its own; `draft.set(k, v)` runs the Map the library builds in its place. Next: a member asked of `new Proxy(t, h)` is asked of what `h.get` gives back, and of `t` where the trap may let it through.").
 work_state(w_js_object_behind_a_proxy, done).
 work(w_js_objects_built_by_initialisers,
   "OBJECTS A LIBRARY BUILDS BY RUNNING LISTS OF INITIALISERS OVER THEM (2026-12-24). zod v4, 1141 of 4144 missed calls on the first look and after the round: `$constructor(name, (inst, def) => { inst._zod.parse = .. })` makes every class of the library by one function, 706 of the losses are `X._zod.run(..)`. Of these many are schemas only a test makes. Next: measure zod together with its tests first, then say which part is the maker's.").
-work_state(w_js_objects_built_by_initialisers, open).
+work_state(w_js_objects_built_by_initialisers, done).
+work_closed_by(w_js_objects_built_by_initialisers, "domains/cs/software/code/js/rules/js-walk-made.rofl").
+work_closed_by(w_js_objects_built_by_initialisers, "examples/checks/v8/src/made.js").
+work(w_js_zod_with_its_tests_does_not_end,
+  "zod v4 TOGETHER WITH ITS TESTS DOES NOT END UNDER @js (2026-12-26). 336 files, 2.08 M facts: no answer in 150 s, the news of layer 106 still growing at round 70 (does, host_at, asked_in_place, rd_at of [walk]), on main and with js-walk-made.rofl alike; the library alone takes 3 s. Its tests are 1500 blocks that chain one shared `z` through every method. Next: `npm run engine:layers` over it names the rule that runs away.").
+work_state(w_js_zod_with_its_tests_does_not_end, open).
+work(w_js_what_a_copy_is_made_with,
+  "WHAT `new inst._zod.constr(def)` HANDS IS NOT TOLD TO THE INITIALISERS (2026-12-26). `clone(inst, def)` makes another object of the class of inst: js-walk-made.rofl says so of the object and leaves out def, since the one `clone` of zod is given the definitions of every class: handing them to all named 120 real calls more and 347 no test saw. Next: def told by the class of the inst it came with, at the call of `clone`.").
+work_state(w_js_what_a_copy_is_made_with, open).
+work(w_js_getter_made_by_a_helper_for_a_name,
+  "A GETTER LAID BY A HELPER RUNS WHAT THE HELPER WAS HANDED (2026-12-26). zod's util.ts:1231, `Object.defineProperty(proto, key, { get() { return compute(this) } })`: reading `inst._zod.optin` runs the `compute` that was handed with that key, and the model names none of the 10 that ran. Next: the pair (key, function) of the helper's call, as `new_hands[walk]` keeps the argument of `new` by its place.").
+work_state(w_js_getter_made_by_a_helper_for_a_name, open).
 
 work(w_engine_lattice_check_ignores_the_book,
   "THE CHECK OF A RECURSION THROUGH A LATTICE GOES BY THE RELATION'S NAME AND FORGETS ITS BOOK (2026-12-24). `said[walk](X) :- q(X). d[b](X, 0) :- said[walk](X). d[b](Y, D) :- d[b](X, E), e(X, Y), D is E + 1. said(X) :- d[b](X, D), D = 1.` with `lattice d(F, min D)` is refused as a rule not monotone inside its recursion, though `said` and `said[walk]` are two relations and nothing goes round. Met when a relation of record/check.rofl and one of js-walk.rofl had one name; passed by with another name. Next: the check keyed by name and book.").
@@ -5255,7 +5297,7 @@ work(w_js_tree_filled_by_a_split_path,
   "A TREE FILLED BY A PATH IS READ TWO LEVELS DOWN AND NOT NAMED (2026-12-24). `add(root, 'a.b', f)` splits the path and walks `curr = curr[s]`, then `root.a.b()`: unknown where the root is `Object.create(null)`, for the tables of js-named-calls.rofl are literals. vscode's settings are such a tree. Next: a tree of objects as one table, what is put at any level given at any level below, and never by another name than the path says where the path is written.").
 work_state(w_js_tree_filled_by_a_split_path, open).
 work(w_js_function_of_a_key_handed_what_lies_under_it,
-  "A FUNCTION TAKEN BY A KEY AND HANDED WHAT LIES UNDER THE SAME KEY (2026-12-24). vue merges options by `strats[key](to[key], from[key])`: 6 real calls of `mergeOptions` not named. The rule `any function of the table` (js-walk-forms.rofl) names them, and with the key not told hands each of the 24 functions what lies under every name: 531 million firings and no end in vue, against 231 million without. key_goes_along keeps such a call out and the answer is unknown. To do: a call of its own for each key of the table, its arguments read under that key alone.").
+  "A FUNCTION TAKEN BY A KEY AND HANDED WHAT LIES UNDER THE SAME KEY (2026-12-24). vue merges options by `strats[key](to[key], from[key])`: 6 real calls of `mergeOptions` not named. The rule `any function of the table` (js-walk-forms.rofl) names them, and with the key not told hands each of the 24 functions what lies under every name: 531 million firings and no end in vue, against 231 million without. key_goes_along keeps such a call out and the answer is unknown. 2026-12-27: the 6 calls are named (js-walk-options.rofl); what the functions are handed is still not said, so `b()` in one of them is lost. To do: a call of its own for each key of the table, its arguments read under that key alone.").
 work_state(w_js_function_of_a_key_handed_what_lies_under_it, open).
 work(w_js_promise_handed_on_by_a_shared_helper,
   "WHAT A PROMISE OF NO KNOWN TYPE COMES TO, HANDED ON BY A HELPER (2026-12-24). `p.then(v => done(v))` where nothing says p is a promise, and a queue, `this.last = this.last.then(() => task())`: not followed (js-walk-forms.rofl, stands_here, queued). Followed by the text, they join every promise that goes through one helper, and whole src/vs of vscode (6352 files) had not ended at 1320 million firings, where without them it ends at 637. To do: the value goes by the call of the helper, as an argument handed back does (by_call).").
@@ -5298,19 +5340,27 @@ work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/rules/js-bu
 work_closed_by(w_js_hyper_does_not_end, "domains/cs/software/code/js/scanner/cli.ts").
 work(w_explain_over_js_takes_a_minute,
   "`rofl explain` OVER @js TAKES A MINUTE WHATEVER THE WORLD (2026-12-25): 58 s of one core over a toy of three files whose layers take under a second, on the release build; 111 s on the fast one over 98 files of hyper. It is asked after every change of a rule. Next: where the minute goes, the rewrite of rules or the profile, on examples/checks/js-bundles-facts.rofl.").
-work_state(w_explain_over_js_takes_a_minute, open).
+work_state(w_explain_over_js_takes_a_minute, done).
+work_closed_by(w_explain_over_js_takes_a_minute, "rust/rofl/src/program.rs").
 work(w_js_claude_mem_with_its_tests,
   "claude-mem WITH ITS tests/ DOES NOT END IN 200 s (2026-12-25): 4006 files, 20.9 M facts, release build, 4 cores, 15 GB of memory; without tests/ 1676 files take 51 s. The 10 GB it may use are full at 30 s, then 85 GB go through the disk; the steps stop at 336.7 M at about 165 s, and the run was cut at 200 s with no answer. Not known: whether rules multiply over the tests or the world is only that large. Next: the steps by layer against the world without tests/ (layer 108, plain_t[walk] and jobs[walk], was still growing after 125 rounds), then `rofl explain` with a budget.").
-work_state(w_js_claude_mem_with_its_tests, open).
+work_state(w_js_claude_mem_with_its_tests, done).
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-text.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "rust/rofl/src/mesh/spill.rs").
 work(w_js_skips_code_in_node_modules,
   "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
 work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
-work_state(w_checks_flag_that_stops_the_call, open).
+work_state(w_checks_flag_that_stops_the_call, done).
+work_closed_by(w_checks_flag_that_stops_the_call, "domains/cs/software/code/rust/checks/checks.rofl").
+work_closed_by(w_checks_flag_that_stops_the_call, "examples/checks/code/rust/lib.rs").
 work(w_rust_edition_in_facts,
-  "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024.").
-work_state(w_rust_edition_in_facts, open).
+  "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024. DONE 2026-12-27: `edition[ast_rs](File, Year)`, the workspace's where the package says so; the mended standstill of goose is named on the code before the mend, once, and neither after it nor with 2024 in the manifest.").
+work_state(w_rust_edition_in_facts, done).
+work_closed_by(w_rust_edition_in_facts, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
+work_closed_by(w_rust_edition_in_facts, "examples/checks/code/rust/e2021/lib.rs").
 work(w_js_field_of_one_class_reaches_all,
   "IN immich EVERY `this.db.transaction()` OF 24 CLASSES IS SAID TO RUN DatabaseRepository.transaction (2026-12-24): `db` is a Kysely of a package, and somewhere the 700 files of server/src hand a repository to a constructor of any class; the repositories alone do not show it. The check is silent now, since the call gives too few arguments for that method (too_few[check]), the call graph is not. Next: `rofl why` of the lemma runs[walk] at asset-edit.repository.ts:15, and the premise where one class is taken for all.").
 work_state(w_js_field_of_one_class_reaches_all, open).
@@ -5319,10 +5369,14 @@ work(w_checks_promise_put_in_a_field,
 work_state(w_checks_promise_put_in_a_field, open).
 work(w_rule_named_as_its_own_cause,
   "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
-work_state(w_rule_named_as_its_own_cause, open).
+work_state(w_rule_named_as_its_own_cause, done).
+work_closed_by(w_rule_named_as_its_own_cause, "rust/rofl/src/mesh/eval.rs").
+work_closed_by(w_rule_named_as_its_own_cause, "src/aggeval.ts").
 work(w_underscore_and_letter_is_an_atom,
   "`owns(X, _Foo)` MATCHES NOTHING AND SAYS NOTHING (2026-12-24): a name of an underscore and letters is an atom in both engines, where Prolog and Datalog read a variable nobody uses. A person who comes from them, or an agent, writes it and is told `(empty)`. Next: a word of the parser or of @lint where such a name stands once in a rule and no fact holds it.").
-work_state(w_underscore_and_letter_is_an_atom, open).
+work_state(w_underscore_and_letter_is_an_atom, done).
+work_closed_by(w_underscore_and_letter_is_an_atom, "rust/rofl/src/rofl_parse.rs").
+work_closed_by(w_underscore_and_letter_is_an_atom, "examples/checks/underscore-names.rofl").
 work(w_what_if_it_threw,
   "WHO WOULD CATCH IT IF f THREW (2026-12-24, task X3, the dearest of 12: 182 K tokens, 15 steps): throw_caught and throw_out answer for a throw that is written, and a person about to write one gets (empty). Next: the same path asked from the calls of f: at each, the try that would catch it, or the function it would get out of.").
 work_state(w_what_if_it_threw, done).
@@ -5373,7 +5427,7 @@ work(w_js_what_one_hands_over_is_unknown_to_him_too,
 work_state(w_js_what_one_hands_over_is_unknown_to_him_too, open).
 work(w_js_classes_a_container_makes,
   "WHAT A CONTAINER MAKES OF CLASSES BOUND BY A TOKEN (2026-12-25). vscode's `registerSingleton(IFoo, Foo)` and `new SyncDescriptor(Foo)` meet at one `Reflect.construct(ctor, args.concat(serviceArgs))` (instantiationService.ts:162), 60 of the calls missed over 2405 files. Said as `Reflect.construct(C, args)` runs the constructor of C it names 28 of them, and the whole of src/vs does not end: 11 570 classes meet at that place, and each argument goes to every one. Next: the class by the token it was asked with, `accessor.get(IFoo)`, so that a caller meets its own class only.").
-work_state(w_js_classes_a_container_makes, open).
+work_state(w_js_classes_a_container_makes, done).
 work(w_js_rules_the_whole_vscode_does_not_end_with,
   "RULES RIGHT ON 2405 FILES THAT THE WHOLE OF src/vs DOES NOT END WITH (2026-12-25, each measured beside the rules that are in). Calls each names of those missed: `o[k]` with a key not known, of any value of o, 21; the results of `concat`, `slice`, `Array.from`, `Promise.all` as lists 17; `const [a, b] = pair` by the place, the pairs of `entries()`, `{ [Kind.A]: x }` by the value of the key, 11 together; a value put into a local list, `expr.push(e)`, asked for by whoever takes it out, 5. `Object.freeze(o)` is o was left out with them, not tried alone. What tells early that a world will not end: the news of the ring summed by round, 35 million at round 90 and 51 million at its end in a world that ends, 68 million at round 150 in one that does not. (Not a sure sign: with the rules of js-walk-language.rofl it is 86 million at round 150 and ends at 103.) The rules themselves are in the first commits of the pull request that left them out. Next: one of them at a time over the whole of src/vs, narrowed to the object at hand.").
 work_state(w_js_rules_the_whole_vscode_does_not_end_with, open).
@@ -5420,6 +5474,17 @@ work_state(w_web_rust_on_a_process, open).
 work(w_lint_takes_a_name_inside_a_term_for_a_word,
   "THE LINT TAKES A NODE THAT COMES OUT OF A TERM FOR A WORD (2026-12-25). In `py_cls(C) :- py_inst(_, C)`, where the class was put in as `inst(C)`, sorts.rofl has nothing to go by and settles on `word`; `name_twice` had to be told so for py_up and py_down. Treating such a name as of no known sort was tried and opened some 25 new alarms of `instances_meet`, each to be read. Next: let `lint_inside` carry the sort of what a term holds.").
 work_state(w_lint_takes_a_name_inside_a_term_for_a_word, open).
+work_closed_by(w_js_classes_a_container_makes, "domains/cs/software/code/js/rules/js-walk-container.rofl").
+work_closed_by(w_js_classes_a_container_makes, "examples/checks/objects/src/container.ts").
+work(w_js_services_of_a_class_known_at_run_time,
+  "@js: a class whose constructor asks for a key (`@IFoo foo`) is given what is bound to IFoo where the class stands in the text of the program that makes it. A class found only at run time (`createInstance(desc.ctor)`), and one that nothing in the program makes (made by its tests alone), is not, and a call through such a field is said unknown (examples/checks/objects/src/container.ts, line 22). Given to every class that asks for a key it names 125 more real calls and 10 more throws of the record over 2405 files of vscode, and the whole of src/vs does not end; given only to the classes a container meets at run time it names no further real call and costs half of the evaluation again. Next: the service given once to the field, not once for every object of the class.").
+work_state(w_js_services_of_a_class_known_at_run_time, open).
+work(w_js_descriptor_handed_straight_to_the_container,
+  "@js: `box.createInstance(new SyncDescriptor(Foo, [a]))`, the descriptor made at the call itself: the class is taken from a binding (`registerSingleton(IFoo, new SyncDescriptor(Foo))`) and not from here. One such place in vscode (2026-12-26).").
+work_state(w_js_descriptor_handed_straight_to_the_container, open).
+work(w_js_arguments_listed_in_a_binding,
+  "@js: `registerSingleton(IFoo, new SyncDescriptor(Foo, [a, b]))`: the arguments listed there are not given to the constructor of Foo, and a call through them is said unknown (examples/checks/objects/src/container.ts, line 3). Given, they name 4 more real calls over 2405 files of vscode, and the whole of src/vs grows by half and does not end in 20 minutes: `process.env` and the start options lie in such lists, and through them all that is asked of the tree of settings, whose keys are not known, is asked of the environment too (2026-12-27).").
+work_state(w_js_arguments_listed_in_a_binding, open).
 work(w_rust_function_handed_as_a_pointer,
   "`unused_fn[code]` SAYS NOBODY RUNS A FUNCTION HANDED ON AS A BARE POINTER (2026-12-26). `extern \"C\" fn told`, given to `libc::signal` as `told as *const () as libc::sighandler_t` (mesh/eval.rs), and `small`, which a static holds for the loader (bin/rofl/main.rs). Next: a function named where it is cast, or held by a `#[used]` static, is run by who has the pointer.").
 work_state(w_rust_function_handed_as_a_pointer, done).
@@ -5432,7 +5497,24 @@ work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "domains/cs/softw
 work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "examples/rust/runs/src/holders.rs").
 work(w_rs_record_on_the_engine_by_hand,
   "`npm run rs:record` DOES NOT RUN ON THE ENGINE'S OWN rust/ BY ITSELF (2026-12-27). The copy of rust/ stands alone, and build.rs reads `../../src`, boot.rofl and package.json beside it; mesh with more than one worker did not end in 8 minutes under callgrind, and with ROFL_JOBS=1 the same small test took 20 s; `objdump -l` over its 350 MB test binary did not end in 20 minutes. With the siblings linked beside the copy, one worker and no disassembly it answers: 1400 of 1400 calls of one small kept world named. Next: copy what stands beside the workspace, run one worker, ask objdump only for the functions that are judged.").
-work_state(w_rs_record_on_the_engine_by_hand, open).
+work(w_proofs_of_a_large_corpus_do_not_fit,
+  "THE FIRST QUESTION OVER claude-mem WITH ITS TESTS TAKES TWICE AS LONG FOR ITS PROOFS (2026-12-27): 4006 files, 20.9 M facts, release build, 4 cores, 13.4 GB: under `sealed(provenance)` evaluated in 143 s, answered at about 155 s, ended with the kept world at 174 s; as `rofl ask` runs by itself 197 s, answered at 297 s, ended at 359 s, 28 GB of heap with 21 GB of it on disk and a kept world of 20.7 GB (the next question 1.5 s). The wall is met after the evaluation, as the witnesses are written. Next: a proof found when it is asked, from the kept rows (as a delta finds another derivation), or the witnesses of the relations the answers stand on alone; and the answer said before the world is made ready to be kept.").
+work_state(w_proofs_of_a_large_corpus_do_not_fit, open).
+work(w_js_a_mock_reaches_every_test,
+  "A MOCK ONE TEST FILE PUTS ON THE GLOBAL OBJECT IS CALLED BY THE TESTS OF ALL (2026-12-26): 400 places of claude-mem write `globalThis.fetch`, and each of the 2163 reads of fetch is said to call each. A run of tests gives each file a global object of its own (bun, jest, vitest), so a mock is met only by what its own file leads to. It costs little since the hub `glob(Name)`; it is wrong as an answer. Next: for a global put only by test files, a read met from the file that puts it (`needs` from that file), and a run of claude-mem's tests as truth (`npm run js:record`).").
+work_state(w_js_a_mock_reaches_every_test, open).
+work(w_a_cover_depends_on_the_workers,
+  "THE COVER OF A JOIN LATTICE'S VALUE IS NOT THE SAME ON ONE WORKER AND ON SEVERAL (2026-12-27). agg_join_witness evaluated by `rofl mesh --world --state` gives one state in 12 runs of 12 on one worker (the golden's), another on two, and three different ones in 12 runs on four: ajw_m(live_out, b3, ..) has set(z) or set(x,z). Each is a cover, its header promises the canonical one. `npm test` asks on one worker and does not see it; `rofl load` and `rofl ask` take more. Not traced. Done when the state is one for 1, 2 and 4 workers.").
+work_state(w_a_cover_depends_on_the_workers, open).
+work_state(w_rs_record_on_the_engine_by_hand, done).
+work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/run.ts").
+work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/built.ts").
+work(w_rust_iter_copied_is_a_trait_of_the_crate,
+  "`xs.iter().copied()` IS SAID TO RUN `copied` OF A TRAIT OF THE CRATE (2026-12-27, `npm run rs:record -- rust/rofl`). arena.rs has `trait Src<T> { fn copied(&self) .. }` with an impl for `[T]` and for `Rc<A>`: `callers[rust]` of it answers 210 places of the engine, nearly all of them `Iterator::copied` of the library; the run went over 18 such lines and none went there. Eleven lines show it: the trait, `impl<T: Copy> Src<T> for [T]`, and `fn a(xs: &[u32]) -> Vec<u32> { xs.iter().copied().collect() }`. It comes by `tcall[rust]`, not by a box (boxed.rofl), it is older than #664 and stands in #669 too. Next: what `.iter()` gives is no slice, so an impl for `[T]` is none of it; and a method the library's type has of its own comes before a trait's.").
+work_state(w_rust_iter_copied_is_a_trait_of_the_crate, open).
+work(w_rust_function_kept_in_a_static,
+  "A FUNCTION PUT IN A STATIC AND CALLED OUT OF IT IS NOT FOLLOWED (2026-12-27, `npm run rs:record -- rust/rofl`): `ON_DISK.get().is_some_and(|f| f(p))` (engine.rs `on_disk`) runs `on_disk` of bin/rofl/seed.rs, which the binary sets there. Of 6075 calls of the engine's own tests the one the model misses. Beside it, `Drop for World` (bin/rofl/serve.rs) and that of mcp.rs at the end of a scope: 8 of 11 named. Next: what `OnceLock::set` is given is what `get` gives, as a field is.").
+work_state(w_rust_function_kept_in_a_static, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "THE NODES' `Exchange` STOPPED WITH THE OLD EVALUATOR, AND ITS TWO HALVES STAND DIFFERENTLY (2026-12-27). `Wire` (bin/rofl/wire.rs, tcp://) has its work done by mesh's own channels (mesh/mod.rs, `node`): dead, to be deleted. `Swap` (bin/rofl/remote.rs) let nodes meet through a directory or a bucket: nothing does that now, `ROFL_STORE=/dir ROFL_NODE=0/2/r rofl load F` is refused with `ROFL_STORE names 0`, and docs/cli.md, *One world on several engines*, and CLAUDE.md, ROFL_STORE and ROFL_NODE, still promise it. Next: the owner says whether a store is again a way to meet; then connect it, or delete Swap, the trait and the words of the two files.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, done).
@@ -5451,7 +5533,6 @@ work(w_unknown_in_an_aggregate_takes_no_delta,
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
-work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
 work(w_a_term_deep_overflows_the_stack,
   "A FINITE TERM NESTED SOME 50 000 DEEP ABORTS THE ENGINE WHERE IT IS PRINTED (2026-12-27). `p(M, nm(T)) :- p(N, T), N < 60000, M is N + 1` and a question that shows the last term: `thread main has overflowed its stack`, exit 134; at 40 000 it prints. The nesting wall (mesh/eval.rs, NEST_MOST 10 000) stops such a world first, so what is left is a term made deep in few rounds: a rule that wraps it hundreds of levels at a time, one nested a level a tick (`@next` under --ticks), a term deep in the source text or in a volume read. Next: Dict::show, canon and term.rs's walks without recursion.").
 work_state(w_a_term_deep_overflows_the_stack, open).
@@ -5460,7 +5541,40 @@ work(w_a_state_of_deep_terms_is_quadratic,
 work_state(w_a_state_of_deep_terms_is_quadratic, open).
 work(w_cargo_js_tests_take_minutes,
   "SEVEN CARGO TESTS OVER THE WHOLE JS MODEL TAKE MINUTES EACH (2026-12-27). `retract_set a_js_files_facts_taken_out_are_the_fresh_world`, `random_js_steps_1..5` and `kept js_sources_edited_go_by_delta` took 78 to 219 s by the runner of CI where they passed, and met the 240 s limit of scripts/cargo_check.ts on PRs 663 and 676, the second of which adds 0.03 % of instructions to the JS model; the limit is 480 s now. Six fixture files of a few dozen lines are evaluated in them: the time is the model's, loaded and evaluated anew for each world. Next: rofl explain over that world, and the model loaded once and forked.").
-work_state(w_cargo_js_tests_take_minutes, open).
+work_state(w_cargo_js_tests_take_minutes, done).
+work_closed_by(w_cargo_js_tests_take_minutes, "rust/rofl/tests/retract_set.rs").
+work(w_the_members_of_a_cell_differ_by_workers,
+  "WHICH FACT STANDS FOR A MEMBER OF A CELL, AND IN WHAT ORDER THE MEMBERS ARE NUMBERED, DIFFERS BY RUN ON TWO WORKERS (2026-12-27, `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --workers 4 --only agg_threshold_strata agg_threshold_eval agg_threshold_witness agg_minmax_witness agg_join_witness`). `agg_member_prem` names another of several facts that give one member (`at_vouch(w1, c1, mail)` or `.. phone`), and `agg_member` of agg_join_witness gives a member another height (7 or 8) and so another number. The values of the cells are the same. By the language a witness is the lowest derivation, then the first in canonical order, so one is right. Next: choose the member's fact by its text and take its height from the least derivation, whatever came first (mesh/why.rs `cells`).").
+work_state(w_the_members_of_a_cell_differ_by_workers, open).
+work(w_the_heaviest_key_of_a_profile_differs_by_workers,
+  "`hot[profile]` NAMES ANOTHER KEY AS THE HEAVIEST FROM RUN TO RUN ON TWO WORKERS (2026-12-27, scripts/mesh_hold.ts --workers 4 --only profile profile_model join_through_constants): a rule's lookups are counted per worker and by what each looked up first. A profile is of a run, not of the world, so no answer of a program is at fault, but a rule over `hot` then says otherwise by run. Next: count a key over all the workers before the heaviest is taken, or say in docs/cli.md that `hot` is of one run.").
+work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
+work(w_unknowns_rest_on_other_roots,
+  "WHAT AN UNKNOWN RESTS ON IS ANOTHER SET OF ROOTS IN EACH ENGINE IN SOME TEN WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). The places and the reasons are the same. In agg_sub_holes, demand_asked_hole and demand_scc mesh names faults the place never read: where it holds no edge from the place it takes every fault the relation rests on (`rests_on`, `from_all` of mesh/shrug.rs), and a wrong cause sends a person to a rule that is no cause. In interval and agg_cell_shrug_wfs_history it leaves one out. Next: the edge written where a subsumption and a call answered on demand read what is not known, and `from_all` gone.").
+work_state(w_unknowns_rest_on_other_roots, open).
+work(w_an_unknown_is_named_wider_in_one_engine,
+  "ONE ENGINE NAMES AN UNKNOWN PLACE WIDER THAN THE OTHER (2026-12-27, unknown_owes of facts/checks.rofl): `da_d(k, $unknown_value)` against `da_d(k, k)`, the call it was asked by; `$cell(R, 1, 0, [$unknown_value])` against `[a]`. Both are true, and the narrow one tells a person more. Next: the narrow name in both.").
+work_state(w_an_unknown_is_named_wider_in_one_engine, open).
+work(w_typescript_says_more_is_unknown,
+  "src/aggeval.ts LEAVES UNKNOWN WHAT mesh DECIDES (2026-12-27, unknown_owes of facts/checks.rofl): a threshold one firing short, a tree under a declared closure, a widening that descends from its hole, `unknown(A)` of a threshold; and it notes a rule answered on demand that would conclude nothing. Next: for each, whether mesh decides rightly, and then src/aggeval.ts as mesh, or the world said to be of one engine.").
+work_state(w_typescript_says_more_is_unknown, open).
+work(w_mesh_says_more_is_unknown,
+  "mesh HOLES CELLS AND PLACES src/aggeval.ts DOES NOT IN SIX WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). In feature_behaviour `X is sum(V ; W : evidence(P, K, Name, W), measures[snap](T, W, M, V))` stands behind cost_metric(M), and mesh sums the group M = answer too, whose values are texts: six holes agg_type_error of cells nobody asked for, and the world is told partial for them. The others: the bridge of a why over holistic aggregates and lattices, demand_neg_flush, and demand_asked_fault, where a rule answered on demand is asked with nothing bound though no premise asks it so, and its str_len of no value is a fault. Next: a group no solution of the premises asks for makes no hole.").
+work_state(w_mesh_says_more_is_unknown, open).
+work_closed_by(w_js_closures_of_one_maker_meet, "domains/cs/software/code/js/rules/js-named-calls.rofl").
+work_closed_by(w_js_closures_of_one_maker_meet, "examples/checks/v8/src/makers.js").
+work(w_js_object_walked_by_its_own_names,
+  "WHAT A FUNCTION TAKES OUT OF THE OBJECT HANDED TO IT, NAME BY NAME, IS NOT KNOWN (2026-12-27). `function auto(tasks) { Object.keys(tasks).forEach(k => { const task = tasks[k]; .. }) }` of async: 175 of the 244 calls its record still misses, `taskFn(..)` of lib/auto.js and every `callback()` of the tasks. js-walk-forms.rofl leaves out a table that is a parameter, since one `merge(o)` sees every table of options. Tried: a read under a name that comes from `Object.keys` of that very parameter, and is not put under a name again, asks a literal for all it holds (key `own`): async 3171 -> 3346 of 3415, the other thirty records as they were but yargs (+2), and 176 names more that no test saw, 147 of them because `if (task.length > 1) taskFn(results, cb); else taskFn(cb)` names every task at both calls. Next: that rule, with the calls under a test of a list's length told apart by the length of the list the function was written in.").
+work_state(w_js_object_walked_by_its_own_names, open).
+work(w_js_closure_made_of_what_the_maker_was_handed,
+  "A CLOSURE MADE OF THE CALLER'S OWN PARAMETER IS STILL ONE FOR ALL (2026-12-27). `const wrap = (f) => withLast(f)`: each call of `wrap` makes a closure of another f, and the rules of `cl(X, D)` (js-named-calls.rofl) take only a function known where `withLast` is called, so what such an f is handed stays unknown. The frame is there, `inner[walk](S, C, J)` with C the call of `wrap`. Next: `closed_call` by that frame, f read from C.").
+work_state(w_js_closure_made_of_what_the_maker_was_handed, open).
+work(w_checks_flag_handed_on,
+  "A FLAG HANDED ON BY A SECOND FUNCTION IS NOT FOLLOWED (2026-12-27): `idle[check]` reads the `true` or `false` written at the call that enters the function with the condition. Where `fn acquire(wait: bool) { inner(wait) }` stands between and is asked `acquire(false)`, the wait inside `inner` is still named. The same for `match wait { true => .. }` and for an enum in place of the flag. Seen in no project yet, read off the rule. Next: count over the projects of f_checks_read_against_a_hundred_projects how many findings go through such a function, before a rule is written.").
+work_state(w_checks_flag_handed_on, open).
+work(w_checks_two_orders_read_on_foreign_code,
+  "two_orders NAMES 40 PAIRS IN 2 OF 21 RUST PROJECTS OF OTHERS, AND NOBODY HAS READ THEM (2026-12-27): 36 in ncspot, all of `queue` against `random_order` of src/queue.rs, and 4 in zellij, `execution_threads` against `thread_plugins` of zellij-server/src/plugins/pinned_executor.rs. One pair of locks is told many times over, once for each two places. Next: read in both whether two threads come to the two orders at once, and say one pair of locks once.").
+work_state(w_checks_two_orders_read_on_foreign_code, open).
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
 work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
 work(w_cells_read_as_facts_keep_no_world_live,
@@ -5468,4 +5582,8 @@ work(w_cells_read_as_facts_keep_no_world_live,
 work_state(w_cells_read_as_facts_keep_no_world_live, open).
 work(w_who_dominates_differs_by_run,
   "THE WORLD agg_sub_order_witness SAYS OTHERWISE FROM RUN TO RUN ON TWO WORKERS, EVALUATED FROM NOTHING (2026-12-27): `rofl mesh -w 2 --world --state` over its files gave three states in five runs, on one worker one. The rows that move are `dominated_by`, read as `aow_by`: of several values that dominate a row, the one named is the one met first. So the sweep of scripts/mesh_hold.ts, on two workers, is red by it with no change at fault. Next: one dominator named whatever the order, as a witness is chosen (mesh/eval.rs `dominated_by`).").
-work_state(w_who_dominates_differs_by_run, open).
+work(w_an_open_negation_answers_a_bound_question,
+  "A QUESTION WITH ITS ARGUMENT GIVEN IS ANSWERED BY THE CALL WITH IT OPEN, AND WRONGLY (2026-12-27). `v(b, \"ab\"). ok(S) :- S = \"ab\". long(S, X) :- v(X, _), not ok(S).`: `rofl ask 'long(\"ab\", X)'` answers X = b, though ok(\"ab\") holds; src/api.ts answers nothing. The rule leaves S open below a negation, the call with S open concludes long(_, b), and Answers take what the world's own calls stored of it (`called`, rust/rofl/src/wn.rs) as holding for any S. Next: a rule whose variable stands only under a negation of a relation answered on demand stores no open row, or `called` leaves such rows out where the question binds the place; the question asked in scripts/whycheck.ts.").
+work_state(w_an_open_negation_answers_a_bound_question, open).
+work_state(w_who_dominates_differs_by_run, done).
+work_closed_by(w_who_dominates_differs_by_run, "rust/rofl/tests/workers_agree.rs").

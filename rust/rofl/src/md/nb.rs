@@ -435,7 +435,7 @@ fn short(chain: &[String], brief: &str) -> String {
 
 // ------------------------------------------------------------------ the notebook's engine side (playground/host.ts)
 
-struct Q { vars: Vec<String>, rows: Vec<Vec<String>>, error: Option<String>, partial: bool, unpopulatable: bool }
+struct Q { vars: Vec<String>, rows: Vec<Vec<String>>, error: Option<String>, short: Option<String>, unpopulatable: bool }
 impl Q {
     fn bindings(&self, row: &[String]) -> HashMap<String, String> { self.vars.iter().cloned().zip(row.iter().cloned()).collect() }
 }
@@ -452,9 +452,9 @@ fn query(s: &mut Session, lit: &str) -> Q {
                 if seen.insert(text.clone()) { got.push((text, r)); }
             }
             got.sort_by(|x, y| crate::term::cmp_js(&x.0, &y.0));
-            Q { vars: a.vars, rows: got.into_iter().map(|g| g.1).collect(), error: None, partial: a.partial, unpopulatable }
+            Q { vars: a.vars, rows: got.into_iter().map(|g| g.1).collect(), error: None, short: a.partial.then(|| a.short.map_or_else(|| "the budget ran out before every answer was found".to_string(), |x| x.said())), unpopulatable }
         }
-        Err(e) => Q { vars: vec![], rows: vec![], error: Some(e), partial: false, unpopulatable: false },
+        Err(e) => Q { vars: vec![], rows: vec![], error: Some(e), short: None, unpopulatable: false },
     }
 }
 
@@ -1041,7 +1041,7 @@ fn rows_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx:
             (cx.holed_under)(&rel)
                 .or_else(|| (x.kind != "unsure").then(|| nameless(f, atoms, cx, &x.lit, &x.text)).flatten())
                 .or_else(|| (x.kind == "never" && q.rows.is_empty()).then(|| super::blind::vacuous(f, cx.vocab, cx.texts, &rel)).flatten())
-                .or_else(|| q.partial.then(|| "the budget ran out before every answer was found".to_string()))
+                .or_else(|| q.short.clone())
         };
     if x.kind == "unsure" && out.lines.last().is_some_and(|l| l.kind == "never") {
         let above = out.lines.last_mut().unwrap();

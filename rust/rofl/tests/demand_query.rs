@@ -161,3 +161,34 @@ fn a_question_leaves_the_world_its_peak() {
     assert_eq!(a.rows.len(), 60);
     assert_eq!(s.eval.peak_rows, peak, "a question left its peak of rows in the world's");
 }
+
+/// A builtin that fails below a question, and in no firing, leaves the answer unknown by the rule it failed in.
+#[test]
+fn a_fault_only_the_question_meets_is_named() {
+    let mut s = small(50_000_000, "v(b, \"ab\").\nlen(A, B) :- B is str_len(A).\ntwice(A, B) :- len(A, L), B is L + L.\nuse(A, B) :- v(A, S), len(S, B).");
+    let a = s.ask("twice(9, B)").unwrap();
+    assert!(a.rows.is_empty() && !a.partial, "{:?}", a.rows);
+    assert!(a.shrugs.len() == 1 && a.shrugs[0].1.contains("twice(9, _) is a shrug") && a.shrugs[0].1.contains("$rule("), "{:?}", a.shrugs);
+    assert_eq!(s.ask("twice(\"ab\", B)").unwrap().rows, vec![vec!["4".to_string()]]);
+}
+
+/// The depth wall is said as what it is: no step budget was given, so none was spent.
+#[test]
+fn a_question_too_deep_names_no_budget() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let r = std::process::Command::new(env!("CARGO_BIN_EXE_rofl")).arg("load").arg(root.join("examples/checks/demand-depth-wall.rofl")).args(["--ask", "dd_c(A, B, C)"]).output().unwrap();
+    let out = String::from_utf8_lossy(&r.stdout);
+    assert!(r.status.code() == Some(5) && out.contains("[partial: the question went 512 calls deep"), "{:?} {out}", r.status);
+    assert!(!out.contains(&i64::MAX.to_string()), "{out}");
+}
+
+/// A name that begins with an underscore is a variable, one through a clause; `_` alone is a fresh one each time.
+#[test]
+fn a_name_of_an_underscore_is_a_variable() {
+    let mut s = small(50_000_000, "pair(a, a). pair(a, b).\nhas(X) :- pair(X, _Foo).\nsame(_x) :- pair(_x, _x).");
+    assert_eq!(s.ask("has(X)").unwrap().rows, vec![vec!["a".to_string()]]);
+    assert_eq!(s.ask("same(X)").unwrap().rows, vec![vec!["a".to_string()]]);
+    assert_eq!(s.ask("pair(_who, _)").unwrap().rows.len(), 2);
+    assert_eq!(s.ask("pair(_who, _who)").unwrap().rows, vec![vec!["a".to_string()]]);
+    assert!(s.load("pair(b, _who).", None).is_err(), "a fact with a variable is refused");
+}

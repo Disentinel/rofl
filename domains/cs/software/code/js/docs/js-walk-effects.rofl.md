@@ -27,6 +27,7 @@ Reads:
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [part](js-types.rofl.md#part)
 - from js-walk: [a_mem](js-walk.rofl.md#a_mem), [a_param](js-walk.rofl.md#a_param), [above](js-walk.rofl.md#above), [builds](js-walk.rofl.md#builds), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [jobs_in](js-walk.rofl.md#jobs_in), [leads](js-walk.rofl.md#leads), [look](js-walk.rofl.md#look), [meets](js-walk.rofl.md#meets), [member_or_fn](js-walk.rofl.md#member_or_fn), [obj_new](js-walk.rofl.md#obj_new), [of_own](js-walk.rofl.md#of_own), [open](js-walk.rofl.md#open), [own_mem](js-walk.rofl.md#own_mem), [plain_door](js-walk.rofl.md#plain_door), [ran](js-walk.rofl.md#ran), [ran_on](js-walk.rofl.md#ran_on), [reader](js-walk.rofl.md#reader)
+- from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
 - from outside these files, in the flow:
@@ -131,7 +132,10 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 <a id="answer"></a>`answer`(C, G) either:
 
-1. if [`loaned_call`](#loaned_call)(C) and [`enters`](js-named-calls.rofl.md#enters)(C, G);
+1. if all of:
+   - [`loaned_call`](#loaned_call)(C);
+   - [`enters`](js-named-calls.rofl.md#enters)(C, G);
+   - unless [`box_builds`](js-walk-container.rofl.md#box_builds)(C, G);
 2. if [`cb_loaned`](#cb_loaned)(C, I) and [`hruns`](js-walk.rofl.md#hruns)(C, I, G).
 
 <a id="loaned_call"></a>`loaned_call`(C) either:

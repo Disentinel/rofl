@@ -54,7 +54,7 @@ pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
-pub(crate) const MAX_DEPTH: usize = 512;
+pub const MAX_DEPTH: usize = 512;
 /// No row wall: the memory the process may use is the wall (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow).
 /// The build of planted faults keeps the rows they were written against (scripts/agg_breaks.ts): a fault that runs away
 /// is cut there in a second, not at the memory in an hour.
@@ -2753,10 +2753,48 @@ impl Eval {
         self.clone()
     }
 
+    /// The values the tick before staged into lattice cells, which their cells fold: taken out of the store as an
+    /// evaluation reads them, for the store to hold what the cells closed on.
+    pub fn staged_to_cells(&mut self) {
+        let ids: Vec<FactId> = self.store.all_facts().into_iter().filter(|&f| self.store.rec(f).base() && self.store.rec(f).tick_scope() && self.lat.is_cell(self.store.rec(f).rel)).collect();
+        for &f in &ids {
+            let (rel, persp) = (self.store.rec(f).rel, self.store.rec(f).persp);
+            self.stage_to_cell(rel, persp, self.store.args(f).to_vec());
+        }
+        self.store.remove_many(&ids);
+    }
+
+    pub fn stage_to_cell(&mut self, rel: Sym, persp: Sym, args: Vec<Term>) {
+        let rule = self.h.intern(&format!("{}@next", self.h.name(rel)));
+        self.stage_kept(vec![(StagedFact { rel, persp, args, rule, prems: Vec::new() }, Vec::new())]);
+    }
+
+    /// `staged_to_cells` undone, for the world to be evaluated or written as it was given.
+    pub fn staged_from_cells(&mut self) {
+        for (_, f) in self.staged_sorted() {
+            self.store.put(&self.h, f.rel, f.persp, &f.args, F_BASE | crate::store::F_TICK);
+        }
+        self.leave_staged();
+    }
+
+    pub fn leave_staged(&mut self) {
+        self.staged.clear();
+        self.staged_alts.clear();
+    }
+
+    pub fn staged_keys(&self) -> Vec<String> {
+        self.staged_sorted().into_iter().map(|(k, _)| k).collect()
+    }
+
+    pub fn is_staged(&self, rel: Sym, persp: Sym, args: &[Term]) -> bool {
+        self.staged.contains_key(&(rel, persp, args.into()))
+    }
+
     /// The world without what an evaluation concluded: its facts as they were given.
     pub fn leave_given(&mut self) {
         let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
         self.store.remove_many(&derived);
+        self.staged_from_cells();
         // (the rows of a closure answered from its tree are conclusions too)
         for v in &mut self.store.virtuals {
             v.forests = Rc::from(Vec::new());

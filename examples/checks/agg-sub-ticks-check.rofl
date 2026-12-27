@@ -34,7 +34,7 @@ astk_unholed() :- not hole[$kernel]($lattice(ast_h, main, 1, $cons(q, $nil)), su
 alarm(astk_hole_read).
 alarm(astk_unholed).
 astk_hole_read(hs, q)  :- ast_hs(q).
-astk_unholed() :- not hole[$kernel]($next(ast_hs, main, 1, $cons(q, $nil)), support_withdrawn).
+astk_unholed() :- not hole[$kernel]($next(ast_hs, main, 1, $cons(q, $nil)), fault_left_out).
 astk_wrong(hs, p) :- not ast_hs(p).
 -- what a dominated value alone concluded, staged before it was withdrawn,
 -- is not at tick 1; what the front concluded is

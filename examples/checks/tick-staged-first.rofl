@@ -1,0 +1,36 @@
+-- examples/checks/tick-staged-first.rofl — A FACT STAGED BY SEVERAL RULES IS TOLD BY THE ONE THAT STAGED IT FIRST, as
+-- src/aggeval.ts keeps it, not by the lowest derivation: rules fire in the order of their text, a round at a time, and
+-- those that negate run after the rest. The count makes every tick another than the last.
+edb(explain_request).
+edb(explained).
+edb(n). edb(v). edb(go).
+n(0). v(a). go().
+n(Y)@next :- n(X), Y is X + 1, X < 9.
+v(X)@next :- v(X).
+go()@next :- go().
+a(X) :- v(X).
+b(X) :- a(X).
+z(X) :- v(X).
+-- both fire at once: the first by its text
+two(X)@next :- v(X), go().
+two(X)@next :- two(X).
+-- `a` and `b` are there before the last rule's turn, `z` is not: the higher derivation comes first
+high(X)@next :- b(X).
+high(X)@next :- z(X).
+-- the rule that negates comes last, lower though it is
+late(X)@next :- b(X).
+late(X)@next :- a(X), not gone(X).
+gone(c).
+explain_request(why, two(a)).
+explain_request(why, high(a)).
+explain_request(why, late(a)).
+explain_request(K, F)@next :- explain_request(K, F).
+-- the second line of each why is the first premise of the rule told
+rests(F, L) :- explained[$explain](why, F, 2, L).
+rests_on(two(a), "  two[main](a)  <= r") :- n(3).
+rests_on(high(a), "  b[main](a)  <= r") :- n(3).
+rests_on(late(a), "  b[main](a)  <= r") :- n(3).
+told(F) :- rests_on(F, S), rests(F, L), N is str_segs(L, S), N > 1.
+told_otherwise(F) :- rests_on(F, _), not told(F).
+alarm(told_otherwise).
+alarm(X)@next :- alarm(X).

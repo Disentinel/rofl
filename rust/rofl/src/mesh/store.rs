@@ -248,6 +248,15 @@ impl Set {
         self.freeze();
     }
 
+    /// Its derivations alone given to `f`: a relation still read, and concluded no more.
+    pub fn spill_derivations(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
+        for w in [&mut self.heads.words, &mut self.wits.words] {
+            if let Words::Own(v) = w {
+                f(v);
+            }
+        }
+    }
+
     pub fn new(w: usize) -> Set {
         Set { w, ..Default::default() }
     }
@@ -396,9 +405,9 @@ impl Set {
         (h(&self.rows, self.rows.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), (self.table.capacity() + late) * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
     }
 
-    /// How many words `put_words` puts, or a few more.
+    /// How many words `put_words` puts.
     pub fn words(&self) -> usize {
-        self.rows.len() + self.heads.words.len() + self.wits.words.len() + self.dead.len() + 64
+        self.rows.len() + self.heads.words.len() + self.wits.words.len() + self.dead.len() + self.cells.len() + self.prev.len() + 9
     }
 
     pub fn wit_bytes(&self) -> usize {
@@ -896,6 +905,9 @@ pub struct Batch {
     /// Per key length the arrangement is read by, where each key's rows begin, by the hash of the key; empty where
     /// the rows lie on disk (`spill`), read by halving them instead.
     index: Vec<HashTable<u32>>,
+    /// The longest indexed key length within each: a length with few rows to a key of the one before it has no index of
+    /// its own, its row is looked for from where the shorter key begins.
+    via: Vec<usize>,
     indexed: bool,
     /// For the columns (V, U) a seek reads: the longest U - V of its rows, None unless every V and U is an integer
     /// and every V at least 0.
@@ -913,27 +925,50 @@ impl Batch {
         if let Some(hs) = hs.as_deref_mut() {
             hs.resize_with(ks.len(), Vec::new);
         }
-        let mut index = Vec::new();
+        let (mut index, mut via) = (Vec::new(), Vec::new());
+        let mut near = None;
         for (ki, &k) in ks.iter().enumerate() {
             let h = hs.as_deref_mut().map(|hs| &mut hs[ki]);
+            if indexed && near.is_none() {
+                let (at, few) = Self::index(&rows, w, k, h);
+                index.push(at);
+                via.push(ki);
+                near = few.then_some(ki);
+                continue;
+            }
             if indexed {
-                index.push(Self::index(&rows, w, k, h));
-            } else if let Some(h) = h.filter(|_| k > 0 && w > 0) {
+                index.push(HashTable::new());
+                via.extend(near);
+            }
+            if let Some(h) = h.filter(|_| k > 0 && w > 0) {
                 *h = key_hashes(&rows, w, k);
             }
         }
-        Batch { tag, rows, index, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
+        Batch { tag, rows, index, via, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
     }
 
-    /// The first row whose first `key.len()` columns are `key` (`h`, its hash), `ki` the place of that length.
+    /// The first row whose first `key.len()` columns are `key` (`h`, its hash), that length the `ki`-th of `ks`.
     #[inline]
-    fn start(&self, ki: usize, key: &[Val], h: u64, w: usize) -> Option<usize> {
+    fn start(&self, ks: &[usize], ki: usize, key: &[Val], h: u64, w: usize) -> Option<usize> {
         let (rows, k) = (&self.rows, key.len());
-        if self.indexed {
-            return self.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + k], key)).map(|&i| i as usize);
+        let found = |ki: usize, key: &[Val], h| self.index[ki].find(h, |&i| same(&rows[i as usize * w..i as usize * w + key.len()], key)).map(|&i| i as usize);
+        if self.indexed && self.via[ki] == ki {
+            return found(ki, key, h);
         }
         let n = rows.len() / w;
-        let i = bound(n, |i| &rows[i * w..i * w + k] < key);
+        let less = |i: usize| &rows[i * w..i * w + k] < key;
+        let i = if self.indexed {
+            let short = &key[..ks[self.via[ki]]];
+            let mut lo = found(self.via[ki], short, crate::mesh::val::hash_row(1, short))?;
+            let mut step = 1;
+            while lo + step <= n && less(lo + step - 1) {
+                lo += step;
+                step *= 2;
+            }
+            lo + bound((step - 1).min(n - lo), |i| less(lo + i))
+        } else {
+            bound(n, less)
+        };
         (i < n && same(&rows[i * w..i * w + k], key)).then_some(i)
     }
 
@@ -1003,15 +1038,17 @@ impl Batch {
         set_bit(&mut self.dying, i);
     }
 
-    fn index(rows: &[Val], w: usize, k: usize, mut hs: Option<&mut Vec<u64>>) -> HashTable<u32> {
+    /// Where each key of `k` columns begins, and whether a key has few rows: no more than four, by the mean over the
+    /// rows.
+    fn index(rows: &[Val], w: usize, k: usize, mut hs: Option<&mut Vec<u64>>) -> (HashTable<u32>, bool) {
         if k == 0 || w == 0 {
-            return HashTable::new();
+            return (HashTable::new(), false);
         }
         let n = rows.len() / w;
         // as many places as keys, made at once: the rows are sorted, so a key's rows are together
         let keys = (0..n).filter(|&i| i == 0 || !same(&rows[(i - 1) * w..(i - 1) * w + k], &rows[i * w..i * w + k])).count();
         let mut index = HashTable::with_capacity(keys);
-        let mut i = 0;
+        let (mut i, mut among) = (0, 0);
         while i < n {
             let key = &rows[i * w..i * w + k];
             let h = crate::mesh::val::hash_row(1, key);
@@ -1023,9 +1060,10 @@ impl Batch {
             while j < n && same(&rows[j * w..j * w + k], key) {
                 j += 1;
             }
+            among += (j - i) * (j - i);
             i = j;
         }
-        index
+        (index, among <= 4 * n)
     }
 }
 
@@ -1454,7 +1492,7 @@ impl Arrangement {
                 continue;
             }
             let rows = &b.rows;
-            let Some(start) = b.start(ki, key, h, w) else { continue };
+            let Some(start) = b.start(&self.ks, ki, key, h, w) else { continue };
             let n = rows.len() / w;
             let mut i = start;
             while i < n && same(&rows[i * w..i * w + k], key) {
@@ -1474,7 +1512,7 @@ impl Arrangement {
         }
         let h = crate::mesh::val::hash_row(1, key);
         let at = |b: &Batch| {
-            let start = b.start(ki, key, h, w)?;
+            let start = b.start(&self.ks, ki, key, h, w)?;
             let (mut step, n) = (1, b.rows.len() / w);
             let held = |i: usize| i < n && same(&b.rows[i * w..i * w + k], key);
             while held(start + step) {
@@ -1509,7 +1547,7 @@ impl Arrangement {
             }
             let rows = &b.rows;
             let start = if k == 0 { 0 } else {
-                let Some(start) = b.start(ki, key, h, w) else { continue };
+                let Some(start) = b.start(&self.ks, ki, key, h, w) else { continue };
                 start
             };
             let row = |i: usize| &rows[i * w..(i + 1) * w];

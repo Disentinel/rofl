@@ -5,15 +5,11 @@
 imports(audit, ast_rs). imports(audit, main).
 edb(no_role).
 r_kind_seen[ast_rs](K)  :- node[ast_rs](_, K, _).
-r_kind_roled[ast_rs](K) :- roled[value](N), node[ast_rs](N, K, _).
-r_kind_roled[ast_rs](K) :- roled[type](N), node[ast_rs](N, K, _).
 r_kind_roled[ast_rs](K) :- roled[tree](N), node[ast_rs](N, K, _).
 kind_without_role[audit](K) :- r_kind_seen[ast_rs](K), not r_kind_roled[ast_rs](K), not no_role[ast_rs](K, _).
 no_role_but_roled[audit](K) :- no_role[ast_rs](K, _), r_kind_roled[ast_rs](K).
 ident_without_role[audit](K, F) :- rs_id(X, _, K, F), not ref[value](X, _), not binds[value](X, _), not member[value](X, _, _), not rs_name_field(K, F).
 -- how much of the tree the roles hold: the nodes of a kind, and those of them in some role
-r_node_roled[ast_rs](N) :- roled[value](N), node[ast_rs](N, _, _).
-r_node_roled[ast_rs](N) :- roled[type](N), node[ast_rs](N, _, _).
 r_node_roled[ast_rs](N) :- roled[tree](N), node[ast_rs](N, _, _).
 kind_unroled[audit](K, N) :- r_kind_roled[ast_rs](K), N is count(X : node[ast_rs](X, K, _), not r_node_roled[ast_rs](X)), N > 0.
 

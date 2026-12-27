@@ -218,6 +218,32 @@ made_of[check](R, X) :- made_of[check](R, Y), std_call[rust](Y, X, _).
 reaches[check](G, G) :- err_from[check](_, G).
 reaches[check](G, H) :- reaches[check](G, F), fn_calls[rust](F, H).
 
+-- SWITCHED OFF BY WHO CALLS: idle[check](W, X), the call W hands a `true` or a `false` with which the function it runs never comes to
+-- its node X: `if deep { X }`, `if !blocking { return } .. X`. Asked by every check that goes into a callee
+idle[check](W, X) :- comes_out[check](W, G, V), only_if[check](A, G, R), not_so(V, R), under_it[check](A, X), callee[value](X, _).
+-- the run the call W starts finds V at the node of a condition
+comes_out[check](W, Y, V) :- arg[rust](W, J, A), literal[value](A, V), truth(V), sure_call[rust](W, F), flag[check](F, J, Y).
+comes_out[check](W, X, V) :- comes_out[check](W, Y, V0), unary[value](X, "!", Y), not_so(V0, V).
+comes_out[check](W, X, V) :- comes_out[check](W, Y, V), side_of[check](X, Op, Y), settled_by(Op, V).
+comes_out[check](W, X, V) :- comes_out[check](W, L, V), logical[value](X, _, L, R), comes_out[check](W, R, V).
+edb(settled_by). settled_by("&&", false). settled_by("||", true).
+edb(not_so). not_so(true, false). not_so(false, true).
+side_of[check](X, Op, L) :- logical[value](X, Op, L, _).
+side_of[check](X, Op, R) :- logical[value](X, Op, _, R).
+side_of[check](X, "&&", Y) :- rs_k[ast_rs](X, let_chain), child[ast_rs](X, c, _, Y).
+flag[check](F, J, Y) :- flag_of[check](F, J, B), denotes[rust](Y, B), not set_anew[check](B).
+flag_of[check](F, J, B) :- fn_item[rust](F), param[value](F, J, B), ty[rust](B, s("bool", none)).
+set_anew[check](B) :- flag_of[check](_, _, B), denotes[rust](Y, B), assign[value](_, Y, _).
+-- A runs only where the condition G came out R: an arm, or a step after an arm that leaves
+only_if[check](A, G, R) :- executes_if[value](A, G, How), came_out(How, R), settled_at[check](G).
+only_if[check](T, G, R) :- leaves_if[check](S, G, R0), not_so(R0, R), step_of[code](Bk, I, S), step_of[code](Bk, J, T), I < J.
+leaves_if[check](S, G, R) :- only_arm[check](S, A, G, R), completes_abruptly[code](A).
+only_arm[check](S, A, G, R) :- executes_if[value](A, G, How), came_out(How, R), settled_at[check](G), parent[tree](S, A), not repeats[value](S, A).
+settled_at[check](G) :- comes_out[check](_, G, _).
+edb(came_out). came_out(truthy, true). came_out(falsy, false).
+under_it[check](A, A) :- only_if[check](A, _, _).
+under_it[check](A, X) :- only_if[check](A, _, _), inside[tree](A, X).
+
 -- 3. BLOCKING IN ASYNC
 is_async[check](F) :- child[ast_rs](F, c, _, M), rs_k[ast_rs](M, function_modifiers), rs_text[ast_rs](M, T), I is str_segs(T, "async"), I > 1.
 is_async[check](B) :- rs_k[ast_rs](B, async_block).
@@ -248,10 +274,11 @@ inline[check](Cl, F) :- rs_k[ast_rs](Cl, closure_expression), nth[tree](C, _, Cl
 runs_at[check](F, C) :- run_by[check](F, C).
 runs_at[check](F, C) :- runs_at[check](Cl, C), inline[check](Cl, F).
 sync_fn[check](F) :- fn_item[rust](F), not is_async[check](F).
-holds[check](F, C, E) :- sync_fn[check](F), runs_at[check](F, C), blk_site[check](C, E).
-holds[check](F, C, E) :- sync_fn[check](F), runs_at[check](F, W), sure_call[rust](W, G), holds[check](G, C, E).
+-- F comes to the blocking call C by X, a node of its own
+holds[check](F, C, C, E) :- sync_fn[check](F), runs_at[check](F, C), blk_site[check](C, E).
+holds[check](F, W, C, E) :- sync_fn[check](F), runs_at[check](F, W), sure_call[rust](W, G), holds[check](G, X, C, E), not idle[check](W, X).
 stalls[check](A, C, C, E) :- is_async[check](A), runs_at[check](A, C), blk_site[check](C, E), not tested[check](C).
-stalls[check](A, W, C, E) :- is_async[check](A), runs_at[check](A, W), sure_call[rust](W, G), not awaited[check](W), holds[check](G, C, E), not tested[check](W).
+stalls[check](A, W, C, E) :- is_async[check](A), runs_at[check](A, W), sure_call[rust](W, G), not awaited[check](W), holds[check](G, X, C, E), not idle[check](W, X), not tested[check](W).
 -- a wait hurts where other tasks share the thread: in a task spawned beside others and what it calls, and in an async
 -- function no code here calls. A program whose `main` waits for an editor or a child stops nobody
 handed[check](X) :- spawns[check](C), nth[tree](C, _, X).
@@ -337,7 +364,7 @@ by_path[check](X, D) :- rooted[check](X), member[value](X, _, _), denotes[rust](
 from[check](X, D, p(no, no, no)) :- by_path[check](X, D).
 from[check](X, D, P) :- rooted[check](X), unary[value](X, _, O), from[check](O, D, P).
 from[check](X, D, P) :- rooted[check](X), std_call[rust](X, O, W), same_path(W), from[check](O, D, P).
--- what running F locks: the I-th parameter's, self's, or a static's place P
+-- what running F locks, by its node C: the I-th parameter's, self's, or a static's place P
 runs_here[check](F, C) :- run_by[check](F, C), fn_item[rust](F).
 runs_here[check](F, C) :- run_by[check](Cl, C), inline[check](Cl, F0), runs_fn[check](F, F0).
 runs_fn[check](F, F) :- fn_item[rust](F).
@@ -346,29 +373,20 @@ goes_in[check](C, G) :- sure_call[rust](C, G), not is_async[check](G).
 goes_in[check](C, G) :- sure_call[rust](C, G), is_async[check](G), awaited[check](C).
 said_as[check](F, D, self) :- fn_item[rust](F), D = F, binds[value](F, "self").
 said_as[check](F, D, I) :- param[value](F, I, D).
-locks[check](F, I, P, How, S) :- lock_at[check](C, How, R), runs_here[check](F, C), from[check](R, D, P), said_as[check](F, D, I), switch[check](F, C, S).
-locks[check](F, at(D), P, How, S) :- lock_at[check](C, How, R), runs_here[check](F, C), from[check](R, D, P), is_static[check](D), switch[check](F, C, S).
+locks[check](F, I, P, How, C) :- lock_at[check](C, How, R), runs_here[check](F, C), from[check](R, D, P), said_as[check](F, D, I).
+locks[check](F, at(D), P, How, C) :- lock_at[check](C, How, R), runs_here[check](F, C), from[check](R, D, P), is_static[check](D).
 is_static[check](D) :- rs_k[ast_rs](D, static_item).
-locks[check](F, I, P, How, S) :- runs_here[check](F, C), acts[check](C, D, P, How), said_as[check](F, D, I), goes_in[check](C, _), switch[check](F, C, S).
-locks[check](F, at(D), P, How, S) :- runs_here[check](F, C), goes_in[check](C, G), locks[check](G, at(D), P, How, T), not off[check](C, T), switch[check](F, C, S).
--- `if deep { self.b.lock() }`: only where the caller says `deep`, and `f(false)` does not
-switch[check](F, C, on(J)) :- switched[check](F, C, J).
-switch[check](F, C, always) :- runs_here[check](F, C), not has_switch[check](F, C).
-has_switch[check](F, C) :- switched[check](F, C, _).
-switched[check](F, C, J) :- param[value](F, J, B), denotes[rust](X, B), all_of[check](I, X), child[ast_rs](I, consequence, 0, T), inside[tree](T, C), runs_here[check](F, C).
-all_of[check](I, X) :- rs_k[ast_rs](I, if_expression), child[ast_rs](I, condition, 0, X).
-all_of[check](I, X) :- all_of[check](I, Y), rs_k[ast_rs](Y, let_chain), child[ast_rs](Y, c, _, X).
-all_of[check](I, X) :- all_of[check](I, Y), attr[ast_rs](Y, operator, "&&"), child[ast_rs](Y, _, _, X).
-off[check](C, on(J)) :- arg[rust](C, J, A), literal[value](A, false).
+locks[check](F, I, P, How, C) :- runs_here[check](F, C), acts[check](C, D, P, How), said_as[check](F, D, I), goes_in[check](C, _).
+locks[check](F, at(D), P, How, C) :- runs_here[check](F, C), goes_in[check](C, G), locks[check](G, at(D), P, How, X), not idle[check](C, X).
 -- the call C locks the place P of the name D
 acts[check](C, D, P, How) :- lock_at[check](C, How, R), from[check](R, D, P).
-passed[check](C, D, P1, P2, How) :- locks[check](G, I, P2, How, S), goes_in[check](C, G), not off[check](C, S), lends[check](k(C, I), D, P1).
+passed[check](C, D, P1, P2, How) :- locks[check](G, I, P2, How, X), goes_in[check](C, G), not idle[check](C, X), lends[check](k(C, I), D, P1).
 acts[check](C, D, P, How) :- passed[check](C, D, p(no, no, no), P, How).
 acts[check](C, D, P, How) :- passed[check](C, D, P, p(no, no, no), How).
 acts[check](C, D, p(A, X, Y), How) :- passed[check](C, D, p(A, no, no), p(X, Y, no), How), A != no, X != no.
 acts[check](C, D, p(A, B, X), How) :- passed[check](C, D, p(A, B, no), p(X, no, no), How), B != no, X != no.
 lends[check](k(C, I), D, P) :- arg[rust](C, I, A), from[check](A, D, P).
-acts[check](C, D, P, How) :- goes_in[check](C, G), locks[check](G, at(D), P, How, S), not off[check](C, S).
+acts[check](C, D, P, How) :- goes_in[check](C, G), locks[check](G, at(D), P, How, X), not idle[check](C, X).
 -- how long it is held: `let g = m.lock().unwrap();` to the end of the block, or to `drop(g)`
 guard_of[check](V, C) :- lock_at[check](C, _, _), V = C.
 guard_of[check](V, C) :- guard_of[check](X, C), std_call[rust](V, X, W), keeps_guard(W).
@@ -394,6 +412,11 @@ lock_in[check](V, C) :- lock_in[check](X, C), child[ast_rs](V, c, 0, X), rs_k[as
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](M, value, 0, V), rs_k[ast_rs](M, match_expression), child[ast_rs](M, body, 0, B).
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](M, value, 0, V), rs_k[ast_rs](M, for_expression), child[ast_rs](M, body, 0, B).
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](Q, value, 0, V), rs_k[ast_rs](Q, let_condition), child[ast_rs](I, condition, 0, Q), then_part[check](I, B).
+-- before the edition 2024 over the `else` too, but for a guard the pattern takes: none is had where it does not match
+of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](Q, value, 0, V), rs_k[ast_rs](Q, let_condition), child[ast_rs](I, condition, 0, Q), else_part[check](I, B), not guard_asked[check](V).
+else_part[check](I, B) :- node[ast_rs](I, if_expression, File), child[ast_rs](I, alternative, 0, B), edition[ast_rs](File, Year), Year < 2024.
+guard_asked[check](V) :- guard_of[check](V, _).
+guard_asked[check](V) :- guard_of[check](X, _), std_call[rust](V, X, "ok").
 then_part[check](I, B) :- rs_k[ast_rs](I, if_expression), child[ast_rs](I, consequence, 0, B).
 then_part[check](I, B) :- rs_k[ast_rs](I, while_expression), child[ast_rs](I, body, 0, B).
 -- `m.lock().unwrap().push(self.next())`: over the arguments

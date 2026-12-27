@@ -22,10 +22,13 @@ asw_want(as_pick, $cons(k1, $cons(bronze, $nil)), $cons(k1, $cons(silver, $nil))
 asw_want(as_pick, $cons(k2, $cons(bronze, $nil)), $cons(k2, $cons(gold, $nil))).
 asw_want(as_best, $cons(i4, $cons(6, $cons(6, $nil))), $cons(i2, $cons(5, $cons(5, $nil)))).
 asw_want(as_sat, $cons(p, $cons(5, $nil)), $cons(p, $cons(0, $nil))).
-asw_want(as_sat, $cons(q, $cons(4, $nil)), $cons(q, $cons(0, $nil))).
 asw_named(Rel, V, B) :- asw_by($fact(Rel, main, V), $fact(Rel, main, B), _).
 asw_missing(Rel, V, B) :- asw_want(Rel, V, B), not asw_named(Rel, V, B).
 alarm(asw_missing).
+-- as_sat(q, 4) is given only by as_sat(p, 5), dominated since: which such
+-- values a run meets is the order it runs in, so none is named
+asw_passing(V, B) :- asw_named(as_sat, $cons(q, $cons(V, $nil)), B).
+alarm(asw_passing).
 -- in the book it was given in
 asw_book_wrong(V) :- asw_by($fact(as_bk, P, V), $fact(as_bk, Q, _), _), P != Q.
 asw_book_missing() :- not asw_by($fact(as_bk, w1, $cons(k, $cons(3, $nil))), $fact(as_bk, w1, $cons(k, $cons(1, $nil))), _).

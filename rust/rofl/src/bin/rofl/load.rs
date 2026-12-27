@@ -147,9 +147,36 @@ fn cut_why(s: &Session) -> String {
         why.sort_unstable();
         why.dedup();
         format!("the step budget of {} steps was spent, most of it carrying what a rule's hole ({}) left unknown to what reads it; `rofl explain` names the rules holed and those the steps went to", s.eval.budget, why.join(", "))
+    } else if s.eval.budget == i64::MAX {
+        // (no budget was given: none was spent)
+        "the world stopped before it was whole".into()
     } else {
         format!("the step budget of {} steps was spent; --budget sets it, a larger one goes further", s.eval.budget)
     }
+}
+
+/// Why one answer may be short: what the question itself met, else what cut the world.
+fn short_why(files: &[String], s: &mut Session, short: Option<&rofl::session::Short>) -> String {
+    let Some(short) = short.filter(|_| !s.eval.store.partial_eval) else { return cut_why(s) };
+    let said = short.said();
+    if !matches!(short, rofl::session::Short::Unknown(_)) { return said; }
+    let texts: Vec<(String, String)> = files.iter().filter(|f| !rofl::mesh::facts_alone(f)).filter_map(|f| Some((f.clone(), std::fs::read_to_string(f).ok()?))).collect();
+    let (holed, more) = holed_rules(&texts, s);
+    if holed.is_empty() { return said; }
+    let rest = if more > 0 { format!("; and {more} rules more (`rofl explain` names them)") } else { String::new() };
+    format!("{said}; the rules that left something so: {}{rest}", holed.join("; "))
+}
+
+/// The first rules a builtin or an arithmetic failed in, each by its file, line and cause, and how many more there are.
+fn holed_rules(texts: &[(String, String)], s: &mut Session) -> (Vec<String>, usize) {
+    let holed = rofl::mesh::RULE_HOLED.lock().unwrap().clone();
+    let ids: Vec<_> = holed.iter().take(3).map(|(r, _)| s.eval.h.intern(r)).collect();
+    let at = rofl::program::written(&mut s.eval, texts, &ids, &Default::default());
+    let said = holed.iter().zip(&ids).map(|((r, why), id)| {
+        let place = at.get(id).map_or_else(|| format!("rule {r}"), |w| format!("{}:{}", w.file, w.line));
+        format!("{place}: {}", rofl::shrug::cause_text(why).unwrap_or(why))
+    }).collect();
+    (said, holed.len() - ids.len())
 }
 
 pub fn gb(b: i64) -> String {
@@ -532,11 +559,16 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
+        // (a relation the kept world holds is one the files name: an empty answer says after it why it is)
+        let held = || {
+            let from = RESUME_FROM.lock().unwrap().as_ref().map(|r| r.0.clone());
+            from.and_then(|f| rofl::mesh::image::read(&f).ok()).is_some_and(|i| to_read(&o)[1..].iter().all(|q| i.holds(q.split(['(', '[']).next().unwrap_or(q).trim())))
+        };
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
         // (nor one whose rules read the cells of its aggregates, which it can not say again)
         let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells());
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true)) {
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || !held() && refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));
             if o.state { print_state(&o, &mut s, false); }
@@ -774,9 +806,8 @@ fn keep_image() {
     let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default();
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
-    let rows = img.rows();
-    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, &state);
-    match crate::kept::keep_words(&p, &words, !named) {
+    let words = img.rows().iter().map(|r| r.rows.len()).sum::<usize>() + state.words() + img.files().len();
+    match crate::kept::keep_words(&p, words, !named, |f| rofl::mesh::image::write(f, &img, state)) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),
         Ok(_) => {}
@@ -872,16 +903,11 @@ static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// A world whose columns mesh put on disk at the memory wall, said on stderr.
 /// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown.
 fn said_unknown(o: &Opts, s: &mut Session) {
-    let holed = rofl::mesh::RULE_HOLED.lock().unwrap().clone();
-    if o.qs.is_empty() || holed.is_empty() { return; }
-    let ids: Vec<_> = holed.iter().take(3).map(|(r, _)| s.eval.h.intern(r)).collect();
+    if o.qs.is_empty() || rofl::mesh::RULE_HOLED.lock().unwrap().is_empty() { return; }
     let texts: Vec<(String, String)> = load_sources(o, false).into_iter().filter_map(|(f, t)| t.or_else(|| (!rofl::mesh::facts_alone(&f)).then(|| std::fs::read_to_string(&f).ok()).flatten()).map(|t| (f, t))).collect();
-    let at = rofl::program::written(&mut s.eval, &texts, &ids, &Default::default());
-    for ((r, why), id) in holed.iter().zip(&ids) {
-        let place = at.get(id).map_or_else(|| format!("rule {r}"), |w| format!("{}:{}", w.file, w.line));
-        eprintln!("unknown: {place}: {}; what the rule concludes there is not known", rofl::shrug::cause_text(why).unwrap_or(why));
-    }
-    if holed.len() > ids.len() { eprintln!("unknown: and {} rules more (`rofl explain` names them)", holed.len() - ids.len()); }
+    let (holed, more) = holed_rules(&texts, s);
+    for h in holed { eprintln!("unknown: {h}; what the rule concludes there is not known"); }
+    if more > 0 { eprintln!("unknown: and {more} rules more (`rofl explain` names them)"); }
 }
 
 fn said_columns_moved() {
@@ -1465,6 +1491,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             micros: 0,
             shrugs: a["shrugs"].as_array().map(|xs| xs.iter().filter_map(|x| Some((strs(&x[0]), x[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
             partial: false,
+            short: None,
         };
         let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
         told.push((l.to_string(), answer, at));
@@ -1871,7 +1898,7 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], files: &[String], bounds: &W
             Ok((mut a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
-                let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| cut_why(s), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
+                let why: Vec<String> = [a.partial.then(|| s.sealed_by(l).map_or_else(|| short_why(files, s, a.short.as_ref()), |d| format!("the world says {d}, so it keeps no rows of this relation: ask the world without it"))), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
                 let sources = sources();
                 let mut places = match at {
                     Some(at) => sources.placed(at),

@@ -133,8 +133,10 @@ pub struct Why<'a> {
     rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
-    /// A why of a past tick says a negation without its whynot.
-    past: bool,
+    /// What is told becomes facts of the world (`explain_request`), so the memory wall does not cut it.
+    reflected: bool,
+    /// A why of a past tick says a negation without its whynot, and tells a staged fact by the firing that staged it first.
+    past: Option<&'a mut First>,
     joins: Option<Joins>,
     /// What the whynots of the negations told so far read the rows by.
     made: Option<super::wn::Made>,
@@ -203,7 +205,9 @@ macro_rules! call {
     }};
 }
 
+mod first;
 mod paradox;
+pub use first::First;
 
 impl<'a> Why<'a> {
     /// Tell `first` and what it waits for, each on a stack of its own on the heap, as deep as the derivation goes.
@@ -416,12 +420,18 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), reflected: false, past: None, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
-    pub fn past(mut self) -> Self {
-        self.past = true;
+    pub fn past(mut self, first: &'a mut First) -> Self {
+        self.past = Some(first);
+        self
+    }
+
+    /// The same, told into the world as facts.
+    pub fn reflected(mut self) -> Self {
+        self.reflected = true;
         self
     }
 
@@ -574,7 +584,7 @@ impl<'a> Why<'a> {
     /// A negated premise that held, and the whynot of what it negates.
     fn fails(&mut self, depth: usize, fact: &str) {
         let (prog, sets) = (self.prog, self.sets);
-        let t = match self.session.as_deref_mut().filter(|_| !self.past && !fact.contains('?')) {
+        let t = match self.session.as_deref_mut().filter(|_| self.past.is_none() && !fact.contains('?')) {
             Some(s) => neg_demo(&mut s.eval, fact, prog, sets, &mut self.made).unwrap_or_default(),
             None => String::new(),
         };
@@ -989,6 +999,23 @@ impl<'a> Why<'a> {
         out
     }
 
+    /// Each value given to a front that holds another in its place, with the member that dominates it, the last word
+    /// on it at the close, and the dominance rule that says so.
+    fn dominations(&self) -> HashMap<(usize, Vec<val::Val>), (Vec<val::Val>, String)> {
+        let given = self.prog.sub_given.lock().unwrap();
+        self.prog.beaten.lock().unwrap().iter().filter(|b| given.contains(&(b.0, b.1.clone()))).map(|b| ((b.0, b.1.clone()), (b.2.clone(), b.3.clone()))).collect()
+    }
+
+    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)`.
+    pub fn dominated(&self) -> Vec<val::Val> {
+        let d = val::dict();
+        let fact = |rel: usize, row: &[val::Val]| {
+            let (name, book) = val::book_of(&self.prog.rels[rel].name);
+            d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), d.list(row)])
+        };
+        self.dominations().iter().flat_map(|((rel, v), (by, rule))| [fact(*rel, v), fact(*rel, by), d.atom(rule)]).collect()
+    }
+
     /// THE LATTICES' MEMBERS AS FACTS: `lattice_member` (fact, n, height, rule) for each derivation that gives a
     /// lattice fact its value, lowest first, and `lattice_member_prem` (fact, n, premise).
     pub fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
@@ -1182,7 +1209,7 @@ impl<'a> Why<'a> {
 
     /// A fact a better value of its lattice took the place of.
     fn stale(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.prog.withdrawn.read().unwrap().contains(&f) || self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
@@ -1192,7 +1219,7 @@ impl<'a> Why<'a> {
     }
 
     fn live(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| {
+        !self.prog.withdrawn.read().unwrap().contains(&f) && self.at.get(f).is_some_and(|(w, rel, i)| {
             let s = &self.sets[w as usize][rel as usize];
             !s.dead(i as usize) && !s.superseded(i as usize)
         })
@@ -2082,7 +2109,8 @@ impl<'a> Why<'a> {
     }
 
     /// Whether what the machine gives (the clock of `--budget`, the memory the process may use) stops the heights
-    /// here. What was told goes on by each fact's first derivation, and the answer says so.
+    /// here. What was told goes on by each fact's first derivation, and the answer says so. Heights a rule reads
+    /// (no question, or one a rule asks) have no answer to say it in: past the memory the evaluation spills, and they are settled whole.
     fn halted(&mut self) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         self.ranked += 1024;
@@ -2090,7 +2118,7 @@ impl<'a> Why<'a> {
             let until = crate::mesh::DEADLINE.load(Relaxed);
             if until > 0 && crate::mesh::trace_start().elapsed().as_millis() as u64 >= until {
                 self.stopped = Some("the clock wall that --budget set");
-            } else if crate::engine::MEMORY_FULL.load(Relaxed) {
+            } else if !self.query.is_empty() && !self.reflected && crate::engine::MEMORY_FULL.load(Relaxed) {
                 self.stopped = Some("the memory the process may use");
             } else if self.ranked > RANKED && !self.query.is_empty() {
                 self.stopped = Some("a limit of 1 M facts read to rank derivations");
@@ -2363,10 +2391,6 @@ impl<'a> Why<'a> {
         out
     }
 
-    fn superseded(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
-    }
-
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
     /// a fact every derivation of which reads the cell itself.
     fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
@@ -2434,7 +2458,7 @@ impl<'a> Why<'a> {
         }
         let wits = kept;
         // of those, one that read no value since improved on stands for the cell, the rest are its history
-        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
+        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.stale(p))).collect();
         let any_fin = fin.contains(&true);
         wits.into_iter().zip(fin).filter(|(_, ok)| !any_fin || *ok).map(|(wt, _)| wt).collect()
     }
@@ -2508,7 +2532,7 @@ impl<'a> Why<'a> {
         let r = &me.prog.rels[rel];
         let name = r.name.split('[').next().unwrap_or(&r.name).to_string();
         let op = r.lat.clone().unwrap_or_default();
-        let live = !me.superseded(f);
+        let live = !me.stale(f);
         let j = me.joins.as_ref().unwrap();
         let (facts, what) = match (live, j.cover.get(&f), j.step.get(&f)) {
             (true, Some(c), _) => (c.clone(), format!("a cover of {} contribution{}", c.len(), if c.len() == 1 { "" } else { "s" })),
@@ -2627,7 +2651,7 @@ impl<'a> Why<'a> {
         let me = text(prog, rel, &row);
         match front.iter().position(|x| *x == me) {
             Some(i) => format!("; {} of {} in the front of its cell", i + 1, front.len()),
-            None => match prog.beaten.lock().unwrap().iter().find(|b| b.0 == rel && b.1 == row) {
+            None => match prog.beaten.lock().unwrap().iter().rfind(|b| b.0 == rel && b.1 == row) {
                 Some(b) => format!("; an earlier value, dominated since by {}", text(prog, rel, &b.2)),
                 None => "; an earlier value, dominated since".to_string(),
             },
@@ -2637,12 +2661,7 @@ impl<'a> Why<'a> {
     /// The values a subsumptive fact dominated, each with the rule that says so; five, the rest a digest.
     fn dominates(&mut self, rel: usize, f: u64) {
         let row = self.row(f).unwrap_or_default();
-        let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::default();
-        for b in self.prog.beaten.lock().unwrap().iter().filter(|b| b.0 == rel) {
-            // the last word on a value is its witness at the close
-            first.insert(b.1.clone(), (b.2.clone(), b.3.clone()));
-        }
-        let mut beat: Vec<(String, String)> = first.into_iter().filter(|(_, (by, _))| *by == row).map(|(v, (_, r))| (text(self.prog, rel, &v), r)).collect();
+        let mut beat: Vec<(String, String)> = self.dominations().into_iter().filter(|((r, _), (by, _))| *r == rel && *by == row).map(|((_, v), (_, r))| (text(self.prog, rel, &v), r)).collect();
         beat.sort();
         let n = beat.len();
         for (i, (t, r)) in beat.into_iter().enumerate() {
@@ -2861,7 +2880,7 @@ impl<'a> Why<'a> {
                 None => format!("lattice {op}"),
             };
             let place = if op == "dom" { me.place(rel as usize, f) } else { String::new() };
-            let gone = if me.superseded(f) { "; an earlier value, improved on since" } else { "" };
+            let gone = if op != "dom" && me.stale(f) { "; an earlier value, improved on since" } else { "" };
             me.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
             let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
@@ -2891,7 +2910,7 @@ impl<'a> Why<'a> {
                 me.line(depth + 1, &format!("#{} h={} <= {id} @tick 0", k + 1, said(h)));
                 call!(me, wp, Why::body(wp, 0, wt.to_vec(), depth + 2, all));
             }
-            if op == "dom" && depth == 0 && !me.superseded(f) {
+            if op == "dom" && depth == 0 && !me.stale(f) {
                 me.dominates(rel as usize, f);
             }
             return;
@@ -2916,6 +2935,12 @@ impl<'a> Why<'a> {
             }).collect();
             ranked.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             wits = ranked.into_iter().map(|x| x.2).collect();
+            if depth == 0 && me.stopped.is_none() && brk!("staged_by_height" => false; true) {
+                if let Some(first) = me.past.take() {
+                    wits.sort_by_cached_key(|wt| me.first(wt, first));
+                    me.past = Some(first);
+                }
+            }
         }
         let Some(first) = wits.first() else {
             me.line(depth, &format!("{head} [no witness kept]"));
@@ -2936,7 +2961,7 @@ impl<'a> Why<'a> {
             return;
         }
         // (a premise of a tick that is over is cited by every rule that concluded it)
-        if me.past && depth > 0 && (first[0] & 0xffff_ffff) != FOLDED {
+        if me.past.is_some() && depth > 0 && (first[0] & 0xffff_ffff) != FOLDED {
             let staged = PAST.get().and_then(|m| m.get(&past_rules(&head)).cloned()).unwrap_or_default();
             let ids: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).chain(staged.split(", ")).filter(|r| !r.is_empty()).collect();
             if !ids.is_empty() {
@@ -2976,7 +3001,7 @@ impl<'a> Why<'a> {
                     return me.line(depth, &format!("{head} [above]"));
                 }
                 let mut id = me.rule_id(first).to_string();
-                if me.past {
+                if me.past.is_some() {
                     let more: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).filter(|r| !r.is_empty() && *r != id).collect();
                     id = std::iter::once(id.as_str()).chain(more).collect::<Vec<_>>().join(", ");
                 }
@@ -3435,11 +3460,6 @@ impl At {
         // SAFETY: two words make a pair, laid out as the words are and aligned as they are
         let pairs = unsafe { std::slice::from_raw_parts(pairs.as_ptr().cast::<[u64; 2]>(), pairs.len() / 2) };
         std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())) })
-    }
-
-    /// The pairs of an index made here.
-    pub fn into_pairs(self) -> Vec<[u64; 2]> {
-        self.own
     }
 
     pub fn pairs(&self) -> &[[u64; 2]] {

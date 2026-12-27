@@ -212,8 +212,9 @@ hides_itself[code](X) :- own_name[code](X, Name, File, itself), region_binds[cod
 scoped_name[code](Name, File) :- scope_declares[code](_, Name, File).
 
 name_cand[code](E, Name, File, S)  :- read_under[code](E, Name, File, S), scope_declares[code](S, Name, File).
--- a read with each node around it, walked up from the read: joined by the name, a scope declaring `item` met every `item`
-read_under[code](E, Name, File, S) :- ident_in[code](E, Name, File), scoped_name[code](Name, File), inside[tree](S, E).
+-- a read with each scope around it, walked up from the read: joined by the name, a scope declaring `item` met every `item`
+read_under[code](E, Name, File, S) :- ident_in[code](E, Name, File), scoped_name[code](Name, File), inside[tree](S, E), declares_some[code](S).
+declares_some[code](S)             :- scope_declares[code](S, _, _).
 name_outer[code](E, S)             :- name_cand[code](E, Name, File, S), name_cand[code](E, Name, File, S2),
                                       inside[tree](S, S2).
 function name_scope(E, to Name, to File, to S).
@@ -2438,6 +2439,8 @@ may_be[flow](N, node, M) :- private_binds[code](N, M), private_method[code](M).
 from_value[flow](N, V) :- private_binds[code](N, M), value[value](M, V).
 -- ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
 private_written[code](M, R) :- assign[value](A, L, R), gives[value](A, R), private_binds[code](L, M).
+-- `get req() { this.#req ??= new Req(this.raw); return this.#req }`
+private_written[code](M, R) :- logical[value](A, _, L, R), assign[value](A, L, _), private_binds[code](L, M).
 from_value[flow](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 
 class_method_of[flow](CD, M) :- class_slot[code](CD, M), private_method[code](M).

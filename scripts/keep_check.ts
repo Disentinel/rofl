@@ -98,7 +98,7 @@ try {
     // root reads a file whatever its mode, so there no file is one it may not read (a container's shell)
     if (w.files[0] === locked && process.getuid?.() === 0) { console.log(`  skip  a world without ${what}: root reads every file`); continue; }
     let said: string | null;
-    try { said = checkWorld(w, { hash: '', census: new Map() }, true, 'ts'); } catch (e) { said = `threw ${(e as Error).message.split('\n')[0]}`; }
+    try { said = checkWorld(w, { hash: '', facts: 0, census: new Map() }, true, 'ts'); } catch (e) { said = `threw ${(e as Error).message.split('\n')[0]}`; }
     if (!said || !said.startsWith('keep_check: it loads ') || !said.endsWith(`, which ${why}`)) bad.push(`BROKEN a world without ${what}: ${said ?? 'passed'}`);
     else console.log(`  ok    a world without ${what}: ${said}`);
   }

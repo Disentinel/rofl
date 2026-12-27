@@ -16,6 +16,8 @@ pub unsafe trait Pod: Copy + 'static {}
 
 thread_local! {
     static APPENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// A column is to go on disk though the memory wall is not met (`cooled`).
+    static COOLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static REFUSABLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -38,6 +40,19 @@ pub fn refusable<R>(f: impl FnOnce() -> R) -> R {
 /// the heap, as its pages written again and again would be written back again and again.
 pub fn appending() -> bool {
     APPENDING.with(|a| a.get())
+}
+
+/// Whether the block being allocated goes on disk: a column's, past the memory wall or moved there before it (`cooled`).
+pub fn to_disk() -> bool {
+    appending() && (crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) || COOLED.with(|a| a.get()))
+}
+
+/// `f`, whose columns go on disk although the memory wall is not met.
+pub fn cooled<R>(f: impl FnOnce() -> R) -> R {
+    let was = COOLED.with(|a| a.replace(true));
+    let r = f();
+    COOLED.with(|a| a.set(was));
+    r
 }
 
 /// `f`, whose allocations are a column's growing at its end.

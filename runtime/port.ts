@@ -121,6 +121,13 @@ export class RoflSession {
       .then((r) => r.admitted as number);
   }
 
+  /** Many files at once, the program prepared after the last and not after each: a model of fifty files loads in the
+   *  time of one. A refusal names the file, and what loaded before it stays. */
+  loadFiles(paths: string[], who?: string): Promise<number> {
+    return this.port.send({ op: 'load', session: this.id, paths, who })
+      .then((r) => r.admitted as number);
+  }
+
   /** Base facts, written as ROFL. Returns how many were NEW. Into an evaluated
    *  world they are added by delta (the engine's `full` says when the world is
    *  evaluated again instead); otherwise the next WHOLE evaluation judges them,

@@ -5,8 +5,6 @@
 imports(audit, ast_oxc). imports(audit, main).
 edb(no_role).
 o_kind_seen[ast_oxc](K)   :- node[ast_oxc](_, K, _).
-o_kind_roled[ast_oxc](K)  :- roled[value](N), node[ast_oxc](N, K, _).
-o_kind_roled[ast_oxc](K)  :- roled[type](N), node[ast_oxc](N, K, _).
 o_kind_roled[ast_oxc](K)  :- roled[tree](N), node[ast_oxc](N, K, _).
 kind_without_role[audit](K) :- o_kind_seen[ast_oxc](K), not o_kind_roled[ast_oxc](K), not no_role[ast_oxc](K, _).
 no_role_but_roled[audit](K) :- no_role[ast_oxc](K, _), o_kind_roled[ast_oxc](K).

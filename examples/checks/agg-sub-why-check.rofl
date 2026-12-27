@@ -50,7 +50,7 @@ asy_want(why, as_sat(p, 0), "as_sat[main](p,1) [subsumption: 1 member; an earlie
 asy_want(whynot, as_route(a, c, 7, 7), "as_route[main](a,c) is a subsumption cell; its front is as_route[main](a,c,2,10), as_route[main](a,c,3,3), as_route[main](a,c,5,1)").
 asy_want(whynot, as_route(a, c, 7, 7), "as_route[main](a,c,7,7) was given, and is dominated by as_route[main](a,c,3,3): r").
 asy_want(whynot, as_route(a, c, 7, 7), "<= as_route[main](?A,?B,?C2,?T2)@now :- ?C2 <= ?C1, ?T2 <= ?T1, ?C2 < ?C1)").
-asy_want(whynot, as_route(a, c, 6, 6), "no rule gives as_route[main](a,c,6,6), and it would be dominated by as_route[main](a,c,3,3)").
+asy_want(whynot, as_route(a, c, 6, 6), "no rule gives as_route[main](a,c,6,6) from what stands, and it would be dominated by as_route[main](a,c,3,3)").
 asy_want(whynot, as_route(a, c, 1, 1), "as_route[main](a,c,1,1) would join the front, and no rule gives it: 9 values given at the key").
 asy_want(whynot, as_route(a, c, 1, 1), "3, 3 <= r").
 asy_want(whynot, as_route(a, c, 1, 1), ": as_e[main](a,c,3,3)").

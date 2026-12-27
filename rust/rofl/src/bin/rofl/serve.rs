@@ -41,6 +41,8 @@
 //!   {"op":"assert","session":2,"rofl":"p(a)."}     -> {"added":n,"full":null|"why"}: into an evaluated
 //!                                                        world by delta (Session::assert_delta), else evaluated again
 //!   {"op":"load","session":2,"path":"pack.rofl"}      -> {"admitted":n,"full":null|"why"}: the same for facts and rules
+//!                                                        (`rofl` the text itself; `paths`: many files, the program
+//!                                                        prepared once after the last)
 //!   {"op":"evaluate","session":2}                  -> waits for the world's adapters; with "wait":false it answers at
 //!                                                        once, "flying":k wants in flight, their answers loaded later;
 //!                                                        "again": what the world held whole and this pass derived again
@@ -231,7 +233,7 @@ struct Ran {
     keys: Option<BTreeSet<String>>,
     excised: Vec<rofl::mesh::Excised>,
     /// the workers' state, for the next run to take a change on by delta
-    state: Option<Vec<rofl::mesh::Words>>,
+    state: Option<Vec<u64>>,
     /// whether the run took the world kept on by delta (Ok) or evaluated it whole, and why (Err)
     resumed: Option<Result<String, String>>,
 }
@@ -416,7 +418,7 @@ impl World {
             // (a world whose wants are in flight is not kept under its name: they fly in this process alone)
             let keep = named.as_ref().filter(|_| self.flying() == 0);
             if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), keep) {
-                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &[w], true)) {
+                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             } else if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
@@ -445,7 +447,7 @@ impl World {
             });
             if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| self.flying() == 0 && p.exists()), self.sum()) {
                 let note = format!("{sum}\n{}", self.last);
-                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &[w], true)) {
+                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             }
@@ -547,7 +549,7 @@ impl World {
                 let held = rofl::mesh::HELD.lock().unwrap().take();
                 let keys = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
                 let excised = std::mem::take(&mut *rofl::mesh::HANDED_EXCISE.lock().unwrap());
-                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok);
+                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).map(|s| s.whole());
                 let resumed = rofl::mesh::RESUMED.lock().unwrap().take();
                 Ran { session, held, keys, excised, state, resumed }
             })
@@ -1255,13 +1257,26 @@ impl Server {
     // was. It is an `ok:false` answer rather than a transport error,
     // because a rejected program is a normal outcome of loading one.
     fn op_load(&mut self, r: &Value) -> Result<Value, String> {
-        let path = r.get("path").and_then(|v| v.as_str());
-        let text = match (path, r.get("rofl").and_then(|v| v.as_str())) {
-            (Some(p), _) => std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?,
-            (None, Some(t)) => t.to_string(),
-            (None, None) => return Err("load needs `path` or `rofl`".into()),
-        };
+        let read = |p: &str| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"));
         let who = r.get("who").and_then(|v| v.as_str()).map(|s| s.to_string());
+        if let Some(paths) = r.get("paths").and_then(|v| v.as_array()) {
+            let paths = paths.iter().map(|p| p.as_str().ok_or("`paths` is a list of file names")).collect::<Result<Vec<_>, _>>()?;
+            let texts = paths.iter().map(|p| read(p)).collect::<Result<Vec<_>, _>>()?;
+            let w = self.world(r)?;
+            for t in &texts { w.front.guard_permit(t)?; }
+            let loaded = w.front.load_all(&texts.iter().map(String::as_str).collect::<Vec<_>>(), who.as_deref());
+            // (what loaded before a refused file stays, as when they load one by one)
+            let kept = loaded.as_ref().map_or_else(|(i, _)| *i, |_| texts.len());
+            for t in &texts[..kept] { w.given(t); }
+            let full = if kept > 0 { w.added()? } else { None };
+            let n = loaded.map_err(|(i, d)| format!("{}: {}", paths[i], d.join("\n")))?;
+            return Ok(json!({ "admitted": n, "full": full }));
+        }
+        let text = match (r.get("path").and_then(|v| v.as_str()), r.get("rofl").and_then(|v| v.as_str())) {
+            (Some(p), _) => read(p)?,
+            (None, Some(t)) => t.to_string(),
+            (None, None) => return Err("load needs `path`, `paths` or `rofl`".into()),
+        };
         let w = self.world(r)?;
         w.front.guard_permit(&text)?;
         let n = w.front.load(&text, who.as_deref()).map_err(|d| d.join("\n"))?;

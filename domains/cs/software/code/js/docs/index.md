@@ -13,7 +13,7 @@
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 99 | 36 | 1 | 30 | 0 | 134 | 17 | 2 | 12 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 259 | 97 | 69 | 18 | 11 | 319 | 29 | 5 | 29 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1617 | 674 | 160 | 495 | 44 | 3129 | 297 | 14 | 77 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1619 | 675 | 160 | 496 | 44 | 3132 | 297 | 14 | 77 | 0 |
 | [js-effects](js-effects.rofl.md) | 241 | 136 | 112 | 20 | 6 | 345 | 27 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -27,25 +27,28 @@
 | [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 280 | 151 | 104 | 42 | 0 | 419 | 40 | 5 | 23 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 559 | 238 | 17 | 210 | 2 | 1119 | 85 | 1 | 19 | 0 |
-| [js-prototypes](js-prototypes.rofl.md) | 123 | 57 | 9 | 47 | 0 | 285 | 23 | 0 | 7 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 596 | 256 | 17 | 228 | 3 | 1210 | 93 | 1 | 19 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 123 | 57 | 9 | 47 | 0 | 286 | 23 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
-| [js-structure](js-structure.rofl.md) | 96 | 26 | 11 | 12 | 2 | 45 | 17 | 4 | 25 | 0 |
+| [js-structure](js-structure.rofl.md) | 97 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 261 | 119 | 15 | 97 | 2 | 401 | 38 | 2 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 6 | 70 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 216 | 95 | 5 | 90 | 0 | 514 | 44 | 0 | 3 | 0 |
-| [js-walk-forms](js-walk-forms.rofl.md) | 65 | 32 | 7 | 24 | 0 | 145 | 11 | 0 | 8 | 0 |
-| [js-walk-language](js-walk-language.rofl.md) | 737 | 229 | 19 | 181 | 5 | 1341 | 102 | 8 | 39 | 0 |
+| [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 216 | 95 | 5 | 90 | 0 | 515 | 44 | 0 | 3 | 0 |
+| [js-walk-forms](js-walk-forms.rofl.md) | 68 | 34 | 7 | 26 | 0 | 151 | 11 | 0 | 8 | 0 |
+| [js-walk-language](js-walk-language.rofl.md) | 736 | 229 | 19 | 181 | 5 | 1338 | 102 | 8 | 38 | 0 |
+| [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
+| [js-walk-options](js-walk-options.rofl.md) | 28 | 17 | 2 | 15 | 0 | 58 | 6 | 0 | 4 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
-| [js-walk](js-walk.rofl.md) | 1226 | 415 | 46 | 363 | 2 | 2642 | 230 | 0 | 23 | 0 |
+| [js-walk](js-walk.rofl.md) | 1248 | 425 | 46 | 373 | 2 | 2706 | 231 | 0 | 24 | 0 |
 
-2179 heads without a phrase across these files.
+2268 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2142,6 +2145,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `runs` in the code and in the walk
 - `open_call` in the effect and in the walk
 - `given_run` in the code and in the walk
 - `part` in the typed and in the walk
@@ -2152,9 +2156,10 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unsure` in the code and in the walk
 - `type_word` in the code and in the main
 - `is_param` in the flow and in the walk
-- `runs` in the code and in the walk
 - `pat_default` in the code and in the walk
 - `handed_out` in the flow and in the walk
+- `own_param` in the typed and in the walk
+- `made_cls` in the typed and in the walk
 - `acts` in the flow and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk

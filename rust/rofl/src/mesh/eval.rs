@@ -390,6 +390,48 @@ pub struct Pass {
     /// The relations of the layer a kept world gives (mesh/layers.rs), and the next row to take of the last.
     kept: Vec<usize>,
     k: usize,
+    picks: Picks,
+}
+
+/// THE ROWS A CONSTANT PICKS. Of a language's roles hundreds of rules start from one relation, each at a constant of
+/// its own (`node(N, jsx_element, _)`), and each read every row of it. Where two plans or more of the layer do so at
+/// one column, the relation is read once and the rows of each constant asked are written down, in their order.
+#[derive(Default)]
+struct Picks {
+    asked: Option<crate::mesh::HashMap<(usize, usize), Vec<Val>>>,
+    rows: crate::mesh::HashMap<(usize, usize), crate::mesh::HashMap<Val, Vec<u32>>>,
+}
+
+impl Picks {
+    /// The column and constant whose rows the plan that starts from `rel` as `src` tells reads.
+    fn of(&mut self, prog: &Program, naive: &[usize], rel: usize, src: &[M], n: usize, set: &Set) -> Option<((usize, usize), Val)> {
+        let consts = |src: &[M]| src.iter().enumerate().filter_map(|(j, m)| if let M::Is(c) = m { Some((j, *c)) } else { None }).collect::<Vec<_>>();
+        let asked = self.asked.get_or_insert_with(|| {
+            let mut by: crate::mesh::HashMap<(usize, usize), Vec<Val>> = Default::default();
+            for (rel, src) in naive.iter().filter_map(|&p| prog.plans[p].src.as_ref()) {
+                consts(src).into_iter().for_each(|(j, c)| by.entry((*rel, j)).or_default().push(c));
+            }
+            by
+        });
+        let (j, c) = consts(src).into_iter().max_by_key(|&(j, _)| asked[&(rel, j)].len())?;
+        let of = &asked[&(rel, j)];
+        if of.len() < 2 || n < 1 << 10 {
+            return None;
+        }
+        self.rows.entry((rel, j)).or_insert_with(|| {
+            let mut by: crate::mesh::HashMap<Val, Vec<u32>> = of.iter().map(|&c| (c, Vec::new())).collect();
+            for i in 0..n {
+                let v = set.row(i)[j];
+                if v == any() {
+                    by.values_mut().for_each(|l| l.push(i as u32));
+                } else if let Some(l) = by.get_mut(&v) {
+                    l.push(i as u32);
+                }
+            }
+            by
+        });
+        Some(((rel, j), c))
+    }
 }
 
 #[derive(Default, Clone)]
@@ -496,6 +538,19 @@ impl Prof {
     }
 }
 
+/// A rule by its marker, and a conclusion it left out for reading what is not known.
+pub type Late = (Val, usize, Vec<Val>);
+
+/// The holes of `late` whose conclusions do not hold by `holds`, as rows of `hole`.
+pub fn late_holes(prog: &Program, late: &[Late], mut holds: impl FnMut(usize, &[Val]) -> bool) -> Vec<Val> {
+    let why = val::dict().atom("support_withdrawn");
+    let mut said = crate::mesh::HashSet::default();
+    late.iter().filter(|(a, r, row)| !holds(*r, row) && said.insert(*a)).flat_map(|(a, _, _)| {
+        prog.holed_now.lock().unwrap().insert((*a, why));
+        [*a, why]
+    }).collect()
+}
+
 pub struct Cx {
     /// Per worker, how much of the values this process made it was told of.
     pub told: Vec<usize>,
@@ -517,7 +572,7 @@ pub struct Cx {
     /// In a descent, the relations whose rules faulted: what they would have given is unknown.
     pub faulted: crate::mesh::HashSet<usize>,
     /// The conclusions for the next tick a hole left unknown, and whether a fault did.
-    pub next_holes: Vec<(usize, Vec<Val>, bool)>,
+    pub next_holes: Vec<(usize, Vec<Val>)>,
     /// Where in the rule's body, as written, the fault at hand was met.
     pub fault_at: usize,
     /// The groups each aggregate was asked for, found or not, where the cells are reflected.
@@ -631,6 +686,8 @@ pub struct Cx {
     /// Per relation, whether it is a threshold's count; and the groups whose members a change took out, counted
     /// again in their count's layer.
     is_cnt: Vec<bool>,
+    /// Per relation, whether it gathers the members of an aggregate or a threshold for the rule that asks.
+    gathers: Vec<bool>,
     thr_moved: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each threshold group's members not known to be there.
     ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
@@ -644,7 +701,9 @@ pub struct Cx {
     dom_rows: DomRows,
     /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
     /// done and it does not.
-    pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
+    pub pending_wd: Vec<Late>,
+    /// The rules sure to be noted as leaving a conclusion out.
+    left_out: crate::mesh::HashSet<Val>,
     /// The subsumptive relations whose dominance bodies' rows are read; a value that comes before is held for then.
     dom_ready: crate::mesh::HashSet<usize>,
     /// The `unknown(A)` notes held until A's layer is done.
@@ -2089,6 +2148,7 @@ impl Cx {
             ulabs: Vec::new(),
             unsure: 0,
             counts: crate::mesh::HashMap::default(),
+            gathers: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.of == r) || prog.aggs.iter().any(|a| a.of == r)).collect(),
             is_cnt: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.cnt == r)).collect(),
             thr_moved: Default::default(),
             ucounts: crate::mesh::HashMap::default(),
@@ -2097,6 +2157,7 @@ impl Cx {
             dom_seen: crate::mesh::HashMap::default(),
             dom_rows: DomRows::default(),
             pending_wd: Vec::new(),
+            left_out: Default::default(),
             dom_ready: Default::default(),
             pending_meta: Vec::new(),
             pending_thr: Vec::new(),
@@ -2490,6 +2551,7 @@ impl Cx {
             if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row && brk!("dominance_keep_dominated" => false; true)).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
                 if prog.wit {
                     prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
+                    prog.late.lock().unwrap().push((rel, row.to_vec(), crate::mesh::form::whole(prog, row, wit)));
                 }
                 self.dom_seen.entry((rel, key)).or_default().push(row.to_vec());
                 return;
@@ -2822,6 +2884,8 @@ impl Cx {
         if let Some(h) = prog.hole.filter(|_| self.hunt.is_none()) {
             if !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")) {
                 prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+            } else if why != "support_withdrawn" {
+                prog.faulted_rules.lock().unwrap().insert(at);
             }
             if epoch_of(cur) > 0 {
                 again_or_not(prog, None, cur);
@@ -2856,28 +2920,6 @@ impl Cx {
         };
         let d = val::dict();
         self.emit(prog, db, &[d.fact(name, row), prog.rules[ri].rid, val::int(at)], cur, &[AXIOM]);
-    }
-
-    /// Each value a settled front dominated, by the first member of the front in the order of their texts that
-    /// dominates it, as the current engine says it once the cell is checked.
-    fn dominated_all(&mut self, prog: &Program, cur: u64) {
-        let mut cells: Vec<((usize, Vec<Val>), Vec<Vec<Val>>)> = self.dom_seen.drain().collect();
-        cells.sort();
-        for ((rel, key), mut seen) in cells {
-            let Some(doms) = prog.doms.get(&rel) else { continue };
-            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
-            front.sort();
-            seen.sort();
-            seen.dedup();
-            for v in seen {
-                if front.iter().any(|(_, y)| *y == v) {
-                    continue;
-                }
-                if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, &v, y).map(|r| (y.clone(), r))) {
-                    self.dominated_by(prog, rel, &v, &y, by, cur);
-                }
-            }
-        }
     }
 
     /// Each subsumptive cell of a layer just closed, checked against every value it was given: a value that
@@ -2962,15 +3004,6 @@ impl Cx {
             }
             self.derive_unknown(prog, rel, &ucell, cur);
         }
-    }
-
-    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)` of a value a front dominated.
-    fn dominated_by(&mut self, prog: &Program, rel: usize, v: &[Val], by: &[Val], rule: &str, cur: u64) {
-        let Some(db) = prog.dominated_by else { return };
-        let d = val::dict();
-        let name = &prog.rels[rel].name;
-        let row = [d.fact(name, v), d.fact(name, by), d.atom(rule)];
-        self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
     fn note_read(&mut self, p: usize, k: usize, n: u64, key: &[Val]) {
@@ -3191,7 +3224,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         cx.stats.firings += 1;
         if cx.unk > 0 {
-            conclude_unknown(prog, arrs, cx, p, cur, &mut row, n);
+            conclude_unknown(prog, cx, p, cur, &mut row, n);
             return;
         }
         // (what is known is settled when the unknown is said)
@@ -3299,6 +3332,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             match sk {
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
+            }
+            // (a trace counts a look that found nothing as a row read: it costs as much, and no other number shows it)
+            if nr == 0 && trace() {
+                cx.stats.by_plan[p] += 1;
             }
             cx.note_read(p, k, nr, &kb[..n]);
         }
@@ -4081,7 +4118,7 @@ pub const DEEP: &str = "an unknown reaches a lattice, an aggregate, a closure or
 /// A conclusion reached through an unknown: kept apart with what it rests on.
 #[cold]
 #[inline(never)]
-fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
+fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
     let plan = &prog.plans[p];
     let rule = &prog.rules[plan.rule];
     if cx.fault.is_some() && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
@@ -4107,7 +4144,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
         cx.faulted.insert(rule.head.rel);
     }
     if prog.rels[rule.head.rel].name.contains("@next[") {
-        cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
+        cx.next_holes.push((rule.head.rel, row[..n].to_vec()));
     }
     if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
         eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
@@ -4202,19 +4239,18 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
             edges.push((h, root));
         }
     }
-    // a rule that read an unknown: its support is withdrawn
-    // (or that carries one to the next tick)
-    if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
-        let d = val::dict();
-        let at = d.func(d.atom("$rule"), &[rule.rid]);
-        // a conclusion that holds another way withdraws nothing: said once its layer is done
-        if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
-            cx.hole_fact(prog, at, "support_withdrawn", cur);
-        } else if known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
-        } else if phase(cur) == UNK {
-            cx.hole_fact(prog, at, "support_withdrawn", cur);
-        } else {
+    // WHAT A RULE LEFT OUT, one meaning in both engines (src/aggeval.ts `leftOut`): a firing of it read what is not
+    // known, and what it concludes there holds in no other way: judged once its layer is done. What it concludes into a
+    // lattice is that cell's hole, and what an aggregate's members leave out is its cell's
+    if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() && !cx.gathers[rule.head.rel] {
+        let at = val::dict().func(val::dict().atom("$rule"), &[rule.rid]);
+        // (a row not known by value holds in no way: once is enough, unless an undefined atom may be all it rests on)
+        let sure = row[..n].contains(&unk()) && prog.undefined.is_empty();
+        if !cx.left_out.contains(&at) {
             cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+            if sure {
+                cx.left_out.insert(at);
+            }
         }
         if prog.edges_on {
             edges.extend(cx.usrc.iter().map(|s| (at, *s)));
@@ -4531,6 +4567,7 @@ impl Worker {
                 prog.edges.lock().unwrap().clear();
                 prog.unk_via.lock().unwrap().clear();
                 prog.unk_own.lock().unwrap().clear();
+                prog.faulted_rules.lock().unwrap().clear();
                 prog.plain.lock().unwrap().clear();
                 prog.wd_rows.lock().unwrap().clear();
                 prog.row_labels.lock().unwrap().clear();
@@ -4538,6 +4575,7 @@ impl Worker {
             }
         }
         self.cx.pending_wd.clear();
+        self.cx.left_out.clear();
         let r = next_round(e << 56);
         let kill = |cx: &mut Cx, st: usize, o: usize, row: &[Val]| {
             let buf = if o == cx.me { cx.inserts.entry(r).or_default() } else { &mut cx.out_round[o] };
@@ -5341,29 +5379,33 @@ impl Worker {
         self.cx.resumed
     }
 
-    /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
-    /// conclusion did not hold another way. Returns the holes it could no longer say as facts.
-    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
+    /// The rules that left out what the layers below `below` conclude (all for None): each a hole where its conclusion
+    /// did not hold another way. Returns, at the end, those no layer is left to say.
+    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Late> {
         let prog = Arc::clone(&self.prog);
-        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, _)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s));
+        // (a relation nothing reads is kept in no order to look a row up by: judged by its rows once all are in)
+        let by_rows = |r: usize, row: &[Val]| prog.rels[r].stores.is_empty() && !row.contains(&unk());
+        let (now, later): (Vec<Late>, Vec<Late>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, row)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s && !by_rows(*r, row)));
         self.cx.pending_wd = later;
-        let mut out = Vec::new();
         if now.is_empty() {
-            return out;
+            return Vec::new();
         }
-        let at: Vec<Val> = {
+        // (a rule that faulted says its fault alone)
+        let mut said = prog.faulted_rules.lock().unwrap().clone();
+        let left: Vec<Late> = {
             read_all!(self.shards, g, sh);
-            now.into_iter().filter(|(_, r, row)| !known_in(&prog, &sh, self.cx.peers, *r, row)).map(|x| x.0).collect()
+            let known = |r: usize, row: &[Val]| !row.contains(&unk()) && known_in(&prog, &sh, self.cx.peers, r, row);
+            now.into_iter().filter(|(a, r, row)| !said.contains(a) && !known(*r, row) && (by_rows(*r, row) || said.insert(*a))).collect()
         };
-        let d = val::dict();
-        for a in at {
-            if below.is_some() {
-                self.cx.hole_fact(&prog, a, "support_withdrawn", t);
-            } else {
-                out.extend([a, d.atom("support_withdrawn")]);
-            }
+        let on = crate::mesh::shrug::on_a_hole(&prog, left.iter().map(|x| x.0).collect());
+        let left = left.into_iter().filter(|x| on.contains(&x.0) && brk!("left_out_unsaid" => false; true));
+        if below.is_none() {
+            return left.collect();
         }
-        out
+        for (a, _, _) in left {
+            self.cx.hole_fact(&prog, a, "support_withdrawn", t);
+        }
+        Vec::new()
     }
 
     /// The `unknown(A)` notes of the layers below `s`: each A not concluded since.
@@ -5436,9 +5478,6 @@ impl Worker {
         }
         let prog = Arc::clone(&self.prog);
         self.fold(s, t);
-        if prog.dominated_by.is_some_and(|db| prog.rels[db].stratum as u64 == s) {
-            self.cx.dominated_all(&prog, t);
-        }
         // a walked closure's facts were derived too: by its edge rule from a parent, by its step rule further up
         if let Some(db) = prog.derived_by.filter(|&db| prog.rels[db].stratum as u64 == s && self.cx.me == 0 && !prog.trees.is_empty()) {
             let d = val::dict();
@@ -5478,7 +5517,7 @@ impl Worker {
                 *n = (*n).min(i as usize);
             }
         }
-        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
+        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0, picks: Picks::default() });
     }
 
     /// Each second a worker says how many rows of each relation it holds, and every five the series is told the most
@@ -5533,6 +5572,7 @@ impl Worker {
             c.kept.pop();
             c.k = 0;
         }
+        let mut picked: Option<(usize, Option<((usize, usize), Val)>)> = None;
         while c.at < naive.len() {
             n += 1;
             // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
@@ -5557,9 +5597,15 @@ impl Worker {
                 c.at += 1;
                 continue;
             };
-            if c.i < c.ns[rel] {
+            if picked.is_none_or(|(at, _)| at != c.at) {
+                picked = Some((c.at, c.picks.of(&prog, naive, rel, src, c.ns[rel], &self.cx.sets[rel])));
+            }
+            // (`c.i` counts the rows picked, where the plan's constant picks them)
+            let list = picked.and_then(|(_, k)| k).map(|(k, v)| &c.picks.rows[&k][&v]);
+            let nth = |i: usize| list.map_or((i < c.ns[rel]).then_some(i), |l| l.get(i).map(|&i| i as usize));
+            if let Some(i) = nth(c.i) {
                 row.clear();
-                row.extend_from_slice(self.cx.sets[rel].row(c.i));
+                row.extend_from_slice(self.cx.sets[rel].row(i));
                 c.i += 1;
                 if bind(src, &row, &mut slots) {
                     if prog.rels[rel].open {
@@ -5690,6 +5736,14 @@ impl Worker {
             // a witnessed world keeps every fact a why may name
             if !prog.wit {
                 self.cx.sets[r] = Set::new(rel.arity);
+            }
+        }
+        drop(mine);
+        // what is only kept (for the questions to come, and the edits) goes to disk before the wall is met
+        if crate::mesh::spill::warm() {
+            for (r, rel) in prog.rels.iter().enumerate().filter(|(_, rel)| (rel.stratum as u64) < s && !rel.open) {
+                let unread = (rel.last_read as u64) < s && rel.tree.is_none() && !prog.trees.iter().any(|t| t.of == r);
+                crate::mesh::spill::cool(&mut self.cx.sets[r], unread);
             }
         }
     }

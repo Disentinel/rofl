@@ -15,3 +15,4 @@ import './src/cloned.js';
 import './src/twice.js';
 import './src/own.cjs';
 import './src/kept.js';
+import './src/mocks.js';

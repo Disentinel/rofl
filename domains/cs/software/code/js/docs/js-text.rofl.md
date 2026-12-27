@@ -36,12 +36,13 @@ Reads:
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [settled](js-jsx.rofl.md#settled)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site)
 - from js-named-calls: [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [own_again](js-named-calls.rofl.md#own_again), [param](js-named-calls.rofl.md#param)
-- from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight), [new_said](js-prototypes.rofl.md#new_said)
+- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
 - from js-walk, in the main: [folds](js-walk.rofl.md#folds)
-- from js-walk: [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk: [has_ctor](js-walk.rofl.md#has_ctor), [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk-container: [box_said](js-walk-container.rofl.md#box_said)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language: [names_a_use](js-walk-language.rofl.md#names_a_use), [other_key](js-walk-language.rofl.md#other_key)
 - from outside these files, in the flow:
@@ -181,13 +182,28 @@ A node E is the value of a node X either:
 
 > `global.App = v` in one file, `App.run()` in another
 
-A node E is the value of a node V either:
+A node is the value of a node V if all of:
+  - [`global_read`](#global_read)(it, Name);
+  - [`global_put`](#global_put)(Name, V);
+  - unless [`put_often`](#put_often)(Name).
 
-1. if E [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and [`global_put`](#global_put)(Name, V);
+> a global written at several places (every test puts its own `globalThis.fetch`) is a place of its own, `glob(Name)`,
+> between those who read it and what is written: 2 163 reads by 400 mocks were each read by each mock (claude-mem)
+
+A node E is the value of a node N either:
+
+1. if [`global_read`](#global_read)(E, Name), [`put_often`](#put_often)(Name), and N is glob(Name);
+2. if [`put_often`](#put_often)(Name), [`global_put`](#global_put)(Name, N), and E is glob(Name).
+
+<a id="put_often"></a>`put_often`(Name) if [`global_put`](#global_put)(Name, V), [`global_put`](#global_put)(Name, W), and V differs from W.
+
+<a id="global_read"></a>`global_read`(E, Name) either:
+
+1. if a node E [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and [`global_put`](#global_put)(Name, something);
 2. if all of:
    - [`the_global`](#the_global)(O);
-   - E [names the key](js-structure.rofl.md#prop_name) of a node O Name;
-   - [`global_put`](#global_put)(Name, V).
+   - a node E [names the key](js-structure.rofl.md#prop_name) of a node O Name;
+   - [`global_put`](#global_put)(Name, something).
 
 <a id="global_put"></a>`global_put`(Name, V) if [`the_global`](#the_global)(O) and [`mwrite_at`](js-dataflow.rofl.md#mwrite_at)(O, Name, V).
 
@@ -307,7 +323,8 @@ An invocation
   - it [passes](js-dataflow.rofl.md#arg_at) X at I;
   - unless it [runs through](js-named-calls.rofl.md#invokes) some node by some name;
   - unless [`own_again`](js-named-calls.rofl.md#own_again)(it, X);
-  - unless [`packs`](js-bundles.rofl.md#packs)(it).
+  - unless [`packs`](js-bundles.rofl.md#packs)(it);
+  - unless [`box_said`](js-walk-container.rofl.md#box_said)(it).
 - gets at 0 a node V if all of:
   - [`assign`](#assign)(X, it, V);
   - X [is plain](js-dataflow.rofl.md#plain_assign);
@@ -814,7 +831,18 @@ Declared as facts:
 
 <a id="pkey"></a>`pkey`(F, I, K) if [`dec_param`](#dec_param)(F, I, E) and [`kref`](#kref)(E, K).
 
-<a id="keyed"></a>`keyed`(CD) if a class CD [is built by](js-prototypes.rofl.md#ctor) F and [`pkey`](#pkey)(F, something, something).
+> (the constructor may be the one of the class above)
+
+<a id="keyed"></a>`keyed`(CD) if [`near_ctor`](#near_ctor)(CD, F) and [`pkey`](#pkey)(F, something, something).
+
+<a id="near_ctor"></a>`near_ctor`(CD, F) either:
+
+1. if a class CD [is built by](js-prototypes.rofl.md#ctor) F;
+2. if all of:
+   - a class CD [stands as a class](js-prototypes.rofl.md#cls);
+   - [the super](js-dataflow.rofl.md#super_of) of CD is a class B;
+   - [`near_ctor`](#near_ctor)(B, F);
+   - unless [`has_ctor`](js-walk.rofl.md#has_ctor)(CD).
 
 <a id="cref"></a>`cref`(E, CD) if all of:
   - [`given_expr`](#given_expr)(E);
@@ -871,7 +899,7 @@ An invocation
 
 - gets at an index I a node V if all of:
   - [`di_made`](#di_made)(it, C);
-  - a class C [is built by](js-prototypes.rofl.md#ctor) F;
+  - [`near_ctor`](#near_ctor)(C, F);
   - [`pkey`](#pkey)(F, I, K);
   - [`di_val`](#di_val)(K, V).
 - gets at an index J a node X if all of:
@@ -889,5 +917,5 @@ A node is the value of a node V if [`under_key`](#under_key)(it, V).
   - [`di_val`](#di_val)(K, V);
   - unless an invocation S [passes](js-dataflow.rofl.md#arg_at) some node at 1.
 
-`runs_plain`(S, M) if [`di_made`](#di_made)(S, C) and a class C [is built by](js-prototypes.rofl.md#ctor) M.
+`runs_plain`(S, M) if [`di_made`](#di_made)(S, C) and [`near_ctor`](#near_ctor)(C, M).
 

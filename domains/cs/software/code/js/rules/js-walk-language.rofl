@@ -270,7 +270,7 @@ answered[walk](E)          :- runs[walk](E, F), answer_comes[walk](rt(F)).
 
 -- A FUNCTION MADE BY A CALL, `const g = once(f); g()`: what g gives back of f is asked of the f of the call that made g
 framed[walk](B, C, J)      :- made_fn[walk](X, C, B), result[walk](X, J).
-made_fn[walk](X, C, B)     :- does[walk](C, run(X)), runs[walk](C, F), born_fn[walk](F, B), runs[walk](X, B).
+made_fn[walk](X, C, B)     :- born_fn[walk](F, B), runs[walk](C, F), does[walk](C, run(X)), runs[walk](X, B).
 born_fn[walk](F, B)        :- src[walk](ret(F), B), captures[walk](B, F, _, _, _).
 leads_on[walk](E)          :- callee[walk](E, _), runs[walk](E, G), src[walk](ret(G), _).
 leads_on[walk](E)          :- callee[walk](E, _), runs[walk](E, G), gives_none[walk](G).
@@ -678,7 +678,6 @@ host_made[walk](E)         :- host_src[flow](E, _, _).
 does[walk](E, what(A))     :- inner[walk](E, _, what(A)).
 -- `this.#n += v`: every write of a private name stands in its class
 stops[walk](N)             :- asked_what[walk](N), private_binds[code](N, M), private_binds[code](L, M), open_write[code](_, L).
-from_value[flow](N, R)     :- private_binds[code](N, M), private_binds[code](L, M), value_write[code](A, L, R), logical[value](A, _, _, _).
 -- `xs.reduce((a, x) => { .. })` whose function gives nothing back
 worth[walk](C, undefined)  :- member_call[flow](C, _, K), host_returns(array, K, result), arg_at[flow](C, 0, H), node_of[flow](H, F), gives_none[walk](F).
 asked_what[walk](E)        :- asked_lit[walk](E, _).

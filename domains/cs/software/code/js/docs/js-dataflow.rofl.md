@@ -508,12 +508,15 @@ A node sees the declaration X if all of:
 
 <a id="name_cand"></a>A node may find its name in Name in File S if [`read_under`](#read_under)(it, Name, File, S) and S [declares](#scope_declares) Name in File.
 
-> a read with each node around it, walked up from the read: joined by the name, a scope declaring `item` met every `item`
+> a read with each scope around it, walked up from the read: joined by the name, a scope declaring `item` met every `item`
 
 <a id="read_under"></a>`read_under`(E, Name, File, S) if all of:
   - E [reads](#ident_in) Name in File;
   - Name [is declared in a scope](#scoped_name) in File;
-  - [`inside`](#inside)(S, E).
+  - [`inside`](#inside)(S, E);
+  - [`declares_some`](#declares_some)(S).
+
+<a id="declares_some"></a>`declares_some`(S) if S [declares](#scope_declares) some name in some file.
 
 <a id="name_outer"></a>A node passes over S if all of:
   - it [may find its name in](#name_cand) Name in File S;
@@ -6397,6 +6400,13 @@ In the code:
 <a id="private_written"></a>`private_written`(M, R) if all of:
   - [`assign`](#assign)(X, L, R);
   - [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
+  - L [binds privately to](#private_binds) a node M.
+
+> `get req() { this.#req ??= new Req(this.raw); return this.#req }`
+
+`private_written`(M, R) if all of:
+  - [`logical`](#logical)(X, something, L, R);
+  - [`assign`](#assign)(X, L, something);
   - L [binds privately to](#private_binds) a node M.
 
 In the flow:

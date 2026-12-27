@@ -36,8 +36,11 @@ does[walk](V, run(C))       :- from_table[walk](U, V), called_here[walk](C, U), 
 -- `merge[k](to[k], from[k])` hands the function of k what lies under k: with k not told, each function would be handed what lies under every name
 key_goes_along[walk](C, U)  :- from_table[walk](U, _), called_here[walk](C, U), computed_key[code](U, P), sees_binder[code](P, D),
                                arg_at[flow](C, _, A), computed_key[code](A, Q), sees_binder[code](Q, D).
-called_here[walk](C, U)     :- callee[walk](C, U).
-called_here[walk](C, U)     :- called_here[walk](C, F), takes[walk](F, U).
+called_here[walk](C, U)     :- to_table[walk](U), callee[walk](C, U).
+called_here[walk](C, U)     :- called_here[walk](C, F), takes[walk](F, U), to_table[walk](U).
+to_table[walk](U)           :- in_sight_table[walk](U).
+in_sight_table[walk](U)     :- from_table[walk](U, _).
+to_table[walk](F)           :- to_table[walk](U), takes[walk](F, U).
 from_table[walk](U, V)      :- elof[walk](U, X), table_at[walk](X, O), table_fn[walk](O, V).
 table_at[walk](X, O)        :- takes[walk](X, O), table_fn[walk](O, _).
 table_at[walk](O, O)        :- table_fn[walk](O, _).
