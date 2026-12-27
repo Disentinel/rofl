@@ -31,17 +31,18 @@ Reads:
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new)
-- from js-named-calls: [class_of](js-named-calls.rofl.md#class_of), [gives_self](js-named-calls.rofl.md#gives_self), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [under_param](js-named-calls.rofl.md#under_param), [value_of](js-named-calls.rofl.md#value_of)
+- from js-named-calls: [gives_self](js-named-calls.rofl.md#gives_self), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [under_param](js-named-calls.rofl.md#under_param), [value_of](js-named-calls.rofl.md#value_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [ret](js-text.rofl.md#ret)
-- from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
+- from js-walk-arms: [by_wrapper](js-walk-arms.rofl.md#by_wrapper), [laid](js-walk-arms.rofl.md#laid), [socket](js-walk-arms.rofl.md#socket), [stem](js-walk-arms.rofl.md#stem)
+- from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at), [inner_call](js-walk-closures.rofl.md#inner_call), [runs_any](js-walk-closures.rofl.md#runs_any)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok)
-- from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [out](js-walk-sources.rofl.md#out)
+- from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem)
 - from js-walk-values, in the flow: [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -339,7 +340,7 @@ In the walk:
 
 <a id="thing_of"></a>`thing_of`(V, CD) either:
 
-1. if an object V [is made of](js-named-calls.rofl.md#class_of) a class CD;
+1. if an object V [is made of](js-walk-objects.rofl.md#class_of) a class CD;
 2. if a node E [makes an object of](js-jsx.rofl.md#new) a class CD and V is made(E, CD);
 3. if a node V [makes an object of](js-jsx.rofl.md#new) a class CD.
 
@@ -405,6 +406,59 @@ In the walk:
 
 1. if [`comes_of`](#comes_of)(something, V);
 2. if [`part_is`](#part_is)(something, V).
+
+> A PROXY BEFORE AN OBJECT THAT ONLY HOLDS WHAT IT STANDS FOR, `new Proxy({ base }, traps)`, handed to a function that the same call was
+> given: `produce(state, (draft) => draft.sync())`. What that function does with `draft` is done to the `state` beside it
+
+<a id="over"></a>`over`(P, G, I) either:
+
+1. if all of:
+   - [`proxied`](#proxied)(P, T, something);
+   - [`lets_whole`](#lets_whole)(P);
+   - a node T [is found to point to](js-walk-values.rofl.md#node_at) a node B;
+   - [`has`](js-jsx.rofl.md#has)(B, something, V);
+   - [`param`](js-named-calls.rofl.md#param)(V, G, I);
+2. if all of:
+   - [`over`](#over)(P, H, J);
+   - [`part_is`](#part_is)(G, P);
+   - [`hands_param`](#hands_param)(G, I, H, J, something).
+
+<a id="hands_param"></a>`hands_param`(G, I, H, J, C) if all of:
+  - [`over`](#over)(something, H, J);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, H) in the walk;
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index J a node X;
+  - [`param`](js-named-calls.rofl.md#param)(X, G, I).
+
+<a id="stood_by"></a>`stood_by`(C, I, M, L) if all of:
+  - [`hands_param`](#hands_param)(M, L, something, something, Y);
+  - an invocation C [runs the parameter](js-walk-closures.rofl.md#inner_call) of M at some index;
+  - C [gets](js-jsx.rofl.md#arg) at an index I a node E;
+  - E [is the value of](js-bundles.rofl.md#takes) a node Y.
+
+`onward`(Y, N, E) either:
+
+1. if all of:
+   - [`stood_by`](#stood_by)(C, I, M, L);
+   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(F, X);
+   - [`runs_any`](js-walk-closures.rofl.md#runs_any)(X, M);
+   - cp(F, I) [hands on](js-named-calls.rofl.md#jobs) some job;
+   - an invocation X [gets](js-jsx.rofl.md#arg) at an index L a node Y;
+   - N is `it`;
+   - E is cp(F, I);
+   - unless Y [is the this of some class](js-walk-objects.rofl.md#of_scope);
+2. if all of:
+   - [`stood_by`](#stood_by)(C, I, M, L);
+   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(F, X);
+   - [`stem`](js-walk-arms.rofl.md#stem)(S, X);
+   - [`by_wrapper`](js-walk-arms.rofl.md#by_wrapper)(S, D, something);
+   - [`runs`](js-callgraph.rofl.md#runs)(D, M) in the walk;
+   - cp(F, I) [hands on](js-named-calls.rofl.md#jobs) some job;
+   - [`laid`](js-walk-arms.rofl.md#laid)(S, D, L, Y);
+   - N is `it`;
+   - E is cp(F, I);
+   - unless a node Y [is the this of some class](js-walk-objects.rofl.md#of_scope).
 
 > WHERE THE TRAP LETS THE READ THROUGH, `return t[k]`, `return Reflect.get(t, k)`, `return own[k]`: the target, or that table, is asked
 > for the member itself
@@ -623,7 +677,7 @@ Declared as facts:
 
 In the flow:
 
-`value_asked`(E) if [`part_given`](#part_given)(F, E) and F [hands out](js-walk-sources.rofl.md#out) some job.
+`value_asked`(E) if [`part_given`](#part_given)(F, E) and F [hands out](js-walk-objects.rofl.md#out) some job.
 
 In the walk:
 
@@ -634,7 +688,7 @@ In the walk:
 
 > (`const [get] = pair(v); return get`: a function that is part of a pair is run by the call of what comes back)
 
-A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](js-walk-sources.rofl.md#out) run(C).
+A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](js-walk-objects.rofl.md#out) run(C).
 
 `asked_by`(V, M) if all of:
   - [`part_is`](#part_is)(F, V);
@@ -668,7 +722,7 @@ A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](j
 
 > (`recipe(draft)` in a method: the parameter of the recipe that one object was given)
 
-<a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk-sources.rofl.md#out) own(something, T).
+<a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk-objects.rofl.md#out) own(something, T).
 
 `opened`(U) if all of:
   - [`by_owner`](#by_owner)(something, T);

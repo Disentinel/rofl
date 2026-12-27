@@ -38,15 +38,15 @@ Reads:
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [says_symbol](js-text.rofl.md#says_symbol), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk: [kind_test](js-walk.rofl.md#kind_test), [tested_at](js-walk.rofl.md#tested_at)
-- from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call)
+- from js-walk-arms: [back_part](js-walk-arms.rofl.md#back_part), [by_call](js-walk-arms.rofl.md#by_call)
 - from js-walk-closures: [inner_call](js-walk-closures.rofl.md#inner_call)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [class_maker](js-walk-derived.rofl.md#class_maker)
-- from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
+- from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [of](js-walk-language.rofl.md#of), [src](js-walk-language.rofl.md#src), [used_here](js-walk-language.rofl.md#used_here)
 - from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [row_of](js-walk-lists.rofl.md#row_of), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [in_literal](js-walk-literals.rofl.md#in_literal)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look), [makes](js-walk-objects.rofl.md#makes), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [super_stands](js-walk-objects.rofl.md#super_stands)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [makes](js-walk-objects.rofl.md#makes), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [super_stands](js-walk-objects.rofl.md#super_stands)
 - from js-walk-paths: [base_t](js-walk-paths.rofl.md#base_t)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [by_kind](js-walk-questions.rofl.md#by_kind), [doors_in](js-walk-questions.rofl.md#doors_in), [ends_at](js-walk-questions.rofl.md#ends_at), [handed_to](js-walk-questions.rofl.md#handed_to), [hands_rd](js-walk-questions.rofl.md#hands_rd), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [of_fn_kind](js-walk-questions.rofl.md#of_fn_kind), [open](js-walk-questions.rofl.md#open), [open_h](js-walk-questions.rofl.md#open_h), [rd_at](js-walk-questions.rofl.md#rd_at), [stood](js-walk-questions.rofl.md#stood), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [back_to](js-walk-sources.rofl.md#back_to), [inner](js-walk-sources.rofl.md#inner)
@@ -82,10 +82,6 @@ What this file calls a node, and what each word stands for:
 | word | stands for |
 |---|---|
 | a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
-
-Phrases this file defines in one step, each by the sentence it stands for:
-
-- <a id="class_of"></a>M(E, a class CD) is made of CD if [`new_met`](#new_met)(E, CD).
 
 <a id="key_open"></a>`key_open`(N, KN) if all of:
   - a node N [has the computed key](js-dataflow.rofl.md#computed_key) KN;
@@ -944,6 +940,8 @@ A node makes an object of a class CD if [`new_met`](#new_met)(it, CD).
   - [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O);
   - an object O [asks of the object](#inst) J.
 
+<a id="class_else"></a>`class_else`(m(E, CD), CD) if [`new_met`](#new_met)(E, CD).
+
 `lands`(X, J), in the walk if all of:
   - [`fed`](#fed)(m(E, something), M, I, J);
   - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
@@ -958,12 +956,12 @@ A node makes an object of a class CD if [`new_met`](#new_met)(it, CD).
 
 `lands`(CD, J), in the walk if all of:
   - [`need`](#need)(O, "constructor", J);
-  - an object O [is made of](#class_of) a class B;
+  - an object O [is made of](js-walk-objects.rofl.md#class_of) a class B;
   - [`stands_as`](#stands_as)(O, B, CD).
 
 <a id="stands_as"></a>`stands_as`(O, B, N) either:
 
-1. if an object O [is made of](#class_of) a class B and N is B;
+1. if an object O [is made of](js-walk-objects.rofl.md#class_of) a class B and N is B;
 2. if N [stands on](js-walk-objects.rofl.md#above) a class B and O is any(B).
 
 > A FUNCTION WITH FUNCTIONS OF ITS OWN: `create.match = (a) => ..`, `Object.assign(reducer, { peek })`. What is written on a function is
@@ -1230,7 +1228,7 @@ A node S is asked a job N either:
 2. if all of:
    - [`put_on`](js-walk-objects.rofl.md#put_on)(O, `copied`, something);
    - [`need`](#need)(O, K, J);
-   - O [is made of](#class_of) a class CD;
+   - O [is made of](js-walk-objects.rofl.md#class_of) a class CD;
    - unless [`taught`](#taught)(CD, K).
 
 <a id="taught"></a>`taught`(CD, K) if all of:
@@ -1637,9 +1635,21 @@ A node is asked run(cl(C, D)) if [`closed_call`](#closed_call)(C, S) and [`close
 <a id="fn_by_kind"></a>`fn_by_kind`(E) either:
 
 1. if [`kind_ret`](#kind_ret)(something, E, something, something) and E is a [function](js-callgraph.rofl.md#fn_node);
-2. if [`by_call`](js-walk-arms.rofl.md#by_call)(E) and E is a [function](js-callgraph.rofl.md#fn_node).
+2. if [`by_call`](js-walk-arms.rofl.md#by_call)(E) and E is a [function](js-callgraph.rofl.md#fn_node);
+3. if [`by_call`](js-walk-arms.rofl.md#by_call)(E) and [`literal`](#literal)(E, something);
+4. if [`by_call`](js-walk-arms.rofl.md#by_call)(E) and [`literal_obj`](js-bundles.rofl.md#literal_obj)(E).
 
-<a id="kind_given"></a>`kind_given`(F, E) if [`fn_by_kind`](#fn_by_kind)(E) and F [gives back](js-text.rofl.md#ret) a node E.
+> (and an expression it is a side of says no word for it: each side says its own)
+
+`fn_by_kind`(E) if all of:
+  - [`fn_by_kind`](#fn_by_kind)(X);
+  - [`back_part`](js-walk-arms.rofl.md#back_part)(something, E);
+  - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value.
+
+<a id="kind_given"></a>`kind_given`(F, E) if all of:
+  - [`fn_by_kind`](#fn_by_kind)(E);
+  - [`back_part`](js-walk-arms.rofl.md#back_part)(F, E);
+  - unless [`split_back`](#split_back)(E).
 
 A node E is asked a job J either:
 
@@ -1653,6 +1663,8 @@ A node E is asked a job J either:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`kind_given`](#kind_given)(F, E);
    - unless [`other_way`](#other_way)(C, E).
+
+<a id="split_back"></a>`split_back`(E) if [`back_part`](js-walk-arms.rofl.md#back_part)(something, E) and [`gives`](js-walk-effects.rofl.md#gives)(E, something) in the value.
 
 > `Object.assign(create(), { more })` is the object it copied onto
 
@@ -1688,7 +1700,7 @@ A node is asked a job J if all of:
 <a id="fed"></a>`fed`(O, M, I, th(read(K), J)) if all of:
   - an object O [is asked of the object](js-walk-language.rofl.md#of) P and J;
   - [`from_option`](#from_option)(P, M, I, K);
-  - O [is made of](#class_of) a class CD;
+  - O [is made of](js-walk-objects.rofl.md#class_of) a class CD;
   - [`makes`](js-walk-objects.rofl.md#makes)(CD, M).
 
 <a id="th"></a>`th`(read(K), J) if some object [is asked of the object](js-walk-language.rofl.md#of) P and J, and [`from_option`](#from_option)(P, something, something, K).

@@ -94,6 +94,8 @@ lint_inside(T, "back/1.1", X) :- cs_part(T), T = back(X).
 lint_inside(T, "put/2.1", X) :- cs_part(T), T = put(X, _).
 lint_inside(T, "put/2.2", X) :- cs_part(T), T = put(_, X).
 lint_inside(T, "on/1.1", X) :- cs_part(T), T = on(X).
+lint_inside(T, "on/2.1", X) :- cs_part(T), T = on(X, _).
+lint_inside(T, "on/2.2", X) :- cs_part(T), T = on(_, X).
 lint_inside(T, "own/2.1", X) :- cs_part(T), T = own(X, _).
 lint_inside(T, "own/2.2", X) :- cs_part(T), T = own(_, X).
 lint_inside(T, "as/2.1", X) :- cs_part(T), T = as(X, _).
@@ -253,7 +255,11 @@ shape_owed(rc251c6e9, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(rc6d332a4, instances_meet, w_js_rules_that_read_much_for_little).  -- ran[walk](O, X, F) :- of[walk](O, key(A, K), T), kept[walk](A, K, F), 
 shape_owed(reb64876c, instances_meet, w_js_rules_that_read_much_for_little).  -- socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs[walk](T, J)
 shape_owed(re1e8fddc, instances_meet, w_js_rules_that_read_much_for_little).  -- need[walk](O, K, J) :- of[walk](O, P, J), from_field[walk](P, K).
-shape_owed(rf388fa64, instances_meet, w_js_rules_that_read_much_for_little).  -- of[walk](O, key(A, K), J) :- need[walk](O, K, J), may_hold[walk](O, A)
+shape_owed(r3ede96ee, instances_meet, w_js_rules_that_read_much_for_little).  -- meets[walk](O, M, J) :- still_of[walk](O, K, CD), need[walk](O, K, J), look[walk](CD, K, M), member_or_fn[walk](M).
+shape_owed(r460969b3, instances_meet, w_js_rules_that_read_much_for_little).  -- of[walk](O, key(A, K), J) :- need[walk](O, K, J), not over_name[walk](K), may_hold[walk](O, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+shape_owed(ra7317abb, word_first, w_js_every_caller_hands_one_set).  -- handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), own_to[walk](C, I, W, J), handed_far[walk](W, J, A).
+shape_owed(rb273e024, instances_meet, w_js_rules_that_read_much_for_little).  -- of[walk](O, key(A, K), J) :- still_of[walk](O, K, CD), need[walk](O, K, J), above[walk](CD, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+shape_owed(rd819fc18, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, run_on(O, C)) :- armed[walk](F, E, _), socket[walk](F, ar(E), run(C)), own_run_in[walk](F, C, CD), ran_at[walk](O, X, F), may_hold[walk]
 shape_owed(rfb1a7c9f, instances_meet, w_js_rules_that_read_much_for_little).  -- need[walk](O, L2, T) :- need[walk](O, L, T), class_of[walk](O, part(E,
 shape_owed(rc7437ea9, instances_meet, w_lint_a_join_whose_size_is_the_answer).  -- over_ring[walk](H, G) :- over_ring[walk](H, F), up[walk](G, F).
 shape_owed(rec7ed4a9, instances_meet, w_lint_a_join_whose_size_is_the_answer).  -- under_ring[walk](H, F) :- under_ring[walk](H, G), up[walk](G, F).
@@ -360,7 +366,6 @@ shape_owed(rff5b4e00, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(r5587e9ef, instance_lost, w_js_every_caller_hands_one_set).  -- jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
 shape_owed(r59348b36, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(r8d11dc3e, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
-shape_owed(rd7b5bea1, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).
 shape_owed(r65c81c8d, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](X, J) :- typed_same[walk](C, X), does[walk](C, J).
 shape_owed(r6d0672e0, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](A, J) :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J), not by_caller[walk](C, A).
 shape_owed(ra070ae1c, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](X, at(each, J)) :- moves_list[walk](C, X), open[walk](C, T), j_at[walk](T, nth(_), J).

@@ -21,7 +21,7 @@ Reads:
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [class_of](js-named-calls.rofl.md#class_of), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -35,9 +35,9 @@ Reads:
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [direct](js-walk-language.rofl.md#direct), [kept](js-walk-language.rofl.md#kept), [keyed_by](js-walk-language.rofl.md#keyed_by), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [sure_key](js-walk-language.rofl.md#sure_key), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [filled_by](js-walk-objects.rofl.md#filled_by), [own_m](js-walk-objects.rofl.md#own_m), [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [filled_by](js-walk-objects.rofl.md#filled_by), [out](js-walk-objects.rofl.md#out), [own_m](js-walk-objects.rofl.md#own_m), [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
-- from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_field](js-walk-sources.rofl.md#from_field), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own), [of_param](js-walk-sources.rofl.md#of_param), [out](js-walk-sources.rofl.md#out), [thru](js-walk-sources.rofl.md#thru)
+- from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_field](js-walk-sources.rofl.md#from_field), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own), [of_param](js-walk-sources.rofl.md#of_param), [thru](js-walk-sources.rofl.md#thru)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
@@ -104,7 +104,7 @@ An object is asked of the object gp(F, I) and J if all of:
 
 A node is asked ea(a job J) if all of:
   - [`yields_free`](#yields_free)(F, it);
-  - F [hands out](js-walk-sources.rofl.md#out) J;
+  - F [hands out](js-walk-objects.rofl.md#out) J;
   - [`takes_el`](#takes_el)(J).
 
 > A WRAPPER MADE IN THE CLASS: `this.map.set(k, new Entry(k, value))`, `return this.map.get(k)?.value`. What lies in the wrapper is
@@ -615,7 +615,7 @@ In the walk:
 
 1. if all of:
    - [`need`](js-named-calls.rofl.md#need)(O, el(K), T);
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class B;
+   - an object O [is made of](js-walk-objects.rofl.md#class_of) a class B;
    - B [stands on](js-walk-objects.rofl.md#above) a class CD;
    - [`moved`](#moved)(CD, K, L);
    - N is el(L);

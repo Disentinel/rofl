@@ -30,7 +30,7 @@ Reads:
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper), [own_in](js-walk-lists.rofl.md#own_in)
 - from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [out](js-walk-objects.rofl.md#out)
 - from js-walk-paths: [by_path](js-walk-paths.rofl.md#by_path)
 - from js-walk-promises: [brought_by](js-walk-promises.rofl.md#brought_by)
 - from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
@@ -517,10 +517,10 @@ Rt(a node F) hands on a job J if all of:
   - [`free`](js-named-calls.rofl.md#free)(J);
   - unless F [is a plain value](js-walk.rofl.md#prim_at).
 
-<a id="out"></a>F hands out rt(F) if rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
+F hands out rt(F) if rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
 
 A node is asked a job J if all of:
-  - F [hands out](#out) J;
+  - F [hands out](js-walk-objects.rofl.md#out) J;
   - [`from_else`](js-walk-lists.rofl.md#from_else)(ret(F), it);
   - unless [`fn_by_kind`](js-named-calls.rofl.md#fn_by_kind)(it).
 

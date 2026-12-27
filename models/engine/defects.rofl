@@ -145,6 +145,9 @@ is(w_js_every_caller_hands_one_set, instance).
 is(w_js_named_callback_beside_its_value, instance).
 is(w_js_answer_by_the_arm, instance).
 is(w_js_one_wrapper_for_every_test, instance).
+is(w_js_a_route_kept_in_a_row, instance).
+is(w_js_a_store_handed_up_by_a_class_below, instance).
+is(w_js_an_arm_of_a_closed_over_name, instance).
 is(w_a_phrase_speaks_for_every_book, tool).
 is(w_checks_two_orders_read_on_foreign_code, tool).
 
