@@ -11,7 +11,7 @@ own_walk[walk](T, X)       :- of_entries[walk](C, X), given_el[walk](M, _, P), m
 of_values[walk](C, X)      :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
 of_entries[walk](C, X)     :- callback_site[code](C, "Object", "entries"), arg_at[flow](C, 0, X).
 -- N is a name of what X holds, one after another
-named_from[walk](N, X)     :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _), binder_read[code](D, _, _, N).
+named_from[walk](N, X)     :- in_names[walk](D, X), binder_read[code](D, _, _, N).
 named_from[walk](N, X)     :- names_all[walk](C, X), loop_decl[walk](D, C), bare_binder[code](D, _, _), binder_read[code](D, _, _, N).
 named_from[walk](N, X)     :- names_all[walk](C, X), member_call[flow](M, C, _), given_el[walk](M, _, N).
 names_all[walk](C, X)      :- callback_site[code](C, "Object", "keys"), arg_at[flow](C, 0, X).
