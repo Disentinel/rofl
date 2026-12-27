@@ -576,6 +576,7 @@ by_a_name[walk](N)             :- computed_key[code](N, P), not says_symbol[walk
 -- (`xs[xs.length - 1]`, `xs[i + 1]` are places, no names)
 reckoned[walk](P)              :- computed_key[code](_, P), binary[value](P, Op, _, _), number_op(Op).
 reckoned[walk](P)              :- computed_key[code](_, P), binary[value](P, "+", _, X), literal[value](X, I), int is type_of(I).
+reckoned[walk](P)              :- computed_key[code](_, P), callback_site[code](P, "Math", _).
 edb(number_op).
 number_op("-"). number_op("*"). number_op("/"). number_op("%").
 -- (no table: `equals(a[k], b[k])` inside equals, `at = at[part]` in a loop, which go into any object whatever)
