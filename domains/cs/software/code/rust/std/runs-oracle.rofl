@@ -5,8 +5,9 @@
 --   gave_missed(F, K)        F gave back a failure K the model does not say
 --   panic_missed(F, File, L) F panicked, and the model does not say that it may, or not at the line L
 --   fail_extra(F, What)      F ran and neither failed nor panicked, and the model says it may
+--   ran_unused(F)            F ran by what the loader started, and `unused_fn[code]` says nobody runs it
 --   runs_score(H, M, X)      of what happened H said and M missed; X said and not seen
-imports(main, rust). imports(main, error). imports(main, value). imports(main, tree).
+imports(main, rust). imports(main, error). imports(main, value). imports(main, tree). imports(main, code).
 -- a function is called what it says of itself, `on("Vec::index")`; one that says nothing by its own name
 ro_name(F, Said) :- ro_says(F, Said).
 ro_says(F, Said) :- callee[value](C, M), ref[value](M, "on"), nth[tree](C, 0, A), literal[value](A, Said), fn_around[rust](F, C).
@@ -20,6 +21,9 @@ ro_ran(A) :- saw_call(A, _).
 ro_ran(A) :- saw_call(_, A).
 call_missed(A, B) :- saw_call(A, B), not ro_call(A, B).
 call_extra(A, B)  :- ro_call(A, B), ro_ran(A), not saw_call(A, B).
+ro_loaded(A) :- saw_load(A).
+ro_loaded(B) :- ro_loaded(A), saw_call(A, B).
+ran_unused(A) :- ro_loaded(A), ro_name(F, A), unused_fn[code](F, nobody).
 ro_gives(A, K) :- raises[error](F, K), ro_name(F, A).
 gave_missed(A, K) :- saw_gave(A, K), not ro_gives(A, K).
 ro_panics(A) :- panics[error](F, _), ro_name(F, A).

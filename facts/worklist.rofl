@@ -5400,10 +5400,14 @@ work(w_lint_takes_a_name_inside_a_term_for_a_word,
 work_state(w_lint_takes_a_name_inside_a_term_for_a_word, open).
 work(w_rust_function_handed_as_a_pointer,
   "`unused_fn[code]` SAYS NOBODY RUNS A FUNCTION HANDED ON AS A BARE POINTER (2026-12-26). `extern \"C\" fn told`, given to `libc::signal` as `told as *const () as libc::sighandler_t` (mesh/eval.rs), and `small`, which a static holds for the loader (bin/rofl/main.rs). Next: a function named where it is cast, or held by a `#[used]` static, is run by who has the pointer.").
-work_state(w_rust_function_handed_as_a_pointer, open).
+work_state(w_rust_function_handed_as_a_pointer, done).
+work_closed_by(w_rust_function_handed_as_a_pointer, "domains/cs/software/code/rust/guards.rofl").
+work_closed_by(w_rust_function_handed_as_a_pointer, "examples/rust/runs/src/handed.rs").
 work(w_rust_impl_for_a_reference_through_impl_trait,
   "THE IMPL FOR `&A` AND FOR `Rc<A>` IS NOT NAMED WHERE THE PARAMETER IS `&(impl Src<T> + ?Sized)` (2026-12-26). arena.rs has `impl Src<T> for Rc<A>` and `for &A`, each handing on to what it holds; `unused_fn[code]` says nobody runs their `vals` and `copied`. Not checked against a run: they may be dead. Next: `npm run rs:record` over the arena's tests, then the rule or the deletion.").
-work_state(w_rust_impl_for_a_reference_through_impl_trait, open).
+work_state(w_rust_impl_for_a_reference_through_impl_trait, done).
+work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "domains/cs/software/code/rust/boxed.rofl").
+work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "examples/rust/runs/src/holders.rs").
 work(w_engine_exchange_of_nodes_has_no_caller,
   "NOBODY CALLS `put`, `get` OR `close` OF THE NODES' `Exchange` (2026-12-26). engine/dist.rs keeps `Dist::ex`, bin/rofl/remote.rs (`Swap`) and wire.rs (`Wire`) make one, and no line of rust/ asks it since the old evaluator went (`.ex` is read nowhere); docs/cli.md, *One world on several engines*, still promises `ROFL_NODE`. Next: say whether mesh meets its nodes another way, then delete the trait with its two impls or the promise.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, open).
