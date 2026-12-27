@@ -393,13 +393,13 @@ impl World {
             (self.seen, self.before, self.shaped) = (None, self.held.take(), Some(HashSet::new()));
             let version = self.version;
             self.evaluated()?;
-            self.version = version;
+            (self.version, self.moved) = (version, None);
         }
         if self.held.as_ref().is_some_and(|h| h.aged() && reads(h)) {
             (self.seen, self.held) = (None, None);
             let version = self.version;
             self.evaluated_from(false)?;
-            self.version = version;
+            (self.version, self.moved) = (version, None);
         }
         // (an explanation is walked over the rows mesh holds: the session is filled where they do not tell it)
         match self.held.as_ref().filter(|h| h.warm() && !self.filled) {
@@ -499,6 +499,8 @@ impl World {
             };
             self.filled = ran.held.is_none();
             self.held = ran.held.map(Arc::new);
+            // (a world taken on tells what the rules moved, as one that took a change itself)
+            self.moved = self.held.as_ref().filter(|h| h.moves().is_some()).map(|_| self.version + 1);
             let space = self.front.eval.space;
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0, "peakRows": s.eval.store.fact_count(),
@@ -506,7 +508,8 @@ impl World {
                 "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
                 "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
             });
-            if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| self.flying() == 0 && p.exists()), self.sum()) {
+            let kept = self.named().filter(|p| self.flying() == 0 && p.exists());
+            if let (Some(h), Some((p, sum))) = (&self.held, kept.and_then(|p| Some((p, self.sum()?)))) {
                 let note = format!("{sum}\n{}", self.last);
                 if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
@@ -779,7 +782,11 @@ impl World {
         let mut out = BTreeMap::new();
         for (rel, book) in sel {
             if self.only_given(rel, book.as_deref()) && !self.held.as_ref().is_some_and(|h| h.outside(rel)) {
-                continue;
+                // (a run that took other rules on holds no news of a relation it does not name)
+                if self.held.as_ref().is_some_and(|h| h.moves() == Some(true)) {
+                    continue;
+                }
+                return None;
             }
             let (held, s) = (self.held.as_ref()?, self.seen.as_mut()?);
             let h = &mut s.eval.h;

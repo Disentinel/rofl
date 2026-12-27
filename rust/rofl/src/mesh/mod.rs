@@ -2035,6 +2035,7 @@ pub fn main(args: Vec<String>) {
     // (or a walk over a world that keeps none: mesh/sought.rs)
     let sought = in_place_tried && resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
+    let mut stood: Option<warm::Stood> = None;
     let mut goes_on = GOES_ON.lock().unwrap().take_if(|_| resume_from.as_deref() == Some(ON_HELD));
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some());
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
@@ -2367,7 +2368,12 @@ pub fn main(args: Vec<String>) {
             }
             let mut st = if let Some(h) = goes_on.take() {
                 aged = h.aged;
-                resume::go_on(&prog, workers, &h.kinds, h.kept)?
+                let was = warm::stood(&h.kept.sets);
+                let st = resume::go_on(&prog, workers, &h.kinds, h.kept)?;
+                // (rows placed anew are not told from those a rule made)
+                let same = warm::stood(&st.sets).iter().zip(&was).all(|(now, was)| now.starts_with(was)) && st.sets.len() == was.len();
+                stood = same.then_some(was);
+                st
             } else {
             let img = image::read(f)?;
             aged = img.aged;
@@ -4223,7 +4229,8 @@ pub fn main(args: Vec<String>) {
         let img = keep();
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm, moved: None, index: Default::default() });
+            let moved = stood.filter(|_| warm.is_some()).map(|was| warm::moved_on(&prog, &was, &kept_sets.lock().unwrap()));
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm, moved, index: Default::default() });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }

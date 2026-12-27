@@ -75,6 +75,8 @@ pub struct Moved {
     pub rels: Vec<(usize, [Vec<Vec<u64>>; 2])>,
     /// Those of which it is not told apart: a lattice, a closure walked.
     pub whole: Vec<usize>,
+    /// It moved with the rules, in a run that took the world on, and not by a change the world took itself.
+    pub ruled: bool,
 }
 
 const ASSERTED: &str = "asserted_by[$kernel]";
@@ -307,7 +309,7 @@ impl Held {
         };
         let prog = Arc::clone(&self.prog);
         prog.spent.store(0, Relaxed);
-        let was: Vec<Vec<(usize, Vec<u64>)>> = sets.iter().map(|sh| sh.iter().map(|s| (s.n, s.dead_words().to_vec())).collect()).collect();
+        let was = stood(&sets);
         let of: Vec<_> = std::mem::take(&mut *sets).into_iter().zip(std::mem::take(&mut w.held)).zip(dealt(&prog, workers, gone, come)).map(|((s, h), c)| Mutex::new(Some((s, h, c)))).collect();
         let (back, left) = run(&prog, &shards, at, of);
         if let Some(why) = left {
@@ -447,13 +449,30 @@ fn run(prog: &Arc<Program>, shards: &Shards, at: u64, of: Vec<Given>) -> (Back, 
     (back.into_iter().map(|(_, s, h)| (s, h)).collect(), unsaid)
 }
 
-/// What each relation lost and gained against `was`, how many rows each worker's set held and which of them were gone.
+/// How many rows each worker's set of each relation holds, and which of them are gone.
+pub(super) type Stood = Vec<Vec<(usize, Vec<u64>)>>;
+
+pub(super) fn stood(sets: &[Vec<Set>]) -> Stood {
+    sets.iter().map(|sh| sh.iter().map(|s| (s.n, s.dead_words().to_vec())).collect()).collect()
+}
+
+/// `moved`, of a world taken on by other rules: a relation this program is the first to name is not told row by row, for
+/// what was given of it stood before.
+pub(super) fn moved_on(prog: &Program, was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>]) -> Moved {
+    let named = was.iter().map(Vec::len).min().unwrap_or(0);
+    let mut out = Moved { ruled: true, ..moved(prog, was, sets) };
+    out.whole.extend(named..prog.rels.len());
+    out
+}
+
+/// What each relation lost and gained against `was`.
 fn moved(prog: &Program, was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>]) -> Moved {
     let mut out = Moved::default();
+    let none = (0, Vec::new());
     for (r, rel) in prog.rels.iter().enumerate() {
         let (mut gone, mut come): (Vec<Vec<u64>>, crate::mesh::HashSet<Vec<u64>>) = Default::default();
         for (sh, was) in sets.iter().zip(was) {
-            let (set, (n, dead)) = (&sh[r], &was[r]);
+            let (set, (n, dead)) = (&sh[r], was.get(r).unwrap_or(&none));
             let row = |i: usize| if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
             for (at, now) in set.dead_words().iter().enumerate() {
                 let mut new = now & !dead.get(at).copied().unwrap_or(0);
@@ -553,6 +572,11 @@ impl Held {
             let (n, rows) = self.rows_held(&sets, r);
             Some((b, if self.prog.rels[r].arity == 0 { vec![Vec::new(); n] } else { rows.chunks(self.prog.rels[r].arity).map(|row| terms(h, row)).collect() }))
         }).collect()
+    }
+
+    /// Whether it tells what the last change moved, and whether it took that change itself.
+    pub fn moves(&self) -> Option<bool> {
+        self.moved.as_ref().map(|m| !m.ruled)
     }
 
     /// Whether the world holds a relation `rel`.

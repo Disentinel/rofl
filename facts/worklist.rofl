@@ -5797,4 +5797,4 @@ work(w_checks_promise_handed_two_calls_deep,
 work_state(w_checks_promise_handed_two_calls_deep, open).
 work(w_a_rule_edit_of_a_served_world_grows_with_it,
   "A RULE IN OR OUT OF A WORLD HELD BY rofl serve STILL COSTS IN PROPORTION TO THE WORLD, though no longer all of it (2026-12-27, after f_an_edit_of_a_served_world_cost_the_world): FKTS test/perf/subscribe-rules, 66 ms at N = 10 and 731 ms at N = 100 000, 11 times where the test allows 10; 1.8.1 took 27 and 130 ms. A change of facts keeps the program and its arrangements; a rule makes the program anew, and with it every arrangement (eval::rebuild), the front session is forked whole, and the rows of a watched relation are read again to be compared. Wanted: the arrangements of rules that did not change go on, and a watcher is told what the round moved, as a change of facts tells it.").
-work_state(w_a_rule_edit_of_a_served_world_grows_with_it, open).
+work_state(w_a_rule_edit_of_a_served_world_grows_with_it, done).
