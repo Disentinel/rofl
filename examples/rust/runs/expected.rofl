@@ -227,6 +227,9 @@ saw_fine("by_a_boxed_hook").
 saw_fine("by_a_table").
 saw_fine("of_an_iterator").
 saw_fine("of_a_slice").
+saw_fine("three_deep").
+saw_fine("a_lent_name_lent_again").
+saw_fine("of_any_lifetime").
 saw_fine("by_what_the_holder_holds").
 saw_fine("by_self_of_the_impl").
 saw_fine("by_the_variant_it_is_put_in").
@@ -343,6 +346,8 @@ saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
 saw_call("Place::turned", "told_by_name").
 saw_call("Pool::moved", "Row::changed").
+saw_call("Pot::drop_of", "Blue::hue").
+saw_call("Red::deepen", "lent_mut::hue").
 saw_call("Road::weigh", "Kilo::grams").
 saw_call("Road::weigh", "Road::length").
 saw_call("Row::cut", "RangeFrom::cut_of").
@@ -407,6 +412,7 @@ saw_call("a_function_of_a_parameter", "begin").
 saw_call("a_generic_handed_by_its_name", "Place::told").
 saw_call("a_key", "Name::hash").
 saw_call("a_left", "Mile::pick").
+saw_call("a_lent_name_lent_again", "is_dark").
 saw_call("a_list_lent", "counted").
 saw_call("a_list_of_none", "written").
 saw_call("a_list_of_one", "Name::clone").
@@ -623,13 +629,16 @@ saw_call("into_by_the_caller", "whoever").
 saw_call("into_what_is_given_back", "made_of").
 saw_call("into_what_is_used_later", "Name::from_text").
 saw_call("into_what_is_used_later", "takes_a_name").
+saw_call("is_dark", "lent::dark").
 saw_call("kept_in_a_field", "Case::go").
 saw_call("kept_in_a_field", "Case::new").
 saw_call("last_area", "Circle::area").
 saw_call("last_area", "Circles::first").
 saw_call("lent", "Guard::drop").
 saw_call("lent", "looks").
+saw_call("lent::dark", "Blue::dark").
 saw_call("lent::steps", "Road::steps").
+saw_call("lent_mut::hue", "Red::hue").
 saw_call("lent_on", "&G::count").
 saw_call("lent_to_be_written", "Held::deref_mut").
 saw_call("lent_to_be_written", "grow").
@@ -669,6 +678,9 @@ saw_call("of_a_slice", "[T]::vals").
 saw_call("of_a_slice", "slice::index").
 saw_call("of_an_alias", "City::name").
 saw_call("of_an_alias", "Pair::left").
+saw_call("of_any_lifetime", "Blue::deepen").
+saw_call("of_any_lifetime", "Pot::drop_of").
+saw_call("of_any_lifetime", "Red::deepen").
 saw_call("of_the_type_the_place_says", "ways").
 saw_call("one_behind_another", "further").
 saw_call("one_impl_by_a_parameter", "of_a_list").
@@ -739,6 +751,8 @@ saw_call("the_first_and_the_rest", "Wide::rank").
 saw_call("the_other_behind_another", "nearer").
 saw_call("the_rest_by_default", "Options::default").
 saw_call("the_traits_and_not_its_own", "doubled").
+saw_call("three_deep", "Red::hue").
+saw_call("three_deep", "first_deep").
 saw_call("thrice", "seen").
 saw_call("through", "each").
 saw_call("through_a_const", "Cat::age").
