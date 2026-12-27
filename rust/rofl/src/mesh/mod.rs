@@ -158,7 +158,7 @@ struct Scope {
     handed_ask: Vec<Told>,
     handed_excise: Vec<Excised>,
     handed_rows: Option<image::Image>,
-    handed_resume: Option<Result<Vec<store::Words>, &'static str>>,
+    handed_resume: Option<Result<resume::Given, &'static str>>,
     req_round: u32,
     carried: u64,
     rule_holes: Vec<String>,
@@ -171,6 +171,7 @@ struct Scope {
     whole: bool,
     promises: Option<std::sync::Arc<Vec<world::Promise>>>,
     live: bool,
+    handed_on: bool,
     tick: i64,
     mem_wall: bool,
     clock_wall: bool,
@@ -224,6 +225,7 @@ impl Scope {
             x.door = world::DOOR.swap(x.door, Relaxed);
             x.whole = world::SESSION_WHOLE.swap(x.whole, Relaxed);
             x.live = plan::LIVE.swap(x.live, Relaxed);
+            x.handed_on = plan::HANDED_ON.swap(x.handed_on, Relaxed);
             x.tick = eval::TICK.swap(x.tick, Relaxed);
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
             x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
@@ -283,7 +285,7 @@ pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::ne
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
-pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<store::Words>, &'static str>>> = std::sync::Mutex::new(None);
+pub static HANDED_RESUME: std::sync::Mutex<Option<Result<resume::Given, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
@@ -1055,7 +1057,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
         RESUMED.lock().unwrap().take();
         HANDED_CONE.lock().unwrap().take();
         let s = evaluate(args);
-        let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
+        let state = (HANDED_RESUME.lock().unwrap().take().map(|s| s.map(resume::Given::whole)), from.and_then(|_| RESUMED.lock().unwrap().take()));
         (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed), state, HANDED_CONE.lock().unwrap().take())
     });
     if let Some((f, cf, _)) = &on {
@@ -1491,6 +1493,7 @@ pub fn main(args: Vec<String>) {
                     // (a world that keeps its rows alone is taken on from them: its evaluation prepares nothing)
                     plan::LIVE.store(resume_from.is_some() || !seals(&w.facts), std::sync::atomic::Ordering::Relaxed);
                 }
+                plan::HANDED_ON.store(keep_state && resume_from.is_none() && then.is_none() && staged.is_none() && !resident && churn == 0 && hold == 0, std::sync::atomic::Ordering::Relaxed);
                 if resident {
                     live_base = w.facts.clone();
                     live_rules = w.rules.iter().map(|r| r.text.clone()).collect();
@@ -4023,11 +4026,11 @@ pub fn main(args: Vec<String>) {
                     let held = kept_founded.lock().unwrap();
                     if sealed {
                         let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
-                        Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
+                        Ok(resume::Given::Words(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows)))
                     } else if holds || raised {
                         let sets = kept_sets.lock().unwrap();
                         let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
+                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(resume::Given::Words).ok_or("neither the memory nor the disk has room for its derivations")
                     } else {
                         Ok(resume::give(&prog, std::mem::take(&mut base0), std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
                     }
