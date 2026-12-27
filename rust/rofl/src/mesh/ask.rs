@@ -33,7 +33,7 @@ pub struct Rows<'a> {
 }
 
 /// The relations of a world mesh evaluated, as a question reads them.
-pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
+pub fn rows<'a>(prog: &'a Program, results: &'a [super::store::Gathered]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, sum, ref rows) = results[r.fin.unwrap_or(i)];
         let outside = prog.coned.as_ref().is_some_and(|c| !c[i]) || prog.short.get(i).is_some_and(|s| *s);

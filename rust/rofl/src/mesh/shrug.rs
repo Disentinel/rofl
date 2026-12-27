@@ -231,7 +231,7 @@ pub fn on_a_hole(prog: &Program, ats: HashSet<Val>) -> HashSet<Val> {
 /// The holes of the ticks before this one: no shrug of this tick roots in them.
 pub static PAST_HOLES: crate::mesh::Slot<HashSet<(Val, Val)>> = crate::mesh::Slot::new();
 
-pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
+pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
     let d = val::dict();
     let mut out: Vec<[Val; 3]> = Vec::new();
     let inherited = d.atom("inherited");
@@ -584,7 +584,7 @@ fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
 /// not or in an aggregate, of a relation that itself reads unknown; a shrug row that came or went after its readers
 /// fired, which one of them could read.
 #[allow(clippy::too_many_arguments)]
-pub fn late(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
+pub fn late(prog: &Program, rules: &[RRule], results: &[super::store::Gathered], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>, given: &[Val]) -> Option<String> {
     // (the rules a question's cone left out read nothing)
     let runs = |r: &&RRule| prog.coned.as_ref().is_none_or(|c| prog.rel_ix.get(&(r.head.rel.clone(), r.head.args.len())).is_none_or(|&i| c[i]));
     let run: Vec<&RRule> = rules.iter().filter(runs).collect();
