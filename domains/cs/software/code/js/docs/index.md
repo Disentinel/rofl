@@ -23,7 +23,7 @@
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
 | [js-guards](js-guards.rofl.md) | 83 | 39 | 0 | 36 | 0 | 159 | 13 | 2 | 9 | 0 |
 | [js-host](js-host.rofl.md) | 77 | 59 | 45 | 13 | 3 | 107 | 9 | 1 | 18 | 0 |
-| [js-jsx](js-jsx.rofl.md) | 66 | 35 | 7 | 24 | 1 | 65 | 4 | 1 | 6 | 0 |
+| [js-jsx](js-jsx.rofl.md) | 67 | 36 | 8 | 24 | 1 | 67 | 4 | 1 | 6 | 0 |
 | [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 280 | 151 | 104 | 42 | 0 | 419 | 40 | 5 | 23 | 0 |

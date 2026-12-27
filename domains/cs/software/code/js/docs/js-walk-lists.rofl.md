@@ -20,9 +20,9 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
 - from js-errors, in the error: [goes_on](js-errors.rofl.md#goes_on)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [class_of](js-named-calls.rofl.md#class_of), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [result](js-named-calls.rofl.md#result)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [class_of](js-named-calls.rofl.md#class_of), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -515,7 +515,7 @@ Ea(a job J) hands on ea(U) if all of:
 `direct`(E) either:
 
 1. if a node N [is asked something](js-walk-effects.rofl.md#busy) and E is to(N);
-2. if an invocation C [is asked of its result](js-named-calls.rofl.md#result) some job and E is rs(C);
+2. if an invocation C [is asked of its result](js-jsx.rofl.md#result) some job and E is rs(C);
 3. if a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and some job, and E is fr(C).
 
 > `let m = this.data; .. m = m.get(k); .. m.set(k, v)`: m is the map itself, or a map within it, and `set` is the map's own,

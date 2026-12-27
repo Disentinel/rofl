@@ -23,9 +23,9 @@ Reads:
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-concat, in the flow: [concat_wanted](js-concat.rofl.md#concat_wanted), [parts](js-concat.rofl.md#parts)
 - from js-dataflow, in the code: [this_read](js-dataflow.rofl.md#this_read)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_table](js-named-calls.rofl.md#by_table), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_table](js-named-calls.rofl.md#by_table), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [one_name](js-prototypes.rofl.md#one_name)
 - from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
@@ -258,7 +258,7 @@ A node is asked what(X) if [`open_lit`](#open_lit)(it, T) and [`asks_what`](#ask
 7. if all of:
    - a node F [is a plain value](js-walk.rofl.md#prim_at);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - an invocation C [is asked of its result](js-named-calls.rofl.md#result) U;
+   - an invocation C [is asked of its result](js-jsx.rofl.md#result) U;
 8. if all of:
    - a node F [is a plain value](js-walk.rofl.md#prim_at);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;

@@ -18,8 +18,8 @@ Reads:
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [rest_at](js-dataflow.rofl.md#rest_at)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [own_key](js-dataflow.rofl.md#own_key)
 - from js-errors, in the error: [goes_on](js-errors.rofl.md#goes_on)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [new_at](js-jsx.rofl.md#new_at), [settled](js-jsx.rofl.md#settled)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key)
@@ -476,7 +476,7 @@ A node is asked what(X) if all of:
 A job N hands on a job J either:
 
 1. if all of:
-   - an invocation C [is asked of its result](js-named-calls.rofl.md#result) J;
+   - an invocation C [is asked of its result](js-jsx.rofl.md#result) J;
    - [`free`](js-named-calls.rofl.md#free)(J);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - N is rt(F);
@@ -486,7 +486,7 @@ A job N hands on a job J either:
 2. if all of:
    - a node F [is a plain value](js-walk.rofl.md#prim_at);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - an invocation C [is asked of its result](js-named-calls.rofl.md#result) T;
+   - an invocation C [is asked of its result](js-jsx.rofl.md#result) T;
    - [`asks_what`](js-walk-values.rofl.md#asks_what)(T, X);
    - N is rt(F);
    - J is what(X);
@@ -580,7 +580,7 @@ Lo(F) is a door if some node [is made with no call at hand by](#made_loose) F.
    - [`framy`](#framy)(E);
    - ret(F) [comes from the call](#from_call) E;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - C [is asked of its result](js-named-calls.rofl.md#result) J;
+   - C [is asked of its result](js-jsx.rofl.md#result) J;
    - unless [`other_way`](js-named-calls.rofl.md#other_way)(C, E);
 2. if all of:
    - [`framy`](#framy)(E);

@@ -2307,6 +2307,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_makes).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", own_call).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", settled).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", arg).
+unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", result).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", pkg_draws).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", callee).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", new).
