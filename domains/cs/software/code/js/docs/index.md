@@ -25,17 +25,17 @@
 | [js-guards](js-guards.rofl.md) | 83 | 39 | 0 | 36 | 0 | 159 | 13 | 2 | 9 | 0 |
 | [js-host](js-host.rofl.md) | 77 | 59 | 45 | 13 | 3 | 107 | 9 | 1 | 18 | 0 |
 | [js-jsx](js-jsx.rofl.md) | 67 | 36 | 8 | 24 | 1 | 67 | 4 | 1 | 6 | 0 |
-| [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
+| [js-libraries](js-libraries.rofl.md) | 149 | 31 | 3 | 20 | 0 | 72 | 9 | 8 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 288 | 155 | 104 | 46 | 0 | 431 | 43 | 5 | 23 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 598 | 258 | 17 | 230 | 4 | 1219 | 93 | 1 | 19 | 0 |
-| [js-prototypes](js-prototypes.rofl.md) | 132 | 62 | 9 | 52 | 0 | 324 | 24 | 0 | 7 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 600 | 259 | 17 | 231 | 4 | 1224 | 94 | 1 | 19 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 141 | 67 | 9 | 57 | 0 | 346 | 25 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 150 | 40 | 0 | 27 | 1 | 218 | 15 | 7 | 9 | 0 |
-| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 415 | 40 | 2 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 277 | 122 | 15 | 100 | 2 | 415 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-arms](js-walk-arms.rofl.md) | 181 | 68 | 2 | 61 | 0 | 313 | 29 | 3 | 12 | 0 |
@@ -43,14 +43,15 @@
 | [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 32 | 19 | 0 | 19 | 0 | 76 | 5 | 0 | 2 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 218 | 95 | 5 | 90 | 0 | 510 | 42 | 0 | 3 | 0 |
-| [js-walk-forms](js-walk-forms.rofl.md) | 69 | 35 | 7 | 27 | 0 | 157 | 11 | 0 | 8 | 0 |
+| [js-walk-forms](js-walk-forms.rofl.md) | 76 | 40 | 7 | 32 | 0 | 177 | 11 | 0 | 8 | 0 |
+| [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 743 | 234 | 19 | 186 | 5 | 1354 | 104 | 8 | 38 | 0 |
 | [js-walk-lists](js-walk-lists.rofl.md) | 265 | 118 | 10 | 106 | 0 | 576 | 41 | 0 | 5 | 0 |
 | [js-walk-literals](js-walk-literals.rofl.md) | 93 | 41 | 2 | 37 | 0 | 182 | 14 | 0 | 3 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
 | [js-walk-objects](js-walk-objects.rofl.md) | 199 | 90 | 18 | 72 | 0 | 452 | 36 | 0 | 1 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 44 | 27 | 3 | 24 | 0 | 98 | 8 | 0 | 5 | 0 |
-| [js-walk-paths](js-walk-paths.rofl.md) | 74 | 35 | 4 | 31 | 0 | 169 | 17 | 0 | 2 | 0 |
+| [js-walk-paths](js-walk-paths.rofl.md) | 90 | 46 | 5 | 41 | 0 | 210 | 20 | 0 | 2 | 0 |
 | [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 100 | 4 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 161 | 68 | 6 | 60 | 0 | 393 | 33 | 1 | 10 | 0 |
 | [js-walk-questions](js-walk-questions.rofl.md) | 254 | 74 | 15 | 59 | 0 | 503 | 44 | 0 | 2 | 0 |
@@ -59,7 +60,7 @@
 | [js-walk-values](js-walk-values.rofl.md) | 92 | 40 | 6 | 33 | 0 | 161 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 230 | 86 | 15 | 69 | 0 | 459 | 49 | 0 | 17 | 0 |
 
-2460 heads without a phrase across these files.
+2503 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2164,6 +2165,8 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `handed_fn` in the flow and in the walk
 - `handed_run` in the effect and in the walk
 - `heard` in the effect and in the walk
+- `piece` in the flow and in the walk
+- `shape` in the code and in the walk
 - `own_name` in the code and in the walk
 - `unsure` in the code and in the walk
 - `type_word` in the code and in the main

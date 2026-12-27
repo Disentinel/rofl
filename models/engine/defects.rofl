@@ -71,6 +71,8 @@ is(w_js_method_by_a_name_put_together, key).
 is(w_js_method_names_still_lost, key).
 is(w_js_tree_filled_by_a_split_path, key).
 is(w_js_function_of_a_key_handed_what_lies_under_it, key).
+is(w_js_what_a_function_of_a_key_gives_back, key).
+is(w_js_object_behind_getters_put_on_a_function, origin).
 is(w_js_prototype_copied_by_a_clone, copy).
 is(w_js_walk_assign_onto_an_instance, copy).
 is(w_js_calls_with_an_origin_not_read_yet, origin).
@@ -190,7 +192,7 @@ edits(promises, "js/rules/js-walk-promises.rofl"). edits(promises, "js/checks/ch
 edits(copies, "js/rules/js-walk-objects.rofl"). edits(copies, "js/rules/js-walk-made.rofl"). edits(copies, "js/rules/js-prototypes.rofl").
 edits(wrappers, "js/rules/js-named-calls.rofl"). edits(wrappers, "js/rules/js-walk-closures.rofl").
 edits(tables, "js/rules/js-walk-language.rofl"). edits(tables, "js/rules/js-walk-lists.rofl").
-edits(keys, "js/rules/js-walk-sources.rofl"). edits(keys, "js/rules/js-walk-forms.rofl").
+edits(keys, "js/rules/js-walk-sources.rofl"). edits(keys, "js/rules/js-walk-forms.rofl"). edits(keys, "js/rules/js-walk-keys.rofl"). edits(keys, "js/rules/js-walk-paths.rofl").
 edits(origins, "js/rules/js-walk-objects.rofl"). edits(origins, "js/rules/js-text.rofl").
 
 waits(R, judge)     :- of_js_form(R).

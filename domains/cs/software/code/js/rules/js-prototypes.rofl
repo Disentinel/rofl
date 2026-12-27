@@ -36,6 +36,17 @@ on_proto[walk](CD, K, V)   :- es_static_call[code](C, "Object", "defineProperty"
                               arg_at[flow](C, 2, D), described[walk](D, V).
 on_proto[walk](CD, K, V)   :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, P), proto[walk](P, CD), arg_at[flow](C, 1, O),
                               member_value[flow](O, K, D), described[walk](D, V).
+-- `Object.assign(this, AlterMethods)`, `extend(this, AlterMethods)` in a method of the class: `this` in what is put there is that object
+on_proto[walk](CD, K, V)   :- mixes_in[walk](CD, K, V, _).
+mixes_in[walk](CD, K, V, F) :- mixed_in[walk](CD, L), member_value[flow](L, K, V), node_of[flow](V, F), fn_value[flow](F).
+-- ...also where such a method names it, `const self = this; return { add() { self.list.push(x) } }`
+in_class[walk](U, CD)      :- mixes_in[walk](CD, _, _, F), this_of[walk](T, F), fixed_read[code](U, T).
+mixed_in[walk](CD, L)      :- lays_on[walk](_, T, S), this_of[walk](T, M), class_method[code](CD, M), node_of[flow](S, L), literal_obj[walk](L).
+lays_on[walk](C, T, S)     :- merge_to_arg[flow](T, C), merge_from_arg[flow](S, C).
+lays_on[walk](C, T, S)     :- lib_puts[walk](C, T, S).
+lib_puts[walk](C, T, S)    :- lib_here[walk](C, P, F), lib_lays(P, F), arg_at[flow](C, 0, T), arg_at[flow](C, I, S), I > 0.
+copies[walk](C, T, S)      :- lib_puts[walk](C, T, S).
+takes[walk](C, T)          :- lib_puts[walk](C, T, _).
 described[walk](D, V)      :- has[walk](D, "value", V).
 described[walk](D, V)      :- has[walk](D, "get", V).
 getter[walk](F)            :- proto_got[walk](V), node_of[flow](V, F), fn_value[flow](F).

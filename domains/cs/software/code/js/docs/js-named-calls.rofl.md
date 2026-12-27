@@ -30,7 +30,7 @@ Reads:
 - from js-guards, in the gate: [asks_at](js-guards.rofl.md#asks_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [proto](js-prototypes.rofl.md#proto), [proto_read](js-prototypes.rofl.md#proto_read), [walks_all](js-prototypes.rofl.md#walks_all)
+- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [field](js-prototypes.rofl.md#field), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [proto](js-prototypes.rofl.md#proto), [proto_read](js-prototypes.rofl.md#proto_read), [walks_all](js-prototypes.rofl.md#walks_all)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -237,22 +237,22 @@ A node E is asked a job J either:
    - a job T [hands on](#jobs) J;
 2. if all of:
    - [`sorted`](#sorted)(E, something, By, T);
-   - [`has`](js-jsx.rofl.md#has)(E, By, V);
+   - [`has_kind`](#has_kind)(E, By, V);
    - a job T [hands on](#jobs) J;
    - unless a node V [holds the literal](js-dataflow.rofl.md#lit_of) some literal.
 
 <a id="sorted"></a>`sorted`(E, K, By, T) either:
 
-1. if a node E [is asked](js-bundles.rofl.md#does) kept(K, By, T) and [`has`](js-jsx.rofl.md#has)(E, By, something);
+1. if a node E [is asked](js-bundles.rofl.md#does) kept(K, By, T) and [`has_kind`](#has_kind)(E, By, something);
 2. if all of:
    - a node E [opens](js-walk-questions.rofl.md#open) a job U;
    - [`j_kept`](#j_kept)(U, K, By, T);
-   - [`has`](js-jsx.rofl.md#has)(E, By, something).
+   - [`has_kind`](#has_kind)(E, By, something).
 
 `free`(kept(K, By, T)) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
 
 `sorted`(E, K, By, X) if all of:
-  - [`has`](js-jsx.rofl.md#has)(E, By, something);
+  - [`has_kind`](#has_kind)(E, By, something);
   - a node E [meets](#at_obj) a job T;
   - [`kept_in`](#kept_in)(T, K, By, X).
 
@@ -265,7 +265,17 @@ A node E is asked a job J either:
 
 A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
-<a id="kind_is"></a>`kind_is`(E, By, K) if [`has`](js-jsx.rofl.md#has)(E, By, V) and a node V [holds the literal](js-dataflow.rofl.md#lit_of) K.
+<a id="kind_is"></a>`kind_is`(E, By, K) if [`has_kind`](#has_kind)(E, By, V) and a node V [holds the literal](js-dataflow.rofl.md#lit_of) K.
+
+> written in the object, or a field of the class it was made of, `Object.assign(Join.prototype, { grouping: "join" })`
+
+<a id="has_kind"></a>`has_kind`(E, By, V) either:
+
+1. if [`grouped_by`](#grouped_by)(something, something, By) and [`has`](js-jsx.rofl.md#has)(E, By, V);
+2. if all of:
+   - [`grouped_by`](#grouped_by)(something, something, By);
+   - a class CD [holds for its objects](js-prototypes.rofl.md#field) By and V;
+   - E [makes an object of](js-jsx.rofl.md#new) CD.
 
 <a id="grouped"></a>`grouped`(C, L) if all of:
   - [`call`](#call)(C);

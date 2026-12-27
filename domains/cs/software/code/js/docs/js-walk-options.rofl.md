@@ -128,7 +128,7 @@ A node S is asked a job N either:
 1. if [`merge_from_arg`](js-dataflow.rofl.md#merge_from_arg)(S, C) and [`table_at`](js-walk-forms.rofl.md#table_at)(S, O);
 2. if [`spread`](js-jsx.rofl.md#spread)(C, S) and [`table_at`](js-walk-forms.rofl.md#table_at)(S, O).
 
-> `strats[k](to[k], from[k])` runs each function of the table; what each is handed stays unsaid (`key_goes_along`)
+> `strats[k](to[k], from[k])` runs each function of the table; each handed what lies under its key (`key_goes_along`)
 
 `runs`(C, F), in the walk if all of:
   - [`from_table`](js-walk-forms.rofl.md#from_table)(U, V);

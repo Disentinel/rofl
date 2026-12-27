@@ -93,3 +93,25 @@ jobs[walk](in_p(K, T), X)  :- on_way[walk](T, K), jobs[walk](T, X), not_at[walk]
 jobs[walk](in_p(K, T), at(S, X)) :- on_way[walk](T, K), jobs[walk](T, at(S, X)), not path_job[walk](X), not way_step[walk](X).
 jobs[walk](in_p(K, T), in_p(K, U)) :- on_way[walk](T, K), jobs[walk](T, U), way_job[walk](U).
 jobs[walk](in_p(K, T), U)  :- on_way[walk](T, K), jobs[walk](T, of_p(Q)), path_near[walk](Q, K), job_of[walk](Q, K, U).
+
+-- A TREE FILLED BY A PATH AND READ BY ITS NAMES, `add(root, "a.b", f); root.a.b()`: the path is written at the call, so `f` stands under
+-- `b` of what stands under `a`, and under no other name. `under(C, P)` is the branch the call C makes at the stem P of its path
+--   tree_val[walk](C, R, K, A)   the call C puts A into the tree R under the path K
+limb[walk](under(C, P), S, under(C, Q)) :- tree_val[walk](C, _, K, _), path_stem[walk](K, P), next_part[walk](P, S, Q), path_stem[walk](K, Q), Q != K.
+limb[walk](under(C, P), S, A) :- tree_val[walk](C, _, K, A), next_part[walk](P, S, K).
+lands[walk](V, J)          :- asked[walk](B, S, J), limb[walk](B, S, V).
+born[walk](B)              :- limb[walk](B, _, _).
+thing[walk](B)             :- limb[walk](B, _, _).
+known[walk](S)             :- limb[walk](_, S, _).
+puts[walk](R, P, under(C, P)) :- tree_val[walk](C, R, K, _), path_stem[walk](K, P), P != K, N is str_segs(P, "."), N = 1.
+puts[walk](R, K, A)        :- tree_val[walk](C, R, K, A), N is str_segs(K, "."), N = 1.
+tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), path_root[walk](F, M), arg_at[flow](C, M, R).
+tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), top_of[walk](F, R), object_of[code](R, T), this_of[walk](T, _).
+tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), top_of[walk](F, R), literal_obj[walk](R).
+fills_tree[walk](C, F, K, A) :- resolves[code](C, F), goes_down[walk](F), path_put[walk](F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K),
+                              arg_at[flow](C, J, A).
+-- the root is what the way down starts from: a parameter, a field, an object in sight
+goes_down[walk](F)         :- cut_by_dots[walk](F, _), inside[tree](F, N), step_down[walk](N).
+top_of[walk](F, O)         :- goes_down[walk](F), is_param[walk](V, F, _), assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, _), object_of[code](L, O).
+top_of[walk](F, X)         :- top_of[walk](F, O), takes[walk](O, X).
+path_root[walk](F, M)      :- top_of[walk](F, X), is_param[walk](X, F, M).

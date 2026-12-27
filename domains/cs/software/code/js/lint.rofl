@@ -229,7 +229,6 @@ shape_owed(rb401d38f, instances_meet, w_lint_both_sides_of_one_instance).  -- do
 shape_owed(rb4226e5d, instances_meet, w_lint_both_sides_of_one_instance).  -- open[walk](E, gu(U)) :- open[walk](E, T), not is_fn[walk](E), doors_in
 shape_owed(re9e2ac44, instances_meet, w_lint_both_sides_of_one_instance).  -- open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[wa
 shape_owed(red31e5b2, instances_meet, w_lint_both_sides_of_one_instance).  -- doors_in[walk](T, U) :- j_full[walk](T, V), doors_in[walk](V, U).
-shape_owed(raa0cdf52, instances_meet, w_lint_both_sides_of_one_instance).  -- sorted[walk](E, K, By, X) :- has[walk](E, By, _), at_obj[walk](E, T), 
 shape_owed(raf7d7148, instances_meet, w_js_every_caller_hands_one_set).  -- lands[walk](V, J) :- does[walk](O, made(K, V)), this_asks[walk](O, K, 
 shape_owed(r7e85395b, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not k
 shape_owed(rf7b71bfd, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn

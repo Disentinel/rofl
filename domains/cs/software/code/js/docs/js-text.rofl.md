@@ -774,7 +774,17 @@ Declared as facts:
 | arg 1 | arg 2 |
 |---|---|
 | "push" | 0 |
+| "push" | 1 |
+| "push" | 2 |
+| "push" | 3 |
+| "push" | 4 |
+| "push" | 5 |
+| "push" | 6 |
+| "push" | 7 |
 | "unshift" | 0 |
+| "unshift" | 1 |
+| "unshift" | 2 |
+| "unshift" | 3 |
 | "add" | 0 |
 | "set" | 1 |
 
