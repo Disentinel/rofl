@@ -44,6 +44,8 @@ Reads:
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
+- from outside these files, in the flow:
+  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -485,6 +487,23 @@ Declared as facts:
 2. if [`const_read`](#const_read)(X, V) and [`gives_kind`](#gives_kind)(V, S);
 3. if [`let_read`](#let_read)(X, V) and [`kind`](#kind)(V, S);
 4. if [`let_read`](#let_read)(X, V) and [`gives_kind`](#gives_kind)(V, S).
+
+> (`let servers; if (..) servers = []; this.install(gallery, servers)`: what the function that reads or fills it declares may be given nothing yet)
+
+`sort`(X, N) either:
+
+1. if all of:
+   - [`let_read`](#let_read)(X, something);
+   - a node X [sees](js-dataflow.rofl.md#sees_binder) D;
+   - F [is nearest to](#nearest_v) X;
+   - [`inside`](#inside)(F, D);
+   - N is `undefined`;
+2. if all of:
+   - [`let_read`](#let_read)(X, V);
+   - a node X [sees](js-dataflow.rofl.md#sees_binder) D;
+   - F [is nearest to](#nearest_v) a node V;
+   - [`inside`](#inside)(F, D);
+   - N is `undefined`.
 
 <a id="gives_kind"></a>`gives_kind`(C, S) if all of:
   - [`makes_kind`](#makes_kind)(F, S);
@@ -1187,26 +1206,33 @@ A node is asked run_on(O, C) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`plain_site`](#plain_site)(C).
 
+`other_way`(C, E) if [`off_at`](#off_at)(C, E, I, something), unless [`some_way`](#some_way)(C, E, I).
+
+<a id="off_at"></a>`off_at`(C, E, I, X) if all of:
+  - [`seen_call`](#seen_call)(C, E);
+  - [`told_of`](#told_of)(E, I);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`sort`](#sort)(X, S);
+  - [`clash`](#clash)(E, I, S).
+
+> (what may be of two sorts is off only where both are)
+
+<a id="some_way"></a>`some_way`(C, E, I) if [`off_at`](#off_at)(C, E, I, X) and [`sort`](#sort)(X, S), unless [`clash`](#clash)(E, I, S).
+
 `other_way`(C, E) either:
 
 1. if all of:
    - [`seen_call`](#seen_call)(C, E);
-   - [`told_of`](#told_of)(E, I);
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-   - [`sort`](#sort)(X, S);
-   - [`clash`](#clash)(E, I, S);
-2. if all of:
-   - [`seen_call`](#seen_call)(C, E);
    - [`not_that`](#not_that)(E, I, V);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
    - [`word`](#word)(X, V);
-3. if all of:
+2. if all of:
    - [`seen_call`](#seen_call)(C, E);
    - [`named_at`](#named_at)(E, I);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
    - [`word`](#word)(X, V);
    - unless [`is_that`](#is_that)(E, I, V);
-4. if all of:
+3. if all of:
    - [`seen_call`](#seen_call)(C, E);
    - [`off_unsaid`](#off_unsaid)(E, I);
    - [`place_no`](js-named-calls.rofl.md#place_no)(I);
@@ -1214,7 +1240,7 @@ A node is asked run_on(O, C) if all of:
    - I >= N;
    - [`given_in_arm`](#given_in_arm)(F, E);
    - unless [`filled_in_place`](#filled_in_place)(F, I);
-5. if [`seen_call`](#seen_call)(C, E), [`given_n`](#given_n)(C, N), and [`clash_n`](#clash_n)(E, N).
+4. if [`seen_call`](#seen_call)(C, E), [`given_n`](#given_n)(C, N), and [`clash_n`](#clash_n)(E, N).
 
 <a id="off_unsaid"></a>`off_unsaid`(E, I) either:
 

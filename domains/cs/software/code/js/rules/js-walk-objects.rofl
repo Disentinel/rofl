@@ -113,7 +113,8 @@ still_of[walk](O, K, CD) :- over_asked[walk](O, K), class_else[walk](O, CD).
 still_of[walk](O, K, CD) :- over_asked[walk](O, K), obj_new[walk](E, O), new_seen[walk](E, CD), not put_over[walk](E, K).
 still_of[walk](o(top, W, E), K, CD) :- over_asked[walk](o(top, W, E), K), put_over[walk](E, K), obj_new[walk](E, o(top, W, E)), new_seen[walk](E, CD).
 over_name[walk](K) :- put_over[walk](_, K).
-put_over[walk](E, K) :- put_after[walk](E, K, F, P, I), not back_before[walk](F, P, I).
+-- (`el.children = []` where the class says `set children(v)` runs that setter: nothing is put over it)
+put_over[walk](E, K) :- put_after[walk](E, K, F, P, I), not back_before[walk](F, P, I), not setkey[walk](K).
 put_after[walk](E, K, F, P, I) :- construct[value](E), decl_value[flow](D, E), decl[value](D, const), sees_binder[code](X, D), mem[walk](L, X, K),
                              assign[value](A, L, _), plain_assign[flow](A), nth[tree](P, I, A), body[value](F, P), nearest_v[flow](F, E).
 back_before[walk](F, P, I) :- put_after[walk](_, _, F, P, I), ret[walk](F, R), not back_late[walk](F, P, I, R).
@@ -287,7 +288,10 @@ of_class[walk](X)            :- own_key[walk](_, X, _).
 given_own[walk](any(U), A, as(M, I)) :- asked_down[walk](M, I), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
 plain_t[walk](as(M, I))      :- asked_down[walk](M, I).
 asked_down[walk](M, I)       :- tok[walk](as(M, I)), by_class[walk](_, M, I).
-given_own[walk](any(U), A, run(X)) :- socket[walk](M, I, run(X)), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
+-- (`this.request(this.process)`, and `request(callback) { callback(x) }` of a class below: the method of this very class is run there)
+given_own[walk](any(U), A, run(X)) :- class_runs[walk](M, I, X), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
+class_runs[walk](M, I, X)    :- by_class[walk](_, M, I), socket[walk](M, I, run(X)).
+jobs[walk](run(X), run(X))   :- class_runs[walk](_, _, X).
 own_asked[walk](C, O, T)     :- filled_call[walk](C), result[walk](C, own(O, T)).
 own_asked[walk](C, O, T)     :- filled_call[walk](C), inner[walk](C, _, own(O, T)).
 own_from[walk](C, O, U)      :- own_asked[walk](C, O, _), class_of[walk](O, U).

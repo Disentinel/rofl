@@ -26,7 +26,7 @@ Reads:
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [hands](js-text.rofl.md#hands), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
-- from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [jobs_to](js-walk.rofl.md#jobs_to), [lands_key](js-walk.rofl.md#lands_key), [prim_field](js-walk.rofl.md#prim_field), [prim_place](js-walk.rofl.md#prim_place)
+- from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [jobs_to](js-walk.rofl.md#jobs_to), [lands_key](js-walk.rofl.md#lands_key), [prim_field](js-walk.rofl.md#prim_field), [prim_place](js-walk.rofl.md#prim_place), [setkey](js-walk.rofl.md#setkey)
 - from js-walk-arms: [enter](js-walk-arms.rofl.md#enter), [into](js-walk-arms.rofl.md#into), [list_in_arm](js-walk-arms.rofl.md#list_in_arm), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-closures: [beside](js-walk-closures.rofl.md#beside), [far_arg](js-walk-closures.rofl.md#far_arg), [framed_arg](js-walk-closures.rofl.md#framed_arg), [loose](js-walk-closures.rofl.md#loose), [plain_t](js-walk-closures.rofl.md#plain_t)
 - from js-walk-container: [in_box](js-walk-container.rofl.md#in_box)
@@ -445,7 +445,12 @@ Any(a class CD) asks of the object J if a node T [is the this of the class](js-p
 
 <a id="over_name"></a>`over_name`(K) if [`put_over`](#put_over)(something, K).
 
-<a id="put_over"></a>`put_over`(E, K) if [`put_after`](#put_after)(E, K, F, P, I), unless [`back_before`](#back_before)(F, P, I).
+> (`el.children = []` where the class says `set children(v)` runs that setter: nothing is put over it)
+
+<a id="put_over"></a>`put_over`(E, K) if all of:
+  - [`put_after`](#put_after)(E, K, F, P, I);
+  - unless [`back_before`](#back_before)(F, P, I);
+  - unless [`setkey`](js-walk.rofl.md#setkey)(K).
 
 <a id="put_after"></a>`put_after`(E, K, F, P, I) if all of:
   - [`construct`](#construct)(E);
@@ -1058,11 +1063,17 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
 
 <a id="asked_down"></a>`asked_down`(M, I) if as(M, I) [is a job of its own](js-walk-questions.rofl.md#tok) and [`by_class`](js-answers.rofl.md#by_class)(something, M, I) in the walk.
 
-`given_own`(any(U), X, run(X)) if all of:
-  - M [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(X);
+> (`this.request(this.process)`, and `request(callback) { callback(x) }` of a class below: the method of this very class is run there)
+
+`given_own`(any(U), Y, run(X)) if all of:
+  - [`class_runs`](#class_runs)(M, I, X);
   - [`goes_down`](#goes_down)(C, M, U);
   - [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, M);
-  - [`down_arg`](#down_arg)(C, I, X).
+  - [`down_arg`](#down_arg)(C, I, Y).
+
+<a id="class_runs"></a>`class_runs`(M, I, X) if [`by_class`](js-answers.rofl.md#by_class)(something, M, I) in the walk and M [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(X).
+
+Run(X) hands on run(X) if [`class_runs`](#class_runs)(something, something, X).
 
 <a id="own_asked"></a>`own_asked`(C, O, T) either:
 
