@@ -29,6 +29,9 @@ class(tool,     "a check is there and does not speak: excused by name, blind to 
 
 -- ============================================================== THE OPEN ITEMS
 edb(is).
+is(w_js_a_listener_put_by_a_setter, table).
+is(w_js_packages_meet_in_a_parameter, instance).
+is(w_js_window_under_an_alias, outside).
 is(w_an_excuse_of_the_lint_is_of_one_rule, tool).
 is(w_js_a_function_wrapped_and_put_back, wrap).
 is(w_js_called_from_code_built_as_text, unsaid).
