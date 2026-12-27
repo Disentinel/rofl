@@ -3045,6 +3045,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", same_test)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", all_given).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", arm_says).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", switch_case).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", switch_on).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", switched).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", case_word).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", case_tested).

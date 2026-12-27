@@ -54,7 +54,9 @@ arm_says[walk](N, F, I, W, yes)  :- test_of[walk](G, F, I, W, no), tested_at[wal
 -- `switch (setting) { case 'etag': this.set('etag fn', compileETag(val)); break; .. }`: a case no other falls into is of its word,
 -- and the default of a word no case names
 switch_case[walk](S, K, N) :- oxc_c[ast_oxc](S, cases, K, N).
-switched[walk](S, F, I)    :- oxc_k[ast_oxc](S, switch_statement), oxc_c[ast_oxc](S, discriminant, 0, O), only_param[walk](O, F, I).
+-- (apart from what reads the walk: a rule over the raw tree takes all it reads below the lemmas a `why` stops at)
+switch_on[walk](S, O)      :- oxc_k[ast_oxc](S, switch_statement), oxc_c[ast_oxc](S, discriminant, 0, O).
+switched[walk](S, F, I)    :- switch_on[walk](S, O), only_param[walk](O, F, I).
 case_word[walk](N, T, V)   :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test, 0, T), literal[value](T, V).
 case_tested[walk](N)       :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test, 0, _).
 fallen_into[walk](N)       :- switch_case[walk](S, K, N), J is K - 1, switch_case[walk](S, J, P), not case_leaves[walk](P).

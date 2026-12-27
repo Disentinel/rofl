@@ -252,10 +252,11 @@ Reads:
 
 <a id="switch_case"></a>`switch_case`(S, K, N) if [`oxc_c`](#oxc_c)(S, `cases`, K, N).
 
-<a id="switched"></a>`switched`(S, F, I) if all of:
-  - [`oxc_k`](#oxc_k)(S, `switch_statement`);
-  - [`oxc_c`](#oxc_c)(S, `discriminant`, 0, O);
-  - [`only_param`](#only_param)(O, F, I).
+> (apart from what reads the walk: a rule over the raw tree takes all it reads below the lemmas a `why` stops at)
+
+<a id="switch_on"></a>`switch_on`(S, O) if [`oxc_k`](#oxc_k)(S, `switch_statement`) and [`oxc_c`](#oxc_c)(S, `discriminant`, 0, O).
+
+<a id="switched"></a>`switched`(S, F, I) if [`switch_on`](#switch_on)(S, O) and [`only_param`](#only_param)(O, F, I).
 
 <a id="case_word"></a>`case_word`(N, T, V) if all of:
   - [`switch_case`](#switch_case)(something, something, N);
