@@ -205,6 +205,13 @@ in_bag[walk](X, B)      :- takes[walk](X, B), literal_obj[walk](B).
 puts[walk](X, each, V)  :- in_bag[walk](X, _), put_in[walk](X, V), not part_out[walk](X, V), not put_named[walk](X, V).
 -- `for (const type of ['any', 'string']) root[type] = f`: under those names, and not under any
 put_named[walk](X, V)   :- named_store[walk](X, _, V), fn_value[flow](V).
+-- `slot[1] = f`, `slot[0] ??= make()`: at that place of the list, and `slot[0]()` runs no f. Where the list is sorted, cut or
+-- shifted the place says nothing
+puts[walk](X, nth(I), V) :- put_place[walk](X, I, V).
+put_named[walk](X, V)   :- put_place[walk](X, _, V).
+put_place[walk](X, I, V) :- in_bag[walk](X, B), elof_at[walk](L, I), object_of[code](L, X), assign[value](A, L, V), sets_place[walk](A), not stirred[walk](B).
+sets_place[walk](A)     :- plain_assign[flow](A).
+sets_place[walk](A)     :- or_assign[walk](A, _, _).
 -- `m.set('add', f)`, `m.get('add')`: under its word, met by a question of that word and by one of any
 puts[walk](X, nth(W), V) :- in_bag[walk](X, _), put_word[walk](X, W, V).
 put_word[walk](X, W, V) :- keyed_by[walk](C, _, put, A), member_call[flow](C, X, _), arg_at[flow](C, 1, V), lit_of[flow](A, W), sure_key[walk](A).

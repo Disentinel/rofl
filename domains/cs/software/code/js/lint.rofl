@@ -210,7 +210,6 @@ shape_owed(rb22f11fa, instances_meet, w_lint_both_sides_of_one_instance).  -- me
 shape_owed(rc23c75e6, instances_meet, w_lint_both_sides_of_one_instance).  -- has_k[walk](E, K) :- new[walk](E, CD), class_k[walk](CD, K).
 shape_owed(rd8f8e6c2, instances_meet, w_lint_both_sides_of_one_instance).  -- heir_says[walk](C, D, G) :- callee[walk](C, N), mem[walk](N, T, K), in
 shape_owed(re9e601a2, instances_meet, w_lint_both_sides_of_one_instance).  -- runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk
-shape_owed(rc5dc44dc, instances_meet, w_lint_both_sides_of_one_instance).  -- inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), 
 shape_owed(r5f61747a, instances_meet, w_lint_both_sides_of_one_instance).  -- made_job[walk](W, K, J) :- made_ask[walk](W, K, T), jobs_in[walk](T, J
 shape_owed(r26cadc00, instances_meet, w_lint_both_sides_of_one_instance).  -- promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), 
 shape_owed(r2f98218e, instances_meet, w_lint_both_sides_of_one_instance).  -- awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)),
@@ -226,7 +225,6 @@ shape_owed(r9daf7ae1, instances_meet, w_lint_both_sides_of_one_instance).  -- on
 shape_owed(r5b1d54f3, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
 shape_owed(r8247e674, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), of_host_class[walk](E), do
 shape_owed(rb401d38f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
-shape_owed(rb4226e5d, instances_meet, w_lint_both_sides_of_one_instance).  -- open[walk](E, gu(U)) :- open[walk](E, T), not is_fn[walk](E), doors_in
 shape_owed(re9e2ac44, instances_meet, w_lint_both_sides_of_one_instance).  -- open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[wa
 shape_owed(red31e5b2, instances_meet, w_lint_both_sides_of_one_instance).  -- doors_in[walk](T, U) :- j_full[walk](T, V), doors_in[walk](V, U).
 shape_owed(raf7d7148, instances_meet, w_js_every_caller_hands_one_set).  -- lands[walk](V, J) :- does[walk](O, made(K, V)), this_asks[walk](O, K, 
@@ -358,7 +356,6 @@ shape_owed(re415cafd, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(reea2f78a, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
 shape_owed(rf4848d44, instances_meet, w_js_rules_that_read_much_for_little).  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, U), re
 shape_owed(rff5b4e00, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
-shape_owed(r5587e9ef, instance_lost, w_js_every_caller_hands_one_set).  -- jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
 shape_owed(r59348b36, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(r8d11dc3e, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(rd7b5bea1, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).

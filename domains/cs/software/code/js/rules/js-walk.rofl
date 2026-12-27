@@ -17,8 +17,8 @@ jobs[walk](to(N), J) :- asker[walk](N), past_guard[walk](N, J).
 jobs[walk](rs(C), J) :- result[walk](C, J), returns[walk](C), not by_path[walk](C).
 returns[walk](C) :- runs[walk](C, F), returns_own[walk](F).
 jobs[walk](fr(C), J) :- inner[walk](C, _, J), hangs[walk](C, _, _), not by_path[walk](C).
-jobs[walk](fm(B, W), J) :- framed[walk](B, W, J), binds[walk](B).
-jobs[walk](fm(B, loose), J) :- loose[walk](B, J), binds[walk](B).
+jobs[walk](fm(B, W), J) :- framed[walk](B, W, J), binds[walk](B), not host_ret[walk](B).
+jobs[walk](fm(B, loose), J) :- loose[walk](B, J), binds[walk](B), not host_ret[walk](B).
 binds[walk](B) :- captures[walk](B, _, _, _, _).
 binds[walk](B) :- captures_this[walk](B, _, _).
 jobs[walk](ks(A, K), J) :- lands_key[walk](A, K, T), jobs_to[walk](T, J).
@@ -91,6 +91,16 @@ guards_name[walk](N, Name, File) :- length_test[walk](G, Name, File, _, _), hold
 holds_at[walk](N, G, How) :- a_test[walk](G), executes_if[value](N, G, How).
 holds_at[walk](N, G, falsy) :- a_test[walk](G), executes_if[value](A, G, truthy), completes_abruptly[code](A), parent[tree](S, A),
                         nth[tree](B, J, S), strict[tree](B), nth[tree](B, I, N), I > J.
+-- `if (f.length === 0 || f.length === 1) .. else f(a, b)`, `if (ok && typeof x === 'string') use(x)`: what the whole says of its part
+holds_at[walk](N, X, How) :- cond_says[walk](X, How, G, HG), executes_if[value](N, G, HG).
+cond_says[walk](X, falsy, G, falsy)   :- a_test[walk](X), logical[value](G, "||", X, _).
+cond_says[walk](X, falsy, G, falsy)   :- a_test[walk](X), logical[value](G, "||", _, X).
+cond_says[walk](X, truthy, G, truthy) :- a_test[walk](X), logical[value](G, "&&", X, _).
+cond_says[walk](X, truthy, G, truthy) :- a_test[walk](X), logical[value](G, "&&", _, X).
+cond_says[walk](X, How, G, falsy)     :- cond_says[walk](X, How, Y, falsy), logical[value](G, "||", Y, _).
+cond_says[walk](X, How, G, falsy)     :- cond_says[walk](X, How, Y, falsy), logical[value](G, "||", _, Y).
+cond_says[walk](X, How, G, truthy)    :- cond_says[walk](X, How, Y, truthy), logical[value](G, "&&", Y, _).
+cond_says[walk](X, How, G, truthy)    :- cond_says[walk](X, How, Y, truthy), logical[value](G, "&&", _, Y).
 a_test[walk](G) :- typeof_test[code](G, _, _, _, _).
 a_test[walk](G) :- length_test[walk](G, _, _, _, _).
 -- `if (x instanceof C) { use(x) }`, `if (x instanceof C) return; use(x)`: at such a read x is an object of C, or none of C; so
