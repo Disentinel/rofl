@@ -144,6 +144,10 @@ worded[walk](A)            :- word[walk](A, _).
 const_read[walk](A, V)     :- is_arg[walk](A), sees_binder[code](A, D), decl[value](D, const), decl_value[flow](D, V).
 const_read[walk](A, F)     :- is_arg[walk](A), sees_decl[code](A, F), fn_value[flow](F).
 is_arg[walk](A)            :- arg_at[flow](_, _, A).
+-- (`produce(base as State, ..)`)
+is_arg[walk](X)            :- is_arg[walk](A), passes[value](A, X).
+sort[walk](A, S)           :- is_arg[walk](A), passes[value](A, X), sort[walk](X, S).
+word[walk](A, V)           :- is_arg[walk](A), passes[value](A, X), word[walk](X, V).
 sorted_arg[walk](A)        :- is_arg[walk](A), sort[walk](A, _).
 
 -- ...AND WHERE IT DOES NOT GO WITH THAT
