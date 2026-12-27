@@ -40,7 +40,7 @@ Reads:
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [same](js-libraries.rofl.md#same)
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
-- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [result](js-named-calls.rofl.md#result), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [class_k](js-named-calls.rofl.md#class_k), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [result](js-named-calls.rofl.md#result), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name), [value_write](js-structure.rofl.md#value_write)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -416,7 +416,7 @@ A node is asked back(ei(J)) if [`asked`](js-walk.rofl.md#asked)(O, `each`, J) an
 
 <a id="walks_itself"></a>`walks_itself`(O) if [`obj_k`](js-walk.rofl.md#obj_k)(O, `symbol_iterator`).
 
-<a id="class_k"></a>`class_k`(CD, `each`) if [`class_k`](#class_k)(CD, `symbol_iterator`).
+`class_k`(CD, `each`) if [`class_k`](js-named-calls.rofl.md#class_k)(CD, `symbol_iterator`).
 
 <a id="ei_of"></a>`ei_of`(J) either:
 
