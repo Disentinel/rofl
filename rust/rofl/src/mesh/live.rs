@@ -183,11 +183,13 @@ pub struct Resident {
     done: Mutex<u64>,
     cv: Condvar,
     workers: usize,
+    /// What each worker holds unknown after the change it is done with.
+    pub unknown: Mutex<Vec<(usize, Vec<u64>)>>,
 }
 
 impl Resident {
     pub fn new(workers: usize) -> Arc<Resident> {
-        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers })
+        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers, unknown: Mutex::default() })
     }
 
     /// A worker is done with a change (or the first evaluation) and handed its sets over.
@@ -244,6 +246,14 @@ pub struct Live {
     pub socket: Vec<String>,
     /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
     pub session: Option<crate::session::Session>,
+    pub shrugs: Shrugs,
+}
+
+/// What the shrugs are written from beside the rows (`shrug::rows`).
+pub struct Shrugs {
+    pub rules: Vec<super::plan::RRule>,
+    pub undefined: crate::mesh::HashSet<(String, u64)>,
+    pub stated: crate::mesh::HashSet<(String, u64)>,
 }
 
 /// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
@@ -692,7 +702,29 @@ impl Live {
             self.broken = true;
             return Err(serde_json::json!({ "ok": false, "error": "the change met a wall" }));
         }
+        self.say_unknown(&[]);
         Ok(())
+    }
+
+    /// The shrugs of the world as it is now, in the place of those it held; `late`: holes no row says.
+    pub fn say_unknown(&mut self, late: &[u64]) {
+        let unknown = std::mem::take(&mut *self.res.unknown.lock().unwrap());
+        let (Some(h), Some(&r)) = (self.prog.hole, self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) else { return };
+        let mut sets = self.sets.lock().unwrap();
+        let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
+        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().chain(late).copied().collect();
+        let rows = super::shrug::rows(&self.prog, &self.shrugs.rules, &results, &unknown, &self.shrugs.undefined, &self.shrugs.stated);
+        if sets.iter().map(|sh| sh[r].n - sh[r].dead_n).sum::<usize>() * 3 == rows.len() && rows.chunks(3).all(|row| sets.iter().any(|sh| sh[r].contains(row))) {
+            return;
+        }
+        for set in sets.iter_mut().map(|sh| &mut sh[r]) {
+            (0..set.n).for_each(|i| if !set.dead(i) { set.kill(i) });
+        }
+        for row in rows.chunks(3) {
+            sets[0][r].insert(row);
+            let i = sets[0][r].n - 1;
+            sets[0][r].witness(i, &[super::eval::AXIOM]);
+        }
     }
 
     /// What `evaluate` gave, in the base facts of a world whose files are not read alone yet.
@@ -764,7 +796,7 @@ impl Live {
         let s = self.session.as_mut()?;
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
-        if self.prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+        if self.prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
             return None;
         }
         s.ask_called(q, |e, l| super::wn::unfold(e, &self.prog, &shards, l))

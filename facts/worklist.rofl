@@ -5143,7 +5143,9 @@ work(w_unknown_stops_deltas_unsaid,
 work_state(w_unknown_stops_deltas_unsaid, done).
 work(w_unknown_takes_no_delta,
   "A WORLD THAT HOLDS AN UNKNOWN TAKES NO EDIT BY DELTA (2026-12-24, f_one_unknown_costs_what_reads_it). Under sealed(provenance) the layers the edit does not reach are taken as they were (f_a_hole_costs_only_the_rule_that_met_it); a world that keeps its derivations keeps no state once it holds a hole, and is evaluated whole. It is said now, with the rule's place, and no live world is raised for it, but the edit still costs the evaluation. Next: a delta that says the unknowns again, where the change reaches the rule that holed or a row left unknown: they are rows of their own sets (`usets`), so what a fact taken out held unknown is to be taken out as its rows are.").
-work_state(w_unknown_takes_no_delta, open).
+work_state(w_unknown_takes_no_delta, done).
+work_closed_by(w_unknown_takes_no_delta, "rust/rofl/tests/unknown.rs").
+work_closed_by(w_unknown_takes_no_delta, "rust/rofl/tests/kept_random.rs").
 work(w_many_facts_come_by_delta_dearer_than_anew,
   "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes. DONE the same day: more than 100 000 facts and more than a quarter of what the world holds are evaluated anew (f_many_new_facts_are_evaluated_anew).").
 work_state(w_many_facts_come_by_delta_dearer_than_anew, done).
@@ -5418,3 +5420,9 @@ work_state(w_js_what_a_copy_is_made_with, open).
 work(w_js_getter_made_by_a_helper_for_a_name,
   "A GETTER LAID BY A HELPER RUNS WHAT THE HELPER WAS HANDED (2026-12-26). zod's util.ts:1231, `Object.defineProperty(proto, key, { get() { return compute(this) } })`: reading `inst._zod.optin` runs the `compute` that was handed with that key, and the model names none of the 10 that ran. Next: the pair (key, function) of the helper's call, as `new_hands[walk]` keeps the argument of `new` by its place.").
 work_state(w_js_getter_made_by_a_helper_for_a_name, open).
+work(w_unknown_in_an_aggregate_takes_no_delta,
+  "AN EDIT OF A WORLD WHERE AN UNKNOWN REACHES A FOLD IS STILL EVALUATED WHOLE (2026-12-26). An edit says the unknowns anew (f_a_change_says_the_unknowns_anew), but not where one is a member of an aggregate, a lattice cell, a threshold or a walked closure, or where a rule reads `hole` or `shrug`: 71 worlds of the tree, nearly all of them the checks of the aggregates. Next: fold a group again with the unknown members it has now (mesh/delta.rs `deep`, eval.rs settle_wd). Beside it: an edit says anew ALL that is unknown and runs whole every rule that met a fault, whatever it touched; to unsay only what the change reaches is Gate::reach over the relations it moves.").
+work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
+work(w_two_worlds_differ_after_a_fact_out_and_back,
+  "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
+work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
