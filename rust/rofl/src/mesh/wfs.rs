@@ -6,6 +6,7 @@
 
 use crate::mesh::val::{self, Val};
 use crate::mesh::world::{wfs_name, Wfs};
+use crate::walk::Node;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -13,30 +14,28 @@ type Rows = BTreeMap<String, (usize, BTreeSet<Vec<Val>>)>;
 
 /// A value's dictionary entry, its parts first, so that the process reading it can name and match it.
 fn entry(v: Val, seen: &mut crate::mesh::HashSet<Val>, out: &mut String) {
-    if val::as_int(v).is_some() || !seen.insert(v) {
-        return;
-    }
     let hex = |t: &str| t.bytes().map(|b| format!("{b:02x}")).collect::<String>();
-    match val::dict().get(v) {
-        Some(val::Entry::Atom(t)) => {
-            let _ = writeln!(out, "=a\t{}", hex(&t));
+    crate::walk::fold(&mut (seen, out), v, |(seen, out), v| {
+        if val::as_int(v).is_some() || !seen.insert(v) {
+            return Node::Is(());
         }
-        Some(val::Entry::Str(t)) => {
-            let _ = writeln!(out, "=s\t{}", hex(&t));
-        }
-        Some(val::Entry::Func(n, args)) => {
-            entry(n, seen, out);
-            for a in &args {
-                entry(*a, seen, out);
+        match val::dict().get(v) {
+            Some(val::Entry::Atom(t)) => {
+                let _ = writeln!(out, "=a\t{}", hex(&t));
             }
-            let _ = write!(out, "=f\t{n:x}");
-            for a in &args {
-                let _ = write!(out, "\t{a:x}");
+            Some(val::Entry::Str(t)) => {
+                let _ = writeln!(out, "=s\t{}", hex(&t));
             }
-            out.push('\n');
+            Some(val::Entry::Func(n, args)) => {
+                let of = std::iter::once(&n).chain(&args).map(|x| format!("\t{x:x}")).collect::<String>();
+                return Node::In(of, std::iter::once(n).chain(args).collect());
+            }
+            None => {}
         }
-        None => {}
-    }
+        Node::Is(())
+    }, |(_, out), of, _| {
+        let _ = writeln!(out, "=f{of}");
+    })
 }
 
 fn unhex(t: &str) -> String {

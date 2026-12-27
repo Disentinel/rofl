@@ -810,17 +810,29 @@ impl Out {
 fn value(write: impl FnOnce(&mut Out)) -> Value {
     let mut o = Out(Vec::new());
     write(&mut o);
-    serde_json::from_slice(&o.0).expect("a snapshot's own text reads back")
+    let mut from = serde_json::Deserializer::from_slice(&o.0);
+    // (its own nesting is bounded by `term`; a list of a fact is nested as deep as it is long, past the reader's 128)
+    from.disable_recursion_limit();
+    serde::Deserialize::deserialize(&mut from).expect("a snapshot's own text reads back")
 }
 
+/// A term as JSON, a level of it two of JSON's; one nested deeper than a reader can be asked to go, as its text.
 fn term(o: &mut Out, h: &Heap, t: Term) {
+    if h.deeper_than(t, crate::rofl_parse::RULE_DEEP) {
+        o.s(r#"{"k":"deep","v":"#, &h.canon(t));
+        return o.raw("}");
+    }
+    nested(o, h, t);
+}
+
+fn nested(o: &mut Out, h: &Heap, t: Term) {
     match t.kind() {
         TermK::Var(s) => o.s(r#"{"k":"v","name":"#, h.name(s)),
         TermK::Atom(s) => o.s(r#"{"k":"a","name":"#, h.name(s)),
         TermK::Str(s) => o.s(r#"{"k":"s","v":"#, h.name(s)),
         TermK::Int(n) => o.n(r#"{"k":"i","v":"#, n),
         TermK::Func(i) => {
-            terms(o, r#"{"args":"#, h, h.fargs(i));
+            o.list(r#"{"args":"#, h.fargs(i), |o, a| nested(o, h, *a));
             o.s(r#","k":"f","name":"#, h.name(h.fname(i)));
         }
     }

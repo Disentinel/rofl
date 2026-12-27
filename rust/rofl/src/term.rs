@@ -19,6 +19,7 @@
 
 use crate::arena::{Arena, VolR, VolW};
 use crate::dict::{Dict, Seen, SHARED0};
+use crate::walk::{any, fold, write, Node};
 use std::sync::Arc as Rc;
 
 pub type Sym = u32;
@@ -731,26 +732,34 @@ impl Heap {
     }
 
     pub fn is_ground(&self, t: Term) -> bool {
-        match t.kind() {
-            TermK::Var(_) => false,
-            TermK::Func(i) => self.fargs(i).iter().all(|a| self.is_ground(*a)),
-            _ => true,
-        }
+        !any(t, |t, todo| {
+            if let TermK::Func(i) = t.kind() {
+                todo.extend(self.fargs(i).iter().filter(|a| a.is_var() || a.is_func()));
+            }
+            t.is_var()
+        })
     }
 
+    /// The variables of `t`, each once, in the order they are written.
     pub fn vars_of(&self, t: Term, into: &mut Vec<Sym>) {
-        match t.kind() {
-            TermK::Var(v)
-                if !into.contains(&v) => {
-                    into.push(v)
-                }
-            TermK::Func(i) => {
-                for a in self.fargs(i) {
-                    self.vars_of(*a, into);
-                }
+        any(t, |t, todo| {
+            match t.kind() {
+                TermK::Var(v) if !into.contains(&v) => into.push(v),
+                TermK::Func(i) => todo.extend(self.fargs(i).iter().rev()),
+                _ => {}
             }
-            _ => {}
-        }
+            false
+        });
+    }
+
+    /// Whether `t` is nested deeper than `most`.
+    pub fn deeper_than(&self, t: Term, most: usize) -> bool {
+        any((t, 0), |(t, at), todo| {
+            if let TermK::Func(i) = t.kind() {
+                todo.extend(self.fargs(i).iter().filter(|a| a.is_func()).map(|a| (*a, at + 1)));
+            }
+            t.is_func() && at >= most
+        })
     }
 
     pub fn bytes(&self) -> usize {
@@ -787,16 +796,17 @@ impl Heap {
     /// injective, and its lexicographic order is the kernel's order. Written
     /// into a caller-owned buffer so that nothing keeps it.
     pub fn canon_term(&self, t: Term, out: &mut String) {
+        write(t, out, ",", |t, out| self.canon_leaf(t, out));
+    }
+
+    /// A term that is no compound written, or a compound's name, and its arguments given.
+    pub(crate) fn canon_leaf(&self, t: Term, out: &mut String) -> Option<std::iter::Copied<std::slice::Iter<'_, Term>>> {
         match t.kind() {
             TermK::Var(v) => {
                 out.push('?');
                 out.push_str(self.name(v));
             }
-            TermK::Int(v) => {
-                let mut b = itoa(v);
-                out.push_str(b.as_str());
-                b.clear();
-            }
+            TermK::Int(v) => out.push_str(&v.to_string()),
             TermK::Str(s) => json_string(self.name(s), out),
             TermK::Atom(a) => {
                 let n = self.name(a);
@@ -804,16 +814,10 @@ impl Heap {
             }
             TermK::Func(i) => {
                 out.push_str(self.name(self.fname(i)));
-                out.push('(');
-                for (k, a) in self.fargs(i).iter().enumerate() {
-                    if k > 0 {
-                        out.push(',');
-                    }
-                    self.canon_term(*a, out);
-                }
-                out.push(')');
+                return Some(self.fargs(i).iter().copied());
             }
         }
+        None
     }
 
     pub fn canon(&self, t: Term) -> String {
@@ -826,10 +830,6 @@ impl Heap {
 /// What stands in the key of a data-stratified correlation for a group no rule bound: an atom no source can write,
 /// spelled `_` wherever a term is printed (datastrat.rs).
 pub const DS_ANY: &str = "\u{1}any";
-
-fn itoa(v: i64) -> String {
-    v.to_string()
-}
 
 /// `JSON.stringify` of a string, which is what `canonTerm` spells a string as.
 /// V8 escapes `"` and `\`, the five short controls, and every other C0 as
@@ -896,84 +896,77 @@ pub fn walk(h: &Heap, mut t: Term, s: &Subst) -> Term {
 /// it is bound, which is the common case and the one place a port can avoid
 /// rebuilding a term the JS engine rebuilds and drops.
 pub fn resolve(h: &mut Heap, t: Term, s: &Subst) -> Term {
-    let t = walk(h, t, s);
-    if let TermK::Func(i) = t.kind() {
-        if !touches(h, t, s) {
-            return t;
-        }
-        let name = h.fname(i);
-        let args: Vec<Term> = h.fargs(i).to_vec();
-        let mapped: Vec<Term> = args.into_iter().map(|a| resolve(h, a, s)).collect();
-        return h.mkf(name, &mapped);
+    if !touches(h, t, s) {
+        return t;
     }
-    t
+    fold(h, t, |h, t| match walk(h, t, s) {
+        t if t.is_func() => parts(h, t),
+        t => Node::Is(t),
+    }, remade)
+}
+
+/// What a `fold` that maps a term's leaves makes of a compound: its name and arguments.
+pub(crate) fn parts(h: &Heap, t: Term) -> Node<Term, u32, Term> {
+    match t.kind() {
+        TermK::Func(i) => Node::In(i, h.fargs(i).to_vec()),
+        _ => Node::Is(t),
+    }
+}
+
+/// The compound `i` with the arguments a `fold` made of its own: itself where none of them moved.
+pub(crate) fn remade(h: &mut Heap, i: u32, args: Vec<Term>) -> Term {
+    if h.fargs(i) == args { Term::func(i) } else { h.mkf(h.fname(i), &args) }
 }
 
 /// Would resolving this term under `s` build anything new? A functor whose
 /// variables are all unbound resolves to itself.
 pub fn touches(h: &Heap, t: Term, s: &Subst) -> bool {
-    match t.kind() {
-        TermK::Var(v) => lookup(s, v).is_some(),
-        TermK::Func(i) => {
-            let f: Vec<Term> = h.fargs(i).to_vec();
-            f.iter().any(|a| touches(h, *a, s))
+    any(t, |t, todo| {
+        if let TermK::Func(i) = t.kind() {
+            todo.extend(h.fargs(i).iter().rev());
         }
-        _ => false,
-    }
+        matches!(t.kind(), TermK::Var(v) if lookup(s, v).is_some())
+    })
 }
 
 /// Whether `v` occurs in `t` under `s`.
 fn occurs(h: &Heap, v: Sym, t: Term, s: &Subst) -> bool {
-    match walk(h, t, s).kind() {
+    any(t, |t, todo| match walk(h, t, s).kind() {
         TermK::Var(w) => w == v,
-        TermK::Func(i) => h.fargs(i).iter().any(|a| occurs(h, v, *a, s)),
+        TermK::Func(i) => {
+            todo.extend(h.fargs(i).iter().rev());
+            false
+        }
         _ => false,
-    }
+    })
 }
 
 /// With the occurs check: a variable is not bound to a term holding it (X = g(X)
 /// has no finite solution, and a cyclic binding sent `resolve` down without end).
 pub fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
-    let a = walk(h, a, s);
-    let b = walk(h, b, s);
-    if let TermK::Var(va) = a.kind() {
-        if let TermK::Var(vb) = b.kind() {
-            if va == vb {
-                return true;
+    !any((a, b), |(a, b), todo| {
+        let (a, b) = (walk(h, a, s), walk(h, b, s));
+        let same = match (a.kind(), b.kind()) {
+            (TermK::Var(va), TermK::Var(vb)) if va == vb => true,
+            (TermK::Var(v), _) => bind(h, v, b, s),
+            (_, TermK::Var(v)) => bind(h, v, a, s),
+            (TermK::Func(i), TermK::Func(j)) => {
+                let (xs, ys) = (h.fargs(i), h.fargs(j));
+                todo.extend(xs.iter().copied().zip(ys.iter().copied()).rev());
+                h.fname(i) == h.fname(j) && xs.len() == ys.len()
             }
-        }
-        if b.is_func() && occurs(h, va, b, s) {
-            return false;
-        }
-        s.push((va, b));
-        return true;
+            _ => a == b,
+        };
+        !same
+    })
+}
+
+fn bind(h: &Heap, v: Sym, t: Term, s: &mut Subst) -> bool {
+    let free = !t.is_func() || !occurs(h, v, t, s);
+    if free {
+        s.push((v, t));
     }
-    if let TermK::Var(vb) = b.kind() {
-        if a.is_func() && occurs(h, vb, a, s) {
-            return false;
-        }
-        s.push((vb, a));
-        return true;
-    }
-    match (a.kind(), b.kind()) {
-        (TermK::Func(i), TermK::Func(j)) => {
-            if h.fname(i) != h.fname(j) {
-                return false;
-            }
-            let ai = h.fargs(i).to_vec();
-            let bj = h.fargs(j).to_vec();
-            if ai.len() != bj.len() {
-                return false;
-            }
-            for k in 0..ai.len() {
-                if !unify_into(h, ai[k], bj[k], s) {
-                    return false;
-                }
-            }
-            true
-        }
-        _ => a == b,
-    }
+    free
 }
 
 pub fn unify(h: &Heap, a: Term, b: Term, s: &Subst) -> Option<Subst> {
@@ -1005,33 +998,19 @@ pub fn canon_vars(h: &mut Heap, ts: &[Term]) -> Vec<Term> {
     let mut seen: Vec<(Sym, Term)> = Vec::new();
     let mut out = Vec::with_capacity(ts.len());
     for t in ts {
-        let r = canon_vars_go(h, *t, &mut seen);
-        out.push(r);
+        out.push(fold(h, *t, |h, t| match t.kind() {
+            TermK::Var(v) => Node::Is(match seen.iter().find(|(k, _)| *k == v) {
+                Some((_, r)) => *r,
+                None => {
+                    let r = h.var(&seen.len().to_string());
+                    seen.push((v, r));
+                    r
+                }
+            }),
+            _ => parts(h, t),
+        }, |h, i, args| h.mkf(h.fname(i), &args)));
     }
     out
-}
-
-fn canon_vars_go(h: &mut Heap, t: Term, seen: &mut Vec<(Sym, Term)>) -> Term {
-    match t.kind() {
-        TermK::Var(v) => {
-            if let Some((_, r)) = seen.iter().find(|(k, _)| *k == v) {
-                return *r;
-            }
-            let r = h.var(&seen.len().to_string());
-            seen.push((v, r));
-            r
-        }
-        TermK::Func(i) => {
-            let name = h.fname(i);
-            let args = h.fargs(i).to_vec();
-            let mapped: Vec<Term> = args
-                .into_iter()
-                .map(|a| canon_vars_go(h, a, seen))
-                .collect();
-            h.mkf(name, &mapped)
-        }
-        _ => t,
-    }
 }
 
 /// FNV-1a, 32 bit, hex — the rule id's hash (src/unify.ts:250). It runs over
@@ -1047,17 +1026,13 @@ pub fn fnv1a(s: &str) -> String {
 
 /// `t`, built in `from`, rebuilt in `to`: two worlds share no heap.
 pub fn copy_term(from: &Heap, t: Term, to: &mut Heap) -> Term {
-    match t.kind() {
-        TermK::Var(s) => to.var(from.name(s)),
-        TermK::Atom(s) => to.atom(from.name(s)),
-        TermK::Str(s) => to.string(from.name(s)),
-        TermK::Int(v) => Term::int(v),
-        TermK::Func(i) => {
-            let args: Vec<Term> = from.fargs(i).iter().map(|a| copy_term(from, *a, to)).collect();
-            let f = to.intern(from.name(from.fname(i)));
-            to.mkf(f, &args)
-        }
-    }
+    fold(to, t, |to, t| match t.kind() {
+        TermK::Var(s) => Node::Is(to.var(from.name(s))),
+        TermK::Atom(s) => Node::Is(to.atom(from.name(s))),
+        TermK::Str(s) => Node::Is(to.string(from.name(s))),
+        TermK::Int(_) => Node::Is(t),
+        TermK::Func(i) => Node::In(i, from.fargs(i).to_vec()),
+    }, |to, i, args| to.mkf_named(from.name(from.fname(i)), &args))
 }
 
 #[cfg(test)]

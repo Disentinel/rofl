@@ -72,17 +72,13 @@ fn with(a: Val, xs: Vec<Val>, mut ys: Vec<Val>) -> Val {
 /// A ground set written in any order or with a repeat, inner sets first, in its one spelling; anything else as it is.
 pub fn canon(v: Val) -> Val {
     let d = val::dict();
-    match d.get(v) {
-        Some(Entry::Func(n, args)) => {
-            let args: Vec<Val> = args.into_iter().map(canon).collect();
-            if d.text(n).as_deref() == Some("set") && !args.is_empty() {
-                set(args)
-            } else {
-                d.func(n, &args)
-            }
+    crate::walk::fold(&mut (), v, |_, v| d.parts(v), |_, n, args| {
+        if d.text(n).as_deref() == Some("set") && !args.is_empty() {
+            set(args)
+        } else {
+            d.func(n, &args)
         }
-        _ => v,
-    }
+    })
 }
 
 const NINF: i128 = i128::MIN;

@@ -5468,7 +5468,9 @@ work_closed_by(w_a_join_that_never_met, "scripts/lint_met.ts").
 work_closed_by(w_a_join_that_never_met, "rust/rofl/src/bin/rofl/explain.rs").
 work(w_a_limit_met_between_two_looks,
   "UNDER `ulimit -d` THE ENGINE MAY STILL ABORT ON AN ALLOCATION (2026-12-24, seen once in CI, job cargo (1) of #640, whose change touches no Rust): `under_a_limit_of_the_shell_the_engine_ends_in_words` died of SIGABRT, `memory allocation of 33554432 bytes failed`, with 500 MB allowed; 21 runs of it here passed, 15 of them five at a time. The watcher (memory.rs, `watch`) looks at intervals, and what the workers map between two looks may pass the limit. Next: an allocation that fails ends the process in the same words and exit 5 (`std::alloc::set_alloc_error_hook`, or the global allocator's own null), however late the watcher is.").
-work_state(w_a_limit_met_between_two_looks, open).
+work_state(w_a_limit_met_between_two_looks, done).
+work_closed_by(w_a_limit_met_between_two_looks, "rust/rofl/src/bin/rofl/memory.rs").
+work_closed_by(w_a_limit_met_between_two_looks, "rust/rofl/tests/world_file.rs").
 work(w_js_values_cost_a_third_of_the_whole_vscode,
   "WHAT `@js` SAYS OF VALUES COSTS A THIRD OF THE WHOLE OF src/vs (2026-12-25): 6352 files take 1005 M firings where main with #649 takes 698 M, and 674 s on 4 cores where it takes 592. It ends (the news of the ring 46 million at round 100, 86 million at 150, 103 million at the end), and names 66 more real calls over the 2405 files, 81 s where they took 63. Left to look at, by /root/.cache/rofl/runs/*.jsonl of such a run: promise_in 1.8 -> 7.3 M rows, runs_in 2.4 -> 6.7 M, rd_un 1.0 -> 3.3 M, asks_what and what_in 4 M together, which only `not_there` and the unknowns read.").
 work_state(w_js_values_cost_a_third_of_the_whole_vscode, done).
@@ -5568,7 +5570,12 @@ work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
 work(w_a_term_deep_overflows_the_stack,
   "A FINITE TERM NESTED SOME 50 000 DEEP ABORTS THE ENGINE WHERE IT IS PRINTED (2026-12-27). `p(M, nm(T)) :- p(N, T), N < 60000, M is N + 1` and a question that shows the last term: `thread main has overflowed its stack`, exit 134; at 40 000 it prints. The nesting wall (mesh/eval.rs, NEST_MOST 10 000) stops such a world first, so what is left is a term made deep in few rounds: a rule that wraps it hundreds of levels at a time, one nested a level a tick (`@next` under --ticks), a term deep in the source text or in a volume read. Next: Dict::show, canon and term.rs's walks without recursion.").
-work_state(w_a_term_deep_overflows_the_stack, open).
+work_state(w_a_term_deep_overflows_the_stack, done).
+work_closed_by(w_a_term_deep_overflows_the_stack, "rust/rofl/src/walk.rs").
+work_closed_by(w_a_term_deep_overflows_the_stack, "rust/rofl/tests/nesting.rs").
+work(w_a_round_lost_its_file_once,
+  "A WORLD OF `npm test` WAS REFUSED ONCE FOR A FILE GONE UNDER IT (2026-12-27, one run of 956 worlds here, `agg_minmax_ticks`: `a round --cells-round failed (No such file or directory)`; three runs of it alone pass). A guess, not shown: `tmp::sweep` finds the directory rofl-PID of a dead process, a new one is given the same number and writes there, and the sweeper then takes it away. Next: a name no later process can have (the start time beside the number).").
+work_state(w_a_round_lost_its_file_once, open).
 work(w_a_state_of_deep_terms_is_quadratic,
   "A QUESTION OF THE LEDGERS OVER A WORLD OF DEEP TERMS TAKES MINUTES (2026-12-27). 10 000 facts `p(nm(nm(..)))`, each a level deeper than the last: `rofl ask` of p answers in 0.3 s, but `ask 'hole(X, R)'`, `ask 'shrug(X, R, S)'` and `excise` take 20 s to over a minute, `rofl load` prints 200 MB: every term is written out whole, though each is the last one and a level. Next: which door writes every term as text to answer a question that names none of them.").
 work_state(w_a_state_of_deep_terms_is_quadratic, open).
