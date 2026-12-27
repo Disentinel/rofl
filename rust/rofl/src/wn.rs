@@ -9,6 +9,7 @@ use crate::engine::{eval_arith, eval_str_op, StrOp};
 use crate::reflect::*;
 use crate::store::{resolved_lit_key, write_arg_list};
 use crate::term::*;
+use crate::walk::{fold, Node};
 use crate::cell::{AggOp, Step, Val};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc as Rc;
@@ -1513,24 +1514,22 @@ impl<'f, F: Facts> Walk<'f, F> {
     fn vol_of_term(&mut self, t: Term) -> Option<String> {
         let w = self.vols.as_ref()?;
         let h = self.f.h();
-        let name = match t.kind() {
-            TermK::Atom(a) | TermK::Str(a) => a,
-            TermK::Func(i) => h.fname(i),
-            _ => return None,
-        };
-        let n = h.name(name);
-        if w.only.is_some() {
-            if let Some(f) = crate::engine::volumes::first_file(n).filter(|_| n.starts_with('n')) {
-                return Some(format!("n{f}"));
+        let mut found = None;
+        crate::walk::any(t, |t, todo| {
+            let name = match t.kind() {
+                TermK::Atom(a) | TermK::Str(a) => a,
+                TermK::Func(i) => h.fname(i),
+                _ => return false,
+            };
+            let n = h.name(name);
+            let own = crate::engine::volumes::first_file(n).filter(|_| w.only.is_some() && n.starts_with('n'));
+            found = own.map(|f| format!("n{f}")).or_else(|| w.lens.iter().find_map(|&k| n.get(..k).and_then(|p| w.names.get(p))).cloned());
+            if let TermK::Func(i) = t.kind() {
+                todo.extend(h.fargs(i).iter().rev());
             }
-        }
-        if let Some(v) = w.lens.iter().find_map(|&k| n.get(..k).and_then(|p| w.names.get(p))) {
-            return Some(v.clone());
-        }
-        match t.kind() {
-            TermK::Func(i) => h.fargs(i).to_vec().into_iter().find_map(|x| self.vol_of_term(x)),
-            _ => None,
-        }
+            found.is_some()
+        });
+        found
     }
 
     fn put(&mut self, out: &mut HashMap<String, Option<Lit>>, key: String, sub: Option<Lit>, left: usize) {
@@ -1601,21 +1600,14 @@ pub fn answer_key(h: &mut Heap, l: &Lit) -> String {
 }
 
 fn renumber(h: &mut Heap, t: Term, seen: &mut HashMap<Sym, String>) -> Term {
-    match t.kind() {
+    fold(h, t, |h, t| match t.kind() {
         TermK::Var(s) => {
             let n = seen.len();
-            let name = seen.entry(s).or_insert_with(|| format!("${n}")).clone();
-            let sy = h.intern(&name);
-            Term::var(sy)
+            let name = seen.entry(s).or_insert_with(|| format!("${n}"));
+            Node::Is(h.var(name))
         }
-        TermK::Func(i) => {
-            let name = h.fname(i);
-            let args = h.fargs(i).to_vec();
-            let mapped: Vec<Term> = args.into_iter().map(|a| renumber(h, a, seen)).collect();
-            h.mkf(name, &mapped)
-        }
-        _ => t,
-    }
+        _ => parts(h, t),
+    }, remade)
 }
 
 /// What a line of `whynot`'s walk is, at which level, and for a failed

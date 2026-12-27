@@ -1313,7 +1313,10 @@ pub fn print(file: &str, r: &NbResult, only: Option<usize>, all: bool) -> String
 /// Whether a fact of the world mentions the atom `x`: every atom the facts hold, gathered once.
 fn named(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, x: &str) -> bool {
     fn held(h: &Heap, t: Term, out: &mut HashSet<crate::term::Sym>) {
-        match t.kind() { TermK::Atom(a) => { out.insert(a); } TermK::Func(i) => h.fargs(i).iter().for_each(|a| held(h, *a, out)), _ => {} }
+        crate::walk::any(t, |t, todo| {
+            match t.kind() { TermK::Atom(a) => { out.insert(a); } TermK::Func(i) => todo.extend(h.fargs(i)), _ => {} }
+            false
+        });
     }
     let set = atoms.get_or_insert_with(|| {
         f.eval.settle_provenance();

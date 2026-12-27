@@ -79,7 +79,7 @@ fn a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_o
 }
 
 /// Started under a limit of its address space or its data the engine ends in words, whole or partial, and never by the
-/// abort of an allocation that failed.
+/// abort of an allocation that failed or the panic of a thread the system would not make (`-v` 100 000 and near 300 000).
 #[cfg(target_os = "linux")]
 #[test]
 fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
@@ -87,9 +87,9 @@ fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
     std::fs::create_dir_all(&dir).unwrap();
     let edges: String = (0..3000).map(|i| format!("e({i}, {}).\n", i + 1)).collect();
     std::fs::write(dir.join("w.rofl"), format!("{edges}p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n")).unwrap();
-    for (flag, kb) in [("-v", 1_200_000), ("-d", 500_000), ("-d", 250_000), ("-d", 100_000)] {
+    for (flag, kb) in [("-v", 1_200_000), ("-v", 320_000), ("-v", 303_000), ("-v", 290_000), ("-v", 100_000), ("-d", 500_000), ("-d", 250_000), ("-d", 100_000)] {
         let sh = format!("ulimit {flag} {kb}; exec \"$0\" ask 'p(0, Y)' w.rofl");
-        let o = Command::new("sh").current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(["-c", &sh, env!("CARGO_BIN_EXE_rofl")]).output().unwrap();
+        let o = Command::new("sh").current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).env("ROFL_JOBS", "4").args(["-c", &sh, env!("CARGO_BIN_EXE_rofl")]).output().unwrap();
         let said = String::from_utf8_lossy(&o.stderr);
         assert!(matches!(o.status.code(), Some(0 | 5)), "ulimit {flag} {kb}: {:?}: {said}", o.status);
         assert!(o.status.success() || said.contains(&format!("ulimit {flag}")), "{said}");

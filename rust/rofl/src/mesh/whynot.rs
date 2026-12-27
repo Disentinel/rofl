@@ -7,25 +7,25 @@ use crate::mesh::store::Shard;
 use crate::mesh::val::{self, Entry, Val};
 use crate::session::Session;
 use crate::term::{Heap, Term};
+use crate::walk::Node;
 
 pub fn term(s: &mut Session, v: Val) -> Term {
     term_in(&mut s.eval.h, v)
 }
 
 pub fn term_in(h: &mut Heap, v: Val) -> Term {
-    if let Some(i) = val::as_int(v) {
-        return Term::int(i);
-    }
-    match val::dict().get(v) {
-        Some(Entry::Atom(a)) => Term::atom(h.intern(&a)),
-        Some(Entry::Str(a)) => Term::str(h.intern(&a)),
-        Some(Entry::Func(n, args)) => {
-            let name = h.intern(&val::dict().text(n).unwrap_or_default());
-            let args: Vec<Term> = args.iter().map(|a| term_in(h, *a)).collect();
-            h.mkf(name, &args)
+    let d = val::dict();
+    crate::walk::fold(h, v, |h, v| {
+        if let Some(i) = val::as_int(v) {
+            return Node::Is(Term::int(i));
         }
-        None => Term::atom(h.intern("?")),
-    }
+        match d.get(v) {
+            Some(Entry::Atom(a)) => Node::Is(h.atom(&a)),
+            Some(Entry::Str(a)) => Node::Is(h.string(&a)),
+            Some(Entry::Func(n, args)) => Node::In(h.intern(&d.text(n).unwrap_or_default()), args),
+            None => Node::Is(h.atom("?")),
+        }
+    }, |h, name, args| h.mkf(name, &args))
 }
 
 /// Each value's place among all a world holds, in the order of its text as the current engine's keys spell it: in
