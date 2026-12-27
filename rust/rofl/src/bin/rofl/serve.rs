@@ -233,7 +233,7 @@ impl Texts {
 struct Ran {
     session: Option<Session>,
     held: Option<rofl::mesh::held::Held>,
-    keys: Option<BTreeSet<String>>,
+    keys: Option<rofl::mesh::Keys>,
     excised: Vec<rofl::mesh::Excised>,
     /// the workers' state, for the next run to take a change on by delta
     state: Option<Vec<u64>>,
@@ -1622,7 +1622,7 @@ impl Server {
         let s = w.settle()?;
         s.excisable(&q)?;
         let hide = s.ledgers();
-        let shown = |k: &String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
+        let shown = |rel: &str| !hide.contains(rel);
         // what the kernel gives, it gives again
         let k: String = q.chars().filter(|c| !c.is_whitespace()).collect();
         if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
@@ -1632,19 +1632,20 @@ impl Server {
         let ran = w.run(&["--keys".into(), "--excise".into(), q.clone()])?;
         let mut partial = false;
         let (removed, added) = match ran.excised.into_iter().find(|(l, _)| *l == q).and_then(|(_, d)| d) {
-            Some(d) => d,
+            Some((removed, added)) => {
+                let of = |ks: Vec<String>| ks.into_iter().filter(|k| shown(k.split(['[', '(']).next().unwrap_or(""))).collect::<Vec<_>>();
+                (of(removed), of(added))
+            }
             None => {
                 let before = ran.keys.ok_or("mesh kept no keys of the world")?;
                 let mut without = World::of(w.front.fork(), w.texts.clone());
                 // (a fact a tick staged is a rule's conclusion, not one the world was given)
                 without.fact_out(&q).map_err(|e| e.strip_prefix("no such fact: ").map(|k| format!("{k} is not a base fact")).unwrap_or(e))?;
                 let after = without.run(&["--keys".into()])?.keys.ok_or("mesh kept no keys of the world")?;
-                partial = crate::load::cut_at(after.iter().chain(&before)).is_some();
-                (before.difference(&after).cloned().collect(), after.difference(&before).cloned().collect())
+                partial = after.cut_at().or_else(|| before.cut_at()).is_some();
+                (before.less(&after, shown), after.less(&before, shown))
             }
         };
-        let removed: Vec<String> = removed.into_iter().filter(shown).collect();
-        let added: Vec<String> = added.into_iter().filter(shown).collect();
         Ok(json!({ "removed": removed, "added": added, "partial": partial }))
     }
 

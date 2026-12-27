@@ -132,3 +132,20 @@ fn a_server_says_the_nesting_and_goes_on() {
     assert_eq!((&said[2]["stopped"], &said[2]["partial"]), (&json!("nesting"), &json!(true)), "{out}");
     assert!(said[5].get("stopped").is_none() && said[5]["partial"] == json!(false), "{out}");
 }
+
+/// Ten thousand facts, each a term a level deeper than the last: a question that names none of them writes none of them.
+/// Their texts are 200 MB, and with them each of these took 17 to 38 s; the bound is some twenty times what they take.
+#[test]
+fn a_question_beside_deep_terms_does_not_pay_for_them() {
+    let world = "n(0, a).\nn(M, nm(T)) :- n(N, T), N < 10000, M is N + 1.\np(T) :- n(_, T).\nq(1).\nq(2).\nr(X) :- q(X).\n";
+    let dir = std::env::temp_dir().join(format!("rofl-deep-beside-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("w.rofl"), world).unwrap();
+    let t0 = std::time::Instant::now();
+    for (args, want) in [(["ask", "hole(X, R)"], "(empty)\n\n"), (["ask", "shrug(X, R, S)"], "(empty)\n\n"), (["excise", "q(1)"], "- q[main](1)\n- r[main](1)\n\n")] {
+        let (code, said, err) = run(&dir, &[&args[..], &["w.rofl"]].concat());
+        assert!(code == Some(0) && said == want, "{args:?}: {code:?} {} {err}", said.chars().take(200).collect::<String>());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(t0.elapsed().as_secs() < 30, "{:?}", t0.elapsed());
+}
