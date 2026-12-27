@@ -50,7 +50,6 @@ kept_by_name[walk](K, V)   :- walked_field[walk](K), own_mem[walk](_, O, K), obj
 
 -- OUT OF A FIELD, where what is found is an object and a method of it is run there: `def.shape[k]._zod.run()`. The key `own` is all a literal holds
 does[walk](X, at(own, to(U))) :- gives_method[walk](U), walked_by[walk](U, X), busy[walk](U).
-has_k[walk](O, own)        :- literal_obj[walk](O).
 lands[walk](V, J)          :- asked[walk](O, own, J), has[walk](O, _, V), not is_fn[walk](V).
 gives_method[walk](U)      :- read_from[walk](N, U), callee[walk](_, N), mem[walk](N, _, _).
 read_from[walk](U, U)      :- walked_by[walk](U, _).

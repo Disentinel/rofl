@@ -210,8 +210,6 @@ A node is asked at(`own`, to(a node U)) if all of:
   - [`walked_by`](#walked_by)(U, it);
   - U [is asked something](js-walk-effects.rofl.md#busy).
 
-`has_k`(O, `own`) if [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
-
 `lands`(V, J), in the walk if all of:
   - [`asked`](js-walk-literals.rofl.md#asked)(O, `own`, J);
   - [`has`](js-jsx.rofl.md#has)(O, something, V);

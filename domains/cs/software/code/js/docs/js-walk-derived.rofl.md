@@ -25,8 +25,8 @@ Reads:
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
-- from js-named-calls: [got_proto](js-named-calls.rofl.md#got_proto), [name_of](js-named-calls.rofl.md#name_of), [part_at](js-named-calls.rofl.md#part_at), [result](js-named-calls.rofl.md#result), [row_at](js-named-calls.rofl.md#row_at), [under_name](js-named-calls.rofl.md#under_name)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
+- from js-named-calls: [got_proto](js-named-calls.rofl.md#got_proto), [name_of](js-named-calls.rofl.md#name_of), [part_at](js-named-calls.rofl.md#part_at), [row_at](js-named-calls.rofl.md#row_at), [under_name](js-named-calls.rofl.md#under_name)
 - from js-prototypes: [copy_made](js-prototypes.rofl.md#copy_made), [name_kept](js-prototypes.rofl.md#name_kept), [names_kept](js-prototypes.rofl.md#names_kept)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -429,12 +429,12 @@ A node is asked at(K, rs(an invocation C)) if all of:
   - [`named_call`](#named_call)(C, F, K);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - [`picks_named`](#picks_named)(F, it);
-  - C [is asked of its result](js-named-calls.rofl.md#result) some job.
+  - C [is asked of its result](js-jsx.rofl.md#result) some job.
 
 Rs(an invocation C) hands on a job J if all of:
   - [`named_call`](#named_call)(C, F, something);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - C [is asked of its result](js-named-calls.rofl.md#result) J.
+  - C [is asked of its result](js-jsx.rofl.md#result) J.
 
 > WHAT IS LAID THERE IS HANDED THE OBJECT IT WAS TAKEN FROM, `const def = schema._definition; def.manifest.build(schema, terms)`: the parameter
 > of `build` written for a string is a string, and not whatever `schema` may be there

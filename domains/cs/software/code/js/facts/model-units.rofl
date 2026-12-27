@@ -4121,7 +4121,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", gone_
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", walks_field).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", walked_field).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", kept_by_name).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", has_k).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", lands).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", gives_method).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", read_from).

@@ -29,13 +29,14 @@ Reads:
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [modm](js-text.rofl.md#modm), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk: [holds_at](js-walk.rofl.md#holds_at)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [names_all](js-walk-derived.rofl.md#names_all)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [makes_list](js-walk-language.rofl.md#makes_list), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [given_el](js-walk-lists.rofl.md#given_el), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use), [made_whole](js-walk-lists.rofl.md#made_whole), [named_taker](js-walk-lists.rofl.md#named_taker), [of_rows](js-walk-lists.rofl.md#of_rows)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [length_test](js-walk-literals.rofl.md#length_test)
-- from js-walk-objects: [above_said](js-walk-objects.rofl.md#above_said), [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from outside these files, in the main:
   - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
@@ -91,16 +92,16 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - a node D [binds the pattern](js-dataflow.rofl.md#declarator_id) some node;
    - D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N;
 2. if all of:
-   - [`names_all`](#names_all)(C, X);
+   - [`names_all`](js-walk-derived.rofl.md#names_all)(C, X);
    - [`loop_decl`](js-text.rofl.md#loop_decl)(D, C);
    - a node D [declares without a value](js-dataflow.rofl.md#bare_binder) some name in some file;
    - D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N;
 3. if all of:
-   - [`names_all`](#names_all)(C, X);
+   - [`names_all`](js-walk-derived.rofl.md#names_all)(C, X);
    - an invocation M [calls a member](js-callgraph.rofl.md#member_call) of a node C some key;
    - [`given_el`](js-walk-lists.rofl.md#given_el)(M, something, N).
 
-<a id="names_all"></a>`names_all`(C, X) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "keys" and C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
+`names_all`(C, X) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "keys" and C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
 
 <a id="one_table"></a>`one_table`(X, Y) either:
 
@@ -552,8 +553,8 @@ F gives back a node X if all of:
   - [`sets_this`](js-text.rofl.md#sets_this)(X, K, V);
   - [`of_rows`](js-walk-lists.rofl.md#of_rows)(V);
   - [`has`](js-jsx.rofl.md#has)(V, W, something);
-  - a class B [is said to stand on](js-walk-objects.rofl.md#above_said) a class X;
-  - B [is said to stand on](js-walk-objects.rofl.md#above_said) a class CD;
+  - a class B [is said to stand on](js-walk-derived.rofl.md#above_said) a class X;
+  - B [is said to stand on](js-walk-derived.rofl.md#above_said) a class CD;
   - unless [`rows_open`](#rows_open)(CD, K).
 
 <a id="rows_open"></a>`rows_open`(CD, K) if all of:

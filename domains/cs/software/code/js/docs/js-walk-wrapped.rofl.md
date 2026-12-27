@@ -22,6 +22,7 @@ Reads:
 - from js-named-calls: [describes_with](js-named-calls.rofl.md#describes_with), [gives_self](js-named-calls.rofl.md#gives_self), [param](js-named-calls.rofl.md#param)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [elof](js-text.rofl.md#elof), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
+- from js-walk-derived: [laid_by](js-walk-derived.rofl.md#laid_by)
 - from js-walk-lists: [list_op](js-walk-lists.rofl.md#list_op)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-made: [has_part](js-walk-made.rofl.md#has_part), [the_new](js-walk-made.rofl.md#the_new)
@@ -54,7 +55,7 @@ A node is the value of a node O if it [calls the static](js-globals.rofl.md#es_s
   - [`callee`](js-jsx.rofl.md#callee)(E, X) in the value;
   - [`is_param`](js-dataflow.rofl.md#is_param)(X, H, J) in the walk.
 
-<a id="laid_by"></a>`laid_by`(C, G, O, K, X) if all of:
+`laid_by`(C, G, O, K, X) if all of:
   - [`lays_run`](#lays_run)(H, G, I, N, J);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) H;
   - C [passes](js-dataflow.rofl.md#arg_at) a node O at an index I;
@@ -83,11 +84,11 @@ A node is the value of a node O if it [calls the static](js-globals.rofl.md#es_s
   - B [holds the node](js-dataflow.rofl.md#node_of) T;
   - [`has`](js-jsx.rofl.md#has)(T, K, X).
 
-`puts`(O, K, laid(C, K)) if [`laid_by`](#laid_by)(C, something, O, K, something).
+`puts`(O, K, laid(C, K)) if [`laid_by`](js-walk-derived.rofl.md#laid_by)(C, something, O, K, something).
 
-<a id="asked_laid"></a>`asked_laid`(C, K, T) if [`laid_by`](#laid_by)(C, something, something, K, something) and laid(C, K) [is asked](js-bundles.rofl.md#does) a job T.
+<a id="asked_laid"></a>`asked_laid`(C, K, T) if [`laid_by`](js-walk-derived.rofl.md#laid_by)(C, something, something, K, something) and laid(C, K) [is asked](js-bundles.rofl.md#does) a job T.
 
-A node is asked back(T) if [`laid_by`](#laid_by)(C, something, something, K, it) and [`asked_laid`](#asked_laid)(C, K, T).
+A node is asked back(T) if [`laid_by`](js-walk-derived.rofl.md#laid_by)(C, something, something, K, it) and [`asked_laid`](#asked_laid)(C, K, T).
 
 A job N hands on a job E either:
 
@@ -97,7 +98,7 @@ A job N hands on a job E either:
 > the getter's own `this` is the object it is laid on
 
 A node is asked a job J if all of:
-  - [`laid_by`](#laid_by)(something, G, it, something, something);
+  - [`laid_by`](js-walk-derived.rofl.md#laid_by)(something, G, it, something, something);
   - a node T [is the this of](js-text.rofl.md#this_of) G;
   - T [is asked](js-bundles.rofl.md#does) J.
 

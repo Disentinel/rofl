@@ -6,7 +6,8 @@
 --   v8_whole(F, T)       every value V8 showed at T is named
 --   v8_sure(F, T)        so named, and the model says that is all there is
 --   v8_more(F, T, V)     the model names V too, which V8 did not show: the other branch, or a set wider than it need be
---   v8_unrun(F, T)       a function V8 ran that the model runs nowhere
+--   v8_unrun(F, T)       a function V8 ran that the model runs nowhere, but for the known v8_unfound(F, T): must be empty
+--   v8_found(F, T)       a known one the model does run now: its row goes, must be empty
 --   v8_idle(F, T)        one the model runs and V8 did not
 imports(v8, main). imports(v8, value). imports(v8, code). imports(v8, flow). imports(v8, tree). imports(v8, walk).
 
@@ -57,6 +58,9 @@ v8_more(F, T, V)        :- names[v8](F, T, V), not saw[v8](F, T, V).
 runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), may_run[code](_, G).
 runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), enters[walk](_, G).
 runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), hruns[walk](_, _, G).
-v8_unrun(F, T)          :- ran[v8](F, T), not runs_in[v8](F, T).
+-- a rule left without its method is given one by the maker; a function put in a list of the object and run from it by the constructor
+v8_unfound("copied.js", "plain").  v8_unfound("wrapped.js", "pbDeferred").
+v8_unrun(F, T)          :- ran[v8](F, T), not runs_in[v8](F, T), not v8_unfound(F, T).
+v8_found(F, T)          :- v8_unfound(F, T), runs_in[v8](F, T).
 v8_idle(F, T)           :- runs_in[v8](F, T), not ran[v8](F, T).
-alarm(v8_missed).  alarm(v8_unrun).
+alarm(v8_missed).  alarm(v8_unrun).  alarm(v8_found).
