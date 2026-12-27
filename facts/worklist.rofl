@@ -5423,4 +5423,11 @@ work(w_unknown_in_an_aggregate_takes_no_delta,
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
-work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
+work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
+work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
+work(w_cells_read_as_facts_keep_no_world_live,
+  "A WORLD WHOSE RULES READ THE CELLS OF ITS AGGREGATES (`agg_cell`, `agg_member`, `agg_sealed`, `lattice_member` ...) IS EVALUATED TWICE FOR EVERY EDIT AND NEVER STAYS LIVE (2026-12-27, f_what_a_change_breaks_is_read_as_before_it). The cells are read off a whole evaluation of the world before them; the edit goes by delta only above it. Next: the cells said by the change itself, of the groups it folded again and of those a rule asks for no more, as the shrugs are (mesh/live.rs `say_unknown`). Few worlds read them: the checks of the aggregates and boot's own reports.").
+work_state(w_cells_read_as_facts_keep_no_world_live, open).
+work(w_who_dominates_differs_by_run,
+  "THE WORLD agg_sub_order_witness SAYS OTHERWISE FROM RUN TO RUN ON TWO WORKERS, EVALUATED FROM NOTHING (2026-12-27): `rofl mesh -w 2 --world --state` over its files gave three states in five runs, on one worker one. The rows that move are `dominated_by`, read as `aow_by`: of several values that dominate a row, the one named is the one met first. So the sweep of scripts/mesh_hold.ts, on two workers, is red by it with no change at fault. Next: one dominator named whatever the order, as a witness is chosen (mesh/eval.rs `dominated_by`).").
+work_state(w_who_dominates_differs_by_run, open).
