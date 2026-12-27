@@ -291,9 +291,11 @@ jobs[walk](hrun(M, I), hrun(M, I)) :- el_does[walk](_, hrun(M, I)).
 jobs[walk](at(K, T), at(K, T)) :- el_does[walk](_, at(K, T)).
 jobs[walk](put(K, V), put(K, V)) :- el_does[walk](_, put(K, V)).
 jobs[walk](back(T), back(T)) :- el_does[walk](_, back(T)).
-result[walk](each(C), T) :- mapped[walk](C, _, _), does[walk](C, at(each, T)).
-result[walk](each(C), T) :- mapped[walk](C, _, _), does[walk](C, at(nth(_), T)).
-result[walk](each(C), T) :- mapped[walk](C, _, _), map_asks[walk](C, R), ask_el[walk](R, T).
+jobs[walk](gd(bk(C, How)), gd(bk(C, How))) :- el_does[walk](_, gd(bk(C, How))).
+lands[walk](each(C), T)  :- mapped[walk](C, _, _), does[walk](C, at(each, T)).
+lands[walk](each(C), T)  :- mapped[walk](C, _, _), does[walk](C, at(nth(_), T)).
+lands[walk](each(C), T)  :- mapped[walk](C, _, _), map_asks[walk](C, R), ask_el[walk](R, T).
+result[walk](each(C), J) :- does[walk](each(C), J).
 a_list[walk](C)         :- map_gives[walk](C, _).
 a_list[walk](C)         :- mapped[walk](C, _, _).
 -- `all = (...hs) => hs.filter((h) => !!h)`

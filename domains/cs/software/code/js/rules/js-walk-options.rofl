@@ -40,7 +40,7 @@ table_at[walk](X, O)       :- spread[walk](X, S), table_at[walk](S, O).
 runs[walk](C, F)           :- from_table[walk](U, V), key_goes_along[walk](C, U), node_of[flow](V, F), fn_value[flow](F).
 
 -- `exits.push(...more)`: what lies in more lies in exits
-puts[walk](X, all_of, Y)   :- in_bag[walk](X, _), mem[walk](N, X, P), adds(P, _), callee[walk](C, N), spread_args[value](C, _, Y).
+puts[walk](X, all_of, Y)   :- in_bag[walk](X, _), poured[walk](_, X, Y).
 does[walk](Y, at(each, J)) :- asked[walk](B, each, J), written[walk](B, all_of, Y).
 does[walk](Y, at(each, J)) :- asked[walk](B, nth(_), J), written[walk](B, all_of, Y).
 

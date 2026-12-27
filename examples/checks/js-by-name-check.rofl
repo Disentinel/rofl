@@ -2,7 +2,8 @@
 -- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
 -- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
 -- handlers a router keeps and its `match` gives back,
--- functions that came in an object of options, of an object a cast names, or in a row of a table.
+-- functions that came in an object of options, of an object a cast names, or in a row of a table, functions kept in a list or a table that
+-- somebody else made.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("casts.ts", 6, "casts.ts", 12).  bn_ran("casts.ts", 7, "casts.ts", 13).  bn_ran("casts.ts", 11, "casts.ts", 13).
@@ -66,18 +67,68 @@ bn_ran("routers.js", 47, "routers.js", 40).  bn_ran("routers.js", 47, "routers.j
 bn_ran("symbol-key.js", 3, "symbol-key.js", 6).  bn_ran("symbol-key.js", 5, "symbol-key.js", 9).  bn_ran("symbol-key.js", 10, "symbol-key.js", 5).
 bn_ran("symbol-key.js", 10, "symbol-key.js", 8).  bn_ran("symbol-key.js", 11, "symbol-key.js", 3).  bn_ran("symbol-key.js", 11, "symbol-key.js", 5).
 bn_ran("symbol-key.js", 11, "symbol-key.js", 10).
+bn_ran("tables.js", 6, "tables.js", 6).  bn_ran("tables.js", 8, "tables.js", 11).  bn_ran("tables.js", 9, "tables.js", 11).
+bn_ran("tables.js", 11, "tables.js", 12).  bn_ran("tables.js", 14, "tables.js", 3).  bn_ran("tables.js", 15, "tables.js", 22).
+bn_ran("tables.js", 16, "tables.js", 21).  bn_ran("tables.js", 18, "tables.js", 11).  bn_ran("tables.js", 20, "tables.js", 4).
+bn_ran("tables.js", 21, "tables.js", 13).  bn_ran("tables.js", 22, "tables.js", 13).  bn_ran("tables.js", 29, "tables.js", 34).
+bn_ran("tables.js", 31, "tables.js", 30).  bn_ran("tables.js", 31, "tables.js", 38).  bn_ran("tables.js", 38, "tables.js", 25).
+bn_ran("tables.js", 40, "tables.js", 46).  bn_ran("tables.js", 43, "tables.js", 40).  bn_ran("tables.js", 46, "tables.js", 41).
+bn_ran("tables.js", 47, "tables.js", 40).  bn_ran("tables.js", 48, "tables.js", 40).  bn_ran("tables.js", 50, "tables.js", 50).
+bn_ran("tables.js", 50, "tables.js", 53).  bn_ran("tables.js", 51, "tables.js", 53).  bn_ran("tables.js", 53, "tables.js", 49).
+bn_ran("tables.js", 60, "tables.js", 56).  bn_ran("tables.js", 61, "tables.js", 75).  bn_ran("tables.js", 65, "tables.js", 59).
+bn_ran("tables.js", 68, "tables.js", 75).  bn_ran("tables.js", 71, "tables.js", 74).  bn_ran("tables.js", 74, "tables.js", 75).
+bn_ran("tables.js", 75, "tables.js", 57).  bn_ran("tables.js", 75, "tables.js", 64).  bn_ran("tables.js", 80, "tables.js", 80).
+bn_ran("tables.js", 86, "tables.js", 86).  bn_ran("tables.js", 88, "tables.js", 93).  bn_ran("tables.js", 88, "tables.js", 94).
+bn_ran("tables.js", 92, "tables.js", 78).  bn_ran("tables.js", 93, "tables.js", 79).  bn_ran("tables.js", 94, "tables.js", 79).
+bn_ran("tables.js", 95, "tables.js", 83).  bn_ran("tables.js", 95, "tables.js", 85).  bn_ran("tables.js", 96, "tables.js", 83).
+bn_ran("tables.js", 96, "tables.js", 85).  bn_ran("tables.js", 99, "tables.js", 3).  bn_ran("tables.js", 102, "tables.js", 105).
+bn_ran("tables.js", 102, "tables.js", 107).  bn_ran("tables.js", 102, "tables.js", 110).  bn_ran("tables.js", 107, "tables.js", 102).
+bn_ran("tables.js", 108, "tables.js", 107).  bn_ran("tables.js", 110, "tables.js", 98).  bn_ran("tables.js", 110, "tables.js", 100).
+bn_ran("tables.js", 110, "tables.js", 102).  bn_ran("tables.js", 115, "tables.js", 115).  bn_ran("tables.js", 115, "tables.js", 119).
+bn_ran("tables.js", 116, "tables.js", 116).  bn_ran("tables.js", 116, "tables.js", 120).  bn_ran("tables.js", 118, "tables.js", 113).
+bn_ran("tables.js", 119, "tables.js", 114).  bn_ran("tables.js", 120, "tables.js", 114).  bn_ran("tables.js", 121, "tables.js", 115).
+bn_ran("tables.js", 122, "tables.js", 116).  bn_ran("tables.js", 127, "tables.js", 126).  bn_ran("tables.js", 130, "tables.js", 129).
+bn_ran("tables.js", 132, "tables.js", 124).  bn_ran("tables.js", 149, "tables.js", 135).  bn_ran("tables.js", 149, "tables.js", 136).
+bn_ran("tables.js", 149, "tables.js", 138).  bn_ran("tables.js", 150, "tables.js", 143).  bn_ran("tables.js", 150, "tables.js", 145).
+bn_ran("tables.js", 150, "tables.js", 146).  bn_ran("tables.js", 151, "tables.js", 149).  bn_ran("tables.js", 151, "tables.js", 150).
+bn_ran("tables.js", 156, "tables.js", 156).  bn_ran("tables.js", 157, "tables.js", 157).  bn_ran("tables.js", 159, "tables.js", 154).
+bn_ran("tables.js", 160, "tables.js", 155).  bn_ran("tables.js", 161, "tables.js", 156).  bn_ran("tables.js", 161, "tables.js", 160).
+bn_ran("tables.js", 162, "tables.js", 157).  bn_ran("tables.js", 162, "tables.js", 160).  bn_ran("tables.js", 163, "tables.js", 163).
+bn_ran("tables.js", 164, "tables.js", 163).  bn_ran("tables.js", 164, "tables.js", 164).  bn_ran("tables.js", 166, "tables.js", 166).
+bn_ran("tables.js", 167, "tables.js", 165).  bn_ran("tables.js", 170, "tables.js", 169).  bn_ran("tables.js", 171, "tables.js", 169).
+bn_ran("tables.js", 172, "tables.js", 170).  bn_ran("tables.js", 172, "tables.js", 171).  bn_ran("tables.js", 177, "tables.js", 175).
+bn_ran("tables.js", 177, "tables.js", 176).  bn_ran("tables.js", 178, "tables.js", 174).  bn_ran("tables.js", 179, "tables.js", 178).
+bn_ran("tables.js", 180, "tables.js", 179).  bn_ran("tables.js", 183, "tables.js", 174).  bn_ran("tables.js", 184, "tables.js", 183).
+bn_ran("tables.js", 185, "tables.js", 174).  bn_ran("tables.js", 186, "tables.js", 185).  bn_ran("tables.js", 190, "tables.js", 188).
+bn_ran("tables.js", 191, "tables.js", 188).  bn_ran("tables.js", 196, "tables.js", 196).  bn_ran("tables.js", 196, "tables.js", 199).
+bn_ran("tables.js", 198, "tables.js", 194).  bn_ran("tables.js", 199, "tables.js", 195).  bn_ran("tables.js", 200, "tables.js", 196).
+bn_ran("tables.js", 208, "tables.js", 212).  bn_ran("tables.js", 208, "tables.js", 216).  bn_ran("tables.js", 209, "tables.js", 208).
+bn_ran("tables.js", 212, "tables.js", 210).  bn_ran("tables.js", 212, "tables.js", 211).  bn_ran("tables.js", 213, "tables.js", 208).
+bn_ran("tables.js", 216, "tables.js", 214).  bn_ran("tables.js", 216, "tables.js", 215).  bn_ran("tables.js", 220, "tables.js", 218).
+bn_ran("tables.js", 221, "tables.js", 220).  bn_ran("tables.js", 221, "tables.js", 221).  bn_ran("tables.js", 222, "tables.js", 224).
+bn_ran("tables.js", 223, "tables.js", 222).  bn_ran("tables.js", 224, "tables.js", 223).  bn_ran("tables.js", 228, "tables.js", 226).
+bn_ran("tables.js", 228, "tables.js", 227).
 -- named and not run: which wrapper stands inside which is not told apart where a list of them is folded (handler.js), nor is
--- a value the program never makes (grouped.js), nor which of two calls made the function that runs (events.js)
+-- a value the program never makes (grouped.js), nor which of two calls made the function that runs (events.js),
+-- nor the arm of `f.wrapped ? closure(f) : f` nor which kind of row a table of tests holds (tables.js)
 bn_may("events.js", 69, "events.js", 78).  bn_may("events.js", 71, "events.js", 77).
 bn_may("grouped.js", 27, "grouped.js", 37).
 bn_may("handler.js", 2, "handler.js", 2).  bn_may("handler.js", 4, "handler.js", 3).  bn_may("handler.js", 5, "handler.js", 5).
 bn_may("handler.js", 5, "handler.js", 6).  bn_may("handler.js", 6, "handler.js", 4).  bn_may("handler.js", 6, "handler.js", 6).
 bn_may("handler.js", 8, "handler.js", 4).  bn_may("handler.js", 8, "handler.js", 5).
+bn_may("tables.js", 15, "tables.js", 3).  bn_may("tables.js", 16, "tables.js", 3).  bn_may("tables.js", 102, "tables.js", 3).
+bn_may("tables.js", 115, "tables.js", 120).  bn_may("tables.js", 116, "tables.js", 119).  bn_may("tables.js", 221, "tables.js", 219).
+bn_may("tables.js", 3, "tables.js", 21).  bn_may("tables.js", 3, "tables.js", 22).  bn_may("tables.js", 3, "tables.js", 110).
+bn_may("tables.js", 219, "tables.js", 221).  bn_may("tables.js", 220, "tables.js", 219).
+-- run and not named: a thing walked that is only handed on, a function put in a member by a pattern, one an iterator of the program gives.
+-- `bn_lost_no_more` says the row has to move up
+bn_lost("tables.js", 175, "tables.js", 174).  bn_lost("tables.js", 204, "tables.js", 201).  bn_lost("tables.js", 206, "tables.js", 205).
 bn_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
 bn_call(C) :- call[value](C).
 bn_call(C) :- new_of[flow](C, _).
 bn_says(F, L, G, M) :- bn_call(C), may_run[code](C, X), at[tree](C, P, L), at[tree](X, Q, M), bn_name(P, F), bn_name(Q, G).
--- both must be empty
+-- all must be empty
 bn_missing(F, L, G, M) :- bn_ran(F, L, G, M), not bn_says(F, L, G, M).
 bn_extra(F, L, G, M)   :- bn_says(F, L, G, M), not bn_ran(F, L, G, M), not bn_may(F, L, G, M).
-alarm(bn_missing).  alarm(bn_extra).
+bn_lost_no_more(F, L, G, M) :- bn_lost(F, L, G, M), bn_says(F, L, G, M).
+alarm(bn_missing).  alarm(bn_extra).  alarm(bn_lost_no_more).

@@ -31,6 +31,7 @@ Reads:
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_lit](js-walk-questions.rofl.md#j_lit), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
+- from js-walk-tables: [by_list_n](js-walk-tables.rofl.md#by_list_n)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
@@ -239,7 +240,8 @@ A node is asked at(a key K, a job J) if all of:
   - a node F [is asked](js-bundles.rofl.md#does) run(C);
   - F [is a function](js-text.rofl.md#is_fn);
   - unless F [is a getter](js-named-calls.rofl.md#getter);
-  - unless [`by_length`](#by_length)(C).
+  - unless [`by_length`](#by_length)(C);
+  - unless [`by_list_n`](js-walk-tables.rofl.md#by_list_n)(C).
 
 > `if (f.length === 2) f(err, done); else f(err, self, done)`: at each call only a function of so many parameters
 
