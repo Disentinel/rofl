@@ -88,6 +88,12 @@ impl Image {
         self.rels.iter().filter(|r| r.name.contains(['[', '$', '@'])).map(|r| (r.name.as_str(), r.arity))
     }
 
+    /// Whether a rule of the world reads the cells of its aggregates, or its lattices' members, as facts.
+    pub fn reads_cells(&self) -> bool {
+        use super::wfs::{CELLS, NOW};
+        self.names().any(|(n, _)| CELLS[..NOW].iter().any(|c| c.0 == n))
+    }
+
     /// Whether it holds the relation `name` whole, in every book of it that it knows.
     pub fn holds(&self, name: &str) -> bool {
         let mut of = self.rels.iter().filter(|r| r.name.split('[').next() == Some(name)).peekable();
