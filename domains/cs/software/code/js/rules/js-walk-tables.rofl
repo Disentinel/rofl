@@ -32,7 +32,7 @@ led[walk](A)               :- resolves[code](C, F), arg_at[flow](C, I, A), param
 led[walk](A)               :- led[walk](C), resolves[code](C, F), arg_at[flow](C, I, A), param[walk](U, F, I), told_back[walk](F, U).
 led[walk](E)               :- array_elem[flow](A, _, E), led[walk](A).
 told_back[walk](F, U)      :- returns[flow](F, U).
-told_back[walk](F, U)      :- returns[flow](F, R), inside[tree](R, U), param[walk](U, F, _).
+told_back[walk](F, U)      :- param[walk](U, F, _), inside[tree](R, U), returns[flow](F, R).
 -- (`to[k] = from[k]`: a copy, said as one already)
 goes_under[walk](U)        :- assign[value](_, L, U), computed_key[code](L, _).
 goes_under[walk](U)        :- goes_under[walk](V), takes[walk](V, U), computed_key[code](U, _).
