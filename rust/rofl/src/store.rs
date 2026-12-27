@@ -4785,21 +4785,7 @@ pub fn fact_key(h: &Heap, rel: Sym, persp: Sym, args: &[Term]) -> String {
 
 /// `h.canon_term(resolve(t, s))`, written without building the term.
 pub fn canon_under(h: &Heap, t: Term, s: &Subst, out: &mut String) {
-    let t = crate::term::walk(h, t, s);
-    match t.kind() {
-        TermK::Func(i) => {
-            out.push_str(h.name(h.fname(i)));
-            out.push('(');
-            for (k, a) in h.fargs(i).iter().enumerate() {
-                if k > 0 {
-                    out.push(',');
-                }
-                canon_under(h, *a, s, out);
-            }
-            out.push(')');
-        }
-        _ => h.canon_term(t, out),
-    }
+    crate::walk::write(t, out, ",", |t, out| h.canon_leaf(crate::term::walk(h, t, s), out));
 }
 
 pub fn write_arg_list(h: &Heap, args: &[Term], out: &mut String) {

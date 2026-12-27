@@ -71,6 +71,7 @@ pub mod structures;
 pub mod tag;
 pub mod term;
 pub mod tmp;
+pub mod walk;
 
 use engine::{Eval, Halt, Mode};
 use reflect::{bootstrap_kernel, Vocab};

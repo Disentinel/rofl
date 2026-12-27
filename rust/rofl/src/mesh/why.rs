@@ -5,6 +5,7 @@ use crate::mesh::plan::{B, T};
 use crate::mesh::plan::Program;
 use crate::mesh::store::{Set, Shard};
 use crate::mesh::val;
+use crate::walk::{listed, say, Piece};
 use crate::mesh::{HashMap, HashSet};
 
 /// A lattice fact's member: height, premises said and sorted, rule, premises as terms, the facts it read.
@@ -3301,44 +3302,51 @@ pub(crate) fn cases_of(l: val::Val) -> Vec<(val::Val, val::Val)> {
 
 /// A term as `rofl why` writes it: a list in brackets.
 pub fn pretty(v: val::Val) -> String {
+    say(v, pretty_at)
+}
+
+fn pretty_at(v: val::Val) -> Vec<Piece<val::Val>> {
     let d = val::dict();
+    let text = |s: &str| Piece::Text(s.to_string());
     match d.get(v) {
-        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => {
-            format!("[{}]", list_of(v).into_iter().map(pretty).collect::<Vec<_>>().join(", "))
-        }
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => listed("[".into(), list_of(v), "]"),
         // a value not known: `_[` its label `]`, and what it is known not to be
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$unk") && a.len() == 3 => {
             let ex = list_of(a[1]);
-            let ex = if ex.is_empty() { String::new() } else { format!(" != {}", ex.into_iter().map(pretty).collect::<Vec<_>>().join(", ")) };
-            format!("_[{}{ex}]", label_text(a[0]))
+            let ex = if ex.is_empty() { Vec::new() } else { listed(" != ".into(), ex, "") };
+            [vec![text("_[")], label_text(a[0]), ex, vec![text("]")]].concat()
         }
-        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("_[{}]", label_text(v)),
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => [vec![text("_[")], label_text(v), vec![text("]")]].concat(),
         // a value that depends on one not known: `[label: case -> value, else value]`
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$by") && a.len() == 4 => {
-            let cases = cases_of(a[2]).into_iter().map(|(c, v)| format!("{} -> {}", pretty(c), pretty(v))).collect::<Vec<_>>().join(", ");
-            format!("[{}: {cases}, else {}]", label_text(a[0]), pretty(a[1]))
+            let mut out = [vec![text("[")], label_text(a[0]), vec![text(": ")]].concat();
+            for (i, (c, v)) in cases_of(a[2]).into_iter().enumerate() {
+                out.extend([text(if i == 0 { "" } else { ", " }), Piece::Node(c), text(" -> "), Piece::Node(v)]);
+            }
+            out.extend([text(", else "), Piece::Node(a[1]), text("]")]);
+            out
         }
         Some(val::Entry::Func(n, a)) => {
             let mut s = String::new();
             d.show(n, &mut s);
-            format!("{s}({})", a.iter().map(|x| pretty(*x)).collect::<Vec<_>>().join(", "))
+            listed(s + "(", a, ")")
         }
-        Some(val::Entry::Atom(s)) if s == "$nil" => "[]".to_string(),
-        Some(val::Entry::Atom(s)) if s == "$unknown_value" => "_".to_string(),
+        Some(val::Entry::Atom(s)) if s == "$nil" => vec![text("[]")],
+        Some(val::Entry::Atom(s)) if s == "$unknown_value" => vec![text("_")],
         _ => {
             let mut s = String::new();
             d.show(v, &mut s);
-            s
+            vec![Piece::Text(s)]
         }
     }
 }
 
 /// A label as a reader writes it: the tuple it stands in and the place, `t.N`.
-fn label_text(l: val::Val) -> String {
+fn label_text(l: val::Val) -> Vec<Piece<val::Val>> {
     let d = val::dict();
     match d.get(l) {
-        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("{}.{}", pretty(a[0]), val::as_int(a[1]).unwrap_or(0)),
-        _ => pretty(l),
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => vec![Piece::Node(a[0]), Piece::Text(format!(".{}", val::as_int(a[1]).unwrap_or(0)))],
+        _ => vec![Piece::Node(l)],
     }
 }
 
