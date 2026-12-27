@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::cell::AggOp;
-use crate::store::{Store, F_BASE};
+use crate::store::{FxMap, Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -1135,20 +1135,17 @@ fn decode_body(h: &mut Heap, v: &Vocab, mut ps: Vec<(i64, Term)>) -> Result<Vec<
 /// `decodeRules` (src/reflect.ts:810) — the evaluator's ONLY rule source.
 pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, Vec<String>) {
     let mut diagnostics = Vec::new();
-    let mut conc: Vec<(Sym, Term)> = Vec::new();
+    let mut conc: FxMap<Sym, Term> = FxMap::default();
     for f in store.rel_all(h, v.conclusion_lit) {
         let args = store.args(f).to_vec();
         if args.len() != 3 {
             continue;
         }
         if let TermK::Atom(a) = args[0].kind() {
-            match conc.iter_mut().find(|(k, _)| *k == a) {
-                Some(slot) => slot.1 = args[2],
-                None => conc.push((a, args[2])),
-            }
+            conc.insert(a, args[2]);
         }
     }
-    let mut prems: Vec<(Sym, Vec<(i64, Term)>)> = Vec::new();
+    let mut prems: FxMap<Sym, Vec<(i64, Term)>> = FxMap::default();
     for f in store.rel_all(h, v.premise_lit) {
         let args = store.args(f).to_vec();
         if args.len() != 3 {
@@ -1157,10 +1154,7 @@ pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, 
         let (TermK::Atom(id), TermK::Int(k)) = (args[0].kind(), args[1].kind()) else {
             continue;
         };
-        match prems.iter_mut().find(|(x, _)| *x == id) {
-            Some(slot) => slot.1.push((k, args[2])),
-            None => prems.push((id, vec![(k, args[2])])),
-        }
+        prems.entry(id).or_default().push((k, args[2]));
     }
     let mut rules: Vec<DRule> = Vec::new();
     for f in store.rel_all(h, v.rule) {
@@ -1171,7 +1165,7 @@ pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, 
         let TermK::Atom(id) = args[0].kind() else {
             continue;
         };
-        let Some((_, head_t)) = conc.iter().find(|(k, _)| *k == id).copied() else {
+        let Some(head_t) = conc.get(&id).copied() else {
             diagnostics.push(format!(
                 "rule {}: missing conclusion reflection; skipped",
                 h.name(id)
@@ -1188,11 +1182,7 @@ pub fn decode_rules(h: &mut Heap, v: &Vocab, store: &mut Store) -> (Vec<DRule>, 
                 continue;
             }
         };
-        let ps: Vec<(i64, Term)> = prems
-            .iter()
-            .find(|(x, _)| *x == id)
-            .map(|(_, v)| v.clone())
-            .unwrap_or_default();
+        let ps: Vec<(i64, Term)> = prems.get(&id).cloned().unwrap_or_default();
         let body = match decode_body(h, v, ps) {
             Ok(body) => body,
             Err(e) => {

@@ -17923,3 +17923,7 @@ finding_note(f_a_world_was_ready_for_changes_it_never_took, "A WORLD EVALUATED T
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/resume.rs").
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/store.rs").
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/plan.rs").
+finding(f_a_rule_is_named_against_the_program_read_once, defect).
+recorded(f_a_rule_is_named_against_the_program_read_once, "2026-12-27").
+finding_note(f_a_rule_is_named_against_the_program_read_once, "`rofl explain` OVER @js SPENT 85 OF ITS 87 SECONDS SAYING WHERE RULES ARE WRITTEN. `rules_named` decoded every rule of the program from the kernel's book, by a linear search per rule, for each clause it was handed, and `written` hands it one clause at a time. The program is read once for a run of texts now, and looked up by id: three files 87 s to 2.6 s, the same text on one worker but for the order of layers of equal time. The layers it prints took hundredths of a second, so a rewrite of the rules could not have helped: set the seconds of the layers against the seconds of the command first.").
+addressed_by(f_a_rule_is_named_against_the_program_read_once, "rust/rofl/src/program.rs").
