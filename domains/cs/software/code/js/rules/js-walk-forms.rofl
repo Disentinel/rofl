@@ -11,9 +11,10 @@ lands[walk](A, J)           :- settles[walk](R, C, 1), arg[walk](R, 0, A), does[
 -- together: whole src/vs of vscode does not end)
 takes[walk](U, X)           :- then_does[walk](_, X, F), param[walk](U, F, 0), stands_here[walk](U).
 takes[walk](M, E)           :- then_does[walk](M, _, F), returns[flow](F, E), not queued[walk](M).
-stands_here[walk](U)        :- object_of[code](_, U).
-stands_here[walk](U)        :- callee[value](_, U).
-stands_here[walk](U)        :- returns[flow](_, U).
+then_first[walk](U)         :- then_does[walk](_, _, F), param[walk](U, F, 0).
+stands_here[walk](U)        :- then_first[walk](U), object_of[code](_, U).
+stands_here[walk](U)        :- then_first[walk](U), callee[value](_, U).
+stands_here[walk](U)        :- then_first[walk](U), returns[flow](_, U).
 queued[walk](M)             :- assign[value](_, L, M), object_of[code](L, _).
 then_does[walk](M, X, F)    :- x_then[walk](M, X, "then"), arg_at[flow](M, 0, A), node_of[flow](A, F), fn_value[flow](F).
 has[walk](C, rejected, V)   :- x_refuse[walk](C), arg_at[flow](C, 0, V).
@@ -92,7 +93,7 @@ flat_asks[walk](C, X, J)    :- list_op[walk](C, X, "flat"), does[walk](C, at(nth
 
 -- the prototype given by hand: `{ __proto__: p }`, `Object.setPrototypeOf(o, p)`
 spread[walk](O, P)          :- has[walk](O, "__proto__", P), literal_obj[walk](O).
-puts[walk](O, copied, P)    :- callback_site[code](C, "Object", "setPrototypeOf"), arg_at[flow](C, 0, O), arg_at[flow](C, 1, P).
+puts[walk](O, copied, P)    :- callback_site[code](C, "Object", "setPrototypeOf"), arg_at[flow](C, 0, O), arg_at[flow](C, 1, P), not own_layer[walk](O, P).
 -- `new F()` of a function that gives back an object is that object
 takes[walk](E, X)           :- construct[value](E), resolves[code](E, F), fn_value[flow](F), returns[flow](F, X), literal_obj[walk](X).
 -- `xs.concat(ys, z)` holds what ys holds, and z

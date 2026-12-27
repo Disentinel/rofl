@@ -122,14 +122,24 @@ impl World {
     fn read_data(&mut self, names: &HashSet<String>) {
         for text in std::mem::take(&mut self.data) {
             let columns = rp::is_columns(&text);
-            for l in text.lines() {
-                if columns {
-                    let mut p = l.split(' ');
-                    if p.next() != Some("R") { continue; }
-                    if let (Some(name), Some(book), Some(n)) = (p.next(), p.next(), p.next().and_then(|n| n.parse().ok())) {
-                        self.facts.entry(name.into()).or_default().insert((Some(if book == "-" { "main" } else { book }.into()), Some(n)));
-                        continue;
+            let mut lines = text.lines();
+            while let Some(l) = lines.next() {
+                if columns && l.starts_with(['T', 'R']) {
+                    let p: Vec<&str> = l.split(' ').collect();
+                    let n = |k: usize| p.get(k).and_then(|n| n.parse::<usize>().ok());
+                    // (past a table's terms and a block's columns, which are no lines of text)
+                    let past = match (p[0], n(1), n(3)) {
+                        ("T", Some(terms), _) => terms,
+                        ("R", _, Some(arity)) => {
+                            self.facts.entry(p[1].into()).or_default().insert((Some(if p[2] == "-" { "main" } else { p[2] }.into()), Some(arity)));
+                            arity
+                        }
+                        _ => 0,
+                    };
+                    if past > 0 {
+                        lines.nth(past - 1);
                     }
+                    continue;
                 }
                 let end = l.find(['(', '[']).unwrap_or(0);
                 if !names.contains(&l[..end]) { continue; }

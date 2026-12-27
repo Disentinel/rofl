@@ -20,12 +20,12 @@ put_later[walk](O)         :- assign[value](_, L, _), object_of[code](L, T), nod
 -- `arr[method]()` on what may be every list there is, vue did not end
 does[walk](X, put(run_any, U)) :- far_table[walk](U, X).
 far_table[walk](U, X)      :- far_run[walk](_, U), far_read[walk](U, X).
-far_read[walk](U, X)       :- elof[walk](U, X), kept_as[walk](X, K), names_table[walk](K), not in_sight_table[walk](U).
+far_read[walk](U, X)       :- elof[walk](U, X), kept_as[walk](X, _), not in_sight_table[walk](U).
 to_far[walk](U)            :- far_read[walk](U, _).
 to_far[walk](F)            :- to_far[walk](U), takes[walk](F, U).
 far_run[walk](C, U)        :- to_far[walk](U), callee[walk](C, U).
 far_run[walk](C, U)        :- far_run[walk](C, F), takes[walk](F, U), to_far[walk](U).
-kept_as[walk](X, K)        :- mem[walk](X, _, K).
+kept_as[walk](X, K)        :- names_table[walk](K), mem[walk](X, _, K).
 kept_as[walk](X, K)        :- takes[walk](X, Y), kept_as[walk](Y, K).
 names_table[walk](K)       :- has[walk](_, K, V), table_at[walk](V, _).
 run_any_of[walk](O, U)     :- written[walk](O, run_any, U).

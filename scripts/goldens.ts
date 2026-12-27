@@ -611,7 +611,7 @@ function answerTSAlone(w: World, Engine: typeof Rofl): Answer {
            dropped, alarms: alarmsRaised(r, state), problems: [...problems, ...rowProblems(loaded, state)] };
 }
 
-const belowArgs = (files: string[]): string[] => belowFiles(files).flatMap((f) => ['--below', f]);
+export const belowArgs = (files: string[]): string[] => belowFiles(files).flatMap((f) => ['--below', f]);
 
 /** The first line of a refusal fixture: `-- expect-refusal: <substring>`. */
 export function expectedRefusal(f: string): string | null {

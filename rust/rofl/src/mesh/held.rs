@@ -117,6 +117,11 @@ impl Held {
         self.prog.wit && !(self.aged && super::delta::told_by_history(&self.prog, asked))
     }
 
+    /// Whether it keeps derivations: a world that seals its provenance keeps none.
+    pub fn proven(&self) -> bool {
+        self.prog.wit
+    }
+
     pub fn why(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
         if !self.prog.wit {
             return None;

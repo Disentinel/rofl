@@ -44,7 +44,6 @@ mt_joined(R, K1, K2, S, T) :- mt_walk(R, K1, K2, S, T), mt_link(R, K2, T, _), S 
 mt_walk(R, K1, K2, S, S) :- mt_link(R, K1, S, _), mt_link(R, K2, _, _), K1 < K2.
 mt_walk(R, K1, K2, S, Y) :- mt_walk(R, K1, K2, S, X), mt_step(R, K, X, Y), K != K1, K != K2, mt_shared(R, Y).
 
-mt_seed(H)               :- hit_instance_lost(R), concludes(R, H), not mt_harmless(R).
-mt_harmless(R)           :- shape_ok(R, instance_lost, Why), W is str_pre(Why, ":"), W != "known_loss".
+mt_seed(H)               :- hit_instance_lost(R), concludes(R, H).
 shape_hit(instances_meet, R) :- hit_instances_meet(R).
 shape_reason(instances_meet, "two values that came by different calls (or objects) meet through code both share: the rows are the product of all callers; join where the call is still known, or keep it in the row").

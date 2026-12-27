@@ -10,7 +10,7 @@ use crate::store::{CellOwner, CellValue, EvalRecord, LatReg, NewCell, NewMember,
 use crate::term::{Heap, Sym, Term, TermK};
 use std::collections::HashMap;
 
-const MAGIC: &[u8] = b"ROFL-KEPT-5\n";
+const MAGIC: &[u8] = b"ROFL-KEPT-6\n";
 
 #[derive(Default)]
 struct W {
@@ -157,7 +157,7 @@ impl W {
 }
 
 /// The world in `s`, and what its evaluation staged for the next tick, as a kept image.
-pub fn keep(h: &Heap, s: &Store, staged: &[StagedAlts], answer: &RuleAnswer, lattices: &[Tok], unknowns: &[Tok]) -> Vec<u8> {
+pub fn keep(h: &Heap, s: &Store, staged: &[StagedAlts], answer: &RuleAnswer, lattices: &[Tok], unknowns: &[Tok], tick: Option<&crate::mesh::Staged>) -> Vec<u8> {
     let mut w = W { vrows: (1..=s.vrow_of.len() as Sym).map(|k| s.vrow_of.spelled(h, k)).collect(), ..W::default() };
     write_header(&mut w, s);
     let fact_ix = write_facts(&mut w, h, s);
@@ -179,6 +179,14 @@ pub fn keep(h: &Heap, s: &Store, staged: &[StagedAlts], answer: &RuleAnswer, lat
     w.u32(holes.len() as u32);
     for i in holes {
         w.u32(i);
+    }
+    w.out.push(tick.is_some() as u8);
+    if let Some(t) = tick {
+        w.u32(t.at);
+        for b in [&t.staged, &t.carried] {
+            w.u32(b.len() as u32);
+            w.out.extend_from_slice(b);
+        }
     }
     frame(w, h)
 }
@@ -492,6 +500,8 @@ pub struct Opened {
     pub lattices: Vec<Tok>,
     /// what its holes left unknown (`Eval::unknowns_kept`)
     pub unknowns: Vec<Tok>,
+    /// the tick it was kept at (`Eval::mesh_from`), where it has ticked
+    pub tick: Option<crate::mesh::Staged>,
 }
 
 /// The store a kept image holds, and what it had staged.
@@ -521,6 +531,13 @@ pub fn open(h: &mut Heap, bytes: &[u8]) -> Result<Opened, String> {
         let i = r.u32()? as usize;
         s.eval_holes.push(*ids.get(i).ok_or("a kept image names a hole it does not hold")?);
     }
+    let tick = if r.u8()? == 1 {
+        let at = r.u32()?;
+        let mut text = || r.u32().and_then(|n| r.bytes(n as usize)).map(<[u8]>::to_vec);
+        Some(crate::mesh::Staged { at, staged: text()?, carried: text()? })
+    } else {
+        None
+    };
     if r.i != bytes.len() {
         return Err("a kept image has bytes after its end".into());
     }
@@ -530,7 +547,7 @@ pub fn open(h: &mut Heap, bytes: &[u8]) -> Result<Opened, String> {
     s.sweep();
     s.dirty = !evaluated;
     s.vrow_of = r.vrows;
-    Ok(Opened { store: s, staged, dangling, answer: evaluated.then_some(answer), lattices, unknowns })
+    Ok(Opened { store: s, staged, dangling, answer: evaluated.then_some(answer), lattices, unknowns, tick })
 }
 
 fn read_names(r: &mut R, h: &mut Heap) -> Result<(), String> {

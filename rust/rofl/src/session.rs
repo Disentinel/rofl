@@ -301,13 +301,14 @@ impl Session {
         if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
+        eval.goes_on_from(o.tick);
         Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default(), retold: false })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
     pub fn keep(&mut self) -> Vec<u8> {
         self.eval.settle_provenance();
-        crate::image::keep(&self.eval.h, &self.eval.store, &self.eval.staged_kept(), self.eval.safety(), &self.eval.lat.lattices_kept(&self.eval.store), &self.eval.unknowns_kept())
+        crate::image::keep(&self.eval.h, &self.eval.store, &self.eval.staged_kept(), self.eval.safety(), &self.eval.lat.lattices_kept(&self.eval.store), &self.eval.unknowns_kept(), self.eval.mesh_from.as_deref())
     }
 
     /// This world kept as a volume at `path`, which `open_volume` maps back. It freezes the world, as a fork does.

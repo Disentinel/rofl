@@ -263,7 +263,8 @@ tdz_deferred[code](E, D) :- tdz_cand[code](E, D), binder_region[code](D, R),
                             nearest_v[flow](G, E), inside[tree](R, G).
 tdz_at[code](E, D)       :- tdz_cand[code](E, D), not tdz_deferred[code](E, D).
 
-from_value[flow](E, Init) :- binder[code](D, Name, Init, File),
+from_value[flow](E, Init) :- init_read[flow](E, Init).
+init_read[flow](E, Init) :- binder[code](D, Name, Init, File),
                        binder_read[code](D, Name, File, E), not write_misses[flow](D, E).
 
 -- =========================================================================
@@ -421,12 +422,12 @@ write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[fl
 write_between[flow](W, A, E) :- overwrites[flow](D, A, E, L, _, _), repeats[value](L, _), own_write[flow](D, W), inside[tree](L, W).
 
 -- (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
--- handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
--- body runs, so it counts wherever it stands, unless a step up to I names one
+-- handed in. The write is a step I of a block, the read in a function a later step of it makes; a declaration is made before the
+-- block runs, so it counts wherever it stands, unless a step up to I names one
 write_misses[flow](P, E) :- anew[flow](P, B, I), inner_read[flow](P, E), nth[tree](B, J, S), J > I, inside[tree](S, E), not decl[value](S, function).
 write_misses[flow](P, E) :- anew[flow](P, B, I), inner_read[flow](P, E), nth[tree](B, _, S), inside[tree](S, E), decl[value](S, function),
                             not run_early[flow](B, I).
-anew[flow](P, B, I)      :- surely[flow](P, A), A != P, param_node[flow](F, _, _, P), body[value](F, B), nth[tree](B, I, A), strict[tree](B),
+anew[flow](P, B, I)      :- surely[flow](P, A), A != P, is_param[flow](P), nth[tree](B, I, A), strict[tree](B),
                             not may_keep[flow](P).
 -- `inst ??= {}`: what came in may be there still
 may_keep[flow](P)        :- write_of[flow](P, A), logical[value](A, _, _, _).
@@ -805,14 +806,20 @@ entry_key_at[code](L, V, A, File) :- entry_names[code](W, K, V, A), entry_lines[
 entry_rhs[code](L, V, A, File, R1, R2) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), span[tree](R, File, R1, _, R2).
 entry_rhs[code](L, V, A, File, R1, R1) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), at[tree](R, File, R1).
 entry_write[code](L, A) :- entry_rhs[code](L, V, A, File, R1, R2), ref[value](U, V), at[tree](U, File, LU), LU >= R1, LU <= R2.
-entry_copy[flow](O, Src) :- entry_write[code](L, A), object_of[code](L, Obj), own_node[flow](Obj, O), data_of[flow](A, Src).
+entry_copy[flow](O, Src) :- entry_onto[flow](A, O), data_of[flow](A, Src).
+entry_onto[flow](A, O) :- entry_write[code](L, A), object_of[code](L, Obj), own_node[flow](Obj, O).
 mwrite[flow](O, Key, V) :- entry_copy[flow](O, Src), member_value[flow](Src, Key, V).
 may_be[flow](N, VK, V) :- at_index[flow](N, A), elem_value[flow](A, VK, V).
 -- what any element of an array read by index may be, once for the array and not again for each read
-elem_value[flow](A, VK, V) :- indexed[flow](A), elem_somewhere[flow](A, E), may_be[flow](E, VK, V).
+elem_value[flow](A, VK, V) :- indexed[flow](A), elem_somewhere[flow](A, E), elem_says[flow](E, VK, V).
 indexed[flow](A) :- at_index[flow](_, A).
 indexed[flow](A) :- pat_arr[flow](_, _, A).
-any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), may_be[flow](E, VK, V).
+any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), elem_says[flow](E, VK, V).
+-- (what is an element of a list read so, or a key asked for, and what each may be: gone through once for the three)
+elem_says[flow](E, VK, V) :- elem_asked[flow](E), may_be[flow](E, VK, V).
+elem_asked[flow](E) :- indexed[flow](A), elem_somewhere[flow](A, E).
+elem_asked[flow](E) :- any_read[flow](A), elem_any[flow](A, E).
+elem_asked[flow](E) :- key_at[flow](_, _, E).
 any_read[flow](A) :- host_on[flow](_, element, A).
 any_read[flow](A) :- open_key[flow](_, A).
 may_be[flow](N, lit, K) :- at_index[flow](N, A), lit_somewhere[flow](A, K).
@@ -2241,6 +2248,7 @@ from_value[flow](N, V) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj, 
 -- `member_via`, it is read through the label: the summary of the function the label's call ran, with that
 -- call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 -- itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
+view bare_node(E, N).
 bare_node[flow](E, N)   :- may_be[flow](E, node, N).
 -- What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
 -- module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands
@@ -2299,7 +2307,7 @@ has_key[flow](I, Key)                   :- class_member_static[flow](I, Key, _).
 has_key[flow](I, Key)                   :- inst_put[flow](I, Key, _, _).
 has_key[flow](I, Key)                   :- array_elem[flow](I, Key, _).
 key_of[flow](I, Key, VK, X)             :- key_ask[flow](I, Key), inst_put[flow](I, Key, VK, X), holds_members[flow](I).
-key_of[flow](I, Key, VK, X)             :- key_at[flow](I, Key, V), may_be[flow](V, VK, X).
+key_of[flow](I, Key, VK, X)             :- key_at[flow](I, Key, V), elem_says[flow](V, VK, X).
 key_at[flow](I, Key, V)                 :- key_ask[flow](I, Key), member_plain[flow](I, Key, V), not getter[value](V, V), not setter[value](V, V).
 key_at[flow](I, Key, V)                 :- key_ask[flow](I, Key), class_member_static[flow](I, Key, V).
 key_at[flow](I, Key, E)                 :- key_ask[flow](I, Key), array_elem[flow](I, Key, E).

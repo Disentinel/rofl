@@ -94,11 +94,11 @@ pub fn text(prog: &Program, profs: &[&Prof], results: Option<&[super::store::Gat
                 let cols = &prog.arrs[*arr].key;
                 let hot = e.hot.entry(at + 1).or_default();
                 for pf in profs {
-                    for h in pf.hot.get(p).and_then(|x| x.get(k)).into_iter().flatten() {
-                        let key: Vec<(usize, Val)> = cols.iter().copied().zip(h.key[..h.n as usize].iter().copied()).collect();
+                    for ((n, vs), (asks, rows)) in pf.hot.get(p).and_then(|x| x.get(k)).into_iter().flat_map(|h| &h.0) {
+                        let key: Vec<(usize, Val)> = cols.iter().copied().zip(vs[..*n as usize].iter().copied()).collect();
                         let c = hot.entry(key).or_default();
-                        c.0 += h.asks;
-                        c.1 += h.rows;
+                        c.0 += asks;
+                        c.1 += rows;
                     }
                 }
             }
@@ -158,9 +158,10 @@ pub fn text(prog: &Program, profs: &[&Prof], results: Option<&[super::store::Gat
         }
         // the key each premise read most rows at, a join's N x M: asked N times, M rows a time
         for (k, hot) in &r.hot {
-            if let Some((key, (asks, rows))) = hot.iter().max_by_key(|(key, c)| (c.1, std::cmp::Reverse(*key))) {
-                let said: Vec<String> = key.iter().map(|(c, v)| format!("{c}={}", show(*v))).collect();
-                let lit = show(val::dict().str(&said.join("; ")));
+            let said = |key: &[(usize, Val)]| key.iter().map(|(c, v)| format!("{c}={}", show(*v))).collect::<Vec<_>>().join("; ");
+            let most = hot.values().map(|c| c.1).max().unwrap_or(0);
+            if let Some((key, asks, rows)) = hot.iter().filter(|x| x.1 .1 == most).map(|(key, c)| (said(key), c.0, c.1)).min() {
+                let lit = show(val::dict().str(&key));
                 let _ = writeln!(out, "hot[profile]({id}, {k}, {asks}, {rows}, {lit}).");
             }
         }

@@ -104,7 +104,11 @@ thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F
 unknown_call[code](C, Why) :- unknown_at[walk](C, R), lost_at[walk](R, Why).
 unknown_call[code](C, other) :- unknown_at[walk](C, R), not lost_said[walk](R).
 unknown_at[walk](C, R) :- member_call[flow](C, R, _), not may_run[code](C, _), not external_call[code](C, _), not host_receiver[walk](R),
-                         not call_effect[effect](C, _), not dead_site[code](C).
+                         not call_effect[effect](C, _), not es_done[effect](C), not dead_site[code](C).
+-- `f()`, `make()()`: no function came to the name itself
+unknown_at[walk](C, N) :- callee[walk](C, N), call[value](C), bare_name[walk](N), not may_run[code](C, _), not external_call[code](C, _),
+                          not api_at[effect](C, _, _), not require_site[code](C), not dead_site[code](C).
+bare_name[walk](N) :- callee[walk](_, N), not a_mem[walk](N), not free_global[code](N, _, _), not super[value](N).
 host_receiver[walk](R) :- declared_lib[flow](R, _).
 host_receiver[walk](R) :- host_list[walk](R).
 -- `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
@@ -113,6 +117,19 @@ lost_at[walk](R, param)     :- is_param[walk](R, _, _).
 lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
 lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.
 lost_said[walk](R) :- lost_at[walk](R, _).
+-- WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
+-- model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or
+-- is code of the package Why = package(S), which is not in the scan
+callees_unknown[code](A, C, Why) :- unknown_call[code](C, Why), fn_label[flow](X, A), inside[tree](X, C).
+callees_unknown[code](A, C, package(S)) :- external_call[code](C, S), not api_full[effect](C, _), fn_label[flow](X, A), inside[tree](X, C).
+short_by[fixpointplan](callees, code, "callees_unknown[code]($1, AtCall, Why)", "calls written there of which the model cannot say what they run; Why is where it lost it, or the package that is not in the scan").
+short_by[fixpointplan](effect_of, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
+short_by[fixpointplan](transitive_effect, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
+short_by[fixpointplan](area_of, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
+short_by[fixpointplan](direct_effect, effect, "blind_in[effect]($1, AtCall)", "calls there that may do more than the rows say: what they run is not known, or is one of several").
+short_by[fixpointplan](throw_out, error, "callers_unsure[code]($1, AtCall, Caller)", "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too").
+short_by[fixpointplan](throw_caught, error, "callers_unsure[code]($1, AtCall, Caller)", "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too").
+short_by[fixpointplan](caught_by, error, "callers_unsure[code]($1, AtCall, Caller)", "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too").
 -- what its receiver's type allows such a call to run, said apart and never mixed in: a list to look through, not an answer
 unsure[code](C, M) :- unknown_call[code](C, _), dispatch[typed](C, M).
 callers_unsure[code](B, C, X) :- unsure[code](C, M), fn_label[flow](M, B), nearest_fn[code](X, C).

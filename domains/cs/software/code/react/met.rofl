@@ -1,6 +1,7 @@
 -- domains/cs/software/code/react/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- react --write`:
 -- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
 shape_met(r0bd1d554, 343, 3, 3).  -- item_node[react](E, G) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), comp[react](El, Fc), prop_val[react](El, P, X), callback_of[react](X, G).
+shape_met(r196c7134, 101, 4, 0).  -- want[react](E, A) :- dep_read[react](C, M, _), dep_list[react](C, L), item[react](L, E), on_path[react](M, A).
 shape_met(r24bddc4d, 145, 46, 4).  -- rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_run[code](Z, X), fn_node[code](X).
 shape_met(r292f0ac6, 24, 406, 17).  -- dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, R), written[react](R), binder_of[react](R, D, N, O), in_render[react](F, G, O).
 shape_met(r2bf49d7a, 667, 1, 84).  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _), binder_of[react](R, D, N, O), i

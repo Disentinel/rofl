@@ -71,7 +71,8 @@ by_param[walk](E, F) :- callee[walk](E, N), mem[walk](N, X, _), is_param[walk](X
 by_param[walk](E, F) :- mem[walk](E, X, _), is_param[walk](X, F, _).
 via[walk](F, I, run) :- src[walk](ret(F), E), callee[walk](E, N), is_param[walk](N, F, I).
 via[walk](F, I, call(K)) :- src[walk](ret(F), E), callee[walk](E, N), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I).
-via[walk](F, I, read(K)) :- src[walk](ret(F), E), mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I).
+via[walk](F, I, read(K)) :- src[walk](ret(F), E), of_param_k[walk](E, _, K, F, I).
+of_param_k[walk](E, X, K, F, I) :- mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I).
 via[walk](F, I, W) :- src[walk](ret(F), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, X), is_param[walk](X, F, I).
 -- the same where the method hands `this` on: `return reader.readObservable(this)`
 own_via[walk](M, W) :- src[walk](ret(M), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, T), this_of[walk](T, M).
@@ -81,18 +82,14 @@ own_thru[walk](M, K, read(K2)) :- src[walk](ret(M), E), mem[walk](E, X, K2), kno
 thru[walk](E) :- mem[walk](E, X, _), own_key[walk](_, X, _).
 thru[walk](E) :- callee[walk](E, N), thru[walk](N).
 from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
-from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E).
-from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E).
+from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E).
+from_else[walk](ret(F), E) :- src[walk](ret(F), E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), no_object[walk](E), not param[walk](E, F, _).
 of_param[walk](E) :- param[walk](E, _, _).
 of_own[walk](N) :- own_key[walk](_, N, _).
-goes_on[walk](E) :- takes[walk](E, _).
-goes_on[walk](E) :- callee[walk](E, _).
-goes_on[walk](E) :- new_at[walk](E).
-goes_on[walk](T) :- this_of[walk](T, _).
 -- a function whose result or whose writes depend on the object it is run on
 bound[walk](F) :- from_field[walk](ret(F), _).
 bound[walk](F) :- from_run[walk](ret(F), _).
@@ -108,16 +105,20 @@ reads[walk](N) :- settled[walk](N, F), getter[walk](F), a_mem[walk](N).
 a_mem[walk](N) :- mem[walk](N, _, _).
 does[walk](A, J) :- does[walk](C, J), back_to[walk](C, A), not put_back[walk](C, A).
 -- (of a string only which one it is, and each call its own argument too)
-does[walk](A, what(X)) :- does[walk](C, T), runs[walk](C, F), gives_text[walk](F, I), arg[walk](C, I, A), asks_what[walk](T, X).
+-- (which job wants the text is one row, whatever is asked of it)
+does[walk](A, what(X)) :- text_for[walk](A, T), asks_what[walk](T, X).
+text_for[walk](A, T) :- gives_text[walk](F, I), runs[walk](C, F), arg[walk](C, I, A), does[walk](C, T).
 gives_text[walk](F, I) :- gives_back[walk](F, I), prim_at[walk](F).
 gives_text[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), no_object[walk](E).
 -- `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
 put_back[walk](C, A) :- assign[value](S, L, C), arg[walk](C, _, A), computed_key[code](L, _), computed_key[code](A, _),
                         object_of[code](L, X), object_of[code](A, Y), takes[walk](X, D), takes[walk](Y, D).
 jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
-jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T), asks_what[walk](T, A).
+jobs[walk](rt(F), what(A)) :- prim_from[walk](F, T), asks_what[walk](T, A).
+prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T).
+prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T).
+prim_from[walk](F, T) :- prim_at[walk](F), loose[walk](F, T).
 jobs[walk](rt(F), J) :- loose[walk](F, J), free[walk](J), not prim_at[walk](F).
-jobs[walk](rt(F), what(A)) :- prim_at[walk](F), loose[walk](F, T), asks_what[walk](T, A).
 out[walk](F, rt(F)) :- jobs[walk](rt(F), _).
 does[walk](E, J) :- out[walk](F, J), from_else[walk](ret(F), E), not fn_by_kind[walk](E).
 -- a method run on an object may make a new one: `createView() { return new View() }`
@@ -148,6 +149,5 @@ inner[walk](E, none, J) :- handed[walk](F, J), tail[walk](F, E).
 inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), E), framy[walk](E).
 inner[walk](E, none, J) :- framed[walk](F, _, J), from_call[walk](ret(F), E).
 jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
-jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T), asks_what[walk](T, A).
 out[walk](F, J) :- framed[walk](F, _, J).
 does[walk](E, J) :- framed[walk](F, _, J), from_new[walk](ret(F), E).

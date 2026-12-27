@@ -24,6 +24,11 @@ proto[walk](U, CD)         :- proto[walk](P, CD), arg_at[flow](C, I, P), resolve
 
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), mwrite_at[flow](P, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), object_of[code](L, P), computed_key[code](L, KN), key_text_of[walk](KN, K), assign[value](A, L, V), plain_assign[flow](A).
+-- ...where the function is handed the class, the name and what goes under it, all three of one call: `register(P, 'run', f)`
+fills[walk](F, I, J, V)    :- proto_read[walk](P, X), param[walk](X, F, I), object_of[code](L, P), computed_key[code](L, KN), param[walk](KN, F, J), assign[value](A, L, V), plain_assign[flow](A).
+filled_at[walk](C, CD, K, V) :- fills[walk](F, I, J, V), resolves[code](C, F), arg_at[flow](C, I, Q), node_of[flow](Q, CD), cls[walk](CD), arg_at[flow](C, J, S), lit_of[flow](S, K).
+on_proto[walk](CD, K, V)   :- filled_at[walk](_, CD, K, V), not a_param[walk](V).
+on_proto[walk](CD, K, A)   :- filled_at[walk](C, CD, K, V), param[walk](V, _, M), arg_at[flow](C, M, A).
 -- `A.prototype = { m() {} }`, `Object.assign(A.prototype, { m }, more)`, `Object.defineProperty(A.prototype, 'm', { value: f })`
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), assign[value](A, P, O), plain_assign[flow](A), node_of[flow](O, L), member_value[flow](L, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), merge_to_arg[flow](P, C), merge_from_arg[flow](O, C), node_of[flow](O, L), member_value[flow](L, K, V).
@@ -103,6 +108,7 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
 lands[walk](V, J)          :- outside_put[walk](C, K, V), asked_outside[walk](C, K, J).
+view asked_outside(C, K, J).
 asked_outside[walk](C, K, J) :- call[value](C), does[walk](C, at(K, J)).
 -- (nothing lies on a text: `value = path.slice(1)`)
 outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)), not a_piece[walk](C).
@@ -148,7 +154,16 @@ this_open[walk](O, T)      :- in_literal[walk](X, O), does[walk](X, T), full[wal
 this_open[walk](O, as(F, -1)) :- does[walk](O, as(F, -1)), full[walk](as(F, -1)).
 rd_t[walk](rd(T, K))       :- this_asks[walk](_, K, rd(T, K)).
 -- the same where the object is there and is stood on `base` after: `Object.setPrototypeOf(instance, base)`
-does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P), not proto[walk](X, _).
+does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P), not proto[walk](X, _), not own_layer[walk](X, P).
+-- (a layer put between an object and its own prototype, `t = Object.create(Object.getPrototypeOf(o)); Object.setPrototypeOf(o, t)`,
+-- gives o nothing it did not have: read as another object like o, t would stand under o and o under t, and every question go round)
+own_layer[walk](X, P)      :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P),
+                              said_alike[walk](X, _).
+said_alike[walk](X, T)     :- layered[walk](X, T), sees_binder[code](X, D), sees_binder[code](T, D).
+said_alike[walk](X, T)     :- layered[walk](X, T), object_of[code](X, A), selects[flow](X, K), object_of[code](T, B), selects[flow](T, K),
+                              sees_binder[code](A, D), sees_binder[code](B, D).
+layered[walk](X, T)        :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P),
+                              node_of[flow](P, W), twin_of[walk](W, T).
 stood_on[walk](O, P)       :- does[walk](O, on(P)), literal_obj[walk](O).
 does[walk](P, at(K, J))    :- stood_on[walk](O, P), asked[walk](O, K, J).
 does[walk](P, T)           :- stood_on[walk](O, P), at_obj[walk](O, T).
