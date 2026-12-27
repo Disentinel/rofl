@@ -5146,7 +5146,7 @@ work(w_memory_after_the_derivations,
 work_state(w_memory_after_the_derivations, open).
 work(w_checks_at_the_edge_of_their_time,
   "CHECKS OF CI STAND AT THE EDGE OF THEIR OWN LIMIT, 240 s, and go red by the runner they get (2026-12-26): on main `whycheck` takes lint_csharp in 237 and 238 s (scan_requests 229), and `test:cargo` takes js_sources_edited_go_by_delta and a_js_files_facts_taken_out_are_the_fresh_world in 151 to 236 s; on a quick runner half of it. Each evaluates a whole language model several times. Done when none takes over half its limit on the slow runners, by asking less or by a part of its own, not by a longer limit.").
-work_state(w_checks_at_the_edge_of_their_time, open).
+work_state(w_checks_at_the_edge_of_their_time, done).
 work(w_rust_edit_of_a_scanned_folder,
   "AN EDIT OF ONE FILE OF A SCANNED RUST FOLDER COSTS 9 s ON tokio, AND 1.6 s OF IT IS THE EVALUATION (2026-12-24, `uses(rust). scan_root(rust, \"src\").`). 2.1 s are the scan of the whole folder again, for a macro of one file is written out in another; the rest reads the kept world and writes it whole again. Next: `rs_tree` answered from its previous scan (`ROFL_SCAN_PREVIOUS`) where neither a macro nor the lock moved; the world kept again as what the edit changed. DONE the same day another way (f_a_world_that_scans_stays_live): 9 s to about 2 s, the first edit apart.").
 work_state(w_rust_edit_of_a_scanned_folder, done).

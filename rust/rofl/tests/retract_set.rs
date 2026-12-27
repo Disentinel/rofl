@@ -4,7 +4,7 @@
 //! JS model with a file's facts taken out. A set the pass refuses is counted with its reason, and a run in which the
 //! pass refused everything fails: a path that quietly stopped taking the delta fails as one that took it wrongly.
 use rofl::session::{Retraction, Session};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 const BUDGET: i64 = 200_000_000;
@@ -67,9 +67,9 @@ fn ids_of(s: &mut Session, facts: &[String]) -> Vec<rofl::store::FactId> {
 }
 
 fn first_diff(a: &str, b: &str) -> String {
-    let (x, y): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
-    let extra: Vec<&&str> = y.iter().filter(|l| !x.contains(l)).take(3).collect();
-    let lack: Vec<&&str> = x.iter().filter(|l| !y.contains(l)).take(3).collect();
+    let (x, y): (HashSet<&str>, HashSet<&str>) = (a.lines().collect(), b.lines().collect());
+    let extra: Vec<&str> = b.lines().filter(|l| !x.contains(l)).take(3).collect();
+    let lack: Vec<&str> = a.lines().filter(|l| !y.contains(l)).take(3).collect();
     format!("held but not fresh {extra:?}; fresh but not held {lack:?}")
 }
 
@@ -159,11 +159,10 @@ const MODS: [&str; 6] = ["db", "users", "orders", "log", "server", "util"];
 
 /// The JS world of the modules present at their versions (None: absent), evaluated from nothing.
 fn js_fresh(model: &[String], at: &[Option<usize>]) -> Session {
+    let mods: Vec<String> = MODS.iter().zip(at).filter_map(|(m, v)| v.map(|v| js_version(m, v))).collect();
     let mut s = Session::fresh(BUDGET);
-    for t in model { s.load(t, None).unwrap(); }
-    for (m, v) in MODS.iter().zip(at) {
-        if let Some(v) = v { s.load(&js_version(m, *v), None).unwrap(); }
-    }
+    // (at once: loaded one by one, each file of the model has the whole program judged again, several times what its one evaluation takes)
+    s.load_all(&model.iter().chain(&mods).map(String::as_str).collect::<Vec<_>>(), None).unwrap();
     s.evaluate().unwrap();
     s
 }
@@ -172,7 +171,7 @@ fn js_fresh(model: &[String], at: &[Option<usize>]) -> Session {
 /// asserts go out as a set, the new version's come in. What the pass did (overdeleted, derived again) and the file's
 /// own facts, for the measure of what an edit touches.
 fn js_step(s: &mut Session, model: &[rofl::store::FactId], at: &[Option<usize>], i: usize, now: Option<usize>, one_by_one: bool) -> Result<(usize, usize), String> {
-    let mut stays: std::collections::HashSet<rofl::store::FactId> = model.iter().copied().collect();
+    let mut stays: HashSet<rofl::store::FactId> = model.iter().copied().collect();
     for (j, (m, v)) in MODS.iter().zip(at).enumerate() {
         if let Some(v) = v.filter(|_| j != i) { stays.extend(s.facts_of(&js_version(m, v)).unwrap().0); }
     }
@@ -300,22 +299,13 @@ fn a_tree_edited_in_sequence_is_the_fresh_world() {
 
 /// A JS file's facts taken out of the JS model: the world a fresh evaluation without the file gives.
 fn taken_out_is_the_fresh_world(gone: &str) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let model = js_model();
-    let mods = ["db", "users", "orders", "log", "server", "util"];
-    let text = |m: &str| std::fs::read_to_string(root.join(format!("rust/rofl/tests/fixtures/delta/{m}.0.rofl"))).unwrap();
-    let build = |ms: &[&str]| {
-        let mut s = Session::fresh(BUDGET);
-        for t in &model { s.load(t, None).unwrap(); }
-        for m in ms { s.load(&text(m), None).unwrap(); }
-        s.evaluate().unwrap();
-        s
-    };
-    let rest: Vec<&str> = mods.iter().copied().filter(|m| *m != gone).collect();
-    let want = build(&rest).eval.canonical_state();
-    let mut s = build(&mods);
+    let rest: Vec<&str> = MODS.iter().copied().filter(|m| *m != gone).collect();
+    let text = |m: &str| js_version(m, 0);
+    let want = js_fresh(&model, &MODS.map(|m| (m != gone).then_some(0))).eval.canonical_state();
+    let mut s = js_fresh(&model, &[Some(0); MODS.len()]);
     let (mine, _, _) = s.facts_of(&text(gone)).unwrap();
-    let mut stays = std::collections::HashSet::new();
+    let mut stays = HashSet::new();
     for m in &rest { stays.extend(s.facts_of(&text(m)).unwrap().0); }
     for t in &model { stays.extend(s.facts_of(t).unwrap().0); }
     let out: Vec<_> = mine.into_iter().filter(|f| !stays.contains(f)).collect();

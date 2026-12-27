@@ -41,6 +41,8 @@
 //!   {"op":"assert","session":2,"rofl":"p(a)."}     -> {"added":n,"full":null|"why"}: into an evaluated
 //!                                                        world by delta (Session::assert_delta), else evaluated again
 //!   {"op":"load","session":2,"path":"pack.rofl"}      -> {"admitted":n,"full":null|"why"}: the same for facts and rules
+//!                                                        (`rofl` the text itself; `paths`: many files, the program
+//!                                                        prepared once after the last)
 //!   {"op":"evaluate","session":2}                  -> waits for the world's adapters; with "wait":false it answers at
 //!                                                        once, "flying":k wants in flight, their answers loaded later;
 //!                                                        "again": what the world held whole and this pass derived again
@@ -1255,13 +1257,26 @@ impl Server {
     // was. It is an `ok:false` answer rather than a transport error,
     // because a rejected program is a normal outcome of loading one.
     fn op_load(&mut self, r: &Value) -> Result<Value, String> {
-        let path = r.get("path").and_then(|v| v.as_str());
-        let text = match (path, r.get("rofl").and_then(|v| v.as_str())) {
-            (Some(p), _) => std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?,
-            (None, Some(t)) => t.to_string(),
-            (None, None) => return Err("load needs `path` or `rofl`".into()),
-        };
+        let read = |p: &str| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"));
         let who = r.get("who").and_then(|v| v.as_str()).map(|s| s.to_string());
+        if let Some(paths) = r.get("paths").and_then(|v| v.as_array()) {
+            let paths = paths.iter().map(|p| p.as_str().ok_or("`paths` is a list of file names")).collect::<Result<Vec<_>, _>>()?;
+            let texts = paths.iter().map(|p| read(p)).collect::<Result<Vec<_>, _>>()?;
+            let w = self.world(r)?;
+            for t in &texts { w.front.guard_permit(t)?; }
+            let loaded = w.front.load_all(&texts.iter().map(String::as_str).collect::<Vec<_>>(), who.as_deref());
+            // (what loaded before a refused file stays, as when they load one by one)
+            let kept = loaded.as_ref().map_or_else(|(i, _)| *i, |_| texts.len());
+            for t in &texts[..kept] { w.given(t); }
+            let full = if kept > 0 { w.added()? } else { None };
+            let n = loaded.map_err(|(i, d)| format!("{}: {}", paths[i], d.join("\n")))?;
+            return Ok(json!({ "admitted": n, "full": full }));
+        }
+        let text = match (r.get("path").and_then(|v| v.as_str()), r.get("rofl").and_then(|v| v.as_str())) {
+            (Some(p), _) => read(p)?,
+            (None, Some(t)) => t.to_string(),
+            (None, None) => return Err("load needs `path`, `paths` or `rofl`".into()),
+        };
         let w = self.world(r)?;
         w.front.guard_permit(&text)?;
         let n = w.front.load(&text, who.as_deref()).map_err(|d| d.join("\n"))?;

@@ -381,3 +381,42 @@ fn a_rule_not_held_or_a_row_of_one_is_refused_and_touches_nothing() {
     let rows = read(&mut s, id, &["edge", "reach"]);
     assert_eq!(rows.values().map(|r| r.len()).sum::<usize>(), 4, "{rows:?}");
 }
+
+/// MANY FILES IN ONE `load` (`paths`): the world is that of the files loaded one after another, into a world not yet
+/// evaluated and into one that is; a refusal names the file, and what loaded before it stays.
+#[test]
+fn files_loaded_at_once_are_the_files_loaded_one_by_one() {
+    let dir = std::env::temp_dir().join(format!("rofl-paths-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |n: &str, t: &str| { let p = dir.join(n); std::fs::write(&p, t).unwrap(); p.to_str().unwrap().to_string() };
+    let edges = file("edges.rofl", "edb(e).\ne(a, b). e(b, c).\n");
+    let rules = file("rules.rofl", "r(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\n");
+    let reader = file("reader.rofl", "lone(X) :- e(X, _), not r(_, X).\n");
+    let broken = file("broken.rofl", "r(X :- .\n");
+    let (rels, s) = (["e", "r", "lone"], &mut Serve::new());
+    let fresh = |s: &mut Serve, evaluated: bool| {
+        let id = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+        if evaluated {
+            s.ask(json!({ "op": "load", "session": id, "rofl": "seen(a).\n" }));
+            s.ask(json!({ "op": "evaluate", "session": id }));
+        }
+        id
+    };
+    for evaluated in [false, true] {
+        let (one, all) = (fresh(s, evaluated), fresh(s, evaluated));
+        let mut n = 0;
+        for p in [&edges, &rules, &reader] { n += s.ask(json!({ "op": "load", "session": one, "path": p }))["admitted"].as_u64().unwrap(); }
+        assert_eq!(s.ask(json!({ "op": "load", "session": all, "paths": [edges, rules, reader] }))["admitted"], json!(n));
+        for id in [one, all] { s.ask(json!({ "op": "evaluate", "session": id })); }
+        let want = read(s, one, &rels);
+        assert_eq!(want[&("r".to_string(), "main".to_string())].len(), 3);
+        assert_eq!(read(s, all, &rels), want);
+        let part = fresh(s, evaluated);
+        let v = s.send(&json!({ "op": "load", "session": part, "paths": [edges, broken, rules] }));
+        assert!(v["ok"] == json!(false) && v["error"].as_str().unwrap().contains("broken.rofl"), "{v}");
+        s.ask(json!({ "op": "evaluate", "session": part }));
+        let held = read(s, part, &rels);
+        assert_eq!(held.keys().map(|k| k.0.as_str()).collect::<Vec<_>>(), ["e"]);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

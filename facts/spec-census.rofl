@@ -158,6 +158,7 @@ check[checks]("rust/rofl/tests/incremental.rs", "the_rules_that_aggregate_what_a
 check[checks]("rust/rofl/tests/incremental.rs", "the_rules_that_negate_or_aggregate_what_rests_on_a_lattice_are_fired_again_over_what_changed", test).
 check[checks]("rust/rofl/tests/incremental.rs", "the_rules_that_read_a_tag_or_a_median_are_read_again_over_what_changed", test).
 check[checks]("rust/rofl/tests/incremental.rs", "rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation", test).
+check[checks]("rust/rofl/tests/incremental.rs", "rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation_more_seeds", test).
 check[checks]("rust/rofl/tests/incremental.rs", "cells_lattices_and_tags_in_one_world_each_take_their_own_path", test).
 check[checks]("rust/rofl/tests/incremental.rs", "a_fact_a_rule_reads_outside_its_aggregate_resets_the_rule", test).
 check[checks]("rust/rofl/tests/incremental.rs", "a_member_with_several_derivations_keeps_each_until_it_is_retracted", test).
@@ -175,6 +176,7 @@ check[checks]("rust/rofl/tests/journal.rs", "a_past_tick_replayed_is_the_state_t
 check[checks]("rust/rofl/tests/journal.rs", "a_journal_from_a_seed_is_no_replay", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_holes_unknowns_survive_an_image_and_a_volume", test).
 check[checks]("rust/rofl/tests/kept.rs", "js_sources_edited_go_by_delta", test).
+check[checks]("rust/rofl/tests/kept.rs", "js_sources_imports_come_and_go_by_delta", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_string_edited_goes_by_delta", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_renamed_local_keeps_its_ids", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_kept_world_answers_and_refuses_as_docs_cli_says", test).
@@ -322,6 +324,7 @@ check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_out_the_delta_refuses_says
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_out_is_the_world_evaluated_whole_without_it", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "each_rule_out_and_back_is_the_world_evaluated_whole", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_not_held_or_a_row_of_one_is_refused_and_touches_nothing", test).
+check[checks]("rust/rofl/tests/rule_edit.rs", "files_loaded_at_once_are_the_files_loaded_one_by_one", test).
 check[checks]("rust/rofl/tests/scan.rs", "what_a_scan_brings_in_asks_for_the_next", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_request_no_scanner_answers_is_a_fact_and_not_a_halt", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scanners_rules_are_loaded_like_its_facts", test).

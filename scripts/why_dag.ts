@@ -16,45 +16,47 @@ const CUT = /^\[(depth limit|node limit)|\[cycle\]$|\[above\]$/;
 /** The text the references stand for, or why it cannot be read; null when it is longer than `max` lines. */
 export function expandRefs(text: string, max = 400_000): string[] | string | null {
   const lines = text.split('\n');
-  const end = (i: number): number => { let j = i + 1; while (j < lines.length && ind(lines[j]) > ind(lines[i])) j++; return j; };
+  const deep = lines.map(ind), said = lines.map((l) => l.trimStart());
+  const parts = said.map((t): [string, string] => { const m = /^(.*?)( \(cell \d+\))?$/.exec(t)!; return [m[1], m[2] ?? '']; });
+  const end = (i: number): number => { let j = i + 1; while (j < lines.length && deep[j] > deep[i]) j++; return j; };
+  const parentOf = (i: number): number | null => { for (let j = i - 1; j >= 0; j--) if (deep[j] < deep[i]) return j; return null; };
   const out: string[] = [];
-  const cellSuffix = (t: string): [string, string] => { const m = /^(.*?)( \(cell \d+\))?$/.exec(t)!; return [m[1], m[2] ?? '']; };
   let err: string | null = null;
-  const emit = (i: number, shift: number, limit: number): boolean => {
-    if (out.length > max) return false;
-    const l = lines[i], t = l.trimStart();
-    const [bare, cell] = cellSuffix(t);
-    if (bare.endsWith(' [above]')) {
-      const head = bare.slice(0, -' [above]'.length);
-      const parent = parentOf(i);
-      if (parent !== null && lines[parent].trimStart().startsWith('failed premise: ') && lines[parent].trimStart() === `failed premise: ${head}`) {
-        let d = -1;
-        for (let j = 0; j < parent && d < 0; j++) {
-          if (lines[j].trimStart() !== `failed premise: ${head}` || ind(lines[j]) !== ind(lines[parent]) || ind(lines[j + 1]) <= ind(lines[j])) continue;
-          if (!CUT.test(lines[j + 1].trimStart())) d = j;
-        }
-        if (d < 0) { err = `no demonstration for ${head} at line ${i}`; return true; }
-        const sh = ind(l) + shift - ind(lines[d + 1]);
-        for (let j = d + 1; j < end(d); j++) if (!emit(j, sh, limit)) return false;
-        return true;
+  /** What a line stands for: itself (null), the lines [from, to) of a block above it, or nothing that can be read. */
+  type Block = { from: number; to: number } | string | null;
+  const resolve = (i: number): Block => {
+    const [bare, cell] = parts[i];
+    if (!bare.endsWith(' [above]')) return null;
+    const head = bare.slice(0, -' [above]'.length);
+    const parent = parentOf(i);
+    if (parent !== null && said[parent] === `failed premise: ${head}`) {
+      for (let j = 0; j < parent; j++) {
+        if (said[j] !== said[parent] || deep[j] !== deep[parent] || deep[j + 1] <= deep[j]) continue;
+        if (!CUT.test(said[j + 1])) return { from: j + 1, to: end(j) };
       }
-      const cands: number[] = [];
-      for (let j = 0; j < i; j++) {
-        const u = lines[j].trimStart(), [ub, uc] = cellSuffix(u);
-        if (!(u === head || u.startsWith(head + ' ')) || uc !== cell) continue;
-        if (ub.endsWith(' [above]') || ub.endsWith(' [cycle]') || ub.endsWith(' [axiom]') || ub.endsWith(' [past tick]')) continue;
-        cands.push(j);
-      }
-      if (cands.length !== 1) { err = `${cands.length} blocks for ${head}${cell} at line ${i}`; return true; }
-      const d = cands[0], sh = ind(l) + shift - ind(lines[d]);
-      for (let j = d; j < end(d); j++) if (!emit(j, sh, limit)) return false;
-      return true;
+      return `no demonstration for ${head} at line ${i}`;
     }
-    out.push(' '.repeat(Math.max(0, ind(l) + shift)) + t);
+    const cands: number[] = [];
+    for (let j = 0; j < i; j++) {
+      const u = said[j], [ub, uc] = parts[j];
+      if (!(u === head || u.startsWith(head + ' ')) || uc !== cell) continue;
+      if (ub.endsWith(' [above]') || ub.endsWith(' [cycle]') || ub.endsWith(' [axiom]') || ub.endsWith(' [past tick]')) continue;
+      cands.push(j);
+    }
+    return cands.length === 1 ? { from: cands[0], to: end(cands[0]) } : `${cands.length} blocks for ${head}${cell} at line ${i}`;
+  };
+  // (a line is written many times in the tree and stands for the same block each time)
+  const blocks: Block[] = [];
+  const emit = (i: number, shift: number): boolean => {
+    if (out.length > max) return false;
+    const b = blocks[i] === undefined ? (blocks[i] = resolve(i)) : blocks[i];
+    if (typeof b === 'string') { err = b; return true; }
+    if (b === null) { out.push(' '.repeat(Math.max(0, deep[i] + shift)) + said[i]); return true; }
+    const sh = deep[i] + shift - deep[b.from];
+    for (let j = b.from; j < b.to; j++) if (!emit(j, sh)) return false;
     return true;
   };
-  const parentOf = (i: number): number | null => { for (let j = i - 1; j >= 0; j--) if (ind(lines[j]) < ind(lines[i])) return j; return null; };
-  for (let i = 0; i < lines.length; i++) if (!emit(i, 0, 0)) return null;
+  for (let i = 0; i < lines.length; i++) if (!emit(i, 0)) return null;
   return err ?? out;
 }
 
