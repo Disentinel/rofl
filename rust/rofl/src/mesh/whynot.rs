@@ -232,7 +232,8 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     // the values of a subsumptive relation a value of its front dominated, and by which rule
     let mut last: crate::mesh::HashMap<(usize, Vec<Val>), (Vec<Val>, String)> = Default::default();
     let mut order = Vec::new();
-    for (rel, beaten, by, rule) in prog.beaten.lock().unwrap().iter() {
+    let given = prog.sub_given.lock().unwrap();
+    for (rel, beaten, by, rule) in prog.beaten.lock().unwrap().iter().filter(|b| given.contains(&(b.0, b.1.clone()))) {
         if last.insert((*rel, beaten.clone()), (by.clone(), rule.clone())).is_none() {
             order.push((*rel, beaten.clone()));
         }

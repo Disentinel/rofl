@@ -25,7 +25,7 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     if !prog.ds.is_empty() {
         return Some("it folds a relation inside its own recursion");
     }
-    if !prog.doms.is_empty() || prog.dominated_by.is_some() {
+    if !prog.doms.is_empty() {
         return Some("it holds a dominance");
     }
     if prog.derived_by.is_some() {

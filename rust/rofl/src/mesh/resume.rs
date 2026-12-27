@@ -135,7 +135,7 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     if !prog.doms.is_empty() {
         return Some("it holds a dominance");
     }
-    if prog.derived_by.is_some() || prog.dominated_by.is_some() {
+    if prog.derived_by.is_some() {
         return Some("it reads its derivations as facts");
     }
     None

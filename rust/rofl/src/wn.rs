@@ -761,7 +761,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                 Some((g, r)) => format!(", and it dominates {} by {}: given, its cell would be a conflict, dominance_intransitive", front[g].1, name(self.f.h(), r)),
                 None => String::new(),
             };
-            lines.push(format!("  no rule gives {ws}, and it would be dominated by {}: {}{tail}", front[i].1, name(self.f.h(), rule)));
+            lines.push(format!("  no rule gives {ws} from what stands, and it would be dominated by {}: {}{tail}", front[i].1, name(self.f.h(), rule)));
             return Ok(Some(lines));
         }
         lines.push(format!("  {ws} would join the front, and no rule gives it: {} value{} given at the key", contribs.len(), plural(contribs.len())));

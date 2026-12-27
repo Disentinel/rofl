@@ -8974,7 +8974,6 @@ whycheck_owes("agg_minmax_shrug", 1, "asked file by file the nearest failure is 
 whycheck_owes("agg_precise_holes", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
 whycheck_owes("agg_rank_tuple_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sub_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
-whycheck_owes("agg_sub_order_why", 1, "a lattice's member is told as it was when it joined and the two engines join in other orders").
 whycheck_owes("agg_sugar_eval", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sugar_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sugar_shrug", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").

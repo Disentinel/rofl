@@ -1984,7 +1984,7 @@ pub fn main(args: Vec<String>) {
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
             // (what rested on a value since dominated is taken out by its derivations, sealed or not)
-            p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
+            p.wit |= !p.doms.is_empty();
             if sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
                 p.standing();
             }
@@ -2598,7 +2598,7 @@ pub fn main(args: Vec<String>) {
             Some("the run has ticks, walls, a change or several processes")
         } else if wfs_child.is_some() || shrug_child.is_some() || cells_child.is_some() || ds_child.is_some() || widen_child.is_some() || profile_child.is_some() || below_of.is_some() || INNER.load(std::sync::atomic::Ordering::SeqCst) > 1 {
             Some("it is a round of another evaluation")
-        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() || prog.dominated_by.is_some() {
+        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() {
             Some("it widens, says what it does not know, holds a dominance or reads its derivations")
         } else {
             None
@@ -3674,8 +3674,9 @@ pub fn main(args: Vec<String>) {
         let mut w = why::Why::new(&prog, &shards, session.as_mut());
         let now = w.cells(false, &asked);
         let lat = w.lattice_members();
+        let dominated = w.dominated();
         let next = w.cells(true, &asked);
-        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
+        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain([&dominated]).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
         quit(0, String::new());
     }
     if let Some((_, out)) = &shrug_child {
@@ -4514,6 +4515,14 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
         ));
     }
     drop(beaten);
+    let falls = |f: &u64| {
+        seeds.contains(f) || reach.contains(f) && !stands.contains(f) || at.get(f).is_some_and(|&(w, r, i)| sets[w][r].superseded(i))
+    };
+    let given = |wt: &[u64]| !eval::prems(wt).iter().any(falls);
+    let mut from = prog.sub_given.lock().unwrap();
+    from.extend(prog.late.lock().unwrap().iter().filter(|l| given(&l.2)).map(|l| (l.0, l.1.clone())));
+    from.extend(seeds.iter().filter_map(|f| at.get(f)).filter(|&&(w, r, i)| sets[w][r].witnesses(i).into_iter().any(&given)).map(|&(w, r, i)| (r, sets[w][r].row(i).to_vec())));
+    drop(from);
     let mut gone = prog.withdrawn.lock().unwrap();
     // the rows each relation prints, and those to take out of them, met once: a long chain withdrawn is no
     // search of the printed rows per fact
