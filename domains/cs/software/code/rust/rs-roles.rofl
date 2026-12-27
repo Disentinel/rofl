@@ -36,8 +36,8 @@ site[fixpointplan](at, tree).
 role(destructs, "the pattern P takes apart a value made by the constructor C, and matches only such a value").
 role(ends, "N ends on Line, where that is another line than the one it stands on").
 roled[tree](N) :- ends[tree](N, _).
-roled[value](N) :- destructs[value](N, _).
-roled[value](N) :- destructs[value](_, N).
+roled[tree](N) :- destructs[value](N, _).
+roled[tree](N) :- destructs[value](_, N).
 
 alias rs_k(N, K) is node(N, K, _).
 alias rs_text(N, V) is attr(N, text, V).

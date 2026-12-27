@@ -37,7 +37,7 @@ async function kernelOf(broken?: string): Promise<typeof import('../notebook/ker
 }
 
 const text = readFileSync(FILE, 'utf8'), { input } = inputs(FILE, text), rel = path.relative(ROOT, FILE);
-const answersOver = (k: { run: (p: string, t: string, i: typeof input) => object }, t: string, over: typeof input) => JSON.stringify({ ...k.run(rel, t, over), ms: 0, cost: 0 }, (_, v) => typeof v === 'string' && v.includes('\n') ? v.split('\n').sort() : v);
+const answersOver = (k: { run: (p: string, t: string, i: typeof input) => object }, t: string, over: typeof input) => JSON.stringify({ ...k.run(rel, t, over), ms: 0, cost: 0 }, (_, v) => typeof v === 'string' && v.includes('\n') ? v.replace(/\?_\$v\d+/g, '?_').split('\n').sort() : v);
 // what a page evaluates: the whole model, on the TypeScript engine
 const page = answersOver(new (await kernelOf())(), text, input);
 if (/"status":"unread"/.test(page)) throw new Error(`a page does not evaluate the JS model: ${page.slice(0, 600)}`);
@@ -48,7 +48,7 @@ PROBES.why = PROBES.why.replaceAll('CALL', call);
 const PART = /boot|roles|model-units|js-(callgraph|structure|dataflow|model|controlflow|modules|globals|host|effects|attrs|ambient|surface|concat|phrases)\.rofl$|oxc-|phrases/;
 for (const f of Object.keys(input.lib)) if (!PART.test(f)) input.lib[f] = '';
 const withProbe = (cell: string) => cell ? `${text}\n\`\`\`datalog\n${cell}\n\`\`\`\n` : text;
-/** what it says: not what the saying took, nor which premise of a rule a proof lists first (the order of its join) */
+/** what it says: not what the saying took, nor the number a nameless variable got, nor which premise of a rule a proof lists first (the order of its join) */
 const answers = (k: { run: (p: string, t: string, i: typeof input) => object }, t: string) => answersOver(k, t, input);
 const Kernel = await kernelOf();
 const whole = new Kernel({ whole: true }), truth = Object.fromEntries(Object.entries(PROBES).map(([name, cell]) => [name, answers(whole, withProbe(cell))]));

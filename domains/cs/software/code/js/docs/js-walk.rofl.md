@@ -37,7 +37,7 @@ Reads:
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
 - from js-text, in the code: [typeof_test](js-text.rofl.md#typeof_test)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [gives_el](js-text.rofl.md#gives_el), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
-- from js-text: [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [hands](js-text.rofl.md#hands), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [modm](js-text.rofl.md#modm), [of_primitive](js-text.rofl.md#of_primitive), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key), [written](js-text.rofl.md#written), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then), [yielded](js-text.rofl.md#yielded)
+- from js-text: [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [global_put](js-text.rofl.md#global_put), [hands](js-text.rofl.md#hands), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [modm](js-text.rofl.md#modm), [of_primitive](js-text.rofl.md#of_primitive), [own_body_call](js-text.rofl.md#own_body_call), [put_often](js-text.rofl.md#put_often), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key), [written](js-text.rofl.md#written), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then), [yielded](js-text.rofl.md#yielded)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives), [gives_out](js-walk-effects.rofl.md#gives_out), [handed_at](js-walk-effects.rofl.md#handed_at), [is_host](js-walk-effects.rofl.md#is_host), [made_with](js-walk-effects.rofl.md#made_with), [pkg](js-walk-effects.rofl.md#pkg)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
@@ -2412,11 +2412,31 @@ A node is asked at(K, J) if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J))
 
 `has_k`(E, K) if [`whole_world`](#whole_world)(E) and [`on_world`](#on_world)(K, something).
 
-`lands`(V, J), in the walk if [`asked`](#asked)(E, K, J), [`whole_world`](#whole_world)(E), and [`on_world`](#on_world)(K, V).
+`lands`(V, J), in the walk if all of:
+  - [`asked`](#asked)(E, K, J);
+  - [`whole_world`](#whole_world)(E);
+  - [`on_world`](#on_world)(K, V);
+  - unless [`put_often`](js-text.rofl.md#put_often)(K).
 
 Declared as facts:
 
 - <a id="names_world"></a>`names_world` — rows in this file
+
+> (written at several places it is the place `glob(K)` of js-text.rofl here too: 120 tests keep `globalThis.fetch` to put
+> it back, and each of the 389 values put there was asked what each of the 120 is asked)
+
+`lands`(glob(K), J), in the walk if all of:
+  - [`asked`](#asked)(E, K, J);
+  - [`whole_world`](#whole_world)(E);
+  - [`put_often`](js-text.rofl.md#put_often)(K).
+
+A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked](js-bundles.rofl.md#does) T.
+
+<a id="also_put"></a>`also_put`(G, V) if all of:
+  - [`on_world`](#on_world)(K, V);
+  - [`put_often`](js-text.rofl.md#put_often)(K);
+  - G is glob(K);
+  - unless [`global_put`](js-text.rofl.md#global_put)(K, V).
 
 > AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
 > it holds under the key what that call hands, not what any call does

@@ -264,6 +264,7 @@ check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_it
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on_its_own", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_killed_spill_leaves_no_file", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "explanations_that_do_not_fit_are_left_out_and_said", test).
+check[checks]("rust/rofl/tests/mesh_spill.rs", "heights_and_proofs_that_rules_read_are_whole_in_short_memory", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/nesting.rs", "an_endless_nesting_is_stopped_by_name", test).

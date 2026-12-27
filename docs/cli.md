@@ -465,6 +465,10 @@ full disk (no spill file, or one that would eat the last GiB) stops it, partial 
 stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
+Before the wall, once the memory is five eighths full, what is only kept is moved first, at the end of each layer: the
+derivations of the relations no layer concludes any more, and the rows of those none reads. At the wall everything goes,
+the dictionary among it, and the running layer reads it back from disk; claude-mem with its tests (4006 files) met it
+at 30 s and is now evaluated without meeting it.
 
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N

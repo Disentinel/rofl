@@ -181,13 +181,28 @@ A node E is the value of a node X either:
 
 > `global.App = v` in one file, `App.run()` in another
 
-A node E is the value of a node V either:
+A node is the value of a node V if all of:
+  - [`global_read`](#global_read)(it, Name);
+  - [`global_put`](#global_put)(Name, V);
+  - unless [`put_often`](#put_often)(Name).
 
-1. if E [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and [`global_put`](#global_put)(Name, V);
+> a global written at several places (every test puts its own `globalThis.fetch`) is a place of its own, `glob(Name)`,
+> between those who read it and what is written: 2 163 reads by 400 mocks were each read by each mock (claude-mem)
+
+A node E is the value of a node N either:
+
+1. if [`global_read`](#global_read)(E, Name), [`put_often`](#put_often)(Name), and N is glob(Name);
+2. if [`put_often`](#put_often)(Name), [`global_put`](#global_put)(Name, N), and E is glob(Name).
+
+<a id="put_often"></a>`put_often`(Name) if [`global_put`](#global_put)(Name, V), [`global_put`](#global_put)(Name, W), and V differs from W.
+
+<a id="global_read"></a>`global_read`(E, Name) either:
+
+1. if a node E [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and [`global_put`](#global_put)(Name, something);
 2. if all of:
    - [`the_global`](#the_global)(O);
-   - E [names the key](js-structure.rofl.md#prop_name) of a node O Name;
-   - [`global_put`](#global_put)(Name, V).
+   - a node E [names the key](js-structure.rofl.md#prop_name) of a node O Name;
+   - [`global_put`](#global_put)(Name, something).
 
 <a id="global_put"></a>`global_put`(Name, V) if [`the_global`](#the_global)(O) and [`mwrite_at`](js-dataflow.rofl.md#mwrite_at)(O, Name, V).
 
