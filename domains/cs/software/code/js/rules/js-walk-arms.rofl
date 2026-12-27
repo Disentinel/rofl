@@ -51,6 +51,22 @@ all_given[walk](L, F, P)   :- prop_name[code](L, U, "length"), rest[walk](U, F, 
 arm_says[walk](N, F, I, W, Held) :- test_of[walk](G, F, I, W, Held), tested_at[walk](N, G, truthy).
 arm_says[walk](N, F, I, W, no)   :- test_of[walk](G, F, I, W, yes), tested_at[walk](N, G, falsy).
 arm_says[walk](N, F, I, W, yes)  :- test_of[walk](G, F, I, W, no), tested_at[walk](N, G, falsy).
+-- `switch (setting) { case 'etag': this.set('etag fn', compileETag(val)); break; .. }`: a case no other falls into is of its word,
+-- and the default of a word no case names
+switch_case[walk](S, K, N) :- oxc_c[ast_oxc](S, cases, K, N).
+switched[walk](S, F, I)    :- oxc_k[ast_oxc](S, switch_statement), oxc_c[ast_oxc](S, discriminant, 0, O), only_param[walk](O, F, I).
+case_word[walk](N, T, V)   :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test, 0, T), literal[value](T, V).
+case_tested[walk](N)       :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test, 0, _).
+fallen_into[walk](N)       :- switch_case[walk](S, K, N), J is K - 1, switch_case[walk](S, J, P), not case_leaves[walk](P).
+case_leaves[walk](P)       :- switch_case[walk](_, _, P), oxc_c[ast_oxc](P, consequent, _, X), leaves_case[walk](X).
+leaves_case[walk](X)       :- oxc_k[ast_oxc](X, Kind), leaving(Kind).
+leaves_case[walk](B)       :- oxc_k[ast_oxc](B, block_statement), oxc_c[ast_oxc](B, body, _, X), oxc_k[ast_oxc](X, Kind), leaving(Kind).
+edb(leaving).
+leaving(break_statement). leaving(return_statement). leaving(throw_statement). leaving(continue_statement).
+test_of[walk](T, F, I, is(V), yes)  :- switched[walk](S, F, I), switch_case[walk](S, _, N), case_word[walk](N, T, V).
+arm_says[walk](N, F, I, is(V), yes) :- switched[walk](S, F, I), switch_case[walk](S, _, N), case_word[walk](N, _, V), not fallen_into[walk](N).
+arm_says[walk](N, F, I, is(V), no)  :- switched[walk](S, F, I), switch_case[walk](S, _, N), not case_tested[walk](N), not fallen_into[walk](N),
+                              switch_case[walk](S, _, M), case_word[walk](M, _, V).
 
 -- E, IN ALL THE ARMS AROUND IT
 said_at[walk](E, F, I, W, Held) :- arm_says[walk](N, F, I, W, Held), arm_param[walk](E, F, J), I != J, inside[tree](N, E).
