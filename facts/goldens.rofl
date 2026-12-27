@@ -103,7 +103,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "cc448b6d0bfaa70b", 43042).
+golden_state("notebook_ledger", "ae1c8cd47c0faae7", 43042).
 golden_state("notebook_mcp", "6457e66019dd6d46", 1142).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -211,7 +211,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "404d3051eb935b16", 33866).
+golden_state("rules_findings", "26436a45cd417d81", 33866).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -537,7 +537,7 @@ golden_state("agg_narrow_why", "3e2cecc6c74a570b", 1578).
 golden_state("agg_precise_holes", "48d9fa99e34c9fb4", 2746).
 golden_state("agg_precise_oracle", "676001712386d8fd", 85933).
 golden_state("agg_precise_scale", "6abe31638f2d79b3", 3174).
-golden_state("agg_proofs", "57feb612be03bb30", 54617).
+golden_state("agg_proofs", "d1aed19bf96fa5d5", 54617).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "100cc1c36474ede6", 3434).
 golden_state("agg_rank_tuple_eval", "9b67f16191be557c", 1758).
@@ -933,7 +933,7 @@ golden_state("shapes", "5a7860c92076e005", 136615).
 golden_state("shell_flow", "3c220b416a3284af", 42825).
 golden_state("shell_inline", "7e1cdea4f82bc407", 47627).
 golden_state("shell_oracle", "62397043546e9ff1", 59723).
-golden_state("spec_coverage", "61d4e2c6ff07b607", 6226).
+golden_state("spec_coverage", "e2b5bee2cde14940", 6226).
 golden_state("staged_neg_why", "4b078fc21a5145e7", 999).
 golden_state("staged_neg_why_agg", "f74ef870dae0ff12", 1023).
 golden_state("staged_neg_why_nocarry", "968a1e46a549c8ca", 1023).
