@@ -10,15 +10,21 @@ fn state(workers: &str, files: &[PathBuf]) -> String {
     String::from_utf8(o.stdout).unwrap()
 }
 
+/// Asked by eight at once, so that the workers of each are held up in other places every time.
 fn agree(files: &[PathBuf]) -> String {
     let one = state("1", files);
-    for round in 0..5 {
-        for workers in ["1", "2", "4"] {
-            let it = state(workers, files);
-            let differ: Vec<&str> = one.lines().filter(|l| !it.lines().any(|x| x == *l)).chain(it.lines().filter(|l| !one.lines().any(|x| x == *l))).take(5).collect();
-            assert!(it == one, "round {round}, {workers} workers: {differ:#?}");
+    std::thread::scope(|s| {
+        for k in 0..8 {
+            let one = &one;
+            s.spawn(move || {
+                for workers in ["2", "4", "4", "1", "4"] {
+                    let it = state(workers, files);
+                    let differ: Vec<&str> = one.lines().filter(|l| !it.lines().any(|x| x == *l)).chain(it.lines().filter(|l| !one.lines().any(|x| x == *l))).take(5).collect();
+                    assert!(it == *one, "run {k}, {workers} workers: {differ:#?}");
+                }
+            });
         }
-    }
+    });
     one
 }
 

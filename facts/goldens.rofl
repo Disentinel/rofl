@@ -101,7 +101,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "d402fb8ee1cf25a8", 42490).
+golden_state("notebook_ledger", "ac914f58109f5122", 42490).
 golden_state("notebook_mcp", "6457e66019dd6d46", 1142).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -209,7 +209,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "c391e75e91b42f08", 33520).
+golden_state("rules_findings", "1b33f29bd74224a6", 33520).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -530,7 +530,7 @@ golden_state("agg_narrow_why", "ac73bbbee157e3e0", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "efcf382780121226", 53979).
+golden_state("agg_proofs", "9e3468b2707d7de1", 53979).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "100cc1c36474ede6", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -553,7 +553,7 @@ golden_state("agg_sub_order_reflect", "e5dccc484655692f", 1052).
 golden_state("agg_sub_order_safety", "b70e724aba6c5558", 2535).
 golden_state("agg_sub_order_syntax", "decccfe1ae455a48", 5999).
 golden_state("agg_sub_order_why", "86c83f93e7172ff8", 2156).
-golden_state("agg_sub_order_witness", "c716c759184bff3a", 3044).
+golden_state("agg_sub_order_witness", "d7d034103e84545e", 3040).
 golden_state("agg_sub_phrase", "140ff148a670f625", 1419).
 golden_state("agg_sub_reflect", "81d218a2c47a0eef", 2760).
 golden_state("agg_sub_safety", "159e10adabe8878d", 1152).
@@ -566,7 +566,7 @@ golden_state("agg_sub_ticks", "4ffcfa30c64ffba9", 1442).
 golden_state("agg_sub_ts", "cb8445f09fe61166", 682).
 golden_state("agg_sub_wfs", "7491961cc632708f", 824).
 golden_state("agg_sub_why", "43b26252bbabaff2", 2474).
-golden_state("agg_sub_witness", "41fd891228a71b4d", 2830).
+golden_state("agg_sub_witness", "7715e3054f150fbf", 2826).
 golden_state("agg_sugar_eval", "4e8e508ba4530186", 2369).
 golden_state("agg_sugar_holes", "c6a430db229df1d0", 2209).
 golden_state("agg_sugar_phrase", "d9b36567b1a23768", 3830).
@@ -1512,7 +1512,7 @@ golden_cost("agg_sub_order_reflect", 276, 1038).
 golden_cost("agg_sub_order_safety", 708, 2114).
 golden_cost("agg_sub_order_syntax", 2419, 5731).
 golden_cost("agg_sub_order_why", 729, 1919).
-golden_cost("agg_sub_order_witness", 1104, 3302).
+golden_cost("agg_sub_order_witness", 1104, 3298).
 golden_cost("agg_sub_phrase", 243, 1196).
 golden_cost("agg_sub_reflect", 853, 2352).
 golden_cost("agg_sub_safety", 264, 987).
@@ -1525,7 +1525,7 @@ golden_cost("agg_sub_ticks", 269, 1208).
 golden_cost("agg_sub_ts", 129, 600).
 golden_cost("agg_sub_wfs", 149, 707).
 golden_cost("agg_sub_why", 692, 2161).
-golden_cost("agg_sub_witness", 893, 3046).
+golden_cost("agg_sub_witness", 893, 3042).
 golden_cost("agg_sugar_eval", 684, 2014).
 golden_cost("agg_sugar_holes", 693, 1841).
 golden_cost("agg_sugar_phrase", 937, 3288).
@@ -36046,8 +36046,8 @@ golden_rel("agg_sub_order_witness", "has_conclusion[$kernel]", 106).
 golden_rel("agg_sub_order_witness", "has_premise[$kernel]", 195).
 golden_rel("agg_sub_order_witness", "imports[main]", 3).
 golden_rel("agg_sub_order_witness", "lattice_decl[$kernel]", 2).
-golden_rel("agg_sub_order_witness", "lattice_member[$kernel]", 205).
-golden_rel("agg_sub_order_witness", "lattice_member_prem[$kernel]", 523).
+golden_rel("agg_sub_order_witness", "lattice_member[$kernel]", 204).
+golden_rel("agg_sub_order_witness", "lattice_member_prem[$kernel]", 520).
 golden_rel("agg_sub_order_witness", "leak[audit]", 2).
 golden_rel("agg_sub_order_witness", "mode[main]", 19).
 golden_rel("agg_sub_order_witness", "negated_under[main]", 16).
@@ -36904,8 +36904,8 @@ golden_rel("agg_sub_witness", "has_conclusion[$kernel]", 120).
 golden_rel("agg_sub_witness", "has_premise[$kernel]", 212).
 golden_rel("agg_sub_witness", "imports[main]", 3).
 golden_rel("agg_sub_witness", "lattice_decl[$kernel]", 5).
-golden_rel("agg_sub_witness", "lattice_member[$kernel]", 165).
-golden_rel("agg_sub_witness", "lattice_member_prem[$kernel]", 402).
+golden_rel("agg_sub_witness", "lattice_member[$kernel]", 164).
+golden_rel("agg_sub_witness", "lattice_member_prem[$kernel]", 399).
 golden_rel("agg_sub_witness", "leak[audit]", 2).
 golden_rel("agg_sub_witness", "mode[main]", 19).
 golden_rel("agg_sub_witness", "negated_under[main]", 18).

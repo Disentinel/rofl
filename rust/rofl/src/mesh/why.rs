@@ -121,6 +121,8 @@ pub struct Why<'a> {
     sets: &'a [Shard<'a>],
     /// Each fact by its id: worker, relation, row.
     at: std::sync::Arc<At>,
+    /// The values a front dominated, and what rested on them alone: none stands, though its row is kept.
+    fell: HashSet<u64>,
     seen: HashSet<u64>,
     path: HashSet<u64>,
     out: String,
@@ -416,7 +418,9 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        let mut fell: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| crate::mesh::eval::fid(b.0, &b.1)).collect();
+        fell.extend(prog.withdrawn.lock().unwrap().iter());
+        Why { prog, sets, at, fell, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -1199,7 +1203,7 @@ impl<'a> Why<'a> {
 
     /// A fact a better value of its lattice took the place of.
     fn stale(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.fell.contains(&f) || self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
@@ -1209,7 +1213,7 @@ impl<'a> Why<'a> {
     }
 
     fn live(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| {
+        !self.fell.contains(&f) && self.at.get(f).is_some_and(|(w, rel, i)| {
             let s = &self.sets[w as usize][rel as usize];
             !s.dead(i as usize) && !s.superseded(i as usize)
         })
@@ -2380,10 +2384,6 @@ impl<'a> Why<'a> {
         out
     }
 
-    fn superseded(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
-    }
-
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
     /// a fact every derivation of which reads the cell itself.
     fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
@@ -2451,7 +2451,7 @@ impl<'a> Why<'a> {
         }
         let wits = kept;
         // of those, one that read no value since improved on stands for the cell, the rest are its history
-        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
+        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.stale(p))).collect();
         let any_fin = fin.contains(&true);
         wits.into_iter().zip(fin).filter(|(_, ok)| !any_fin || *ok).map(|(wt, _)| wt).collect()
     }
@@ -2525,7 +2525,7 @@ impl<'a> Why<'a> {
         let r = &me.prog.rels[rel];
         let name = r.name.split('[').next().unwrap_or(&r.name).to_string();
         let op = r.lat.clone().unwrap_or_default();
-        let live = !me.superseded(f);
+        let live = !me.stale(f);
         let j = me.joins.as_ref().unwrap();
         let (facts, what) = match (live, j.cover.get(&f), j.step.get(&f)) {
             (true, Some(c), _) => (c.clone(), format!("a cover of {} contribution{}", c.len(), if c.len() == 1 { "" } else { "s" })),
@@ -2873,7 +2873,7 @@ impl<'a> Why<'a> {
                 None => format!("lattice {op}"),
             };
             let place = if op == "dom" { me.place(rel as usize, f) } else { String::new() };
-            let gone = if me.superseded(f) { "; an earlier value, improved on since" } else { "" };
+            let gone = if op != "dom" && me.stale(f) { "; an earlier value, improved on since" } else { "" };
             me.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
             let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
@@ -2903,7 +2903,7 @@ impl<'a> Why<'a> {
                 me.line(depth + 1, &format!("#{} h={} <= {id} @tick 0", k + 1, said(h)));
                 call!(me, wp, Why::body(wp, 0, wt.to_vec(), depth + 2, all));
             }
-            if op == "dom" && depth == 0 && !me.superseded(f) {
+            if op == "dom" && depth == 0 && !me.stale(f) {
                 me.dominates(rel as usize, f);
             }
             return;
