@@ -5,6 +5,8 @@
 -- such fact: the fault was met by the question alone, so no shrug row told of it. It is
 -- a shrug, from the rule whose builtin failed; below a negation (df_short, whose B no
 -- premise binds) as well, and a match found beside the fault decides it all the same.
+-- The world itself leaves nothing out: df_len met with A open (df_twice, before any
+-- value is asked) computes nothing, so it is no fault of a value nobody has.
 edb(df_v). edb(df_w).
 df_v(b, "ab").
 df_w(k, 7). df_w(m, "xyz"). df_w(n, "xy").
@@ -14,3 +16,4 @@ df_short(A, B) :- df_w(A, W), not df_len(W, 3).
 df_use(A, B)   :- df_v(A, S), df_len(S, B).
 
 -- expect-row: df_use[main](b,2) tick drv support=1
+-- expect-no-row: hole[$kernel]($rule(

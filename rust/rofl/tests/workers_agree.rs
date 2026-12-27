@@ -65,3 +65,40 @@ fn a_dominated_value_is_named_where_what_stands_gives_it() {
     assert!(rows("named[main](") > 100, "{}", rows("named[main]("));
     assert_eq!((rows("missing[main]("), rows("extra[main](")), (0, 0));
 }
+
+/// A member of a cell given by several facts is said by the lowest of them, the first by its text.
+#[test]
+fn the_members_of_a_cell_are_the_same_on_any_workers() {
+    for files in [&["agg-threshold-data", "agg-threshold-raft", "agg-threshold-eval-check"][..], &["agg-threshold-data", "agg-threshold-raft", "agg-threshold-witness-check"], &["agg-minmax-data", "agg-minmax-oracle", "agg-minmax-witness-check"], &["agg-join-data", "agg-join-witness-check"]] {
+        let files: Vec<PathBuf> = std::iter::once(tree("boot.rofl")).chain(files.iter().map(|f| tree(&format!("examples/checks/{f}.rofl")))).collect();
+        assert!(agree(&files).contains("agg_member_prem[$kernel]("), "{files:?}");
+    }
+}
+
+/// Joins round a graph of cycles: which values a cell passes through is said by the rounds, not by the workers, so its
+/// cover, and the height of what reads it, is one; and each cover joins to its value.
+#[test]
+fn the_cover_of_a_join_is_the_same_on_any_workers() {
+    let mut s = String::from(
+        "edb(e).\nedb(flag).\nedb(reach).\nlattice near(X, union S).\nnear(X, set(X)) :- e(X, _).\nnear(X, S) :- e(X, Y), near(Y, S).\n\
+         lattice bits(X, bitor B).\nbits(X, B) :- flag(X, B).\nflag(n1, 1).\nflag(n5, 6).\nbits(X, B) :- e(X, Y), bits(Y, B).\n\
+         lattice span(X, hull I).\nspan(X, I) :- reach(X, I).\nreach(n2, iv(3, 4)).\nreach(n9, iv(-2, 0)).\nspan(X, I) :- e(X, Y), span(Y, I).\n\
+         seen_from(X, Y) :- near(X, S), Y in S.\nmany(X, N) :- e(X, _), N is count(Y : seen_from(X, Y)).\n\
+         cover(X, V, C) :- near(X, V), lattice_member_prem[$kernel]($fact(near, main, $cons(X, $cons(V, $nil))), 1, $fact(_, main, $cons(_, $cons(C, $nil)))).\n\
+         has(X, E) :- cover(X, _, C), E in C.\nshort(X, E) :- seen_from(X, E), not has(X, E).\n",
+    );
+    for i in 0..14 {
+        for step in [1, 4, 9] {
+            if (i * step) % 5 != 2 {
+                s.push_str(&format!("e(n{i}, n{}).\n", (i + step) % 14));
+            }
+        }
+    }
+    let f = std::env::temp_dir().join(format!("workers-agree-join-{}.rofl", std::process::id()));
+    std::fs::write(&f, s).unwrap();
+    let state = agree(&[tree("boot.rofl"), f.clone()]);
+    let _ = std::fs::remove_file(f);
+    let rows = |r: &str| state.lines().filter(|l| l.starts_with(r)).count();
+    assert!(rows("cover[main](") > 14 && rows("agg_member[$kernel](") > 100, "{} {}", rows("cover[main]("), rows("agg_member[$kernel]("));
+    assert_eq!(rows("short[main]("), 0);
+}

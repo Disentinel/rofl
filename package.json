@@ -68,6 +68,7 @@
     "guide:site": "node --experimental-strip-types scripts/guide_site.ts",
     "nb": "node --max-semi-space-size=256 --max-old-space-size=8192 --experimental-strip-types notebook/cli.ts",
     "lint": "node --experimental-strip-types scripts/lint.ts",
+    "lint:met": "node --experimental-strip-types --no-warnings scripts/lint_met.ts",
     "untyped": "node --experimental-strip-types scripts/untyped.ts",
     "mdcheck": "node --experimental-strip-types scripts/mdcheck.ts",
     "nbcheck": "node --experimental-strip-types scripts/nbcheck.ts",

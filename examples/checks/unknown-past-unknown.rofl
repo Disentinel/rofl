@@ -1,0 +1,27 @@
+-- examples/checks/unknown-past-unknown.rofl — WHAT IS READ PAST AN UNKNOWN IS UNKNOWN, never no: a threshold over a lattice
+-- whose key is not known (uu_two; mesh said it does not hold), a fact asked by two values neither of them known (uu_met; mesh said
+-- nothing), and a fault a rule meets only where an unknown holds: whether it is met at all is not known, so the unknown
+-- is the reason and not the fault (uu_div; mesh said arith_zero_divisor of a rule nothing surely fires). The golden
+-- holds the holes and shrugs both engines name.
+edb(uu_big). edb(uu_q). edb(uu_w). edb(uu_v).
+uu_big(1152921504606846975).
+uu_q(k1). uu_q(k2). uu_v(g3, 1). uu_v(g4, 2).
+uu_w(c2, 0).
+-- a lattice whose cell is not known which, and the threshold over it
+lattice uu_l(K, min D).
+uu_l(G, 1) :- uu_big(B), G is B + 1.
+uu_k(K) :- uu_l(K, _).
+uu_two() :- at_least(2, K : uu_k(K)).
+-- a value known by its fault alone, beside one a fold left unknown
+uu_g(G, k7) :- uu_big(B), G is B + 1.
+uu_g(k1, k8).
+uu_s(G, S) :- S is count(X : uu_g(k1, X), uu_g(G, _)).
+uu_met(G) :- uu_s(G, S), uu_v(G, S).
+-- a fault past an unknown, in a rule and in the members of a group
+uu_flag(1) :- uu_big(B), G is B + 1, G > 0.
+uu_in(a, c2) :- uu_flag(1).
+uu_div(B, X) :- uu_in(B, E), uu_w(E, V), X is 10 / V.
+uu_sum(B, N) :- N is sum(X ; E : uu_in(B, E), uu_w(E, V), X is 10 / V).
+-- expect-row: shrug[$kernel](uu_two,inherited
+-- expect-row: shrug[$kernel](uu_met(
+-- expect-row: hole[$kernel]($cell(r5ed0a52e,1,0,$cons(a,$nil)),support_withdrawn)

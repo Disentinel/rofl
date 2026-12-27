@@ -26,9 +26,12 @@ Reads:
 - from js-structure, in the code: [for_of](js-structure.rofl.md#for_of), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [written](js-text.rofl.md#written), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_refuse](js-text.rofl.md#x_refuse), [x_then](js-text.rofl.md#x_then), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [asked](js-walk.rofl.md#asked), [empty_object](js-walk.rofl.md#empty_object), [host_list](js-walk.rofl.md#host_list), [list_call](js-walk.rofl.md#list_call), [list_op](js-walk.rofl.md#list_op), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk-copies: [empty_object](js-walk-copies.rofl.md#empty_object)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [by_caller](js-walk-language.rofl.md#by_caller)
+- from js-walk-lists: [host_list](js-walk-lists.rofl.md#host_list), [list_call](js-walk-lists.rofl.md#list_call), [list_op](js-walk-lists.rofl.md#list_op)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
+- from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject), [settles](js-walk-throws.rofl.md#settles)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
@@ -167,7 +170,7 @@ A node is asked run(C) if all of:
 2. if [`table_fn`](#table_fn)(X, something) and O is X;
 3. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`table_at`](#table_at)(Y, O);
 4. if all of:
-   - a class CD [reads its own key](js-walk.rofl.md#own_mem) X and K;
+   - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and K;
    - CD [holds for its objects](js-prototypes.rofl.md#field) K and O;
    - [`table_fn`](#table_fn)(O, something).
 
@@ -178,7 +181,7 @@ A node is asked run(C) if all of:
   - F [is a function value](js-surface.rofl.md#fn_value).
 
 `lands`(V, J), in the walk if all of:
-  - [`asked`](js-walk.rofl.md#asked)(O, `each`, J);
+  - [`asked`](js-walk-literals.rofl.md#asked)(O, `each`, J);
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
   - [`written`](js-text.rofl.md#written)(O, `by_name`, V);
   - unless [`by_written_key`](#by_written_key)(J).
@@ -202,8 +205,8 @@ A node is asked run(C) if all of:
 
 1. if all of:
    - [`run_table`](#run_table)(X);
-   - a class CD [reads its own key](js-walk.rofl.md#own_mem) X and K;
-   - CD [reads its own key](js-walk.rofl.md#own_mem) O and K;
+   - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and K;
+   - CD [reads its own key](js-walk-objects.rofl.md#own_mem) O and K;
 2. if all of:
    - [`run_table`](#run_table)(X);
    - a node X [is the value of](js-bundles.rofl.md#takes) a node B;
@@ -242,14 +245,14 @@ A node is asked run(C) if all of:
    - [`logical`](#logical)(X, something, L, R);
    - [`assign`](#assign)(X, L, something);
    - a node L [is an element of](js-text.rofl.md#elof) a node T;
-   - [`host_list`](js-walk.rofl.md#host_list)(R);
+   - [`host_list`](js-walk-lists.rofl.md#host_list)(R);
    - [`in_view`](#in_view)(T).
 
 <a id="in_view"></a>`in_view`(T) either:
 
-1. if some class [reads its own key](js-walk.rofl.md#own_mem) T and some key;
+1. if some class [reads its own key](js-walk-objects.rofl.md#own_mem) T and some key;
 2. if a node T [is the value of](js-bundles.rofl.md#takes) a node B and [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
-3. if a node T [is the value of](js-bundles.rofl.md#takes) a node B and [`empty_object`](js-walk.rofl.md#empty_object)(B).
+3. if a node T [is the value of](js-bundles.rofl.md#takes) a node B and [`empty_object`](js-walk-copies.rofl.md#empty_object)(B).
 
 > a tagged template is a call of the tag: the values stand after the list of the strings
 
@@ -286,7 +289,7 @@ Into(T) is an element of a node X if all of:
 > `fs.reduce((a, f) => f(a), x)`: f is an element
 
 <a id="far_el"></a>`far_el`(U, X) if all of:
-  - [`list_op`](js-walk.rofl.md#list_op)(C, X, "reduce");
+  - [`list_op`](js-walk-lists.rofl.md#list_op)(C, X, "reduce");
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node F at 0;
   - [`param`](js-named-calls.rofl.md#param)(U, F, 1).
 
@@ -296,7 +299,7 @@ Into(T) is an element of a node X if all of:
 
 A node is asked at(`each`, fl(C)) if [`flat_asks`](#flat_asks)(C, it, something).
 
-<a id="flat_asks"></a>`flat_asks`(C, X, J) if [`list_op`](js-walk.rofl.md#list_op)(C, X, "flat") and a node C [is asked](js-bundles.rofl.md#does) at(`each`, J) or at(nth(something), J).
+<a id="flat_asks"></a>`flat_asks`(C, X, J) if [`list_op`](js-walk-lists.rofl.md#list_op)(C, X, "flat") and a node C [is asked](js-bundles.rofl.md#does) at(`each`, J) or at(nth(something), J).
 
 > the prototype given by hand: `{ __proto__: p }`, `Object.setPrototypeOf(o, p)`
 
@@ -333,5 +336,5 @@ A node is asked at(`each`, J) if [`cat_asks`](#cat_asks)(it, J).
    - C [is asked](js-bundles.rofl.md#does) at(nth(something), J);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index.
 
-`puts`(O, el(K), V) if [`list_call`](js-walk.rofl.md#list_call)(C, "concat", O, K) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node V at some index.
+`puts`(O, el(K), V) if [`list_call`](js-walk-lists.rofl.md#list_call)(C, "concat", O, K) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node V at some index.
 

@@ -1,0 +1,17 @@
+-- domains/cs/software/code/ruby/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- ruby --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r2eb86cd2, 157, 1, 0).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r3c925154, 9, 5, 0).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r54331c68, 2, 1, 0).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r56f48766, 0, 0, 0).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r93a53510, 5, 2, 0).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(raddf81b0, 2, 1, 0).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(rf6e6f769, 44, 1, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rffb39049, 157, 1, 0).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).

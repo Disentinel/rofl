@@ -20,7 +20,7 @@ does[walk](O, at(K, to(N)))         :- key_came[walk](N, K), object_of[code](N, 
 need[walk](any(CD), K, to(N))       :- key_came[walk](N, K), object_of[code](N, O), in_class[walk](O, CD), busy[walk](N).
 -- WHAT A LIST HOLDS, asked where a name is looked for in it: `for (const q of this.queue) this[q.method]()`,
 -- `queue[i].method`. `els(T)` asks of each element what T asks; it goes back with the list to the literal that lists them, or
--- to the field that keeps the list, whose elements stand at `el(K)` beside it (js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD).
+-- to the field that keeps the list, whose elements stand at `el(K)` beside it (js-walk-lists.rofl, A LIST OR A MAP KEPT IN A FIELD).
 -- Only of a list whose element names what a call runs: every list asked everything is the whole walk again
 does[walk](X, els(to(E)))  :- names_a[walk](to(E)), element_of[walk](E, X).
 asker[walk](E)             :- element_of[walk](E, _).

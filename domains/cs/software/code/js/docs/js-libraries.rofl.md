@@ -27,8 +27,9 @@ Reads:
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [result](js-named-calls.rofl.md#result)
 - from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
-- from js-walk: [hruns](js-walk.rofl.md#hruns), [jobs_in](js-walk.rofl.md#jobs_in), [leads](js-walk.rofl.md#leads)
+- from js-walk: [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects: [asked_of](js-walk-effects.rofl.md#asked_of), [o_site](js-walk-effects.rofl.md#o_site)
+- from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads)
 - from js-walk-throws: [waited](js-walk-throws.rofl.md#waited)
 - from outside these files, in the value:
   - <a id="ref"></a>`ref`
@@ -257,7 +258,7 @@ A key M is asked for if [`lib_key`](#lib_key)(M).
 2. if all of:
    - [`gives_member`](#gives_member)(C, M, V);
    - [`asked_of`](js-walk-effects.rofl.md#asked_of)(C, T);
-   - a job T [leads to the key](js-walk.rofl.md#leads) M;
+   - a job T [leads to the key](js-walk-questions.rofl.md#leads) M;
    - J is rd(T, M).
 
 <a id="obj_key"></a>`obj_key`(M) if [`lib_key`](#lib_key)(M).
@@ -268,15 +269,15 @@ A node V is asked a job N either:
 
 1. if all of:
    - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk.rofl.md#jobs_in)(T, run(C));
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C));
    - N is run(C);
 2. if all of:
    - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk.rofl.md#jobs_in)(T, back(J));
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, back(J));
    - N is back(J);
 3. if all of:
    - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk.rofl.md#jobs_in)(T, hrun(C, I));
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, hrun(C, I));
    - N is hrun(C, I).
 
 > a thunk

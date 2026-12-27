@@ -25,8 +25,10 @@ Reads:
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
-- from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
+- from js-walk, in the walk: [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
+- from js-walk-lists, in the walk: [host_list](js-walk-lists.rofl.md#host_list)
+- from js-walk-sources, in the walk: [a_mem](js-walk-sources.rofl.md#a_mem)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -87,7 +89,7 @@ In the walk:
 1. if all of:
    - [`enters`](js-named-calls.rofl.md#enters)(N, G);
    - G [is a getter](js-named-calls.rofl.md#getter);
-   - [`a_mem`](js-walk.rofl.md#a_mem)(N);
+   - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
    - unless a member N [is only written](js-controlflow.rofl.md#only_written);
 2. if [`sets`](js-walk-throws.rofl.md#sets)(N, G).
 
@@ -363,7 +365,7 @@ In the walk:
 <a id="host_receiver"></a>`host_receiver`(R) either:
 
 1. if a node R [is declared of the library](js-callgraph.rofl.md#declared_lib) some prototype;
-2. if [`host_list`](js-walk.rofl.md#host_list)(R).
+2. if [`host_list`](js-walk-lists.rofl.md#host_list)(R).
 
 > `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
 

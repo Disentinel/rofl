@@ -1,31 +1,13 @@
 -- domains/cs/software/code/java/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
 
 -- what the terms of the model hold
-lint_inside(T, X) :- cs_part(T), T = elem(X).
-lint_inside(T, X) :- cs_part(T), T = fld(X, _).
-lint_inside(T, X) :- cs_part(T), T = fld(_, X).
-lint_inside(T, X) :- cs_part(T), T = res(X).
-lint_inside(T, X) :- cs_part(T), T = src(X).
+lint_inside(T, "elem/1.1", X) :- cs_part(T), T = elem(X).
+lint_inside(T, "fld/2.1", X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
+lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
 
--- where the call or the object is lost, and why it stays
-shape_ok(flows, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
-
--- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
-shape_ok(java_carries, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_done, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_handler_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_live_handler, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_may_catch, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_own_cont, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_sw_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_sw_quiet, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_try_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(je_blind, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(je_stop, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(je_takes, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(caught_at, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_body, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_earm, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(jc_raised, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(je_named, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(je_took, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(r56ff4bdf, cross_product, "owed: w_models_rules_that_read_much_for_little, every call of the file is read for each function that declares a throw; 229 x 1, 68 of 10 000 steps").  -- je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K)
+shape_ok(r8eb8bfcc, cross_product, "owed: w_models_rules_that_read_much_for_little, two rows of one table are set against each other by the function they meet in; 409 x 22, 35 of 10 000 steps").  -- java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), 
+shape_ok(rffd64871, cross_product, "product_is_the_output: each try for each of the two ways to end, its children filtered after; 1 x 1, 83 of 10 000 steps").  -- jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), c

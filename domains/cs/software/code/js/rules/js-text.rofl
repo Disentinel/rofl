@@ -26,7 +26,7 @@ takes[walk](E, X) :- gives[value](E, X), not dead_right[code](E, X).
 takes[walk](E, X) :- logic_op[code](E, _, X, _).
 takes[walk](E, X) :- awaits[value](E, X).
 takes[walk](U, E) :- bare_binder[code](D, N, File), decl_value[flow](D, E), binder_read[code](D, N, File, U), not yielded_to[walk](D, E).
--- what a loop gets from a generator belongs to the object the generator was run on (js-walk.rofl, A GENERATOR GIVES BACK A LIST)
+-- what a loop gets from a generator belongs to the object the generator was run on (js-walk-lists.rofl, A GENERATOR GIVES BACK A LIST)
 yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), yielded[walk](_, E).
 yielded_to[walk](D, E) :- loop_decl[walk](D, _), decl_value[flow](D, E), spread_elems[value](_, _, E).
 takes[walk](E, X) :- assign[value](E, _, X), plain_assign[flow](E).

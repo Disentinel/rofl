@@ -112,8 +112,7 @@ fn say_near(o: &Opts) {
     let Some(name) = MISSED.lock().unwrap().take() else { return };
     if o.json || !o.files.iter().any(|f| f.ends_with("js-search.rofl")) { return }
     let q = format!("near_name[code](\"{name}\", Name, D)");
-    let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
-    let Ok(out) = std::process::Command::new(exe).arg("ask").arg(&q).args(&o.files).stderr(std::process::Stdio::null()).output() else { return };
+    let Ok(out) = rofl::md::this_command().and_then(|mut c| c.arg("ask").arg(&q).args(&o.files).stderr(std::process::Stdio::null()).output()) else { return };
     let near = String::from_utf8_lossy(&out.stdout);
     if out.status.success() && !near.starts_with("(empty)") {
         print!("nothing is named \"{name}\"; the nearest names (`rofl ask '{q}'`):\n{near}");
@@ -1434,7 +1433,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             args.extend(["--resume".into(), img.clone()]);
             args.extend(files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
-            let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).env_remove("ROFL_MESH_SINCE").process_group(0).spawn() {
+            let mut child = match rofl::md::this_command().and_then(|mut c| c.args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).env_remove("ROFL_MESH_SINCE").process_group(0).spawn()) {
                 Ok(c) => c,
                 Err(_) => return false,
             };

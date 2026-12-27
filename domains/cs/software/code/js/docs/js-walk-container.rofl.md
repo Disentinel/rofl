@@ -24,7 +24,9 @@ Reads:
 - from js-named-calls: [class_met](js-named-calls.rofl.md#class_met), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field)
 - from js-text: [cref](js-text.rofl.md#cref), [di_create](js-text.rofl.md#di_create), [di_made](js-text.rofl.md#di_made), [near_ctor](js-text.rofl.md#near_ctor), [this_of](js-text.rofl.md#this_of)
-- from js-walk: [above](js-walk.rofl.md#above), [builds](js-walk.rofl.md#builds), [jobs_in](js-walk.rofl.md#jobs_in), [met](js-walk.rofl.md#met), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [met](js-walk-objects.rofl.md#met), [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in)
 
 ## Words
 
@@ -40,7 +42,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 `makes_of`(G, J) if all of:
   - [`makes_of`](#makes_of)(F, I);
   - a class CD [holds for its objects](js-prototypes.rofl.md#field) K and F;
-  - CD [reads its own key](js-walk.rofl.md#own_mem) N and K;
+  - CD [reads its own key](js-walk-objects.rofl.md#own_mem) N and K;
   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
   - [`param`](js-named-calls.rofl.md#param)(Y, G, J).
@@ -70,8 +72,8 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - [`makes_of`](#makes_of)(F, something).
 
 `runs`(S, F), in the walk if all of:
-  - [`met`](js-walk.rofl.md#met)(F, T);
-  - [`jobs_in`](js-walk.rofl.md#jobs_in)(T, run(S));
+  - [`met`](js-walk-objects.rofl.md#met)(F, T);
+  - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(S));
   - [`in_box`](#in_box)(S, F).
 
 <a id="box_said"></a>`box_said`(S) if [`box_call`](#box_call)(S, something, X) and [`cref`](js-text.rofl.md#cref)(X, something).
@@ -116,10 +118,10 @@ A node is asked run(S) if all of:
    - CD [stands as a class](js-prototypes.rofl.md#cls);
 2. if all of:
    - [`class_met`](js-named-calls.rofl.md#class_met)(CD, T);
-   - [`jobs_in`](js-walk.rofl.md#jobs_in)(T, run(S));
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(S));
    - [`box_at`](#box_at)(S).
 
-`runs`(S, M), in the walk if [`box_meets`](#box_meets)(S, CD) and [`builds`](js-walk.rofl.md#builds)(CD, M).
+`runs`(S, M), in the walk if [`box_meets`](#box_meets)(S, CD) and [`builds`](js-walk-literals.rofl.md#builds)(CD, M).
 
 > `box.createInstance(Foo)` runs a function of the box AND the constructor of Foo: two that both run and no choice between them. Of
 > several classes, `createInstance(desc.ctor)`, one is made, and which is not said here
@@ -133,8 +135,8 @@ A node is asked run(S) if all of:
 
 <a id="box_builds"></a>`box_builds`(S, X) either:
 
-1. if [`box_makes`](#box_makes)(S, CD) and a class CD [stands on](js-walk.rofl.md#above) a class X;
-2. if [`box_makes`](#box_makes)(S, CD) and [`builds`](js-walk.rofl.md#builds)(CD, X).
+1. if [`box_makes`](#box_makes)(S, CD) and a class CD [stands on](js-walk-objects.rofl.md#above) a class X;
+2. if [`box_makes`](#box_makes)(S, CD) and [`builds`](js-walk-literals.rofl.md#builds)(CD, X).
 
 `open_call`(S), in the walk if all of:
   - [`box_calls`](#box_calls)(S);
@@ -152,7 +154,7 @@ In the walk:
   - [`box_site`](#box_site)(R, X);
   - [`param`](js-named-calls.rofl.md#param)(X, something, something);
   - [`of_box`](#of_box)(CD);
-  - [`builds`](js-walk.rofl.md#builds)(CD, M).
+  - [`builds`](js-walk-literals.rofl.md#builds)(CD, M).
 
 <a id="of_box"></a>`of_box`(CD) either:
 
