@@ -6402,6 +6402,13 @@ In the code:
   - [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
   - L [binds privately to](#private_binds) a node M.
 
+> `get req() { this.#req ??= new Req(this.raw); return this.#req }`
+
+`private_written`(M, R) if all of:
+  - [`logical`](#logical)(X, something, L, R);
+  - [`assign`](#assign)(X, L, something);
+  - L [binds privately to](#private_binds) a node M.
+
 In the flow:
 
 `from_value`(N, R) if N [binds privately to](#private_binds) a node M and [`private_written`](#private_written)(M, R).

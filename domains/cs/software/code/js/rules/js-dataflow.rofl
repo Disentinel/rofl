@@ -2439,6 +2439,8 @@ may_be[flow](N, node, M) :- private_binds[code](N, M), private_method[code](M).
 from_value[flow](N, V) :- private_binds[code](N, M), value[value](M, V).
 -- ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
 private_written[code](M, R) :- assign[value](A, L, R), gives[value](A, R), private_binds[code](L, M).
+-- `get req() { this.#req ??= new Req(this.raw); return this.#req }`
+private_written[code](M, R) :- logical[value](A, _, L, R), assign[value](A, L, _), private_binds[code](L, M).
 from_value[flow](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 
 class_method_of[flow](CD, M) :- class_slot[code](CD, M), private_method[code](M).

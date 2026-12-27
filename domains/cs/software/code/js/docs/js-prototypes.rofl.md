@@ -28,7 +28,7 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
-- from js-walk: [asked](js-walk.rofl.md#asked), [asks_by](js-walk.rofl.md#asks_by), [filled_with](js-walk.rofl.md#filled_with), [from_call](js-walk.rofl.md#from_call), [in_literal](js-walk.rofl.md#in_literal), [need_any](js-walk.rofl.md#need_any), [obj_new](js-walk.rofl.md#obj_new), [of_this](js-walk.rofl.md#of_this), [out](js-walk.rofl.md#out)
+- from js-walk: [a_piece](js-walk.rofl.md#a_piece), [asked](js-walk.rofl.md#asked), [asks_by](js-walk.rofl.md#asks_by), [filled_with](js-walk.rofl.md#filled_with), [from_call](js-walk.rofl.md#from_call), [in_literal](js-walk.rofl.md#in_literal), [need_any](js-walk.rofl.md#need_any), [obj_new](js-walk.rofl.md#obj_new), [of_this](js-walk.rofl.md#of_this), [out](js-walk.rofl.md#out)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -376,7 +376,12 @@ G is a member of a class if all of:
 
 <a id="asked_outside"></a>`asked_outside`(C, K, J) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
 
-`outside_put`(C, K, V) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) put(K, V).
+> (nothing lies on a text: `value = path.slice(1)`)
+
+`outside_put`(C, K, V) if all of:
+  - [`call`](#call)(C);
+  - a node C [is asked](js-bundles.rofl.md#does) put(K, V);
+  - unless [`a_piece`](js-walk.rofl.md#a_piece)(C).
 
 > the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 

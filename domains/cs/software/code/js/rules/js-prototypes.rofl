@@ -104,7 +104,8 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 -- member is asked of what was written there, and of `base` too
 lands[walk](V, J)          :- outside_put[walk](C, K, V), asked_outside[walk](C, K, J).
 asked_outside[walk](C, K, J) :- call[value](C), does[walk](C, at(K, J)).
-outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)).
+-- (nothing lies on a text: `value = path.slice(1)`)
+outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)), not a_piece[walk](C).
 -- the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 laid_on[walk](E, K, V)     :- does[walk](E, put(K, V)), new_at[walk](E).
 lands[walk](V, J)          :- laid_o[walk](O, K, V), need[walk](O, K, J).

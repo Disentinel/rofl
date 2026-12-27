@@ -1,6 +1,7 @@
 -- js-by-name-check.rofl — whom a call runs when its method's name is not written at the call (world js_by_name), over
 -- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
--- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs.
+-- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
+-- handlers a router keeps and its `match` gives back.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("chain.js", 4, "chain.js", 7).  bn_ran("chain.js", 5, "chain.js", 8).  bn_ran("chain.js", 7, "chain.js", 8).
@@ -34,6 +35,12 @@ bn_ran("prototype.js", 10, "prototype.js", 5).  bn_ran("prototype.js", 10, "prot
 bn_ran("prototype.js", 10, "prototype.js", 9).
 bn_ran("res.js", 6, "res.js", 9).  bn_ran("res.js", 7, "res.js", 4).  bn_ran("res.js", 7, "res.js", 10).
 bn_ran("res.js", 11, "res.js", 5).
+bn_ran("routers.js", 10, "routers.js", 10).  bn_ran("routers.js", 29, "routers.js", 29).  bn_ran("routers.js", 35, "routers.js", 35).
+bn_ran("routers.js", 14, "routers.js", 4).  bn_ran("routers.js", 15, "routers.js", 8).  bn_ran("routers.js", 15, "routers.js", 14).
+bn_ran("routers.js", 23, "routers.js", 19).  bn_ran("routers.js", 24, "routers.js", 20).  bn_ran("routers.js", 24, "routers.js", 23).
+bn_ran("routers.js", 32, "routers.js", 28).  bn_ran("routers.js", 33, "routers.js", 29).  bn_ran("routers.js", 33, "routers.js", 32).
+bn_ran("routers.js", 36, "routers.js", 35).  bn_ran("routers.js", 36, "routers.js", 36).  bn_ran("routers.js", 45, "routers.js", 39).
+bn_ran("routers.js", 47, "routers.js", 40).  bn_ran("routers.js", 47, "routers.js", 44).
 bn_ran("symbol-key.js", 3, "symbol-key.js", 6).  bn_ran("symbol-key.js", 5, "symbol-key.js", 9).  bn_ran("symbol-key.js", 10, "symbol-key.js", 5).
 bn_ran("symbol-key.js", 10, "symbol-key.js", 8).  bn_ran("symbol-key.js", 11, "symbol-key.js", 3).  bn_ran("symbol-key.js", 11, "symbol-key.js", 5).
 bn_ran("symbol-key.js", 11, "symbol-key.js", 10).
