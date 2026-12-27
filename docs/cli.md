@@ -25,7 +25,7 @@ rofl load --kept F               boot.rofl world.rofl    # raise the world: eval
 rofl ask 'calls(A, B)' --out V   boot.rofl world.rofl    # the rows asked, whole, written at V as a volume of facts (column form), not printed
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl bugreport VERB ARGS... > report.md                  # the command run fresh with its trace, reported with your words and paths hidden (*A bug report*)
-rofl down                                                # lower every world a question verb left live (`rofl mesh --live`), its memory given back
+rofl down                                                # lower every world a question verb left live (`rofl mesh --live`), a busy one too: its process, what it held and was at
 rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
@@ -837,7 +837,12 @@ as `rofl load` without `--kept` does. **Ask** it with `rofl ask L --kept F` (ans
 letting the process end: F stays on disk and holds every row, base and derived. A file of F's world edited is
 refused until `--anew` evaluates it again; the world a question verb keeps by itself takes the edit by delta. A world a
 question verb left live after an edit (*A world kept live*) holds its memory until ten minutes pass with no question;
-`rofl down` ends every such world under the cache at once and says each it lowered.
+`rofl down` ends every such world under the cache at once, one that is still being raised or takes a change too, wherever
+it is, and names each: its process, what it held, resident and heap, and what it was at
+(`lowered .../7005de02f7823ee5.mesh.live: process 14828, 408 MB resident, 214 MB heap, being raised for 1 s (layer 2, round 1302)`).
+A question that waited on it is answered all the same, evaluated from the world as it was kept, and raises no other in its
+place. What a live world is at is told at any moment, without ending it, by an empty line sent to its second socket,
+`H.mesh.live.at` (`echo | nc -U H.mesh.live.at`): one JSON line, `pid`, `held`, `at`.
 
 **A volume of conclusions.** `--out V` on `rofl ask` (or `rofl load --ask L ...`, several asks into one volume)
 writes the rows the asks name, every argument of each, as base facts in the column form a scanner writes
@@ -1000,7 +1005,8 @@ four relations that made most of the round's news. The file is flushed twice a s
 leaves what it did up to then. A run's end is a line of `~/.cache/rofl/runs/runs.jsonl`: its `args`, `cwd`, the
 `engine` binary and when it was `built`, `workers`, `seconds`, `rounds`, `steps`, `rows`, `peak_rss_mb` and the
 `series` file, so runs of several sizes or builds are set side by side with `jq`. A run shorter than 5 seconds leaves
-nothing (`npm test` evaluates some 1 500 such worlds).
+nothing (`npm test` evaluates some 1 500 such worlds). A world written behind an answer is a line there too, where the
+run said `peak:` (*What a run held and took, by phase*).
 
 A layer whose news stop falling is said on stderr while it runs, once it has run 10 seconds and again each time its
 time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
@@ -3006,12 +3012,25 @@ written `peak_bytes[profile](heap, B)`, the most the `rofl` binary's counting al
 `recs`, `args`, `tup_*`, `by_tup`, `idx`, `wit`; the names `h_*`; `heights`), `peak_bytes[profile](unaccounted, B)` the
 rest of the heap then (partial solutions, a walk's own tables), `peak_rule[profile](R)` the rule firing at the peak where
 one was, and `bytes[profile](Part, B)` the parts at the end; models/engine/memory.rofl reads them as `mem_peak`,
-`mem_end` and `mem_peak_rule` beside its forecast. Without asking: **`peak:` on stderr** of `rofl load` and `rofl ask`,
-where the heap passed a gigabyte, says the same in one line, the largest six parts first (vscode at 250 files with
-witnesses, the whole world: `peak: the heap held 3776 MB (3135 MB resident at most); at 3685 MB: wit 1276, idx 500, unaccounted 499, recs 384, args 256, by_tup 256 (MB)`).
-A part is what was asked of the allocator, a vector's whole capacity with it; a capacity never written is not resident,
+`mem_end` and `mem_peak_rule` beside its forecast. A part is what was asked of the allocator, a vector's whole capacity with it; a capacity never written is not resident,
 which is why the heap is above the resident peak (reserving the witnesses' vectors whole beforehand moved the resident
 peak by nothing). They vary with the allocator: no golden reads them.
+
+**What a run held and took, by phase: `peak:` on stderr** of `rofl load` and the question verbs, where any of it passed 512 MB
+or the run took ten seconds:
+
+    peak: 621 MB resident, 464 MB heap in evaluate. By phase: open 1.3 s, 112 MB resident, 8 MB heap; evaluate 3.3 s, 621 MB resident, 464 MB heap; answer 0.2 s, 503 MB resident, 344 MB heap; keep goes on behind the answer in process 14078, its time and peak a line of runs.jsonl
+
+The phases are `scan` (the scanners the world asked for; a scanner that held more than the engine ever did is named beside it,
+`its scanner 672 MB`, for it is another process), `open` (the files or the kept world read, the rules planned), `evaluate`,
+`keep` (the rows written to be asked again) and `answer`; one gone through more than once, as a world that asks for scans
+does, adds its times and says its most. **Resident** is what the machine gave the process, **heap** what the engine asked of
+its allocator: a vector's room never written is in the heap alone, a kept file read in place and memory freed and held for
+the next use are resident alone, so neither is the other, and a limit of 2 GB is met by the resident one. Set `keep` against the
+limit too: a world kept by itself is written by a process left behind the answer, whose end is a line of
+`~/.cache/rofl/runs/runs.jsonl` (`kept`, `pid`, `seconds`, `peak_rss_mb`, `peak_heap_mb`). A run ended at the memory's edge
+says its phases so far. An edit a live world takes is said so too, whatever it cost:
+`the live world took ["f.rofl"] by delta in 3093 ms: open 0.0 s, ...; evaluate 3.1 s, 624 MB resident, 479 MB heap, in process 14177`.
 
 **What an evaluation cost**, in the units of the walls: `rofl load` says on stderr `cost: 892 steps, 961 rows at
 peak`, the steps of every evaluation of the run (its rounds and ticks included; what `--budget` bounds) and the most

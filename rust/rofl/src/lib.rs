@@ -50,6 +50,7 @@ pub mod rofl_lex;
 /// that moved it off its own string AST.
 pub mod rofl_parse;
 /// Loading a ROFL program into the engine: the port of `Rofl.load`.
+pub mod phase;
 pub mod program;
 pub mod seed;
 /// The five verbs the port offers a caller, derived in docs/port-surface.md.

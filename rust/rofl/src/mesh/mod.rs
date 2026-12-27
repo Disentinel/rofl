@@ -13,7 +13,7 @@ pub mod layers;
 mod join;
 mod dscycle;
 mod label;
-mod live;
+pub mod live;
 pub use live::facts_alone;
 pub mod held;
 mod plan;
@@ -22,7 +22,7 @@ pub mod checkpoint;
 pub mod prof;
 mod shrug;
 mod sought;
-mod series;
+pub(crate) mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
 pub mod spill;
 mod store;
@@ -1224,6 +1224,9 @@ pub const IN_PLACE: &str = "in place";
 
 
 pub fn main(args: Vec<String>) {
+    // (a world inside another is of the phase it is evaluated in)
+    let phase = |p| if INNER.load(std::sync::atomic::Ordering::SeqCst) == 0 { crate::phase::enter(p); };
+    phase(crate::phase::Phase::Open);
     let given_args = args.clone();
     *ARGV.lock().unwrap() = args;
     eval::hear();
@@ -1445,6 +1448,11 @@ pub fn main(args: Vec<String>) {
             },
             _ => files.push(a),
         }
+    }
+    #[cfg(unix)]
+    if let Some(s) = socket.as_deref().filter(|_| resident) {
+        crate::phase::begin(crate::phase::Phase::Open);
+        live::found_at(s);
     }
     let t0 = Instant::now();
     let as_read = if resident { live::as_read(&files) } else { Default::default() };
@@ -2678,6 +2686,7 @@ pub fn main(args: Vec<String>) {
     let shrug_writes = shrug_child.is_some() || judge_shrug || shrug_after;
     let keep_sets = resident || hand || prog.budget > 0 && prog.rels.iter().any(|r| r.lat.is_some()) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
+    phase(crate::phase::Phase::Evaluate);
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
     // a run that writes its layers, and takes up the last one written where there is one
@@ -3274,7 +3283,7 @@ pub fn main(args: Vec<String>) {
         ds_cycle();
         let shrugs = live::Shrugs { rules: rules.clone(), undefined: wfs_undefined.clone(), stated: stated.clone() };
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, socket: Vec::new(), session, shrugs };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs };
         live.say_unknown(&late_holes.lock().unwrap());
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
@@ -3353,6 +3362,7 @@ pub fn main(args: Vec<String>) {
         gather(*i, addresses, deal.unwrap_or(0), &prog, &results, &stats);
     }
     let wall = t1.elapsed().as_secs_f64();
+    phase(crate::phase::Phase::Answer);
     let stats = stats.lock().unwrap();
     let sum = |f: fn(&eval::Stats) -> u64| stats.iter().map(f).sum::<u64>();
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds

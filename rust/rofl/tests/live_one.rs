@@ -147,3 +147,61 @@ fn a_live_world_reads_the_tree_the_command_was_called_in() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(said[1].1.contains("is raised to stay live") && !said[1].1.contains("could not be raised"), "{said:?}");
 }
+
+/// `rofl down` ends a live world wherever it is, the one still being raised and the one taking an edit, and names its
+/// process and what it was at; the question it was raised for is answered all the same. It said `0 live worlds lowered`
+/// while such a world held 13 GB.
+#[test]
+fn a_busy_world_is_named_and_lowered() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    let dir = std::env::temp_dir().join(format!("rofl-live-busy-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n").unwrap();
+    // (a chain cut in its middle takes a second or more to go by delta)
+    let facts = |cut: usize| std::fs::write(dir.join("facts.rofl"), (0..2600).filter(|i| *i != cut).map(|i| format!("e(n{i}, n{}).\n", i + 1)).collect::<String>()).unwrap();
+    let rofl = |args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        c.args(args).current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").stdout(Stdio::piped()).stderr(Stdio::piped());
+        c
+    };
+    let ask = || rofl(&["ask", "p(n0, X)", "rules.rofl", "facts.rofl"]);
+    let found = || std::fs::read_dir(dir.join(".cache/rofl/worlds")).ok()?.flatten().map(|e| e.path()).find(|p| p.to_string_lossy().ends_with(".live.at"));
+    let until = |what: &dyn Fn() -> bool| {
+        let t = std::time::Instant::now();
+        while !what() {
+            assert!(t.elapsed().as_secs() < 60, "waited a minute");
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    };
+    let at = || {
+        let mut c = UnixStream::connect(found()?).ok()?;
+        writeln!(c).ok()?;
+        let mut l = String::new();
+        BufReader::new(c).read_line(&mut l).ok()?;
+        Some(l)
+    };
+    let down = || String::from_utf8(rofl(&["down"]).output().unwrap().stderr).unwrap();
+    facts(9999);
+    ask().output().unwrap();
+    facts(1300);
+    let asked = ask().spawn().unwrap();
+    until(&|| at().is_some());
+    let raising = down();
+    let answer = asked.wait_with_output().unwrap();
+    facts(1200);
+    ask().output().unwrap();
+    let sock = found().unwrap().with_extension("");
+    facts(9999);
+    let mut c = UnixStream::connect(sock).unwrap();
+    writeln!(c, "{{\"op\":\"sync\"}}").unwrap();
+    until(&|| at().is_some_and(|l| l.contains("taking the edit")));
+    let taking = down();
+    let left = found();
+    let _ = std::fs::remove_dir_all(&dir);
+    for (said, what) in [(&raising, "being raised"), (&taking, "taking the edit of facts.rofl")] {
+        assert!(said.contains(what) && said.contains("process ") && said.contains("1 live world lowered"), "{said}");
+    }
+    assert_eq!(String::from_utf8_lossy(&answer.stdout).lines().filter(|l| l.starts_with("X = ")).count(), 1300, "{}", String::from_utf8_lossy(&answer.stderr));
+    assert!(left.is_none(), "{left:?}");
+}

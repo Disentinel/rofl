@@ -340,6 +340,7 @@ fn main() {
         return;
     }
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
+    if verb { rofl::phase::begin(rofl::phase::Phase::Open); }
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
     // stdout that takes no more, `print!` says by a panic of its own words: no fault of the engine

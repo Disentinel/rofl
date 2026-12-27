@@ -2313,6 +2313,7 @@ impl Session {
         if todo.is_empty() {
             return Ok(0);
         }
+        let was = crate::phase::enter(crate::phase::Phase::Scan);
         let runs: Vec<_> = todo.iter().map(|((kind, _), path)| {
             let cmd = scanners.get(kind).cloned();
             let path = path.clone();
@@ -2329,6 +2330,7 @@ impl Session {
             src.push_str(&rec.unit);
             self.eval.scans.push(rec);
         }
+        crate::phase::enter(was);
         // a scanner that writes columns makes the whole of them columns, the others' text read as text there
         if cols { src.insert_str(0, &format!("{}\n", crate::rofl_parse::COLUMNS)); }
         self.load_delta(&src, None).map_err(|d| format!("a scanner's facts were refused: {}", few(&d, "; ")))?;

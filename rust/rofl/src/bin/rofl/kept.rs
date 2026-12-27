@@ -206,13 +206,13 @@ pub fn behind(slot: &str, tables: u64, keep: impl FnOnce()) -> bool {
         keep();
         return false;
     };
-    fork_keep(keep)
+    fork_keep(slot, keep)
 }
 
 /// `keep` in a child forked from this process; whether it was.
 #[cfg(unix)]
-fn fork_keep(keep: impl FnOnce()) -> bool {
-    let held = (std::io::stdout().lock(), std::io::stderr().lock());
+fn fork_keep(slot: &str, keep: impl FnOnce()) -> bool {
+    let held = (std::io::stdout().lock(), std::io::stderr().lock(), rofl::phase::hold());
     // SAFETY: the threads besides this one wait on their channels or sleep; the child keeps on the threads it makes
     match unsafe { libc::fork() } {
         0 => {
@@ -226,8 +226,10 @@ fn fork_keep(keep: impl FnOnce()) -> bool {
             // SAFETY: a new session, so the run's terminal and its group's signals do not reach the writer
             unsafe { libc::setsid() };
             rofl::engine::forked();
+            let told = rofl::phase::behind();
             crate::memory::watch(None);
             keep();
+            rofl::phase::kept_behind(slot, told);
             // SAFETY: nothing of the parent's is to run at exit in the child
             unsafe { libc::_exit(0) }
         }
@@ -236,12 +238,15 @@ fn fork_keep(keep: impl FnOnce()) -> bool {
             keep();
             false
         }
-        _ => true,
+        pid => {
+            rofl::phase::KEEPER.store(pid as u32, std::sync::atomic::Ordering::Relaxed);
+            true
+        }
     }
 }
 
 #[cfg(not(unix))]
-fn fork_keep(keep: impl FnOnce()) -> bool {
+fn fork_keep(_: &str, keep: impl FnOnce()) -> bool {
     keep();
     false
 }
@@ -477,6 +482,14 @@ fn sweep_orphans(dir: &Path) {
             }
             continue;
         }
+        // where a live world said what it was at, the world gone
+        #[cfg(unix)]
+        if name.ends_with(".live.at") {
+            if std::os::unix::net::UnixStream::connect(e.path()).is_err() {
+                let _ = std::fs::remove_file(e.path());
+            }
+            continue;
+        }
         // an answer of a scan a live world read, or what it was asked and did not hold, the world gone (one just written
         // is of a world being raised)
         if let Some((sock, _)) = name.split_once(".live.scan").or_else(|| name.split_once(".live.asks")) {
@@ -518,33 +531,65 @@ pub fn seen() -> Option<PathBuf> {
     Some(cache_home()?.join("rofl/seen"))
 }
 
-/// `rofl down`: every world a question verb left live under the cache (`<slot>.mesh.live`) told to end, its memory
-/// given back; a socket no world answers is taken out. What it ended, a line each.
+/// `rofl down`: every world a question verb left live under the cache (`<slot>.mesh.live`) ended, its memory given back:
+/// one that is being raised or takes a change too, wherever it is. What it ended, a line each: its process, what it
+/// held and what it was at. A socket no world answers is taken out.
 #[cfg(unix)]
 pub fn down() {
     let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return };
+    let listed = |end: &str| -> Vec<PathBuf> {
+        std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with(end)).collect()
+    };
     let mut n = 0;
-    for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-        let p = e.path();
-        if p.extension().is_none_or(|x| x != "live") { continue; }
-        if lower(&p) {
-            n += 1;
-            eprintln!("lowered {}", p.display());
+    for p in listed(".live.at") {
+        let Some(a) = end_now(&p) else { continue };
+        n += 1;
+        let said = |k: &str| a[k].as_str().unwrap_or("").to_string();
+        eprintln!("lowered {}: process {}, {}, {}", p.with_extension("").display(), a["pid"], said("held"), said("at"));
+    }
+    // (one an engine before this one left live is asked where questions are, and hears it between two of them)
+    for p in listed(".live") {
+        match lower(&p, Some(std::time::Duration::from_secs(5))) {
+            Some(true) => {
+                n += 1;
+                eprintln!("lowered {}", p.display());
+            }
+            Some(false) => eprintln!("{} is busy and another build's: it ends once it is done with what it is at", p.display()),
+            None => {}
         }
     }
+    rofl::tmp::sweep();
     eprintln!("{n} live world{} lowered", if n == 1 { "" } else { "s" });
 }
 
-/// The live world at `sock` told to end; whether one was there.
+/// The live world found at `at` ended where it is, and what it said it was at; back once its memory is the system's.
 #[cfg(unix)]
-fn lower(sock: &Path) -> bool {
+fn end_now(at: &Path) -> Option<serde_json::Value> {
+    use std::io::{BufRead, Read, Write};
+    let Ok(mut c) = std::os::unix::net::UnixStream::connect(at) else {
+        let _ = std::fs::remove_file(at);
+        return None;
+    };
+    writeln!(c, "down").ok()?;
+    let mut r = std::io::BufReader::new(c);
+    let mut line = String::new();
+    r.read_line(&mut line).ok()?;
+    let _ = r.read_to_end(&mut Vec::new());
+    serde_json::from_str(&line).ok()
+}
+
+/// The live world at `sock` told to end once it is done with what it is at: whether it did within `wait`, or none there.
+#[cfg(unix)]
+fn lower(sock: &Path, wait: Option<std::time::Duration>) -> Option<bool> {
     use std::io::{BufRead, Write};
     let Ok(mut c) = std::os::unix::net::UnixStream::connect(sock) else {
         let _ = std::fs::remove_file(sock);
-        return false;
+        return None;
     };
     let mut line = String::new();
-    writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok())
+    let _ = c.set_read_timeout(wait);
+    writeln!(c, "{{\"op\":\"close\"}}").ok()?;
+    Some(std::io::BufReader::new(c).read_line(&mut line).is_ok())
 }
 
 /// The socket this run's own world is live at, or would be.
@@ -564,7 +609,7 @@ pub fn lower_oldest() {
         let mut others: Vec<PathBuf> = Path::new(&mine).parent().and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|x| x == "live") && p != Path::new(&mine)).collect();
         others.sort_by_key(|p| asked(p));
-        if let Some(p) = others.iter().find(|p| lower(p)) {
+        if let Some(p) = others.iter().find(|p| lower(p, None) == Some(true)) {
             eprintln!("the memory is short: the live world asked longest ago is lowered ({})", p.display());
         }
         std::thread::sleep(std::time::Duration::from_secs(1));

@@ -336,7 +336,7 @@ fn header_lang(files: &[(String, &'static str)]) -> &'static str {
     }
 }
 
-fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>) {
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>, declared: &mut usize) {
     let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
     dirs.push(rel.to_string());
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
@@ -350,11 +350,13 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'stati
         }
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, skip, files, dirs);
+                walk(dir, &r, skip, files, dirs, declared);
             }
         } else if t.is_file() {
             if let Some(l) = lang_of(&name) {
                 files.push((r, l));
+            } else if name.ends_with(".d.ts") {
+                *declared += 1;
             }
         }
     }
@@ -432,7 +434,8 @@ fn main() {
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(dir, "", &skip, &mut files, &mut dirs);
+    let mut declared = 0;
+    walk(dir, "", &skip, &mut files, &mut dirs, &mut declared);
     let heads = header_lang(&files);
     for (r, l) in files.iter_mut() {
         if r.ends_with(".h") {
@@ -469,6 +472,9 @@ fn main() {
     }
     let facts: usize = done.iter().map(|(_, t, _)| t.bytes().filter(|&b| b == b'\n').count()).sum();
     eprintln!("ts_tree: {} files, {facts} facts, {} with a part the grammar could not read", files.len(), unread);
+    if declared > 0 && (langs.is_empty() || langs.iter().any(|x| x == "typescript")) {
+        eprintln!("ts_tree: not scanned: {declared} files of declarations (.d.ts)");
+    }
     // what was read, so that a kept world knows when the scan is stale: each file, and each folder for a file added
     let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let write = |w: &mut dyn std::io::Write| {

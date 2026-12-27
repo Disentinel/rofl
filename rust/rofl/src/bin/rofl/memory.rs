@@ -226,6 +226,7 @@ pub fn watch(answers: Option<bool>) {
         WATCHER.with(|w| w.set(true));
         let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
+            rofl::phase::look();
             if let Some((used, may, edge, mine)) = m() {
                 // (what is freed is held while the process is well under what it may use, and given back near it)
                 if held != (used < may / 8 * 7) {
@@ -253,6 +254,7 @@ pub fn watch(answers: Option<bool>) {
                     } else {
                         eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
                     }
+                    if let Some(p) = rofl::phase::said() { eprintln!("{p}"); }
                     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
                     match answers {
                         Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
