@@ -16,3 +16,4 @@ near[search]("hashStrnig"). near[search]("parseUrlParam"). near[search]("colorTo
 sc_near("hashStrnig", "hashString"). sc_near("parseUrlParam", "parseURLParams").
 sc_near_missing(Q, N) :- sc_near(Q, N), not near_name[code](Q, N, _).
 sc_near_extra(Q, N)   :- near_name[code](Q, N, _), not sc_near(Q, N).
+alarm(sc_missing).  alarm(sc_extra).  alarm(sc_near_missing).  alarm(sc_near_extra).

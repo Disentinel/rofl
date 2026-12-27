@@ -409,6 +409,11 @@ impl Session {
     /// ids, and nothing it does is visible to the core or to a sibling.
     pub fn fork(&mut self) -> Session {
         self.eval.settle_provenance();
+        self.fork_noted()
+    }
+
+    /// `fork`, what is noted of the facts and not written yet left so on both sides.
+    pub fn fork_noted(&mut self) -> Session {
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
         Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone(), retold: self.retold }
@@ -2314,6 +2319,7 @@ impl Session {
         if todo.is_empty() {
             return Ok(0);
         }
+        let was = crate::phase::enter(crate::phase::Phase::Scan);
         let runs: Vec<_> = todo.iter().map(|((kind, _), path)| {
             let cmd = scanners.get(kind).cloned();
             let path = path.clone();
@@ -2330,6 +2336,7 @@ impl Session {
             src.push_str(&rec.unit);
             self.eval.scans.push(rec);
         }
+        crate::phase::enter(was);
         // a scanner that writes columns makes the whole of them columns, the others' text read as text there
         if cols { src.insert_str(0, &format!("{}\n", crate::rofl_parse::COLUMNS)); }
         self.load_delta(&src, None).map_err(|d| format!("a scanner's facts were refused: {}", few(&d, "; ")))?;

@@ -1,0 +1,47 @@
+-- js-walk-wrapped.rofl — A FUNCTION WRAPPED IN A FUNCTION, for the walk of values (js-walk.rofl): what a helper lays on an object it is handed, what a
+-- bound method gives back, what is read from a field, wrapped and put back in it. What was handed belongs to the call that made the wrapper.
+
+-- `Object.defineProperty(o, k, d)` gives back o
+takes[walk](C, O)          :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 0, O).
+takes[walk](C, O)          :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, O).
+
+-- A GETTER A HELPER LAYS FOR A NAME: `function lazily(o, k, make) { Object.defineProperty(o, k, { get() { return make() } }) }`. Reading o.k at the
+-- call C of the helper is what the function handed to C gives back, `laid(C, k)`, and not what any other call handed.
+--   lays_get[walk](H, G, I, KN)  H lays the getter G on its parameter I, under the name KN
+--   got_by[walk](G, X)           what G gives back, by its text
+lays_get[walk](H, G, I, KN) :- describes_with[walk](M, D), has[walk](D, "get", V), node_of[flow](V, G), fn_value[flow](G), arg_at[flow](M, 0, O), param[walk](O, H, I),
+                               arg_at[flow](M, 1, KN).
+got_by[walk](G, X)          :- lays_get[walk](_, G, _, _), returns[flow](G, X).
+got_by[walk](G, X)          :- got_by[walk](G, E), takes[walk](E, X).
+lays_run[walk](H, G, I, N, J) :- lays_get[walk](H, G, I, KN), param[walk](KN, H, N), got_by[walk](G, E), callee[value](E, X), is_param[walk](X, H, J).
+laid_by[walk](C, G, O, K, A) :- lays_run[walk](H, G, I, N, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_at[flow](C, N, B), lit_of[flow](B, K), arg_at[flow](C, J, A).
+-- `for (const k in makers) { const make = makers[k]; Object.defineProperty(o, k, { get() { return make(this) } }) }`: one for each name of the table handed
+gets_of[walk](G, X)         :- got_by[walk](G, E), callee[value](E, X).
+gets_of[walk](G, X)         :- gets_of[walk](G, Y), takes[walk](Y, X).
+lays_each[walk](H, G, I, J) :- lays_get[walk](H, G, I, _), gets_of[walk](G, U), elof[walk](U, X), is_param[walk](X, H, J).
+laid_by[walk](C, G, O, K, A) :- lays_each[walk](H, G, I, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_at[flow](C, J, B), node_of[flow](B, T), has[walk](T, K, A).
+puts[walk](O, K, laid(C, K)) :- laid_by[walk](C, _, O, K, _).
+asked_laid[walk](C, K, T)   :- laid_by[walk](C, _, _, K, _), does[walk](laid(C, K), T).
+does[walk](A, back(T))      :- laid_by[walk](C, _, _, K, A), asked_laid[walk](C, K, T).
+jobs[walk](at(K, T), at(K, T)) :- asked_laid[walk](_, _, at(K, T)).
+jobs[walk](put(K, V), put(K, V)) :- asked_laid[walk](_, _, put(K, V)).
+-- the getter's own `this` is the object it is laid on
+does[walk](O, J)            :- laid_by[walk](_, G, O, _, _), this_of[walk](T, G), does[walk](T, J).
+
+-- WHAT IS PUT ON THE OBJECT A CLASS OF A MAKER IS MAKING BY WHO IT IS HANDED TO: `make('Num', (inst, def) => { inst.parse = ..; memo.attach(inst) })`,
+-- and there `attach(inst) { const base = inst.parse; inst.parse = (x) => base(x) }`. The objects of that class have both
+--   on_new[walk](U, E)    U is an object of the class E, in a function it is handed to while it is made
+on_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), resolves[code](C, H), param[walk](U, H, I).
+on_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), callee[value](C, N), mem[walk](N, _, K), has[walk](_, K, H), param[walk](U, H, I).
+laid_fn[walk](E, K, V, F)   :- on_new[walk](U, E), mwrite_at[flow](U, K, V), node_of[flow](V, F), fn_value[flow](F).
+laid_fn[walk](part(E, P), K, V, F) :- on_new[walk](U, E), mem[walk](X, U, P), has_part[walk](E, P), mwrite_at[flow](X, K, V), node_of[flow](V, F), fn_value[flow](F).
+
+-- WHAT A BOUND METHOD GIVES BACK: `const d = this.dispatch.bind(this); d(opts).wrap()`, where dispatch gives back `this`: what it was bound to
+back_to[walk](C, R)         :- runs[walk](C, F), gives_self[walk](F), callee[value](C, N), bound_as[walk](N, B), arg_at[flow](B, 0, R).
+bound_as[walk](B, B)        :- member_call[flow](B, _, "bind").
+bound_as[walk](N, B)        :- bound_as[walk](M, B), takes[walk](N, M).
+bound_as[walk](C, B)        :- bound_as[walk](E, B), ret[walk](F, E), runs[walk](C, F).
+
+-- (`function (...args) { const f = args.shift(); args[0](f) }`: once the first is taken off, a place holds the one after it too)
+lands[walk](A, T)           :- asked[walk](U, nth(K), T), rest[walk](U, F, P), first_off[walk](F), runs[walk](C, F), I is P + K + 1, arg[walk](C, I, A).
+first_off[walk](F)          :- list_op[walk](_, A, "shift"), rest[walk](A, F, _).

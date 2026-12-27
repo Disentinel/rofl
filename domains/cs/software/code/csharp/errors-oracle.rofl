@@ -39,3 +39,15 @@ err_wrong(K, X) :- err_said(K, X), not err_seen(K, X).
 err_score(K, H, M, W, N) :- err_kind(K), H is count(X : err_hit(K, X)), M is count(X2 : err_missed(K, X2)),
                             W is count(X3 : err_wrong(K, X3)), N is count(X4 : err_seen(K, X4)).
 err_class_off(Case, C) :- err_says_esc(Case, C), C != any, escaped(Case, _), not escaped(Case, C).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+err_known(missed(escapes, "FailKey")).  err_known(wrong(escapes, "OkAwaitCaught")).
+err_known(wrong(escapes, "OkCaught")).  err_known(wrong(escapes, "OkFiltered")).
+err_known(wrong(escapes, "OkIgnored")).  err_known(wrong(escapes, "OkInCallee")).
+err_known(wrong(escapes, "OkSwallowed")).  err_known(wrong(escapes, "OkUsing")).
+err_known(wrong(handled, at("App/App.cs", 105))).  err_known(wrong(handled, at("App/App.cs", 123))).
+err_known(wrong(unhandled(thread), "ThreadOk")).
+err_off(missed(X, Y)) :- err_missed(X, Y).
+err_off(wrong(X, Y)) :- err_wrong(X, Y).
+err_new(What) :- err_off(What), not err_known(What).
+err_mended(What) :- err_known(What), not err_off(What).
+alarm(err_new).  alarm(err_mended).

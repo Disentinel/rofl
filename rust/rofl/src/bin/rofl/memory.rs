@@ -44,6 +44,7 @@ fn end(met: &str, why: &str) -> ! {
         std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
     }
     eprintln!("{met}; {why}: the process ends here, without an answer");
+    if let Some(p) = rofl::phase::said() { eprintln!("{p}"); }
     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
     match ANSWERS.get().copied().flatten() {
         Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
@@ -264,6 +265,7 @@ pub fn watch(answers: Option<bool>) {
         WATCHER.with(|w| w.set(true));
         let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
+            rofl::phase::look();
             if let Some((used, may, edge, mine)) = m() {
                 // (what is freed is held while the process is well under what it may use, and given back near it)
                 if held != (used < may / 8 * 7) {

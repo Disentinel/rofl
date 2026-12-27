@@ -7,3 +7,4 @@ jw_line(L) :- jw_want(L, _).
 -- both must be empty
 jw_missing(L, M) :- jw_want(L, M), not jw_got(L, M).
 jw_extra(L, M)   :- jw_got(L, M), not jw_want(L, M).
+alarm(jw_missing).  alarm(jw_extra).

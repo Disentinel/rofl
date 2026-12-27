@@ -23,9 +23,9 @@ Reads:
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-text: [dropped](js-text.rofl.md#dropped), [is_fn](js-text.rofl.md#is_fn), [keyed_set](js-text.rofl.md#keyed_set), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [stored_at](js-text.rofl.md#stored_at), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_iter](js-text.rofl.md#x_iter), [x_nargs](js-text.rofl.md#x_nargs), [x_refuse](js-text.rofl.md#x_refuse), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [hruns](js-walk.rofl.md#hruns)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-objects: [above_said](js-walk-objects.rofl.md#above_said)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own), [out](js-walk-sources.rofl.md#out)
 
@@ -58,7 +58,7 @@ A node X is asked a job N either:
 <a id="sets"></a>`sets`(N, S) if all of:
   - [`keyed_set`](js-text.rofl.md#keyed_set)(N, T);
   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
-  - CD [is said to stand on](js-walk-objects.rofl.md#above_said) a class X;
+  - CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class X;
   - X [holds for its objects](js-prototypes.rofl.md#field) some key and S;
   - [`setter`](js-text.rofl.md#setter)(S).
 

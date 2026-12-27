@@ -37,13 +37,14 @@ Reads:
 - from js-walk-arms: [armed](js-walk-arms.rofl.md#armed), [handed_by](js-walk-arms.rofl.md#handed_by), [in_arm](js-walk-arms.rofl.md#in_arm), [no_call](js-walk-arms.rofl.md#no_call), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-closures: [captures](js-walk-closures.rofl.md#captures), [captures_this](js-walk-closures.rofl.md#captures_this), [hangs](js-walk-closures.rofl.md#hangs), [loose](js-walk-closures.rofl.md#loose)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host), [renamed](js-walk-copies.rofl.md#renamed)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [of](js-walk-language.rofl.md#of), [returns_own](js-walk-language.rofl.md#returns_own), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [asks_nth](js-walk-lists.rofl.md#asks_nth), [el_mem](js-walk-lists.rofl.md#el_mem), [on_list](js-walk-lists.rofl.md#on_list), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [length_test](js-walk-literals.rofl.md#length_test)
 - from js-walk-made: [own_run](js-walk-made.rofl.md#own_run)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [above_said](js-walk-objects.rofl.md#above_said), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [owned](js-walk-objects.rofl.md#owned)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [owned](js-walk-objects.rofl.md#owned)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
 - from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
@@ -600,9 +601,9 @@ A job N hands on a job E either:
   - [`guarded`](js-controlflow.rofl.md#guarded)(U) in the walk;
   - U [is asked](js-bundles.rofl.md#does) at(`each`, J).
 
-<a id="let_in"></a>`let_in`(CD, U) if [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, X) in the walk and a class CD [is said to stand on](js-walk-objects.rofl.md#above_said) a class X.
+<a id="let_in"></a>`let_in`(CD, U) if [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, X) in the walk and a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class X.
 
-<a id="kept_out"></a>`kept_out`(CD, U) if [`guard`](js-concurrency.rofl.md#guard)(U, `falsy`, X) in the walk and a class CD [is said to stand on](js-walk-objects.rofl.md#above_said) a class X.
+<a id="kept_out"></a>`kept_out`(CD, U) if [`guard`](js-concurrency.rofl.md#guard)(U, `falsy`, X) in the walk and a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class X.
 
 > a class of the host, `e instanceof Error`: a class of the code is one where it stands on a class the code does not hold
 
@@ -613,7 +614,7 @@ A job N hands on a job E either:
 <a id="not_host"></a>`not_host`(U, Name) if [`guard`](js-concurrency.rofl.md#guard)(U, `falsy`, host(Name)) in the walk.
 
 <a id="host_class"></a>`host_class`(CD) if all of:
-  - a class CD [is said to stand on](js-walk-objects.rofl.md#above_said) a class X;
+  - a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class X;
   - [`extends`](#extends)(X, something);
   - unless [the super](js-dataflow.rofl.md#super_of) of X is some class.
 
@@ -621,7 +622,7 @@ A job N hands on a job E either:
   - [`not_host`](#not_host)(U, Name);
   - a node X [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`extends`](#extends)(Y, X);
-  - a class CD [is said to stand on](js-walk-objects.rofl.md#above_said) a class Y.
+  - a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class Y.
 
 `has_methods` includes "object", "function".
 
@@ -817,7 +818,10 @@ A node opens a job T if all of:
 `enters`(C, F) either:
 
 1. if [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-2. if C [makes an object of](js-jsx.rofl.md#new) a class CD and CD [stands on](js-walk-objects.rofl.md#above) F;
+2. if all of:
+   - C [makes an object of](js-jsx.rofl.md#new) a class CD;
+   - CD [stands on](js-walk-objects.rofl.md#above) F;
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
 3. if [`settled`](js-jsx.rofl.md#settled)(C, F) and F [is a getter](js-named-calls.rofl.md#getter).
 
 > a getter found through the object: `rd(N)` asks only which one it is, nothing more is done with it

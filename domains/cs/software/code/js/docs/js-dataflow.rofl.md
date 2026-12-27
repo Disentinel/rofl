@@ -2238,7 +2238,26 @@ In the code:
   - [`ref`](#ref)(U, V);
   - [`at`](#at)(U, File, LU);
   - LU >= R1;
-  - LU <= R2.
+  - LU <= R2;
+  - unless [`entry_wrapped`](#entry_wrapped)(L).
+
+> (`o[k] = operator(v)`, where operator gives back a function of its own: x has no such value)
+
+<a id="entry_wrapped"></a>`entry_wrapped`(L) if all of:
+  - [`entry_key_at`](#entry_key_at)(L, something, something, something);
+  - [`assign`](#assign)(something, L, R);
+  - [the callee](js-callgraph.rofl.md#callee_of) of a call R is a node N;
+  - [`sees_fn`](#sees_fn)(N, G);
+  - G [returns](#returns) a [function](js-callgraph.rofl.md#fn_node) X.
+
+<a id="sees_fn"></a>`sees_fn`(N, G) either:
+
+1. if N [sees the declaration](#sees_decl) G and G is a [function](js-callgraph.rofl.md#fn_node);
+2. if all of:
+   - N [sees](#sees_binder) D;
+   - [`decl`](#decl)(D, something);
+   - [`assign`](#assign)(D, something, G);
+   - G is a [function](js-callgraph.rofl.md#fn_node).
 
 In the flow:
 

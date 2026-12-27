@@ -28,3 +28,4 @@ reach_missed(How, N, G) :- rch_want(How, N, G), not rch_said(How, N, G).
 reach_extra(How, N, G)  :- rch_said(How, N, G), not rch_want(How, N, G).
 reach_seen(How, K) :- rch_how(How), K is count(p(N, G) : rch_said(How, N, G)).
 rch_how(needs). rch_how(needed_by). rch_how(needs_at). rch_how(crosses). rch_how(by_places). rch_how(one_call).
+alarm(reach_missed).  alarm(reach_extra).

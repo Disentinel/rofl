@@ -75,6 +75,12 @@ inherits_call[walk](C)     :- callee[value](C, N), ref[value](N, "inherits").
 key_text_of[walk](E, K)    :- lit_key[flow](E, K).
 key_text_of[walk](E, K)    :- wants_name[walk](E), lit_of[flow](E, K).
 key_text_of[walk](E, K)    :- wants_name[walk](E), one_name[walk](E, K).
+-- ...or what a table of names holds under them: `aliases[alias]`, `for (const alias of Object.keys(aliases))`
+key_text_of[walk](E, W)    :- wants_name[walk](E), name_kept[walk](E, Y), computed_key[code](Y, N), one_name[walk](N, K), names_kept[walk](Y, O), has[walk](O, K, T), lit_of[flow](T, W).
+name_kept[walk](E, Y)      :- wants_name[walk](E), sees_binder[code](E, D), decl_value[flow](D, Y).
+name_kept[walk](E, E)      :- wants_name[walk](E).
+names_kept[walk](Y, O)     :- name_kept[walk](_, Y), object_of[code](Y, X), node_of[flow](X, O), literal_obj[walk](O).
+names_kept[walk](Y, O)     :- name_kept[walk](_, Y), object_of[code](Y, X), prop_name[code](X, R, P), names_lit[walk](R, L), has[walk](L, P, V), node_of[flow](V, O).
 wants_name[walk](E)        :- computed_key[code](_, E).
 wants_name[walk](E)        :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 1, E).
 one_name[walk](U, K)       :- names_in[walk](L, K), list_at[walk](X, L), one_of[walk](U, X).
@@ -101,6 +107,19 @@ names_from[walk](X, M)     :- walked[walk](X), takes[walk](X, M).
 names_from[walk](X, M)     :- names_from[walk](X, Y), takes[walk](Y, M).
 list_at[walk](X, L)        :- walked[walk](X), names_of[walk](X, L).
 names_in[walk](C, K)       :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, A), node_of[flow](A, O), member_value[flow](O, K, _).
+-- ...the names of a table an object of this text keeps, `Object.keys(internals.types)`, with those written on it beside: `internals.types.binary = ..`
+names_in[walk](C, K)       :- keys_table[walk](C, L, P), has[walk](L, P, V), node_of[flow](V, O), member_value[flow](O, K, _).
+names_in[walk](C, K)       :- keys_table[walk](C, L, P), mem[walk](X, R, P), names_lit[walk](R, L), prop_name[code](M, X, K), assign[value](_, M, _).
+keys_table[walk](C, L, P) :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, A), mem[walk](A, R, P), names_lit[walk](R, L).
+names_lit[walk](R, L)      :- sees_binder[code](R, D), decl_value[flow](D, L), literal_obj[walk](L).
+-- ...and where the list was put by first: `const root = { _types: new Set(Object.keys(..)) }`, `for (const type of root._types)`
+names_from[walk](X, V)     :- walked[walk](X), mem[walk](X, R, K), names_lit[walk](R, L), has[walk](L, K, V).
+-- ...in a method laid on it, of the object it is called on or of its copy: `const joi = Object.assign({}, this)`, `for (const type of joi._types)`
+names_from[walk](X, V)     :- walked[walk](X), mem[walk](X, R, K), node_of[flow](R, L), merge_to_arg[flow](L, C), merge_from_arg[flow](S, C), of_table[walk](S, O), has[walk](O, K, V).
+names_from[walk](X, V)     :- walked[walk](X), mem[walk](X, T, K), of_table[walk](T, O), has[walk](O, K, V).
+of_table[walk](T, O)       :- this_of[walk](T, F), has[walk](M, _, F), node_of[flow](S, M), merge_from_arg[flow](S, C), merge_to_arg[flow](B, C), node_of[flow](B, O), literal_obj[walk](O).
+names_from[walk](X, A)     :- names_from[walk](X, S), es_instance[flow](S, "Set", _), arg_at[flow](S, 0, A).
+list_at[walk](X, C)        :- names_from[walk](X, C), es_static_call[code](C, "Object", "keys", _).
 
 -- a list made at the very call: `f(...steps) { for (const s of steps) s() }`
 in_sight[walk](X)          :- rest[walk](X, _, _).
@@ -124,8 +143,8 @@ does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).
 created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P), not twin_of[walk](C, _).
 -- a copy made by a package: where members are written on it, it is an object of its own that stands on what it is a copy of;
--- where none are, it is read as the thing itself. (A copy of a prototype, `clone(Object.getPrototypeOf(from))`, is not followed: it is
--- a class made while the program runs, and all such classes of a program meet in the one function that makes them)
+-- where none are, it is read as the thing itself. (A copy of a prototype, `clone(Object.getPrototypeOf(from))`, is a class made
+-- while the program runs, js-walk-derived.rofl)
 created_from[walk](C, P)   :- copy_made[walk](C, P), laid_over[walk](C), not got_proto[walk](P, _).
 takes[walk](C, P)          :- copy_made[walk](C, P), not laid_over[walk](C).
 copy_made[walk](C, P)      :- contract_call[flow](C, Pkg, Key), copies_argument(Pkg, Key, I), arg_at[flow](C, I, P).

@@ -13,3 +13,4 @@ lc_answer[audit](overwrites(N, F, A, B))          :- overwrites_at[lifecycle](N,
 
 lc_missing[audit](A) :- lc_expect(A), not lc_answer[audit](A).
 lc_extra[audit](A)   :- lc_answer[audit](A), not lc_expect(A).
+alarm(lc_missing).  alarm(lc_extra).

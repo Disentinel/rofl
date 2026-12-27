@@ -207,9 +207,13 @@ twin_of[walk](C, T)        :- es_static_call[code](C, "Object", "create", _), ar
 got_proto[walk](P, T)      :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T).
 got_proto[walk](P, T)      :- takes[walk](P, X), got_proto[walk](X, T).
 -- ...and what is asked of the prototype itself is asked of x
-does[walk](T, at(K, J))    :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, at(K, J)).
-does[walk](T, J)           :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, J), full[walk](J).
-does[walk](T, J)           :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, J), rd_t[walk](J).
+does[walk](T, at(K, J))    :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, at(K, J)), not made_proto[walk](P).
+-- (where a class is made on a copy of it, what the class stands on is said, js-walk-derived.rofl: what is read there by name goes on, no more)
+does[walk](T, at(K, J))    :- made_proto[walk](P), got_proto[walk](P, T), does[walk](P, at(K, J)), string is type_of(K).
+made_proto[walk](X)        :- class_maker[walk](_, _, P), copy_made[walk](P, X).
+made_proto[walk](X)        :- class_maker[walk](_, _, P), es_static_call[code](P, "Object", "create", _), arg_at[flow](P, 0, X).
+does[walk](T, J)           :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, J), full[walk](J), not made_proto[walk](P).
+does[walk](T, J)           :- es_static_call[code](P, _, "getPrototypeOf", _), arg_at[flow](P, 0, T), does[walk](P, J), rd_t[walk](J), not made_proto[walk](P).
 -- ...and what it is handed of `this` is what `this` was made with
 own_again[walk](E, A)      :- made_as_this[walk](E, _), arg_at[flow](E, _, A), object_of[code](A, T), this_of[walk](T, _).
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), object_of[code](X, _), not new_said[walk](E).
@@ -226,7 +230,7 @@ by_ctor[walk](E)           :- new_open[walk](E, X), prop_name[code](X, _, "const
 class_k[walk](CD, "constructor") :- cls[walk](CD).
 made_bare[walk](E, X)      :- es_static_call[code](E, "Object", "create", _), arg_at[flow](E, 0, P), proto_read[walk](P, X), prop_name[code](X, _, "constructor").
 new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), made_bare[walk](E, _).
-new_seen[walk](E, CD)      :- does[walk](CD, run(E)), cls[walk](CD).
+new_seen[walk](E, CD)      :- does[walk](CD, run(E)), cls[walk](CD), not class_by_call[walk](CD).
 new[walk](E, CD)           :- new_seen[walk](E, CD).
 -- ...or it came by way of a parameter, a result or a field, and the `new` lies behind the question asked there. One such `new`
 -- makes things of many classes, `register(ctor) { new ctor() }`: what it makes of each class is an object of its own, `m(E, CD)`,
@@ -320,7 +324,8 @@ copying_package("merge-descriptors"). copying_package("utils-merge"). copying_pa
 does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked_in_place[walk](O, K, J).
 does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), asked_in_place[walk](O, K, J).
 at_copy[walk](O, K, J)     :- written[walk](O, copied, _), asked[walk](O, K, J).
-at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J).
+at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J), class_of[walk](O, CD), not taught[walk](CD, K).
+taught[walk](CD, K)        :- above_said[walk](CD, B), class_method[code](B, M), key_name[code](M, K).
 asked_in_place[walk](O, K, to(N)) :- at_copy[walk](O, K, to(N)).
 asked_in_place[walk](O, K, back(T)) :- at_copy[walk](O, K, back(T)).
 asked_in_place[walk](O, K, rs(C)) :- at_copy[walk](O, K, rs(C)).
@@ -453,7 +458,13 @@ does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_given
 -- `Object.assign(create(), { more })` is the object it copied onto
 takes[walk](C, T)          :- merge_to_arg[flow](T, C).
 -- `this` in a method written in an object that is copied is what it was copied onto: `Object.assign(o, { m() { this.x } })`
-does[walk](T, J)           :- copied_this[walk](X, T), does[walk](X, J).
+does[walk](T, J)           :- copied_here[walk](X, T), does[walk](X, J).
+-- (a copy of `this` is made only where the method that makes it is run)
+does[walk](T, J)           :- copied_this[walk](X, T), copied_in[walk](T, F), runs[walk](_, F), does[walk](X, J).
+-- the methods written in the very call, `Object.assign(context, { run() { .. this .. } })`. What `this` does in a table laid by its name,
+-- `Object.assign(root, methods)`, is not asked of root: w_js_this_of_a_table_laid_by_name
+copied_here[walk](X, T)    :- copies[walk](_, T, O), in_literal[walk](X, O).
+copied_in[walk](T, F)      :- copies[walk](_, T, S), this_of[walk](S, F).
 copied_this[walk](X, T)    :- copies[walk](_, T, S), node_of[flow](S, O), in_literal[walk](X, O).
 
 -- A FIELD FILLED FROM AN OBJECT OF OPTIONS: `constructor({ server }) { this.server = server }`, `this.server = opts.server`. What one
@@ -566,7 +577,11 @@ known[walk](K)                :- put_said[walk](_, K, _).
 
 -- A FUNCTION RUN UNDER A NAME THAT IS NOT SAID, FROM A TABLE WITH NAMES OF ITS OWN: `const methods = { info: (h) => .. }`, far from
 -- there `methods[key](h)`: any of them
-does[walk](V, run(C))         :- asked[walk](B, each, to(N)), by_a_name[walk](N), literal_obj[walk](B), jobs[walk](to(N), run(C)), has[walk](B, _, V), is_fn[walk](V).
+does[walk](V, run(C))         :- asked[walk](B, each, to(N)), by_a_name[walk](N), literal_obj[walk](B), jobs[walk](to(N), run(C)), has[walk](B, _, V), is_fn[walk](V), not key_said[walk](N).
+-- (`for (const alias of Object.keys(aliases)) root[alias] = root[aliases[alias]]`: the names are in the text, only those)
+does[walk](V, run(C))         :- asked[walk](B, each, to(N)), key_says[walk](N, K), literal_obj[walk](B), jobs[walk](to(N), run(C)), has[walk](B, K, V), is_fn[walk](V).
+key_says[walk](N, K)          :- computed_key[code](N, P), key_text_of[walk](P, K).
+key_said[walk](N)             :- key_says[walk](N, _).
 -- ...or a list from a table of lists: `on[ev].forEach(h => h())`
 lands[walk](A, to(N))          :- asked[walk](B, each, to(N)), row_of[walk](B, A), used_here[walk](N), by_a_name[walk](N), literal_obj[walk](B).
 -- ...or an object from a table of objects: `types[name].parse(v)`

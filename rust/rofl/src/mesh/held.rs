@@ -22,17 +22,34 @@ pub struct Held {
     /// why each of those holds, as the tick before said it, and the tick this is
     pub(super) past: Option<Arc<crate::mesh::HashMap<String, String>>>,
     pub(super) at: i64,
+    /// what its workers held beside their sets, where it takes a change on itself
+    pub(super) warm: Option<super::warm::Warm>,
+    /// what the last change moved of the rows it holds, where it took one itself
+    pub(super) moved: Option<super::warm::Moved>,
+    /// where each fact lies, as the first why of it found it
+    pub(super) index: Mutex<Option<Arc<why::At>>>,
 }
 
 impl Held {
     /// A question of one literal answered from the rows, and where its values are placed; None where the rows do not
     /// answer it.
     pub fn ask(&self, q: &str) -> Option<super::Told> {
-        let img = self.rows.as_ref()?;
-        let rels = img.rows();
-        let a = ask::answer(&rels, img.coned, false, q)?;
-        let at = ask::places(&rels, &a, q);
-        Some((q.to_string(), a, at))
+        if self.outside(q.split(['(', '[']).next().unwrap_or("").trim()) {
+            return None;
+        }
+        let told = |rels: &[ask::Rows], coned: bool| {
+            let a = ask::answer(rels, coned, false, q)?;
+            let at = ask::places(rels, &a, q);
+            Some((q.to_string(), a, at))
+        };
+        match self.rows.as_ref() {
+            Some(img) => told(&img.rows(), img.coned),
+            None => {
+                self.warm.as_ref()?;
+                let sets = self.sets.lock().unwrap();
+                told(&ask::rows(&self.prog, &ask::gathered(&self.prog, q, |r| self.rows_held(&sets, r))), self.prog.coned.is_some())
+            }
+        }
     }
 
     /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
@@ -58,9 +75,17 @@ impl Held {
     /// How many rows the world holds of `rel`, in the book `persp` or in any; None where its rows were not kept
     /// or it is no relation of the world.
     pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
-        let img = self.rows.as_ref()?;
+        if self.outside(rel) {
+            return None;
+        }
+        let asked = |name: &str| name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)));
+        let Some(img) = &self.rows else {
+            let sets = self.sets.lock().unwrap();
+            let of: Vec<usize> = self.warm.as_ref().map(|_| self.prog.rels.iter().enumerate().filter(|(_, r)| asked(&r.name)).map(|(i, r)| r.fin.unwrap_or(i)).collect())?;
+            return (!of.is_empty()).then(|| of.iter().map(|&r| self.rows_held(&sets, r).0).sum());
+        };
         let rels = img.rows();
-        let of: Vec<_> = rels.iter().filter(|r| r.name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
+        let of: Vec<_> = rels.iter().filter(|r| asked(r.name)).collect();
         (!of.is_empty()).then(|| of.iter().map(|r| r.n).sum())
     }
 
@@ -103,7 +128,7 @@ impl Held {
         }
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
-        let (text, holds) = self.tagged(|| why::Why::with(&self.prog, &shards, why::At::of_shards(&shards), Some(s)).ask(f, all));
+        let (text, holds) = self.tagged(|| why::Why::with(&self.prog, &shards, self.index(&shards), Some(s)).ask(f, all));
         Some((text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(&text).to_string(), holds))
     }
 
@@ -136,7 +161,7 @@ impl Held {
     pub fn why_called(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool) -> Option<String> {
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
-        self.prog.wit.then(|| self.tagged(|| why_called(&self.prog, &shards, &self.unk, &why::At::of_shards(&shards), s, lit, all))).flatten()
+        self.prog.wit.then(|| self.tagged(|| why_called(&self.prog, &shards, &self.unk, &self.index(&shards), s, lit, all))).flatten()
     }
 
     /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
@@ -158,6 +183,11 @@ impl Held {
 }
 
 impl Held {
+    /// Where each fact lies, made at the first question that asks it and kept with the world.
+    fn index(&self, shards: &[Shard]) -> Arc<why::At> {
+        Arc::clone(self.index.lock().unwrap().get_or_insert_with(|| why::At::of_shards(shards)))
+    }
+
     /// `f` run with this world's tags, its tick and what it staged before the ones its explanations read, one run at
     /// a time in the process.
     fn tagged<R>(&self, f: impl FnOnce() -> R) -> R {

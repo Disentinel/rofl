@@ -13,3 +13,4 @@ gn_seen(defined, Q, L) :- gn_asked(Q), defined[code](Q, D), at[tree](D, _, L).
 -- both must be empty; `total` holds what a call gave and is no function: nothing is said of it
 given_missing(R, Q, F) :- gn_says(R, Q, F), not gn_seen(R, Q, F).
 given_extra(R, Q, F) :- gn_seen(R, Q, F), not gn_says(R, Q, F).
+alarm(given_missing).  alarm(given_extra).

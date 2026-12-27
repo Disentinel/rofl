@@ -88,7 +88,8 @@ What it costs, time and peak memory of each step (2 cores, a 2 GB cgroup, vscode
 The first question over a set of files evaluates the world (only the rules the question reaches) and keeps it under
 ~/.cache/rofl/worlds; another question over the same files is answered from it in about a second, said on stderr.
 An edited file is taken by delta; the world stays live 10 minutes after the last question, `rofl down` lowers it
-at once. Opening a kept world costs about 3x its size on disk in memory.
+at once. Opening a kept world costs about 3x its size on disk in memory. A run that held 512 MB or took 10 s says
+`peak:` on stderr: time, resident memory and heap of scan, open, evaluate, keep and answer apart.
 
 Exit 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the rows open with
 `[partial answer: ...]` and close with why), 70 a defect, 127 no engine for this platform.
@@ -139,7 +140,7 @@ rofl load [FLAGS] FILE...        the whole state, every fact a line, sorted (`--
 docs/cli.md: *A world kept on disk*, *A corpus larger than one heap*.
 == down
 rofl down                        lower every world a question verb left live (each stays 10 minutes after its last
-                                 question), its memory given back, and say each it lowered
+                                 question), a busy one too, and say of each its process, what it held and was at
 == explain
 rofl explain FILE... [--ask L] [--budget 2m] [--json]   which rules the evaluation spent itself on, where each is
                                  written, and a rewrite. Run it after changing rules, before the first evaluation of

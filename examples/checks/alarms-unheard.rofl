@@ -1,0 +1,23 @@
+-- examples/checks/alarms-unheard.rofl — WHICH COUNT OF MISSING ANSWERS NO ALARM HEARS (models/engine/alarms.rofl, world
+-- alarms_unheard): a count nobody hears, one an alarm names, one an alarm of the world's other file hears through a rule
+-- between, one heard in one world and not in the other, an oracle's, and what is no count.
+-- expect-row: unheard[main]("examples/checks/a-check.rofl","a_missing")
+-- expect-row: unheard[main]("examples/checks/b-check.rofl","b_lost_there")
+-- expect-row: unheard[main]("domains/x/oracle.rofl","oracle_missed")
+-- expect-no-row: unheard[main]("examples/checks/a-check.rofl","a_extra")
+-- expect-no-row: unheard[main]("examples/checks/a-check.rofl","a_wrong")
+-- expect-no-row: unheard[main]("examples/checks/a-check.rofl","a_seen")
+-- expect-no-row: unheard[main]("domains/x/oracle.rofl","oracle_extra")
+-- expect-no-row: unheard[main]("domains/x/flows.rofl","flow_missed")
+loads("one", "examples/checks/a-check.rofl"). loads("one", "examples/checks/b-check.rofl"). loads("one", "examples/checks/c-check.rofl").
+loads("two", "examples/checks/b-check.rofl"). loads("two", "domains/x/oracle.rofl"). loads("two", "domains/x/flows.rofl").
+concluded("examples/checks/a-check.rofl", "a_missing"). concluded("examples/checks/a-check.rofl", "a_extra").
+concluded("examples/checks/a-check.rofl", "a_wrong"). concluded("examples/checks/a-check.rofl", "a_seen").
+says_alarm("examples/checks/a-check.rofl", "a_extra").
+concluded("examples/checks/c-check.rofl", "c_bad"). reads("examples/checks/c-check.rofl", "c_bad", "c_step").
+concluded("examples/checks/c-check.rofl", "c_step"). reads("examples/checks/c-check.rofl", "c_step", "a_wrong").
+reads("examples/checks/c-check.rofl", "c_step", "b_lost_there"). says_alarm("examples/checks/c-check.rofl", "c_bad").
+concluded("examples/checks/b-check.rofl", "b_lost_there").
+concluded("domains/x/oracle.rofl", "oracle_missed"). concluded("domains/x/oracle.rofl", "oracle_extra").
+concluded("domains/x/oracle.rofl", "oracle_score"). reads("domains/x/oracle.rofl", "oracle_score", "oracle_missed").
+concluded("domains/x/flows.rofl", "flow_missed").

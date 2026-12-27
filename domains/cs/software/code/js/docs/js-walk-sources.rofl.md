@@ -24,7 +24,8 @@ Reads:
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key)
 - from js-walk: [by_fn_kind](js-walk.rofl.md#by_fn_kind), [no_object](js-walk.rofl.md#no_object), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-closures: [hung](js-walk-closures.rofl.md#hung), [inner_call](js-walk-closures.rofl.md#inner_call), [loose](js-walk-closures.rofl.md#loose)
-- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [put_back](js-walk-copies.rofl.md#put_back)
+- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [of_tree](js-walk-copies.rofl.md#of_tree), [put_back](js-walk-copies.rofl.md#put_back)
+- from js-walk-derived: [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper), [own_in](js-walk-lists.rofl.md#own_in)
@@ -434,6 +435,8 @@ An invocation C is asked of its result J either:
    - C [is asked](js-bundles.rofl.md#does) J;
    - C [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`under_key`](js-text.rofl.md#under_key)(C, something);
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
+   - unless [`of_tree`](js-walk-copies.rofl.md#of_tree)(C);
 2. if C [is asked](js-bundles.rofl.md#does) J and [`reads`](#reads)(C).
 
 <a id="reads"></a>`reads`(N) if all of:
@@ -446,7 +449,8 @@ An invocation C is asked of its result J either:
 A node is asked a job J if all of:
   - a node C [is asked](js-bundles.rofl.md#does) J;
   - [`back_to`](#back_to)(C, it);
-  - unless [`put_back`](js-walk-copies.rofl.md#put_back)(C, it).
+  - unless [`put_back`](js-walk-copies.rofl.md#put_back)(C, it);
+  - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C).
 
 > (of a string only which one it is, and each call its own argument too)
 > (which job wants the text is one row, whatever is asked of it)
@@ -489,6 +493,7 @@ A job N hands on a job J either:
    - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
    - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
    - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something);
 2. if all of:
    - [`prim_from`](#prim_from)(F, T);
    - [`asks_what`](js-walk-values.rofl.md#asks_what)(T, X);
@@ -622,7 +627,8 @@ Rt(a node F) hands on a job J if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - unless F [is a plain value](js-walk.rofl.md#prim_at);
   - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
-  - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C).
+  - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+  - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
 F hands out a job J if F [is asked in its frame](js-walk-language.rofl.md#framed) some frame and J.
 

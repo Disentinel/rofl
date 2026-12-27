@@ -208,6 +208,10 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_lattice", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_of_plain_rules", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_lattice", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_tree", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_that_seal_their_derivations", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_many_files", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "what_a_change_breaks_beside_a_fact_that_comes_back", test).
@@ -248,6 +252,7 @@ check[checks]("rust/rofl/tests/live_one.rs", "a_sealed_world_raised_live_reads_n
 check[checks]("rust/rofl/tests/live_one.rs", "an_edit_while_a_live_world_is_raised_is_taken", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_one_project_is_not_turned_into_anothers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_live_world_reads_the_tree_the_command_was_called_in", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_busy_world_is_named_and_lowered", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
@@ -303,6 +308,7 @@ check[checks]("rust/rofl/tests/openapi.rs", "an_mcp_server_over_http_is_read_and
 check[checks]("rust/rofl/tests/openapi.rs", "a_key_comes_from_the_environment_and_a_missing_one_holds_the_want", test).
 check[checks]("rust/rofl/tests/openapi.rs", "client_credentials_get_a_token_once_and_again_when_it_is_refused", test).
 check[checks]("rust/rofl/tests/openapi.rs", "an_mcp_server_that_wants_a_token_says_where_to_get_one", test).
+check[checks]("rust/rofl/tests/phases.rs", "the_peak_is_said_by_phase", test).
 check[checks]("rust/rofl/tests/post.rs", "a_world_that_does_not_wait_goes_on_and_takes_its_answers_when_they_come", test).
 check[checks]("rust/rofl/tests/post.rs", "a_served_world_does_not_wait_and_its_inbox_brings_the_answers", test).
 check[checks]("rust/rofl/tests/profile.rs", "a_world_that_reads_no_profile_holds_none", test).
@@ -749,6 +755,7 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-arms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-closures", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-container", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-copies", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-derived", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-forms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-language", world).
@@ -757,13 +764,16 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-literals", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-made", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-objects", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-options", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-own-names", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-paths", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-promises", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-proxy", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-questions", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-sources", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-tables", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-wrapped", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
@@ -1132,6 +1142,7 @@ check[checks]("facts/goldens.rofl", "agg_widen_ticks", world).
 check[checks]("facts/goldens.rofl", "agg_widen_wfs", world).
 check[checks]("facts/goldens.rofl", "agg_widen_why", world).
 check[checks]("facts/goldens.rofl", "agg_widen_witness", world).
+check[checks]("facts/goldens.rofl", "alarms_unheard", world).
 check[checks]("facts/goldens.rofl", "analysis_matrix", world).
 check[checks]("facts/goldens.rofl", "args_are_terms", world).
 check[checks]("facts/goldens.rofl", "asks", world).
@@ -1487,6 +1498,7 @@ test_file[checks]("rust/rofl/tests/named.rs").
 test_file[checks]("rust/rofl/tests/nesting.rs").
 test_file[checks]("rust/rofl/tests/one_answer.rs").
 test_file[checks]("rust/rofl/tests/openapi.rs").
+test_file[checks]("rust/rofl/tests/phases.rs").
 test_file[checks]("rust/rofl/tests/post.rs").
 test_file[checks]("rust/rofl/tests/profile.rs").
 test_file[checks]("rust/rofl/tests/profile_model.rs").

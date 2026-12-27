@@ -26,7 +26,7 @@ impl Hasher for Same {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Set {
     pub w: usize,
     pub rows: Words,
@@ -80,7 +80,7 @@ fn rule_of(code: u32) -> u64 {
 }
 
 /// Half words, two to a word.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Halves {
     words: Words,
     n: usize,
@@ -375,6 +375,10 @@ impl Set {
     /// Whether row `i` was taken out by a change.
     pub fn dead(&self, i: usize) -> bool {
         bit(&self.dead, i)
+    }
+
+    pub fn dead_words(&self) -> &[u64] {
+        &self.dead
     }
 
     /// Whether row `i` is no longer held: taken out by a change, or a lattice value since improved on.

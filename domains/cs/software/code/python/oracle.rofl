@@ -20,3 +20,4 @@ oracle_pass(Fn)  :- oracle_fn(Fn), not oracle_fails(Fn).
 oracle_unknown(Fn) :- oracle_open(Fn), not oracle_wrong(Fn).
 oracle_score(P, U, W, N) :- P is count(F : oracle_pass(F)), U is count(F2 : oracle_unknown(F2)), W is count(F3 : oracle_wrong(F3)),
                             N is count(G : oracle_fn(G)).
+alarm(oracle_missed).  alarm(oracle_wrong).

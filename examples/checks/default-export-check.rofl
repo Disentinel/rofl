@@ -13,3 +13,4 @@ dx_placed(C) :- dx_site(C, _, _), may_run[code](C, _).
 dx_unplaced(Line, Name) :- dx_site(C, Name, Line), not dx_placed(C).
 dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "x", F = "src/h.js".
 dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "y", F = "src/g.js".
+alarm(dx_unplaced).  alarm(dx_crossed).

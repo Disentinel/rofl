@@ -23,3 +23,4 @@ em_why(N, param)   :- callees_unknown[code](N, _, param).
 em_why(N, result)  :- callees_unknown[code](N, _, result(_)).
 em_missing(N, W) :- em_asks(N, W), not em_why(N, W).
 em_extra("asksNothing", W) :- callees_unknown[code]("asksNothing", _, W).
+alarm(em_missing).  alarm(em_extra).

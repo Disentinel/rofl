@@ -26,9 +26,10 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of)
 - from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-copies: [part_of](js-walk-copies.rofl.md#part_of)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [keyed_by](js-walk-language.rofl.md#keyed_by), [src](js-walk-language.rofl.md#src)
-- from js-walk-objects: [above_said](js-walk-objects.rofl.md#above_said), [of_scope](js-walk-objects.rofl.md#of_scope)
+- from js-walk-objects: [of_scope](js-walk-objects.rofl.md#of_scope)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [inner](js-walk-sources.rofl.md#inner), [of_param_k](js-walk-sources.rofl.md#of_param_k), [via](js-walk-sources.rofl.md#via)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -148,7 +149,9 @@ What this file calls a node, and what each word stands for:
 <a id="hangs"></a>`hangs`(C, X, W) if all of:
   - [`via`](js-walk-sources.rofl.md#via)(F, I, W);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
+  - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
+  - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
 `onward`(X, W, N) either:
 
@@ -268,7 +271,7 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 
 <a id="below_too"></a>`below_too`(CD, K) if all of:
   - a class CD [holds for its objects](js-prototypes.rofl.md#field) K and some node;
-  - a class B [is said to stand on](js-walk-objects.rofl.md#above_said) CD;
+  - a class B [is said to stand on](js-walk-derived.rofl.md#above_said) CD;
   - B differs from CD;
   - B [holds for its objects](js-prototypes.rofl.md#field) K and some node.
 

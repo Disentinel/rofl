@@ -14,3 +14,9 @@ lint_wrong(F) :- lint_missing(F, S), not lint_said(F, S).
 lint_wrong(F) :- lint_said(F, S), not lint_missing(F, S).
 lint_pass(F) :- lint_case(F), not lint_wrong(F).
 lint_score(P, W, N) :- P is count(F : lint_pass(F)), W is count(F2 : lint_wrong(F2)), N is count(G : lint_case(G)).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+lint_known(wrong("c040.jsx")).
+lint_off(wrong(X)) :- lint_wrong(X).
+lint_new(What) :- lint_off(What), not lint_known(What).
+lint_mended(What) :- lint_known(What), not lint_off(What).
+alarm(lint_new).  alarm(lint_mended).

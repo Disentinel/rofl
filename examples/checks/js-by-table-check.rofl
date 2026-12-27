@@ -34,3 +34,4 @@ bt_says(F, L, G, M) :- bt_call(C), may_run[code](C, X), at[tree](C, P, L), at[tr
 -- both must be empty: a run the model does not name, a name no run explains
 bt_missing(F, L, G, M) :- bt_ran(F, L, G, M), not bt_says(F, L, G, M).
 bt_extra(F, L, G, M)   :- bt_says(F, L, G, M), not bt_ran(F, L, G, M), not bt_open(F, L, G, M).
+alarm(bt_missing).  alarm(bt_extra).

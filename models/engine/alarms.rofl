@@ -1,0 +1,27 @@
+-- models/engine/alarms.rofl — A CHECK THAT COUNTS WHAT IS MISSING AND RAISES NO ALARM. The golden pins a number, whatever it is,
+-- so a lost answer counted by `x_missing` is blessed as a moved number (w_missing_that_raises_no_alarm). `npm test` asks this
+-- of the declared worlds, by scripts/alarms.ts, which says:
+--   loads(W, F)          the world W loads the file F
+--   concluded(F, R)      a rule of F concludes R; reads(F, H, R)   a rule of F that concludes H reads R
+--   says_alarm(F, R)     F says `alarm(R).`
+-- Files and relations are texts. Answers:
+--   unheard(F, R)        by its name R counts what a check misses or has too many of, and no alarm of the world W hears it
+edb(loads). edb(concluded). edb(reads). edb(says_alarm).
+
+loss_word("missing"). loss_word("missed"). loss_word("lost"). loss_word("wrong").
+
+-- a file that checks: a fixture's, or a language's oracle. An oracle's `extra` is a measure: imprecise, not wrong (its header)
+counts(F, R)      :- counted_word(R, W), concluded(F, R), "examples" is str_seg(F, "/", 0), check_word(W).
+counts(F, R)      :- counted_word(R, W), concluded(F, R), loss_word(W), oracle_file(F).
+check_word("extra").
+check_word(W)     :- loss_word(W).
+counted_word(R, W) :- word_at(R, _, W), check_word(W).
+oracle_file(F)    :- loads(_, F), N is str_segs(F, "/"), I is N - 1, B is str_seg(F, "/", I),
+                     M is str_segs(B, "-"), K is M - 1, "oracle.rofl" is str_seg(B, "-", K).
+word_at(R, 0, W)  :- concluded(_, R), W is str_seg(R, "_", 0).
+word_at(R, J, W)  :- word_at(R, I, _), J is I + 1, N is str_segs(R, "_"), J < N, W is str_seg(R, "_", J).
+
+-- an alarm hears what it is concluded from, in the same world
+heard(W, R)       :- loads(W, F), says_alarm(F, R).
+heard(W, R)       :- heard(W, H), reads(F, H, R), loads(W, F).
+unheard(F, R)     :- counts(F, R), loads(W, F), not heard(W, R).

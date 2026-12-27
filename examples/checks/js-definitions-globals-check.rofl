@@ -21,3 +21,5 @@ dg_call_missing(N, L) :- dg_call(N, L), not dg_call_at(N, L).
 dg_call_extra(N, L)   :- dg_call_at(N, L), not dg_call(N, L).
 dg_net_missing(L) :- dg_net(L), not dg_net_at(L).
 dg_net_extra(L)   :- dg_net_at(L), not dg_net(L).
+alarm(dg_def_missing).  alarm(dg_def_extra).  alarm(dg_call_missing).  alarm(dg_call_extra).  alarm(dg_net_missing).
+alarm(dg_net_extra).

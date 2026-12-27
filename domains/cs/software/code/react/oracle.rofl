@@ -16,3 +16,10 @@ oracle_wrong(El) :- oracle_missed(El, _, _).
 oracle_wrong(El) :- oracle_extra(El, _, _).
 oracle_pass(El) :- oracle_fn(El), not oracle_wrong(El).
 oracle_score(P, W, N) :- P is count(F : oracle_pass(F)), W is count(F2 : oracle_wrong(F2)), N is count(G : oracle_fn(G)).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+oracle_known(missed("mount.html#lazy", net_request, load)).  oracle_known(wrong("mount.html#lazy")).
+oracle_off(missed(X, Y, Z)) :- oracle_missed(X, Y, Z).
+oracle_off(wrong(X)) :- oracle_wrong(X).
+oracle_new(What) :- oracle_off(What), not oracle_known(What).
+oracle_mended(What) :- oracle_known(What), not oracle_off(What).
+alarm(oracle_new).  alarm(oracle_mended).

@@ -188,7 +188,6 @@ pub fn done(workers: usize, rounds: u64, steps: u64, rows: u64) {
     let t = trace_start().elapsed().as_secs_f64() - run.t0;
     let Some(w) = run.file.as_mut() else { return };
     let _ = w.flush();
-    let Some(d) = dir() else { return };
     let args: Vec<String> = std::env::args().map(|a| esc(&a)).collect();
     let exe = std::env::current_exe().ok();
     let built = exe.as_ref().and_then(|e| std::fs::metadata(e).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()).map(|x| x.as_secs()).unwrap_or(0);
@@ -201,7 +200,14 @@ pub fn done(workers: usize, rounds: u64, steps: u64, rows: u64) {
         status_mb("VmHWM:"),
         esc(&run.path.as_ref().map(|p| p.display().to_string()).unwrap_or_default())
     );
+    self::line(&line);
+}
+
+/// A line of `runs.jsonl`.
+pub fn line(l: &str) {
+    let Some(d) = dir() else { return };
+    let _ = std::fs::create_dir_all(&d);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(d.join("runs.jsonl")) {
-        let _ = writeln!(f, "{line}");
+        let _ = writeln!(f, "{l}");
     }
 }

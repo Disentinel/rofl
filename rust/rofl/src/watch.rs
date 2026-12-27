@@ -39,7 +39,7 @@ pub fn leave(s: &Session) -> Option<(Vec<(String, Option<String>)>, Box<Tap>)> {
         let row = (h.name(r.rel).to_string(), h.name(r.persp).to_string(), crate::seed::fact_json(h, st, id)["args"].clone(), before, st.alive(id));
         left.entry(key).and_modify(|e| e.4 = row.4).or_insert(row);
     }
-    Some((sel, Box::new(Tap { sel: Vec::new(), seen: Default::default(), whole: t.whole, left })))
+    Some((sel, Box::new(Tap { sel: Vec::new(), all: false, seen: Default::default(), whole: t.whole, left })))
 }
 
 /// The notes `leave` wrote, set in the store the world went to.

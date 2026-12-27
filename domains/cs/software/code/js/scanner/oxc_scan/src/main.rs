@@ -43,7 +43,8 @@ const TWINS: twins::Words = twins::Words {
     skip: &["comment"],
 };
 
-fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
+/// `left` counts the sources by their name that are no code of the project's: declarations and minified files.
+fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>, left: &mut usize) {
     dirs.push(dir.to_string());
     let mut es: Vec<_> = std::fs::read_dir(root.join(dir)).unwrap().filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
@@ -55,12 +56,14 @@ fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: 
         }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "node_modules" && !name.starts_with('.') {
-                walk(root, &rel, skip, files, dirs);
+                walk(root, &rel, skip, files, dirs, left);
             }
-        } else if [".js", ".ts", ".tsx", ".mjs", ".cjs", ".jsx", ".mts", ".cts"].iter().any(|x| name.ends_with(x))
-            && ![".d.ts", ".d.mts", ".d.cts", ".min.js"].iter().any(|x| name.ends_with(x))
-        {
-            files.push(rel);
+        } else if [".js", ".ts", ".tsx", ".mjs", ".cjs", ".jsx", ".mts", ".cts"].iter().any(|x| name.ends_with(x)) {
+            if [".d.ts", ".d.mts", ".d.cts", ".min.js"].iter().any(|x| name.ends_with(x)) {
+                *left += 1;
+            } else {
+                files.push(rel);
+            }
         }
     }
 }
@@ -94,7 +97,8 @@ fn main() {
     }
     let root = Path::new(&args[0]);
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(root, "", &skip, &mut files, &mut dirs);
+    let mut left = 0;
+    walk(root, "", &skip, &mut files, &mut dirs, &mut left);
     let parsed: Vec<String> = if args.len() > 1 { args[1..].to_vec() } else { files };
     let mut w: Box<dyn std::io::Write> = match &out {
         Some(o) => Box::new(std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
@@ -155,6 +159,9 @@ fn main() {
         eprintln!("{f}: refused by oxc");
     }
     eprintln!("{} files, {facts} facts{}", parsed.len(), out.map(|o| format!(" -> {o}")).unwrap_or_default());
+    if left > 0 && args.len() == 1 {
+        eprintln!("not scanned: {left} files of declarations (.d.ts) or minified (.min.js)");
+    }
     if !refused.is_empty() {
         std::process::exit(2);
     }

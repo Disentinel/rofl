@@ -32,3 +32,4 @@ flow_extra(T, P) :- flow_seen(T, P), not reaches(T, P), not never(T, P).
 flow_hit(T, P) :- reaches(T, P), flow_seen(T, P).
 flow_score(H, M, W, N) :- H is count(T, P : flow_hit(T, P)), M is count(T2, P2 : flow_missed(T2, P2)),
                           W is count(T3, P3 : flow_wrong(T3, P3)), N is count(T4, P4 : reaches(T4, P4)).
+alarm(flow_missed).  alarm(flow_wrong).

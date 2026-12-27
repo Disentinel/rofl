@@ -1,0 +1,586 @@
+//! A WORLD HELD THAT TAKES ITS CHANGES ITSELF (`rofl serve`): the program that evaluated it, its sets and what its
+//! workers held beside them stay in memory, the arrangements made of the rows at the first change; each change after is
+//! a round of the workers over these alone (eval::epoch_pass), so it costs what it moves and not the world.
+
+use super::eval::{self, epoch_of, stratum_of, time, Msg, Shards, Worker};
+use super::held::Held;
+use super::live::Change;
+use super::plan::Program;
+use super::pump::{Pump, Went};
+use super::resume::{self, Facts};
+use super::store::{Set, Shard};
+use super::{delta, val, world, LeftOff};
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::{Arc, Mutex};
+use timely::container::CapacityContainerBuilder;
+use timely::dataflow::channels::pact::Exchange;
+use timely::dataflow::operators::generic::operator::Operator;
+use timely::dataflow::operators::{Capability, ConnectLoop, Feedback};
+
+/// The changes one making of the arrangements takes: a time counts them in its top byte (eval::epoch_of).
+const CHANGES: u64 = 250;
+
+/// A world held handed to the run that evaluates it by other rules, or by a change it does not take itself.
+pub struct Left {
+    pub kept: resume::Kept,
+    pub kinds: Vec<String>,
+    pub aged: bool,
+    /// The relations whose facts the change it did not take moves; none told where any may have moved.
+    pub moved: Option<std::collections::HashSet<(String, usize)>>,
+}
+
+impl Left {
+    /// The facts of the relation `rel` as the world was given them, where the change moved none of them.
+    pub(super) fn stands(&self, rel: &(String, usize)) -> Option<&Vec<u64>> {
+        if super::shapes(&rel.0) || self.moved.as_ref()?.contains(rel) {
+            return None;
+        }
+        self.kept.base.iter().find(|f| f.0 == rel.0 && f.1 == rel.1).map(|f| &f.2)
+    }
+
+    /// Whether the world was told who gave its facts.
+    pub(super) fn asserted(&self) -> bool {
+        self.kept.base.iter().any(|f| f.0 == ASSERTED)
+    }
+}
+
+pub struct Warm {
+    /// The facts given, as the world was evaluated, and the changes since.
+    base: Facts,
+    since: Vec<[Facts; 2]>,
+    /// The relations facts were given of.
+    given: std::collections::BTreeSet<(String, usize)>,
+    /// The relations facts came of that the world holds none of and no rule reads, by name: the session given them
+    /// answers for them, and the next evaluation takes them in.
+    outside: std::collections::BTreeSet<String>,
+    n: usize,
+    books: world::Books,
+    held: Vec<resume::Held>,
+    /// The arrangements and the changes they took, from the first change on.
+    shards: Option<(Shards, u64)>,
+    promises: Option<Arc<Vec<world::Promise>>>,
+}
+
+/// Why a world did not take a change.
+pub enum Not {
+    /// It stands as it was: the change, which moves these relations, is no delta of it.
+    Taken(std::collections::HashSet<(String, usize)>),
+    /// The change was under way: the world is neither.
+    Whole(String),
+}
+
+/// The rows of each relation a change took out and brought, where a relation holds its rows one by one.
+#[derive(Default)]
+pub struct Moved {
+    pub rels: Vec<(usize, [Vec<Vec<u64>>; 2])>,
+    /// Those of which it is not told apart: a lattice, a closure walked.
+    pub whole: Vec<usize>,
+}
+
+const ASSERTED: &str = "asserted_by[$kernel]";
+
+/// The walls of a change, as `rofl serve` gives them to an evaluation.
+pub struct Walls {
+    pub deadline: u64,
+    pub bytes: u64,
+}
+
+/// From now on every fact given to `e` or taken out of it is noted, or none is.
+pub fn note(e: &mut crate::engine::Eval, on: bool) {
+    e.store.tap.0 = on.then(|| Box::new(crate::store::Tap { all: true, ..Default::default() }));
+}
+
+/// The facts gone from `e` and come to it since `note`, or since this was asked; None where none are noted, or where what
+/// moved is no fact a world is given. Who gave a fact is written late, when a question or a retraction needs it, and is
+/// news only to a world that was told it (`who`).
+pub fn noted(e: &mut crate::engine::Eval, who: bool) -> Option<[Facts; 2]> {
+    let touched = std::mem::take(&mut e.store.tap.0.as_mut()?.seen);
+    if e.judged_refusal().is_some() {
+        return None;
+    }
+    let mut by: [std::collections::BTreeMap<(String, usize), Vec<u64>>; 2] = Default::default();
+    for (id, held) in touched {
+        let (now, r) = (e.store.alive(id), e.store.rec(id));
+        if now != held && (who || e.reads_assertions || r.rel != e.v.asserted_by) {
+            let args = e.store.args(id);
+            if args.iter().any(|a| !e.h.is_ground(*a)) {
+                return None;
+            }
+            let rows = by[usize::from(now)].entry((super::plan::rel_name(e.h.name(r.rel), e.h.name(r.persp)), args.len())).or_default();
+            rows.extend(args.iter().map(|a| super::wn::val_of(&e.h, *a)));
+        }
+    }
+    Some(by.map(|m| m.into_iter().map(|((n, a), rows)| (n, a, rows)).collect()))
+}
+
+pub fn relations([gone, come]: [&Facts; 2]) -> std::collections::HashSet<(String, usize)> {
+    gone.iter().chain(come).map(|f| (f.0.clone(), f.1)).collect()
+}
+
+fn mentions(x: u64, v: u64) -> bool {
+    x == v || matches!(val::dict().get(x), Some(val::Entry::Func(_, args)) if args.iter().any(|&a| mentions(a, v)))
+}
+
+fn count(fs: &Facts) -> usize {
+    fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum()
+}
+
+/// `base` with the changes `since` taken.
+fn since(mut base: Facts, since: Vec<[Facts; 2]>) -> Facts {
+    for [gone, come] in since {
+        let rel = |f: &(String, usize, Vec<u64>)| (f.0.clone(), f.1);
+        let gone: std::collections::BTreeMap<_, crate::mesh::HashSet<&[u64]>> = gone.iter().map(|f| (rel(f), f.2.chunks(f.1.max(1)).collect())).collect();
+        base.retain(|f| f.1 > 0 || !gone.contains_key(&rel(f)));
+        for f in base.iter_mut() {
+            if let Some(g) = gone.get(&rel(f)) {
+                f.2 = f.2.chunks(f.1).filter(|r| !g.contains(r)).flatten().copied().collect();
+            }
+        }
+        for f in come {
+            match base.iter_mut().find(|b| b.0 == f.0 && b.1 == f.1) {
+                Some(b) => b.2.extend(f.2),
+                None => base.push(f),
+            }
+        }
+    }
+    base
+}
+
+impl Warm {
+    pub fn new(base: Facts, held: Vec<resume::Held>, books: world::Books) -> Warm {
+        let given = base.iter().map(|f| (f.0.clone(), f.1)).collect();
+        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get() }
+    }
+}
+
+impl Held {
+    /// Whether it takes a change itself.
+    pub fn warm(&self) -> bool {
+        self.warm.is_some()
+    }
+
+    /// The world as another run takes it on (`GOES_ON`), where it kept its state.
+    pub fn left(mut self) -> Option<Left> {
+        let w = self.warm.take()?;
+        let sets = std::mem::take(&mut *self.sets.lock().unwrap());
+        Some(self.leaves(sets, since(w.base, w.since), w.held))
+    }
+
+    /// `left`, of a copy: for a fork of the session, the world held as it was.
+    pub fn lent(&self) -> Option<Left> {
+        let w = self.warm.as_ref()?;
+        let sets = self.sets.lock().unwrap().clone();
+        Some(self.leaves(sets, since(w.base.clone(), w.since.clone()), w.held.clone()))
+    }
+
+    fn leaves(&self, sets: Vec<Vec<Set>>, base: Facts, held: Vec<resume::Held>) -> Left {
+        let prog = &self.prog;
+        let forms = sets.iter().flatten().map(|s| &s.forms).fold(&prog.forms, |a, b| if b.len() > a.len() { b } else { a }).clone();
+        let kept = resume::Kept { rels: prog.rels.iter().map(|r| (r.name.clone(), r.arity)).collect(), rules: prog.rules.iter().map(|r| resume::instance(prog, r)).collect(), forms, base, sets, held };
+        Left { kept, kinds: prog.rels.iter().map(|r| resume::kind(prog, r)).collect(), aged: self.aged, moved: None }
+    }
+
+    /// The world with `gone` out of the facts it was given and `come` among them.
+    pub fn change(&mut self, mut gone: Facts, mut come: Facts, walls: &Walls) -> Result<(), Not> {
+        let outside = [self.outside_of(&mut gone), self.outside_of(&mut come)].concat();
+        let rels = self.takes(&gone, &come).map_err(|why| {
+            if eval::trace() {
+                eprintln!("a change not taken: {why}");
+            }
+            Not::Taken(relations([&gone, &come]))
+        })?;
+        self.warm.as_mut().expect("a warm world").outside.extend(outside);
+        if rels.is_empty() {
+            self.moved = Some(Moved::default());
+            return Ok(());
+        }
+        let _one = super::alone();
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            super::scoped(|| {
+                super::plan::LIVE.store(true, Relaxed);
+                eval::TICK.store(self.at, Relaxed);
+                eval::DEADLINE.store(walls.deadline, Relaxed);
+                eval::BYTES.store(walls.bytes, Relaxed);
+                eval::WALLED.store(true, Relaxed);
+                if let Some(p) = &self.warm.as_ref().expect("a warm world").promises {
+                    world::PROMISES.put(p.to_vec());
+                }
+                self.evaluate(&gone, &come)
+            })
+        }));
+        match run {
+            Ok(Ok(())) => {}
+            Ok(Err(why)) => return Err(why),
+            Err(p) => {
+                return Err(Not::Whole(match p.downcast::<super::Quit>() {
+                    Ok(q) => q.1.trim_start_matches("then: not by delta: ").to_string(),
+                    Err(p) => std::panic::resume_unwind(p),
+                }))
+            }
+        }
+        self.aged |= delta::ages(&self.prog, &delta::Gate::new(&self.prog, false), &rels);
+        let w = self.warm.as_mut().expect("a warm world");
+        w.n = w.n + count(&come) - count(&gone);
+        w.given.extend(come.iter().map(|f| (f.0.clone(), f.1)));
+        w.since.push([gone, come]);
+        self.rows = None;
+        Ok(())
+    }
+
+    /// The facts of `fs` of relations no rule and no declaration of the world names, taken out of it: they move nothing
+    /// the world holds. The names of those relations.
+    fn outside_of(&self, fs: &mut Facts) -> Vec<String> {
+        let Some(w) = self.warm.as_ref().filter(|w| !w.books.any) else { return Vec::new() };
+        let d = val::dict();
+        let named = |n: &str| {
+            let v = d.atom(n);
+            w.base.iter().chain(w.since.iter().flatten().flatten()).filter(|f| super::shapes(&f.0) && !f.0.starts_with("edb[")).any(|f| f.2.iter().any(|&x| mentions(x, v)))
+        };
+        let mut out = Vec::new();
+        fs.retain(|(n, a, _)| {
+            let name = val::book_of(n).0;
+            let stays = super::shapes(n) || self.prog.rel_ix.contains_key(&(n.clone(), *a)) || w.books.data.contains(n) || w.given.contains(&(n.clone(), *a)) || !w.outside.contains(name) && named(name);
+            if !stays {
+                out.push(name.to_string());
+            }
+            stays
+        });
+        out
+    }
+
+    /// Whether the session holds facts of a relation `rel` the world was not evaluated with.
+    pub fn outside(&self, rel: &str) -> bool {
+        self.warm.as_ref().is_some_and(|w| w.outside.contains(rel))
+    }
+
+    /// Whether the world was told who gave its facts.
+    pub fn told_who(&self) -> bool {
+        self.warm.as_ref().is_some_and(|w| w.given.contains(&(ASSERTED.to_string(), 3))) || self.prog.rel_ix.contains_key(&(ASSERTED.to_string(), 3))
+    }
+
+    /// The relations the change is of; why it is no delta of this world, where it is none.
+    fn takes(&self, gone: &Facts, come: &Facts) -> Result<Vec<usize>, String> {
+        let prog = &self.prog;
+        let w = self.warm.as_ref().ok_or("the world keeps no state")?;
+        if resume::too_many(count(come), w.n) {
+            return Err(format!("{} facts come to the {} it holds: dearer by delta than anew", count(come), w.n));
+        }
+        let mut rels: [Vec<usize>; 2] = Default::default();
+        for (k, (n, a, _)) in gone.iter().map(|f| (0, f)).chain(come.iter().map(|f| (1, f))) {
+            // (`edb(R)` says R is given; a relation given first is asked in its book by the rules over any)
+            if super::shapes(n) && !n.starts_with("edb[") {
+                return Err(format!("{n} shapes the program"));
+            }
+            if w.books.data.contains(n) || k == 1 && w.books.any && !w.given.contains(&(n.clone(), *a)) {
+                return Err(format!("{n} says which books a rule is over"));
+            }
+            rels[k].push(*prog.rel_ix.get(&(n.clone(), *a)).ok_or_else(|| format!("{n} is no relation of the world"))?);
+        }
+        let gate = delta::Gate::new(prog, false);
+        if let Some(why) = gate.blocked(&rels[1], &rels[0]) {
+            return Err(format!("what it changes reaches {why}"));
+        }
+        if prog.derived_by.is_some() && gate.takes_out(&rels[1], &rels[0]) {
+            return Err("the world reads its derivations as facts".into());
+        }
+        if resume::worn(&self.sets.lock().unwrap()) {
+            return Err("more of its rows are gone than half of those that stand".into());
+        }
+        Ok(rels.concat())
+    }
+
+    fn evaluate(&mut self, gone: &Facts, come: &Facts) -> Result<(), Not> {
+        let strata = self.prog.strata as u64;
+        let w = self.warm.as_mut().expect("a warm world");
+        let mut sets = self.sets.lock().unwrap();
+        let workers = sets.len();
+        let (shards, at) = match w.shards.take().filter(|s| s.1 < CHANGES) {
+            Some(s) => s,
+            None => {
+                w.base = since(std::mem::take(&mut w.base), std::mem::take(&mut w.since));
+                let Some(prog) = Arc::get_mut(&mut self.prog) else { return Err(Not::Taken(relations([gone, come]))) };
+                prog.taken_back();
+                let shards = eval::shards(prog, workers);
+                eval::rebuild(prog, &sets, &shards, time(strata, 0, 0), &[]);
+                (shards, 0)
+            }
+        };
+        let prog = Arc::clone(&self.prog);
+        prog.spent.store(0, Relaxed);
+        let was: Vec<Vec<(usize, Vec<u64>)>> = sets.iter().map(|sh| sh.iter().map(|s| (s.n, s.dead_words().to_vec())).collect()).collect();
+        let of: Vec<_> = std::mem::take(&mut *sets).into_iter().zip(std::mem::take(&mut w.held)).zip(dealt(&prog, workers, gone, come)).map(|((s, h), c)| Mutex::new(Some((s, h, c)))).collect();
+        let (back, left) = run(&prog, &shards, at, of);
+        if let Some(why) = left {
+            return Err(Not::Whole(why));
+        }
+        (*sets, w.held) = back.into_iter().unzip();
+        let holes = prog.hole.is_some_and(|h| sets.iter().any(|sh| sh[h].n > sh[h].dead_n));
+        if holes {
+            return Err(Not::Whole("the change made unknowns".into()));
+        }
+        if super::cut_by_wall(&prog) || prog.budget > 0 && prog.spent.load(Relaxed) >= prog.budget {
+            return Err(Not::Whole("the change met a wall".into()));
+        }
+        w.shards = Some((shards, at + 1));
+        let moved = moved(&prog, &was, &sets);
+        if let Some(r) = broken(&prog, &sets, &moved) {
+            return Err(Not::Whole(format!("{} breaks what it is declared to be", prog.rels[r].name)));
+        }
+        if let Some(ix) = self.index.get_mut().unwrap().as_mut() {
+            match Arc::get_mut(ix) {
+                Some(ix) => came(&was, &sets, ix),
+                None => *self.index.get_mut().unwrap() = None,
+            }
+        }
+        self.moved = Some(moved);
+        Ok(())
+    }
+}
+
+/// The change dealt to the workers: each fact out marked by one of them, each come given by one.
+fn dealt(prog: &Program, workers: usize, gone: &Facts, come: &Facts) -> Vec<Change> {
+    let mut by: Vec<Change> = vec![Default::default(); workers];
+    for (k, side) in [gone, come].into_iter().enumerate() {
+        for (n, a, rows) in side {
+            let rel = prog.rel_ix[&(n.clone(), *a)];
+            let m = rows.len().checked_div(*a).unwrap_or(1);
+            let per = m.div_ceil(workers).max(1);
+            for (i, c) in by.iter_mut().enumerate() {
+                let (x, y) = ((i * per).min(m), ((i + 1) * per).min(m));
+                if x < y {
+                    c[k].push((rel, rows[x * a..y * a].to_vec()));
+                }
+            }
+        }
+    }
+    by
+}
+
+type Given = Mutex<Option<(Vec<Set>, resume::Held, Change)>>;
+type Back = Vec<(Vec<Set>, resume::Held)>;
+
+/// Change `at + 1` evaluated by the workers over their sets; why it left what no change says, where it did.
+fn run(prog: &Arc<Program>, shards: &Shards, at: u64, of: Vec<Given>) -> (Back, Option<String>) {
+    let workers = of.len();
+    let (of, back) = (Arc::new(of), Arc::new(Mutex::new(Vec::new())));
+    let unsaid = Arc::new(Mutex::new(None::<String>));
+    let left_off = LeftOff::default();
+    let (prog2, shards2, back2, unsaid2) = (Arc::clone(prog), Arc::clone(shards), Arc::clone(&back), Arc::clone(&unsaid));
+    let guards = timely::execute(timely::Config::process(workers), move |w| {
+        let _mine = LeftOff(Arc::clone(&left_off.0));
+        let me = w.index();
+        let (sets, held, [gone, adds]) = of[me].lock().unwrap().take().expect("each worker's own");
+        let (prog, shards, back, unsaid) = (Arc::clone(&prog2), Arc::clone(&shards2), Arc::clone(&back2), Arc::clone(&unsaid2));
+        w.dataflow::<u64, _, _>(move |scope| {
+            let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
+            let sc = scope;
+            stream
+                .unary_frontier::<CapacityContainerBuilder<Vec<Msg>>, _, _, _>(Exchange::new(|m: &Msg| m.to as u64), "rofl", move |cap0, info| {
+                    let act = sc.activator_for(info.address.clone());
+                    let end = eval::PHASES * prog.strata as u64;
+                    let mut wk = Pump::new(Worker::new(me, workers, prog, shards));
+                    wk.cx.threads = workers;
+                    wk.cx.sets = sets;
+                    wk.cx.epoch = at;
+                    (wk.cx.founded, wk.cx.folded, wk.cx.counts) = (held.founded, held.folded, held.counts);
+                    let mut layer: Option<Capability<u64>> = Some(cap0);
+                    let (mut gone, mut adds) = (Some(gone), Some(adds));
+                    move |(input, frontier), output| {
+                        input.for_each(|cap, data| wk.came(cap, data));
+                        loop {
+                            let f = frontier.frontier().first().copied().unwrap_or(u64::MAX);
+                            if let Went::Later = wk.rounds(f, output) {
+                                act.activate();
+                                break;
+                            }
+                            let Some(c) = layer.as_mut().filter(|c| f >= *c.time()) else { break };
+                            let t = *c.time();
+                            if let Some(gone) = gone.take() {
+                                let e = at + 1;
+                                wk.load_epoch(e, &gone);
+                                let c2 = c.delayed(&(e << 56));
+                                wk.flush(&c2, output);
+                                c.downgrade(&((e << 56) | time(1, 0, 0)));
+                                continue;
+                            }
+                            if stratum_of(t) < end {
+                                let more = wk.epoch_pass(t, &mut adds);
+                                let c2 = c.clone();
+                                wk.flush(&c2, output);
+                                if more {
+                                    act.activate();
+                                    break;
+                                }
+                                c.downgrade(&(t + time(1, 0, 0)));
+                                continue;
+                            }
+                            debug_assert_eq!(epoch_of(t), at + 1);
+                            let p = Arc::clone(&wk.prog);
+                            wk.cx.prune_witnesses(&p);
+                            if !wk.cx.next_holes.is_empty() || !wk.unknown_now().is_empty() || !wk.settle_wd(None, 0).is_empty() {
+                                *unsaid.lock().unwrap() = Some("the change made unknowns".into());
+                            }
+                            let cx = &mut wk.cx;
+                            let held = resume::Held { founded: std::mem::take(&mut cx.founded), folded: std::mem::take(&mut cx.folded), counts: std::mem::take(&mut cx.counts), ..Default::default() };
+                            back.lock().unwrap().push((me, std::mem::take(&mut cx.sets), held));
+                            layer = None;
+                            break;
+                        }
+                    }
+                })
+                .connect_loop(handle);
+        });
+        while w.has_dataflows() {
+            if left_off.0.load(Relaxed) || super::QUIT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+                std::panic::resume_unwind(Box::new("another worker of the world left off"));
+            }
+            w.step_or_park(Some(std::time::Duration::from_millis(50)));
+        }
+    })
+    .unwrap();
+    if guards.join().iter().any(Result::is_err) {
+        std::panic::resume_unwind(Box::new("a worker of the world left off"));
+    }
+    let mut back = std::mem::take(&mut *back.lock().unwrap());
+    back.sort_by_key(|b| b.0);
+    let unsaid = unsaid.lock().unwrap().take();
+    (back.into_iter().map(|(_, s, h)| (s, h)).collect(), unsaid)
+}
+
+/// What each relation lost and gained against `was`, how many rows each worker's set held and which of them were gone.
+fn moved(prog: &Program, was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>]) -> Moved {
+    let mut out = Moved::default();
+    for (r, rel) in prog.rels.iter().enumerate() {
+        let (mut gone, mut come): (Vec<Vec<u64>>, crate::mesh::HashSet<Vec<u64>>) = Default::default();
+        for (sh, was) in sets.iter().zip(was) {
+            let (set, (n, dead)) = (&sh[r], &was[r]);
+            let row = |i: usize| if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
+            for (at, now) in set.dead_words().iter().enumerate() {
+                let mut new = now & !dead.get(at).copied().unwrap_or(0);
+                while new != 0 {
+                    let i = at * 64 + new.trailing_zeros() as usize;
+                    new &= new - 1;
+                    if i < *n {
+                        gone.push(row(i));
+                    }
+                }
+            }
+            come.extend((*n..set.n).filter(|&i| !set.dead(i)).map(row));
+        }
+        // (a fact taken out and given again is held as it was)
+        gone.retain(|r| !come.remove(r));
+        if gone.is_empty() && come.is_empty() {
+            continue;
+        }
+        if rel.lat.is_some() || rel.open {
+            out.whole.push(r);
+        }
+        out.whole.extend(prog.trees.iter().filter(|t| t.of == r).map(|t| t.rel));
+        out.rels.push((r, [gone, come.into_iter().collect()]));
+    }
+    out
+}
+
+/// The facts come since `was` put in the index a why finds them by.
+fn came(was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>], ix: &mut super::why::At) {
+    for (w, (sh, was)) in sets.iter().zip(was).enumerate() {
+        for (r, (set, (n, _))) in sh.iter().zip(was).enumerate() {
+            for i in (*n..set.n).filter(|&i| !set.dead(i)) {
+                ix.came(eval::fid(r, if set.w == 0 { &[] } else { set.row(i) }), (w as u32, r as u32, i as u32));
+            }
+        }
+    }
+}
+
+/// A relation declared a function or a tree that what came breaks.
+fn broken(prog: &Program, sets: &[Vec<Set>], moved: &Moved) -> Option<usize> {
+    let ps = world::PROMISES.get()?;
+    moved.rels.iter().filter(|(_, [_, come])| !come.is_empty()).map(|(r, [_, come])| (*r, come)).find_map(|(r, come)| {
+        let rel = &prog.rels[r];
+        let p = ps.iter().find(|p| p.of(&rel.name, rel.arity))?;
+        let held = || sets.iter().flat_map(|sh| sh[r].held());
+        if p.tree {
+            let rows: Vec<u64> = held().flatten().copied().collect();
+            return world::broken(&[(rel.name.as_str(), rel.arity, &rows)]).map(|_| r);
+        }
+        let of = |row: &[u64], at: &[usize]| at.iter().map(|&i| row[i]).collect::<Vec<u64>>();
+        let mut by: crate::mesh::HashMap<Vec<u64>, Vec<u64>> = Default::default();
+        let two = come.iter().any(|row| {
+            let v = of(row, &p.to);
+            *by.entry(of(row, &p.key)).or_insert_with(|| v.clone()) != v
+        });
+        (two || held().any(|row| by.get(&of(row, &p.key)).is_some_and(|v| *v != of(row, &p.to)))).then_some(r)
+    })
+}
+
+impl Held {
+    /// The rows relation `r` holds, one after another, and how many: in the sets, or a closure walked off its tree.
+    pub(super) fn rows_held(&self, sets: &[Vec<Set>], r: usize) -> (usize, Vec<u64>) {
+        let rel = &self.prog.rels[r];
+        let mut rows = Vec::new();
+        if let Some(t) = self.prog.trees.iter().position(|d| d.rel == r) {
+            self.prog.closure(t, &Shard::of(sets)).each(None, None, None, |p, d| rows.extend([p, d]));
+            return (rows.len() / 2, rows);
+        }
+        if rel.arity == 0 {
+            return (sets.iter().any(|sh| sh[r].n > sh[r].dead_n) as usize, rows);
+        }
+        sets.iter().flat_map(|sh| sh[r].held()).filter(|row| rel.open || !row.contains(&eval::any())).for_each(|row| rows.extend_from_slice(row));
+        (rows.len() / rel.arity, rows)
+    }
+
+    /// What the last change it took itself moved of the relation `rel`, in its book or in any: each book with the rows
+    /// gone and come, as terms of `h`; None where that is not told apart.
+    pub fn moved_of(&self, h: &mut crate::term::Heap, rel: &str, book: Option<&str>) -> Option<Vec<(String, [Vec<Vec<crate::term::Term>>; 2])>> {
+        let m = self.moved.as_ref()?;
+        let mut out = Vec::new();
+        for (r, b) in self.told(rel, book)? {
+            if m.whole.contains(&r) {
+                return None;
+            }
+            if let Some((_, moved)) = m.rels.iter().find(|m| m.0 == r) {
+                out.push((b, [0, 1].map(|k| moved[k].iter().map(|row| terms(h, row)).collect())));
+            }
+        }
+        Some(out)
+    }
+
+    /// The rows of the relation `rel`, in its book or in any, as terms of `h`; None where they are not told row by row.
+    pub fn rows_of(&self, h: &mut crate::term::Heap, rel: &str, book: Option<&str>) -> Option<Vec<(String, Vec<Vec<crate::term::Term>>)>> {
+        self.warm.as_ref()?;
+        let sets = self.sets.lock().unwrap();
+        self.told(rel, book)?.into_iter().map(|(r, b)| {
+            let (n, rows) = self.rows_held(&sets, r);
+            Some((b, if self.prog.rels[r].arity == 0 { vec![Vec::new(); n] } else { rows.chunks(self.prog.rels[r].arity).map(|row| terms(h, row)).collect() }))
+        }).collect()
+    }
+
+    /// Whether the world holds a relation `rel`.
+    pub fn holds(&self, rel: &str, book: Option<&str>) -> bool {
+        self.of(rel, book).next().is_some()
+    }
+
+    fn of<'a>(&'a self, rel: &'a str, book: Option<&'a str>) -> impl Iterator<Item = (usize, &'a str)> {
+        self.prog.rels.iter().enumerate().map(|(r, x)| (r, val::book_of(&x.name))).filter(move |(_, (n, b))| *n == rel && book.is_none_or(|k| k == *b)).map(|(r, (_, b))| (r, b))
+    }
+
+    /// The relation `rel` in each book asked, where every one is held row by row.
+    fn told(&self, rel: &str, book: Option<&str>) -> Option<Vec<(usize, String)>> {
+        let apart = |r: usize| {
+            let x = &self.prog.rels[r];
+            x.lat.is_none() && x.tree.is_none() && !x.open && x.thr.is_none()
+        };
+        let of: Vec<_> = self.of(rel, book).map(|(r, b)| apart(r).then(|| (r, b.to_string()))).collect::<Option<_>>()?;
+        (!of.is_empty() && !self.outside(rel) && self.prog.withdrawn.read().unwrap().is_empty()).then_some(of)
+    }
+
+    /// The marks an explanation reads in the session, put there without its rows.
+    pub fn marks(&self, s: &mut crate::session::Session) {
+        super::whynot::marks(s, &self.prog);
+        s.eval.store.dirty = false;
+    }
+}
+
+fn terms(h: &mut crate::term::Heap, row: &[u64]) -> Vec<crate::term::Term> {
+    row.iter().map(|&v| super::whynot::term_in(h, v)).collect()
+}

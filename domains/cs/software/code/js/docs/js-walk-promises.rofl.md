@@ -34,9 +34,10 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_then](js-text.rofl.md#x_then)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-forms: [stands_here](js-walk-forms.rofl.md#stands_here), [then_does](js-walk-forms.rofl.md#then_does)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
-- from js-walk-objects: [above_said](js-walk-objects.rofl.md#above_said), [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-questions: [reader](js-walk-questions.rofl.md#reader)
 - from outside these files, in the tree:
   - <a id="nth"></a>`nth`
@@ -213,7 +214,7 @@ A node is the value of a node M if [`just_put`](#just_put)(it, M).
 <a id="by_field"></a>`by_field`(C, X) if all of:
   - [`kept_settler`](#kept_settler)(C, CD, K);
   - a class B [reads its own key](js-walk-objects.rofl.md#own_mem) N and K;
-  - B [is said to stand on](js-walk-objects.rofl.md#above_said) a class CD;
+  - B [is said to stand on](js-walk-derived.rofl.md#above_said) a class CD;
   - an invocation R [calls what is at](js-jsx.rofl.md#callee) N;
   - R [gets](js-jsx.rofl.md#arg) at 0 a node X.
 

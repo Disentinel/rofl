@@ -16,3 +16,4 @@ taint_extra(Name) :- owes_clean(Name), taint_found(Name).
 taint_path(Name, K, File, Line) :- tainted[taint](S, Src, K), case_of(Src, Name), at[tree](S, File, Line).
 -- what each function of the fixture hands to a sink of its parameters
 param_sink(Name, I, K) :- sinks_arg[taint](F, I, _, K), fn_name[code](F, Name).
+alarm(taint_missing).  alarm(taint_extra).

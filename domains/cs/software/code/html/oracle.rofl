@@ -17,3 +17,20 @@ oracle_wrong(El) :- oracle_missed(El, _, _).
 oracle_wrong(El) :- oracle_extra(El, _, _).
 oracle_pass(El) :- oracle_fn(El), not oracle_wrong(El).
 oracle_score(P, W, N) :- P is count(F : oracle_pass(F)), W is count(F2 : oracle_wrong(F2)), N is count(G : oracle_fn(G)).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+oracle_known(missed("click.html#pinged", net_request, user)).
+oracle_known(missed("load.html#embed", net_request, load)).
+oracle_known(missed("load.html#inputimage", net_request, load)).
+oracle_known(missed("load.html#object", net_request, load)).  oracle_known(missed("load.html#ping", net_request, user)).
+oracle_known(missed("load.html#source", net_request, load)).
+oracle_known(missed("load.html#srcset", net_request, load)).  oracle_known(wrong("click.html#other")).
+oracle_known(wrong("click.html#pinged")).  oracle_known(wrong("load.html#embed")).
+oracle_known(wrong("load.html#inputimage")).  oracle_known(wrong("load.html#nomodule")).
+oracle_known(wrong("load.html#object")).  oracle_known(wrong("load.html#pictureimg")).
+oracle_known(wrong("load.html#ping")).  oracle_known(wrong("load.html#plain")).
+oracle_known(wrong("load.html#source")).  oracle_known(wrong("load.html#srcset")).
+oracle_off(missed(X, Y, Z)) :- oracle_missed(X, Y, Z).
+oracle_off(wrong(X)) :- oracle_wrong(X).
+oracle_new(What) :- oracle_off(What), not oracle_known(What).
+oracle_mended(What) :- oracle_known(What), not oracle_off(What).
+alarm(oracle_new).  alarm(oracle_mended).

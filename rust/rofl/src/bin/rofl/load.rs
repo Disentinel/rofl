@@ -508,8 +508,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                 }
                 if ask_image(&o, &img, image_record(k).ok().as_ref()) {
                     let (refused, partial) = answers(&mut Session::fresh(o.budget), &o, false, None);
-                    if refused { std::process::exit(QUESTION_REFUSED); }
-                    if partial { std::process::exit(PARTIAL); }
+                    if refused { leave(QUESTION_REFUSED); }
+                    if partial { leave(PARTIAL); }
                     return;
                 }
                 // (a question the rows do not answer evaluates the world again, a why raises it from the state kept; it
@@ -575,9 +575,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             s.eval.scans = kept_scans(&image_path(p));
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
-            if refused { std::process::exit(QUESTION_REFUSED); }
-            if partial { std::process::exit(PARTIAL); }
+            if refused { leave(QUESTION_REFUSED); }
+            if partial { leave(PARTIAL); }
             drop(s);
+            said_peak();
             say_near(&o);
             return;
         }
@@ -615,7 +616,6 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         std::fs::write(f, s.save()).unwrap_or_else(|e| fail(json, USAGE, &format!("{f}: {e}")));
     }
     if o.propose { propose_report(&mut s, o.min_rows); return; }
-    if let Some(t) = s.eval.heap_said() { eprintln!("{t}"); }
     let said_state = (o.qs.is_empty() && !raise(&o)) || o.state;
     if !from_disk && said_state { eprintln!("cost: {} steps, {} rows at peak", rofl::session::STEPS.load(std::sync::atomic::Ordering::Relaxed), s.eval.peak_rows); }
     let cut = s.eval.store.partial_eval;
@@ -625,15 +625,27 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     }
     let (refused, partial) = answers(&mut s, &o, cut, o.kept.clone().or(slot).filter(|_| from_disk));
     // (a refused question asked no rule: a world kept without them would be raised whole for the next one)
-    if refused { std::process::exit(QUESTION_REFUSED); }
+    if refused { leave(QUESTION_REFUSED); }
     keep_image();
-    if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
+    if partial && !o.qs.is_empty() { leave(PARTIAL); }
     if cut && raise(&o) {
         eprintln!("[partial: {}]", cut_why(&s));
-        std::process::exit(PARTIAL);
+        leave(PARTIAL);
     }
     drop(s);
+    said_peak();
     say_near(&o);
+}
+
+/// What each phase of the run took and held (`rofl::phase`), where it is worth a line.
+fn said_peak() {
+    if let Some(t) = rofl::phase::said() { eprintln!("{t}"); }
+}
+
+/// The run ends with `code`, its phases said.
+fn leave(code: i32) -> ! {
+    said_peak();
+    std::process::exit(code)
 }
 
 /// The kept world `k`, opened when its files and walls are this run's and nothing it was kept from has moved; else refused.
@@ -808,6 +820,7 @@ fn keep_image() {
 }
 
 fn write_image(p: String, note: String, named: bool) {
+    rofl::phase::enter(rofl::phase::Phase::Keep);
     rofl::mesh::made_ready();
     let Some(mut img) = rofl::mesh::HANDED_ROWS.lock().unwrap().take().filter(|i| !(named && i.cut)) else {
         if named { eprintln!("{p} is not kept: the evaluation stopped at a wall, its answers partial"); }
@@ -1092,7 +1105,7 @@ fn state_on_mesh(o: &Opts) -> ! {
     if o.explain { args.push("--explain".into()); }
     args.extend(o.files.iter().cloned());
     rofl::mesh::main(args);
-    std::process::exit(0)
+    leave(0)
 }
 
 /// Whether mesh evaluates the world of this run.
@@ -1392,6 +1405,10 @@ fn kept_scans(img: &str) -> Vec<rofl::engine::ScanRec> {
     })
 }
 
+/// The live world this run asked ended under the question (`rofl down`, a fault): the run raises no other in its place.
+#[cfg(unix)]
+static LIVE_ENDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
 /// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
 /// since by delta. False where it can not answer them: the world is then evaluated as it would be.
@@ -1410,9 +1427,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let img = image_path(slot);
     let sock = format!("{img}.live");
     let wider = format!("{sock}.asks");
-    if !start && !std::path::Path::new(&sock).exists() { return false }
+    if if start { LIVE_ENDED.load(std::sync::atomic::Ordering::Relaxed) } else { !std::path::Path::new(&sock).exists() } { return false }
     let Some((answers, kept)) = scan_answers(&img) else { return false };
     let files: Vec<String> = o.files.iter().chain(&answers).cloned().collect();
+    let mut raised = false;
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
         Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
@@ -1449,10 +1467,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             eprintln!("{changed}the kept world is raised to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
+                    raised = true;
                     break c;
                 }
                 if !matches!(child.try_wait(), Ok(None)) {
-                    eprintln!("it could not be raised so");
+                    eprintln!("it ended before it was up, {sock}.err says why: the question goes to the world as it was kept");
                     return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
@@ -1471,7 +1490,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         let why = match said {
             Some(a) if a["ok"] == true => return Some(a),
             Some(a) => a["error"].as_str().unwrap_or("no reason given").to_string(),
-            None => format!("it ended, {sock}.err says why"),
+            None => {
+                LIVE_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
+                format!("it ended, {sock}.err says why")
+            }
         };
         eprintln!("the live world {sock} {what} ({why}): it ends, and the question goes to the world as it was kept");
         None
@@ -1502,15 +1524,16 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     }
     // (an answer of a scan is said by what was scanned)
     let took: Vec<&str> = synced["edited"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| answers.iter().position(|a| a == f).map_or(f, |k| kept.scans[k].path.trim_matches('"'))).collect();
-    if !took.is_empty() {
-        eprintln!("the live world took {took:?} by delta in {} ms", synced["ms"]);
+    if raised || !took.is_empty() {
+        let phases = format!("{}, in process {}", synced["phases"].as_str().unwrap_or(""), synced["pid"]);
+        if raised { eprintln!("the live world is raised: {phases}") } else { eprintln!("the live world took {took:?} by delta in {} ms: {phases}", synced["ms"]) }
     }
     let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
         let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else {
             // (its cone is that of the questions before: the next one raised has this question's too)
-            if synced["coned"] == true {
+            if synced["coned"] == true && !LIVE_ENDED.load(std::sync::atomic::Ordering::Relaxed) {
                 let was = std::fs::read_to_string(&wider).unwrap_or_default();
                 let _ = std::fs::write(&wider, was + &question_rels(o).unwrap_or_default().join("\n") + "\n");
                 talk(serde_json::json!({ "op": "close" }), "could not end");
@@ -1763,6 +1786,7 @@ fn print_state(o: &Opts, s: &mut Session, cut: bool) {
 
 /// Every question answered in order. Returns whether one was refused and whether the answers are partial.
 fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool, bool) {
+    rofl::phase::enter(rofl::phase::Phase::Answer);
     let bounds = WhynotBounds::clamped(o.depth, o.nodes);
     let mut partial = cut;
     // a scan that failed left out the facts it would have brought: every answer may be short of them (docs/cli.md)
