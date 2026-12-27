@@ -11,7 +11,12 @@ const ROOT = new URL('../..', import.meta.url).pathname, MODEL = path.join(ROOT,
 const bin = rustBin();
 if (!bin) throw new Error('thin: no Rust engine; cargo build --release in rust/');
 const dir = mkdtempSync(path.join(os.tmpdir(), 'rofl-thin-'));
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+process.on('exit', () => {   // rofl keeps the world behind its answer, so the directory may still be written to
+  for (let left = 25; ; left--) {
+    try { return rmSync(dir, { recursive: true, force: true }); } catch (e) { if (!left) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+});
 const ask = (facts: string[], q: string): string => {
   const f = path.join(dir, `facts-${facts.length}.rofl`);
   writeFileSync(f, facts.join('\n') + '\n');

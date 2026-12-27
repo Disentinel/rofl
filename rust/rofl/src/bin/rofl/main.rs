@@ -349,6 +349,7 @@ fn main() {
         }
     }));
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
+    if verb { rofl::phase::begin(rofl::phase::Phase::Open); }
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
     // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how

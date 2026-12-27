@@ -10,15 +10,94 @@
 //!                                       since the last time asked -> {"ok",rules:[[text,rows]],relations:[[name,facts,held]],read:[[name,rows]]}
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
-//!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
+//!   {"op":"close"}                      the world ends once it is done with what came before, its memory given back -> {"ok",pid}
+//! Beside its socket S a second one, `S.at`, is there from the start of the process and is answered at any moment, by a
+//! thread of its own: a line sent there gets what the world is at, and `down` ends it wherever it is (`rofl down`).
 
 use super::eval::any;
 use super::plan::Program;
 use super::store::{Set, Shard};
 use super::files::{self, stamp, text_hash, Files, Part, Stamp, EDB};
 use super::{delta, val, world};
+use crate::phase::{enter, Phase};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Condvar, Mutex};
+
+/// The sockets this world answers on: the one it began on, and one more for each set of files it was moved to.
+#[cfg_attr(not(unix), allow(dead_code))]
+static SOCKETS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// What the world is at, and since when.
+static AT: Mutex<Option<(String, std::time::Instant)>> = Mutex::new(None);
+/// The layer of rules its evaluation is in and the round of it, from 1; 0 where none is under way.
+static LAYER: AtomicU64 = AtomicU64::new(0);
+static ROUND: AtomicU64 = AtomicU64::new(0);
+
+const IDLE: &str = "idle";
+
+fn at(what: String) {
+    LAYER.store(0, Relaxed);
+    *AT.lock().unwrap() = Some((what, std::time::Instant::now()));
+}
+
+/// Worker 0 begins round `round` of layer `layer`.
+pub fn round(layer: u64, round: u64) {
+    ROUND.store(round + 1, Relaxed);
+    LAYER.store(layer + 1, Relaxed);
+}
+
+/// What a file is called where it is told: its name alone.
+fn called(f: &str) -> &str {
+    f.rsplit('/').next().unwrap_or(f)
+}
+
+/// The world to answer at `sock` is on its way, and is found at `sock.at` from now on.
+#[cfg(unix)]
+pub fn found_at(sock: &str) {
+    use std::io::{BufRead, Write};
+    at("being raised".into());
+    let p = format!("{sock}.at");
+    let _ = std::fs::remove_file(&p);
+    let l = match std::os::unix::net::UnixListener::bind(&p) {
+        Ok(l) => l,
+        Err(e) => return eprintln!("live: {p}: {e}; `rofl down` finds this world only between two questions"),
+    };
+    SOCKETS.lock().unwrap().extend([sock.to_string(), p]);
+    std::thread::spawn(move || {
+        for mut c in l.incoming().flatten() {
+            // (nobody holds this thread by a line not sent)
+            let _ = c.set_read_timeout(Some(std::time::Duration::from_secs(2)));
+            let mut line = String::new();
+            let Ok(r) = c.try_clone() else { continue };
+            if std::io::BufReader::new(r).read_line(&mut line).is_err() {
+                continue;
+            }
+            let (what, secs) = AT.lock().unwrap().as_ref().map(|(w, t)| (w.clone(), t.elapsed().as_secs_f64())).unwrap_or_default();
+            let layer = LAYER.load(Relaxed);
+            let place = if layer > 0 { format!(" (layer {layer}, round {})", ROUND.load(Relaxed)) } else { String::new() };
+            let at = format!("{what} for {secs:.0} s{place}");
+            let (resident, heap) = crate::phase::now();
+            let down = line.trim() == "down";
+            if down {
+                gone();
+                eprintln!("live: ended by `rofl down` while {at}");
+            }
+            let _ = writeln!(c, "{}", serde_json::json!({ "pid": std::process::id(), "at": at, "held": crate::phase::held(resident, heap) }));
+            if down {
+                std::process::exit(0);
+            }
+        }
+    });
+}
+
+/// The world is found no more.
+#[cfg(unix)]
+fn gone() {
+    for s in std::mem::take(&mut *SOCKETS.lock().unwrap()) {
+        let _ = std::fs::remove_file(s);
+    }
+}
 
 /// What a change takes out and gives, this worker's share: (relation, rows).
 pub type Change = [Vec<(usize, Vec<u64>)>; 2];
@@ -325,9 +404,6 @@ pub struct Live {
     pub broken: bool,
     /// when the change asked for now is to stop, in milliseconds since the run began; 0, never
     pub until: u64,
-    /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
-    /// was moved to
-    pub socket: Vec<String>,
     /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
     pub session: Option<crate::session::Session>,
     pub shrugs: Shrugs,
@@ -403,7 +479,6 @@ impl Live {
 
     #[cfg(unix)]
     fn listen(&mut self, p: &str, idle: u64, temps: &mut Vec<std::path::PathBuf>) {
-        self.socket = vec![p.to_string()];
         let _ = std::fs::remove_file(p);
         let l = match std::os::unix::net::UnixListener::bind(p) {
             Ok(l) => l,
@@ -413,21 +488,26 @@ impl Live {
         };
         let _ = l.set_nonblocking(true);
         let mut last = std::time::Instant::now();
+        at(IDLE.into());
+        let mut told = false;
         while !self.broken && last.elapsed().as_secs() < idle {
             match l.accept() {
                 Ok((c, _)) => {
                     let _ = c.set_nonblocking(false);
+                    // (what raising it took is told with the first edit it is asked for, each one after by itself)
+                    if std::mem::replace(&mut told, true) {
+                        crate::phase::begin(Phase::Open);
+                    }
                     if let Ok(r) = c.try_clone() {
                         self.session(std::io::BufReader::new(r), c, temps);
                     }
                     last = std::time::Instant::now();
+                    at(IDLE.into());
                 }
                 Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
             }
         }
-        for s in &self.socket {
-            let _ = std::fs::remove_file(s);
-        }
+        gone();
     }
 
     fn session(&mut self, input: impl std::io::BufRead, mut out: impl std::io::Write, temps: &mut Vec<std::path::PathBuf>) {
@@ -445,6 +525,12 @@ impl Live {
             };
             // (`ms`: the time whoever asks still has; a change past it is stopped, and the world with it)
             self.until = r["ms"].as_u64().map_or(0, |ms| super::eval::elapsed_ms() + ms.max(1));
+            at(match (r["op"].as_str(), r["q"].as_str()) {
+                (Some("ask"), Some(q)) => format!("answering {q}"),
+                (Some("sync"), _) => "looking for edited files".into(),
+                (Some("files"), _) => "taking the files come and gone".into(),
+                (op, _) => format!("answering `{}`", op.unwrap_or("?")),
+            });
             let answer = match r["op"].as_str() {
                 Some("edit") => self.edit(r["path"].as_str().unwrap_or(""), r["rofl"].as_str().unwrap_or(""), temps),
                 Some("sync") => self.sync(temps),
@@ -478,15 +564,15 @@ impl Live {
                 Some("close") => {
                     self.broken = true;
                     // (gone once it says so: whoever closed it may start another there at once)
-                    for s in std::mem::take(&mut self.socket) {
-                        let _ = std::fs::remove_file(s);
-                    }
+                    #[cfg(unix)]
+                    gone();
                     serde_json::json!({ "ok": true, "pid": std::process::id() })
                 }
                 _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census, steps, rules and close" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();
+            at(IDLE.into());
             if self.broken {
                 break;
             }
@@ -511,6 +597,7 @@ impl Live {
                 self.seen[i] = now;
                 continue;
             }
+            at(format!("taking the edit of {}", called(&f)));
             let a = self.edit(&f, &text, temps);
             if a["ok"] != true {
                 self.broken = true;
@@ -519,12 +606,13 @@ impl Live {
             self.seen[i] = now;
             edited.push(f);
         }
-        serde_json::json!({ "ok": true, "edited": edited, "coned": self.prog.coned.is_some(), "ms": t0.elapsed().as_millis() as u64 })
+        serde_json::json!({ "ok": true, "edited": edited, "coned": self.prog.coned.is_some(), "ms": t0.elapsed().as_millis() as u64, "phases": crate::phase::taken(Phase::Answer), "pid": std::process::id() })
     }
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
         let (s0, r0) = (steps_now(), reads_now());
+        enter(Phase::Open);
         let real = |f: &str| std::fs::canonicalize(f).ok();
         let Some(at) = self.files.iter().position(|f| f == path || real(f).is_some_and(|r| Some(r) == real(path))) else {
             return serde_json::json!({ "ok": false, "error": format!("{path} is no file of the world") });
@@ -608,6 +696,7 @@ impl Live {
     fn refile(&mut self, args: &[String], socket: Option<&str>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
         let (s0, r0) = (steps_now(), reads_now());
+        enter(Phase::Open);
         let no = |e: String| serde_json::json!({ "ok": false, "error": e });
         let files = match world_files(args) {
             Ok(f) => f,
@@ -692,11 +781,12 @@ impl Live {
         }
         // (the world is found at the socket of the files it holds now too; a run that finds it at another names its
         // own files first)
-        if let (Some(new), Some(cur)) = (socket, self.socket.first()) {
-            if !self.socket.iter().any(|s| s == new) {
+        let mut held = SOCKETS.lock().unwrap();
+        if let (Some(new), Some(cur)) = (socket, held.first()) {
+            if !held.iter().any(|s| s == new) {
                 let _ = std::fs::remove_file(new);
                 if std::fs::hard_link(cur, new).is_ok() {
-                    self.socket.push(new.to_string());
+                    held.push(new.to_string());
                 }
             }
         }
@@ -796,9 +886,11 @@ impl Live {
         if self.until > 0 {
             super::eval::DEADLINE.store(self.until, std::sync::atomic::Ordering::Relaxed);
         }
+        let was = enter(Phase::Evaluate);
         self.res.give(by);
         self.evals += 1;
         self.res.wait(self.evals);
+        enter(was);
         super::eval::DEADLINE.store(0, std::sync::atomic::Ordering::Relaxed);
         // (its rows are the cut's now, neither the world before the change nor the one after it)
         if super::eval::stopped() {
