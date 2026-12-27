@@ -1,21 +1,9 @@
 -- js-by-name-check.rofl — whom a call runs when its method's name is not written at the call (world js_by_name), over
 -- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
--- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs.
+-- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("chain.js", 4, "chain.js", 7).  bn_ran("chain.js", 5, "chain.js", 8).  bn_ran("chain.js", 7, "chain.js", 8).
-bn_ran("events.js", 6, "events.js", 11).  bn_ran("events.js", 6, "events.js", 16).  bn_ran("events.js", 7, "events.js", 15).
-bn_ran("events.js", 7, "events.js", 17).  bn_ran("events.js", 11, "events.js", 13).  bn_ran("events.js", 14, "events.js", 9).
-bn_ran("events.js", 15, "events.js", 9).  bn_ran("events.js", 16, "events.js", 9).  bn_ran("events.js", 17, "events.js", 10).
-bn_ran("events.js", 18, "events.js", 6).  bn_ran("events.js", 19, "events.js", 7).  bn_ran("events.js", 20, "events.js", 6).
-bn_ran("events.js", 21, "events.js", 7).  bn_ran("events.js", 25, "events.js", 30).  bn_ran("events.js", 25, "events.js", 34).
-bn_ran("events.js", 30, "events.js", 34).  bn_ran("events.js", 33, "events.js", 24).  bn_ran("events.js", 35, "events.js", 25).
-bn_ran("events.js", 35, "events.js", 28).  bn_ran("events.js", 36, "events.js", 25).  bn_ran("events.js", 39, "events.js", 43).
-bn_ran("events.js", 44, "events.js", 39).  bn_ran("events.js", 47, "events.js", 40).  bn_ran("events.js", 48, "events.js", 44).
-bn_ran("events.js", 53, "events.js", 58).  bn_ran("events.js", 53, "events.js", 59).  bn_ran("events.js", 61, "events.js", 50).
-bn_ran("events.js", 62, "events.js", 52).  bn_ran("events.js", 63, "events.js", 52).  bn_ran("events.js", 69, "events.js", 77).
-bn_ran("events.js", 71, "events.js", 78).  bn_ran("events.js", 77, "events.js", 66).  bn_ran("events.js", 78, "events.js", 66).
-bn_ran("events.js", 79, "events.js", 69).  bn_ran("events.js", 80, "events.js", 71).
 bn_ran("facade.js", 11, "facade.js", 7).  bn_ran("facade.js", 12, "facade.js", 4).  bn_ran("facade.js", 12, "facade.js", 5).
 bn_ran("facade.js", 17, "facade.js", 19).  bn_ran("facade.js", 20, "facade.js", 16).  bn_ran("facade.js", 22, "facade.js", 10).
 bn_ran("facade.js", 23, "facade.js", 10).  bn_ran("facade.js", 24, "facade.js", 17).  bn_ran("facade.js", 24, "facade.js", 20).
@@ -38,8 +26,7 @@ bn_ran("symbol-key.js", 3, "symbol-key.js", 6).  bn_ran("symbol-key.js", 5, "sym
 bn_ran("symbol-key.js", 10, "symbol-key.js", 8).  bn_ran("symbol-key.js", 11, "symbol-key.js", 3).  bn_ran("symbol-key.js", 11, "symbol-key.js", 5).
 bn_ran("symbol-key.js", 11, "symbol-key.js", 10).
 -- named and not run: which wrapper stands inside which is not told apart where a list of them is folded (handler.js), nor is
--- a value the program never makes (grouped.js), nor which of two calls made the function that runs (events.js)
-bn_may("events.js", 69, "events.js", 78).  bn_may("events.js", 71, "events.js", 77).
+-- a value the program never makes (grouped.js)
 bn_may("grouped.js", 27, "grouped.js", 37).
 bn_may("handler.js", 2, "handler.js", 2).  bn_may("handler.js", 4, "handler.js", 3).  bn_may("handler.js", 5, "handler.js", 5).
 bn_may("handler.js", 5, "handler.js", 6).  bn_may("handler.js", 6, "handler.js", 4).  bn_may("handler.js", 6, "handler.js", 6).

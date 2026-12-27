@@ -801,12 +801,18 @@ In the typed:
    - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
-2. if all of:
-   - [`meets`](js-walk.rofl.md#meets)(any(K), M, T);
-   - [`impl`](#impl)(CD, Key, M);
-   - a class CD [stands on](js-walk.rofl.md#above) a class K;
-   - some node [makes an object of](js-jsx.rofl.md#new) CD;
-   - unless [`own_method`](#own_method)(CD, Key, M).
+2. if [`meets`](js-walk.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
+
+<a id="heir_key"></a>`heir_key`(K, M, CD, Key) if all of:
+  - [`met_any`](#met_any)(K, M);
+  - [`impl`](#impl)(CD, Key, M);
+  - a class CD [stands on](js-walk.rofl.md#above) a class K;
+  - [`made_cls`](#made_cls)(CD);
+  - unless [`own_method`](#own_method)(CD, Key, M).
+
+<a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk.rofl.md#meets)(any(K), M, something).
+
+<a id="made_cls"></a>`made_cls`(CD) if some node [makes an object of](js-jsx.rofl.md#new) a class CD.
 
 `heir_at`(E, CD, "constructor") if all of:
   - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
