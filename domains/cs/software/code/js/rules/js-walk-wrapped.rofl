@@ -37,3 +37,9 @@ handed_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), resol
 handed_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), callee[value](C, N), mem[walk](N, _, K), has[walk](_, K, H), param[walk](U, H, I).
 laid_fn[walk](E, K, V, F)   :- handed_new[walk](U, E), mwrite_at[flow](U, K, V), node_of[flow](V, F), fn_value[flow](F).
 laid_fn[walk](part(E, P), K, V, F) :- handed_new[walk](U, E), mem[walk](X, U, P), has_part[walk](E, P), mwrite_at[flow](X, K, V), node_of[flow](V, F), fn_value[flow](F).
+
+-- WHAT A BOUND METHOD GIVES BACK: `const d = this.dispatch.bind(this); d(opts).wrap()`, where dispatch gives back `this`: what it was bound to
+back_to[walk](C, R)         :- runs[walk](C, F), gives_self[walk](F), callee[value](C, N), bound_as[walk](N, B), arg_at[flow](B, 0, R).
+bound_as[walk](B, B)        :- member_call[flow](B, _, "bind").
+bound_as[walk](N, B)        :- bound_as[walk](M, B), takes[walk](N, M).
+bound_as[walk](C, B)        :- bound_as[walk](E, B), ret[walk](F, E), runs[walk](C, F).
