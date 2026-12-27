@@ -201,6 +201,10 @@ takes_arm[walk](C, E)      :- come_to[walk](C, E, I), not not_last[walk](E, I).
 -- so E is asked of those calls and of no others
 -- (nor does it come there when what is read at E is tested itself and A is not of that kind: `if (!isFunction(recipe)) { const base = recipe .. }`)
 came[walk](C, E, I, A)     :- takes_arm[walk](C, E), armed[walk](_, E, I), arg[walk](C, I, A), not strung[walk](C).
+-- (what the wrapper hands of its own, and its parameters where nobody in sight calls it, come from the call inside)
+came[walk](C, E, I, A)     :- takes_arm[walk](C, E), armed[walk](_, E, I), arg[walk](C, I, A), own_to[walk](C, _, _, _), strung[walk](C), not by_calls[walk](C, I).
+by_calls[walk](C, I)       :- own_to[walk](C, I, W, _), wrapped_in[walk](C, W), called_in_sight[walk](W).
+called_in_sight[walk](W)   :- resolves[code](_, W).
 came[walk](on(X, C), E, I, A) :- takes_arm[walk](on(X, C), E), armed[walk](_, E, I), laid[walk](X, C, I, A).
 well[walk](C, E, I, A)     :- came[walk](C, E, I, A), not own_tested[walk](E).
 well[walk](C, E, I, A)     :- came[walk](C, E, I, A), own_tested[walk](E), not kind_said[walk](A).
@@ -217,10 +221,10 @@ into[walk](O, F, I, T)     :- armed[walk](F, E, I), at_keeper[walk](F, ar(E), ow
 does[walk](A, J)           :- passes[walk](F, ar(E), J), handed_by[walk](F, ar(E), A).
 enter[walk](O, A, par(F, ar(E))) :- well[walk](C, E, _, A), armed[walk](F, E, _), socket[walk](F, ar(E), _), ran_by[walk](O, C, F).
 ran_by[walk](O, C, F)      :- armed[walk](F, _, _), ran_on[walk](O, C, F).
-ran_by[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran_on[walk](O, C, F), by_wrapper[walk](X, C).
+ran_by[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran_on[walk](O, C, F), by_wrapper[walk](X, C, _).
 does[walk](A, run_on(O, C)) :- armed[walk](F, E, _), socket[walk](F, ar(E), run(C)), own_run_in[walk](F, C, CD), ran_at[walk](O, X, F), may_hold[walk](O, CD), well[walk](X, E, _, A).
 ran_at[walk](O, X, F)      :- armed[walk](F, _, _), ran[walk](O, X, F).
-ran_at[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran[walk](O, C, F), by_wrapper[walk](X, C).
+ran_at[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran[walk](O, C, F), by_wrapper[walk](X, C, _).
 
 -- A CALL BEHIND A WRAPPER. `immer.produce = (...args) => produce(...args, listener)`, `function check(base, fn) { produce(base, fn) }`: the call C
 -- inside is one and stands for every call X of the wrapper W, so what stands where is read of the two together, `on(X, C)`. Where X
@@ -240,40 +244,40 @@ wrapper_met[walk](W)       :- arm_site[walk](_, V), enters_w[walk](X, V), wrappe
 enters_w[walk](X, W)       :- wrapper_met[walk](W), runs_plain[walk](X, W).
 enters_w[walk](X, W)       :- wrapper_met[walk](W), ran_on[walk](_, X, W).
 enters_w[walk](X, W)       :- wrapper_met[walk](W), ran[walk](_, X, W).
-by_wrapper[walk](X, C)     :- arm_site[walk](C, W), enters_w[walk](X, W), not strung[walk](X).
-by_wrapper[walk](on(Y, X), C) :- arm_site[walk](C, W), enters_w[walk](X, W), wrapped_in[walk](X, V), V != W, enters_w[walk](Y, V), not again_in[walk](Y, V).
+by_wrapper[walk](X, C, W)  :- arm_site[walk](C, W), enters_w[walk](X, W), not strung[walk](X).
+by_wrapper[walk](on(Y, X), C, W) :- arm_site[walk](C, W), enters_w[walk](X, W), wrapped_in[walk](X, V), V != W, enters_w[walk](Y, V), not again_in[walk](Y, V).
 -- (a wrapper that calls itself with what it was handed in another order. `const { produce } = immer; immer.produce = (...args) => produce(...args)`,
 -- a call that may be of the wrapper itself, hands it nothing new)
-by_wrapper[walk](X, C)     :- arm_site[walk](C, W), enters_w[walk](X, W), again_in[walk](X, W), own_to[walk](X, _, W, _).
+by_wrapper[walk](X, C, W)  :- arm_site[walk](C, W), enters_w[walk](X, W), again_in[walk](X, W), own_to[walk](X, _, W, _).
 again_in[walk](X, W)       :- wrapped_in[walk](X, W).
-two[walk](X, C)            :- by_wrapper[walk](X, C).
-two[walk](Y, X)            :- by_wrapper[walk](on(Y, X), _).
-may_come[walk](on(X, C), E) :- by_wrapper[walk](X, C), may_come[walk](C, E).
-stem[walk](X, X)           :- two[walk](X, _), runs[walk](X, _).
-stem[walk](on(X, C), R)    :- two[walk](X, C), stem[walk](X, R).
+two[walk](X, C, W)         :- by_wrapper[walk](X, C, W).
+two[walk](Y, X, V)         :- by_wrapper[walk](on(Y, X), _, _), wrapped_in[walk](X, V), enters_w[walk](Y, V).
+may_come[walk](on(X, C), E) :- by_wrapper[walk](X, C, _), may_come[walk](C, E).
+stem[walk](X, X)           :- two[walk](X, _, _), runs[walk](X, _).
+stem[walk](on(X, C), R)    :- two[walk](X, C, _), stem[walk](X, R).
 shown[walk](C)             :- plain_site[walk](C).
 shown[walk](on(X, C))      :- stem[walk](on(X, C), R), plain_site[walk](R).
 stands[walk](C, I, A)      :- plain_site[walk](C), arg_at[flow](C, I, A).
 stands[walk](on(X, C), I, A) :- laid[walk](X, C, I, A).
-held_at[walk](X, J, A)     :- two[walk](X, _), arg[walk](X, J, A).
-held_at[walk](on(Y, X), J, A) :- two[walk](on(Y, X), _), laid[walk](Y, X, J, A).
-laid[walk](X, C, I, A)     :- two[walk](X, C), strings[walk](C, D, _, P), held_at[walk](X, N, A), N >= P, I is N - P + D.
-laid[walk](X, C, I, A)     :- two[walk](X, C), strings[walk](C, D, _, _), arg_at[flow](C, I, A), I < D.
+held_at[walk](X, J, A)     :- two[walk](X, _, _), arg[walk](X, J, A).
+held_at[walk](on(Y, X), J, A) :- two[walk](on(Y, X), _, _), laid[walk](Y, X, J, A).
+laid[walk](X, C, I, A)     :- two[walk](X, C, W), strings[walk](C, D, W, P), held_at[walk](X, N, A), N >= P, I is N - P + D.
+laid[walk](X, C, I, A)     :- two[walk](X, C, W), strings[walk](C, D, W, _), arg_at[flow](C, I, A), I < D.
 laid[walk](X, C, I, A)     :- strung_n[walk](X, C, M), strings[walk](C, D, _, _), argument_at[code](C, J, A), J > D, I is J - 1 + M.
-laid[walk](X, C, I, A)     :- two[walk](X, C), own_to[walk](C, I, W, J), held_at[walk](X, J, A).
-laid[walk](X, C, I, A)     :- two[walk](X, C), own_to[walk](C, _, _, _), arg_at[flow](C, I, A), not own_at[walk](C, I).
+laid[walk](X, C, I, A)     :- two[walk](X, C, W), own_to[walk](C, I, W, J), held_at[walk](X, J, A).
+laid[walk](X, C, I, A)     :- two[walk](X, C, W), own_to[walk](C, _, W, _), arg_at[flow](C, I, A), not own_at[walk](C, I, W).
 laid[walk](X, C, I, A)     :- unsaid_at[walk](X, C, I, W, J), param[value](W, J, P), assign[value](_, P, A).
 laid[walk](X, C, I, nothing) :- unsaid_at[walk](X, C, I, W, J), not filled_in_place[walk](W, J).
 -- (of a call that itself hands on a list nothing is known by place: there the wrapper's own parameter stands for all of them)
-laid[walk](X, C, I, A)     :- two[walk](X, C), stem[walk](X, R), not plain_site[walk](R), arg[walk](C, I, A).
-unsaid_at[walk](X, C, I, W, J) :- two[walk](X, C), own_to[walk](C, I, W, J), shown[walk](X), count_at[walk](X, N), J >= N.
-own_at[walk](C, I)         :- own_to[walk](C, I, _, _).
+laid[walk](X, C, I, A)     :- two[walk](X, C, _), stem[walk](X, R), not plain_site[walk](R), arg[walk](C, I, A).
+unsaid_at[walk](X, C, I, W, J) :- two[walk](X, C, W), own_to[walk](C, I, W, J), shown[walk](X), count_at[walk](X, N), J >= N.
+own_at[walk](C, I, W)      :- own_to[walk](C, I, W, _).
 sort[walk](nothing, undefined).
-strung_n[walk](X, C, M)    :- two[walk](X, C), strings[walk](C, _, _, P), count_at[walk](X, N), N >= P, M is N - P.
-strung_n[walk](X, C, 0)    :- two[walk](X, C), strings[walk](C, _, _, P), count_at[walk](X, N), N < P.
+strung_n[walk](X, C, M)    :- two[walk](X, C, W), strings[walk](C, _, W, P), count_at[walk](X, N), N >= P, M is N - P.
+strung_n[walk](X, C, 0)    :- two[walk](X, C, W), strings[walk](C, _, W, P), count_at[walk](X, N), N < P.
 count_at[walk](C, N)       :- given_n[walk](C, N).
 count_at[walk](on(X, C), N) :- strung_n[walk](X, C, M), arg_count[code](C, K), N is K - 1 + M.
-count_at[walk](on(X, C), N) :- two[walk](X, C), own_to[walk](C, _, _, _), given_n[walk](C, N).
+count_at[walk](on(X, C), N) :- two[walk](X, C, W), own_to[walk](C, _, W, _), given_n[walk](C, N).
 handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), strings[walk](C, D, W, P), handed_far[walk](W, N, A), I is N - P + D.
 handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), own_to[walk](C, I, W, J), handed_far[walk](W, J, A).
 
