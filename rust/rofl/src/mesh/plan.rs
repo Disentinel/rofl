@@ -283,6 +283,18 @@ pub struct AggDef {
     /// A rank's subject or a quantile's percent that the members do not read: the group is sealed once, without it,
     /// as its values sorted, and each cell that asks it answers from them (f_a_rank_per_member_stored_its_group_per_subject).
     pub share: Option<(T, usize)>,
+    /// Which groups its rule asks it for, where the program says it (`Program::says_asked`).
+    pub asks: Asked,
+}
+
+/// The groups a rule looks an aggregate up by.
+pub enum Asked {
+    /// Those its members make, or the program says none.
+    Untold,
+    /// The one there is: nothing before the aggregate names another.
+    Once(Vec<T>),
+    /// The rows of this relation, each a cell's key, concluded by the premises before the aggregate.
+    Rows(usize),
 }
 
 impl AggDef {
@@ -367,6 +379,11 @@ pub struct Program {
     pub rec: Vec<bool>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
+    /// The groups each aggregate is asked for are rows of a relation of their own, so that a change moves them as any
+    /// other: a world that takes its changes itself reads its cells off what it holds.
+    pub says_asked: bool,
+    /// An aggregate is asked for groups no relation could say.
+    pub unsaid: bool,
     /// Per relation, whether a book the plan cuts (`cut[fixpointplan](B)`) makes its facts lemmas: a `why` stops at
     /// one (`[lemma File:Line]`), and `why all` goes on into its proof.
     pub lemma: Vec<bool>,
@@ -1107,6 +1124,32 @@ impl Program {
         Ok((self.rel_ix[&(name, args(a).len())], skip))
     }
 
+    /// The groups premise `k` of `r`, an aggregate over `by`, is asked for, `before` the premises written before it: a
+    /// cell is asked only past every one of them. `whole`: they bind its whole key.
+    #[allow(clippy::too_many_arguments)]
+    fn asks(&mut self, r: &RRule, k: usize, before: &[B], by: &[T], share: Option<(T, usize)>, whole: bool, name: &str) -> Asked {
+        if !whole && share.is_none() {
+            return Asked::Untold;
+        }
+        let mut key = by.to_vec();
+        if let Some((t, at)) = share {
+            key.insert(at, t);
+        }
+        if whole && before.iter().any(|b| matches!(b, B::Pos(_))) {
+            if !self.says_asked {
+                return Asked::Untold;
+            }
+            let rel = self.rel(&format!("$asks|{name}"), key.len());
+            self.rules.push(Rule { head: Atom { rel, args: key }, body: before.to_vec(), nvars: r.nvars, names: r.names.clone(), added: 0, stratum: 0, text: format!("$asks|{name} of {}", r.text), rid: rule_id(&r.text) });
+            return Asked::Rows(rel);
+        }
+        if whole && k == 0 && !r.body.iter().any(|b| matches!(b, RB::Pos(_))) {
+            return Asked::Once(key);
+        }
+        self.unsaid = true;
+        Asked::Untold
+    }
+
     fn add_rule(&mut self, r: &RRule) -> Result<(), String> {
         // `at_least(N, ...)` with N at most 0 holds with no member: a rule of its own without the threshold
         if let Some(k) = r.body.iter().position(|b| matches!(b, RB::Agg(a) if a.op == "atleast")) {
@@ -1250,7 +1293,8 @@ impl Program {
                     a.body.iter().for_each(|x| rb_vars(x, &mut bv));
                     let exact = bv.iter().all(|v| hv.contains(v));
                     let after = k > 0;
-                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after, share: share.map(T::Var).zip(share_at) });
+                    let asks = self.asks(r, k, &body, &by, share.map(T::Var).zip(share_at), group.is_empty(), &ak);
+                    self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after, share: share.map(T::Var).zip(share_at), asks });
                     let mut args = by;
                     args.push(a.result.clone());
                     body.push(B::Agg(n, args));
@@ -1465,8 +1509,8 @@ impl Program {
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
     /// `reads_holes`: a rule the front end's cone left out reads `hole`, as the whole world's do.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool, asked_cells: bool) -> Result<Program, String> {
-        let mut p = Program { asked_cells, ..Program::default() };
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool, asked_cells: bool, says_asked: bool) -> Result<Program, String> {
+        let mut p = Program { asked_cells, says_asked, ..Program::default() };
         for (name, ar) in facts {
             p.rel(name, *ar);
         }
@@ -1741,7 +1785,7 @@ impl Program {
             self.rels[l].fin = Some(fin);
             self.rels[l].own = Some(key);
             let arr = self.arr(l, (0..key).collect());
-            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false, share: None });
+            self.aggs.push(AggDef { op: op.clone(), of: l, into: fin, group: key, arr, empty: None, text: String::new(), cell: None, pct: None, reads: Vec::new(), skip: 0, params: 0, desc: Vec::new(), read: fin, exact: true, after: false, share: None, asks: Asked::Untold });
             for r in &mut self.rules {
                 if r.head.rel == l || inside.get(r.head.rel).copied().unwrap_or(false) {
                     continue;

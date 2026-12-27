@@ -1364,6 +1364,8 @@ pub fn main(args: Vec<String>) {
     // the relations a question unfolds: views, and those answered on demand with an answer that is not ground
     let mut on_demand: BTreeMap<(String, usize), Vec<String>> = Default::default();
     let mut session: Option<crate::session::Session> = None;
+    // what a world that takes its changes itself says its cells sealed at
+    let mut rounds: Option<warm::Rounds> = None;
     let mut called: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
@@ -1645,6 +1647,9 @@ pub fn main(args: Vec<String>) {
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 let out = |n: &str| n.starts_with("want_key[") || n.starts_with("scan_request[");
                 asks_out = w.rules.iter().any(|r| out(&r.head.rel)) || w.facts.iter().any(|(n, _, rows)| out(n) && !rows.is_empty());
+                if (resident || WARM.load(std::sync::atomic::Ordering::Relaxed)) && w.rules.iter().any(|r| r.reads(&warm::is_cell)) {
+                    rounds = Some(w.session.eval.rounds_by_name());
+                }
                 if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
@@ -2037,7 +2042,8 @@ pub fn main(args: Vec<String>) {
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
     let mut stood: Option<warm::Stood> = None;
     let mut goes_on = GOES_ON.lock().unwrap().take_if(|_| resume_from.as_deref() == Some(ON_HELD));
-    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some());
+    let says_asked = reads_cells && first && (resident || WARM.load(std::sync::atomic::Ordering::Relaxed));
+    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some(), says_asked);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
     let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok()).map(Arc::new);
@@ -2589,8 +2595,8 @@ pub fn main(args: Vec<String>) {
         if unknowns_given || !prog.ds.is_empty() {
             declined("the world says what it does not know");
         }
-        // (they are read off an evaluation whole, which an edit of a live world does not make: they would stay as they were)
-        if resident && reads_cells {
+        // (they are read off an evaluation whole, which an edit of a live world does not make: off what it holds, where that says them)
+        if resident && reads_cells && (sealed || !warm::cells_apart(&prog)) {
             declined("its rules read the cells of its aggregates as facts");
         }
         let mut rels: [Vec<usize>; 2] = Default::default();
@@ -3248,7 +3254,7 @@ pub fn main(args: Vec<String>) {
         ds_cycle();
         let shrugs = live::Shrugs { rules: rules.clone(), undefined: wfs_undefined.clone(), stated: stated.clone() };
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs, cells: None };
         live.say_unknown(&late_holes.lock().unwrap());
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
@@ -3259,6 +3265,13 @@ pub fn main(args: Vec<String>) {
             eprintln!("live: the first change taken in {:.2} s", t1.elapsed().as_secs_f64());
             if eval::trace() {
                 eprintln!("rss with the first change: {} MB, {} words of base facts", rss_mb(), live.base.iter().map(|x| x.2.len()).sum::<usize>());
+            }
+        }
+        // (from here on each change says what it moved of them, by what the world holds: as they were given it so far)
+        if reads_cells {
+            if let Err(e) = live.reads_cells(rounds.take().unwrap_or_default()) {
+                eprintln!("live: {e}");
+                std::process::exit(70);
             }
         }
         eval::DEADLINE.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -4113,13 +4126,13 @@ pub fn main(args: Vec<String>) {
                 (!known, "it holds an unknown"),
                 (cut, "a wall cut it"),
                 (!prog.wit, "it keeps no derivations"),
-                (reads_cells, "its rules read the cells of its aggregates as facts"),
+                (reads_cells && !(warm::cells_apart(&prog) && rounds.as_ref().is_some_and(|by| warm::cells_given(&prog, &kept_sets.lock().unwrap(), by, &gave))), "a cell of its aggregates its rules read as a fact is not told of what it holds"),
                 (rules_read_shrug, "its rules read what is not known"),
                 (asks_out, "it asks the outside"),
                 (ticks > 0 || staged.is_some(), "it has ticks"),
                 (wfs.is_some(), "it negates in a cycle"),
                 (!prog.held_holes.is_empty() || !prog.moot.is_empty() || !prog.ring_faults.is_empty(), "it was evaluated again with its unknowns told"),
-                (gave.iter().any(|f| !f.2.is_empty()), "what it was given is not all it read"),
+                (gave.iter().any(|f| !(f.2.is_empty() || reads_cells && warm::is_cell(&f.0))), "what it was given is not all it read"),
                 (prog.rels.iter().any(|r| r.name.contains("[profile]")), "it reads its own profile"),
             ];
             let why = why.into_iter().find(|w| w.0).map(|w| w.1).or_else(|| resume::refused(&prog));
@@ -4128,7 +4141,7 @@ pub fn main(args: Vec<String>) {
             }
             why.is_none()
         });
-        let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval)));
+        let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval), rounds.clone()));
         let keep_state = keep_state && warm.is_none();
         let keep = {
             let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
@@ -4215,7 +4228,7 @@ pub fn main(args: Vec<String>) {
                     }
                     img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
                     img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
-                    (img.cut, img.aged) = (cut, aged);
+                    (img.cut, img.aged, img.apart) = (cut, aged, reads_cells && !sealed && warm::cells_apart(&prog));
                     img.stated(said.unwrap_or_default());
                     img
                 })

@@ -659,8 +659,11 @@ derivations takes an edit so too: what rested on a row gone is found by reading 
 repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB, and the first
 edit spills 11 GB more. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a threshold, a closure, `@next` or a rule
-that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the
-cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`): they are said by an evaluation whole. A rule edited under a live world ends it, and one is raised in its place from
+that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks. A world whose rules read the
+cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`) stays live too: after an edit
+the cells are read off what the world holds then, and what moved of them is a second change (some 10 ms for each 1 000 facts
+of the world, so it grows with it). Not so where a cell rests on the cells, a lattice reads itself, a relation has a
+dominance, a rule concludes `@next`, or the world is `sealed(provenance)` or holds an unknown: there each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
 the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
 state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
@@ -2995,7 +2998,8 @@ holds (the kernel judges the program) and about 0.3-0.5 ms more for each 1 000 f
 world held at its first change. What is still taken on whole or from a kept state, the reason in `full` where it
 is evaluated whole: a world that is named (its file is written at each `evaluate`), says `sealed(provenance)`, holds an
 unknown, was cut by a wall, has ticks, scans of the outside or a negation in a cycle; a change of more facts than the
-world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`). `rows` of a relation that holds some,
+world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`); a rule in or out, and a `fork`, of a world whose rules
+read the cells of its aggregates. `rows` of a relation that holds some,
 `fact`, `cell`, `holding` and `excise` still fill the session with the whole world at the first call after an edit: ask
 by `ask`.
 

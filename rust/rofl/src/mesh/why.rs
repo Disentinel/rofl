@@ -1,7 +1,7 @@
 //! `--why FACT` and `--why-all FACT`: how a fact was derived, in the text of the current engine's `rofl why`.
 
 use crate::mesh::eval::{AXIOM, FOLDED, NONE, PAIR};
-use crate::mesh::plan::{B, T};
+use crate::mesh::plan::{Asked, B, T};
 use crate::mesh::plan::Program;
 use crate::mesh::store::{Set, Shard};
 use crate::mesh::val;
@@ -474,6 +474,12 @@ impl<'a> Why<'a> {
         self
     }
 
+    /// The same, each relation ranked in the round `rounds` says.
+    pub fn ranked(mut self, rounds: std::collections::HashMap<String, u32>) -> Self {
+        self.rounds = Some(rounds);
+        self
+    }
+
     /// The same, told into the world as facts.
     pub fn reflected(mut self) -> Self {
         self.reflected = true;
@@ -835,7 +841,8 @@ impl<'a> Why<'a> {
             if prog.rules.iter().filter(reader).any(|r| prog.rels[r.head.rel].name.contains("@next[")) != next {
                 continue;
             }
-            let mut members: Vec<(Vec<val::Val>, u64)> = Vec::new();
+            let mut members: HashMap<Vec<val::Val>, Vec<(Vec<val::Val>, u64)>> = HashMap::default();
+            let mut keys: Vec<Vec<val::Val>> = Vec::new();
             for sh in self.sets {
                 let set = &sh[ag.of];
                 for j in 0..set.n {
@@ -843,7 +850,10 @@ impl<'a> Why<'a> {
                         continue;
                     }
                     let row = if set.w == 0 { &[][..] } else { set.row(j) };
-                    members.push((row.to_vec(), crate::mesh::eval::fid(ag.of, row)));
+                    members.entry(row[..ag.group].to_vec()).or_insert_with_key(|k| {
+                        keys.push(k.clone());
+                        Vec::new()
+                    }).push((row.to_vec(), crate::mesh::eval::fid(ag.of, row)));
                 }
             }
             // a group whose value is a hole is a cell with no value, its members and seals said all the same
@@ -861,9 +871,9 @@ impl<'a> Why<'a> {
                     }
                 }
             }
-            for (row, _) in &members {
-                if seen.insert(row[..ag.group].to_vec()) {
-                    groups.push((row[..ag.group].to_vec(), None));
+            for key in keys {
+                if seen.insert(key.clone()) {
+                    groups.push((key, None));
                 }
             }
             // a group asked and found empty, or held by a hole, is a cell all the same
@@ -904,11 +914,13 @@ impl<'a> Why<'a> {
                 }
             }
             {
+                let shared = ag.share.as_ref().map(|_| more_of(asked, ai)).unwrap_or_default();
                 for (g, v) in &groups {
                   let g = &g[..];
+                  let members = members.get(g).map_or(&[][..], Vec::as_slice);
                   let cells: Vec<(Vec<val::Val>, Option<val::Val>)> = match &ag.share {
                       None => vec![(g.to_vec(), *v)],
-                      Some((_, at)) => more_of(asked, ai).into_iter().filter(|(k, _)| rest(k) == g).map(|(k, holed)| {
+                      Some((_, at)) => shared.iter().filter(|(k, _)| rest(k) == g).cloned().map(|(k, holed)| {
                           let p = val::as_int(k[*at]);
                           let v = if holed { None } else { v.zip(p).and_then(|(h, p)| crate::mesh::eval::shared_value(&ag.op, h, p)).map(val::int) };
                           (k, v)
@@ -917,7 +929,7 @@ impl<'a> Why<'a> {
                   // (a cell without a value stages nothing: the tick after does not know it)
                   for (full, v) in cells.iter().filter(|c| !next || c.1.is_some()) {
                     let c = crate::mesh::eval::cell_term(cell, full);
-                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().filter(|m| &m.0[..ag.group] == g).map(|(row, f)| {
+                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().map(|(row, f)| {
                         let proj = row[ag.group + ag.params..].to_vec();
                         let mut s = String::from("(");
                         for (k, x) in proj.iter().enumerate() {
@@ -3350,7 +3362,6 @@ fn label_text(l: val::Val) -> Vec<Piece<val::Val>> {
     }
 }
 
-/// The group of aggregate `ai` that a derivation read empty, if it read one.
 /// The cells of aggregate `ai` a rule asked, in key order: each key and whether it was holed.
 fn more_of(asked: &HashSet<(usize, Vec<val::Val>, bool)>, ai: usize) -> Vec<(Vec<val::Val>, bool)> {
     let mut v: Vec<(Vec<val::Val>, bool)> = asked.iter().filter(|a| a.0 == ai).map(|a| (a.1.clone(), a.2)).collect();
@@ -3358,6 +3369,23 @@ fn more_of(asked: &HashSet<(usize, Vec<val::Val>, bool)>, ai: usize) -> Vec<(Vec
     v
 }
 
+/// The cells the rules of a world asked, off the rows that say them (`Program::says_asked`), none of them holed.
+pub fn asked(prog: &Program, sets: &[Shard]) -> HashSet<(usize, Vec<val::Val>, bool)> {
+    let mut out = HashSet::default();
+    for (ai, ag) in prog.aggs.iter().enumerate() {
+        match &ag.asks {
+            Asked::Untold => {}
+            Asked::Once(key) => _ = out.insert((ai, key.iter().map(|t| crate::mesh::eval::build(t, &[])).collect(), false)),
+            Asked::Rows(r) => out.extend(sets.iter().flat_map(|sh| {
+                let set = &sh[*r];
+                (0..set.n).filter(|&i| !set.dead(i)).map(move |i| (ai, set.row(i).to_vec(), false))
+            })),
+        }
+    }
+    out
+}
+
+/// The group of aggregate `ai` that a derivation read empty, if it read one.
 fn empty_group(prog: &Program, w: &Why, ai: usize, wit: &[u64]) -> Option<Vec<val::Val>> {
     let rule = &prog.rules[(wit[0] & 0xffff_ffff) as usize];
     let ps = &wit[1..];

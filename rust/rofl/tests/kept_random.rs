@@ -95,6 +95,7 @@ enum Of {
     Tree,
     Sealed,
     Unknown,
+    Cells,
 }
 
 fn fact(r: &mut Rng) -> String {
@@ -115,7 +116,7 @@ fn rule(r: &mut Rng, of: Of) -> String {
     // (a negation and a count read what is below, so that every world made has its strata)
     let upto = |r: &mut Rng, n: usize| match r.below(n + 1) { 0 => "e".to_string(), i => format!("p{}", i - 1) };
     let (b, c, low) = (upto(r, h + 1), upto(r, h + 1), upto(r, h));
-    match r.below(if of == Of::Plain || of == Of::Sealed { 13 } else { 17 }) {
+    match r.below(if [Of::Plain, Of::Sealed, Of::Cells].contains(&of) { 13 } else { 17 }) {
         0 => format!("{to}(X, Y) :- {b}(X, Y)."),
         1 => format!("{to}(X, Z) :- {b}(X, Y), {c}(Y, Z)."),
         2 => format!("{to}(X, Y) :- {b}(Y, X)."),
@@ -207,6 +208,7 @@ fn made(of: Of, seed: u64, worlds: u64) {
                     tree = NAMES.iter().zip(&parent).filter_map(|(x, p)| Some(format!("par({}, {x}).\n", (*p)?))).collect();
                 }
                 Of::Unknown if s % 2 == 0 => head += "sealed(provenance).\n",
+                Of::Cells => head = CELLS.into(),
                 Of::Plain | Of::Unknown => {}
             }
             let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
@@ -216,7 +218,7 @@ fn made(of: Of, seed: u64, worlds: u64) {
             write("r.rofl", head + &said.join("\n") + "\n");
             write("a.rofl", facts[0].join("\n") + "\n");
             write("b.rofl", facts[1].join("\n") + "\n" + &tree);
-            let q = question(r);
+            let q = if of == Of::Cells && r.chance(80) { vec!["ask".into(), format!("c{}(X, Y)", r.below(6))] } else { question(r) };
             let args: Vec<&str> = q.iter().map(String::as_str).chain(["r.rofl", "a.rofl", "b.rofl"]).collect();
             if let Some(d) = w.differs(&args) {
                 bad.push(format!("seed {s}, step {step}: {d}"));
@@ -233,6 +235,11 @@ fn made(of: Of, seed: u64, worlds: u64) {
 #[test]
 fn worlds_of_plain_rules() {
     made(Of::Plain, 1000, 30);
+}
+
+#[test]
+fn worlds_whose_rules_read_their_cells() {
+    made(Of::Cells, 5500, 40);
 }
 
 #[test]
@@ -301,7 +308,17 @@ impl Drop for Serve {
     }
 }
 
-const SERVED: [&str; 13] = ["g", "p0", "p1", "p2", "p3", "p4", "p5", "q1", "q3", "fn", "best", "open", "e"];
+const SERVED: [&str; 19] = ["g", "p0", "p1", "p2", "p3", "p4", "p5", "q1", "q3", "fn", "best", "open", "e", "c0", "c1", "c2", "c3", "c4", "c5"];
+
+/// Rules that read as facts the cells of the aggregates beside them: a group asked for by what stands before it, found or
+/// empty, one there is always one of, one its members make, one two cells share, one after another, a quorum, a lattice.
+const CELLS: &str = "edb(e).\nedb(n).\nedb(w).\nlattice low(A, min C).\nlow(A, C) :- w(A, C).\n\
+a0(X, N) :- n(X), N is count(Y : e(X, Y)).\na1(N) :- N is count(X : n(X)).\na2(X, M) :- M is max(W : w(X, W)).\n\
+a3(X, R) :- w(X, C), R is rank(C, D : w(_, D)).\na4(X) :- n(X), at_least(2, Y : e(X, Y)).\n\
+a5(X, N) :- n(X), e(X, Y), N is sum(W ; Y : w(Y, W)), N > 1.\n\
+a6(X, N, M) :- n(X), N is count(Y : e(X, Y)), N > 0, M is count(Z : e(Z, X)).\n\
+c0(C, v(V, H)) :- agg_cell[$kernel](C, V, H).\nc1(C, v(R, N)) :- agg_sealed[$kernel](C, R, N).\nc2(C, v(K, L, H)) :- agg_member[$kernel](C, K, L, H).\n\
+c3(C, v(K, P)) :- agg_member_prem[$kernel](C, K, P).\nc4(F, v(N, H, R)) :- lattice_member[$kernel](F, N, H, R).\nc5(F, v(N, P)) :- lattice_member_prem[$kernel](F, N, P).\n";
 
 /// A WORLD SERVED AND EDITED ANSWERS AS ONE SERVED ANEW: facts and rules come and go at random, and after each edit every
 /// relation, a few proofs and refusals and what the watcher was told are set beside a world given the same statements.
@@ -317,6 +334,7 @@ fn served(of: Of, seed: u64, worlds: u64) {
             Of::Lattice => "edb(e).\nedb(n).\nedb(w).\nlattice best(A, min C).\n",
             Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
             Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
+            Of::Cells => CELLS,
             Of::Plain | Of::Unknown => "edb(e).\nedb(n).\nedb(w).\n",
         };
         let text = |facts: &std::collections::BTreeSet<String>, rules: &std::collections::BTreeSet<String>| head.to_string() + &rules.iter().chain(facts).cloned().collect::<Vec<_>>().join("\n") + "\n";
@@ -407,6 +425,11 @@ fn served(of: Of, seed: u64, worlds: u64) {
 #[test]
 fn served_worlds_of_plain_rules() {
     served(Of::Plain, 7000, 20);
+}
+
+#[test]
+fn served_worlds_whose_rules_read_their_cells() {
+    served(Of::Cells, 7400, 20);
 }
 
 #[test]
