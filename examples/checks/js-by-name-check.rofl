@@ -41,9 +41,14 @@ bn_ran("options.js", 38, "options.js", 42).  bn_ran("options.js", 43, "options.j
 bn_ran("options.js", 46, "options.js", 9).  bn_ran("options.js", 47, "options.js", 9).  bn_ran("options.js", 48, "options.js", 9).
 bn_ran("options.js", 53, "options.js", 49).  bn_ran("options.js", 55, "options.js", 4).  bn_ran("options.js", 62, "options.js", 52).
 bn_ran("options.js", 66, "options.js", 4).  bn_ran("options.js", 68, "options.js", 9).  bn_ran("options.js", 69, "options.js", 61).
-bn_ran("options.js", 70, "options.js", 64).  bn_ran("options.js", 78, "options.js", 72).  bn_ran("options.js", 78, "options.js", 73).
+bn_ran("options.js", 69, "options.js", 69).  bn_ran("options.js", 70, "options.js", 70).  bn_ran("options.js", 70, "options.js", 64).  bn_ran("options.js", 78, "options.js", 72).  bn_ran("options.js", 78, "options.js", 73).
 bn_ran("options.js", 81, "options.js", 75).  bn_ran("options.js", 89, "options.js", 83).  bn_ran("options.js", 89, "options.js", 92).
 bn_ran("options.js", 91, "options.js", 85).  bn_ran("options.js", 92, "options.js", 85).
+bn_ran("options.js", 105, "options.js", 94).  bn_ran("options.js", 106, "options.js", 94).  bn_ran("options.js", 107, "options.js", 94).
+bn_ran("options.js", 108, "options.js", 96).  bn_ran("options.js", 108, "options.js", 97).  bn_ran("options.js", 109, "options.js", 100).
+bn_ran("options.js", 109, "options.js", 101).  bn_ran("options.js", 110, "options.js", 102).  bn_ran("options.js", 110, "options.js", 103).
+bn_ran("options.js", 112, "options.js", 104).  bn_ran("options.js", 114, "options.js", 94).  bn_ran("options.js", 115, "options.js", 114).
+bn_ran("options.js", 115, "options.js", 119).  bn_ran("options.js", 118, "options.js", 113).
 bn_ran("prototype.js", 5, "shared.js", 1).  bn_ran("prototype.js", 8, "prototype.js", 7).  bn_ran("prototype.js", 10, "prototype.js", 3).
 bn_ran("prototype.js", 10, "prototype.js", 5).  bn_ran("prototype.js", 10, "prototype.js", 6).  bn_ran("prototype.js", 10, "prototype.js", 7).
 bn_ran("prototype.js", 10, "prototype.js", 9).

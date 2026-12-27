@@ -3128,6 +3128,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", cat_asks)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", run_as).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", run_behind).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", run_through).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", of_near_table).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", put_later).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", far_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", far_read).

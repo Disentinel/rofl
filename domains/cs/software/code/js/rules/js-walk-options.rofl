@@ -3,13 +3,17 @@
 -- (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
 
 -- `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
--- Not through `has(T, k) ? T[k] : T.plain`: two of these in the chat of vscode, and the whole of src/vs did not end
+-- So is that of `has(T, k) ? T[k] : T.plain`, unless T is a table in sight that nothing is put on later: all it
+-- holds is run there by `from_table`, and which key came is not asked. Asked of two settings that name one, in the chat of vscode, it
+-- kept the whole of src/vs from ending
 run_as[walk](X)            :- run_behind[walk](X), computed_key[code](X, _).
 run_behind[walk](X)        :- run_as[walk](E), run_through[walk](E, X).
 run_behind[walk](X)        :- run_behind[walk](E), run_through[walk](E, X).
 run_through[walk](E, X)    :- passes[value](E, X).
 run_through[walk](E, X)    :- gives[value](E, X), logical[value](E, _, _, _).
-
+run_through[walk](E, X)    :- gives[value](E, X), not of_near_table[walk](X).
+of_near_table[walk](X)     :- object_of[code](X, T), node_of[flow](T, O), table_fn[walk](O, _), not put_later[walk](O).
+put_later[walk](O)         :- assign[value](_, L, _), object_of[code](L, T), node_of[flow](T, O), literal_obj[walk](O).
 -- `context.tables[name](node)`, where the table came from further than its text: any function it holds. Where the table is in sight this
 -- is `from_table` (js-walk-forms.rofl). Only the run goes to look for the table, as `put(run_any, U)`, a job like any write; and only where the
 -- table is a member under a name some object of the program keeps a table under: asked of any object read by a computed key,

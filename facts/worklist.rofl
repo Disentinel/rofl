@@ -5026,7 +5026,8 @@ work(w_js_what_vue_still_loses,
 work_state(w_js_what_vue_still_loses, open).
 work(w_js_a_member_run_through_a_choice,
   "`const f = has(T, k) ? T[k] : T.plain; f(x)` DOES NOT RUN THE MEMBERS OF T (2026-12-27). js-walk-options.rofl runs a member through a cast, `||`, `&&` and `??`, not through `? :`. With it two places of vscode, the factories of buffers and of animations in chatIncrementalRendering.ts, kept the whole of src/vs from ending beside the five changes of the model queued that day (1070 M firings without, 2100 M and growing with); 2405 files and 31 records did not show it. Which of the objects made there is asked for everything was not found. Next: start at BUFFER_MODES[raw](this._domNode).").
-work_state(w_js_a_member_run_through_a_choice, open).
+work_state(w_js_a_member_run_through_a_choice, done).
+work_closed_by(w_js_a_member_run_through_a_choice, "domains/cs/software/code/js/rules/js-walk-options.rofl").
 work(w_js_a_handler_of_one_compiler_at_another,
   "TWO COMPILERS OVER ONE CONTEXT ARE NOT TOLD APART (2026-12-27). vue: `transform(root, options)` is called by the DOM compiler and by the SSR one, each with options of its own, and `context.onError`, `context.isCustomElement`, `context.directiveTransforms[name]` answer at every place with the functions of all of them: of 39 names no run saw that came with js-walk-options.rofl, 15 are of this (a table of the DOM compiler in ssrTransformElement.ts, the error handler of vue/index.ts in the SSR transforms). Next: which list of transforms a transform came in says which options it can meet.").
 work_state(w_js_a_handler_of_one_compiler_at_another, open).
