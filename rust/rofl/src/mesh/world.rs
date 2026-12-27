@@ -986,6 +986,8 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
+    // (what a tick staged into a lattice is read: the session holds what its cells close on)
+    s.eval.staged_to_cells();
     Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked, not_given: Vec::new() })
 }
 
@@ -1225,7 +1227,9 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
     for (name, a) in decls {
         for b in books.get(name).into_iter().flatten() {
             let rel = rel_name(name, b);
-            let Some(ar) = rules.iter().find(|r| r.head.rel == rel).map(|r| r.head.args.len()) else { continue };
+            // (one only a tick stages into folds as any other)
+            let next = rel.replacen('[', "@next[", 1);
+            let Some(ar) = rules.iter().find(|r| r.head.rel == rel || r.head.rel == next).map(|r| r.head.args.len()) else { continue };
             if ar == 0 {
                 return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
             }

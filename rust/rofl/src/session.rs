@@ -1038,7 +1038,7 @@ impl Session {
         }
         // (a tick goes on from the one reached, with what was told since: one tick more of mesh's)
         let st = &self.eval.store;
-        let now: std::collections::BTreeSet<String> = st.all_facts().into_iter().filter(|&id| st.alive(id) && st.rec(id).base() && st.rec(id).tick_scope()).map(|id| st.key(&self.eval.h, id)).collect();
+        let now: std::collections::BTreeSet<String> = st.all_facts().into_iter().filter(|&id| st.alive(id) && st.rec(id).base() && st.rec(id).tick_scope()).map(|id| st.key(&self.eval.h, id)).chain(self.eval.staged_keys()).collect();
         let (at, from) = (self.eval.mesh_tick_at, self.eval.mesh_from.clone());
         self.eval.mesh_ticks = 1;
         self.eval.store.dirty = true;
@@ -1053,6 +1053,7 @@ impl Session {
             let st = &mut self.eval.store;
             let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
             st.remove_many(&ended);
+            self.eval.leave_staged();
             self.ticked.went(&now, Default::default());
             (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
             self.eval.store.tick = at + 1;
@@ -1082,8 +1083,14 @@ impl Session {
                 let st = &mut self.eval.store;
                 let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
                 st.remove_many(&ended);
-                for (r, p, a) in &staged {
-                    self.eval.store.put(&self.eval.h, *r, *p, a, F_BASE | F_TICK);
+                self.eval.leave_staged();
+                for (r, p, a) in staged {
+                    // (a lattice's cell holds what it folded of them)
+                    if self.eval.lat.is_cell(r) {
+                        self.eval.stage_to_cell(r, p, a);
+                    } else {
+                        self.eval.store.put(&self.eval.h, r, p, &a, F_BASE | F_TICK);
+                    }
                 }
                 self.eval.store.tick = self.eval.mesh_tick_at;
                 self.eval.store.journal.tick(self.eval.mesh_tick_at);
@@ -1500,7 +1507,10 @@ impl Session {
     /// spent. This store does not keep it; `crate::seed` says why it matters.
     pub fn save(&mut self) -> String {
         self.eval.settle_provenance();
-        crate::seed::snapshot(&self.eval.h, &self.eval.store)
+        // (a seed is evaluated again where it is opened: the values staged into a lattice are given it)
+        let mut e = self.eval.fork();
+        e.staged_from_cells();
+        crate::seed::snapshot(&e.h, &e.store)
     }
 
     /// `Rofl.run` (src/api.ts:1199): boundaries until the world stops moving.
@@ -1554,6 +1564,7 @@ impl Session {
     /// it would leave the rule that concluded it still concluding it — the
     /// caller wants `excise` and is told so.
     pub fn retract(&mut self, query: &str) -> Result<(), String> {
+        self.staged_given(query);
         let ids: Vec<FactId> = self.ground_fact(query, "retract").ok().and_then(|(id, _)| id).into_iter().collect();
         let before = self.base_alive(&ids);
         let r = self.told(crate::journal::Verb::Retract, |s| s.retract_unjournaled(query));
@@ -1580,21 +1591,26 @@ impl Session {
     /// world or a fact the path is not worked out for is retracted as
     /// `retract` does, and `Full` says why: the next evaluation answers.
     pub fn retract_delta(&mut self, query: &str) -> Result<Retraction, String> {
+        let staged = self.staged_given(query);
         let ids: Vec<FactId> = self.ground_fact(query, "retract").ok().and_then(|(id, _)| id).into_iter().collect();
         let before = self.base_alive(&ids);
-        let r = self.told(crate::journal::Verb::RetractDelta, |s| s.retract_delta_unjournaled(query));
+        let r = self.told(crate::journal::Verb::RetractDelta, |s| s.retract_delta_unjournaled(query, staged));
         self.journal_gone(&before);
         r
     }
 
-    fn retract_delta_unjournaled(&mut self, query: &str) -> Result<Retraction, String> {
+    fn retract_delta_unjournaled(&mut self, query: &str, staged: bool) -> Result<Retraction, String> {
         let id = self.base_fact(query)?;
         let rel = self.eval.store.rec(id).rel;
         let ft = self.fact_term(id);
         let request = [self.eval.h.mkf_named("retract", &[ft])];
-        if rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some()) {
+        let whole = match () {
+            _ if staged => Some("a tick staged it into a lattice"),
+            _ if rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some()) => Some("asks names the rules the world runs"),
+            _ => None,
+        };
+        if let Some(why) = whole {
             self.retract_unjournaled(query)?;
-            let why = "asks names the rules the world runs";
             self.evaluated_again(&request, why);
             return Ok(Retraction::Full(why.to_string()));
         }
@@ -1765,6 +1781,17 @@ impl Session {
         }
         out.extend(self.eval.store.virtual_keys(&self.eval.h));
         out
+    }
+
+    /// Whether `query` names a value a tick staged into a lattice; the store is then given it, to be taken out of it.
+    fn staged_given(&mut self, query: &str) -> bool {
+        let Ok(lit) = self.one_lit(query) else { return false };
+        let staged = self.eval.why_ground(&lit).is_ok_and(|p| self.eval.is_staged(lit.rel, p, &lit.args));
+        if staged {
+            self.eval.staged_from_cells();
+            self.eval.store.dirty = true;
+        }
+        staged
     }
 
     /// The base fact a retraction names, the world's assertions settled first.

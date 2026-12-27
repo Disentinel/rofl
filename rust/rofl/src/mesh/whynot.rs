@@ -219,8 +219,8 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
                 carried.push((id, r.name.clone(), row));
             }
             // (a world below gives its facts to the evaluation, no file to the session; what the kernel says of an
-            // evaluation goes with it)
-            if book != "$kernel" && set.by(i).any(|r| r == crate::mesh::eval::AXIOM) && staged.is_empty() {
+            // evaluation goes with it; a lattice is given nothing, a tick stages into it)
+            if book != "$kernel" && set.by(i).any(|r| r == crate::mesh::eval::AXIOM) && staged.is_empty() && !s.eval.lat.is_cell(rs) {
                 s.eval.store.give(id);
             }
             if set.by(i).next().is_some() {
