@@ -216,6 +216,14 @@ ran[v8]("own-names.js", "hbOne").
 ran[v8]("own-names.js", "hbReg").
 ran[v8]("own-names.js", "hbTwo").
 ran[v8]("own-names.js", "hbUp").
+ran[v8]("pairs.js", "a1").
+ran[v8]("pairs.js", "a2").
+ran[v8]("pairs.js", "b1").
+ran[v8]("pairs.js", "b2").
+ran[v8]("pairs.js", "done").
+ran[v8]("pairs.js", "m1").
+ran[v8]("pairs.js", "many").
+ran[v8]("pairs.js", "of a list").
 ran[v8]("promises.js", "aRun").
 ran[v8]("promises.js", "bRun").
 ran[v8]("promises.js", "directOne").
@@ -949,6 +957,10 @@ saw[v8]("own-names.js", "hbOne", "one").
 saw[v8]("own-names.js", "hbReg", "reg").
 saw[v8]("own-names.js", "hbTwo", "two").
 saw[v8]("own-names.js", "hbUp", "up").
+saw[v8]("pairs.js", "all", fn).
+saw[v8]("pairs.js", "last", 3).
+saw[v8]("pairs.js", "n", 1).
+saw[v8]("pairs.js", "n", 2).
 saw[v8]("params.js", "arguments0", "g0").
 saw[v8]("params.js", "arguments1", "g1").
 saw[v8]("params.js", "arrowPat", "arrowId").

@@ -417,7 +417,7 @@ of_frame[walk](D, G)       :- from_frame[walk](D, _, G, _).
 from_frame[walk](D, J, G, at(K))   :- arg[walk](D, J, A), param[walk](A, G, K).
 from_frame[walk](D, J, G, last)    :- arg[walk](D, J, A), last_given[walk](A, G).
 from_frame[walk](D, J, G, all(P))  :- arg[walk](D, J, A), rest[walk](A, G, P).
-last_given[walk](E, G)     :- pops_rest[walk](E, G), not popped_twice[walk](G).
+last_given[walk](E, G)     :- takes_last[walk](E, G).
 last_given[walk](E, G)     :- takes[walk](E, X), last_given[walk](X, G).
 pops_rest[walk](E, G)      :- list_op[walk](E, A, "pop"), rest[walk](A, G, _).
 popped_twice[walk](G)      :- pops_rest[walk](E, G), pops_rest[walk](X, G), X != E.
@@ -432,7 +432,9 @@ closed_asks[walk](S, T)    :- inner[walk](S, _, T), closing[walk](S), tok[walk](
 looked[walk](T)            :- closed_asks[walk](_, T).
 does[walk](A, run(cl(C, D))) :- closed_call[walk](C, S), closed[walk](S, A, D, _).
 by_closure[walk](C, D, G)  :- closed_call[walk](C, S), closed[walk](S, _, D, G).
-lent[walk](cl(C, D), J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, at(K)), arg_at[flow](C, K, A).
+lent[walk](cl(C, D), J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, at(K)), not framed_arg[walk](D, J), arg_at[flow](C, K, A).
+-- (what hangs on the call that handed fn is looked for there, js-walk-closures.rofl)
+run_afar[walk](D, F, J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, at(K)), framed_arg[walk](D, J), runs[walk](cl(C, D), F), arg_at[flow](C, K, A).
 lent[walk](cl(C, D), J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, last), last_arg[flow](C, A).
 lent[walk](cl(C, D), J, al(C, P)) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, all(P)).
 -- the list a closure hands on: what X was called with, from the place P on

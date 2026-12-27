@@ -34,6 +34,8 @@ lint_inside(T, "th/2.2", X) :- cs_part(T), T = th(_, X).
 lint_inside(T, "bk/2.1", X) :- cs_part(T), T = bk(X, _).
 lint_inside(T, "bl/2.1", X) :- cs_part(T), T = bl(X, _).
 lint_inside(T, "nth/1.1", X) :- cs_part(T), T = nth(X).
+lint_inside(T, "at/1.1", X) :- cs_part(T), T = at(X).
+lint_inside(T, "wr/1.1", X) :- cs_part(T), T = wr(X).
 lint_inside(T, "copy/2.1", X) :- cs_part(T), T = copy(X, _).
 lint_inside(T, "copy/2.2", X) :- cs_part(T), T = copy(_, X).
 lint_inside(T, "param/2.1", X) :- cs_part(T), T = param(X, _).
@@ -237,7 +239,6 @@ shape_owed(r0a0617fd, instances_meet, w_lint_both_sides_of_one_instance).  -- kn
 shape_owed(r25005429, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_run[walk](C, M, I), x_fn[walk](C, F), at_
 shape_owed(r3c3dcc3d, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), own_cb[walk](C, 
 shape_owed(rc41e65c6, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), arg_runs[walk](C
-shape_owed(r9daf7ae1, instances_meet, w_lint_both_sides_of_one_instance).  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
 shape_owed(r5b1d54f3, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
 shape_owed(r8247e674, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), of_host_class[walk](E), do
 shape_owed(rb401d38f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in

@@ -37,7 +37,12 @@ loose[walk](F, J) :- does[walk](F, J), getter[walk](F).
 -- THE OTHER HALF OF A CLOSURE: what it hands on. `map(fn) { return derived(() => fn(this.get())) }`: the function that `fn`
 -- is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,
 -- a parameter of `map` is X's argument. `cp(F, I)`: all that is asked of the parameter I of F.
-inner_call[walk](C, M, J) :- callee[walk](C, N), is_param[walk](N, M, J).
+inner_call[walk](C, M, J) :- callee[walk](C, N), as_param[walk](N, M, J).
+-- (`wrapAsync(fn)`, which gives back fn itself or one made of it, is still what was handed)
+as_param[walk](A, M, J) :- is_param[walk](A, M, J).
+as_param[walk](A, M, J) :- gives_same[walk](A, X), as_param[walk](X, M, J).
+as_param[walk](N, M, J) :- takes[walk](N, A), gives_same[walk](A, X), as_param[walk](X, M, J).
+gives_same[walk](A, X) :- resolves[code](A, H), gives_written[walk](H, E), param[walk](E, H, I), guarded[walk](E), arg_at[flow](A, I, X).
 -- another object of the class of `this` is not `this`: what hangs on it does not hang on the call around
 hung[walk](C, I, E) :- inner_call[walk](C, _, _), arg[walk](C, I, E).
 hung[walk](C, I, X) :- hung[walk](C, I, E), takes[walk](E, X), not made_as_this[walk](E, _), not twin_of[walk](E, _).
@@ -46,7 +51,14 @@ hangs_in[walk](C, I, M, L, run, E) :- hung[walk](C, I, E), inner_call[walk](C, M
 hangs_in[walk](C, I, M, L, call(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), not made_as_this[walk](E, _), mem[walk](N, X, K), is_param[walk](X, M, L).
 hangs_in[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, X, K), is_param[walk](X, M, L).
 hangs_in[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), elof[walk](E, X), is_param[walk](X, M, L).
+hangs_in[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), by_hand[walk](E, M, L).
 hangs_on[walk](C, I, M, L, W, E) :- hangs_in[walk](C, I, M, L, W, E).
+-- AN ITERATOR MADE BY HAND: `const next = iterator(xs); const el = next(); f(el.value)`, where `iterator(xs) { return () => ({ value: xs[++i] }) }`:
+-- what lies under `value` is an element of xs.   steps_over(H, I, K): H gives back a function whose results hold an element of H's I under K
+by_hand[walk](E, M, L)    :- mem[walk](E, X, K), takes[walk](X, D), callee[walk](D, N), takes[walk](N, T), resolves[code](T, H), steps_over[walk](H, I, K),
+                             arg_at[flow](T, I, A), is_param[walk](A, M, L).
+steps_over[walk](H, I, K) :- gives_fn[walk](H, R), gives_written[walk](R, O), has[walk](O, K, V), elof[walk](V, X), is_param[walk](X, H, I).
+steps_over[walk](H, I, K) :- gives_written[walk](H, D), resolves[code](D, G), steps_over[walk](G, J, K), arg_at[flow](D, J, A), is_param[walk](A, H, I).
 -- `wrapped(v, f) { return run(v, (z) => f(z)) }`: z is what `run` hands the function written there, and that hangs on the same call of
 -- `wrapped`, where `run` does nothing with that function but call it, each time with what came beside it
 hangs_on[walk](C, I, M, L, W, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), param[walk](E, G, K), handed_in[walk](Y, H, J, G), inside[tree](M, Y),
@@ -71,16 +83,39 @@ framed_arg[walk](C, I) :- hangs_this[walk](C, I, _, _).
 -- `on_to(Y, C, M, G, J)`: call Y in M hands M's own parameter J to G, where C runs it
 cb_of[walk](C, M, J) :- inner_call[walk](C, M, J).
 cb_of[walk](C, M, J) :- on_to[walk](_, C, M, _, J).
-on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, G), arg[walk](Y, L, A), is_param[walk](A, M, J).
+on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), goes_into[walk](Y, G), arg[walk](Y, L, A), as_param[walk](A, M, J).
+-- (what a wrapper made of a function is, `const each = awaitify(plain, 3)`, goes to that function with all it was handed; so does what a
+-- maker gave back, `limited(n)(xs, f)`)
+goes_into[walk](Y, G) :- resolves[code](Y, G).
+goes_into[walk](Y, G) :- callee[walk](Y, N), wrapped_as[walk](N, G).
+goes_into[walk](Y, G) :- callee[walk](Y, D), resolves[code](D, H), gives_fn[walk](H, G).
+wrapped_as[walk](S, G) :- wraps_fn[walk](S, A), node_of[flow](A, G), fn_node[code](G).
+wrapped_as[walk](N, G) :- takes[walk](N, S), wrapped_as[walk](S, G).
+wrapped_as[walk](N, G) :- imp[walk](N, S), wrapped_as[walk](S, G).
+passes_all[walk](G) :- wrapper[walk](F, _), gives_fn[walk](F, G).
 beside[walk](C, I, M, L, W) :- hangs_on[walk](C, I, M, L, W, _).
 beside[walk](C, I, M, N, W) :- with_it[walk](_, C, I, M, _, _, W, A), is_param[walk](A, M, N).
 with_it[walk](Y, C, I, M, G, L, W, A) :- on_to[walk](Y, C, M, G, _), beside[walk](C, I, G, L, W), arg[walk](Y, L, A).
+-- `const plain = (f) => (v, i, done) => f(v, done); each(xs, plain(f))`: each hands v to the function plain made, and that hands it to f.
+-- `hands_made(Y, C, M, J, Q, L, G)`: call Y in M hands Q at L the function G that a maker made of M's parameter J, and C in G runs J
+hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
+hands_turned[walk](Y, L, C, G, X) :- turned[walk](A, C, G, X), arg_at[flow](Y, L, A).
+turned[walk](A, C, G, X) :- inner_call[walk](C, H, I), gives_fn[walk](H, G), inside[tree](G, C), resolves[code](A, H), arg_at[flow](A, I, X).
+runs_its[walk](Q, L) :- cb_of[walk](_, Q, L).
+cb_of[walk](C, M, J) :- hands_made[walk](_, C, M, J, _, _, _).
+-- (C hands on at I what B in Q handed G at K)
+passed_by[walk](Y, C, I, M, B, K, Q) :- hands_made[walk](Y, C, M, _, Q, L, G), cb_of[walk](B, Q, L), arg[walk](C, I, V), param[walk](V, G, K).
+beside[walk](C, I, M, N, W) :- passed_by[walk](Y, C, I, M, B, K, Q), beside[walk](B, K, Q, L, W), arg[walk](Y, L, A), is_param[walk](A, M, N).
+framed_arg[walk](C, I) :- passed_by[walk](_, C, I, _, B, K, _), framed_arg[walk](B, K).
+astray[walk](C, I, M) :- passed_by[walk](_, C, I, M, B, K, Q), astray[walk](B, K, Q).
+onward[walk](V, it, cp(F, I)) :- for_call[walk](C, I, F, _, M), passed_by[walk](_, C, I, M, B, K, _), not framed_arg[walk](B, K), arg[walk](B, K, V), jobs[walk](cp(F, I), _).
 -- G calls itself for each element of the same value: what fn does to the value it does to all inside it
 again[walk](Y, C, I, G, L) :- with_it[walk](Y, C, I, G, G, L, it, A), part_of[walk](A, G, L).
 deep[walk](C, I, G, L) :- again[walk](_, C, I, G, L).
 deep[walk](C, I, M, N) :- on_to[walk](Y, C, M, G, _), deep[walk](C, I, G, L), arg[walk](Y, L, A), is_param[walk](A, M, N).
 goes_beside[walk](Y, C, I) :- with_it[walk](Y, C, I, M, _, _, _, A), is_param[walk](A, M, _).
 goes_beside[walk](Y, C, I) :- again[walk](Y, C, I, _, _).
+goes_beside[walk](A, C, I) :- passed_by[walk](Y, C, I, _, _, _, _), arg_at[flow](Y, _, A), turned[walk](A, C, _, _).
 -- a value of M's own handed beside the function belongs to no call of M: there the argument stays with the function
 astray[walk](C, I, M) :- on_to[walk](Y, C, M, _, _), framed_arg[walk](C, I), not goes_beside[walk](Y, C, I).
 astray[walk](C, I, M) :- on_to[walk](_, C, M, G, _), astray[walk](C, I, G).
@@ -96,7 +131,8 @@ used_else[walk](F) :- hand_read[walk](U, F), not is_arg[walk](U).
 given_out[walk](F) :- hand_read[walk](_, F), export_member[code](_, _, F).
 given_out[walk](F) :- hand_read[walk](_, F), decl_value[flow](D, F), export_member[code](_, _, D).
 one_site[walk](F) :- handed_at[walk](F, _).
-runs_any[walk](X, G) :- runs[walk](X, G).
+runs_any[walk](X, G) :- runs[walk](X, G), not passes_all[walk](G).
+runs_any[walk](X, G) :- runs[walk](wr(X), G).
 for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
 handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F), not by_class[walk](C, F, I).
 handed_by[walk](F, I, A) :- handed_far[walk](F, I, A).
@@ -115,7 +151,11 @@ ends_in[walk](L, A)      :- reads_param[walk](L, F, N), reads_param[walk](R, F, 
 reads_param[walk](L, F, N) :- param_use[flow](F, N, L).
 handed_far[walk](F, I, A) :- runs_plain[walk](C, F), far_arg[walk](C, F, I, A), not bound_so[walk](F, I).
 far_arg[walk](C, F, I, A) :- run_afar[walk](C, F, I, A), not one_site[walk](F).
-far_arg[walk](C, F, I, A) :- run_afar[walk](C, F, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G).
+far_arg[walk](C, F, I, A) :- run_afar[walk](C, F, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G), brings_to[walk](G, C).
+far_arg[walk](C, F, I, A) :- run_afar[walk](C, F, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not runs_handed[walk](G).
+-- (a function known to run what it is handed at other calls than C is not why F came to C)
+brings_to[walk](G, C) :- cb_of[walk](C, G, _).
+runs_handed[walk](G) :- cb_of[walk](_, G, _).
 run_afar[walk](C, F, I, A) :- runs[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A).
 onward[walk](A, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), beside[walk](C, I, M, L, W), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
 onward[walk](R, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), hangs_this[walk](C, I, M, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), not of_scope[walk](R).
