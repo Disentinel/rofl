@@ -106,12 +106,40 @@ edb(test_word). test_word("it"). test_word("test"). test_word("describe"). test_
 
 -- A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
 -- What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that
--- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless)
+-- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, `h(...args.slice(0, -1))`,
+-- whose things are not told from the rest)
 poured[walk](C, X, Y)      :- mem[walk](N, X, P), adds(P, _), callee[walk](C, N), spread_args[value](C, _, Y).
 poured[walk](C, X, Y)      :- invokes[walk](C, M, "apply"), prop_name[code](M, _, P), adds(P, _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, Y).
 puts[walk](O, el(K), among(Y)) :- poured[walk](_, X, Y), list_use[walk](X, O, K).
 arg[walk](C, I, among(Y))  :- strewn[walk](C, I, Y).
-strewn[walk](C, I, Y)      :- spread_args[value](C, I, Y), not rest[walk](Y, _, _), resolves[code](C, F), param_rest[code](F, _, _, _).
+strewn[walk](C, I, Y)      :- spread_args[value](C, I, Y), not rest[walk](Y, _, _), not member_call[flow](Y, _, "slice"), resolves[code](C, F), param_rest[code](F, _, _, _).
 elof[walk](among(Y), Y)    :- strewn[walk](_, _, Y).
 elof[walk](among(Y), Y)    :- poured[walk](_, X, Y), list_use[walk](X, _, _).
 used_here[walk](among(Y))  :- elof[walk](among(Y), Y).
+
+-- WHAT A FUNCTION GIVES BACK OF A LIST: a thing of it, `(type) => kinds.get(type)`; the list sifted, `(hs) => hs.filter(Boolean)`; and what a closure
+-- of its own, run there, gives: `match() { const m = () => this.rows; return m() }`
+from_else[walk](ret(F), C) :- src[walk](ret(F), C), far_el[walk](C, X), member_call[flow](C, X, "get"), plain_map[walk](X).
+plain_map[walk](X)         :- es_instance[flow](X, "Map", _).
+plain_map[walk](X)         :- takes[walk](X, Y), plain_map[walk](Y).
+src[walk](ret(F), X)       :- src[walk](ret(F), C), list_op[walk](C, X, G), gives_list(G), param[walk](X, F, _), not rest[walk](X, _, _), not of_the_code[walk](G).
+-- (a word the code gives a method of its own may be that one: cheerio has a `filter`)
+of_the_code[walk](G)       :- gives_list(G), field[walk](_, G, _).
+of_the_code[walk](G)       :- gives_list(G), has[walk](_, G, _).
+of_the_code[walk](G)       :- gives_list(G), modm[walk](_, G, _).
+ret[walk](F, X)            :- ran_inside[walk](F, C, G), ret[walk](G, X), of_this_fn[walk](X, F).
+ran_inside[walk](F, C, G)  :- ret[walk](F, C), resolves[code](C, G), inside[tree](F, G).
+of_this_fn[walk](X, F)     :- mem[walk](X, T, _), this_of[walk](T, F).
+-- `const kinds = new Map([['ssh', ssh], ['ws', ws]])`: under its word, or any
+lands[walk](V, J)          :- asked[walk](M, each, J), row_said[walk](M, _, V).
+lands[walk](V, J)          :- asked[walk](M, nth(W), J), row_said[walk](M, K, V), lit_of[flow](K, W).
+row_said[walk](M, K, V)    :- made_whole[walk](M, "Map", A), elem[walk](A, P), elem_at[walk](P, 0, K), elem_at[walk](P, 1, V).
+
+-- LISTS UNDER THE WORDS OF AN OBJECT KEPT IN A FIELD: `this.listeners = { data: [], error: [] }`, `this.listeners.data.push(f)`: a list of its own
+-- under each word, `rw(listeners, data)`. (Where one of them is taken by a name not said, `this.listeners[kind].push(f)`, all are one, js-walk-lists.rofl)
+list_use[walk](U, O, rw(K, W)) :- row_word[walk](CD, K, W), own_mem[walk](CD, X, K), mem[walk](X, O, K), mem[walk](U, X, W).
+row_word[walk](CD, K, W)   :- sets_this[walk](A, K, V), of_rows[walk](V), has[walk](V, W, _), above_said[walk](B, A), above_said[walk](B, CD), not rows_open[walk](CD, K).
+rows_open[walk](CD, K)     :- own_mem[walk](CD, X, K), object_of[code](E, X), computed_key[code](E, _).
+kept[walk](A, el(rw(K, W)), V) :- first_row[walk](A, K, W, V).
+known[walk](el(rw(K, W)))  :- first_row[walk](_, K, W, _).
+first_row[walk](A, K, W, V) :- sets_this[walk](A, K, L), of_rows[walk](L), has[walk](L, W, R), elem[walk](R, V).
