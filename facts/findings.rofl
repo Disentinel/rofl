@@ -17799,3 +17799,16 @@ finding_note(f_rust_a_lock_is_named_in_its_own_run, "WHICH LOCK A CALL TAKES IS 
 addressed_by(f_rust_a_lock_is_named_in_its_own_run, "domains/cs/software/code/rust/checks/checks.rofl").
 addressed_by(f_rust_a_lock_is_named_in_its_own_run, "domains/cs/software/code/rust/types.rofl").
 addressed_by(f_rust_a_lock_is_named_in_its_own_run, "examples/rust/runs/src/guarded.rs").
+finding(f_a_class_is_the_call_that_made_it, insight).
+recorded(f_a_class_is_the_call_that_made_it, "2026-12-26").
+finding_note(f_a_class_is_the_call_that_made_it, "WHERE ONE FUNCTION MAKES EVERY CLASS OF A LIBRARY, THE CLASS IS THE CALL OF THE MAKER. zod v4 builds some 150 classes by `$constructor(name, (inst, def) => { inst._zod.parse = .. }, { members })`, all of them one inner function; @js took them for one class and named every `parse` at some calls and none at others. Now the call is the class: its initialiser fills it, `Base.init(inst, def)` inside is what it stands on, the table goes on its prototype, `inst._zod` is a class of its own that inherits along. Of the 4402 calls zod's tests made the model named 3328 and names 3966.").
+addressed_by(f_a_class_is_the_call_that_made_it, "domains/cs/software/code/js/rules/js-walk-made.rofl").
+addressed_by(f_a_class_is_the_call_that_made_it, "examples/checks/v8/src/made.js").
+finding(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, lesson).
+recorded(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "2026-12-26").
+finding_note(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "A CALL NO TEST SAW MAY BE ONE THE TESTS NEVER TRIED: ASK BY RUNNING IT. The new rules for zod named 199 more unseen calls than the old (884 to 677), which reads as noise. A program that puts each of 47 kinds of schema into each of 36 wrappers and goes in by 20 ways ran over the same instrumented sources: of what the new rules name 256 stay unseen, of what the old ones named 590. So the old ones were wrong and the new ones untested, and only the run could say so. The program is kept in the record of zod, every.test.ts.").
+addressed_by(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "domains/cs/software/code/js/rules/js-walk-made.rofl").
+finding(f_a_comment_before_function_hid_its_runs, defect).
+recorded(f_a_comment_before_function_hid_its_runs, "2026-12-26").
+finding_note(f_a_comment_before_function_hid_its_runs, "THE RECORD OF A RUN LOST EVERY CALL OF `export /*@__NO_SIDE_EFFECTS__*/ function f`. instrument.ts gave the place of the comment for the place of the function, facts.ts found no node there, and 258 real calls of zod counted as named and never seen. Two functions of the 6778 places, one of them the maker of every class.").
+addressed_by(f_a_comment_before_function_hid_its_runs, "domains/cs/software/code/js/record/instrument.ts").

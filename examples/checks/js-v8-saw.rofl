@@ -36,6 +36,13 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("made.js", "clone").
+ran[v8]("made.js", "countParse").
+ran[v8]("made.js", "maybeParse").
+ran[v8]("made.js", "read").
+ran[v8]("made.js", "short").
+ran[v8]("made.js", "tail").
+ran[v8]("made.js", "textParse").
 ran[v8]("proxy.js", "bagPut").
 ran[v8]("proxy.js", "changing").
 ran[v8]("proxy.js", "direct").
@@ -348,6 +355,15 @@ saw[v8]("lists.js", "splice", "s1").
 saw[v8]("lists.js", "spread", "z").
 saw[v8]("lists.js", "toSorted", "ts").
 saw[v8]("lists.js", "with", "w2").
+saw[v8]("made.js", "mdClone", "s").
+saw[v8]("made.js", "mdCount", 7).
+saw[v8]("made.js", "mdHeir", "text").
+saw[v8]("made.js", "mdHeirShort", "s").
+saw[v8]("made.js", "mdHeirTail", "t").
+saw[v8]("made.js", "mdMaybe", "text").
+saw[v8]("made.js", "mdRead", 7).
+saw[v8]("made.js", "mdShort", "s").
+saw[v8]("made.js", "mdText", "text").
 saw[v8]("maps.js", "assign", "oc").
 saw[v8]("maps.js", "assignFirst", "oa").
 saw[v8]("maps.js", "chainSet", "cv").

@@ -237,7 +237,7 @@ filled_in[walk](K, L, M, I) :- src[walk](key(K, L), E), param[walk](E, M, I), me
 hands_inside[walk](B, M, I, A) :- on_this[walk](S, B), runs[walk](S, M), arg[walk](S, I, A).
 on_this[walk](S, B) :- sup[walk](S), nearest_fn[code](G, S), ctor[walk](B, G).
 on_this[walk](S, B) :- callee[walk](S, N), own_key[walk](B, N, _).
-kept[walk](A, K, V) :- in_class[walk](T, A), puts[walk](T, K, V).
+kept[walk](A, K, V) :- in_class[walk](T, A), puts[walk](T, K, V), not laid_there[walk](V).
 kept[walk](A, K, V) :- field[walk](A, K, V), not is_fn[walk](V).
 kept[walk](A, K, V) :- field[walk](A, K, V), is_fn[walk](V), not member_fn[walk](V).
 member_fn[walk](M) :- this_of[walk](_, M), field[walk](_, _, M).
