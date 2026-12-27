@@ -5452,3 +5452,6 @@ work_state(w_a_term_deep_overflows_the_stack, open).
 work(w_a_state_of_deep_terms_is_quadratic,
   "A QUESTION OF THE LEDGERS OVER A WORLD OF DEEP TERMS TAKES MINUTES (2026-12-27). 10 000 facts `p(nm(nm(..)))`, each a level deeper than the last: `rofl ask` of p answers in 0.3 s, but `ask 'hole(X, R)'`, `ask 'shrug(X, R, S)'` and `excise` take 20 s to over a minute, `rofl load` prints 200 MB: every term is written out whole, though each is the last one and a level. Next: which door writes every term as text to answer a question that names none of them.").
 work_state(w_a_state_of_deep_terms_is_quadratic, open).
+work(w_cargo_js_tests_take_minutes,
+  "SEVEN CARGO TESTS OVER THE WHOLE JS MODEL TAKE MINUTES EACH (2026-12-27). `retract_set a_js_files_facts_taken_out_are_the_fresh_world`, `random_js_steps_1..5` and `kept js_sources_edited_go_by_delta` took 78 to 219 s by the runner of CI where they passed, and met the 240 s limit of scripts/cargo_check.ts on PRs 663 and 676, the second of which adds 0.03 % of instructions to the JS model; the limit is 480 s now. Six fixture files of a few dozen lines are evaluated in them: the time is the model's, loaded and evaluated anew for each world. Next: rofl explain over that world, and the model loaded once and forked.").
+work_state(w_cargo_js_tests_take_minutes, open).
