@@ -284,6 +284,7 @@ function proofs(model: Store, cells: Store, heads: Set<string>, kernel: Set<stri
     firingList: (key: string) => byKey(key, (s) => s.firingList(key)), firings: new Map([...model.firings, ...cells.firings]),
     witnessOf: (key: string) => byKey(key, (s) => s.witnessOf(key)),
     firingsRanked: (key: string, memo?: Map<string, number>) => byKey(key, (s) => s.firingsRanked(key, memo)),
+    stagedMore: { get: (key: string) => byKey(key, (s) => s.stagedMore.get(key)) },
     witnessesOf: (key: string) => byKey(key, (s) => s.witnessesOf(key)),
     supportCount: (key: string) => byKey(key, (s) => s.supportCount(key)),
     relAll: (rel: string) => rows(rel, (s) => s.relAll(rel))!,
