@@ -5451,3 +5451,6 @@ work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
 work(w_checks_flag_handed_on,
   "A FLAG HANDED ON BY A SECOND FUNCTION IS NOT FOLLOWED (2026-12-27): `idle[check]` reads the `true` or `false` written at the call that enters the function with the condition. Where `fn acquire(wait: bool) { inner(wait) }` stands between and is asked `acquire(false)`, the wait inside `inner` is still named. The same for `match wait { true => .. }` and for an enum in place of the flag. Seen in no project yet, read off the rule. Next: count over the projects of f_checks_read_against_a_hundred_projects how many findings go through such a function, before a rule is written.").
 work_state(w_checks_flag_handed_on, open).
+work(w_checks_two_orders_read_on_foreign_code,
+  "two_orders NAMES 40 PAIRS IN 2 OF 21 RUST PROJECTS OF OTHERS, AND NOBODY HAS READ THEM (2026-12-27): 36 in ncspot, all of `queue` against `random_order` of src/queue.rs, and 4 in zellij, `execution_threads` against `thread_plugins` of zellij-server/src/plugins/pinned_executor.rs. One pair of locks is told many times over, once for each two places. Next: read in both whether two threads come to the two orders at once, and say one pair of locks once.").
+work_state(w_checks_two_orders_read_on_foreign_code, open).
