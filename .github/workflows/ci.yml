@@ -213,6 +213,7 @@ jobs:
       - { run: npm run test:engine, if: '!cancelled()' }
       - { run: npm run test:agg, if: '!cancelled()' }
       - { run: npm run test:roles, if: '!cancelled()' }
+      - { run: npm run lint:met, if: '!cancelled()' }
       - { run: npm run test:declared, if: '!cancelled()' }
       - { run: npm run structures -- --check, if: '!cancelled()' }
       - { run: npm run conform, if: '!cancelled()' }

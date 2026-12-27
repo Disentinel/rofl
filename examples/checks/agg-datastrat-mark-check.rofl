@@ -1,7 +1,6 @@
--- examples/checks/agg-datastrat-mark-check.rofl — agg_datastrat_mark: the whole correlation that faulted is the cell `_` in the hole and shrug rows.
--- The old engine names it `_`; mesh binds every group before the body that faults, so the cell it names is
--- the group's (a's: a member of a's that may be there divides by zero). Either way a cell of the correlation:
--- expect-row: hole[$kernel]($cell(ra6f67ac0,1,0,$cons(
+-- examples/checks/agg-datastrat-mark-check.rofl — agg_datastrat_mark: a correlation that leaves its group open and faults is told by its groups.
+-- What faults is told by group: b1's member c2 divides by zero, and a is unknown for resting on b1:
+-- expect-row: hole[$kernel]($cell(ra6f67ac0,1,0,$cons(a,$nil)),support_withdrawn)
 -- expect-row: hole[$kernel]($cell(ra6f67ac0,1,0,$cons(b1,$nil)),arith_zero_divisor)
 -- expect-row: tot[main](c1,5) tick drv support=1
 -- expect-no-row: tot[main](b1,

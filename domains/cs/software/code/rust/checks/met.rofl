@@ -1,0 +1,30 @@
+-- domains/cs/software/code/rust/checks/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- rust_checks --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0047135c, 1, 1, 1).  -- shares[check](B) :- shares[check](A), inside[tree](A, B), is_async[check](B).
+shape_met(r049792ce, 1527, 5, 0).  -- rs_carries[rust](Y, arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_onward[rust](X, Y), rs_in_fn[rust](F, Y).
+shape_met(r1eec4bc8, 0, 0, 0).  -- compared[check](N) :- binary[value](_, _, N, _).
+shape_met(r1f02d763, 0, 0, 0).  -- roled[tree](N) :- binary[value](_, _, _, N).
+shape_met(r215a20e4, 1, 1, 0).  -- aside[check](read_as_empty, H, W, made_anew) :- noticed[check](read_as_empty, H, W), over_empty[check](H, W), not loses_text[check](H, W), rolls[check
+shape_met(r221d1a94, 149872, 1, 0).  -- rs_carries[rust](Y, src(S)) :- rs_carries[rust](X, src(S)), rs_onward[rust](X, Y).
+shape_met(r33f81814, 11, 2, 0).  -- err_from[check](B, G) :- pattern_elem[value](P, _, B), ctor[check](P, "Err"), assign[value](_, P, V), made_by[check](V, X), ran[rust](X, G).
+shape_met(r568d0243, 0, 0, 0).  -- runner[check](F) :- rs_k[ast_rs](F, closure_expression).
+shape_met(r630a6e9f, 10, 25, 0).  -- bad_may[error](X, K) :- bad_at[error](X, of(P)), handed_fn[error](_, P, F), bad_at[error](res(F), K), bad_word_of(K).
+shape_met(r6c0c3bc6, 1022, 1, 0).  -- bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not gives_out[error](X), not typed_good[error](Y), not is_try[error](Y).
+shape_met(r70d94fed, 1723, 21, 30).  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), denotes[rust](X, P), param[value](F, I, P), ran[rust](C, F), arg[rust](C, I, A).
+shape_met(r79f21431, 263, 1, 1).  -- err_from[check](B, G) :- err_bind[check](B), param[value](Cl, 0, B), nth[tree](C, 0, Cl), std_call[rust](C, R, "map_err"), made_of[check](R, X), ran[r
+shape_met(r7b794895, 2, 1, 8).  -- of_main[check](F) :- is_async[check](F), decorated[value](A, F), inside[tree](A, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, "tokio").
+shape_met(r7d1eacfd, 2224, 3, 37).  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), denotes[rust](X, F), binds[value](F, "self"), ran[rust](C, F), arg[rust](C, self
+shape_met(r883a07d4, 0, 0, 0).  -- runner[check](F) :- fn_item[rust](F).
+shape_met(r8ff20e62, 1527, 5, 1).  -- rs_carries[rust](fld(K, Key), arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_onward[rust](X, fld(K, Key)).
+shape_met(r93bab281, 18, 1, 1).  -- by_equality[check](C) :- search[check](C, Cl), inside[tree](Cl, X), binary[value](X, "==", _, _).
+shape_met(r97ddd9e8, 729, 1, 9).  -- told[check](C) :- std_call[rust](C, _, W), telling(W), nth[tree](C, 0, Cl), inside[tree](Cl, M), logs[check](M).
+shape_met(raaa39a44, 4247, 3, 22).  -- written_of[check](W, E) :- written_of[check](W, X), ran[rust](X, F), given_back[rust](F, E).
+shape_met(rabb57bef, 0, 0, 1).  -- says_so[check](L, X) :- is_needle[check](L), own_text[check](X, T), K is str_segs(T, L), K > 1.
+shape_met(rac61533e, 0, 0, 0).  -- compared[check](N) :- binary[value](_, _, _, N).
+shape_met(rb3a7e62c, 2, 1, 0).  -- base[check](A, g(G)) :- part[check](A, X), ran[rust](X, G).
+shape_met(rd6ee8bcb, 1, 25, 1).  -- bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
+shape_met(re5a492b1, 463, 1, 3).  -- speaks[check](A) :- rs_k[ast_rs](A, match_arm), inside[tree](A, C), callee[value](C, _), not blank[check](C).
+shape_met(rec29e890, 729, 1, 9).  -- hears[check](C) :- std_call[rust](C, _, W), hearing(W), nth[tree](C, 0, Cl), inside[tree](Cl, M), diverges[code](M).
+shape_met(rf01cfbed, 0, 0, 0).  -- roled[tree](N) :- binary[value](_, _, N, _).
+shape_met(rf7339a49, 0, 0, 0).  -- fn_node[rust](F) :- fn_item[rust](F).
+shape_met(rfbcce670, 168, 1, 0).  -- drop_at[check](I, no_else, V) :- assign[value](_, P, V), ctor[check](P, "Ok"), rs_k[ast_rs](I, if_expression), child[ast_rs](I, condition, 0, Cn), und

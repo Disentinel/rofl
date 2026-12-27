@@ -47,9 +47,19 @@ cl_allows(R, K, 1, S) :- cl_marked(R, K), cs_slot(R, K, 2, A), mark_sort(A, S).
 cl_allows(R, K, 1, S) :- cl_says(R, K, 1), cl_prem(R, K, mark, _), not cl_marked(R, K), cl_node(S).
 cl_allows(R, K, J, S) :- cl_says(R, K, J), not cl_when(R, K, J), cl_prem(R, K, P, B), not cl_settled(P), column(P, B, J, S).
 
+-- a name inside a term holds what the rules that make such a term put there
+cl_makes(R, At, X)  :- cs_hslot(R, _, A), cs_holds(A, Y), lint_inside(Y, At, X).
+cl_made(At)         :- cl_makes(_, At, _).
+cl_opens(R, K, At, V) :- cs_pos(R, K, _), cs_slot(R, K, _, A), cs_holds(A, Y), lint_inside(Y, At, $var(V)), cl_made(At), not cs_wildname(V).
+in_term(At, S)      :- cl_makes(R, At, $var(V)), holds_sort(R, V, S).
+in_term(At, S)      :- cl_makes(_, At, T), lint_label(T, S).
+in_term(At, S)      :- cl_makes(_, At, X), not cs_part(X), const_sort(S).
+
 -- what every place allows: walked from the variable's first place to its last
 cl_place(R, V, N)      :- cl_at(R, K, J, V), cl_says(R, K, J), N is K * 100 + J.
 cl_allow(R, V, N, S)   :- cl_at(R, K, J, V), cl_allows(R, K, J, S), N is K * 100 + J.
+cl_place(R, V, N)      :- cl_opens(R, K, _, V), N is K * 100 + 60.
+cl_allow(R, V, N, S)   :- cl_opens(R, K, At, V), in_term(At, S), N is K * 100 + 60.
 cl_before(R, V, M)     :- cl_place(R, V, N), cl_place(R, V, M), N < M.
 cl_after(R, V, N)      :- cl_place(R, V, N), cl_place(R, V, M), N < M.
 cl_between(R, V, N, M) :- cl_place(R, V, N), cl_place(R, V, X), N < X, cl_place(R, V, M), X < M.
@@ -63,7 +73,7 @@ cl_bound(R, V)      :- cl_at(R, _, _, V).
 cl_placed(R, V)     :- cl_place(R, V, _).
 cl_free(P, B)       :- cl_derived(P, B), not cl_settled(P).
 column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), holds_sort(R, V, S).
-column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), not cl_bound(R, V), const_sort(S).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), not cl_bound(R, V), not cl_placed(R, V), const_sort(S).
 column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), lint_label(T, S).
 column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), cs_part(T), not cl_labelled(T), other_label_sort(S).
 column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), not cs_part(T), const_sort(S).

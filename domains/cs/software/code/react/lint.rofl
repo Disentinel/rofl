@@ -1,27 +1,15 @@
 -- domains/cs/software/code/react/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
 lint_no_instance(dep_read, "a call of a hook and what its dependencies read, both written at one place").
 
--- where the call or the object is lost, and why it stays
-shape_ok(calls_far, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(reaches, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(rerun, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-
--- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
-shape_ok(captures, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(dep_lost, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(dep_ref, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(host_global_only_in, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(html_vstep, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(item_node, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(reaches, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(rerun, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(same_len, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(set_call, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(sets_new, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(attr_of, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(html_attr_value, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(deps_arg, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(hook_fn, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(runs_in_render, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(fn_given, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(item_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(r292f0ac6, closure_wide_end, "owed: w_models_rules_that_read_much_for_little, every node under a component is read to find the names in it; 24 x 406").  -- dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, 
+shape_ok(r2bf49d7a, closure_wide_end, "owed: w_models_rules_that_read_much_for_little, every node under a component is read to find the names in it; 667 x 1, 84 of 10 000 steps").  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G
+shape_ok(r739e8322, closure_wide_end, "owed: w_models_rules_that_read_much_for_little, every node under a component is read to find the names in it; 175 x 361, 99 of 10 000 steps").  -- captures[react](Fn, F) :- render_fn[react](F, Fn, _, _), inside[tree](
+shape_ok(rc277b65a, closure_wide_end, "owed: w_models_rules_that_read_much_for_little, every node under a component is read to find the names in it; 667 x 1, 84 of 10 000 steps").  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G
+shape_ok(r676e1b81, cross_product, "owed: w_models_rules_that_read_much_for_little, every call is read by the name of the setter; 2196 x 1, 25 of 10 000 steps").  -- sets_new[react](X, P) :- state_setter[react](V, N, P), callee_of[code]
+shape_ok(rb6787374, cross_product, "owed: w_models_rules_that_read_much_for_little, every call is read by the name of the setter; 2196 x 1, 25 of 10 000 steps").  -- set_call[react](X, P) :- state_setter[react](V, N, P), callee_of[code]
+shape_ok(re915a538, cross_product, "owed: w_models_rules_that_read_much_for_little, every function is read for each that a handler reaches; 321 x 50, 24 of 10 000 steps").  -- reaches[react](H, G2) :- reaches[react](H, G), fn_node[code](G2), pare
+shape_ok(r38df74d7, cross_product, "product_is_the_output: a component renders each component written in it; 145 x 46").  -- rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v
+shape_ok(r24bddc4d, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call; 145 x 46").  -- rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_r
+shape_ok(r344391ca, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call; 94 x 31").  -- calls_far[react](G, H2) :- calls_far[react](G, H), nearest_v[flow](H, 
+shape_ok(rf95f0958, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call; 321 x 50").  -- reaches[react](H, G2) :- reaches[react](H, G), nearest_v[flow](G, Y), 

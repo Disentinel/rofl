@@ -898,6 +898,8 @@ export class AggEval {
   private dsComps: DsComp[] = [];
   private dsElems = new Set<string>();
   private dsReleased = new Set<string>();
+  /** Each open correlation that faulted, as the groups it is read by (`dsFaulted`). */
+  private dsSplit = new Map<string, Subst[] | null>();
   private dsDone = new Set<string>();
   /** A firing a layer of a data-stratified component makes again, that concludes nothing new, is a step (`fireKeys`). */
   private dsCharge = false;
@@ -946,6 +948,7 @@ export class AggEval {
   private latHistory = new Map<string, string[]>();
   private latStale = new Set<string>();
   private latClosed = new Set<string>();
+  private closing = new Map<string, string | null>();
   private latPending: LatFault[] = [];
   private widen = new Map<string, number>();
   private widenRec = new Set<string>();
@@ -959,8 +962,10 @@ export class AggEval {
   private narrowing: { frozen: Map<string, Term>; fresh: Map<string, Term>; left: Set<string>; keys: Map<string, LatKey>; faulted: Set<string> } | null = null;
   /** what narrowing found for the widened cells of this evaluation: the value they closed on, the value narrowed to, and each step (before, the join of what the rules contribute from it, after) */
   private narrowOut = new Map<string, [Term, Term, Term[][]]>();
+  private walked = new Set<string>();
   private latUnknown = new Map<string, [Unknown, [Unknown, string] | null]>();
   /** Every way each unknown was reached: from which, by which rule; and those a fault of their own left unknown. */
+  private passedWays = new Set<string>();
   private unkWays = new Map<string, Map<string, [Unknown, string]>>();
   private unkOwn = new Set<string>();
   private unkFar = new Map<string, number>();
@@ -968,6 +973,10 @@ export class AggEval {
   private solReads = new WeakMap<Subst, Unknown[]>();
   /** The calls answered on demand that an unknown below them left unknown: no fault of their own. */
   private callBelow = new Set<string>();
+  /** the unknowns of relations answered on demand that something asked, as it asked them: the ones a shrug names */
+  private askedUnknown = new Set<string>();
+  /** the answers found of relations answered on demand that hold whatever stands at their open places */
+  private openHeld = new Map<string, Map<string, Term[]>>();
   private latWithdrawn: [string, string[], [string, string] | null][] = [];
   private latSpread = new Set<string>();
   private latUnknownRel = new Map<string, Unknown[]>();
@@ -1000,6 +1009,8 @@ export class AggEval {
   private unknownCone = new Set<string>();
   private unknownStrict: Lit[] = [];
   private metaQueue: [Unknown, Unknown][] = [];
+  /** What each `unknown(A)` noted says is unknown: of what holds after all it says nothing. */
+  private metaFrom = new Map<string, Unknown>();
   private metaLate: string | null = null;
   private unkEdges: [Node, Node][] = [];
   private carrySrc: Node | null = null;
@@ -1205,6 +1216,7 @@ export class AggEval {
   private prepare(): void {
     this.wellFounded = wellFoundedDeclared(this.store);
     this.plain = !this.forceAgg && !this.bootstrap && !storeHasAggregates(this.store);
+    this.walked = new Set(readTrees(this.store).flatMap((t) => t.closure ?? []));
     this.noProvenance = sealedBodies(this.store).has(SEALED_PROVENANCE);
     const decoded = decodeRules(this.store);
     this.declRefused = [];
@@ -1892,14 +1904,14 @@ export class AggEval {
     this.joinContribs.clear(); this.joinChecked.clear(); this.latHoledRel.clear(); this.latSuperseded.clear();
     this.latHistory.clear(); this.latStale.clear();
     this.citers = this.lattices.size > 0 ? new Map() : null;
-    this.latImproved = []; this.latDropped = []; this.latClosed.clear(); this.latPending = [];
+    this.latImproved = []; this.latDropped = []; this.latClosed.clear(); this.closing.clear(); this.latPending = [];
     this.latSteps.clear(); this.latWidened.clear(); this.widenedMarks.clear(); this.widenedX.clear();
-    this.latUnknown.clear(); this.unkWays.clear(); this.unkOwn.clear(); this.unkFar.clear(); this.callBelow.clear(); this.latWithdrawn = []; this.latSpread.clear(); this.latUnknownRel.clear();
+    this.latUnknown.clear(); this.unkWays.clear(); this.passedWays.clear(); this.unkOwn.clear(); this.unkFar.clear(); this.callBelow.clear(); this.askedUnknown.clear(); this.openHeld.clear(); this.latWithdrawn = []; this.latSpread.clear(); this.latUnknownRel.clear();
     this.latUnknownAt.clear(); this.unknownAt.clear(); this.unknownAny.clear(); this.latUndecided = [];
     this.latPlain.clear();
     this.plainPending = this.carriedUnknowns(this.store.tick);
     this.plainUndecided = []; this.aggOpened.clear(); this.plainClosed.clear();
-    this.dsComps = []; this.dsElems.clear(); this.dsReleased.clear(); this.dsKeys.clear(); this.dsDone.clear();
+    this.dsComps = []; this.dsElems.clear(); this.dsReleased.clear(); this.dsSplit.clear(); this.dsKeys.clear(); this.dsDone.clear();
     this.latticeImprovements = 0;
     this.seedNarrowing();
     // a relation served from the previous evaluation must not also be derived in this one: a second firing of the same rule would add a support the scratch run never had
@@ -2056,6 +2068,43 @@ export class AggEval {
     const [rid, at] = mk.split('|');
     if (this.dsDone.has(`${rid}|${at}`)) throw new Bug(`a correlation of ${rid} was met that the data walk never reached`);
     return false;
+  }
+
+  /** A CORRELATION THAT LEAVES ITS GROUP OPEN AND FAULTS is read group by group: the fault is of the groups whose
+   *  members meet it, not of the whole (each group a member, known or not, names). Null where the whole does not fault,
+   *  or a group is not known. */
+  private dsFaulted(rid: string, a: AggElem, s: Subst, mk: string): Subst[] | null {
+    const had = this.dsSplit.get(mk);
+    if (had !== undefined) return had;
+    const [plan, corr] = this.aggCorr(rid, a, s);
+    let out: Subst[] | null = null;
+    if (corr.includes(DS_ANY)) {
+      const saved: [number, number, number, string | null, number, string | null, string | null, boolean] =
+        [this.steps, this.rows, this.peakRows, this.fault, this.faultCount, this.lastFault, this.lastFaultRule, this.firing];
+      this.firing = false;
+      try {
+        if (this.innerCands(rid, a, plan, s, 0, false, null, true)[1] !== null) {
+          const reads = plan.innerOrder.map((i) => a.body[i]).filter((b) => b.t === 'pos');
+          const groups = new Map<string, Subst>();
+          for (const x of this.poisonSolvePlan(reads, [...this.lattices.keys()], Infinity, s)) {
+            const key = plan.group.map((i) => resolve(mkv(a.shared![i]), x));
+            if (!key.every((t) => isGround(t) && !holdsUnknown(t))) { groups.clear(); break; }
+            const g = plan.group.reduce((acc: Subst | null, i, n) => acc && unify(mkv(a.shared![i]), key[n], acc), s);
+            if (g !== null) groups.set(listKey(key), g);
+          }
+          if (groups.size > 0) out = [...groups].sort((x, y) => cmpStr(x[0], y[0])).map(([, g]) => g);
+        }
+      } finally {
+        [this.steps, this.rows, this.peakRows, this.fault, this.faultCount, this.lastFault, this.lastFaultRule, this.firing] = saved;
+      }
+      for (const g of out ?? []) {
+        const c = this.aggCorr(rid, a, g)[1], k = `${rid}|${a.at}|${listKey(c)}`;
+        this.dsReleased.add(k);
+        this.dsKeys.set(k, { rid, at: a.at!, corr: c });
+      }
+    }
+    this.dsSplit.set(mk, out);
+    return out;
   }
 
   /** Whether `r` owns an element a data-level stratification took. */
@@ -2404,6 +2453,7 @@ export class AggEval {
     this.wallSpent = null;
     this.store.removeMany(this.relAll('shrug'));
     this.metaQueue = [];
+    this.metaFrom.clear();
     this.metaLate = null;
     this.unkEdges = [];
     this.carrySrc = null;
@@ -2469,6 +2519,7 @@ export class AggEval {
     const q = this.metaQueue;
     this.metaQueue = [];
     for (const [m, from] of q) {
+      this.metaFrom.set(m.id, from);
       if (this.metaLate === null && this.unknownCone.has(uRelOf(from))) {
         if (this.unknownStrict.some((l) => this.unknownBinds(l, m, new Map()) !== null)) this.metaLate = this.unknownText(from);
       }
@@ -2616,11 +2667,32 @@ export class AggEval {
     return this.undefAtoms.get(l.rel)!.some((u) => u.id === lu.id);
   }
 
+  /** Every unknown a rule read on a way to what it left unknown is one that, and the rule's own hole, rests on. */
+  private wayEdges(): void {
+    const left = new Set(this.holesNow.filter(([, c]) => c === 'support_withdrawn').map(([t]) => canonTerm(t)));
+    const holed = new Map<string, Node | null>();
+    const hole = (rid: string): Node | null => {
+      let n = holed.get(rid);
+      if (n === undefined) { const m = this.ruleMarker(rid), k = canonTerm(m); n = left.has(k) && !this.faultedRules.has(k) ? nHole(m) : null; holed.set(rid, n); }
+      return n;
+    };
+    for (const [id, ways] of this.unkWays) {
+      const u = this.latUnknown.get(id)?.[0];
+      if (u === undefined || this.unknownHolds(u)) continue;
+      for (const [from, rid] of ways.values()) {
+        this.unkEdges.push([nUnk(u), nUnk(from)]);
+        const h = this.lattices.has(uRelOf(u)) ? null : hole(rid);
+        if (h !== null) this.unkEdges.push([h, nUnk(from)]);
+      }
+    }
+  }
+
   /** The shrug rows of what this evaluation met so far. */
   private shrugRows(): Term[][] {
     const edges0 = this.unkEdges.length;
     let err: unknown = null;
     try { this.paradoxEdges(); } catch (e) { err = e; }
+    this.wayEdges();
     const rs = this.rootSets();
     this.unkEdges.length = edges0;
     if (err !== null) throw err;
@@ -2676,7 +2748,8 @@ export class AggEval {
       } else meta = mka(cause);
       rows.push([target, mka(reason), meta]);
     }
-    const unks = [...this.latUnknown.values()].map(([u]) => u).filter((u) => !this.unknownHolds(u))
+    const passed = this.passedOnly();
+    const unks = [...this.latUnknown.values()].map(([u]) => u).filter((u) => !passed.has(u.id) && !this.unknownHolds(u) && !(this.metaFrom.has(u.id) && this.unknownHolds(this.metaFrom.get(u.id)!)) && (!this.onDemand(uRelOf(u)) || this.askedUnknown.has(u.id)))
       .map((u): [string, Unknown] => [this.unknownText(u), u]).sort((a, b) => cmpStr(a[0], b[0]));
     for (const [, u] of unks) rows.push([this.shrugTarget(u), inherited, roots(nUnk(u))]);
     const undefined_ = this.store.relAll(IFACE.unknown);
@@ -3216,10 +3289,10 @@ export class AggEval {
             const only = frontAt !== null && frontAt[0] === i ? frontAt[1] : null;
             const faults = this.faultCount, unknowns = this.demandTrail.length;
             const found = this.matchPremise(b.lit, a.s, depth, only);
-            this.demandBelow(depth, b.lit, a.s, faults, unknowns);
+            this.demandBelow(depth, b.lit, a.s, faults, unknowns, body.slice(i + 1));
             for (const [s2, r] of found) next.push({ s: s2, prems: [...a.prems, r] });
           } else if (b.t === 'neg') {
-            this.solveNeg(b, a, i, depth, ruleId, next);
+            this.solveNeg(b, a, i, depth, ruleId, next, body);
           } else if (b.t === 'bi') {
             const faults = this.faultCount;
             const s2s = this.evalBuiltins(b.op, b.l, b.r, a.s, ruleId);
@@ -3227,7 +3300,7 @@ export class AggEval {
             if (s2s.length === 0 && this.faultCount > faults && (this.firing || this.askedFaults !== null)) {
               if (this.firing && this.lattices.size > 0) this.latticeFault(ruleId, a.s, a.prems);
               if (this.firing && depth === 0) this.plainFault(ruleId, a.s, b);
-              this.demandFault(depth, a.s);
+              this.demandFault(depth, a.s, body.slice(i + 1));
             }
           } else {
             this.solveAgg(b, a, i, depth, ruleId, next);
@@ -3250,7 +3323,7 @@ export class AggEval {
 
   /** A negation of a rule body solved under `a` (`solveBody`), its match, if any, pushed onto `next`. Apart, so the frame each call answered on
    *  demand holds through the calls below it stays small. */
-  private solveNeg(b: BodyElem & { t: 'neg' }, a: Sol, i: number, depth: number, ruleId: string | null, next: Sol[]): void {
+  private solveNeg(b: BodyElem & { t: 'neg' }, a: Sol, i: number, depth: number, ruleId: string | null, next: Sol[], body: BodyElem[]): void {
     const faults = this.faultCount, unknowns = this.demandTrail.length, asked = this.asked.length;
     this.negLevel++;
     let holds: boolean;
@@ -3258,13 +3331,13 @@ export class AggEval {
     const below = this.faultCount > faults || this.demandTrail.length > unknowns;
     // a match found decides the negation whatever the unknowns beside it
     if (!holds) { this.demandTrail.length = unknowns; this.asked.length = asked; this.faultCount = faults; return; }
-    if (below && depth > 0 && (this.firing || this.asking)) { this.demandBelow(depth, b.lit, a.s, faults, unknowns); return; }
+    if (below && depth > 0 && (this.firing || this.asking)) { this.demandBelow(depth, b.lit, a.s, faults, unknowns, body.slice(i + 1)); return; }
     if (holds && this.strictNeg && this.latSpread.size > 0 && this.readUnknown(b.lit, a.s, true) !== null) return;
     // UNFOLDED AT A CALL, a negation what a hole left unknown could decide leaves the call's head under it unknown, as a fault would;
     // outside a firing too (a body solved again at the flush), where no head is marked but the answer is no answer, and is not stored
     if (holds && depth > 0 && this.demandHeads.length > 0 && this.latSpread.size > 0) {
       const u = this.readUnknown(b.lit, a.s, true);
-      if (u !== null) { this.demandUnknownRead(depth, a.s, u); return; }
+      if (u !== null) { this.demandUnknownRead(depth, a.s, u, body.slice(i + 1)); return; }
     }
     if (holds) {
       if (depth === 0 && this.firing && ruleId !== null && below) {
@@ -3299,6 +3372,11 @@ export class AggEval {
       const mk = `${rid}|${b.at}|${listKey(this.aggCorr(rid, b, a.s)[1])}`;
       // a correlation of a component stratified by data is read once the layer before it has sealed
       if (this.dsElems.size > 0 && this.dsElems.has(`${rid}|${b.at}`) && !this.dsGate(mk)) return;
+      const split = depth === 0 && this.firing && this.dsElems.has(`${rid}|${b.at}`) ? this.dsFaulted(rid, b, a.s, mk) : null;
+      if (split !== null) {
+        for (const s of split) this.solveAgg(b, { s, prems: a.prems }, i, depth, rid, next);
+        return;
+      }
       const reads = this.undecidedRead(depth, ruleId, () => true) === true;
       const memo = reads ? this.reachMemo.get(mk) : undefined;
       const ps = reads && memo === undefined ? this.aggPossibles(rid, b, a.s) : [];
@@ -3583,7 +3661,9 @@ export class AggEval {
       const proj = a.vals.map((t) => resolve(t, ps));
       const open = (ts: Term[]) => ts.some((t) => !isGround(t) || holdsUnknown(t));
       if (open(g)) { allOpen = true; continue; }
-      const wide = open(proj);
+      // (a labeled unknown is one value, whichever it is)
+      const many = (t: Term): boolean => !isLabeled(t) && (t.k === 'f' ? t.args.some(many) : t.k === 'v' || teq(t, UNKNOWN_VALUE));
+      const wide = proj.some(many);
       const k = at(g);
       if (wide) groups[k][3] = null;
       else groups[k][3]?.add(listKey(proj));
@@ -4836,13 +4916,26 @@ export class AggEval {
     if (reason === 'support_withdrawn') this.unkEdges.push([nHole(marker), u]);
   }
 
+  /** The lattice a rule's fault is held for: the one it reads or concludes, or one whose recursion it is part of. */
+  private closesWith(r: ERule): string | null {
+    if (r.latClose !== null || this.lattices.size === 0 || r.clause.head.temporal === 'next') return r.latClose;
+    let l = this.closing.get(r.id);
+    if (l === undefined) {
+      const deps = this.relDeps(), h = r.clause.head.rel;
+      l = [...this.lattices.keys()].filter((p) => reachesIn(deps, p, h) && reachesIn(deps, h, p)).sort(cmpStr)[0] ?? null;
+      this.closing.set(r.id, l);
+    }
+    return l;
+  }
+
   /** A builtin failed for an error in a rule a lattice decides, held until that lattice closes. */
   private latticeFault(ruleId: string | null, s: Subst, prems: PremRef[]): void {
     if (ruleId === null) return;
     const r = this.ruleOf(ruleId);
-    if (!r || r.latClose === null) return;
+    const close = r ? this.closesWith(r) : null;
+    if (!r || close === null) return;
     const reason = this.lastFault ?? 'arith_type_error';
-    this.latPending.push({ close: r.latClose, what: this.conclusionUnknown(r, s), rule: ruleId, reason, facts: factPrems(prems) });
+    this.latPending.push({ close, what: this.conclusionUnknown(r, s), rule: ruleId, reason, facts: factPrems(prems) });
   }
 
   /** What a rule's conclusion under `s` is, as something unknown. */
@@ -5197,6 +5290,46 @@ export class AggEval {
     let ways = this.unkWays.get(u.id);
     if (!ways) { ways = new Map(); this.unkWays.set(u.id, ways); }
     ways.set(`${via[0].id}|${via[1]}`, via);
+    this.passedWays.delete(`${u.id}|${via[0].id}|${via[1]}`);
+  }
+
+  /** The unknowns only what the evaluation passed by left: a tuple read from a value a cell held on its way to none,
+   *  which no rule concludes from the unknown the cell is now. */
+  private passedOnly(): Set<string> {
+    if (this.passedWays.size === 0) return new Set();
+    const to = new Map<string, string[]>();
+    const met = new Set<string>();
+    for (const id of this.latUnknown.keys()) {
+      const ways = this.unkWays.get(id);
+      if (this.unkOwn.has(id) || !ways) { met.add(id); continue; }
+      for (const [k, [from]] of ways) if (!this.passedWays.has(`${id}|${k}`)) { const l = to.get(from.id); if (l) l.push(id); else to.set(from.id, [id]); }
+    }
+    for (const id of met) for (const x of to.get(id) ?? []) met.add(x);
+    return new Set([...this.latUnknown.keys()].filter((id) => !met.has(id)));
+  }
+
+  private onDemand(rel: string): boolean { return !this.demandClosed.has(rel) && this.demandRels.some(([r]) => r === rel); }
+
+  /** `s` as the premises of `r` before its `i`-th leave it. */
+  private boundBefore(r: ERule, i: number, s: Subst): Subst {
+    const vs = new Set<string>();
+    for (const b of r.plan.slice(0, i)) for (const t of termsOf(b)) varsOf(t, vs);
+    const out: Subst = new Map();
+    for (const v of vs) { const t = resolve(mkv(v), s); if (isGround(t)) out.set(v, t); }
+    return out;
+  }
+
+  /** `u` read by `l` under `s`: of a relation answered on demand it is unknown as it was asked. */
+  private noteAsked(l: Lit, s: Subst, u: Unknown): void {
+    if (u.k !== 'tuple' || !this.onDemand(u.rel)) return;
+    const s2 = this.unknownBinds(l, u, s);
+    if (s2 === null) return;
+    const v = this.litUnknown(l, s2);
+    if (v.k !== 'tuple' || v.persp !== u.persp) return;
+    this.askedUnknown.add(v.id);
+    if (v.id === u.id || this.latUnknown.has(v.id)) return;
+    this.unkEdges.push([nUnk(v), nUnk(u)]);
+    this.latUnknown.set(v.id, [v, null]);
   }
 
   private noteUnknown(u: Unknown, via: [Unknown, string] | null): boolean {
@@ -5291,7 +5424,10 @@ export class AggEval {
         const u = this.unknownOf(f);
         const via: [Unknown, string] | null = cited ? [this.unknownOf(cited[0]), cited[1]] : null;
         if (via) { this.unkEdges.push([nUnk(u), nUnk(via[0])]); this.carrySrc = nUnk(via[0]); } else this.carrySrc = null;
+        const way = via && u.k === 'tuple' ? `${via[0].id}|${via[1]}` : null;
+        const passed = way !== null && !this.unkWays.get(u.id)?.has(way);
         this.noteUnknown(u, via);
+        if (passed) this.passedWays.add(`${u.id}|${way}`);
         if (u.k === 'tuple') {
           const e = this.latUnknown.get(u.id);
           const rule = e && e[1] ? e[1][1] : rules[0];
@@ -5323,7 +5459,10 @@ export class AggEval {
   ruleOf(id: string): ERule | undefined { const i = this.ruleAt.get(id); return i === undefined ? undefined : this.rules[i]; }
 
   /** Does the tuple `u` names hold for certain, as a fact that stands? */
-  private unknownHolds(u: Unknown): boolean { return u.k === 'tuple' && this.alive(factKey(u.rel, u.persp, u.args)); }
+  private unknownHolds(u: Unknown): boolean {
+    return u.k === 'tuple' && (this.alive(factKey(u.rel, u.persp, u.args)) || [...this.openHeld.get(`${u.rel}[${u.persp}]`)?.values() ?? []].some((a) => a.length === u.args.length
+      && a.every((x, i) => x.k === 'v' ? a.every((y, j) => j === i || !teq(x, y)) : canonTerm(x) === canonTerm(u.args[i]))));
+  }
 
   private relLevel(rel: string): number {
     const r = this.roundOf.get(rel);
@@ -5371,7 +5510,15 @@ export class AggEval {
    *  is not known, and what it concludes there holds in no other way. What it concludes into a lattice is that cell's
    *  hole, and a rule that faulted says its fault alone. */
   private leftOut(rule: string, v: Unknown): void {
+    if (this.walked.has(uRelOf(v))) return;
     if ((v.k === 'tuple' || !this.lattices.has(uRelOf(v))) && !this.unknownHolds(v)) this.ruleLeftOut(rule);
+  }
+
+  /** THE CLOSURE OF A TREE IS WALKED, not derived: its rules leave nothing out, and a pair one of them makes of an
+   *  unknown by naming its open end is within the pair that is open there (rust/rofl/src/mesh/eval.rs `unknown_pairs`). */
+  private walkedNarrower(r: ERule, v: Unknown, u: Unknown): boolean {
+    const open = (x: Unknown): number => (x.k === 'tuple' ? x.args.filter(holdsUnknown).length : 0);
+    return this.walked.has(r.clause.head.rel) && open(v) < open(u);
   }
 
   private ruleLeftOut(rule: string): void {
@@ -5414,8 +5561,9 @@ export class AggEval {
         }
         if (s0 === null) continue;
         for (const s of this.poisonSolve(r, i, s0)) {
+          if (b.t === 'pos' || b.t === 'neg') this.noteAsked(b.lit, this.boundBefore(r, i, s), u);
           const v = this.reachedConclusion(r, s);
-          if (v !== null) out.push([v, r.id, u]);
+          if (v !== null && !this.walkedNarrower(r, v, u)) out.push([v, r.id, u]);
         }
       }
     }
@@ -5839,7 +5987,9 @@ export class AggEval {
     const bs = sure ? [...s].map(([v, t]) => [v, resolve(t, s)] as [string, Term]).sort((a, b) => cmpStr(a[0], b[0])) : [];
     const firing = mkList([mka(r.id), ...bs.map(([n, t]) => mkf('$b', [mka(n), t]))]);
     const out = new Map(s);
-    ra.forEach((t, pos) => { if (t.k === 'v') out.set(t.name, mkUnk(mkf('$lbl', [hd, mki(pos), firing]), [], sure)); });
+    // (a place the premises met before the fault leave open holds any value, not the value of a fault)
+    const open = new Set(r.plan.slice(0, Math.max(0, r.plan.indexOf(at))).flatMap((e) => [...elemVars(e)]).map((v) => walk(mkv(v), s)).flatMap((t) => (t.k === 'v' ? [t.name] : [])));
+    ra.forEach((t, pos) => { if (t.k === 'v' && !open.has(t.name)) out.set(t.name, mkUnk(mkf('$lbl', [hd, mki(pos), firing]), [], sure)); });
     return out;
   }
 
@@ -5855,7 +6005,7 @@ export class AggEval {
   /** A builtin failed for an error in a rule no lattice decides: its conclusion under the failed solution is unknown. */
   private plainFault(ruleId: string | null, s: Subst, at: BodyElem): void {
     const r = ruleId === null ? undefined : this.ruleOf(ruleId);
-    if (!r || r.latClose !== null) return;
+    if (!r || this.closesWith(r) !== null) return;
     if (r.clause.head.temporal === 'next') { this.stageUnknown(r, s); return; }
     const u = this.conclusionUnknown(r, this.labelFault(r, s, at));
     if (u !== null) {
@@ -5874,34 +6024,43 @@ export class AggEval {
   }
 
   /** A FAULT BELOW A CALL ANSWERED ON DEMAND, in a firing or a question. */
-  private demandFault(depth: number, s: Subst): void {
+  private demandFault(depth: number, s: Subst, rest: BodyElem[]): void {
     if (depth === 0 || !(this.firing || this.askedFaults !== null)) return;
     const head = this.demandHeads[this.demandHeads.length - 1];
     if (head === undefined) return;
-    const u = this.litUnknown(head, s);
     if (!this.firing) {
       if (this.lastFaultRule !== null) this.askedFaults!.add(this.lastFaultRule);
-      this.demandTrail.push(u);
+      this.demandTrail.push(this.litUnknown(head, s));
       return;
     }
-    this.faultEdge(u);
     const rid = this.demandRuleIds[this.demandRuleIds.length - 1];
-    if (rid !== undefined && this.lastFaultRule !== null) this.demandLeft.push([rid, u, [nHole(this.ruleMarker(this.lastFaultRule))]]);
-    this.plainPending.push(u);
+    for (const u of this.demandHeadsLeft(head, s, rest)) {
+      this.askedUnknown.add(u.id);
+      this.faultEdge(u);
+      if (rid !== undefined && this.lastFaultRule !== null) this.demandLeft.push([rid, u, [nHole(this.ruleMarker(this.lastFaultRule))]]);
+      this.plainPending.push(u);
+      this.demandTrail.push(u);
+    }
+  }
+
+  /** What a rule unfolded at a call would conclude from here, `rest` of its body still to be met: nothing, where that can not be. */
+  private demandHeadsLeft(head: Lit, s: Subst, rest: BodyElem[]): Unknown[] {
+    const out = new Map<string, Unknown>();
+    for (const s2 of rest.length === 0 ? [s] : this.poisonSolvePlan(rest, [], Infinity, s)) { const u = this.litUnknown(head, s2); out.set(u.id, u); }
+    return [...out.values()].filter((u) => !this.unknownHolds(u));
   }
 
   /** A fault (`faults`) or an unknown (`unknowns`) met below a premise answered on demand leaves the call above it unknown under `s`. */
-  private demandBelow(depth: number, l: Lit, s: Subst, faults: number, unknowns: number): void {
-    if (this.faultCount > faults) { this.demandFault(depth, s); return; }
-    if (this.demandTrail.length === unknowns) return;
+  private demandBelow(depth: number, l: Lit, s: Subst, faults: number, unknowns: number, rest: BodyElem[]): void {
+    if (this.demandTrail.length === unknowns) { if (this.faultCount > faults) this.demandFault(depth, s, rest); return; }
     let bound = false;
     for (const u of this.demandCalled(l.rel, unknowns)) {
       const s2 = this.unknownBinds(l, u, s);
       if (s2 === null) continue;
-      this.demandUnknownAt(depth, this.knownPart(l, s, s2), [u]);
+      this.demandUnknownAt(depth, this.knownPart(l, s, s2), [u], rest);
       bound = true;
     }
-    if (!bound) this.demandUnknownAt(depth, s, this.demandTrail.slice(unknowns));
+    if (!bound) this.demandUnknownAt(depth, s, this.demandTrail.slice(unknowns), rest);
   }
 
   /** The heads of calls to `rel` left unknown past `unknowns` on the trail, each once; every one past it when none is of `rel`. */
@@ -5940,25 +6099,26 @@ export class AggEval {
   }
 
   /** `u`, a hole left unknown, read below a call: in a firing the call's head is unknown; answering a question, `u` is noted. */
-  private demandUnknownRead(depth: number, s: Subst, u: Unknown): void {
+  private demandUnknownRead(depth: number, s: Subst, u: Unknown, rest: BodyElem[]): void {
     if (!this.firing && !this.asked.some((x) => x.id === u.id)) this.asked.push(u);
-    this.demandUnknownAt(depth, s, [u]);
+    this.demandUnknownAt(depth, s, [u], rest);
   }
 
   /** AN UNKNOWN BELOW A CALL ANSWERED ON DEMAND, in a firing: the call's head under `s` is unknown, reached from `from`, and so is each call up. */
-  private demandUnknownAt(depth: number, s: Subst, from: Unknown[]): void {
+  private demandUnknownAt(depth: number, s: Subst, from: Unknown[], rest: BodyElem[]): void {
     if (depth === 0 || !(this.firing || this.asking)) return;
     const head = this.demandHeads[this.demandHeads.length - 1];
     if (head === undefined) return;
-    const u = this.litUnknown(head, s);
-    if (this.firing) {
-      const rid = this.demandRuleIds[this.demandRuleIds.length - 1];
+    if (!this.firing) { this.demandTrail.push(this.litUnknown(head, s)); return; }
+    const rid = this.demandRuleIds[this.demandRuleIds.length - 1];
+    for (const u of this.demandHeadsLeft(head, s, rest)) {
+      this.askedUnknown.add(u.id);
       for (const f of from) { this.unkEdges.push([nUnk(u), nUnk(f)]); if (rid !== undefined) this.addWay(u, [f, rid]); }
       if (!this.unkOwn.has(u.id)) this.callBelow.add(u.id);
       if (rid !== undefined) this.demandLeft.push([rid, u, from.map(nUnk)]);
       this.plainPending.push(u);
+      this.demandTrail.push(u);
     }
-    this.demandTrail.push(u);
   }
 
   /** The cells the body aggregate at element `i` holed under `s`. */
@@ -6072,7 +6232,9 @@ export class AggEval {
     if (u.k === 'tuple') {
       if (l.args.length !== u.args.length) return null;
       let s2 = unify(l.persp, mka(u.persp), s);
-      for (let i = 0; s2 && i < l.args.length; i++) s2 = unifyUnknown(l.args[i], u.args[i], s2);
+      // (an open place of a relation answered on demand is not known for any value: what reads it may say which)
+      const open = this.onDemand(u.rel);
+      for (let i = 0; s2 && i < l.args.length; i++) if (!open || !teq(u.args[i], UNKNOWN_VALUE)) s2 = unifyUnknown(l.args[i], u.args[i], s2);
       return s2;
     }
     if (this.isLatticeLit(u.rel, l.args.length)) return bindUnknown(l.args.slice(this.cellKeylen(u.rel, l.args.length)!), s);
@@ -6135,7 +6297,7 @@ export class AggEval {
             if (lattice && u.k === 'tuple') continue;
             const s2 = this.unknownBinds(l, u, s);
             const same = !joined || (u.k === 'tuple' && wild.every(([i, t]) => i < u.args.length && (canonTerm(u.args[i]) === canonTerm(t) || sameLabel(t, u.args[i]))));
-            if (s2 !== null) { const s3 = same && this.sureUnknown(u) ? s2 : unsure(s2); next.push(s3); met.set(s3, [u]); }
+            if (s2 !== null) { const s3 = same && this.sureUnknown(u) ? s2 : unsure(s2); this.noteAsked(l, s, u); next.push(s3); met.set(s3, [u]); }
           }
           for (const u of this.undefAtoms?.get(l.rel) ?? []) {
             const s2 = this.unknownBinds(l, u, s);
@@ -6145,7 +6307,7 @@ export class AggEval {
           const args = b.lit.args.map((a) => resolve(a, s));
           const undecided = args.some((a) => holdsUnknown(a) || !isGround(a)) || this.readsUndefined(b.lit, s);
           const s3 = undecided ? unsure(s) : this.negHolds(b.lit, s, 0) ? new Map(s) : null;
-          if (s3 !== null) { next.push(s3); met.set(s3, this.unknownsRead(b.lit, s)); }
+          if (s3 !== null) { const us = this.unknownsRead(b.lit, s); for (const u of us) this.noteAsked(b.lit, s, u); next.push(s3); met.set(s3, us); }
         } else if (b.t === 'bi') {
           const lv = resolve(b.l, s), rv = resolve(b.r, s);
           const unknown = holdsUnknown(lv) || holdsUnknown(rv);
@@ -7328,7 +7490,15 @@ export class AggEval {
         }
         if (isNew) noteFront(this.curFront, call.rel, id);
         out.push([sol.s, { t: 'fact', key: id }]);
-      } else out.push([sol.s, { t: 'bi', desc: `open ${this.resolvedLitKey(call, sol.s)}` }]);
+      } else {
+        if (this.firing && persp.k === 'a' && args.every((a) => a.k === 'v' || isGround(a))) {
+          const at = `${call.rel}[${persp.name}]`;
+          let open = this.openHeld.get(at);
+          if (!open) { open = new Map(); this.openHeld.set(at, open); }
+          open.set(this.anonKey(call.rel, persp, args), args);
+        }
+        out.push([sol.s, { t: 'bi', desc: `open ${this.resolvedLitKey(call, sol.s)}` }]);
+      }
     }
     return out;
   }
@@ -7579,7 +7749,7 @@ export class AggEval {
 
   /** A fresh carry for an alternation: nothing noted, every rule closed. */
   private wfsCarryReset(): void {
-    this.latUnknown.clear(); this.unkWays.clear(); this.unkOwn.clear(); this.unkFar.clear(); this.callBelow.clear(); this.latUnknownRel.clear(); this.latUnknownAt.clear(); this.unknownAt.clear();
+    this.latUnknown.clear(); this.unkWays.clear(); this.passedWays.clear(); this.unkOwn.clear(); this.unkFar.clear(); this.callBelow.clear(); this.askedUnknown.clear(); this.openHeld.clear(); this.latUnknownRel.clear(); this.latUnknownAt.clear(); this.unknownAt.clear();
     this.unknownAny.clear(); this.latSpread.clear(); this.latUndecided = []; this.latPlain.clear(); this.latWithdrawn = [];
     this.plainClosed = new Set(this.rules.filter((r) => r.safe).map((r) => r.id));
   }

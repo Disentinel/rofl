@@ -1,0 +1,30 @@
+-- examples/checks/agg-cells-named.rofl — THE CELLS OF THE AGGREGATES, one name and one list in both engines, read here by
+-- rules (cn_cell, cn_sealed) so that the golden holds them. A book variable only the aggregate names ranges inside it: one
+-- count over every book (cn_all; mesh said a count for each book), and one the rule shares is part of the cell's name
+-- (cn_by; mesh gave the books one cell). A group whose only member is not known, or could never make a value, is sealed
+-- like any other (cn_rank; mesh left it out). A group nothing asks is no cell (cn_some), a count over what is not known
+-- counts it (cn_shrugs; mesh said a cell of none), and a cell whose member faulted never had them all (cn_div).
+edb(cn_v). edb(cn_g). edb(cn_big).
+cn_g(a). cn_g(b).
+cn_v[p](a, 1). cn_v[p](a, 2). cn_v[q](a, 1). cn_v[q](a, 3). cn_v[q](a, 5). cn_v[p](b, 7). cn_v[p](c, 8).
+cn_big(1152921504606846975).
+cn_all(X, N) :- cn_g(X), N is count(V : cn_v[P](X, V)).
+cn_by[P](X, N) :- cn_v[P](X, _), N is count(V : cn_v[P](X, V)).
+cn_group[P](X, N) :- N is count(V : cn_v[P](X, V)).
+cn_div[P](X, N) :- cn_v[P](X, _), N is count(W : cn_v[P](X, V), W is 6 / (V - 1)).
+cn_some(X, N) :- cn_g(X), N is sum(V ; P : cn_v[P](X, V)).
+cn_m(g1, 7). cn_m(g1, 3).
+cn_m(g2, 1) :- cn_big(B), Z is B + 1, Z > 0.
+cn_m(g3, 4) :- cn_big(B), Z is B + 1, Z > 0.
+cn_rank(G, R) :- R is rank(4, V : cn_m(G, V)).
+cn_shrugs(N) :- N is count(A : shrug[$kernel](A, _, _)).
+cn_cell(C, N) :- agg_cell[$kernel](C, N, _).
+cn_sealed(C, F) :- agg_sealed[$kernel](C, F, _).
+-- expect-row: cn_all[main](a,4)
+-- expect-row: cn_all[main](b,1)
+-- expect-row: cn_group[q](a,3)
+-- expect-row: cn_cell[main]($cell(r17bef96a,1,0,$nil),12)
+-- expect-row: cn_cell[main]($cell(r558a6bfb,1,0,$cons(a,$cons(q,$nil))),3)
+-- expect-row: cn_sealed[main]($cell(rbd7ec09c,1,0,$cons(g2,$nil)),cn_m)
+-- expect-no-row: cn_cell[main]($cell(rbb17d610,2,0,$cons(c,$nil))
+-- expect-row: cn_shrugs[main](12)

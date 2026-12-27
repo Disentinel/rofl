@@ -1,0 +1,42 @@
+-- domains/cs/software/code/php/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- php --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0f63cbaa, 0, 0, 0).  -- pc_sure_miss[php](H, C) :- pc_first_one[php](T, C), pc_known[php](C), pc_hname[php](H, _), pc_handler[php](T, H), not pc_names_up[php](H, C).
+shape_met(r1136d3ec, 60, 2, 8).  -- pc_sec_done[php](M, G) :- pc_mode(M), pc_section[php](G, Sw), not pc_seq[php](G, _, _), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G), I2
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r1da3032f, 0, 0, 0).  -- pc_body[php](B) :- pc_lam_body[php](_, B).
+shape_met(r22ad64d3, 23, 1, 1).  -- pc_live_handler[php](T, H) :- pc_handler[php](T, H), pc_try_body[php](T, B), pc_esc0[php](_, S, raise, C), pc_seq[php](B, _, S), pc_may_catch[php](H, 
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r2b68cd82, 0, 0, 0).  -- pc_earm[php](A) :- pc_lam_body[php](_, A).
+shape_met(r2eb86cd2, 54, 1, 3).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r3332ff51, 50, 1, 3).  -- pc_done[php](M, S) :- pc_mode(M), ts_k[ast_ts](S, php, expression_statement), child[ast_ts](S, c, 0, X), pc_div_call[php](X, _).
+shape_met(r3c925154, 0, 0, 1).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r4b80eb6c, 47, 1, 0).  -- phs_step[php](X, elem(Y), F) :- flows[php](X, elem(Y)), phf_owner[php](F, Y).
+shape_met(r519687cc, 28, 2, 1).  -- phf_move[php](B, P) :- phf_runs[php](C, G), phf_arg[php](C, I, A), phf_spread[php](A, B), phf_vpar[php](G, J), phf_pplace[php](G, J, P).
+shape_met(r54331c68, 0, 0, 3).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r56f48766, 0, 0, 3).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r6244c207, 0, 0, 0).  -- pc_may_catch[php](H, C) :- pc_handler[php](_, H), pc_raised[php](C), C != any, not pc_known[php](C).
+shape_met(r64094862, 0, 0, 0).  -- php_anc(C, C) :- php_cls(C).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r809ce0a1, 59, 1, 0).  -- pc_own_def[php](S, F) :- pc_block_of[php](S, B), pc_fn_body[php](F, B).
+shape_met(r80cd4a8f, 1, 1, 48).  -- pc_handler_ok[php](M, T, I) :- pc_mode(M), pc_try_body[php](T, _), child[ast_ts](T, c, I, X), not pc_live_handler[php](T, X).
+shape_met(r8460af3b, 4, 1, 0).  -- pc_own_cont[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, cont, _), pc_block_of[php](S, B).
+shape_met(r84d5d121, 59, 1, 0).  -- pc_step_def[php](S, F) :- pc_block_of[php](S, B), pc_fn_body[php](F, B).
+shape_met(r89f985e7, 2, 1, 0).  -- pc_own_break[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, brk, _), pc_block_of[php](S, B).
+shape_met(r8ed3026b, 245, 1, 45).  -- phs_fn[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
+shape_met(r91424682, 0, 0, 0).  -- pc_sec_ok[php](M, Sw, 0) :- pc_mode(M), pc_default[php](Sw).
+shape_met(r93a53510, 2, 1, 0).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(ra1d29d92, 0, 0, 0).  -- pc_done[php](M, L) :- pc_mode(M), pc_forever[php](L).
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(raddf81b0, 0, 0, 3).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(rc280fed7, 0, 0, 0).  -- php_unsaid[effect]("", N) :- php_fn(_, N, _), not php_c(N, "", _).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(rcf2e4b28, 245, 1, 45).  -- phf_owner_node[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
+shape_met(rd28c199c, 24, 1, 0).  -- pc_sec_brk_upto[php](G, I) :- pc_section[php](G, _), pc_esc0[php](_, S, H, _), pc_sec_jump(H), pc_seq[php](G, J, S), pc_seq[php](G, I, _), J <= I.
+shape_met(rd7f8d9f5, 27, 1, 3).  -- pc_done[php](M, T) :- pc_mode(M), pc_try[php](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, php, finally_clause), child[ast_ts](F, body, 0, B), pc_do
+shape_met(rdadfaa35, 0, 0, 0).  -- php_name(C, C) :- php_cls(C).
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(rf6e6f769, 22, 1, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf7701a06, 4, 2, 0).  -- pc_own_break[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, H, _), pc_jump(H), pc_block_of[php](S, B).
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rfc947f3b, 28, 2, 1).  -- phf_take[php](B, P) :- phf_runs[php](C, G), phf_arg[php](C, I, A), phf_spread[php](A, B), phf_pplace[php](G, J, P), J >= I, not phf_vpar[php](G, J).
+shape_met(rffb39049, 54, 1, 4).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).

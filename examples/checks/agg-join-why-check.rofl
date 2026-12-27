@@ -17,7 +17,7 @@
 edb(explain_request).
 edb(explained).
 explain_request(why, aj_comp(s, set(s))).
-explain_request(why, aj_comp(a, set(a, b, c, d))).
+explain_request(why, aj_live_out(b3, set(x, y, z))).
 explain_request(why, aj_pick(k, set(x, y, z))).
 explain_request(why, aj_range(h4, iv(-2, 10))).
 explain_request(whynot, aj_comp(a, set(a, b, c, d, z))).
@@ -35,9 +35,9 @@ ajy_holds(K, A, T) :- explained[$explain](K, A, _, L), ajy_want(K, A, T), N is s
 ajy_want(why, aj_comp(s, set(s)), "aj_comp[main](s,set(s)) [lattice union: a cover of 1 contribution]").
 ajy_want(why, aj_comp(s, set(s)), "#1 set(s) h=1").
 ajy_want(why, aj_comp(s, set(s)), "aj_node[main](s) [axiom]").
-ajy_want(why, aj_comp(a, set(a, b, c, d)), "[lattice union: a cover of 3 contributions]").
-ajy_want(why, aj_comp(a, set(a, b, c, d)), "#1 set(a) h=1").
-ajy_want(why, aj_comp(a, set(a, b, c, d)), "an earlier value, improved on since").
+ajy_want(why, aj_live_out(b3, set(x, y, z)), "[lattice union: a cover of 2 contributions]").
+ajy_want(why, aj_live_out(b3, set(x, y, z)), "#1 set(x,z) h=3").
+ajy_want(why, aj_live_out(b3, set(x, y, z)), "an earlier value, improved on since").
 ajy_want(why, aj_pick(k, set(x, y, z)), "aj_pick[main](k,set(x,y,z)) [lattice union: a cover of 3 contributions]").
 ajy_want(why, aj_pick(k, set(x, y, z)), "#1 set(x) h=1").
 ajy_want(why, aj_pick(k, set(x, y, z)), "#2 set(y) h=1").

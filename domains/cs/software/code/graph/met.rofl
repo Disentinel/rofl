@@ -1,0 +1,116 @@
+-- domains/cs/software/code/graph/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- graph --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r00c6981d, 0, 0, 0).  -- module_ref[value](P, S) :- cs_opened[ast_ts](P, S).
+shape_met(r01a501bc, 0, 0, 0).  -- ts_type_at[ast_ts](T, N) :- ts_leaf[ast_ts](T, N).
+shape_met(r01b86302, 0, 0, 0).  -- ts_leaf[ast_ts](X, X) :- ts_k[ast_ts](X, scala, stable_type_identifier).
+shape_met(r0483e2c9, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- binds[type](N, _).
+shape_met(r054d6079, 0, 0, 0).  -- ts_place[ast_ts](N) :- ts_bound[ast_ts](N).
+shape_met(r073ce171, 453, 1, 13).  -- callee_name[graph](C, Key) :- site[graph](C), callee[value](C, F), member[value](F, _, Key).
+shape_met(r0a36a838, 0, 0, 0).  -- roled[tree](N) :- target[value](_, N).
+shape_met(r0c9f6052, 0, 0, 0).  -- oc_written[ast_ts](S) :- oc_bound[ast_ts](_, S, B), not oc_alias[ast_ts](B).
+shape_met(r10fa6e6c, 43, 1, 14).  -- pattern_prop[value](I, Key, N) :- java_named[ast_ts](I, Q), child[ast_ts](Q, name, 0, N), ts_text[ast_ts](N, Key).
+shape_met(r1559faae, 0, 0, 0).  -- ts_owned[ast_ts](D) :- hs_inst_fn[ast_ts](D).
+shape_met(r1a1d16eb, 0, 0, 0).  -- literal_super[code](T, R) :- sw_lit(T), sw_ext_fn[ast_ts](_, R).
+shape_met(r1ad1d5c7, 0, 0, 0).  -- roled[tree](N) :- binds[value](N, _).
+shape_met(r1c283be8, 0, 0, 0).  -- lexical_imports[code](P) :- file[ast_ts](P, _, L), js_family(L).
+shape_met(r1cf87277, 453, 1, 13).  -- super_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), denotes[graph](O, inst(D)), lib_anc[graph](D), not method_of[gra
+shape_met(r1e0b2cdc, 1, 10549, 0).  -- ts_place_of[ast_ts](X, X) :- ts_member(L, K, _, _), ts_k[ast_ts](X, L, K).
+shape_met(r1ea69974, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](N, _, _).
+shape_met(r212f9a3f, 1, 157, 0).  -- target[type](D, N) :- ts_named[ast_ts](D, W, N, _), not ts_owned[ast_ts](D), ts_what(W, type, _).
+shape_met(r23f0b28a, 59, 4, 0).  -- calls[code](F, G) :- caller[graph](F, C), call_to[graph](C, G, _).
+shape_met(r2996d1b8, 0, 0, 0).  -- roled[tree](N) :- binds[type](N, _).
+shape_met(r2a967a9e, 0, 0, 0).  -- recv_apart[graph](F, F2) :- receiver[code](F, A), receiver[code](F2, B), A != B.
+shape_met(r2af53540, 0, 0, 0).  -- closed_names[code](P) :- file[ast_ts](P, _, L), js_family(L).
+shape_met(r2c45a4e0, 0, 0, 0).  -- ext_ns[code](M) :- cs_ext[ast_ts](M, _).
+shape_met(r2e79c051, 113, 25, 0).  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[ast_ts](P, _, csharp).
+shape_met(r303e3553, 0, 0, 0).  -- ts_place[ast_ts](N) :- ts_named[ast_ts](_, _, N, _).
+shape_met(r314ed8ee, 0, 0, 14).  -- ts_named[ast_ts](D, class, N, Name) :- zig_typefn[ast_ts](D), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+shape_met(r315ead08, 52, 1, 0).  -- ext_cand[graph](C, G) :- ext_any[graph](C, G), overloaded[code](P), file_of[code](C, P), sym_up[graph](G, H), holder_chain[graph](C, H).
+shape_met(r3253b6eb, 0, 0, 0).  -- ext_member[code](M) :- cs_ext[ast_ts](M, _).
+shape_met(r33359d64, 0, 0, 0).  -- rb_written[ast_ts](N) :- ts_named[ast_ts](_, _, N, _).
+shape_met(r3389a213, 13, 1, 2).  -- cpp_pure_owner[ast_ts](D, Name) :- cpp_pure[ast_ts](D, _), cpp_mdecl[ast_ts](D), cpp_mclass[ast_ts](F), child[ast_ts](F, body, 0, B), cpp_under[ast_ts
+shape_met(r358fa099, 0, 0, 0).  -- new_global[code](P) :- file[ast_ts](P, _, L), js_family(L).
+shape_met(r35c27f52, 7, 37, 0).  -- clash_call[graph](C, F) :- clash_pair[graph](F, F2), callee_name[graph](C, N), name_of[graph](F2, N), not call_mismatch[code](C, F2).
+shape_met(r3d19d47e, 0, 0, 0).  -- ts_place[ast_ts](R) :- mark[value](R, super).
+shape_met(r3d8d6793, 0, 0, 1).  -- found[graph](N, X, scope) :- unit_holder[graph](U, D), unit[code](P, U), at_root[graph](N, P), reads[graph](N, Name), method_of[graph](D, Name, X).
+shape_met(r3d9ee6b7, 0, 0, 0).  -- escapes[code](P) :- file[ast_ts](P, _, L), js_family(L).
+shape_met(r3fe93791, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- mark[value](N, call).
+shape_met(r3ff9343d, 0, 0, 0).  -- ex_using_form[ast_ts](T, I, F) :- ex_form_call[ast_ts](D, "defmacro"), ex_arg[ast_ts](D, 0, H), ts_k[ast_ts](H, elixir, call), child[ast_ts](H, target
+shape_met(r409c7eed, 0, 0, 0).  -- is_target[graph](B) :- target[type](_, B).
+shape_met(r4566f3d0, 0, 0, 0).  -- sc_unit[ast_ts](U) :- unit[code](_, U).
+shape_met(r48fd0961, 0, 0, 0).  -- roled[tree](N) :- target[type](_, N).
+shape_met(r4bb2cf36, 260, 27, 14).  -- ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T), not type_decl[graph](T), ext_member[code](G
+shape_met(r4dee092d, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- ref[value](N, _).
+shape_met(r582e5a90, 27, 1, 2).  -- named_anywhere[code](Name) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, _, N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N
+shape_met(r5bb8b122, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- mark[value](N, construct).
+shape_met(r5cf2f2ef, 0, 0, 0).  -- roled[tree](N) :- ref[type](N, _).
+shape_met(r5e8c4386, 0, 0, 0).  -- assign[value](N, B, V) :- lua_late[ast_ts](N, Name, V), lua_up[ast_ts](N, S), lua_bare_local[ast_ts](B, Name), scope_of[code](B, S).
+shape_met(r615f8980, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- mark[value](N, super).
+shape_met(r638e9da9, 0, 0, 0).  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D != "", file[ast_ts](P, F, csharp), LD is str_len(D), A is LD + 1, Pre is str_sub(F, 0, A), W 
+shape_met(r65e3232a, 166, 47, 2).  -- lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R), R != T, n
+shape_met(r68b16a4c, 551, 1, 0).  -- call_named[graph](A, B, How, Line) :- caller[graph](F, C), call_to[graph](C, G, How), qname[graph](F, A), qname[graph](G, B), at[tree](C, _, Line).
+shape_met(r691e18ae, 0, 0, 0).  -- zig_mod[ast_ts](T) :- zig_import[ast_ts](_, T), file[ast_ts](_, F, zig), E is concat(T, ".zig"), F = E.
+shape_met(r6aeca1b0, 0, 0, 0).  -- oc_fo[value](I, MP) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP).
+shape_met(r6b7b77f9, 0, 0, 0).  -- receiver[code](M, Name) :- cs_blk[ast_ts](M, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name).
+shape_met(r6bde70c9, 0, 0, 0).  -- ext_member[code](G) :- dart_ext_member[ast_ts](G, _).
+shape_met(r6c546086, 0, 0, 0).  -- site[graph](C) :- mark[value](C, construct).
+shape_met(r70405745, 1, 10549, 0).  -- ts_type_at[ast_ts](T, T) :- ts_member(L, K, _, _), ts_k[ast_ts](T, L, K).
+shape_met(r70ae9d95, 0, 0, 0).  -- ext_member[code](M) :- oc_impl_fn[ast_ts](M, _, _), ts_k[ast_ts](I, objc, class_implementation), child[ast_ts](I, category, 0, _), child[ast_ts](I, c,
+shape_met(r70f29e23, 0, 0, 0).  -- ts_place[ast_ts](N) :- mark[value](N, this).
+shape_met(r73ea533f, 0, 0, 0).  -- ex_written[ast_ts](X) :- ts_named[ast_ts](_, _, X, _).
+shape_met(r74a0630c, 0, 0, 0).  -- js_pkg1[ast_ts](S) :- js_src[ast_ts](_, S, T), 1 is str_segs(T, "/"), P is str_sub(T, 0, 1), P != ".", not js_dseg[ast_ts](T), not unit[code](_, T).
+shape_met(r7680d99c, 0, 0, 0).  -- rb_written[ast_ts](N) :- ts_bound[ast_ts](N).
+shape_met(r77a954c5, 0, 0, 0).  -- ref[value](N, Key) :- hs_reexport[ast_ts](N, Key).
+shape_met(r7812fae4, 0, 0, 0).  -- ts_type_at[ast_ts](T, T) :- ts_k[ast_ts](T, scala, stable_type_identifier).
+shape_met(r78ac7902, 1, 157, 0).  -- binds[type](N, Name) :- ts_named[ast_ts](D, W, N, Name), not ts_owned[ast_ts](D), ts_what(W, type, _).
+shape_met(r7a2dabab, 0, 0, 0).  -- ts_owned[ast_ts](G) :- dart_ext_member[ast_ts](G, _).
+shape_met(r7b91a5eb, 0, 0, 0).  -- unit_name[graph](U) :- unit[code](_, U).
+shape_met(r7c970931, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- member[value](N, _, _).
+shape_met(r803cf329, 0, 0, 0).  -- js_rest[ast_ts](U) :- unit[code](_, U).
+shape_met(r81e55dba, 0, 0, 0).  -- roled[tree](N) :- ref[value](N, _).
+shape_met(r820decff, 16, 1, 0).  -- binds[value](X, H) :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name), child[ast_ts](D, 
+shape_met(r85b6f8bc, 43, 1, 14).  -- binds[value](N, Key) :- java_named[ast_ts](_, Q), child[ast_ts](Q, name, 0, N), ts_text[ast_ts](N, Key).
+shape_met(r870c8ff3, 0, 0, 0).  -- rb_written[ast_ts](N) :- rb_call[ast_ts](_, N).
+shape_met(r8821b2e6, 166, 47, 2).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R), type_var[c
+shape_met(r88ae11e3, 8563, 4, 114).  -- callee[value](C, N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+shape_met(r8bc9bb90, 43, 1, 6).  -- asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, mod(U)), unit_holder[graph](U, D).
+shape_met(r8de1731e, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- ref[type](N, _).
+shape_met(r8e409a4b, 0, 0, 0).  -- oc_inc[value](I, MP) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP).
+shape_met(r95e816ee, 0, 0, 0).  -- ts_place[ast_ts](M) :- rb_call[ast_ts](_, M).
+shape_met(r9706acac, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- binds[value](N, _).
+shape_met(r9b77a4dc, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- module_ref[value](N, _).
+shape_met(ra1658a7f, 0, 0, 0).  -- ext_member[code](M) :- cs_blk[ast_ts](M, _).
+shape_met(ra662d6d0, 0, 0, 0).  -- reexport[code](N) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
+shape_met(raa50de84, 0, 0, 0).  -- is_target[graph](B) :- target[value](_, B).
+shape_met(rafceb461, 453, 1, 13).  -- up_lib[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), file_of[code](C, P), sends_up[code](P), denotes[graph](O, inst(D)),
+shape_met(raffd8239, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- member_expr[value](N, _, _).
+shape_met(rb09d58b4, 0, 0, 14).  -- zig_typefn_name[ast_ts](Name) :- zig_typefn[ast_ts](D), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+shape_met(rb224fb31, 0, 0, 0).  -- ex_written[ast_ts](X) :- ts_bound[ast_ts](X).
+shape_met(rb65713ad, 97, 1, 2).  -- receiver[code](G, T) :- sc_implicit[ast_ts](D, T), ts_owner[ast_ts](D, G), ts_named[ast_ts](G, function, _, _).
+shape_met(rb97f660c, 27, 1, 2).  -- local_named[code](Name) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, c, _, N), ts_k[ast_ts](N, dart, identifier), ts_text[ast_ts](N, N
+shape_met(rbaafbf96, 0, 0, 0).  -- ts_owned[ast_ts](M) :- sw_ext_fn[ast_ts](M, _).
+shape_met(rbe2a0719, 8563, 4, 114).  -- ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+shape_met(rc16810f9, 0, 0, 0).  -- roled[tree](N) :- module_ref[value](N, _).
+shape_met(rc1a0665d, 0, 0, 0).  -- export_read[code](N, Key) :- hs_reexport[ast_ts](N, Key).
+shape_met(rc21b50a4, 0, 0, 0).  -- inst_method[code](D) :- hs_inst_fn[ast_ts](D).
+shape_met(rcb703934, 0, 0, 0).  -- ext_ns[code](M) :- cs_blk[ast_ts](M, _).
+shape_met(rcf79b59f, 0, 0, 0).  -- js_bare[ast_ts](S, T) :- js_src[ast_ts](_, S, T), not js_pkg1[ast_ts](S).
+shape_met(rcf8818f4, 0, 0, 0).  -- imports_unit[code](P, S) :- cs_opened[ast_ts](P, S).
+shape_met(rd30cbad2, 0, 0, 0).  -- roled[tree](N) :- member[value](N, _, _).
+shape_met(rd378bca4, 453, 1, 13).  -- explicit_recv[graph](C) :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, _).
+shape_met(rd5d76ee1, 0, 0, 0).  -- ts_place_of[ast_ts](X, N) :- ts_leaf[ast_ts](X, N).
+shape_met(rd6c74fa6, 97, 1, 2).  -- ext_member[code](G) :- sc_implicit[ast_ts](D, _), ts_owner[ast_ts](D, G), ts_named[ast_ts](G, function, _, _).
+shape_met(rd773e078, 0, 0, 0).  -- ext_member[code](M) :- sw_ext_fn[ast_ts](M, _).
+shape_met(rdd9bcb97, 453, 1, 13).  -- explicit_recv[graph](C) :- site[graph](C), callee[value](C, F), member[value](F, _, _).
+shape_met(rdeee895b, 16, 1, 0).  -- module_ref[value](D, H) :- ts_k[ast_ts](I, python, import_statement), child[ast_ts](I, name, _, D), ts_k[ast_ts](D, python, dotted_name), child[ast_ts
+shape_met(rdffcd3e4, 0, 0, 0).  -- cs_blk_type[ast_ts](Name) :- cs_blk[ast_ts](_, T0), ts_leaf[ast_ts](T0, T), ts_text[ast_ts](T, Name).
+shape_met(re0859f49, 166, 47, 2).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R), R != T, li
+shape_met(re49d2615, 0, 0, 0).  -- site[graph](C) :- mark[value](C, call).
+shape_met(re930ac4d, 0, 0, 0).  -- ts_wanted[ast_ts](N) :- mark[value](N, this).
+shape_met(rec9ed48c, 166, 47, 2).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R), R != T, no
+shape_met(ree836e82, 0, 0, 0).  -- zig_mod[ast_ts](T) :- zig_import[ast_ts](_, T), file[ast_ts](_, F, zig), X is concat("/", concat(T, ".zig")), LF is str_len(F), LX is str_len(X), LF >
+shape_met(refced7ef, 0, 0, 0).  -- spread_props[value](I, 0, N) :- ts_k[ast_ts](I, ocaml, include_module), child[ast_ts](I, module, 0, MP), oc_mp[ast_ts](MP, N, _).
+shape_met(rf27b7b96, 43, 1, 6).  -- asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, mod(U)), oc_incl[graph](U, D).
+shape_met(rf9905b72, 787, 1, 3).  -- uses_file[graph](P, Q) :- call_to[graph](C, G, _), file_of[code](C, P), file_of[code](G, Q), P != Q.
+shape_met(rf9be8a72, 0, 0, 1).  -- type_var[code](Name) :- js_top_type(Name), file[ast_ts](_, _, L), js_family(L).
+shape_met(rfe91cfe6, 453, 1, 13).  -- callee_name[graph](C, Key) :- site[graph](C), callee[value](C, E), passes[value](E, F), member[value](F, _, Key).

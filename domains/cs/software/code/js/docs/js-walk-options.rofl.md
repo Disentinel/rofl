@@ -27,9 +27,10 @@ Reads:
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
-- from js-walk: [asked](js-walk.rofl.md#asked), [in_bag](js-walk.rofl.md#in_bag)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [in_sight_table](js-walk-forms.rofl.md#in_sight_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
+- from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="enumerates"></a>`enumerates`
@@ -131,14 +132,14 @@ A node S is asked a job N either:
 > `exits.push(...more)`: what lies in more lies in exits
 
 `puts`(X, `all_of`, Y) if all of:
-  - [`in_bag`](js-walk.rofl.md#in_bag)(X, something);
+  - [`in_bag`](js-walk-lists.rofl.md#in_bag)(X, something);
   - a node N [reads the key](js-bundles.rofl.md#mem) of a node X a key P;
   - [`adds`](js-text.rofl.md#adds)(P, something);
   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
   - [`spread_args`](#spread_args)(C, something, Y).
 
 A node is asked a job N if all of:
-  - [`asked`](js-walk.rofl.md#asked)(B, `each` or nth(something), J);
+  - [`asked`](js-walk-literals.rofl.md#asked)(B, `each` or nth(something), J);
   - [`written`](js-text.rofl.md#written)(B, `all_of`, it);
   - N is at(`each`, J).
 

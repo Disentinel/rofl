@@ -28,8 +28,7 @@ fn is_test(rel: &str) -> bool {
 
 /// The child explain over a slice: its exit, stdout and the most it was resident in MB.
 fn run(args: &[String]) -> (i32, String, u64) {
-    let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
-    let mut child = match std::process::Command::new(exe).args(args).env("ROFL_CACHE_GB", "0").stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn() {
+    let mut child = match rofl::md::this_command().and_then(|mut c| c.args(args).env("ROFL_CACHE_GB", "0").stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("rofl explain --scale: {e}");
@@ -117,12 +116,11 @@ impl Live {
     }
 
     fn start(base: Vec<String>, facts: &[PathBuf], n: usize) -> Option<(Live, u64)> {
-        let exe = std::env::current_exe().ok()?;
         let workers = rofl::engine::cores().to_string();
         let mut args: Vec<String> = vec!["mesh".into(), "--live".into(), "-w".into(), workers, "--world".into()];
         args.extend(base.iter().cloned());
         args.extend(facts[..n].iter().map(|f| f.display().to_string()));
-        let mut child = std::process::Command::new(exe).args(&args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
+        let mut child = rofl::md::this_command().ok()?.args(&args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
         let (input, output) = (child.stdin.take()?, std::io::BufReader::new(child.stdout.take()?));
         let mut l = Live { child, input, output, base, at: n, reads: 0 };
         let a = l.ask(serde_json::json!({ "op": "steps" }))?;

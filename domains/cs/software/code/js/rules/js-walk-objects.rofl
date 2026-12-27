@@ -1,0 +1,218 @@
+-- js-walk-objects.rofl — WHAT IS ASKED OF ONE OBJECT AND OF ITS CLASS: `o(C, E)` made at one `new` for one call, `any(CD)` any object of the class, the
+-- function handed to it and run by its body, the member found by the class, the place of a field. A part of the walk (js-walk.rofl says what a job is).
+
+-- A FUNCTION HANDED TO AN OBJECT AND RUN BY ITS BODY. The class keeps a function of its own in a field (`this._event = cb => ..`).
+-- What is handed to that function on the object O is run, inside the body, by O: `run_on(O, C)`.
+kept_in[walk](A, F) :- kept[walk](A, _, F), is_fn[walk](F).
+kept_fn[walk](F) :- kept_in[walk](_, F).
+in_own_body[walk](C, CD) :- callee[walk](C, N), is_param[walk](N, M, _), field[walk](CD, _, M).
+in_own_body[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), is_param[walk](X, M, _), field[walk](CD, _, M).
+in_own_body[walk](C, CD) :- own_body_call[walk](C, CD).
+in_own_body[walk](C, CD) :- callee[walk](C, N), elof[walk](N, X), own_key[walk](CD, X, _).
+in_own_body[walk](C, CD) :- callee[walk](C, N), takes[walk](N, X), own_key[walk](CD, X, _).
+own_run[walk](F, C) :- own_run_in[walk](F, C, _).
+own_run_in[walk](F, C, CD) :- kept_in[walk](A, F), above_said[walk](CD, A), in_own_body[walk](C, CD).
+ran[walk](O, X, F) :- of[walk](O, key(A, K), T), kept[walk](A, K, F), kept_fn[walk](F), jobs_in[walk](T, run(X)).
+does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run_in[walk](F, C, CD), ran[walk](O, X, F), may_hold[walk](O, CD), arg[walk](X, I, A).
+ran_on[walk](O, C, B) :- does[walk](B, run_on(O, C)), is_fn[walk](B).
+ran_on[walk](O, C, M) :- met[walk](M, T), jobs_in[walk](T, run_on(O, C)), not getter[walk](M), not setter[walk](M).
+runs[walk](C, B) :- ran_on[walk](_, C, B).
+-- and what the body hands it comes from the calls made on O
+enter[walk](O, A, par(B, I)) :- socket[walk](B, I, _), ran_on[walk](O, C, B), arg[walk](C, I, A).
+jobs[walk](par(B, I), J) :- socket[walk](B, I, J), run_by_object[walk](B), kept_fn[walk](B).
+jobs[walk](par(B, I), as(B, I)) :- asked_param[walk](B, I), run_by_object[walk](B).
+jobs[walk](par(B, I), run(C)) :- socket[walk](B, I, run(C)), run_by_object[walk](B), not kept_fn[walk](B).
+jobs[walk](par(B, I), run_on(O, C)) :- socket[walk](B, I, run_on(O, C)), run_by_object[walk](B), not kept_fn[walk](B).
+run_by_object[walk](B) :- ran_on[walk](_, _, B).
+asked_param[walk](B, I) :- socket[walk](B, I, _), not kept_fn[walk](B).
+plain_t[walk](par(B, I)) :- enter[walk](_, _, par(B, I)).
+into[walk](O, M, I, T) :- enter[walk](O, A, T), is_param[walk](A, M, I).
+into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_inside[walk](_, M, I, A), is_param[walk](A, N, L).
+-- inside the body the job stays with the object, `own(O, T)`, till it comes to a parameter of one of the object's methods
+keeper_fn[walk](M) :- kept_in[walk](A, _), field[walk](A, _, M), is_fn[walk](M).
+keeper_fn[walk](M) :- kept_in[walk](A, _), above_said[walk](B, A), field[walk](B, _, M), is_fn[walk](M).
+-- (`super.fire(e)` of one class below is not what another class below, or the base itself, was handed: the object is of the
+-- class the call stands in)
+hands_super[walk](M, I, A, CD) :- supm[walk](N, _), callee[walk](C, N), runs[walk](C, M), keeper_fn[walk](M), arg[walk](C, I, A), super_in[walk](N, CD).
+super_in[walk](N, CD) :- super_stands[walk](_, N, _, CD).
+super_stands[walk](M, N, S, CD) :- supm[walk](N, _), object_of[code](N, S), inside[tree](M, S), class_method_of[flow](CD, M).
+into[walk](O, N, L, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), is_param[walk](A, N, L).
+given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_super[walk](M, I, A, CD), may_hold[walk](O, CD), not a_param[walk](A).
+given_own[walk](O, A, T) :- enter[walk](O, A, T), not a_param[walk](A).
+given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_inside[walk](_, M, I, A), not a_param[walk](A).
+given_own[walk](O, X, T) :- given_own[walk](O, A, T), to_own[walk](A), takes[walk](A, X).
+to_own[walk](A) :- takes[walk](A, X), of_own[walk](X).
+to_own[walk](A) :- takes[walk](A, X), to_own[walk](X).
+does[walk](A, own(O, T)) :- given_own[walk](O, A, T), not of_own[walk](A), not to_own[walk](A).
+-- (`super.fire(this.waiting.shift())`: what waits in this very object, not in every object of the class)
+need[walk](O, K, T) :- given_own[walk](O, A, T), own_key[walk](CD, A, K), may_hold[walk](O, CD).
+into[walk](O, M, I, T) :- at_keeper[walk](M, I, own(O, T)).
+owned[walk](E, T) :- does[walk](E, own(_, T)), born[walk](E).
+does[walk](E, J) :- owned[walk](E, T), jobs[walk](T, J).
+born[walk](E) :- new_at[walk](E).
+born[walk](E) :- has[walk](E, _, _).
+born[walk](E) :- elem[walk](E, _).
+born[walk](E) :- literal_obj[walk](E).
+born[walk](E) :- is_fn[walk](E).
+born[walk](E) :- cls[walk](E).
+born[walk](E) :- spread[walk](E, _).
+a_param[walk](A) :- is_param[walk](A, _, _).
+fed[walk](o(X, W, E), M, I, T) :- into[walk](o(X, W, E), M, I, T).
+carries[walk](M) :- into[walk](_, M, _, _).
+bound[walk](M) :- carries[walk](M).
+does[walk](E, J) :- socket[walk](F, I, J), hands[walk](F, I, E).
+-- `(...xs) => all(xs)`: the list of the rest is a list like any other, and holds what each call hands from there on
+born[walk](U) :- rest[walk](U, _, _).
+thing[walk](U) :- rest[walk](U, _, _).
+has_k[walk](U, each) :- rest[walk](U, _, _).
+lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), runs[walk](C, F), arg[walk](C, I, A), I >= P.
+lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
+
+-- THE OBJECT: `o(C, E)` is what `new` at E made for the call C of the function that gave it back
+inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), from_new[walk](ret(F), E).
+inst[walk](o(C, W, E), J) :- inner[walk](C, W, J), runs[walk](C, F), from_new[walk](ret(F), E).
+inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk](E).
+inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
+inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD).
+inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD).
+class_of[walk](O, CD) :- obj_new[walk](E, O), new_seen[walk](E, CD).
+obj_new[walk](E, o(C, W, E)) :- inst[walk](o(C, W, E), _).
+class_of[walk](s(CD), CD) :- cls[walk](CD).
+class_of[walk](any(CD), CD) :- cls[walk](CD).
+above[walk](CD, CD) :- cls[walk](CD).
+above_said[walk](CD, CD) :- cls[walk](CD).
+above_said[walk](CD, A) :- super_of[flow](CD, S), above_said[walk](S, A).
+above[walk](CD, A) :- stands_on[walk](CD, S), above[walk](S, A).
+of_scope[walk](T) :- in_class[walk](T, _).
+in_class[walk](T, CD) :- this_of[walk](T, M), field[walk](CD, _, M).
+in_class[walk](T, CD) :- this_of[walk](T, M), private_method[code](M), private_member[code](CD, _, M).
+in_class[walk](T, CD) :- tcls[walk](T, CD).
+own_mem[walk](CD, N, K) :- mem[walk](N, T, K), in_class[walk](T, CD).
+own_key[walk](CD, N, K) :- own_mem[walk](CD, N, K).
+own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
+-- what a body does with `this` is done to any object of the class
+inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J).
+need[walk](any(CD), K, to(N)) :- own_key[walk](CD, N, K), busy[walk](N).
+need[walk](O, K, T) :- inst[walk](O, at(K, T)).
+called[walk](O, C) :- inst[walk](O, at(_, to(N))), callee[walk](C, N).
+called[walk](O, C) :- need[walk](O, _, R), reader[walk](R, N), callee[walk](C, N).
+called[walk](any(CD), N) :- reads[walk](N), own_key[walk](CD, N, _).
+called[walk](any(CD), C) :- callee[walk](C, N), own_key[walk](CD, N, _).
+-- a key: a method is run, a getter or a run method gives back, a field is a place of the object
+may_hold[walk](O, A) :- class_of[walk](O, CD), above[walk](CD, A).
+may_hold[walk](any(CD), B) :- above[walk](B, CD).
+meets[walk](O, M, J) :- need[walk](O, K, J), K != "constructor", class_of[walk](O, CD), look[walk](CD, K, M), member_or_fn[walk](M).
+meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), K != "constructor", look_below[walk](CD, K, M), member_or_fn[walk](M).
+-- `super.m()`: the class is written, the one the method's class stands on, whatever object `this` is
+does[walk](M, run(C)) :- callee[walk](C, N), super_read[flow](N, B, K), look[walk](B, K, M), is_fn[walk](M).
+-- the nearest one: a class's own hides the one above
+look[walk](CD, K, M) :- field[walk](CD, K, M).
+look[walk](CD, K, M) :- stands_on[walk](CD, S), look[walk](S, K, M), not own_m[walk](CD, K).
+own_m[walk](CD, K) :- field[walk](CD, K, _).
+look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
+member_or_fn[walk](M) :- field[walk](_, _, M), is_fn[walk](M).
+-- (`o.k` with a `set k` of the class is no read of the function that sets it: only a write of `o.k` runs that)
+runs_plain[walk](C, M) :- met[walk](M, T), jobs_in[walk](T, run(C)), not getter[walk](M), not setter[walk](M), not in_box[walk](C, M).
+met[walk](M, T) :- meets[walk](_, M, T).
+gives[walk](O, M, J) :- meets[walk](O, M, J), getter[walk](M).
+gives[walk](O, M, T) :- meets[walk](O, M, back(T)), not getter[walk](M), not setter[walk](M).
+gives[walk](O, M, S) :- meets[walk](O, M, T), not getter[walk](M), not setter[walk](M), jobs_in[walk](T, back(S)), plain_t[walk](T).
+plain_t[walk](J) :- direct[walk](J).
+plain_t[walk](fm(B, W)) :- framed[walk](B, W, _).
+plain_t[walk](fm(B, loose)) :- loose[walk](B, _).
+plain_t[walk](ks(A, K)) :- lands_key[walk](A, K, _).
+plain_t[walk](ob(O, P)) :- of[walk](O, P, back(_)).
+loose[walk](M, J) :- given[walk](M, T), jobs[walk](T, J).
+given[walk](M, T) :- gives[walk](_, M, T).
+of[walk](O, ret(M), J) :- gives[walk](O, M, J).
+of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C, _), returns_own[walk](F).
+-- the object is found from the result: what is done with `x.k()` is done to x, at k, to what it gives back
+hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[walk](C, N), mem[walk](N, R, K), not from_keeper[walk](C, _, _, _).
+hangs[walk](N, R, read(K)) :- returns_own[walk](F), runs[walk](N, F), reads[walk](N), mem[walk](N, R, K).
+-- a call by an interface runs many functions; on this object only the one its class holds
+runs_on[walk](O, C, F) :- called[walk](O, C), key_run[walk](C, K, F), class_of[walk](O, CD), look[walk](CD, K, F).
+key_run[walk](C, K, F) :- runs[walk](C, F), bound[walk](F), call_key[walk](C, K).
+runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk](C, K, F), look_below[walk](CD, K, F).
+call_key[walk](C, K) :- callee[walk](C, N), mem[walk](N, _, K).
+call_key[walk](N, K) :- reads[walk](N), mem[walk](N, _, K).
+returns_own[walk](F) :- from_field[walk](ret(F), _).
+returns_own[walk](F) :- from_run[walk](ret(F), _).
+returns_own[walk](F) :- own_via[walk](F, _).
+returns_own[walk](F) :- own_thru[walk](F, _, _).
+of[walk](O, key(A, K), J) :- need[walk](O, K, J), may_hold[walk](O, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+of[walk](O, key(A, K), what(X)) :- prim_place[walk](key(A, K)), need[walk](O, K, J), may_hold[walk](O, A), place[walk](A, K), asks_what[walk](J, X).
+place[walk](A, K) :- kept[walk](A, K, _).
+place[walk](A, K) :- ctorp[walk](A, K, _).
+-- from a place of the object to the next one
+need[walk](O, K, J) :- of[walk](O, P, J), from_field[walk](P, K).
+need[walk](O, K, back(T)) :- of[walk](O, P, T), plain_t[walk](T), from_run[walk](P, K).
+need[walk](O, K, back(ob(O, P))) :- of[walk](O, P, back(_)), from_run[walk](P, K).
+need[walk](O, K, back(T)) :- of[walk](O, ret(M), T), plain_t[walk](T), own_via[walk](M, call(K)).
+need[walk](O, K, back(ob(O, ret(M)))) :- of[walk](O, ret(M), back(_)), own_via[walk](M, call(K)).
+need[walk](O, K, J) :- of[walk](O, ret(M), J), own_via[walk](M, read(K)).
+need[walk](O, K, th(W, T)) :- of[walk](O, ret(M), T), plain_t[walk](T), own_thru[walk](M, K, W).
+th[walk](W, T) :- need[walk](_, _, th(W, T)).
+jobs[walk](th(call(K), T), at(K, back(T))) :- th[walk](call(K), T).
+jobs[walk](th(read(K), T), at(K, T)) :- th[walk](read(K), T).
+free[walk](J) :- th[walk](W, T), jobs[walk](th(W, T), J).
+keyed[walk](key(A, K), J) :- of[walk](_, key(A, K), J).
+asks_f[walk](E, P) :- keyed[walk](P, _), from_else[walk](P, E).
+asks_f[walk](E, P) :- keyed[walk](P, _), from_new[walk](P, E).
+place_f[walk](P, T) :- keyed[walk](P, T), not prim_place[walk](P).
+jobs[walk](fd(P), what(A)) :- prim_place[walk](P), keyed[walk](P, T), asks_what[walk](T, A).
+jobs[walk](what(A), what(A)) :- does[walk](_, what(A)).
+-- A FIELD IS ASKED ONCE too: `fd(P)` is all that is asked of the place P of a class
+does[walk](E, fd(P)) :- asks_f[walk](E, P), tok[walk](fd(P)).
+tok_b[walk](fd(P)) :- jobs[walk](fd(P), _).
+jobs[walk](fd(P), J) :- place_f[walk](P, T), jobs[walk](T, J), free[walk](J).
+jobs[walk](fd(P), back(T)) :- place_f[walk](P, back(T)).
+run_f[walk](P, C) :- place_f[walk](P, T), jobs[walk](T, run(C)).
+does[walk](E, run(C)) :- run_f[walk](P, C), asks_f[walk](E, P).
+does[walk](E, run_on(O, C)) :- place_f[walk](P, T), jobs[walk](T, run_on(O, C)), asks_f[walk](E, P).
+does[walk](E, own(O, J)) :- place_f[walk](P, T), jobs[walk](T, own(O, J)), asks_f[walk](E, P).
+result[walk](E, J) :- from_call[walk](key(A, K), E), jobs[walk](ks(A, K), J).
+put_on[walk](O, K, V) :- inst[walk](O, put(K, V)).
+lands[walk](V, T) :- need[walk](O, K, T), put_on[walk](O, K, V).
+need_any[walk](CD, K, T) :- need[walk](any(CD), K, T).
+put_below[walk](CD, K, V) :- put_on[walk](O, K, V), class_of[walk](O, B), above[walk](B, CD).
+asks_f[walk](V, fk(CD, K)) :- put_below[walk](CD, K, V), need_any[walk](CD, K, _).
+place_f[walk](fk(CD, K), T) :- need_any[walk](CD, K, T), not prim_place[walk](fk(CD, K)).
+jobs[walk](fd(fk(CD, K)), what(A)) :- prim_place[walk](fk(CD, K)), need_any[walk](CD, K, T), asks_what[walk](T, A).
+-- a parameter kept in a field: only what the calls on this object hand in
+fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), not a_ctor[walk](M).
+fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, M, I), asks_what[walk](J, X), not a_ctor[walk](M).
+-- a field of the base class is filled by the constructor of every class that stands on it; an object of one of them is made by
+-- its own constructor, by the nearest above, or by one of a class below, and by no brother's
+fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), class_of[walk](O, CD), makes[walk](CD, M).
+fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, M, I), asks_what[walk](J, X), class_of[walk](O, CD), makes[walk](CD, M).
+makes[walk](CD, M) :- builds[walk](CD, M).
+makes[walk](CD, M) :- above[walk](B, CD), builds[walk](B, M).
+lands[walk](A, J) :- fed[walk](o(X, W, E), M, I, J), runs_on[walk](o(X, W, E), C, M), arg[walk](C, I, A).
+fed_new[walk](X, W, E, I, J) :- fed[walk](o(X, W, E), M, I, J), runs[walk](E, M).
+lands[walk](A, J) :- fed_new[walk](X, _, E, I, J), arg[walk](E, I, A), not outer[walk](E, I).
+lands[walk](A, J) :- fed_new[walk](top, _, E, I, J), arg[walk](E, I, A), outer[walk](E, I).
+brought[walk](X, W, B, J) :- fed_new[walk](X, W, E, I, J), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, B).
+lands[walk](B, T) :- brought[walk](_, _, B, T), not is_fn[walk](B).
+does[walk](B, run(C)) :- brought[walk](_, _, B, T), jobs_in[walk](T, run(C)), is_fn[walk](B).
+framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](B), jobs[walk](T, J).
+framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), is_fn[walk](B), jobs_in[walk](T, back(S)), jobs[walk](S, J).
+socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs[walk](T, J), not own_key_fn[walk](M, I, J).
+socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs[walk](T, J).
+-- A FUNCTION HANDED TO `new` AND RUN BY A METHOD ON WHAT THE METHOD IS HANDED: `new Keyed(k => ..)`, `get(k) { .. this.toKey(k) .. }`.
+-- `run_on(made(E), C)`: C runs it for the objects made at E, so what it is handed comes from the calls on those and on no others.
+filled_by[walk](CD, K, M, I) :- kept[walk](CD, K, V), is_param[walk](V, M, I), a_ctor[walk](M).
+filled_by[walk](CD, K, M, I) :- ctorp[walk](CD, K, I), ctor[walk](CD, M).
+filled_by[walk](CD, K, M, I) :- super_call[walk](S, G), arg[walk](S, L, A), filled_by[walk](CD, K, G, L), is_param[walk](A, M, I), a_ctor[walk](M).
+super_call[walk](S, G) :- sup[walk](S), settled[walk](S, G).
+passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[walk](C, _, A), is_param[walk](A, F, _), member_fn[walk](F).
+made_run[walk](M, I, C) :- passes_own[walk](C, CD, K), filled_by[walk](CD, K, M, I).
+own_key_fn[walk](M, I, run(C)) :- made_run[walk](M, I, C).
+does[walk](V, run_on(Z, C)) :- made_run[walk](M, I, C), handed_new[walk](Z, M, I, V).
+handed_new[walk](made(E), M, I, V) :- new_at[walk](E), runs[walk](E, M), arg[walk](E, I, V).
+fed[walk](O, M, I, T) :- into[walk](Z, M, I, T), made_there[walk](Z, O).
+made_there[walk](made(E), O) :- obj_new[walk](E, O).
+-- an argument of `new` inside a function that is that function's own parameter
+hand[walk](E, I, A) :- new_at[walk](E), arg[walk](E, I, A).
+hand[walk](E, I, X) :- hand[walk](E, I, A), takes[walk](A, X).
+outer_arg[walk](E, I, F, N) :- hand[walk](E, I, A), param[walk](A, F, N).
+outer[walk](E, I) :- outer_arg[walk](E, I, _, _).
