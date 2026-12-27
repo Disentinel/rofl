@@ -31,6 +31,7 @@ Reads:
 - from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above)
 - from js-walk-paths: [by_path](js-walk-paths.rofl.md#by_path)
+- from js-walk-promises: [brought_by](js-walk-promises.rofl.md#brought_by)
 - from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what)
 - from outside these files, in the tree:
@@ -393,6 +394,7 @@ Ret(F) comes from the call E if all of:
    - [`param`](js-named-calls.rofl.md#param)(E, G, something);
    - G differs from F;
    - N is ret(F);
+   - unless [`brought_by`](js-walk-promises.rofl.md#brought_by)(E);
 4. if all of:
    - key(A, K) [is filled from](js-walk-language.rofl.md#src) a node E;
    - [`param`](js-named-calls.rofl.md#param)(E, G, something);

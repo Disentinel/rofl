@@ -47,6 +47,7 @@ Reads:
 - from js-walk-lists, in the main: [folds](js-walk-lists.rofl.md#folds)
 - from js-walk-literals: [has_ctor](js-walk-literals.rofl.md#has_ctor)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-promises: [put_now](js-walk-promises.rofl.md#put_now)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -338,7 +339,10 @@ An invocation calls what is at a node N if [`call`](#call)(it) and [`callee`](js
 
 <a id="hands"></a>`hands`(F, I, E) if [the host hands](js-dataflow.rofl.md#host_hands) F and E at an index I, unless [`spread_elems`](#spread_elems)(something, something, E).
 
-A node reads the key of a node O a key K if it [reads a key of](js-structure.rofl.md#object_of) O and it [selects](js-dataflow.rofl.md#selects) K.
+A node reads the key of a node O a key K if all of:
+  - it [reads a key of](js-structure.rofl.md#object_of) O;
+  - it [selects](js-dataflow.rofl.md#selects) K;
+  - unless [`put_now`](js-walk-promises.rofl.md#put_now)(it).
 
 > a list taken apart by place, `const [map, extra] = build(cb)`, `for (const [k, f] of rows)`, `rows.map(([k, f]) => ..)`: the
 > pattern is the list, as `{ a }` is the object, and the name at the place I is what the list holds there.

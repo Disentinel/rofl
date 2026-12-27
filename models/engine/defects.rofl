@@ -83,10 +83,13 @@ is(w_js_what_hono_still_loses, jsx).
 is(w_js_what_a_function_behind_a_proxy_is_handed, proxy).
 is(w_js_part_of_a_pair_is_given_back, proxy).
 is(w_js_what_vue_still_loses, options).
+is(w_js_vue_what_a_compiled_template_hands_in, outside).
 is(w_js_promise_and_its_value, later).
 is(w_js_promise_handed_on_by_a_shared_helper, later).
 is(w_js_deferred_settles_all_of_its_class, later).
 is(w_checks_promise_put_in_a_field, later).
+is(w_js_copied_onto_a_promise_goes_to_its_value, later).
+is(w_checks_promise_handed_two_calls_deep, later).
 is(w_js_objects_only_a_test_hands_in, outside).
 is(w_js_objects_that_came_over_a_channel, outside).
 is(w_js_external_call_through_a_container, outside).
@@ -186,7 +189,7 @@ edits(unknowns, "js/rules/js-api-effects.rofl"). edits(unknowns, "js/rules/js-wa
 edits(jsx, "js/rules/js-jsx.rofl").
 edits(proxies, "js/rules/js-walk-proxy.rofl").
 edits(options, "js/rules/js-walk-options.rofl").
-edits(promises, "js/rules/js-walk-throws.rofl").
+edits(promises, "js/rules/js-walk-promises.rofl"). edits(promises, "js/checks/checks.rofl").
 edits(copies, "js/rules/js-walk-objects.rofl"). edits(copies, "js/rules/js-walk-made.rofl"). edits(copies, "js/rules/js-prototypes.rofl").
 edits(wrappers, "js/rules/js-named-calls.rofl"). edits(wrappers, "js/rules/js-walk-closures.rofl").
 edits(tables, "js/rules/js-walk-language.rofl"). edits(tables, "js/rules/js-walk-lists.rofl").

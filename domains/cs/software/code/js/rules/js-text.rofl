@@ -85,7 +85,7 @@ set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
 -- (`[...xs].map(f)` hands f what xs holds and not xs)
 hands[walk](F, I, E) :- host_hands[flow](F, I, E), not spread_elems[value](_, _, E).
-mem[walk](N, O, K)   :- object_of[code](N, O), selects[flow](N, K).
+mem[walk](N, O, K)   :- object_of[code](N, O), selects[flow](N, K), not put_now[walk](N).
 -- a list taken apart by place, `const [map, extra] = build(cb)`, `for (const [k, f] of rows)`, `rows.map(([k, f]) => ..)`: the
 -- pattern is the list, as `{ a }` is the object, and the name at the place I is what the list holds there.
 -- (asked for a name used where it stands, `f()`, `f.x`, `[f, 1]`, as an element is, used_here of js-walk.rofl. A name only

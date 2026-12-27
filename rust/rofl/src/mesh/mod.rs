@@ -3668,10 +3668,12 @@ pub fn main(args: Vec<String>) {
             // a fault met round a lattice's own recursion stands, though the value it was met over is held: unless what
             // the recursion started from is a hole itself
             let why = val::dict().atom("agg_type_error");
-            let off: Vec<(usize, u64)> = cells.iter().map(|c| (c.0, eval::lattice_term(&prog.rels[c.0].name, &c.1))).filter(|c| prog.hole.is_some_and(|h| results[h].2.chunks(2).any(|r| r == [c.1, why]))).collect();
+            let named: HashSet<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| r[1] == why).map(|r| r[0]).collect()).unwrap_or_default();
+            let off: Vec<(usize, u64)> = if named.is_empty() { Vec::new() } else { cells.iter().map(|c| (c.0, eval::lattice_term(&prog.rels[c.0].name, &c.1))).filter(|c| named.contains(&c.1)).collect() };
+            let held: std::collections::BTreeSet<usize> = cells.iter().map(|c| c.0).collect();
             let deps = if stand.is_empty() && off.is_empty() { Vec::new() } else { prog.deps() };
             let ring = |a: usize, b: usize| plan::reach(&deps, a, b) && plan::reach(&deps, b, a);
-            let held_below = |l: usize| cells.iter().any(|c| plan::reach(&deps, l, c.0) && !ring(l, c.0));
+            let held_below = |l: usize| held.iter().any(|&c| plan::reach(&deps, l, c) && !ring(l, c));
             let faults: Vec<u64> = stand.iter().filter(|f| f.3.iter().any(|(rel, _)| ring(f.4 .0, *rel)) && !held_below(f.4 .0)).flat_map(|f| {
                 let why = val::dict().atom(f.2);
                 [f.0, why, val::dict().func(val::dict().atom("$rule"), &[f.1]), why]

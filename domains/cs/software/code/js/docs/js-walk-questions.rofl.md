@@ -33,6 +33,7 @@ Reads:
 - from js-walk-literals: [in_literal](js-walk-literals.rofl.md#in_literal), [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [above_said](js-walk-objects.rofl.md#above_said), [brought](js-walk-objects.rofl.md#brought), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
 - from js-walk-paths: [base_t](js-walk-paths.rofl.md#base_t), [not_at](js-walk-paths.rofl.md#not_at)
+- from js-walk-promises: [read_by](js-walk-promises.rofl.md#read_by)
 - from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -256,23 +257,26 @@ A job N hands on under its key J either:
 
 > which reads ask it: only where that is looked at
 
-<a id="read_by"></a>`read_by`(R) if [`looked`](js-libraries.rofl.md#looked)(R) and a job R [waits on a key](js-libraries.rofl.md#rd_t).
+`read_by`(R) if [`looked`](js-libraries.rofl.md#looked)(R) and a job R [waits on a key](js-libraries.rofl.md#rd_t).
 
 > (the steps are in goes_to_rd already)
 
 `read_by`(rd(U, K)) if all of:
-  - [`read_by`](#read_by)(rd(T, K));
+  - [`read_by`](js-walk-promises.rofl.md#read_by)(rd(T, K));
   - [`handed_to`](#handed_to)(T, U);
   - [`goes_to_rd`](js-named-calls.rofl.md#goes_to_rd)(rd(T, K), rd(U, K));
   - [`stood`](#stood)(T, K).
 
 <a id="reader"></a>`reader`(E, N) either:
 
-1. if [`read_by`](#read_by)(rd(T, K)), a job T [asks the key](#j_at) K and to(N), and E is rd(T, K);
+1. if all of:
+   - [`read_by`](js-walk-promises.rofl.md#read_by)(rd(T, K));
+   - a job T [asks the key](#j_at) K and to(N);
+   - E is rd(T, K);
 2. if all of:
    - [`reader`](#reader)(rd(U, K), N);
    - [`goes_to_rd`](js-named-calls.rofl.md#goes_to_rd)(rd(T, K), rd(U, K));
-   - [`read_by`](#read_by)(rd(T, K));
+   - [`read_by`](js-walk-promises.rofl.md#read_by)(rd(T, K));
    - [`handed_to`](#handed_to)(T, U);
    - [`stood`](#stood)(T, K);
    - E is rd(T, K).
