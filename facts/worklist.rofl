@@ -5303,8 +5303,10 @@ work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
 work(w_rust_edition_in_facts,
-  "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024.").
-work_state(w_rust_edition_in_facts, open).
+  "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024. DONE 2026-12-27: `edition[ast_rs](File, Year)`, the workspace's where the package says so; the mended standstill of goose is named on the code before the mend, once, and neither after it nor with 2024 in the manifest.").
+work_state(w_rust_edition_in_facts, done).
+work_closed_by(w_rust_edition_in_facts, "domains/cs/software/code/rust/scanner/rs_tree/src/packages.rs").
+work_closed_by(w_rust_edition_in_facts, "examples/checks/code/rust/e2021/lib.rs").
 work(w_js_field_of_one_class_reaches_all,
   "IN immich EVERY `this.db.transaction()` OF 24 CLASSES IS SAID TO RUN DatabaseRepository.transaction (2026-12-24): `db` is a Kysely of a package, and somewhere the 700 files of server/src hand a repository to a constructor of any class; the repositories alone do not show it. The check is silent now, since the call gives too few arguments for that method (too_few[check]), the call graph is not. Next: `rofl why` of the lemma runs[walk] at asset-edit.repository.ts:15, and the premise where one class is taken for all.").
 work_state(w_js_field_of_one_class_reaches_all, open).

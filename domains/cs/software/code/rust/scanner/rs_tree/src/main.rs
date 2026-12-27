@@ -28,6 +28,7 @@
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
 //   has_manifest(Root), feature_on(Root, "std")  a Cargo.toml stands over the file, and it has the feature on by default
+//   edition(File, 2021)                          the edition its package is written in, the workspace's where it says so
 //
 // A `_` the grammar keeps unnamed is a node of kind `wildcard`, so the places after it keep their index.
 //
@@ -1073,6 +1074,7 @@ fn scan() {
     let mut known: HashMap<PathBuf, Vec<String>> = HashMap::new();
     let mut libs: HashMap<PathBuf, String> = HashMap::new();
     let mut sets: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let mut editions: HashMap<PathBuf, (u32, Option<PathBuf>)> = HashMap::new();
     let built: Vec<Option<(PathBuf, Vec<String>)>> = files
         .iter()
         .map(|f| {
@@ -1081,6 +1083,7 @@ fn scan() {
                 let toml = std::fs::read_to_string(&m).unwrap_or_default();
                 libs.extend(packages::library(&m).map(|(name, root)| (root, name)));
                 sets.insert(m.clone(), packages::build_cfgs(&std::fs::read_to_string(m.with_file_name("build.rs")).unwrap_or_default()));
+                editions.extend(packages::edition(&m).map(|e| (m.clone(), e)));
                 packages::features(&toml)
             }).clone();
             Some((m, on))
@@ -1135,6 +1138,9 @@ fn scan() {
             for c in &sets[toml] {
                 s.fact("may_cfg", &[&q(&root), &q(c)]);
             }
+            if let Some((year, _)) = editions.get(toml) {
+                s.fact("edition", &[&q(&file), &year.to_string()]);
+            }
         }
         s.node(tree.root_node(), src, 0, &root);
         if tree.root_node().has_error() {
@@ -1186,7 +1192,11 @@ fn scan() {
     if !crates.blocks.is_empty() {
         crates.write(&mut all);
     }
-    let (reads, crates) = roots(dir, &prefix, &files);
+    let (mut reads, crates) = roots(dir, &prefix, &files);
+    let workspaces: std::collections::BTreeSet<_> = editions.values().filter_map(|(_, w)| w.as_ref()).collect();
+    for w in workspaces {
+        writeln!(reads, "-- reads: {}", w.display()).unwrap();
+    }
     let all = reads + &all + &crates;
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),

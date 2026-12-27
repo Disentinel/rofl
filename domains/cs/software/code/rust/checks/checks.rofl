@@ -394,6 +394,11 @@ lock_in[check](V, C) :- lock_in[check](X, C), child[ast_rs](V, c, 0, X), rs_k[as
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](M, value, 0, V), rs_k[ast_rs](M, match_expression), child[ast_rs](M, body, 0, B).
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](M, value, 0, V), rs_k[ast_rs](M, for_expression), child[ast_rs](M, body, 0, B).
 of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](Q, value, 0, V), rs_k[ast_rs](Q, let_condition), child[ast_rs](I, condition, 0, Q), then_part[check](I, B).
+-- before the edition 2024 over the `else` too, but for a guard the pattern takes: none is had where it does not match
+of_arms[check](C, B) :- lock_in[check](V, C), child[ast_rs](Q, value, 0, V), rs_k[ast_rs](Q, let_condition), child[ast_rs](I, condition, 0, Q), else_part[check](I, B), not guard_asked[check](V).
+else_part[check](I, B) :- node[ast_rs](I, if_expression, File), child[ast_rs](I, alternative, 0, B), edition[ast_rs](File, Year), Year < 2024.
+guard_asked[check](V) :- guard_of[check](V, _).
+guard_asked[check](V) :- guard_of[check](X, _), std_call[rust](V, X, "ok").
 then_part[check](I, B) :- rs_k[ast_rs](I, if_expression), child[ast_rs](I, consequence, 0, B).
 then_part[check](I, B) :- rs_k[ast_rs](I, while_expression), child[ast_rs](I, body, 0, B).
 -- `m.lock().unwrap().push(self.next())`: over the arguments
