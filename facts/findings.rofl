@@ -18158,3 +18158,11 @@ addressed_by(f_one_world_by_every_door, "scripts/doors.ts").
 addressed_by(f_one_world_by_every_door, "scripts/doors_worlds.ts").
 addressed_by(f_one_world_by_every_door, "scripts/agg_breaks.ts").
 addressed_by(f_one_world_by_every_door, "rust/rofl/src/mesh/eval.rs").
+finding(f_a_branch_is_of_the_calls_that_take_it, insight).
+recorded(f_a_branch_is_of_the_calls_that_take_it, "2026-12-27").
+finding_note(f_a_branch_is_of_the_calls_that_take_it, "MOST OF WHAT @js SAID TOO MUCH OF CHEERIO AND A SIXTH OF IMMER CAME FROM ONE HABIT: a function was asked as a whole, and what stood in `if (typeof f === 'function')` was asked of every call. The text of a call mostly says which branch it takes: how many arguments, an arrow, an object, a word. So a parameter read in a branch asks only the calls that go there (js-walk-arms.rofl); a call whose text does not say goes to both. Over 32 records nothing found was lost: cheerio 2375 -> 33 names no test saw, immer 3047 -> 2552, hono 134 less. Two traps. `isA(x) && isB(x)` not holding says nothing of isA: a function that returns a conjunction tells no kind. And a parameter written over in the branch is no longer the argument.").
+addressed_by(f_a_branch_is_of_the_calls_that_take_it, "domains/cs/software/code/js/rules/js-walk-arms.rofl").
+finding(f_a_table_times_a_table_is_not_an_index, insight).
+recorded(f_a_table_times_a_table_is_not_an_index, "2026-12-27").
+finding_note(f_a_table_times_a_table_is_not_an_index, "THE WORDS OF A PROGRAM TIMES THE TESTS OF A PROGRAM IS MILLIONS OF ROWS. The first rules of branches said for each word whether each test lets it through: 5 M rows on one record. What a test asks is a kind out of a dozen (a function, an object, a text, null, 0 ..); the table of a kind against a test is a few hundred rows, and the word itself is compared only at the call that hands it. The same move three times that day: keep the few in a table, join the many at the instance.").
+addressed_by(f_a_table_times_a_table_is_not_an_index, "domains/cs/software/code/js/rules/js-walk-arms.rofl").

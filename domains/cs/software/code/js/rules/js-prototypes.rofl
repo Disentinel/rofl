@@ -24,6 +24,11 @@ proto[walk](U, CD)         :- proto[walk](P, CD), arg_at[flow](C, I, P), resolve
 
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), mwrite_at[flow](P, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), object_of[code](L, P), computed_key[code](L, KN), key_text_of[walk](KN, K), assign[value](A, L, V), plain_assign[flow](A).
+-- ...where the function is handed the class, the name and what goes under it, all three of one call: `register(P, 'run', f)`
+fills[walk](F, I, J, V)    :- proto_read[walk](P, X), param[walk](X, F, I), object_of[code](L, P), computed_key[code](L, KN), param[walk](KN, F, J), assign[value](A, L, V), plain_assign[flow](A).
+filled_at[walk](C, CD, K, V) :- fills[walk](F, I, J, V), resolves[code](C, F), arg_at[flow](C, I, Q), node_of[flow](Q, CD), cls[walk](CD), arg_at[flow](C, J, S), lit_of[flow](S, K).
+on_proto[walk](CD, K, V)   :- filled_at[walk](_, CD, K, V), not a_param[walk](V).
+on_proto[walk](CD, K, A)   :- filled_at[walk](C, CD, K, V), param[walk](V, _, M), arg_at[flow](C, M, A).
 -- `A.prototype = { m() {} }`, `Object.assign(A.prototype, { m }, more)`, `Object.defineProperty(A.prototype, 'm', { value: f })`
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), assign[value](A, P, O), plain_assign[flow](A), node_of[flow](O, L), member_value[flow](L, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), merge_to_arg[flow](P, C), merge_from_arg[flow](O, C), node_of[flow](O, L), member_value[flow](L, K, V).

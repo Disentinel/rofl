@@ -307,9 +307,10 @@ each_asked[walk](O, K, rd(T, K)) :- rows_of[walk](O, _, K, _), at_obj[walk](O, T
 rd_t[walk](rd(T, K))       :- each_asked[walk](_, K, rd(T, K)).
 each_put[walk](O, M, S)    :- does[walk](O, put(each_at(M), S)), born[walk](O).
 -- ...and `this` in such a member is whoever it is called on
-does[walk](R, at(K2, J))   :- picked[walk](F, M), this_of[walk](X, F), does[walk](X, at(K2, J)), runs[walk](C, F), member_called[walk](C, R, K), K != M.
-does[walk](R, as(G, I))    :- picked[walk](F, M), this_of[walk](X, F), does[walk](X, as(G, I)), runs[walk](C, F), member_called[walk](C, R, K), K != M.
-picked[walk](F, M)         :- each_put[walk](_, M, _), has[walk](_, M, V), node_of[flow](V, F), fn_value[flow](F).
+does[walk](R, at(K2, J))   :- laid_call[walk](R, X), does[walk](X, at(K2, J)).
+does[walk](R, as(G, I))    :- laid_call[walk](R, X), does[walk](X, as(G, I)).
+laid_call[walk](R, X)      :- this_laid[walk](X, F, M), runs[walk](C, F), member_called[walk](C, R, K), K != M.
+this_laid[walk](X, F, M)   :- each_put[walk](_, M, _), has[walk](_, M, V), node_of[flow](V, F), this_of[walk](X, F).
 member_called[walk](C, R, K)   :- callee[walk](C, N), mem[walk](N, R, K).
 -- ...or by a package that does nothing else
 copies[walk](C, T, S)      :- copying_package(P), node_of[flow](N, P), callee[value](C, N), arg_at[flow](C, 0, T), arg_at[flow](C, I, S), I > 0.
@@ -366,7 +367,7 @@ does[walk](B, gu(U))       :- bind_asks[walk](B, T), jobs_in[walk](T, gd(U)), bi
 binds_kind[walk](B, How)   :- says_args[walk](B, X, _), node_of[flow](X, F), of_fn_kind[walk](F, How).
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
-handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
+handed_far[walk](F, J, A)  :- lent[walk](X, J, A), runs_plain[walk](X, F).
 result[walk](bd(C, B), J)  :- bound_call[walk](C, B), result[walk](C, J).
 enters[walk](C, F)         :- runs[walk](bd(C, _), F).
 
@@ -444,8 +445,10 @@ other_way[walk](C, E)      :- kind_ret[walk](F, E, I, How), resolves[code](C, F)
 hands_kind[walk](A, How)   :- guard[walk](A, How, async_fn).
 hands_kind[walk](A, How)   :- kind_ret[walk](F, _, I, _), resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, G), of_fn_kind[walk](G, How).
 fn_by_kind[walk](E)        :- kind_ret[walk](_, E, _, _), fn_node[code](E).
-does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
-does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
+fn_by_kind[walk](E)        :- by_call[walk](E), fn_node[code](E).
+kind_given[walk](F, E)     :- fn_by_kind[walk](E), ret[walk](F, E).
+does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
+does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
 
 -- `Object.assign(create(), { more })` is the object it copied onto
 takes[walk](C, T)          :- merge_to_arg[flow](T, C).

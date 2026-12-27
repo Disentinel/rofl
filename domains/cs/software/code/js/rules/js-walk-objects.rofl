@@ -18,7 +18,9 @@ ran_on[walk](O, C, B) :- does[walk](B, run_on(O, C)), is_fn[walk](B).
 ran_on[walk](O, C, M) :- met[walk](M, T), jobs_in[walk](T, run_on(O, C)), not getter[walk](M), not setter[walk](M).
 runs[walk](C, B) :- ran_on[walk](_, C, B).
 -- and what the body hands it comes from the calls made on O
-enter[walk](O, A, par(B, I)) :- socket[walk](B, I, _), ran_on[walk](O, C, B), arg[walk](C, I, A).
+enter[walk](O, A, par(B, I)) :- socket[walk](B, I, _), ran_on[walk](O, C, B), arg[walk](C, I, A), not framed_arg[walk](C, I).
+-- (`prod(base, recipe) { return recipe(base) }`: what hangs on the call that handed the function is worked out for that call, `cp(F, I)`)
+enter[walk](O, A, par(B, I)) :- ran_on[walk](O, C, B), far_arg[walk](C, B, I, A), socket[walk](B, I, _).
 jobs[walk](par(B, I), J) :- socket[walk](B, I, J), run_by_object[walk](B), kept_fn[walk](B).
 jobs[walk](par(B, I), as(B, I)) :- asked_param[walk](B, I), run_by_object[walk](B).
 jobs[walk](par(B, I), run(C)) :- socket[walk](B, I, run(C)), run_by_object[walk](B), not kept_fn[walk](B).
@@ -48,7 +50,7 @@ does[walk](A, own(O, T)) :- given_own[walk](O, A, T), not of_own[walk](A), not t
 need[walk](O, K, T) :- given_own[walk](O, A, T), own_key[walk](CD, A, K), may_hold[walk](O, CD).
 into[walk](O, M, I, T) :- at_keeper[walk](M, I, own(O, T)).
 owned[walk](E, T) :- does[walk](E, own(_, T)), born[walk](E).
-does[walk](E, J) :- owned[walk](E, T), jobs[walk](T, J).
+does[walk](E, J) :- owned[walk](E, T), jobs_to[walk](T, J).
 born[walk](E) :- new_at[walk](E).
 born[walk](E) :- has[walk](E, _, _).
 born[walk](E) :- elem[walk](E, _).
@@ -65,8 +67,8 @@ does[walk](E, J) :- socket[walk](F, I, J), hands[walk](F, I, E).
 born[walk](U) :- rest[walk](U, _, _).
 thing[walk](U) :- rest[walk](U, _, _).
 has_k[walk](U, each) :- rest[walk](U, _, _).
-lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), runs[walk](C, F), arg[walk](C, I, A), I >= P.
-lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
+lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), not list_in_arm[walk](U), runs[walk](C, F), arg[walk](C, I, A), I >= P.
+lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), not list_in_arm[walk](U), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
 
 -- THE OBJECT: `o(C, E)` is what `new` at E made for the call C of the function that gave it back
 inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), from_new[walk](ret(F), E).
@@ -210,12 +212,18 @@ filled_by[walk](CD, K, M, I) :- ctorp[walk](CD, K, I), ctor[walk](CD, M).
 filled_by[walk](CD, K, M, I) :- super_call[walk](S, G), arg[walk](S, L, A), filled_by[walk](CD, K, G, L), is_param[walk](A, M, I), a_ctor[walk](M).
 super_call[walk](S, G) :- sup[walk](S), settled[walk](S, G).
 passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[walk](C, _, A), is_param[walk](A, F, _), member_fn[walk](F).
+passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[walk](C, _, A), own_mem[walk](CD, A, _).
 made_run[walk](M, I, C) :- passes_own[walk](C, CD, K), filled_by[walk](CD, K, M, I).
 own_key_fn[walk](M, I, run(C)) :- made_run[walk](M, I, C).
 does[walk](V, run_on(Z, C)) :- made_run[walk](M, I, C), handed_new[walk](Z, M, I, V).
 handed_new[walk](made(E), M, I, V) :- new_at[walk](E), runs[walk](E, M), arg[walk](E, I, V).
 fed[walk](O, M, I, T) :- into[walk](Z, M, I, T), made_there[walk](Z, O).
 made_there[walk](made(E), O) :- obj_new[walk](E, O).
+-- `this.eq(this.value, v)`: what lies in another field of the very object that keeps the function
+need[walk](O, K, T) :- given_own[walk](Z, A, T), made_there[walk](Z, O), own_key[walk](CD, A, K), may_hold[walk](O, CD).
+-- (and where that field was handed to the constructor, what this `new` handed: `constructor(public tag, public props)`, `this.tag(this.props)`)
+lands[walk](V, T) :- beside[walk](Z, M, I, T), handed_new[walk](Z, M, I, V).
+beside[walk](Z, M, I, T) :- given_own[walk](Z, A, T), own_key[walk](CD, A, K), filled_by[walk](CD, K, M, I).
 -- an argument of `new` inside a function that is that function's own parameter
 hand[walk](E, I, A) :- new_at[walk](E), arg[walk](E, I, A).
 hand[walk](E, I, X) :- hand[walk](E, I, A), takes[walk](A, X).

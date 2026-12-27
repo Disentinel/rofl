@@ -742,6 +742,7 @@ check[checks]("facts/goldens.rofl", "rules_js-taint", world).
 check[checks]("facts/goldens.rofl", "rules_js-text", world).
 check[checks]("facts/goldens.rofl", "rules_js-types", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-arms", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-closures", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-container", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-copies", world).

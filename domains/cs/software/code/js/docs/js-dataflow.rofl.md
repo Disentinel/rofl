@@ -598,7 +598,9 @@ A node
 
 In the flow:
 
-<a id="from_value"></a>`from_value`(E, Init) if all of:
+<a id="from_value"></a>`from_value`(E, Init) if [`init_read`](#init_read)(E, Init).
+
+<a id="init_read"></a>`init_read`(E, Init) if all of:
   - a node D [binds](#binder) Name to a node Init in File;
   - D [is read by its name](#binder_read) Name in File at a node E;
   - unless [`write_misses`](#write_misses)(D, E).
@@ -1082,8 +1084,8 @@ In the flow:
   - [`inside`](#inside)(L, W).
 
 > (c) what a parameter came with, read in a function inside: `cb = once(cb); return () => cb()` never calls the cb that was
-> handed in. The write is a step I of the body, the read in a function a later step makes; a declaration is made before the
-> body runs, so it counts wherever it stands, unless a step up to I names one
+> handed in. The write is a step I of a block, the read in a function a later step of it makes; a declaration is made before the
+> block runs, so it counts wherever it stands, unless a step up to I names one
 
 `write_misses`(P, E) either:
 
@@ -1105,8 +1107,7 @@ In the flow:
 `anew`(P, B, I), in the flow if all of:
   - [`surely`](#surely)(P, X);
   - X differs from P;
-  - [`param_node`](#param_node)(F, something, something, P);
-  - [`body`](#body)(F, B);
+  - [`is_param`](#is_param)(P);
   - [`nth`](#nth)(B, I, X);
   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - unless [`may_keep`](#may_keep)(P).
@@ -2241,11 +2242,12 @@ In the code:
 
 In the flow:
 
-<a id="entry_copy"></a>`entry_copy`(O, Src) if all of:
+<a id="entry_copy"></a>`entry_copy`(O, Src) if [`entry_onto`](#entry_onto)(X, O) and a node X [holds the data](#data_of) Src.
+
+<a id="entry_onto"></a>`entry_onto`(X, O) if all of:
   - [`entry_write`](#entry_write)(L, X);
   - a node L [reads a key of](js-structure.rofl.md#object_of) a node Obj;
-  - [`own_node`](#own_node)(Obj, O);
-  - a node X [holds the data](#data_of) Src.
+  - [`own_node`](#own_node)(Obj, O).
 
 `mwrite`(O, Key, V) if [`entry_copy`](#entry_copy)(O, Src) and [the member](#member_value) Key of a node Src holds a node V.
 
@@ -2256,7 +2258,7 @@ A node may be as VK V if [`at_index`](#at_index)(it, X) and [`elem_value`](#elem
 <a id="elem_value"></a>`elem_value`(X, VK, V) if all of:
   - [`indexed`](#indexed)(X);
   - [`elem_somewhere`](#elem_somewhere)(X, E);
-  - a node E [may be](js-api-effects.rofl.md#may_be) as VK V.
+  - [`elem_says`](#elem_says)(E, VK, V).
 
 <a id="indexed"></a>`indexed`(X) either:
 
@@ -2266,7 +2268,17 @@ A node may be as VK V if [`at_index`](#at_index)(it, X) and [`elem_value`](#elem
 <a id="any_value"></a>`any_value`(X, VK, V) if all of:
   - [`any_read`](#any_read)(X);
   - [`elem_any`](#elem_any)(X, E);
-  - a node E [may be](js-api-effects.rofl.md#may_be) as VK V.
+  - [`elem_says`](#elem_says)(E, VK, V).
+
+> (what is an element of a list read so, or a key asked for, and what each may be: gone through once for the three)
+
+<a id="elem_says"></a>`elem_says`(E, VK, V) if [`elem_asked`](#elem_asked)(E) and a node E [may be](js-api-effects.rofl.md#may_be) as VK V.
+
+<a id="elem_asked"></a>`elem_asked`(E) either:
+
+1. if [`indexed`](#indexed)(X) and [`elem_somewhere`](#elem_somewhere)(X, E);
+2. if [`any_read`](#any_read)(X) and [`elem_any`](#elem_any)(X, E);
+3. if [`key_at`](#key_at)(something, something, E).
 
 <a id="any_read"></a>`any_read`(X) either:
 
@@ -6105,7 +6117,7 @@ A node may be as `input` field(M, Key) if [`this_read`](#this_read)(it, M, Key).
    - [`key_ask`](#key_ask)(I, Key);
    - [`inst_put`](#inst_put)(I, Key, VK, X);
    - [`holds_members`](#holds_members)(I);
-2. if [`key_at`](#key_at)(I, Key, V) and a node V [may be](js-api-effects.rofl.md#may_be) as VK X.
+2. if [`key_at`](#key_at)(I, Key, V) and [`elem_says`](#elem_says)(V, VK, X).
 
 <a id="key_at"></a>`key_at`(I, Key, V) either:
 

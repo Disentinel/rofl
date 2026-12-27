@@ -57,8 +57,9 @@ runs_in[walk](R, back(J)) :- wants_run[walk](R), rd_un[walk](R, back(J)).
 runs_in[walk](R, hrun(M, I)) :- wants_run[walk](R), rd_un[walk](R, hrun(M, I)).
 runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, U), runs_in[walk](U, J).
 jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, J).
-comes_in[walk](R) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R).
-jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R), runs_in[walk](R, J).
+looked_for[walk](T, R) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R).
+comes_in[walk](R) :- looked_for[walk](_, R).
+jobs_in[walk](T, J) :- looked_for[walk](T, R), runs_in[walk](R, J).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), born[walk](E).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), modm[walk](E, _, _).
 ends_at[walk](E, R) :- does[walk](E, R), rd_t[walk](R), pkg[walk](E, _).

@@ -71,7 +71,8 @@ by_param[walk](E, F) :- callee[walk](E, N), mem[walk](N, X, _), is_param[walk](X
 by_param[walk](E, F) :- mem[walk](E, X, _), is_param[walk](X, F, _).
 via[walk](F, I, run) :- src[walk](ret(F), E), callee[walk](E, N), is_param[walk](N, F, I).
 via[walk](F, I, call(K)) :- src[walk](ret(F), E), callee[walk](E, N), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I).
-via[walk](F, I, read(K)) :- src[walk](ret(F), E), mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I).
+via[walk](F, I, read(K)) :- src[walk](ret(F), E), of_param_k[walk](E, _, K, F, I).
+of_param_k[walk](E, X, K, F, I) :- mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I).
 via[walk](F, I, W) :- src[walk](ret(F), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, X), is_param[walk](X, F, I).
 -- the same where the method hands `this` on: `return reader.readObservable(this)`
 own_via[walk](M, W) :- src[walk](ret(M), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, T), this_of[walk](T, M).

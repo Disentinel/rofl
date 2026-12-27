@@ -363,6 +363,9 @@ R child ast_oxc 4 228
 f j k p q f j k f j k f j k p q j k p q 1r 23 2a 2b 2b 2c 2d 2n 2q 2r 2u 2v 2w q 2y 2z 30 q 1r 3g n 3i 23 2a 2b 2b 2c 2d 2n 2q 2r 2u 2v 2w q 2y 2z 30 q 1r 3g n 3i 23 3g 2a 2b 2b 4f 2b 2b 2c 2d 2n 2q 2r 2u 2v 2w q 2y 2z 30 q 1r 23 2a 2b 2b 2c 2d 3g n 3i 1r 2y 2z 2w 2n 2q 2r 2u 2v 2w q 30 q 1r 2a 2d 5v 2b 2b 3g n 3i 3g n 3i 23 2c 2d 2n 2q 2r 2u 2v 2w q 2y 2z 30 q 1r 23 3g 2a 2b 2b 4f 2b 2b 2c 2d 2b 71 2b 2b 3g n 3i 23 2c 2d 2n 2q 2r 2u 2v 2w q 2y 2z 30 q 1r 23 2a 2b 2b 2c 2d 2n 2q 2n 2q 2r 2u 2v 2w q 30 q 1r 23 2a 8f 8j 8k 2b 2b 2c 2d 2n 2q 2r 2u 2v 2w q 30 q 1r 3g 3g n 3i n 3i 23 3g 2a 2b 2b 4f 2b 2b 2c 2d 2n 2q 2r 2u 2v 2w q 30 q
 g g g g g g g g g g 3 g g s g 3 g g g s g g g g g g g g g g g g g g g g g 18 g g g g g g g g g g g g g g g g g g g g 1g g g g g g g g g g g g g g g g g g g g g g g g g 32 g g g g g g g g g g g g g g g g g g g 3 g g 3u g g g g g g g g g g g 3 g g g g g g g g g g g g g 4o g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g g 5j g g g g g g g g g g g g g g g g g 6f g g g g g g g g g g g g g g g g g g 7h g g g g g g g g g g g g g g g g g g g g g g g g g 82
 b h 8 l 4 u w t y 10 x 12 14 11 15 r 1b 19 1d 17 1p 21 28 26 24 1x 1u 2m 2o 2k 2s 2i 2g 2e 1s 1n 1h 1e 35 3f 3h 3c 3a 3l 3k 3j 39 38 3q 3r 3p 3s 3o 3n 3m 37 34 33 31 3x 44 45 43 42 4b 4e 4d 4c 49 47 46 41 40 4k 4l 4j 4m 4i 4h 4g 3z 3w 3v 3t 4r 4w 50 4z 4y 4v 4t 56 57 55 54 58 53 52 5c 5d 5b 5e 5a 59 51 4p 4n 5m 5q 5t 5r 5p 5o 61 62 60 64 66 63 5z 5y 5x 6b 6c 6a 6d 69 68 67 5w 5l 5k 5i 6i 6q 6u 6x 6w 6v 6t 6s 6r 6p 6n 6z 6y 6l 6k 77 78 76 75 74 73 7d 7e 7c 7f 7b 7a 79 72 6h 6g 6e 7j 7n 7r 7q 7p 7m 7l 7x 7y 7w 7z 7v 80 7u 7t 7s 7i 7g 84 88 8e 8d 8i 8g 8b 8a 87 86 8p 8q 8o 8r 8n 8m 8l 83 81 8v 91 95 96 94 93 90 8z 9a 9d 9c 9b 99 98 97 8y 8x 9i 9j 9h 9k 9g 9f 9e 8u 8s
+R end ast_oxc 2 12
+1s 37 3z 47 4p 5w 6s 72 7i 83 8u 98
+1g 32 3u 3u 4o 5j 6f 6f 7h 82 8t 8t
 R file ast_oxc 2 1
 0
 2
@@ -401,7 +404,7 @@ d d
 R file ast_oxc 2 1
 0
 2
-T 65
+T 66
 a naaa03e8b4cbd3390_root
 a program
 s src/scene.ts
@@ -410,6 +413,7 @@ a naaa03e8b4cbd3390_70u9vt8ffm12e
 a export_declaration
 a naaa03e8b4cbd3390_53chhfgd49ekc
 a class
+i 3
 a naaa03e8b4cbd3390_i1jf5fttulmo6
 a binding_identifier
 a name
@@ -468,25 +472,665 @@ a value
 s ClassDeclaration
 a declaration
 R node ast_oxc 3 16
-0 4 6 8 e g q u w z 13 16 18 1d 1f 1h
-1 5 7 9 f h r v x 10 9 17 19 1e 1g 1i
+0 4 6 9 f h r v x 10 14 17 19 1e 1g 1i
+1 5 7 a g i s w y 11 a 18 1a 1f 1h 1j
 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
 R line ast_oxc 2 16
-0 4 6 8 e g q u w z 13 16 18 1d 1f 1h
-3 3 3 3 3 i i i i i i i i i i i
+0 4 6 9 f h r v x 10 14 17 19 1e 1g 1i
+3 3 3 3 3 j j j j j j j j j j j
+R end ast_oxc 2 3
+6 h v
+8 j j
 R attr ast_oxc 3 18
-8 g g g g q w z z 13 1h u u u u g 6 6
-a j l n p a l 11 12 a a j 1n 1o 1p 11 j 1p
-b k m o o s y o o 14 14 1m o o o o 1r o
+9 h h h h r x 10 10 14 1i v v v v h 6 6
+b k m o q b m 12 13 b b k 1o 1p 1q 12 k 1q
+c l n p p t z p p 15 15 1n p p p p 1s p
 R child ast_oxc 4 15
-6 g z 16 z w u 1f 1d u g e 6 4 0
-c t 15 1a 1a 1b 1c 1j 1k 1l 1q 1l 1l 1s 1l
-d d d d d d d d d d d d d d d
-8 q 13 18 16 z w 1h 1f 1d u g e 6 4
+6 h 10 17 10 x v 1g 1e v h f 6 4 0
+d u 16 1b 1b 1c 1d 1k 1l 1m 1r 1m 1m 1t 1m
+e e e e e e e e e e e e e e e
+9 r 14 19 17 10 x 1i 1g 1e v h f 6 4
 R file ast_oxc 2 1
 0
 2
-T 183
+T 53
+a n3bc716c270e35a32_root
+a program
+s src/star-default/a.ts
+i 1
+a n3bc716c270e35a32_qvon1hcvks297
+a export_default_declaration
+a n3bc716c270e35a32_i8mvv0bghncc4
+a class
+a n3bc716c270e35a32_i4jtmof3akk43
+a binding_identifier
+a name
+s Hidden
+a id
+i 0
+a n3bc716c270e35a32_kl5l6htcbqnl1
+a class_body
+a n3bc716c270e35a32_sq2ic7q60phv
+a method_definition
+a type
+s MethodDefinition
+a kind
+s Method
+a computed
+a false
+a static
+a n3bc716c270e35a32_6bg087bu54qg5
+a identifier_name
+s hit
+a key
+a n3bc716c270e35a32_0jrhmur3128td
+a function
+a n3bc716c270e35a32_o85dgqhv6u7t4
+a formal_parameters
+s UniqueFormalParameters
+a params
+a n3bc716c270e35a32_1iip6buaju6r7
+a function_body
+a n3bc716c270e35a32_40buar3aba6oc
+a return_statement
+a n3bc716c270e35a32_qh4nti6fmuih7
+a string_literal
+a value
+s a
+a argument
+a statements
+a body
+s FunctionExpression
+a generator
+a async
+a declare
+a optional
+s ClassDeclaration
+a declaration
+R node ast_oxc 3 12
+0 4 6 8 e g p t v z 11 13
+1 5 7 9 f h q u w 10 12 14
+2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 12
+0 4 6 8 e g p t v z 11 13
+3 3 3 3 3 3 3 3 3 3 3 3
+R end ast_oxc 2 3
+6 g t
+3 3 3
+R attr ast_oxc 3 15
+8 g g g g p v 13 t t t t g 6 6
+a i k m o a k 15 i 1b 1c 1d 1e i 1d
+b j l n n r x 16 1a n n n n 1f n
+R child ast_oxc 4 11
+6 g t 11 z t g e 6 4 0
+c s y 17 18 19 15 19 19 1g 19
+d d d d d d d d d d d
+8 p v 13 11 z t g e 6 4
+R file ast_oxc 2 1
+0
+2
+T 53
+a n29af8711f21d7fa8_root
+a program
+s src/star-default/b.ts
+i 1
+a n29af8711f21d7fa8_qvon1hcvks297
+a export_default_declaration
+a n29af8711f21d7fa8_64jb2grgjpn41
+a class
+a n29af8711f21d7fa8_deq85t79s8bd4
+a binding_identifier
+a name
+s Real
+a id
+i 0
+a n29af8711f21d7fa8_3noa3eqkknpa9
+a class_body
+a n29af8711f21d7fa8_i0eoiofihl982
+a method_definition
+a type
+s MethodDefinition
+a kind
+s Method
+a computed
+a false
+a static
+a n29af8711f21d7fa8_g0j2u9loc4vja
+a identifier_name
+s hit
+a key
+a n29af8711f21d7fa8_pjr9crhm8kr3d
+a function
+a n29af8711f21d7fa8_t9r7ql46go4aa
+a formal_parameters
+s UniqueFormalParameters
+a params
+a n29af8711f21d7fa8_um64ksr6el1kb
+a function_body
+a n29af8711f21d7fa8_ec408r9tabhr7
+a return_statement
+a n29af8711f21d7fa8_bjk72nfan1r7c
+a string_literal
+a value
+s b
+a argument
+a statements
+a body
+s FunctionExpression
+a generator
+a async
+a declare
+a optional
+s ClassDeclaration
+a declaration
+R node ast_oxc 3 12
+0 4 6 8 e g p t v z 11 13
+1 5 7 9 f h q u w 10 12 14
+2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 12
+0 4 6 8 e g p t v z 11 13
+3 3 3 3 3 3 3 3 3 3 3 3
+R end ast_oxc 2 3
+6 g t
+3 3 3
+R attr ast_oxc 3 15
+8 g g g g p v 13 t t t t g 6 6
+a i k m o a k 15 i 1b 1c 1d 1e i 1d
+b j l n n r x 16 1a n n n n 1f n
+R child ast_oxc 4 11
+6 g t 11 z t g e 6 4 0
+c s y 17 18 19 15 19 19 1g 19
+d d d d d d d d d d d
+8 p v 13 11 z t g e 6 4
+R file ast_oxc 2 1
+0
+2
+T 76
+a nb6002289cc39e6b5_root
+a program
+s src/star-default/call.ts
+i 1
+a nb6002289cc39e6b5_bl51f2b7nvkb
+a import_declaration
+a import_kind
+s Type
+a nb6002289cc39e6b5_fk9q1q1ji3j68
+a import_default_specifier
+a nb6002289cc39e6b5_8iq966diqape1
+a binding_identifier
+a name
+s Real
+a local
+i 0
+a specifiers
+a nb6002289cc39e6b5_kke2dgd2ec355
+a string_literal
+a value
+s ./index
+a source
+a body
+a nb6002289cc39e6b5_aa4dm6fe0u1ae
+a export_declaration
+i 2
+a nb6002289cc39e6b5_rpj0i27urhes9
+a function
+a nb6002289cc39e6b5_qeui7r3f2q155
+s call
+a id
+a nb6002289cc39e6b5_oml64p08uiq95
+a formal_parameters
+a kind
+s FormalParameter
+a nb6002289cc39e6b5_h1ul84tfsb8t9
+a formal_parameter
+a optional
+a false
+a readonly
+a nb6002289cc39e6b5_tk3f3sfbbll6c
+s x
+a pattern
+a nb6002289cc39e6b5_rqqcsipgo8d5c
+a tstype_annotation
+a nb6002289cc39e6b5_icds19afifhm7
+a tstype_reference
+a nb6002289cc39e6b5_b8jeb7m18424a
+a identifier_reference
+a type_name
+a type_annotation
+a items
+a params
+a nb6002289cc39e6b5_ub2qe3vka9305
+a function_body
+a nb6002289cc39e6b5_dmccqcsn24af8
+a return_statement
+a nb6002289cc39e6b5_henlifrv9muc
+a call_expression
+a nb6002289cc39e6b5_l9rlvque2s4lb
+a static_member_expression
+a nb6002289cc39e6b5_30ikkqtrtt28
+a object
+a nb6002289cc39e6b5_4iaq3ren6a3e1
+a identifier_name
+s hit
+a property
+a callee
+a argument
+a statements
+a type
+s FunctionDeclaration
+a generator
+a async
+a declare
+a declaration
+R node ast_oxc 3 20
+0 4 8 a h n q s v z 14 17 19 1b 1h 1j 1l 1n 1p 1r
+1 5 9 b i o r b w 10 b 18 1a 1c 1i 1k 1m 1o 1c 1s
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 20
+0 4 8 a h n q s v z 14 17 19 1b 1h 1j 1l 1n 1p 1r
+3 3 3 3 3 p p p p p p p p p p p p p p p
+R attr ast_oxc 3 17
+4 a h s v z z 14 1b 1l 1n 1p 1r q q q q
+6 c j c x 11 13 c c 11 11 c c 1y 20 21 22
+7 d k t y 12 12 15 d 12 12 15 1t 1z 12 12 12
+R child ast_oxc 4 19
+8 4 4 0 q z 19 17 z v q 1n 1n 1l 1j 1h q n 0
+e g l m u 16 1d 1e 1e 1f 1g 1q 1u 1v 1w 1x m 23 m
+f f f f f f f f f f f f f f f f f f 3
+a 8 h 4 s 14 1b 19 17 z v 1p 1r 1n 1l 1j 1h q n
+R end ast_oxc 2 1
+q
+p
+R file ast_oxc 2 1
+0
+2
+T 30
+a nb8448b1a762d53d8_root
+a program
+s src/star-default/index.ts
+i 1
+a nb8448b1a762d53d8_ikrvqvaqo3dhd
+a export_all_declaration
+a export_kind
+s Value
+a nb8448b1a762d53d8_1t8mqn81raj25
+a string_literal
+a value
+s ./a
+a source
+i 0
+a body
+a nb8448b1a762d53d8_29ffsk8t76hp3
+a export_from_declaration
+i 2
+a nb8448b1a762d53d8_aq8pfjkvh03q5
+a export_specifier
+a nb8448b1a762d53d8_ejdlal1e4pg1e
+a identifier_name
+a name
+s default
+a local
+a nb8448b1a762d53d8_vvf6mov8vicn4
+a exported
+a specifiers
+a nb8448b1a762d53d8_o1f2afti84gh3
+s ./b
+R node ast_oxc 3 8
+0 4 8 f i k p s
+1 5 9 g j l l 9
+2 2 2 2 2 2 2 2
+R line ast_oxc 2 8
+0 4 8 f i k p s
+3 3 3 h h h h h
+R attr ast_oxc 3 7
+4 8 f i k p s
+6 a 6 6 m m a
+7 b 7 7 n n t
+R child ast_oxc 4 7
+4 0 i i f f 0
+c e o q r c e
+d d d d d d 3
+8 4 k p i s f
+R file ast_oxc 2 1
+0
+2
+T 67
+a n433a88c3c85fcae9_root
+a program
+s src/star-named/a.ts
+i 1
+a n433a88c3c85fcae9_70u9vt8ffm12e
+a export_declaration
+a n433a88c3c85fcae9_0tgta2h65jqk3
+a class
+a n433a88c3c85fcae9_asgt4tbtcjtva
+a binding_identifier
+a name
+s Thing
+a id
+i 0
+a n433a88c3c85fcae9_lck0vdjqh7kta
+a class_body
+a n433a88c3c85fcae9_1abotb408kkne
+a method_definition
+a type
+s MethodDefinition
+a kind
+s Method
+a computed
+a false
+a static
+a n433a88c3c85fcae9_oqcpqj9a3ita3
+a identifier_name
+s hit
+a key
+a n433a88c3c85fcae9_qhsph0ldetolf
+a function
+a n433a88c3c85fcae9_qovt4tql4deee
+a formal_parameters
+s UniqueFormalParameters
+a params
+a n433a88c3c85fcae9_c08dc4d35v4je
+a function_body
+a n433a88c3c85fcae9_2cif65dda0f8d
+a return_statement
+a n433a88c3c85fcae9_1oar97sq4p1o4
+a string_literal
+a value
+s a
+a argument
+a statements
+a body
+s FunctionExpression
+a generator
+a async
+a declare
+a optional
+s ClassDeclaration
+a declaration
+a n433a88c3c85fcae9_1jo8bko8ks0ba
+i 2
+a n433a88c3c85fcae9_r65jtqspg4947
+a n433a88c3c85fcae9_8m988fvlusg2c
+s Other
+a n433a88c3c85fcae9_a8tssreprqa4d
+a n433a88c3c85fcae9_3thkgcfmd4lf6
+a n433a88c3c85fcae9_c8o5kri30rot
+s hot
+a n433a88c3c85fcae9_jtjmclcmh84oa
+a n433a88c3c85fcae9_oc36bsnnr6du3
+a n433a88c3c85fcae9_anr4tu1m5pg0a
+a n433a88c3c85fcae9_256d6e45jer5c
+a n433a88c3c85fcae9_9ieov8f2lk853
+R node ast_oxc 3 23
+0 4 6 8 e g p t v z 11 13 1h 1j 1k 1m 1n 1o 1q 1r 1s 1t 1u
+1 5 7 9 f h q u w 10 12 14 5 7 9 f h q u w 10 12 14
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 23
+0 4 6 8 e g p t v z 11 13 1h 1j 1k 1m 1n 1o 1q 1r 1s 1t 1u
+3 3 3 3 3 3 3 3 3 3 3 3 1i 1i 1i 1i 1i 1i 1i 1i 1i 1i 1i
+R end ast_oxc 2 6
+6 g t 1j 1n 1q
+3 3 3 1i 1i 1i
+R attr ast_oxc 3 30
+8 g g g g p v 13 t t t t g 6 6 1k 1n 1n 1n 1n 1o 1r 1u 1q 1q 1q 1q 1n 1j 1j
+a i k m o a k 15 i 1b 1c 1d 1e i 1d a i k m o a k 15 i 1b 1c 1d 1e i 1d
+b j l n n r x 16 1a n n n n 1f n 1l j l n n 1p x 16 1a n n n n 1f n
+R child ast_oxc 4 22
+6 g t 11 z t g e 6 4 0 1j 1n 1q 1t 1s 1q 1n 1m 1j 1h 0
+c s y 17 18 19 15 19 19 1g 19 c s y 17 18 19 15 19 19 1g 19
+d d d d d d d d d d d d d d d d d d d d d 3
+8 p v 13 11 z t g e 6 4 1k 1o 1r 1u 1t 1s 1q 1n 1m 1j 1h
+R file ast_oxc 2 1
+0
+2
+T 53
+a nb65ff7d620df9f20_root
+a program
+s src/star-named/b.ts
+i 1
+a nb65ff7d620df9f20_70u9vt8ffm12e
+a export_declaration
+a nb65ff7d620df9f20_0tgta2h65jqk3
+a class
+a nb65ff7d620df9f20_asgt4tbtcjtva
+a binding_identifier
+a name
+s Thing
+a id
+i 0
+a nb65ff7d620df9f20_lck0vdjqh7kta
+a class_body
+a nb65ff7d620df9f20_1abotb408kkne
+a method_definition
+a type
+s MethodDefinition
+a kind
+s Method
+a computed
+a false
+a static
+a nb65ff7d620df9f20_oqcpqj9a3ita3
+a identifier_name
+s hit
+a key
+a nb65ff7d620df9f20_qhsph0ldetolf
+a function
+a nb65ff7d620df9f20_qovt4tql4deee
+a formal_parameters
+s UniqueFormalParameters
+a params
+a nb65ff7d620df9f20_c08dc4d35v4je
+a function_body
+a nb65ff7d620df9f20_i44h1d53dfoie
+a return_statement
+a nb65ff7d620df9f20_ltd4ua7u7ku6a
+a string_literal
+a value
+s b
+a argument
+a statements
+a body
+s FunctionExpression
+a generator
+a async
+a declare
+a optional
+s ClassDeclaration
+a declaration
+R node ast_oxc 3 12
+0 4 6 8 e g p t v z 11 13
+1 5 7 9 f h q u w 10 12 14
+2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 12
+0 4 6 8 e g p t v z 11 13
+3 3 3 3 3 3 3 3 3 3 3 3
+R end ast_oxc 2 3
+6 g t
+3 3 3
+R attr ast_oxc 3 15
+8 g g g g p v 13 t t t t g 6 6
+a i k m o a k 15 i 1b 1c 1d 1e i 1d
+b j l n n r x 16 1a n n n n 1f n
+R child ast_oxc 4 11
+6 g t 11 z t g e 6 4 0
+c s y 17 18 19 15 19 19 1g 19
+d d d d d d d d d d d
+8 p v 13 11 z t g e 6 4
+R file ast_oxc 2 1
+0
+2
+T 97
+a n4312cb2aac86f4c9_root
+a program
+s src/star-named/call.ts
+i 1
+a n4312cb2aac86f4c9_aqq1ki04oi4a7
+a import_declaration
+a import_kind
+s Type
+a n4312cb2aac86f4c9_8uovjq9nam7
+a import_specifier
+s Value
+a n4312cb2aac86f4c9_heu3nkr5puvkf
+a identifier_name
+a name
+s Thing
+a imported
+i 0
+a n4312cb2aac86f4c9_q5n4a5l9fhu11
+a binding_identifier
+a local
+a specifiers
+a n4312cb2aac86f4c9_e0jkchvp7k79b
+a n4312cb2aac86f4c9_h7hml6f2ir0g6
+s Other
+a n4312cb2aac86f4c9_vensmkj568fe4
+a n4312cb2aac86f4c9_bn291snbrlnr9
+a string_literal
+a value
+s ./index
+a source
+a body
+a n4312cb2aac86f4c9_aa4dm6fe0u1ae
+a export_declaration
+i 2
+a n4312cb2aac86f4c9_rpj0i27urhes9
+a function
+a n4312cb2aac86f4c9_qeui7r3f2q155
+s call
+a id
+a n4312cb2aac86f4c9_oml64p08uiq95
+a formal_parameters
+a kind
+s FormalParameter
+a n4312cb2aac86f4c9_h1ul84tfsb8t9
+a formal_parameter
+a optional
+a false
+a readonly
+a n4312cb2aac86f4c9_tk3f3sfbbll6c
+s x
+a pattern
+a n4312cb2aac86f4c9_rqqcsipgo8d5c
+a tstype_annotation
+a n4312cb2aac86f4c9_icds19afifhm7
+a tstype_reference
+a n4312cb2aac86f4c9_b8jeb7m18424a
+a identifier_reference
+a type_name
+a type_annotation
+a items
+a n4312cb2aac86f4c9_cafl0e88ek0t5
+a n4312cb2aac86f4c9_d9330132fplf9
+s y
+a n4312cb2aac86f4c9_256rr02io5q19
+a n4312cb2aac86f4c9_mbo5nti1ilj85
+a n4312cb2aac86f4c9_qmvpcmftprqic
+a params
+a n4312cb2aac86f4c9_ub2qe3vka9305
+a function_body
+a n4312cb2aac86f4c9_5hq2kuemgnp1f
+a expression_statement
+a n4312cb2aac86f4c9_ei19tg7cuhm74
+a call_expression
+a n4312cb2aac86f4c9_1v2fllrvk4995
+a static_member_expression
+a n4312cb2aac86f4c9_e847ik8qtuf58
+a object
+a n4312cb2aac86f4c9_kfcmif6mmhfi6
+s hot
+a property
+a callee
+a expression
+a statements
+a n4312cb2aac86f4c9_dmccqcsn24af8
+a return_statement
+a n4312cb2aac86f4c9_henlifrv9muc
+a n4312cb2aac86f4c9_l9rlvque2s4lb
+a n4312cb2aac86f4c9_30ikkqtrtt28
+a n4312cb2aac86f4c9_4iaq3ren6a3e1
+s hit
+a argument
+a type
+s FunctionDeclaration
+a generator
+a async
+a declare
+a declaration
+R node ast_oxc 3 34
+0 4 8 b h l m o p v y 10 13 17 1c 1f 1h 1j 1o 1p 1r 1s 1t 1v 1x 1z 21 23 25 2b 2d 2e 2f 2g
+1 5 9 c i 9 c i q w z i 14 18 i 1g 1i 1k 18 i 1g 1i 1k 1w 1y 20 22 1k c 2c 20 22 1k c
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 34
+0 4 8 b h l m o p v y 10 13 17 1c 1f 1h 1j 1o 1p 1r 1s 1t 1v 1x 1z 21 23 25 2b 2d 2e 2f 2g
+3 3 3 3 3 3 3 3 3 x x x x x x x x x x x x x x x x x x x x x x x x x
+R attr ast_oxc 3 30
+4 8 b h l m o p 10 13 17 17 1c 1j 1o 1o 1p 1t 1z 21 23 25 2d 2e 2f 2g y y y y
+6 6 d d 6 d d r d 15 19 1b d d 19 1b d d 19 19 d d 19 19 d d 2j 2l 2m 2n
+7 a e e a n n s 11 16 1a 1a 1d e 1a 1a 1q n 1a 1a 1q 26 1a 1a 1d 2h 2k 1a 1a 1a
+R child ast_oxc 4 33
+8 8 4 l l 4 4 0 y 17 1h 1f 17 13 1o 1s 1r 1o 13 y 21 21 1z 1x 1v 2e 2e 2d 2b 1v y v 0
+f j k f j k t u 12 1e 1l 1m 1m 1n 1e 1l 1m 1m 1n 1u 24 27 28 29 2a 24 27 28 2i 2a u 2o u
+g g g g g 3 g g g g g g g g g g g g 3 g g g g g g g g g g 3 g g 3
+b h 8 m o l p 4 10 1c 1j 1h 1f 17 1p 1t 1s 1r 1o 13 23 25 21 1z 1x 2f 2g 2e 2d 2b 1v y v
+R end ast_oxc 2 1
+y
+x
+R file ast_oxc 2 1
+0
+2
+T 30
+a n8cfc64ac20dff0f0_root
+a program
+s src/star-named/index.ts
+i 1
+a n8cfc64ac20dff0f0_ikrvqvaqo3dhd
+a export_all_declaration
+a export_kind
+s Value
+a n8cfc64ac20dff0f0_1t8mqn81raj25
+a string_literal
+a value
+s ./a
+a source
+i 0
+a body
+a n8cfc64ac20dff0f0_29ffsk8t76hp3
+a export_from_declaration
+i 2
+a n8cfc64ac20dff0f0_aq8pfjkvh03q5
+a export_specifier
+a n8cfc64ac20dff0f0_ejdlal1e4pg1e
+a identifier_name
+a name
+s Thing
+a local
+a n8cfc64ac20dff0f0_vvf6mov8vicn4
+a exported
+a specifiers
+a n8cfc64ac20dff0f0_o1f2afti84gh3
+s ./b
+R node ast_oxc 3 8
+0 4 8 f i k p s
+1 5 9 g j l l 9
+2 2 2 2 2 2 2 2
+R line ast_oxc 2 8
+0 4 8 f i k p s
+3 3 3 h h h h h
+R attr ast_oxc 3 7
+4 8 f i k p s
+6 a 6 6 m m a
+7 b 7 7 n n t
+R child ast_oxc 4 7
+4 0 i i f f 0
+c e o q r c e
+d d d d d d 3
+8 4 k p i s f
+R file ast_oxc 2 1
+0
+2
+T 184
 a nc54113cf61ec9969_root
 a program
 s src/types.ts
@@ -592,6 +1236,7 @@ a nc54113cf61ec9969_70u9vt8ffm12e
 i 4
 a nc54113cf61ec9969_4t724skq0rlg8
 a class
+i 7
 a nc54113cf61ec9969_iq96agppuf2pe
 s App
 a nc54113cf61ec9969_dgq41h0033t4a
@@ -671,34 +1316,95 @@ a nc54113cf61ec9969_mc5ig6pt0m6h1
 a literal
 a index_type
 R node ast_oxc 3 78
-0 4 8 b h l r u w z 11 13 17 19 1d 1i 1l 1n 1p 1s 1v 1w 1y 23 24 26 27 28 2a 2b 2g 2i 2k 2m 2o 2p 2q 2r 2s 2t 2v 2x 2z 31 37 38 39 3a 3b 3g 3i 3k 3m 3n 3p 3q 3r 3s 3u 3w 40 42 45 48 4g 4j 4k 4m 4n 4p 4q 4r 4s 4t 4v 4w 4y 50
-1 5 9 c i m s v i 10 12 i 18 1a 1e i 1m 1o 1q c 1m 1x 1z 1q c 1m 1x 1z 1m 2c s 2j i 2n 1q c 1m 1x 1z s 2w i 30 32 c 1m 1x 1z 3c c 3j 1a 1e i 1m 1x 1z 3t 3v 3x 41 43 c 1z 4h 1z s v i 1o 1q c 1m 4u 1x 1z 4z m
+0 4 8 b h l r u w z 11 13 17 19 1d 1i 1l 1n 1p 1s 1v 1w 1y 23 24 26 27 28 2a 2b 2g 2i 2k 2m 2o 2p 2q 2r 2s 2t 2v 2y 30 32 38 39 3a 3b 3c 3h 3j 3l 3n 3o 3q 3r 3s 3t 3v 3x 41 43 46 49 4h 4k 4l 4n 4o 4q 4r 4s 4t 4u 4w 4x 4z 51
+1 5 9 c i m s v i 10 12 i 18 1a 1e i 1m 1o 1q c 1m 1x 1z 1q c 1m 1x 1z 1m 2c s 2j i 2n 1q c 1m 1x 1z s 2w i 31 33 c 1m 1x 1z 3d c 3k 1a 1e i 1m 1x 1z 3u 3w 3y 42 44 c 1z 4i 1z s v i 1o 1q c 1m 4v 1x 1z 50 m
 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
 R line ast_oxc 2 78
-0 4 8 b h l r u w z 11 13 17 19 1d 1i 1l 1n 1p 1s 1v 1w 1y 23 24 26 27 28 2a 2b 2g 2i 2k 2m 2o 2p 2q 2r 2s 2t 2v 2x 2z 31 37 38 39 3a 3b 3g 3i 3k 3m 3n 3p 3q 3r 3s 3u 3w 40 42 45 48 4g 4j 4k 4m 4n 4p 4q 4r 4s 4t 4v 4w 4y 50
-3 3 3 3 3 3 t t t t t t t t t t t t t t t t t t t t t t t t 2h 2h 2h 2h 2h 2h 2h 2h 2h 2u 2u 2u 2u 33 33 33 33 33 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 4i 4i 4l 4l 4l 4l 4l 4l 4l 4l 4l 4l 4l 4l
+0 4 8 b h l r u w z 11 13 17 19 1d 1i 1l 1n 1p 1s 1v 1w 1y 23 24 26 27 28 2a 2b 2g 2i 2k 2m 2o 2p 2q 2r 2s 2t 2v 2y 30 32 38 39 3a 3b 3c 3h 3j 3l 3n 3o 3q 3r 3s 3t 3v 3x 41 43 46 49 4h 4k 4l 4n 4o 4q 4r 4s 4t 4u 4w 4x 4z 51
+3 3 3 3 3 3 t t t t t t t t t t t t t t t t t t t t t t t t 2h 2h 2h 2h 2h 2h 2h 2h 2h 2u 2u 2u 2u 34 34 34 34 34 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 3e 4j 4j 4m 4m 4m 4m 4m 4m 4m 4m 4m 4m 4m 4m
 R attr ast_oxc 3 68
-4 8 b h l w 13 19 1d 1d 1i 1p 1p 1p 1s 1y 23 23 23 24 28 u 2k 2o 2o 2o 2p 2s 2i 2x 31 31 31 31 37 3a 31 31 3b 3b 3b 3b 3g 3k 3m 3m 3n 3r 3w 40 45 48 3i 3i 3i 3i 3b 2v 2v 4j 4n 4q 4q 4q 4r 4w 50 4m
-6 6 d d n d d 1b 1f 1h d 1r 1f 1h d d 1r 1f 1h d d 2e d 1r 1f 1h d d 2e d 34 1r 36 2e d d 1f 1h 34 1b 1r 36 d 1b 1f 1h d d 3y 1f d d 34 4d 4e 2e 1f 34 2e d d 1r 1f 1h d d n 2e
-7 a e e o x 14 1c 1g 1g 1j 1g 1g 1g 1t e 1g 1g 1g 25 14 1g 2l 1g 1g 1g 1t e 1g 2y 35 1g 1g 1g 1t e 1g 1g 3e 3f 1g 1g 3h 3l 1g 1g 3o e 3z 1g 1t 3o 4c 1g 1g 1g 1g 4f 1g 2y 4o 1g 1g 1g 1t 2y 1t 1g
+4 8 b h l w 13 19 1d 1d 1i 1p 1p 1p 1s 1y 23 23 23 24 28 u 2k 2o 2o 2o 2p 2s 2i 2y 32 32 32 32 38 3b 32 32 3c 3c 3c 3c 3h 3l 3n 3n 3o 3s 3x 41 46 49 3j 3j 3j 3j 3c 2v 2v 4k 4o 4r 4r 4r 4s 4x 51 4n
+6 6 d d n d d 1b 1f 1h d 1r 1f 1h d d 1r 1f 1h d d 2e d 1r 1f 1h d d 2e d 35 1r 37 2e d d 1f 1h 35 1b 1r 37 d 1b 1f 1h d d 3z 1f d d 35 4e 4f 2e 1f 35 2e d d 1r 1f 1h d d n 2e
+7 a e e o x 14 1c 1g 1g 1j 1g 1g 1g 1t e 1g 1g 1g 25 14 1g 2l 1g 1g 1g 1t e 1g 2z 36 1g 1g 1g 1t e 1g 1g 3f 3g 1g 1g 3i 3m 1g 1g 3p e 40 1g 1t 3p 4d 1g 1g 1g 1g 4g 1g 2z 4p 1g 1g 1g 1t 2z 1t 1g
 R child ast_oxc 4 77
-8 8 4 4 0 u 11 z u 1d 1p 1w 1v 1p 1n 23 27 26 23 1n 1l 1d 19 17 2a 17 u r 0 2i 2o 2r 2q 2o 2m 2i 2g 0 2v 31 39 38 31 2z 3b 3m 3q 3p 3m 3k 3i 40 40 3w 3w 3u 3s 3i 3b 2z 2v 2t 0 4g 0 4m 4q 4v 4t 4y 4t 4s 4q 4p 4m 4k 0
-f j k p q y d 15 16 1k 1u 20 21 21 22 1u 20 21 21 22 21 21 29 15 21 2d 21 2f q y 1u 20 21 21 q q 2f q y 1u 20 21 21 q 1u 1k 20 21 21 29 15 44 46 47 49 4a 4b q n q q 2f q 2f q y 1u 20 4x 51 52 21 21 22 21 2f q
-g g g g g g g g g g g g g g g g g g g 3 g g g g g g g g 3 g g g g g g g g t g g g g g g g g g g g g g g g g g g g g g 3 g g 2h g 2u g g g g g g g g g g g 33
-b h 8 l 4 w 13 11 z 1i 1s 1y 1w 1v 1p 24 28 27 26 23 1n 1l 1d 19 2b 2a 17 u r 2k 2p 2s 2r 2q 2o 2m 2i 2g 2x 37 3a 39 38 31 3g 3n 3r 3q 3p 3m 3k 42 45 40 48 3w 3u 3s 3i 3b 2z 2v 2t 4j 4g 4n 4r 4w 4v 50 4y 4t 4s 4q 4p 4m 4k
+8 8 4 4 0 u 11 z u 1d 1p 1w 1v 1p 1n 23 27 26 23 1n 1l 1d 19 17 2a 17 u r 0 2i 2o 2r 2q 2o 2m 2i 2g 0 2v 32 3a 39 32 30 3c 3n 3r 3q 3n 3l 3j 41 41 3x 3x 3v 3t 3j 3c 30 2v 2t 0 4h 0 4n 4r 4w 4u 4z 4u 4t 4r 4q 4n 4l 0
+f j k p q y d 15 16 1k 1u 20 21 21 22 1u 20 21 21 22 21 21 29 15 21 2d 21 2f q y 1u 20 21 21 q q 2f q y 1u 20 21 21 q 1u 1k 20 21 21 29 15 45 47 48 4a 4b 4c q n q q 2f q 2f q y 1u 20 4y 52 53 21 21 22 21 2f q
+g g g g g g g g g g g g g g g g g g g 3 g g g g g g g g 3 g g g g g g g g t g g g g g g g g g g g g g g g g g g g g g 3 g g 2h g 2u g g g g g g g g g g g 34
+b h 8 l 4 w 13 11 z 1i 1s 1y 1w 1v 1p 24 28 27 26 23 1n 1l 1d 19 2b 2a 17 u r 2k 2p 2s 2r 2q 2o 2m 2i 2g 2y 38 3b 3a 39 32 3h 3o 3s 3r 3q 3n 3l 43 46 41 49 3x 3v 3t 3j 3c 30 2v 2t 4k 4h 4o 4s 4x 4w 51 4z 4u 4t 4r 4q 4n 4l
+R end ast_oxc 2 9
+u 1n 2i 2m 2v 3c 3j 4n 4q
+t t 2h 2h 2x 3e 3e 4m 4m
 R file ast_oxc 2 1
 0
 2
-T 6
+T 51
 s .
 s src
+s star-default
+s star-named
 s calls.ts
 s index.ts
 s scene.ts
+s src/star-default
+s a.ts
+s b.ts
+s call.ts
+s src/star-named
 s types.ts
-R has_dir fs 2 1
+s @grafema/rofl
+s 
+i 0
+s ../../../dist/src/api.d.ts
+i 1
+s ../../../src/api.js
+s /port
+i 2
+s ../../../dist/runtime/port.d.ts
+i 3
+s ../../../runtime/port.js
+s /boot.rofl
+i 4
+s ../../../boot.rofl
+s /package.json
+i 5
+s ../../../package.json
+s /inquiry/*
+i 6
+s ../../../rules/inquiry/*
+s /policies/*
+i 7
+s ../../../rules/policies/*
+s /decisions/*
+i 8
+s ../../../rules/decisions/*
+s src/calls.ts
+s src/index.ts
+s src/scene.ts
+s src/star-default/a.ts
+s src/star-default/b.ts
+s src/star-default/call.ts
+s src/star-default/index.ts
+s src/star-named/a.ts
+s src/star-named/b.ts
+s src/star-named/call.ts
+s src/star-named/index.ts
+s src/types.ts
+R has_dir fs 2 3
+0 1 1
+1 2 3
+R has_file fs 2 12
+1 1 1 7 7 7 7 b b b b 1
+4 5 6 8 9 a 5 8 9 a 5 c
+R pkg_name fs 2 1
 0
-1
-R has_file fs 2 4
-1 1 1 1
-2 3 4 5
+d
+R pkg_target fs 4 9
+0 0 0 0 0 0 0 0 0
+e e j j o r u x 10
+f h k m p s v y 11
+g i l n q t w z 12
+R ts_config fs 1 1
+0
+R ts_scope fs 2 12
+13 14 15 16 17 18 19 1a 1b 1c 1d 1e
+0 0 0 0 0 0 0 0 0 0 0 0
