@@ -226,6 +226,9 @@ lint_inside(T, "al/2.1", X) :- cs_part(T), T = al(X, _).
 lint_no_instance(closed, "the call of a maker, the function handed to it, and the call and the closure written in the maker: it says what is made, who runs goes by `runs`").
 -- seen since a question taken out of a term is no word (sorts.rofl there)
 lint_no_instance(settles, "the promise made and the call of its own `resolve`, both written at one place").
+lint_no_instance(made_promise, "an expression and the call that made the promise it is, by the names of one function").
+lint_no_instance(own_put, "the call that made a promise and what is written on it beside, not what it runs").
+lint_no_instance(by_field, "the promise made and what its settler, kept under a name of its class, is called with").
 lint_no_instance(settler, "the promise made and the call of its own `resolve`, both written at one place").
 lint_no_instance(says, "the promise made and what its own `resolve` is handed, all of one text").
 lint_no_instance(given_run, "a function given a name, and the call that name is read at").

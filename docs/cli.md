@@ -2332,7 +2332,7 @@ rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 |---|---|---|---|---|---|
 | `past_the_handler` | JS | `return load(u)` or `load(u);` in a `try`, not awaited: the promise fails after the try is over, and its handler `With` never runs (or its `finally` ran too early) | 37 / 17 / 0 | 20 / 36 / 0 | 5 of 14, now 9 |
 | `waits_for_nothing` | JS | `At` waits for a list the callback `With` puts no promise in, or goes on past `forEach(async ..)` | 2 / 1 / 0 | 1 / 7 / 0 | 18 of 25, now 20 |
-| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer, at the call or by the name it was given: `if (!allowed(u))` is never so; or throws it | 2 / 2 / 0 | 6 / 0 / 28 | 3 of 15, now 4 |
+| `promise_as_value` | JS | `At` asks the promise of the async function `With` as if it were its answer, at the call or by the name it was given: `if (!allowed(u))` is never so; or throws it; or hands it to a function that reads a field of it, `update({ data: populate(d) })` | 2 / 2 / 0 | 6 / 0 / 28 | 3 of 15, now 4 |
 | `never_taken_off` | JS | `At` takes off a listener made on the spot (`this.f.bind(this)`): the one put on stays | 2 / 0 / 0 | 3 / 0 / 0 | 4 of 4 |
 | `pattern_remembers` | JS | `At` tests by the `/g` pattern `With` kept between calls: every second answer is a no | 3 / 0 / 0 | 2 / 0 / 0 | 1 of 2 |
 | `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | 7 / 9 / 6 | 2 / 7 / 5 | |

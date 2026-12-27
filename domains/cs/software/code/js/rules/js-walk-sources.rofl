@@ -83,7 +83,7 @@ thru[walk](E) :- callee[walk](E, N), thru[walk](N).
 from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E).
-from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
+from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F, not brought_by[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), no_object[walk](E), not param[walk](E, F, _).

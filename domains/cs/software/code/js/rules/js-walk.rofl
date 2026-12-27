@@ -2,8 +2,8 @@
 -- `at(K, J)` (J is done to what it holds under K), `put(K, V)` (V is written there),
 -- `back(J)` (it is run, and J is done to what it gives back). `does(E, J)`: J is done to what E gives.
 does[walk](N, run(C)) :- callee[walk](C, N), not dead[walk](C), not of_primitive[walk](C), not on_list[walk](C).
-does[walk](O, put(K, V)) :- puts[walk](O, K, V), not of_scope[walk](O), known[walk](K).
-does[walk](O, at(K, to(N))) :- mem[walk](N, O, K), not of_scope[walk](O), known[walk](K), busy[walk](N).
+does[walk](O, put(K, V)) :- puts[walk](O, K, V), not of_scope[walk](O), known[walk](K), not on_promise[walk](O, K).
+does[walk](O, at(K, to(N))) :- mem[walk](N, O, K), not of_scope[walk](O), known[walk](K), busy[walk](N), not of_promise[walk](N).
 does[walk](O, at(K, to(E))) :- el_mem[walk](E, O, K), not of_scope[walk](O), known[walk](K), busy[walk](E).
 busy[walk](N) :- asker[walk](N), does[walk](N, _).
 busy[walk](N) :- guarded[walk](N), does[walk](N, _).

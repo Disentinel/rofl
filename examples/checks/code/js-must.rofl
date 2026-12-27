@@ -32,3 +32,7 @@ must(past_the_handler, "state.ts", 359).
 must(aside(past_the_handler, as_above), "state.ts", 360).
 must(aside(past_the_handler, same_way), "state.ts", 373).
 must(past_the_handler, "state.ts", 402).
+must(promise_as_value, "state.ts", 446).
+must(promise_as_value, "state.ts", 447).
+must(promise_as_value, "state.ts", 448).
+must(promise_as_value, "state.ts", 449).

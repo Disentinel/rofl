@@ -8,7 +8,8 @@
 --                   it: a reworded message changes what the program does
 --   prop_ignored    the type of the component With names the prop At, tags give it (`why` names one), and the component never
 --                   takes it: what was given is shown and used nowhere. Said once, however many tags give it
---   promise_as_value    At calls the async function With without waiting and asks the promise itself: `if (!allowed(u))` is never so
+--   promise_as_value    At calls the async function With without waiting and asks the promise itself: `if (!allowed(u))` is never so.
+--                       Or hands it to a function that asks it: `update({ data: populate(d) })`, and `update` reads `data.title`
 --   waits_for_nothing   At waits for a list the callback With puts no promise in (`Promise.all(xs.map(x => { save(x) }))`), or for
 --                       a list of promises as if it were one, or an async function goes on past `forEach(async ..)`
 --   past_the_handler    `return load(u)` or `load(u);` in a `try`, not awaited: the promise At fails after the try is over, and its
@@ -173,6 +174,26 @@ asked_itself[check](X) :- its_name[check](X, _), binary[value](_, _, Y, X), lite
 asked_itself[check](X) :- its_name[check](X, _), member[value](_, X, K), not of_promise[check](K).
 asked_itself[check](X) :- its_name[check](X, _), oxc_c[ast_oxc](S, discriminant, 0, X), oxc_k[ast_oxc](S, switch_statement).
 asked_itself[check](X) :- its_name[check](X, _), oxc_c[ast_oxc](S, argument, 0, X), oxc_k[ast_oxc](S, spread_element).
+-- `update({ data: populate(doc) })`, `render(load(u))`, and the function called reads `data.title`: the promise asked by who it was handed
+-- to, and to be waited for where it is handed. `if (data)` may ask only whether it was given, and is not said
+handed[check](C, G, I, K) :- has[walk](O, K, C), runs_async[check](C, _), arg_at[flow](D, I, O), may_run[code](D, G), not may_run_two[check](D).
+handed[check](C, G, I, itself) :- runs_async[check](C, _), arg_at[flow](D, I, C), may_run[code](D, G), not may_run_two[check](D).
+may_run_two[check](D) :- may_run[code](D, F), may_run[code](D, G), F != G.
+its_place[check](N, C) :- handed[check](C, G, I, K), param[walk](X, G, I), prop_name[code](N, X, K).
+its_place[check](N, C) :- handed[check](C, G, I, K), param[walk](X, G, I), assign[value](_, P, X), prop_name[code](N, P, K).
+its_place[check](X, C) :- handed[check](C, G, I, itself), param[walk](X, G, I).
+its_place[check](U, C) :- its_place[check](T, C), binds[value](T, Name), handed[check](C, G, _, _), param_use[flow](G, Name, U).
+its_place[check](U, C) :- its_place[check](T, C), binds[value](T, Name), pat_in[code](R, _, T), declarator_id[code](D, R), sees_binder[code](U, D), ref[value](U, Name).
+its_place[check](U, C) :- its_place[check](N, C), binder[code](D, _, N, _), sees_binder[code](U, D).
+-- it is waited for, or told to be a promise, somewhere there
+told_promise[check](C) :- its_place[check](X, C), awaits[value](_, X).
+told_promise[check](C) :- its_place[check](X, C), member[value](_, X, K), of_promise[check](K).
+told_promise[check](C) :- its_place[check](X, C), binary[value](_, "instanceof", X, _).
+told_promise[check](C) :- its_place[check](X, C), arg_at[flow](Q, _, X), tested_as[check](_, Q).
+told_promise[check](C) :- its_place[check](X, C), assign[value](_, X, _), ref[value](X, _).
+asked_there[check](C) :- its_place[check](X, C), member[value](_, X, K), not of_promise[check](K).
+asked_there[check](C) :- its_place[check](X, C), oxc_c[ast_oxc](S, argument, 0, X), oxc_k[ast_oxc](S, spread_element).
+promise_asked[check](C, F) :- asked_there[check](C), not told_promise[check](C), runs_async[check](C, F).
 -- `throw redirect(..)`: who takes it takes a promise
 promise_asked[check](C, F) :- throws[value](_, C), runs_async[check](C, F).
 -- `xs.filter(async x => ..)`: every promise is a yes
