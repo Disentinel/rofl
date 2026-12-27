@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, guarded, holders, kin, library, macros, parsers, picks, places, rec, said, shapes, traits, ways};
+use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, guarded, holders, kin, library, macros, parsers, picks, placed, places, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -111,6 +111,9 @@ fn main() {
     all!(guarded::borrowed_in_a_closure(), guarded::borrowed_of_a_field(), guarded::locks_a_macro_opened(), guarded::taken_out_of_a_lock(),
         guarded::bound_in_a_let_else(), guarded::let_go_by_its_holder(), guarded::wrapped_by_a_path(),
         guarded::met_through_dyn(), guarded::named_inside_a_macro());
+    all!(placed::a_reference_of_a_reference(), placed::a_closure_that_gives_nothing(), placed::an_item_said_by_the_iterator(),
+        placed::made_from_a_reference(), placed::made_from_a_box(), placed::a_pointer_to_read(), placed::a_pointer_to_write(),
+        placed::of_the_type_the_place_says(), placed::made_from_what_a_list_holds(), placed::a_pointer_moved_on());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }
