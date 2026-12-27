@@ -45,7 +45,7 @@ fn split(name: &str) -> Option<(&str, &str)> {
 }
 
 /// The profile as ROFL facts, the census of the rows where they are given. `walked`: the rules a tree's closure answers by its walk, which no plan fires.
-pub fn text(prog: &Program, profs: &[&Prof], results: Option<&[(usize, u64, Vec<u64>)]>, base: &BTreeMap<String, usize>, walked: &[String]) -> String {
+pub fn text(prog: &Program, profs: &[&Prof], results: Option<&[super::store::Gathered]>, base: &BTreeMap<String, usize>, walked: &[String]) -> String {
     let mut rules: BTreeMap<String, Rule> = BTreeMap::new();
     for (i, r) in prog.rules.iter().enumerate() {
         let e = rules.entry(show(r.rid)).or_default();
