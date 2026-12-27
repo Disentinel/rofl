@@ -711,8 +711,8 @@ impl Live {
         let unknown = std::mem::take(&mut *self.res.unknown.lock().unwrap());
         let (Some(h), Some(&r)) = (self.prog.hole, self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) else { return };
         let mut sets = self.sets.lock().unwrap();
-        let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
-        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().chain(late).copied().collect();
+        let mut results: Vec<super::store::Gathered> = vec![Default::default(); self.prog.rels.len()];
+        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().chain(late).copied().collect::<Vec<_>>().into();
         let rows = super::shrug::rows(&self.prog, &self.shrugs.rules, &results, &unknown, &self.shrugs.undefined, &self.shrugs.stated);
         if sets.iter().map(|sh| sh[r].n - sh[r].dead_n).sum::<usize>() * 3 == rows.len() && rows.chunks(3).all(|row| sets.iter().any(|sh| sh[r].contains(row))) {
             return;
@@ -764,13 +764,13 @@ impl Live {
             return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
         }
         let sets = self.sets.lock().unwrap();
-        let fill = |results: &mut Vec<(usize, u64, Vec<u64>)>, pick: &dyn Fn(&str) -> bool| {
+        let fill = |results: &mut Vec<super::store::Gathered>, pick: &dyn Fn(&str) -> bool| {
             for (i, r) in self.prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
                 let rows = self.held(&sets, i);
-                results[r.fin.unwrap_or(i)] = (rows.len(), 0, rows.concat());
+                results[r.fin.unwrap_or(i)] = (rows.len(), 0, rows.concat().into());
             }
         };
-        let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
+        let mut results: Vec<super::store::Gathered> = vec![Default::default(); self.prog.rels.len()];
         fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
         // where the world places a value: the relations its sites name
         let d = val::dict();
