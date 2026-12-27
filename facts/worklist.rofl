@@ -5645,6 +5645,21 @@ work_state(w_js_every_caller_hands_one_set, open).
 work(w_models_rules_that_read_much_for_little,
   "RULES OF THE MODELS OTHER THAN JS THAT READ MUCH FOR LITTLE (2026-12-27, one repository of each of 12 languages, `npm run lint:met`; it takes the place of w_lint_unread_rows). 22 findings of the lint are past its number, each in its lint.rofl with it: every call of the tree read twice by one join (ts-roles.rofl, `callee` and `ts_place`: 114 of 10 000 steps), every node under a React component read to find names (react-deps.rofl, 99), every extension member of a key met for each call (graph.rofl, 166 by 47), one set under two names in PHP, every call of a file for each Java function that declares a throw.").
 work_state(w_models_rules_that_read_much_for_little, open).
+work(w_lint_both_sides_of_one_instance,
+  "THE LINT TAKES TWO VALUES OF ONE CALL FOR TWO CALLS (2026-12-27, the owner: no excuse in words, what is left is work). 66 rules are named instances_meet though both sides are read as of one call, one object or one question (59 a question and what it stands inside of, a class and its members; 7 with the call in the head). Nobody proved it: it was read by eye. Done when the model promises the key (as `function` does, and the engine refuses the world that breaks it) and the lint reads the promise, or the rule is rewritten so that one premise carries both.").
+work_state(w_lint_both_sides_of_one_instance, open).
+work(w_lint_a_column_of_text_and_node,
+  "A COLUMN OF A RELATION HOLDS A TEXT IN ONE RULE AND A NODE IN ANOTHER (2026-12-27). 27 rules, name_twice: a module by its text or by the place that names it (10), a key by its text or by the declaration of its Symbol (7), a value of the kind the column beside it says (4), and six more. Done when the value says which it is, as a term, or the relation is two.").
+work_state(w_lint_a_column_of_text_and_node, open).
+work(w_lint_a_fact_of_the_whole_function,
+  "A RULE SAYS OF A FUNCTION WHAT ONE CALL OF IT SHOWED, AND THE LINT CANNOT TELL MEANT FROM LOST (2026-12-27). 16 rules, 15 of them instance_lost: an effect of a shared function is an effect of each caller, an edge from function to function whichever call, a generic compiled for each type. No way is known yet to say so that a tool checks. Done when the head's relation is declared to be of the function, and whoever joins it with a call is named instead, or the call is kept.").
+work_state(w_lint_a_fact_of_the_whole_function, open).
+work(w_lint_a_join_whose_size_is_the_answer,
+  "A JOIN AS LARGE AS WHAT IT ANSWERS IS NAMED WITH THOSE THAT READ FOR NOTHING (2026-12-27). 16 rules: 8 whose head is the product, 5 that read a few rows of a small table, 2 that want every read of a name and not the nearest, 1 with one row a key. Done when the measurement tells rows concluded from rows read, so that a join that keeps what it reads is small by its number, and the rest are rewritten.").
+work_state(w_lint_a_join_whose_size_is_the_answer, open).
+work(w_lint_one_body_under_two_names,
+  "THREE PAIRS OF RULES OF THE WALK HAVE ONE BODY AND TWO HEADS (2026-12-27): a flow and the question of the walk over the same assignment, parameter or sum. Done when one is concluded and the other reads it.").
+work_state(w_lint_one_body_under_two_names, open).
 work(w_js_walk_split_by_its_questions,
   "js-walk.rofl IS ONE FILE OF 1439 LINES THAT EVERY CHANGE OF THE WALK WRITES (2026-12-27: 8 of the 9 last ones). It is cut by the questions it answers, each rule moved as it is written, so that the threads that mend instances, options, promises and tables do not meet in one file. The answers and the firings stay.").
 work_state(w_js_walk_split_by_its_questions, done).

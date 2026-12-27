@@ -6,5 +6,3 @@ lint_inside(T, "arg/2.2", X) :- cs_part(T), T = arg(_, X).
 lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
 lint_inside(T, "of/1.1", X) :- cs_part(T), T = of(X).
 
-lint_no_instance(rs_keeps, "a call and its own receiver, both written at one place").
-lint_no_instance(rs_lib_arg, "a call of the library and its argument, both written at one place").

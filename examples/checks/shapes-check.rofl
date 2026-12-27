@@ -33,7 +33,7 @@ sig(fx_go, 1, run). sig(fx_go, 2, fn).
 sig(fx_twain, 1, thing). sig(fx_twain, 2, thing).
 lint_inside(T, "fx_by/1.1", X) :- cs_part(T), T = fx_by(X).
 lint_inside(T, "fx_lit/1.1", X) :- cs_part(T), T = fx_lit(X).
--- a small join is excused by its number, a large one or much read for nothing is not, and words excuse one rule, not its relation
+-- a small join is excused by its number, a large one or much read for nothing is not, and what is owed is owed by one rule, not by its relation
 exp(cross_product, fx_met_large). exp(cross_product, fx_met_waste). exp(cross_product, fx_met_words).
 control_met(fx_met_small). control_met(fx_met_narrow).
 shape_met(R, 40, 40, 0) :- concludes(R, fx_met_large).
@@ -41,7 +41,7 @@ shape_met(R, 40, 40, 0) :- concludes(R, fx_met_words).
 shape_met(R, 2, 2, 60)  :- concludes(R, fx_met_waste).
 shape_met(R, 9, 9, 19)  :- concludes(R, fx_met_small).
 shape_met(R, 5000, 7, 0) :- concludes(R, fx_met_narrow).
-shape_ok(R, cross_product, "small_set: the words are of this rule") :- concludes(R, fx_met_words), cs_pos(R, 1, fx_big).
+shape_owed(R, cross_product, w_some_item) :- concludes(R, fx_met_words), cs_pos(R, 1, fx_big).
 lx_met(H)              :- control_met(H), shape_alarm(_, H).
 lx_met(H)              :- control_met(H), not shape_hit_head(_, _, H).
 lx_words(R)            :- shape_rule(cross_product, fx_met_words, R), cs_pos(R, 1, fx_big).
@@ -84,7 +84,4 @@ lx_unread_extra(R)  :- lint_unread(R), not exp_unread(R).
 lx_silent(R)        :- lint_silent(R).
 alarm(lx_unopened_missed). alarm(lx_unopened_extra).
 alarm(lx_blind_missed). alarm(lx_blind_extra). alarm(lx_unread_missed). alarm(lx_unread_extra). alarm(lx_silent).
-lx_undeclared_missed(R) :- lx_undeclared_exp(R), not lint_undeclared(R).
-lx_undeclared_extra(R)  :- lint_undeclared(R), not lx_undeclared_exp(R).
-lx_undeclared_exp(fx_ran2).
-alarm(lx_undeclared_missed). alarm(lx_undeclared_extra).
+exp(run_untold, fx_un).

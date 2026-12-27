@@ -4,17 +4,16 @@ lint_instance(call_to, 1, 2).
 lint_instance(open_mod_call, 1, 2).   -- a call into a module some file fills at load time
 lint_plant(F, A) :- call_to[graph](C, F, _), nth[tree](C, _, A).
 lint_plant(F, A) :- open_mod_call[effect](C, F), nth[tree](C, _, A).
-lint_no_instance(kept, "a call that gives its receiver back, and the receiver's class").
 
 lint_inside(T, "inst/1.1", X) :- cs_part(T), T = inst(X).
 
--- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
-shape_ok(r4bb2cf36, cross_product, "owed: w_models_rules_that_read_much_for_little, every extension member of the key is met for each call of it; 260 x 27").  -- ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[va
-shape_ok(r65e3232a, cross_product, "owed: w_models_rules_that_read_much_for_little, every extension member of the key is met for each call of it; 166 x 47").  -- lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C
-shape_ok(r8821b2e6, cross_product, "owed: w_models_rules_that_read_much_for_little, every extension member of the key is met for each call of it; 166 x 47").  -- lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C,
-shape_ok(re0859f49, cross_product, "owed: w_models_rules_that_read_much_for_little, every extension member of the key is met for each call of it; 166 x 47").  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
-shape_ok(rec9ed48c, cross_product, "owed: w_models_rules_that_read_much_for_little, every extension member of the key is met for each call of it; 166 x 47").  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
-shape_ok(r2e79c051, cross_product, "product_is_the_output: a using of the root speaks for every file of C#; 113 x 25").  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[as
-shape_ok(r88ae11e3, twin_bodies, "owed: w_models_rules_that_read_much_for_little, both heads read every call of the tree by one join; 8563 x 4, 114 of 10 000 steps").  -- callee[value](C, N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
-shape_ok(rbe2a0719, twin_bodies, "owed: w_models_rules_that_read_much_for_little, both heads read every call of the tree by one join; 8563 x 4, 114 of 10 000 steps").  -- ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
+-- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
+shape_owed(r4bb2cf36, cross_product, w_models_rules_that_read_much_for_little).  -- ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[va
+shape_owed(r65e3232a, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C
+shape_owed(r8821b2e6, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C,
+shape_owed(re0859f49, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
+shape_owed(rec9ed48c, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
+shape_owed(r2e79c051, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[as
+shape_owed(r88ae11e3, twin_bodies, w_models_rules_that_read_much_for_little).  -- callee[value](C, N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
+shape_owed(rbe2a0719, twin_bodies, w_models_rules_that_read_much_for_little).  -- ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
 

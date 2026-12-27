@@ -22,12 +22,14 @@ edb(lint_label). -- lint_label(T, S): the term T of a rule names a thing of the 
 
 cl_derived(P, B)    :- cl_head(_, P, B).
 cl_node(S)          :- node_sort(S).
+cl_any(node, S)     :- node_sort(S).
+cl_marks(mark, S)   :- node_sort(S).
 
 -- the table: a role in any book, a signature in the books of the model
 cl_role(P)          :- role_sort(P, _, _).
 cl_signed(P)        :- sig(P, _, _).
 cl_table(P, J, S)   :- role_sort(P, J, S), sort(S).
-cl_table(P, J, S)   :- role_sort(P, J, node), cl_node(S).
+cl_table(P, J, S)   :- role_sort(P, J, W), cl_any(W, S).
 cl_table(P, J, S)   :- sig(P, J, S).
 cl_settled(P)       :- cl_role(P).
 cl_settled(P)       :- cl_signed(P).
@@ -44,7 +46,7 @@ cl_marked(R, K)     :- cl_prem(R, K, mark, _), cs_slot(R, K, 2, A), mark_sort(A,
 cl_allows(R, K, J, S) :- cl_when(R, K, J), cl_prem(R, K, P, _), sig_when(P, I, A, J, S), cs_slot(R, K, I, A).
 cl_allows(R, K, J, S) :- cl_says(R, K, J), not cl_when(R, K, J), cl_prem(R, K, P, _), cl_table(P, J, S).
 cl_allows(R, K, 1, S) :- cl_marked(R, K), cs_slot(R, K, 2, A), mark_sort(A, S).
-cl_allows(R, K, 1, S) :- cl_says(R, K, 1), cl_prem(R, K, mark, _), not cl_marked(R, K), cl_node(S).
+cl_allows(R, K, 1, S) :- cl_says(R, K, 1), cl_prem(R, K, P, _), cl_marks(P, S), not cl_marked(R, K).
 cl_allows(R, K, J, S) :- cl_says(R, K, J), not cl_when(R, K, J), cl_prem(R, K, P, B), not cl_settled(P), column(P, B, J, S).
 
 -- a name inside a term holds what the rules that make such a term put there
