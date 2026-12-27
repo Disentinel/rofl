@@ -18,7 +18,7 @@ Reads:
 - from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the flow: [elem_at](js-dataflow.rofl.md#elem_at)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
-- from js-jsx: [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [spread](js-jsx.rofl.md#spread)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [class_k](js-named-calls.rofl.md#class_k), [class_of](js-named-calls.rofl.md#class_of), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [new_said](js-prototypes.rofl.md#new_said)
@@ -474,7 +474,7 @@ A node E opens a job N either:
    - T [holds the door](#doors_in) U;
    - [`plain_door`](#plain_door)(U);
    - N is gu(U);
-   - unless E [is a function](js-text.rofl.md#is_fn);
+   - E neither [is a function](js-text.rofl.md#is_fn) nor [calls what is at](js-jsx.rofl.md#callee) some node;
 2. if all of:
    - E [opens](#open) a job T;
    - T [holds the door](#doors_in) U;
@@ -508,16 +508,16 @@ A node E is asked a job N either:
    - T [holds the door](#doors_in) U;
    - [`plain_door`](#plain_door)(U);
    - N is gu(U);
+   - E neither [is a function](js-text.rofl.md#is_fn) nor [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`new_said`](js-prototypes.rofl.md#new_said)(E);
-   - unless E [is a function](js-text.rofl.md#is_fn);
    - unless [`no_list`](js-walk.rofl.md#no_list)(U);
 5. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - T [holds the door](#doors_in) U;
    - [`plain_door`](#plain_door)(U);
    - N is gu(U);
+   - E neither [is a function](js-text.rofl.md#is_fn) nor [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`new_said`](js-prototypes.rofl.md#new_said)(E);
-   - unless E [is a function](js-text.rofl.md#is_fn);
    - unless [`array`](#array)(E);
 6. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;

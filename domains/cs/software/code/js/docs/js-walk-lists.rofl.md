@@ -26,14 +26,14 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [gives_el](js-text.rofl.md#gives_el)
-- from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [yielded](js-text.rofl.md#yielded)
+- from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [yielded](js-text.rofl.md#yielded)
 - from js-walk: [jobs_to](js-walk.rofl.md#jobs_to)
 - from js-walk-copies: [empty_object](js-walk-copies.rofl.md#empty_object), [part_out](js-walk-copies.rofl.md#part_out)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives_out](js-walk-effects.rofl.md#gives_out)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
-- from js-walk-language: [direct](js-walk-language.rofl.md#direct), [kept](js-walk-language.rofl.md#kept), [keyed_by](js-walk-language.rofl.md#keyed_by), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [sure_key](js-walk-language.rofl.md#sure_key), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
+- from js-walk-language: [direct](js-walk-language.rofl.md#direct), [kept](js-walk-language.rofl.md#kept), [keyed_by](js-walk-language.rofl.md#keyed_by), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [stirred](js-walk-language.rofl.md#stirred), [sure_key](js-walk-language.rofl.md#sure_key), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [filled_by](js-walk-objects.rofl.md#filled_by), [own_m](js-walk-objects.rofl.md#own_m), [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
@@ -734,6 +734,26 @@ El(K) is asked for if [`sets_this`](js-text.rofl.md#sets_this)(something, K, L) 
 > `for (const type of ['any', 'string']) root[type] = f`: under those names, and not under any
 
 <a id="put_named"></a>`put_named`(X, V) if [`named_store`](js-named-calls.rofl.md#named_store)(X, something, V) and V [is a function value](js-surface.rofl.md#fn_value).
+
+> `slot[1] = f`, `slot[0] ??= make()`: at that place of the list, and `slot[0]()` runs no f. Where the list is sorted, cut or
+> shifted the place says nothing
+
+`puts`(X, nth(I), V) if [`put_place`](#put_place)(X, I, V).
+
+`put_named`(X, V) if [`put_place`](#put_place)(X, something, V).
+
+<a id="put_place"></a>`put_place`(X, I, V) if all of:
+  - [`in_bag`](#in_bag)(X, B);
+  - [`elof_at`](js-text.rofl.md#elof_at)(L, I);
+  - a node L [reads a key of](js-structure.rofl.md#object_of) a node X;
+  - [`assign`](#assign)(Y, L, V);
+  - [`sets_place`](#sets_place)(Y);
+  - unless [`stirred`](js-walk-language.rofl.md#stirred)(B).
+
+<a id="sets_place"></a>`sets_place`(X) either:
+
+1. if X [is plain](js-dataflow.rofl.md#plain_assign);
+2. if [`or_assign`](js-named-calls.rofl.md#or_assign)(X, something, something).
 
 > `m.set('add', f)`, `m.get('add')`: under its word, met by a question of that word and by one of any
 

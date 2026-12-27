@@ -48,6 +48,44 @@ tok_b[walk](T)     :- at_door[walk](T, _, _).
 tok_b[walk](gu(U)) :- at_door[walk](_, U, _).
 jobs[walk](gu(U), J) :- at_door[walk](_, U, C), does[walk](C, J).
 doors_in[walk](T, U) :- at_door[walk](T, U, _).
+-- `request(..): Response | Promise<Response>`: what a function declared so gives back is a thing of the host, and no object of a class
+-- of the program: what is asked of the result stands behind a door, `gd(ty(F))`, that such an object does not pass. A class that stands
+-- on one of the host, that says `implements`, or an object of which is cast to another type, does pass: there the text says otherwise.
+ret_tok[walk](F, rt(F))     :- is_fn[walk](F), not host_ret[walk](F).
+ret_tok[walk](F, gu(ty(F))) :- host_ret[walk](F).
+jobs[walk](rt(F), gd(ty(F))) :- typed_door[walk](ty(F)), host_ret[walk](F).
+jobs[walk](fm(F, W), gd(ty(F))) :- framed[walk](F, W, _), binds[walk](F), typed_door[walk](ty(F)).
+jobs[walk](fm(F, loose), gd(ty(F))) :- loose[walk](F, _), binds[walk](F), typed_door[walk](ty(F)).
+jobs[walk](gu(ty(F)), J)    :- framed[walk](F, _, J), free[walk](J), host_ret[walk](F).
+inner[walk](E, none, gd(ty(F))) :- framy[walk](E), from_call[walk](ret(F), E), typed_door[walk](ty(F)).
+typed_door[walk](ty(F))     :- host_ret[walk](F), jobs[walk](gu(ty(F)), _).
+at_door[walk](gd(U), U, U)  :- typed_door[walk](U).
+full[walk](gd(U))           :- typed_door[walk](U), full[walk](gu(U)).
+j_lit[walk](gd(U), gu(U))   :- typed_door[walk](U), full[walk](gu(U)).
+does[walk](E, gu(U))        :- at_obj[walk](E, T), doors_in[walk](T, U), typed_door[walk](U), not new_said[walk](E), not callee[walk](E, _).
+does[walk](E, gu(U))        :- at_obj[walk](E, T), new[walk](E, CD), doors_in[walk](T, U), typed_door[walk](U), host_like[walk](CD).
+does[walk](F, gu(U))        :- fn_came[walk](F, T), doors_in[walk](T, U), typed_door[walk](U).
+class_door[walk](CD, T, U)  :- class_at[walk](CD, T), doors_in[walk](T, U), typed_door[walk](U), host_like[walk](CD).
+open_h[walk](O, gu(U))      :- open_h[walk](O, T), doors_in[walk](T, U), typed_door[walk](U).
+new_back[walk](F, E)        :- from_new[walk](ret(F), E), not host_ret[walk](F).
+new_back[walk](F, E)        :- from_new[walk](ret(F), E), host_ret[walk](F), not own_new[walk](E).
+own_new[walk](E)            :- new_of[flow](E, CD), not host_like[walk](CD).
+host_like[walk](CD)         :- host_class[walk](CD).
+host_like[walk](CD)         :- above_said[walk](CD, A), implements[value](A, _).
+host_like[walk](CD)         :- above_said[walk](B, CD), new_of[flow](N, B), cast_of[walk](N).
+cast_of[walk](N)            :- cast[code](E), passes[value](E, N).
+cast_of[walk](N)            :- cast_of[walk](E), passes[value](E, N).
+host_ret[walk](F)           :- names_type[walk](F, Name), of_dom[walk](Name), is_fn[walk](F), not says_else[walk](F).
+says_else[walk](F)          :- in_ret_type[walk](F, N), oxc_k[ast_oxc](N, K), not host_word(K).
+says_else[walk](F)          :- names_type[walk](F, Name), not of_dom[walk](Name), Name != "Promise".
+says_else[walk](F)          :- names_type[walk](F, Name), at[tree](F, File, _), type_decl[code](_, Name, File).
+says_else[walk](F)          :- names_type[walk](F, Name), at[tree](F, File, _), imports_name[code](Name, _, _, File).
+names_type[walk](F, Name)   :- in_ret_type[walk](F, N), ref[type](N, Name), oxc_k[ast_oxc](N, identifier_reference).
+in_ret_type[walk](F, T)     :- is_fn[walk](F), declared[value](F, T).
+in_ret_type[walk](F, N)     :- in_ret_type[walk](F, T), oxc_c[ast_oxc](T, _, _, N).
+of_dom[walk](Name)          :- host_type_member(_, Name, _).
+edb(host_word). host_word(tsunion_type). host_word(tstype_reference). host_word(tstype_parameter_instantiation). host_word(identifier_reference).
+host_word(tsnull_keyword). host_word(tsundefined_keyword). host_word(tsvoid_keyword).
 -- `append(parent, ...children)` that gives back `children[0]`: each call its own argument
 gives_back[walk](F, I) :- src[walk](ret(F), E), rest_at[walk](E, F, I).
 rest_at[walk](E, F, I) :- elof_at[walk](E, K), object_of[code](E, U), rest[walk](U, F, P), I is P + K.
@@ -113,17 +151,17 @@ gives_text[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), no_object[
 -- `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
 put_back[walk](C, A) :- assign[value](S, L, C), arg[walk](C, _, A), computed_key[code](L, _), computed_key[code](A, _),
                         object_of[code](L, X), object_of[code](A, Y), takes[walk](X, D), takes[walk](Y, D).
-jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
+jobs[walk](T, J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
 jobs[walk](rt(F), what(A)) :- prim_from[walk](F, T), asks_what[walk](T, A).
 prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T).
 prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T).
 prim_from[walk](F, T) :- prim_at[walk](F), loose[walk](F, T).
-jobs[walk](rt(F), J) :- loose[walk](F, J), free[walk](J), not prim_at[walk](F).
+jobs[walk](T, J) :- loose[walk](F, J), free[walk](J), ret_tok[walk](F, T), not prim_at[walk](F).
 out[walk](F, rt(F)) :- jobs[walk](rt(F), _).
 does[walk](E, J) :- out[walk](F, J), from_else[walk](ret(F), E), not fn_by_kind[walk](E).
 -- a method run on an object may make a new one: `createView() { return new View() }`
 -- it keeps one job, `lo(F)`: what is asked of whatever F gives back with no call at hand
-made_loose[walk](E, F) :- from_new[walk](ret(F), E), loose[walk](F, _).
+made_loose[walk](E, F) :- new_back[walk](F, E), loose[walk](F, _).
 does[walk](E, lo(F)) :- made_loose[walk](E, F).
 does[walk](E, J) :- made_loose[walk](E, F), loose[walk](F, J), hung[walk](J).
 hung[walk](run_on(O, C)) :- loose[walk](_, run_on(O, C)).
@@ -141,13 +179,13 @@ free[walk](els(T)) :- made_loose[walk](_, F), loose[walk](F, els(T)).
 -- a call whose result a function gives back, and the call that function was run by: the frame
 -- the frame matters only to a function handed on by that call: it may take things from the function around it
 framy[walk](E) :- arg[walk](E, _, B), is_fn[walk](B).
-inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), result[walk](C, J), not other_way[walk](C, E).
-inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), inner[walk](C, _, J), not other_way[walk](C, E).
+inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), not host_ret[walk](F), runs[walk](C, F), result[walk](C, J), not other_way[walk](C, E).
+inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), not host_ret[walk](F), runs[walk](C, F), inner[walk](C, _, J), not other_way[walk](C, E).
 tail[walk](F, E) :- from_call[walk](ret(F), E), not framy[walk](E).
 handed[walk](F, rt(F)) :- tail[walk](F, _), jobs[walk](rt(F), _).
 inner[walk](E, none, J) :- handed[walk](F, J), tail[walk](F, E).
-inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), E), framy[walk](E).
-inner[walk](E, none, J) :- framed[walk](F, _, J), from_call[walk](ret(F), E).
-jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
-out[walk](F, J) :- framed[walk](F, _, J).
-does[walk](E, J) :- framed[walk](F, _, J), from_new[walk](ret(F), E).
+inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), E), framy[walk](E), not host_ret[walk](F).
+inner[walk](E, none, J) :- framed[walk](F, _, J), from_call[walk](ret(F), E), not host_ret[walk](F).
+jobs[walk](T, J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
+out[walk](F, J) :- framed[walk](F, _, J), not host_ret[walk](F).
+does[walk](E, J) :- framed[walk](F, _, J), new_back[walk](F, E).

@@ -36,7 +36,7 @@ Reads:
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-made: [look_below](js-walk-made.rofl.md#look_below)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
-- from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [from_call](js-walk-sources.rofl.md#from_call), [from_field](js-walk-sources.rofl.md#from_field), [from_new](js-walk-sources.rofl.md#from_new), [from_param](js-walk-sources.rofl.md#from_param), [from_run](js-walk-sources.rofl.md#from_run), [hands_inside](js-walk-sources.rofl.md#hands_inside), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own), [own_thru](js-walk-sources.rofl.md#own_thru), [own_via](js-walk-sources.rofl.md#own_via), [reads](js-walk-sources.rofl.md#reads), [text_param](js-walk-sources.rofl.md#text_param)
+- from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [from_call](js-walk-sources.rofl.md#from_call), [from_field](js-walk-sources.rofl.md#from_field), [from_new](js-walk-sources.rofl.md#from_new), [from_param](js-walk-sources.rofl.md#from_param), [from_run](js-walk-sources.rofl.md#from_run), [hands_inside](js-walk-sources.rofl.md#hands_inside), [inner](js-walk-sources.rofl.md#inner), [new_back](js-walk-sources.rofl.md#new_back), [of_own](js-walk-sources.rofl.md#of_own), [own_thru](js-walk-sources.rofl.md#own_thru), [own_via](js-walk-sources.rofl.md#own_via), [reads](js-walk-sources.rofl.md#reads), [text_param](js-walk-sources.rofl.md#text_param)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -287,12 +287,12 @@ An object N asks of the object J either:
 1. if all of:
    - an invocation C [is asked of its result](js-jsx.rofl.md#result) J;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`from_new`](js-walk-sources.rofl.md#from_new)(ret(F), E);
+   - [`new_back`](js-walk-sources.rofl.md#new_back)(F, E);
    - N is o(C, `top`, E);
 2. if all of:
    - a node C [is asked within](js-walk-sources.rofl.md#inner) a frame W and J;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`from_new`](js-walk-sources.rofl.md#from_new)(ret(F), E);
+   - [`new_back`](js-walk-sources.rofl.md#new_back)(F, E);
    - N is o(C, W, E);
 3. if all of:
    - a node E [is asked](js-bundles.rofl.md#does) at(KK, TT);

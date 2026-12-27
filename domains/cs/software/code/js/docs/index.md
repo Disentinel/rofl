@@ -46,8 +46,8 @@
 | [js-walk-effects](js-walk-effects.rofl.md) | 218 | 95 | 5 | 90 | 0 | 510 | 42 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 69 | 35 | 7 | 27 | 0 | 157 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 743 | 234 | 19 | 186 | 5 | 1354 | 104 | 8 | 38 | 0 |
-| [js-walk-lists](js-walk-lists.rofl.md) | 268 | 118 | 10 | 106 | 0 | 580 | 41 | 0 | 5 | 0 |
-| [js-walk-literals](js-walk-literals.rofl.md) | 93 | 41 | 2 | 37 | 0 | 183 | 14 | 0 | 3 | 0 |
+| [js-walk-lists](js-walk-lists.rofl.md) | 273 | 120 | 10 | 108 | 0 | 589 | 42 | 0 | 5 | 0 |
+| [js-walk-literals](js-walk-literals.rofl.md) | 102 | 45 | 2 | 41 | 0 | 200 | 16 | 0 | 6 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
 | [js-walk-objects](js-walk-objects.rofl.md) | 199 | 90 | 18 | 72 | 0 | 457 | 36 | 0 | 1 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 44 | 27 | 3 | 24 | 0 | 96 | 8 | 0 | 4 | 0 |
@@ -55,15 +55,15 @@
 | [js-walk-paths](js-walk-paths.rofl.md) | 74 | 35 | 4 | 31 | 0 | 169 | 17 | 0 | 2 | 0 |
 | [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 100 | 4 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 161 | 68 | 6 | 60 | 0 | 393 | 33 | 1 | 10 | 0 |
-| [js-walk-questions](js-walk-questions.rofl.md) | 255 | 74 | 15 | 59 | 0 | 510 | 44 | 0 | 2 | 0 |
-| [js-walk-sources](js-walk-sources.rofl.md) | 127 | 59 | 14 | 45 | 0 | 338 | 25 | 0 | 3 | 0 |
+| [js-walk-questions](js-walk-questions.rofl.md) | 255 | 74 | 15 | 59 | 0 | 513 | 44 | 0 | 2 | 0 |
+| [js-walk-sources](js-walk-sources.rofl.md) | 168 | 71 | 15 | 55 | 0 | 422 | 31 | 0 | 9 | 0 |
 | [js-walk-tables](js-walk-tables.rofl.md) | 126 | 68 | 7 | 60 | 0 | 307 | 24 | 0 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 92 | 40 | 6 | 33 | 0 | 161 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
-| [js-walk](js-walk.rofl.md) | 230 | 86 | 15 | 69 | 0 | 460 | 49 | 0 | 17 | 0 |
+| [js-walk](js-walk.rofl.md) | 239 | 87 | 15 | 70 | 0 | 471 | 50 | 0 | 17 | 0 |
 
-2603 heads without a phrase across these files.
+2619 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2185,6 +2185,8 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `acts` in the flow and in the walk
 - `puts_in` in the main and in the walk
 - `passes` in the field and in the walk
+- `own_new` in the effect and in the walk
+- `names_type` in the flow and in the walk
 - `rest_at` in the code and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk

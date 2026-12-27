@@ -71,8 +71,8 @@ lands[walk](A, T) :- asked[walk](U, each, T), rest[walk](U, F, P), not list_in_a
 lands[walk](A, T) :- asked[walk](U, nth(K), T), rest[walk](U, F, P), not list_in_arm[walk](U), runs[walk](C, F), I is P + K, arg[walk](C, I, A).
 
 -- THE OBJECT: `o(C, E)` is what `new` at E made for the call C of the function that gave it back
-inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), from_new[walk](ret(F), E).
-inst[walk](o(C, W, E), J) :- inner[walk](C, W, J), runs[walk](C, F), from_new[walk](ret(F), E).
+inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), new_back[walk](F, E).
+inst[walk](o(C, W, E), J) :- inner[walk](C, W, J), runs[walk](C, F), new_back[walk](F, E).
 inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk](E).
 inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
 inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD), not class_by_call[walk](CD).

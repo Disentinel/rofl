@@ -48,7 +48,7 @@ Reads:
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
 - from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
-- from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [inner](js-walk-sources.rofl.md#inner), [out](js-walk-sources.rofl.md#out), [tail](js-walk-sources.rofl.md#tail)
+- from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [host_ret](js-walk-sources.rofl.md#host_ret), [inner](js-walk-sources.rofl.md#inner), [out](js-walk-sources.rofl.md#out), [tail](js-walk-sources.rofl.md#tail)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
@@ -144,10 +144,12 @@ A job N hands on a job J either:
    - B [is asked in its frame](js-walk-language.rofl.md#framed) W and J;
    - [`binds`](#binds)(B);
    - N is fm(B, W);
+   - unless [`host_ret`](js-walk-sources.rofl.md#host_ret)(B);
 3. if all of:
    - B [is asked with no call at hand](js-walk-closures.rofl.md#loose) J;
    - [`binds`](#binds)(B);
-   - N is fm(B, `loose`).
+   - N is fm(B, `loose`);
+   - unless [`host_ret`](js-walk-sources.rofl.md#host_ret)(B).
 
 <a id="binds"></a>`binds`(B) either:
 
@@ -377,6 +379,49 @@ F is asked of its argument at an index I a job J either:
    - [`nth`](#nth)(B, I, N);
    - I > J;
    - How is `falsy`.
+
+> `if (f.length === 0 || f.length === 1) .. else f(a, b)`, `if (ok && typeof x === 'string') use(x)`: what the whole says of its part
+
+`holds_at`(N, X, How) if [`cond_says`](#cond_says)(X, How, G, HG) and [`executes_if`](#executes_if)(N, G, HG).
+
+<a id="cond_says"></a>`cond_says`(X, N, G, E) either:
+
+1. if all of:
+   - [`a_test`](#a_test)(X);
+   - [`logical`](#logical)(G, "||", X, something);
+   - N is `falsy`;
+   - E is `falsy`;
+2. if all of:
+   - [`a_test`](#a_test)(X);
+   - [`logical`](#logical)(G, "||", something, X);
+   - N is `falsy`;
+   - E is `falsy`;
+3. if all of:
+   - [`a_test`](#a_test)(X);
+   - [`logical`](#logical)(G, "&&", X, something);
+   - N is `truthy`;
+   - E is `truthy`;
+4. if all of:
+   - [`a_test`](#a_test)(X);
+   - [`logical`](#logical)(G, "&&", something, X);
+   - N is `truthy`;
+   - E is `truthy`;
+5. if all of:
+   - [`cond_says`](#cond_says)(X, N, Y, `falsy`);
+   - [`logical`](#logical)(G, "||", Y, something);
+   - E is `falsy`;
+6. if all of:
+   - [`cond_says`](#cond_says)(X, N, Y, `falsy`);
+   - [`logical`](#logical)(G, "||", something, Y);
+   - E is `falsy`;
+7. if all of:
+   - [`cond_says`](#cond_says)(X, N, Y, `truthy`);
+   - [`logical`](#logical)(G, "&&", Y, something);
+   - E is `truthy`;
+8. if all of:
+   - [`cond_says`](#cond_says)(X, N, Y, `truthy`);
+   - [`logical`](#logical)(G, "&&", something, Y);
+   - E is `truthy`.
 
 <a id="a_test"></a>`a_test`(G) either:
 
