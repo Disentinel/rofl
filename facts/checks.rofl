@@ -377,6 +377,8 @@ check_opt("demand_asked_fault", together, 1).
 -- a name that begins with an underscore is a variable (f_a_name_of_an_underscore_was_an_atom_in_rust)
 check_world("underscore_names").
 check_file("underscore_names", "examples/checks/underscore-names.rofl").
+check_world("demand_open_negation").
+check_file("demand_open_negation", "examples/checks/demand-open-negation.rofl").
 
 -- a closed relation answered on demand reads the store at any depth (f_a_closed_recursion_on_a_bound_argument_met_the_depth_wall)
 check_world("demand_chain").

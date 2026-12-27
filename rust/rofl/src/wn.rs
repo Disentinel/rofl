@@ -4,7 +4,7 @@
 //! an unknown, a shrug, a call answered on demand, an aggregate premise) says so (`Beyond`), and is answered
 //! otherwise.
 
-use crate::engine::{plan_body, plan_body_plain, plan_order_with, rename_body, rename_lit, ERule, Hold, WhynotBounds};
+use crate::engine::{plan_body, plan_body_plain, plan_order, plan_order_with, rename_body, rename_lit, ERule, Hold, WhynotBounds};
 use crate::engine::{eval_arith, eval_str_op, StrOp};
 use crate::reflect::*;
 use crate::store::{resolved_lit_key, write_arg_list};
@@ -407,10 +407,22 @@ pub fn undefined_firings<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> R
     Ok(out)
 }
 
+/// A rule's body in the evaluator's order, with the negations no premise makes ready (a variable of theirs only the
+/// call can bind) after the rest: `plan_body` leaves them out.
+fn called_plan(h: &Heap, c: &Clause) -> Vec<BodyElem> {
+    let mut outside = Vec::new();
+    for t in c.head.args.iter().chain([&c.head.persp]) {
+        h.vars_of(*t, &mut outside);
+    }
+    let mut order = plan_order(h, &[], &c.body, &[], &outside).0;
+    order.extend((0..c.body.len()).filter(|i| !order.contains(i)).collect::<Vec<_>>());
+    order.into_iter().map(|i| c.body[i].clone()).collect()
+}
+
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
 pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
     let mut w = Walk::new(f, 0);
-    let plan = plan_body(w.f.h(), c).0;
+    let plan = called_plan(w.f.h(), c);
     let mut out = Vec::new();
     w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
     Ok(out.into_iter().map(|x| x.0).collect())
@@ -438,7 +450,7 @@ impl<'f, F: Facts> Walk<'f, F> {
             s0 = unify(h, *a, *b, &cur);
         }
         let Some(s0) = s0 else { return Ok(Vec::new()) };
-        let plan = plan_body(h, &rn).0;
+        let plan = called_plan(h, &rn);
         let mut sols = Vec::new();
         self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
         sols.into_iter().map(|(s2, _)| {
@@ -650,7 +662,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                 s0 = unify(h, *a, *b, &cur);
             }
             let Some(s0) = s0 else { continue };
-            let plan = plan_body(h, &rn).0;
+            let plan = called_plan(h, &rn);
             let mut sols = Vec::new();
             let above = self.rule.replace(r.id);
             let solved = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols);
@@ -842,7 +854,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                 s = unify(h, rn.head.args[i], *k, &cur);
             }
             let Some(s0) = s else { continue };
-            let plan = plan_body(h, &rn).0;
+            let plan = called_plan(h, &rn);
             let mut sols = Vec::new();
             self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
             for (s, prems) in sols {
