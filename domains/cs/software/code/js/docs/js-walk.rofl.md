@@ -44,6 +44,7 @@ Reads:
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [class_k](js-walk-language.rofl.md#class_k), [direct](js-walk-language.rofl.md#direct), [framed](js-walk-language.rofl.md#framed), [hangs](js-walk-language.rofl.md#hangs), [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [plain_t](js-walk-language.rofl.md#plain_t), [returns_own](js-walk-language.rofl.md#returns_own), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [super_call](js-walk-language.rofl.md#super_call), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
+- from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there), [look_below](js-walk-made.rofl.md#look_below), [own_run](js-walk-made.rofl.md#own_run)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler), [tok](js-walk-throws.rofl.md#tok)
 - from js-walk-values: [read_open](js-walk-values.rofl.md#read_open), [what_in](js-walk-values.rofl.md#what_in)
 - from outside these files, in the ast_oxc:
@@ -598,7 +599,7 @@ A node X is asked a job N either:
    - F [is asked of its argument](#socket) at an index I run(C);
    - F [is kept](#kept_fn);
    - N is run(C);
-   - unless [`own_run`](#own_run)(F, C);
+   - unless [`own_run`](js-walk-made.rofl.md#own_run)(F, C);
 2. if all of:
    - F [is asked of its argument](#socket) at an index I run_on(O, C);
    - F [is kept](#kept_fn);
@@ -647,7 +648,7 @@ Declared as facts:
    - N [is the value of](js-bundles.rofl.md#takes) a node X;
    - [`own_key`](js-dataflow.rofl.md#own_key)(CD, X, something) in the walk.
 
-<a id="own_run"></a>`own_run`(F, C) if [`own_run_in`](#own_run_in)(F, C, something).
+`own_run`(F, C) if [`own_run_in`](#own_run_in)(F, C, something).
 
 <a id="own_run_in"></a>`own_run_in`(F, C, CD) if all of:
   - [`kept_in`](js-named-calls.rofl.md#kept_in)(X, F);
@@ -894,7 +895,10 @@ A place N is filled from a node X either:
 
 A class X keeps K and V either:
 
-1. if a node T [is the this of the class](js-prototypes.rofl.md#in_class) X and [`puts`](js-bundles.rofl.md#puts)(T, K, V);
+1. if all of:
+   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) X;
+   - [`puts`](js-bundles.rofl.md#puts)(T, K, V);
+   - unless [`laid_there`](js-walk-made.rofl.md#laid_there)(V);
 2. if X [holds for its objects](js-prototypes.rofl.md#field) K and V, unless V [is a function](js-text.rofl.md#is_fn);
 3. if all of:
    - X [holds for its objects](js-prototypes.rofl.md#field) K and V;
@@ -1949,7 +1953,7 @@ Any(a class CD) asks of the object J if a node T [is the this of the class](js-p
    - [`member_or_fn`](#member_or_fn)(M);
 2. if all of:
    - [`need_any`](#need_any)(CD, K, J);
-   - [`look_below`](#look_below)(CD, K, M);
+   - [`look_below`](js-walk-made.rofl.md#look_below)(CD, K, M);
    - [`member_or_fn`](#member_or_fn)(M);
    - O is any(CD).
 
@@ -1973,7 +1977,7 @@ A node is asked run(an invocation C) if all of:
 
 <a id="own_m"></a>`own_m`(CD, K) if a class CD [holds for its objects](js-prototypes.rofl.md#field) K and some node.
 
-<a id="look_below"></a>`look_below`(CD, K, M) if a class B [stands on](#above) a class CD, and B [holds for its objects](js-prototypes.rofl.md#field) K and M.
+`look_below`(CD, K, M) if a class B [stands on](#above) a class CD, and B [holds for its objects](js-prototypes.rofl.md#field) K and M.
 
 <a id="member_or_fn"></a>`member_or_fn`(M) if some class [holds for its objects](js-prototypes.rofl.md#field) some key and M, and M [is a function](js-text.rofl.md#is_fn).
 
@@ -2056,7 +2060,7 @@ An object O is asked of the object N and J either:
 2. if all of:
    - [`called`](#called)(any(CD), C);
    - [`call_key`](#call_key)(C, K);
-   - [`look_below`](#look_below)(CD, K, F);
+   - [`look_below`](js-walk-made.rofl.md#look_below)(CD, K, F);
    - [`bound`](js-named-calls.rofl.md#bound)(F);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - O is any(CD).

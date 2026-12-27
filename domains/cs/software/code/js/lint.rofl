@@ -785,6 +785,18 @@ shape_ok(for_a_run, twin_bodies, "alias_of_a_derived: the members a call is made
 shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
 shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
 shape_ok(runs_now, twin_bodies, "alias_of_a_derived: what came from behind a proxy both runs and may run; the two books are read apart").
+-- a class that a call makes (js-walk-made.rofl)
+lint_inside(T, X) :- cs_part(T), T = part(X, _).
+lint_inside(T, X) :- cs_part(T), T = part(_, X).
+lint_no_instance(own_param, "a call and the maker its function is written in, not the function it runs; the parameter is of that function").
+shape_ok(kept_on, instances_meet, "one_fact_of_the_class: what the text of the maker writes on the function it gives back").
+shape_ok(made_at, instances_meet, "one_fact_of_the_class: the names one new object has inside its maker, a step of the text").
+shape_ok(part_in, instances_meet, "one_fact_of_the_class: the names one new object has inside its maker, a step of the text").
+shape_ok(same_member, instances_meet, "one_fact_of_the_class: what the maker writes on every object it makes").
+shape_ok(table_from, instances_meet, "names_the_instance: the call that makes the class is in the head, and each step is of the one table handed to it").
+shape_ok(copier_one, word_first, "small_set: the functions that copy a parameter onto a parameter are few, and so are the places of an argument").
+shape_ok(key_copy, word_first, "small_set: the functions that copy a parameter onto a parameter are few, and so are the places of an argument").
+shape_ok(holds_for, word_first, "small_set: the tests of a name are few, and the word beside them is truthy or falsy").
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").

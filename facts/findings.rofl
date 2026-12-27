@@ -17806,7 +17806,7 @@ addressed_by(f_a_class_is_the_call_that_made_it, "domains/cs/software/code/js/ru
 addressed_by(f_a_class_is_the_call_that_made_it, "examples/checks/v8/src/made.js").
 finding(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, lesson).
 recorded(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "2026-12-26").
-finding_note(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "A CALL NO TEST SAW MAY BE ONE THE TESTS NEVER TRIED: ASK BY RUNNING IT. The new rules for zod named 199 more unseen calls than the old (884 to 677), which reads as noise. A program that puts each of 47 kinds of schema into each of 36 wrappers and goes in by 20 ways ran over the same instrumented sources: of what the new rules name 256 stay unseen, of what the old ones named 590. So the old ones were wrong and the new ones untested, and only the run could say so. The program is kept in the record of zod, every.test.ts.").
+finding_note(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "A CALL NO TEST SAW MAY BE ONE THE TESTS NEVER TRIED: ASK BY RUNNING IT. The new rules for zod named 199 more unseen calls than the old (884 to 677), which reads as noise. A program that puts each of 52 kinds of schema into each of 37 wrappers and goes in by 20 ways ran over the same instrumented sources: of what the new rules name 256 stay unseen, of what the old ones named 590. So the old ones were wrong and the new ones untested, and only the run could say so. The program is every.test.ts, kept with the record beside the other thirty.").
 addressed_by(f_unseen_by_a_test_is_not_wrong_until_it_was_tried, "domains/cs/software/code/js/rules/js-walk-made.rofl").
 finding(f_a_comment_before_function_hid_its_runs, defect).
 recorded(f_a_comment_before_function_hid_its_runs, "2026-12-26").

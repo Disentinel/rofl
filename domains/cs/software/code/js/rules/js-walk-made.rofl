@@ -13,12 +13,12 @@ made_at[walk](F, X)         :- made_at[walk](F, T), takes[walk](X, T).
 made_at[walk](F, U)         :- made_at[walk](F, T), arg_at[flow](C, I, T), own_param[walk](F, C, I, U).
 -- C runs a function written in the maker F, and U is its parameter I there
 own_param[walk](F, C, I, U) :- own_run[walk](F, C, H), param[walk](U, H, I).
-own_run[walk](F, C, H)      :- makes_fn[walk](F, _), inside[tree](F, H), fn_value[flow](H), resolves[code](C, H).
+own_run[walk](F, C, H)      :- resolves[code](C, H), inside[tree](F, H), makes_fn[walk](F, _).
 runs_over[walk](F, C, I, J) :- made_at[walk](F, T), arg_at[flow](C, J, T), callee[value](C, N), param[walk](N, F, I).
 initialiser[walk](E, M, J)  :- runs_over[walk](F, _, I, J), resolves[code](E, F), arg_at[flow](E, I, A), node_of[flow](A, M), fn_value[flow](M).
 made_cls[walk](E)           :- initialiser[walk](E, _, _).
 made_by_fn[walk](E, F)      :- made_cls[walk](E), resolves[code](E, F).
-cls[walk](E)                :- made_cls[walk](E).
+cls[walk](E)                :- of_maker[walk](E).
 -- (`inst ??= {}` first, and it is still the object)
 the_new[walk](T, E)         :- initialiser[walk](E, M, J), param_of[flow](M, J, Name), param_use[flow](M, Name, T).
 in_class[walk](T, E)        :- the_new[walk](T, E).
@@ -34,15 +34,14 @@ made_on[walk](E, B)         :- the_new[walk](T, E), arg_at[flow](C, I, T), calle
                                runs_inits[walk](F, K, I).
 names_made[walk](X, B)      :- takes[walk](X, B), made_cls[walk](B).
 names_made[walk](X, B)      :- imp[walk](X, B), made_cls[walk](B).
-names_made[walk](X, B)      :- mem[walk](X, O, K), imp[walk](O, P), modm[walk](P, K, B), made_cls[walk](B).
-names_made[walk](X, B)      :- mem[walk](X, O, K), imp[walk](O, P), modm[walk](P, K, V), takes[walk](V, B), made_cls[walk](B).
+names_made[walk](X, B)      :- imp[walk](O, P), mem[walk](X, O, K), modm[walk](P, K, B), made_cls[walk](B).
+names_made[walk](X, B)      :- imp[walk](O, P), mem[walk](X, O, K), modm[walk](P, K, V), takes[walk](V, B), made_cls[walk](B).
 
 -- WHAT THE INITIALISER PUTS THERE, on the object or on a part of it
 has_part[walk](E, K)        :- the_new[walk](T, E), mem[walk](X, T, K), mwrite_at[flow](X, _, _).
 has_part[walk](E, K)        :- made_on[walk](E, B), has_part[walk](B, K).
 known[walk](K)              :- has_part[walk](_, K).
 class_k[walk](E, K)         :- has_part[walk](E, K).
-cls[walk](part(E, K))       :- has_part[walk](E, K).
 stands_on[walk](part(E, K), part(B, K)) :- made_on[walk](E, B), has_part[walk](B, K).
 the_part[walk](X, part(E, K)) :- has_part[walk](E, K), the_new[walk](T, E), mem[walk](X, T, K).
 in_class[walk](X, P)        :- the_part[walk](X, P).
@@ -89,5 +88,5 @@ does[walk](A, run(C))       :- socket[walk](M, I, run(C)), initialiser[walk](E, 
 -- `new inst._zod.constr(def)`: another object of the class of inst, where the maker keeps what it gives back on the object
 takes[walk](N, P)           :- made_alike[walk](N, P).
 made_alike[walk](N, P)      :- construct[value](N), callee[value](N, X), mem[walk](X, Y, L), mem[walk](Y, P, K), keeps_itself[walk](L), has_part[walk](_, K).
-keeps_itself[walk](L)       :- makes_fn[walk](F, G), mwrite_at[flow](_, L, V), inside[tree](F, V), node_of[flow](V, G).
-keeps_itself[walk](L)       :- makes_fn[walk](F, G), has[walk](_, L, V), inside[tree](F, V), node_of[flow](V, G).
+keeps_itself[walk](L)       :- makes_fn[walk](F, G), node_of[flow](V, G), inside[tree](F, V), mwrite_at[flow](_, L, V).
+keeps_itself[walk](L)       :- makes_fn[walk](F, G), node_of[flow](V, G), inside[tree](F, V), has[walk](_, L, V).
