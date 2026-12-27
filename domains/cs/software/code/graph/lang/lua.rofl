@@ -31,7 +31,8 @@ lua_bare_local[ast_ts](B, Name) :- ts_k[ast_ts](D, lua, variable_declaration), c
 lua_late[ast_ts](N, Name, V) :- assign[value](A, N, V), lua_plain[ast_ts](A), binds[value](N, Name).
 lua_up[ast_ts](N, S) :- lua_late[ast_ts](N, _, _), scope_of[code](N, S).
 lua_up[ast_ts](N, S2) :- lua_up[ast_ts](N, S), scope_up[code](S, S2).
-assign[value](N, B, V) :- lua_late[ast_ts](N, Name, V), lua_up[ast_ts](N, S), lua_bare_local[ast_ts](B, Name), scope_of[code](B, S).
+assign[value](N, B, V) :- lua_late[ast_ts](N, Name, V), lua_up[ast_ts](N, S), lua_bare_in[ast_ts](S, Name, B).
+lua_bare_in[ast_ts](S, Name, B) :- lua_bare_local[ast_ts](B, Name), scope_of[code](B, S).
 -- `require("a.b")` is the module a/b
 lua_req[ast_ts](C, T) :- ts_k[ast_ts](C, lua, function_call), child[ast_ts](C, name, 0, N), ts_text[ast_ts](N, "require"),
                          child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, S), child[ast_ts](S, content, 0, X), ts_text[ast_ts](X, T).

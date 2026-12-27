@@ -90,3 +90,32 @@ function parse(tag, options) {
 }
 parse('x');
 parse('x', { isPre: (t) => t === 'pre', onError: (e) => e + 1 });
+// the member is chosen, or a plain one: of a table in sight, of one filled later, of one handed in
+const has = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
+const modes = {
+  off: (n) => n,
+  plain: (n) => n + 1,
+};
+const filled = {};
+filled.word = (n) => n + 2;
+filled.plain = (n) => n + 3;
+const grown = { plain: (n) => n + 4 };
+grown.late = (n) => n + 5;
+function chosen(raw, n) {
+  const mode = has(modes, raw) ? modes[raw] : modes.plain;
+  const word = has(filled, raw) ? filled[raw] : filled.plain;
+  const late = has(grown, raw) ? grown[raw] : grown.plain;
+  mode(n);
+  word(n);
+  late(n);
+}
+for (const m of ['off', 'word', 'late', 'other']) chosen(m, 1);
+function handed(table, raw, n) {
+  const f = has(table, raw) ? table[raw] : (v) => v;
+  f(n);
+}
+for (const m of ['one', 'other']) {
+  handed({
+    one: (n) => n + 6,
+  }, m, 1);
+}

@@ -33,7 +33,7 @@ Reads:
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run), [walked](js-answers.rofl.md#walked)
 - from js-api-effects: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
-- from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
+- from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_file](js-callgraph.rofl.md#fn_file), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-concat: [mwrite](js-concat.rofl.md#mwrite)
 - from js-concurrency, in the race: [anew](js-concurrency.rofl.md#anew)
@@ -816,6 +816,8 @@ In the flow:
   - [`repeats`](#repeats)(L, something);
   - [`inside`](#inside)(L, W);
   - [`same_home`](#same_home)(L, E).
+
+`same_home` of L and E is read through its rules and never stored.
 
 <a id="same_home"></a>`same_home`(L, E) either:
 
@@ -3956,7 +3958,7 @@ Declared as facts:
 <a id="keyed_calls_out"></a>`keyed_calls_out`(F) if all of:
   - a node F [has a call to](js-effects.rofl.md#eff_calls) G;
   - [`at`](#at)(F, File, something);
-  - unless [`at`](#at)(G, File, something).
+  - unless G [is defined in](js-callgraph.rofl.md#fn_file) File.
 
 <a id="keyed_crosses"></a>`keyed_crosses`(F) either:
 
@@ -4682,7 +4684,7 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
    - [`keyed_pbetween`](#keyed_pbetween)(C, J, Q);
    - an invocation Q [may run](js-answers.rofl.md#may_run) G;
    - [`at`](#at)(C, File, something);
-   - unless [`at`](#at)(G, File, something);
+   - unless G [is defined in](js-callgraph.rofl.md#fn_file) File;
 2. if all of:
    - [`keyed_pbetween`](#keyed_pbetween)(C, J, Q);
    - an invocation Q [may run](js-answers.rofl.md#may_run) G;
@@ -7789,6 +7791,8 @@ A node R may be as N G either:
    - G is `open`.
 
 > a for-of over what the model does not keep the elements of walks values it does not name
+
+`has_open` of X is read through its rules and never stored.
 
 <a id="has_open"></a>`has_open`(X) if a node X [may be](js-api-effects.rofl.md#may_be) as `open` some value.
 

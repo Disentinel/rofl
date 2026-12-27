@@ -6,6 +6,8 @@ sealed(provenance).
 
 names[seen](F, G)     :- runs[rust](C, G), fn_around[rust](F, C).
 names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L), fn_item[rust](G).
+-- (what a function written into its caller always calls, the binary has the caller call)
+names[seen](F, G)     :- names[seen](F, H), always_in[seen](H), not called_once[seen](H), names[seen](H, G).
 n[seen](found, F, L, G)  :- run[ran](F, L, G, _), names[seen](F, G).
 n[seen](missed, F, L, G) :- run[ran](F, L, G, _), not names[seen](F, G).
 n[seen](admits, F, L, G) :- n[seen](missed, F, L, G), fn_name[seen](G, Name), untyped[audit](C, Name), line[ast_rs](C, L), fn_around[rust](F, C).

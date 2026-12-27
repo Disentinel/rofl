@@ -5,6 +5,14 @@
 for_goal(model, proof).      for_goal(ask, proof).     for_goal(why, proof).
 for_goal(whynot, proof).     for_goal(excise, proof).  for_goal(keep, repeat).
 for_goal(edit, edit).        for_goal(sentences, explore).  for_goal(work, lean).
+-- a world asks reality and acts in it: what makes ROFL of real use (Vadim, 2026-12-27)
+for_goal(reality, useful).
+for_goal(large, scale).
+
+-- AN INTERFACE HAS TWO GOALS (agreed by Vadim, 2026-12-27): that of each feature it carries, which the ops and verbs
+-- above say, and that of reaching the one it carries them to, said here. The way of an agent by MCP is FKTS, in
+-- Disentinel/enox, not in this tree.
+way(verb, "serve", usable).
 
 kept_for("rofl::adapter::Session::collect", "a program on the library, as rofl serve does it for its worlds (tests/post.rs)").
 kept_for("rofl::arena::Region::is_empty", "clippy, len_without_is_empty").
@@ -15,9 +23,5 @@ kept_for("rofl::engine::eval_is_send", "the compiler checks by it that an Eval m
 kept_for("rofl::engine::eval_is_send::send", "the compiler checks by it that an Eval may go to another thread").
 kept_for("rofl::breaks::active", "the build with planted faults runs it (test:agg:breaks)").
 
-misread("bin::rofl::small", w_rust_function_handed_as_a_pointer).
-misread("rofl::mesh::eval::hear::told", w_rust_function_handed_as_a_pointer).
 misread("rofl::arena::A::vals", w_rust_impl_for_a_reference_through_impl_trait).
 misread("rofl::arena::A::copied", w_rust_impl_for_a_reference_through_impl_trait).
-misread("rofl::arena::Rc::vals", w_rust_impl_for_a_reference_through_impl_trait).
-misread("rofl::arena::Rc::copied", w_rust_impl_for_a_reference_through_impl_trait).

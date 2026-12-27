@@ -98,12 +98,13 @@ const scan = run('rofl', ['scan', 'src', '--out', 'code.rofl'], work, env);
 said(scan.status === 0 && existsSync(path.join(work, 'code.rofl')), 'rofl scan src --out code.rofl', `exit ${scan.status}, ${scan.stderr.trim()}`);
 const jsq = ['ask', 'depends[code](F, G)', '@js', 'code.rofl'], timed = () => { const t = performance.now(), r = run('rofl', jsq, work, env); return { ...r, ms: performance.now() - t }; };
 const worlds = path.join(env.HOME!, '.cache/rofl/worlds'), listing = () => existsSync(worlds) ? readdirSync(worlds).filter((f) => f.endsWith('.vol') || f.endsWith('.mesh')).sort().join(',') : '';
-const first = timed(), kept = listing(), second = timed(), after = listing();
+// (the world is written behind the first answer, and the second question waits for it: listed once that one is answered)
+const first = timed(), second = timed(), kept = listing(), again = timed(), after = listing();
 rmSync(worlds, { recursive: true, force: true });
 const third = timed();
 const rows = 'F = "main.js", G = "lib/greet.js"\n\n';
 said(first.status === 0 && first.stdout === rows, `rofl ${jsq.map((a) => a.includes(' ') ? `'${a}'` : a).join(' ')}`, `exit ${first.status}, ${JSON.stringify(first.stdout)}, ${(first.ms / 1000).toFixed(2)} s${first.stderr ? ` stderr ${JSON.stringify(first.stderr.slice(0, 300))}` : ''}`);
-said(second.status === 0 && second.stdout === first.stdout && kept !== '' && after === kept && second.ms < first.ms / 2 && third.ms > 2 * second.ms && third.stdout === first.stdout, 'the same question again, answered from the kept world under ~/.cache/rofl/worlds',
+said(second.status === 0 && second.stdout === first.stdout && again.stdout === first.stdout && kept !== '' && after === kept && second.ms < first.ms / 2 && third.ms > 2 * second.ms && third.stdout === first.stdout, 'the same question again, answered from the kept world under ~/.cache/rofl/worlds',
   `${(second.ms / 1000).toFixed(2)} s against ${(first.ms / 1000).toFixed(2)} s, and ${(third.ms / 1000).toFixed(2)} s once the kept world is deleted; the kept worlds ${kept ? (after === kept ? `the same ${kept.split(',').length} kept, none added` : `${kept} then ${after}`) : 'absent'}`);
 
 // a folder of a package is resolved by the package.json above it, and says under an answer what grep of the name would add

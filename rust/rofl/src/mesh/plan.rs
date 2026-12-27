@@ -93,6 +93,11 @@ pub struct Or {
 }
 
 impl Plan {
+    /// The closures it walks.
+    pub fn trees(&self) -> impl Iterator<Item = usize> + '_ {
+        self.steps.iter().filter_map(|s| if let Step::Tree { tree, .. } = s { Some(*tree) } else { None })
+    }
+
     /// The first step that reads the rows a premise has: one that finds whether a row is there is not it.
     pub fn first(&self) -> Option<&Step> {
         self.steps.iter().find(|s| matches!(s, Step::Look { neg: false, acts, .. } if !acts.is_empty()))

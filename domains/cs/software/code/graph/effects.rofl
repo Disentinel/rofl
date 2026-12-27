@@ -169,7 +169,10 @@ api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), assign[v
 -- a field a method sets to such a value (`self.pool = PoolManager()`) holds it for every method of its class
 field_obj[effect](H, Key, R, K) :- assign[value](_, B, V), member[value](B, _, Key), api_obj[effect](V, R, K),
                                    fn_of[code](B, F), contains[graph](H, F), holder[graph](H).
-api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+api_obj[effect](O, R, K) :- field_obj[effect](H, Key, R, K), kept_member[effect](H, Key, O).
+-- kept_member(H, Key, O): O reads a member Key, one that some assignment sets, in a method of H
+kept_member[effect](H, Key, O) :- set_key[effect](Key), member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F).
+set_key[effect](Key) :- assign[value](_, B, _), member[value](B, _, Key).
 obj_root[effect](R, K, R) :- api_obj[effect](_, R, K), K = "".
 obj_root[effect](R, K, T) :- api_obj[effect](_, R, K), K != "", T is concat(R, concat(".", K)).
 api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), api_obj[effect](X, R, K),
@@ -236,7 +239,7 @@ seeded[effect](C) :- api_call[effect](C, R, K), lang_of_site[effect](C, L), api_
 seeded[effect](O) :- passes[value](O, Y), seeded[effect](Y).
 seeded[effect](O) :- found[graph](O, B, _), assign[value](_, B, V), seeded[effect](V).
 seeded[effect](O) :- found[graph](O, D, _), target[value](D, B), assign[value](_, B, V), seeded[effect](V).
-seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).
+seeded[effect](O) :- seeded_field[effect](H, Key), kept_member[effect](H, Key, O).
 seeded_field[effect](H, Key) :- assign[value](_, B, V), member[value](B, _, Key), seeded[effect](V), fn_of[code](B, F), contains[graph](H, F),
                                 holder[graph](H).
 decided[effect](C) :- api_mcall[effect](C, _, _), callee[value](C, F), member[value](F, X, _), seeded[effect](X).

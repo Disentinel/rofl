@@ -109,9 +109,12 @@ an evaluation only where something reads it (`derived_by`, `asserted_by`, `domin
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
 says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
-`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
-the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
-fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran, and so does a session of `rofl serve`: it keeps
+none of them, and evaluates the ticks again from what its journal says it was told, so a session of any length holds no
+more for it, and asking costs the ticks before (500 small ticks, 13 s). A question that names its tick,
+`derived_by(F, R, 3)`, costs the ticks up to that one. A session opened from a seed or an image has no such journal: it
+tells the tick it stands at, says `"partial":true`, and in `"short"` which ticks are missing and why. An excise of a
+world that a budget stopped, before or after the fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
 concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
@@ -322,17 +325,53 @@ without evaluating, and without reading it whole: the file is read in place, a
 question reads the rows of the relations it names and the values of the rows it
 answers with, and each part it reads is checked against the sum written with it
 (the callers of one function in excalidraw, 842 files, from a world of 3.9 GB:
-0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks the derivations, which the
-file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
-reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
-the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
+0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks that file in place where nothing changed:
+only the facts the answer goes through are read, the files of facts not read but what shapes the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
 excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
 vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
 answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
 under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
-(`raised from the kept world ...: nothing evaluated`); a `why` over a world kept without derivations,
-`sealed(provenance)`, evaluates it again.
+(`raised from the kept world ...: nothing evaluated`).
+
+**A proof is sought when it is asked** (mesh/sought.rs, tests/sought.rs). A world an `ask` evaluates records no
+derivation and keeps its rows alone, `sealed(provenance)` or not. A `why` over it finds the derivations of each fact the
+proof goes through by reading the rules backwards from the fact over the kept rows, and tells the proof the recorded
+ones would. claude-mem with its tests (4020 files, 21 M facts, `@js`, 4 cores, release, 2026-12-27): the first answer
+after 108 s where it took 167, a kept world of 5.2 GB where it was 17, and a `why` of it 9.5 s where it took 100. After
+an edit a `why` takes the edit as an `ask` does, keeps the rows and is sought there (1354 files of it: 20 s, where 28).
+The rows do not say every derivation, and a world whose do not records them as it is evaluated, as a world whose first
+question is a `why` does, and one kept by `--kept F`: a lattice whose recursion reads its value other than to pass it on
+as it is or with something added (`E is D - 1`: the value the last one came from is gone), a join, a relation answered
+for any value of a place, a world whose rules read derivations or cells as facts, one with ticks. `MESH_TRACE=1` says which
+(`its derivations are kept: ...`).
+
+**Or the world says `kept(provenance).`** and its derivations are recorded whatever is asked: the choice is the world's, by
+what it is asked (owner, 2026-12-27). One line in a file of the world (`.rofl/world.rofl`, or a file beside the
+question), and three modes by it:
+
+| the world says | it keeps | when it pays |
+|---|---|---|
+| nothing | the rows; a proof is sought when asked | questions, edits, a `why` now and then: the least to write and to hold |
+| `kept(provenance).` | the rows and every derivation | many `why` over a world that stands still: an audit, a tour, an archive |
+| `sealed(provenance).` | the rows, and no ledger of derivations | bulk analysis; a rule or a question of `derived_by` is refused |
+
+claude-mem without its tests (1354 files, 6.9 M facts, `@js`, 4 cores, release, 2026-12-27):
+
+| | sought | recorded |
+|---|---|---|
+| the first answer, and the world kept behind it | 25.0 s, 28.5 | 26.4 s, 35.7 |
+| on disk | 1.6 GB | 4.7 GB |
+| one `why` | 3.8 s | 1.8 s |
+| 20 of them in one run; 100 | 23 s; 68 | 12 s; 26 |
+| a `why` after an edit, and the world kept again | 10.0 s, 10.0 | 13.8 s, 22.6 |
+
+So recording is paid back by some four `why` asked one at a time, or a dozen in one run, before the next change, and
+costs more the nearer the world is to the memory: with the tests (21 M facts) it is 167 s to the first answer against 113.
+
+A world kept in one mode and asked in the other is evaluated once more. Where the shortest proof is too dear to rank, the
+recorded one says so (`perhaps not the shortest`); the sought one may then be shorter.
+
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
@@ -357,8 +396,8 @@ done. A process killed, or stopped by its clock, removes nothing; every run of
 
 **The world is written behind the answer** (on Unix; elsewhere it is kept
 before the answer). A question verb answers, and a child it leaves behind
-writes the world while the run ends: the answer does not
-wait for the volume (vscode/platform, 3085 files, wrote ~35 s of its 245). The
+makes the world ready to be kept (its rows gathered, its values told, its sums) and
+writes it while the run ends: the answer waits for neither. The
 child holds `keeping.lock` in the directory of the kept worlds until the world
 is in place, and the next question verb waits on that lock before it looks for
 its world, so it is answered from the world the last run kept. The child says
@@ -608,8 +647,8 @@ the kept file, which takes every edit since; a file come or gone where no world 
 state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
 
-**A world whose explanations fit neither the memory nor the disk is answered without them.** A world keeps its derivations
-unless it says `sealed(provenance)`; where they do not fit, the run evaluates again without them, answers whole, exit 0,
+**A world whose explanations fit neither the memory nor the disk is answered without them.** Where a world records its
+derivations (above, *A proof is sought when it is asked*) and they do not fit, the run evaluates again without them, answers whole, exit 0,
 and says so on stderr (`the explanations of this world fit neither the memory nor the disk: it is answered without them,
 and rofl why over it needs a larger machine`). A `why` or `whynot` over a world that stopped at a wall says of what it did
 not find `[partial: the world stopped before it was whole, so whether X holds is not known]`, exit 5, never that it does
@@ -908,7 +947,8 @@ named). `--ask L` evaluates only the cone of the question, as `rofl ask`
 does; with no `--ask` every layer runs, so such a run leaves half of the free disk alone and stops there as at any wall, where
 before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3); one a file of
 which does not read is not explained at all (exit 2, `"ok":false`), since a world short of its rules is another world. `--json` gives the same as one object: `facts`,
-`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`;
+`by_rule` is every rule in short, `[text, steps, new, concluded, where]`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
 asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the ones it was first to conclude.
@@ -940,7 +980,7 @@ past it: explain such a world on a part of its files, or with `--ask`.
 `--propose-structures` and `npm run structures` say the same world in their own terms and are to go into it; until then
 they stand.
 
-**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises, over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
+**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises (`--json` every one), over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
 
 **Which rule concludes the same fact again and again**: the last list is of the facts concluded again, each derived, sent to its worker, looked up and thrown away: how many of the world's conclusions they were, and the ten rules that did it most, each with how often it concluded, how many of them were new, and the variables its head drops, by which it finds one fact many ways (none: another rule concludes the same facts). `--json` gives every such rule as `repeats` (`where`, `rule`, `concluded`, `new`, `dropped`) beside `concluded` and `again`. The rewrite is to say the fact of what the head keeps before the join, not after it: over 2405 vscode files with `@js`, `pkg_of[walk](N, S) :- pkg[walk](E, S), pkg_does[walk](E, to(N))` concluded 14.8 M times for 207 K facts, its head dropping `E`, a thing of the package `S`; its jobs walked for the package instead of for each thing of it, all the rules of `pkg` together conclude 1.1 M for the same answers.
 
@@ -2428,6 +2468,17 @@ repository with one file for each way of writing the model misses (facts/worklis
 ```
 npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
 ```
+
+Which of the missed calls are causes and which only follow: `record/roots.rofl`. Every missed pair is told to the walk at
+once, and each is asked whether its question arrives by itself now (`free`) or not (`rooted`); undici's 422 are 75 roots:
+
+```
+J=domains/cs/software/code/js; ask() { rofl mesh -w 2 --world --print 'n[seen]' @js OUT/src.rofl OUT/ran.rofl $J/record/check.rofl "$@"; }
+ask | sed -n 's/^n\[seen\](call_missed, /tell[seen](/p' > told.rofl && ask told.rofl $J/record/roots.rofl | grep rooted
+```
+
+Every known defect of the models by its class, one repair for a class and the waves in which no two write one file:
+`rofl ask 'plan(W, R, C, N, What)' models/engine/defects.rofl facts/worklist.rofl`.
 
 ### The JS model against V8: `npm run js:v8`
 

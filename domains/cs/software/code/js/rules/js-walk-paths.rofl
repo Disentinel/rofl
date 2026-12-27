@@ -1,0 +1,95 @@
+-- js-walk-paths.rofl — A TREE READ AND WRITTEN BY A PATH, `getValue("editor.font.size")`, for the walk of values: what is
+-- asked of one path meets only what was put under it, above it or below it, and what was put under a path nobody can read.
+--   path_get[walk](F, I)        F gives back what stands in a tree under the path in its parameter I
+--   path_put[walk](F, I, J)     F puts its parameter J into a tree under the path in its parameter I
+--   by_p(K, P)                    the job: what the reads of the path K ask of that which stands at P
+--   in_p(K, F, J)                 the job: what F asks of its parameter J, at a call that puts it under the path K
+cut_by_dots[walk](F, I)    :- member_call[flow](C, X, "split"), arg_at[flow](C, 0, A), lit_of[flow](A, "."), is_param[walk](X, F, I).
+-- `current = current[component]`: the way down
+step_down[walk](N)         :- steps_of[walk](N, O), sees_binder[code](O, D), assign[value](_, T, N), sees_binder[code](T, D).
+steps_of[walk](N, O)       :- part_read[walk](N, O).
+steps_of[walk](N, X)       :- steps_of[walk](N, O), takes[walk](O, X).
+path_get[walk](F, I)       :- cut_by_dots[walk](F, I), inside[tree](F, N), step_down[walk](N), ret[walk](F, _).
+path_put[walk](F, I, J)    :- cut_by_dots[walk](F, I), is_param[walk](V, F, J), assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, _).
+-- a function that hands its path on, `getValue(k) { return this.model.getValue(k) }`: whose method it is, is read by its name.
+-- One named so that keeps no tree loses nothing: `of_p(K)` is opened there as any job is
+path_get[walk](F, I)       :- gets_as[walk](W, J), member_call[flow](C, _, W), arg_at[flow](C, J, A), is_param[walk](A, F, I), ret_lit[walk](F, C).
+path_get[walk](F, I)       :- path_get[walk](G, J), resolves[code](C, G), arg_at[flow](C, J, A), is_param[walk](A, F, I), ret_lit[walk](F, C).
+path_put[walk](F, I, J)    :- member_call[flow](C, _, W), puts_as[walk](W, K, M), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
+path_put[walk](F, I, J)    :- resolves[code](C, G), path_put[walk](G, K, M), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
+gets_as[walk](W, I)        :- get_by[walk](W, _, I).
+puts_as[walk](W, I, J)     :- put_by[walk](W, _, I, J).
+get_by[walk](W, F, I)      :- path_get[walk](F, I), named_so[walk](F, W).
+put_by[walk](W, F, I, J)   :- path_put[walk](F, I, J), named_so[walk](F, W).
+named_so[walk](F, W)       :- class_method[code](_, F), key_name[code](F, W).
+-- the call C of the getter F reads the path K; the argument A is put under the path K by F, at its parameter J
+path_at[walk](C, F, K)     :- member_call[flow](C, _, W), get_by[walk](W, F, I), arg_at[flow](C, I, A), lit_of[flow](A, K), string is type_of(K).
+path_at[walk](C, F, K)     :- resolves[code](C, F), path_get[walk](F, I), arg_at[flow](C, I, A), lit_of[flow](A, K), string is type_of(K).
+by_path[walk](C)           :- path_at[walk](C, _, _).
+path_val[walk](A, F, J, K) :- member_call[flow](C, _, W), put_by[walk](W, F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K), arg_at[flow](C, J, A).
+path_val[walk](A, F, J, K) :- resolves[code](C, F), path_put[walk](F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K), arg_at[flow](C, J, A).
+at_path[walk](A, F, J)     :- path_val[walk](A, F, J, _).
+-- the jobs of the functions of the tree, and the steps they make in it from node to node
+way_job[walk](as(F, J))    :- path_put[walk](F, _, J).
+way_job[walk](rt(F))       :- path_get[walk](F, _).
+way_job[walk](rt(G))       :- cut_by_dots[walk](F, _), inside[tree](F, G), fn_value[flow](G), inside[tree](G, N), step_down[walk](N).
+way_step[walk](to(N))      :- cut_by_dots[walk](F, _), inside[tree](F, N), computed_key[code](N, _).
+way_step[walk](put(each, V)) :- way_step[walk](to(L)), assign[value](_, L, V).
+path_job[walk](of_p(K))   :- path_at[walk](_, _, K).
+-- the stems of a path: "a.b.c" has "a", "a.b" and itself; `next_part("a", "b", "a.b")`
+said_path[walk](K)         :- path_at[walk](_, _, K).
+said_path[walk](K)         :- path_val[walk](_, _, _, K).
+in_path[walk](K, 0)        :- said_path[walk](K), K != "".
+in_path[walk](K, J)        :- in_path[walk](K, I), J is I + 1, N is str_len(K), J < N.
+path_stem[walk](K, P)           :- in_path[walk](K, I), "." is str_char(K, I), P is str_sub(K, 0, I).
+path_stem[walk](K, K)           :- said_path[walk](K).
+next_part[walk](P, S, Q)   :- path_stem[walk](_, Q), N is str_segs(Q, "."), N > 1, M is N - 1, S is str_seg(Q, ".", M), A is str_len(Q), B is str_len(S), D is A - B, L is D - 1, P is str_sub(Q, 0, L).
+-- the read of K meets what is put under P
+path_near[walk](K, P)          :- path_job[walk](of_p(K)), path_stem[walk](K, P), path_val[walk](_, _, _, P).
+path_near[walk](K, P)          :- path_val[walk](_, _, _, P), path_stem[walk](P, K), path_job[walk](of_p(K)).
+-- from what is put at P down to K, part by part; and from K down to what is put
+goes_part[walk](K, P, S, Q)  :- path_near[walk](K, P), next_part[walk](P, S, Q), path_stem[walk](K, Q).
+goes_part[walk](K, P, S, Q)  :- goes_part[walk](K, _, _, P), next_part[walk](P, S, Q), path_stem[walk](K, Q).
+below_part[walk](K, P, S, Q) :- path_near[walk](K, Q), next_part[walk](P, S, Q), path_stem[walk](P, K).
+below_part[walk](K, P, S, Q) :- below_part[walk](K, Q, _, _), next_part[walk](P, S, Q), path_stem[walk](P, K).
+-- the job of the reads of K at a place P of its way
+job_of[walk](K, K, of_p(K))    :- path_job[walk](of_p(K)).
+job_of[walk](K, P, by_p(K, P)) :- goes_part[walk](K, P, _, _), P != K.
+job_of[walk](K, P, by_p(K, P)) :- below_part[walk](K, _, _, P), P != K.
+
+-- WHAT THE READS OF K ASK IS ONE JOB
+asked_at[walk](C, K, J)    :- path_at[walk](C, _, K), result[walk](C, J).
+asked_at[walk](C, K, J)    :- path_at[walk](C, _, K), inner[walk](C, _, J).
+jobs[walk](rt(F), of_p(K)) :- asked_at[walk](C, K, _), runs[walk](C, F).
+jobs[walk](rs(C), of_p(K)) :- asked_at[walk](C, K, _), returns[walk](C).
+jobs[walk](to(C), of_p(K)) :- asked_at[walk](C, K, _), asker[walk](C).
+jobs[walk](fr(C), of_p(K)) :- asked_at[walk](C, K, _), hangs[walk](C, _, _).
+jobs[walk](of_p(K), J)     :- asked_at[walk](_, K, J).
+tok_b[walk](of_p(K))       :- asked_at[walk](_, K, _).
+base_t[walk](of_p(K))      :- tok_b[walk](of_p(K)).
+list_deep[walk](of_p(K))   :- tok_b[walk](of_p(K)).
+not_at[walk](of_p(K))      :- jobs[walk](_, of_p(K)).
+base_t[walk](by_p(K, P))     :- tok_b[walk](by_p(K, P)).
+list_deep[walk](by_p(K, P))  :- tok_b[walk](by_p(K, P)).
+not_at[walk](by_p(K, P))     :- jobs[walk](_, by_p(K, P)).
+-- what stands above K is asked for the next part of it, and what stands below it what the value of K is asked under that part
+tok_b[walk](T)             :- goes_part[walk](K, P, _, _), job_of[walk](K, P, T), tok_b[walk](of_p(K)).
+tok_b[walk](T)             :- below_part[walk](K, _, _, P), job_of[walk](K, P, T), tok_b[walk](of_p(K)).
+jobs[walk](T, at(S, U))    :- goes_part[walk](K, P, S, Q), job_of[walk](K, P, T), job_of[walk](K, Q, U), tok_b[walk](of_p(K)).
+obj_key[walk](S)           :- below_part[walk](_, _, S, _).
+rd_t[walk](rd(T, S))       :- below_part[walk](K, P, S, _), job_of[walk](K, P, T), leads[walk](T, S).
+jobs[walk](U, rd(T, S))    :- below_part[walk](K, P, S, Q), job_of[walk](K, P, T), job_of[walk](K, Q, U), leads[walk](T, S).
+
+-- WHAT IS PUT UNDER A PATH IS ASKED WHAT THE READS OF THAT PATH ASK, and what is asked with no path said. The way through
+-- the functions of the tree is the one job of each, `T`; here it is that job as the path K sees it, `in_p(K, T)`
+does[walk](A, in_p(K, as(F, J))) :- tok[walk](as(F, J)), path_val[walk](A, F, J, K), handed_by[walk](F, J, A), not kept_fn[walk](F).
+tok_b[walk](in_p(K, T))    :- does[walk](_, in_p(K, T)).
+tok_b[walk](in_p(K, T))    :- not_at[walk](in_p(K, T)).
+base_t[walk](in_p(K, T))   :- tok_b[walk](in_p(K, T)).
+list_deep[walk](in_p(K, T)) :- tok_b[walk](in_p(K, T)).
+not_at[walk](in_p(K, T))   :- jobs[walk](_, in_p(K, T)).
+on_way[walk](T, K)         :- tok_b[walk](in_p(K, T)).
+jobs[walk](in_p(K, T), X)  :- on_way[walk](T, K), jobs[walk](T, X), not_at[walk](X), not path_job[walk](X), not way_job[walk](X), not way_step[walk](X).
+jobs[walk](in_p(K, T), at(S, X)) :- on_way[walk](T, K), jobs[walk](T, at(S, X)), not path_job[walk](X), not way_step[walk](X).
+jobs[walk](in_p(K, T), in_p(K, U)) :- on_way[walk](T, K), jobs[walk](T, U), way_job[walk](U).
+jobs[walk](in_p(K, T), U)  :- on_way[walk](T, K), jobs[walk](T, of_p(Q)), path_near[walk](Q, K), job_of[walk](Q, K, U).

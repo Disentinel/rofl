@@ -48,6 +48,8 @@ feature(excise, "say what an answer rests on, by taking a fact out").
 feature(keep, "answer again from the kept world").
 feature(edit, "take an edit of the code without starting over").
 feature(sentences, "write a rule almost as a sentence and read the answer with its explanation").
+feature(reality, "ask the real world for a fact that is missing, and do in it what was concluded, with proof").
+feature(large, "evaluate a world too large to wait for: say which rule it is slow by, stop, and go on from there").
 feature(work, "work on ROFL itself: check it, measure it, release it").
 goal(feature, "ROFL keeps a model of a large codebase and answers questions about it with proof: why, whynot, excise").
 
@@ -59,6 +61,10 @@ said(excise, "excise").
 said(keep, "kept").     said(keep, "keep").     said(keep, "open").    said(keep, "save").  said(keep, "fromSnapshot").
 said(edit, "assert").   said(edit, "retract").  said(edit, "load").
 said(sentences, "nb").  said(sentences, "render").  said(sentences, "repl").  said(sentences, "view").
+said(reality, "adapter").   said(reality, "mcp").    said(reality, "openapi").  said(reality, "login").
+said(large, "explain").   said(large, "checkpoint").   said(large, "drop").  -- `rofl checkpoint drop F`
+said(keep, "down").       -- lowers the kept worlds left live, their memory given back
+said(reality, "dispatch").  said(reality, "inbox").
 
 contract(unknown_is_said, ask, "where the data stops the answer says unknown, and why").
 contract(walls_are_said, model, "where memory or time runs out, the engine says so; it does not die").

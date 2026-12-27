@@ -101,7 +101,7 @@ fn a_walked_closure_is_taken_as_its_edges() {
 fn a_rule_come_beside_a_lattice_is_evaluated_alone() {
     let w = |c: &str, r: &str| format!("edb(cost).\nlattice best(A, min C).\n{c}\nbest(A, C) :- cost(A, C).\nlow(A) :- best(A, C), C < 3.\n{r}\n");
     let said = steps("lattice", &[w("cost(a, 1). cost(a, 5). cost(b, 2).", ""), w("cost(a, 5). cost(b, 2).", ""), w("cost(a, 5). cost(b, 2).", "high(A) :- best(A, _), not low(A).")], &["low(A)", "--state"]);
-    assert!(said[2].contains(TAKEN), "{said:?}");
+    assert!(said[2].contains("(1 rule in)"), "{said:?}");
 }
 
 /// A rule come that reads a walked closure alone has no row to start from: a delta left it saying nothing.

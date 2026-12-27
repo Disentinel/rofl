@@ -24,6 +24,7 @@ Reads:
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor)
 - from outside these files, in the ast_oxc:
+  - <a id="child"></a>`child`
   - <a id="oxc_a"></a>`oxc_a`
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -110,7 +111,7 @@ A key K is asked for if [`jsx_attr`](#jsx_attr)(something, K, something).
 
 `jsx_said`(X, X) if [`jsx_bare`](#jsx_bare)(X).
 
-<a id="jsx_bare"></a>`jsx_bare`(X) if [`jsx_attr`](#jsx_attr)(something, something, X), unless [`oxc_c`](#oxc_c)(X, `value`, 0, something).
+<a id="jsx_bare"></a>`jsx_bare`(X) if [`jsx_attr`](#jsx_attr)(something, something, X), unless [`child`](#child)(X, `value`, 0, something).
 
 In the flow:
 

@@ -1,0 +1,19 @@
+-- examples/checks/demand-open-negation.rofl — demand_open_negation: A CALL IS UNFOLDED WITH EVERY
+-- NEGATION OF ITS RULE, one whose variable only the call binds too, and each waits for the premise
+-- that binds its variables wherever it is written. Rust left the first out of a question
+-- (dn_long("ab", X) was b and c), TypeScript asked the second open (dn_late("ab", X) was nothing).
+edb(dn_v). edb(dn_t). edb(dn_e).
+dn_v(b, "ab"). dn_v(c, "cd"). dn_t("ab"). dn_e(b, "ab").
+dn_long(S, X)  :- dn_v(X, _), not dn_t(S).
+dn_late(S, X)  :- not dn_e(X, S), dn_v(X, _).
+dn_only(S)     :- not dn_t(S).
+dn_under(S, X) :- dn_v(X, _), not dn_long(S, X).
+
+dn_r_long(X, Y) :- dn_v(X, S), dn_long(S, Y).
+dn_r_late(X, Y) :- dn_v(X, S), dn_late(S, Y).
+
+-- expect-row: dn_r_long[main](c,b) tick drv support=1
+-- expect-no-row: dn_r_long[main](b,c)
+-- expect-row: dn_r_late[main](b,c) tick drv support=1
+-- expect-no-row: dn_r_late[main](b,b)
+-- expect-row: dn_r_late[main](c,b) tick drv support=1

@@ -50,7 +50,6 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
     for (const [rel, why] of refuse) if (!seen.has(rel)) { seen.add(rel); out.reasons.push(`${rel}: ${why}`); views.delete(rel); }
   }
   if (views.size === 0) return out;
-  const rename = renameApart;
   out.rules = [];
   // (a view the world asks has its rows stored as well, its readers unfolded as before)
   for (const rel of views.keys()) if (!asked.has(rel)) out.views.set(rel, []);
@@ -59,13 +58,14 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
     if (!r.clause.body.some((b) => (b.t === 'pos' || b.t === 'neg') && views.has(b.lit.rel))) { if (into) into.push(r); else out.views.get(r.clause.head.rel)!.push(r.clause); continue; }
     const done: Clause[] = [];
     const work: Clause[] = [r.clause];
+    let n = 0;   // numbered for this rule alone, as the Rust engine does: a proof names them, and must name them alike whatever was loaded before
     while (work.length > 0) {
       const c = work.pop()!;
       const i = c.body.findIndex((b) => (b.t === 'pos' || b.t === 'neg') && views.has(b.lit.rel));
       if (i < 0) { done.push(c); continue; }
       const p = c.body[i] as { t: 'pos' | 'neg'; lit: Lit };
       for (const d0 of [...views.get(p.lit.rel)!].reverse()) {
-        const d = rename(d0.clause);
+        const d = renameApart(d0.clause, () => `_$rv${++n}`);
         let s: Subst | null = unify(p.lit.persp, d.head.persp, new Map());
         if (s !== null && p.lit.args.length === d.head.args.length) for (let k = 0; k < p.lit.args.length && s !== null; k++) s = unify(p.lit.args[k], d.head.args[k], s);
         if (s === null || p.lit.args.length !== d.head.args.length) continue;
@@ -88,11 +88,11 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
 let fresh = 0;
 
 /** A clause with every variable renamed to one no other clause holds. */
-export function renameApart(c: Clause): Clause {
+export function renameApart(c: Clause, name = () => `_$v${++fresh}`): Clause {
   const vs = new Set<string>();
   for (const t of [...c.head.args, c.head.persp]) varsOf(t, vs);
   for (const b of c.body) elemVars(b, vs);
-  const s: Subst = new Map([...vs].sort().map((x) => [x, mkv(`_$v${++fresh}`)] as [string, Term]));
+  const s: Subst = new Map([...vs].sort().map((x) => [x, mkv(name())] as [string, Term]));
   return resolveClause(c, s);
 }
 

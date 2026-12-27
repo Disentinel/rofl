@@ -605,11 +605,11 @@ the condition or the edges are concluded from it, the rows are stored and `vclos
 edges: `declared[flow]` reading `parent` does not make `declared[value]` concluded from it, and edges that come late
 only add rows. The condition counts by book too, and a mark that came late would take a row out; so a nearest answers
 nothing until the evaluation reaches the level the stratification gives its step, which negates the condition, as it
-would a negation: there the condition is whole, the forest is built and the readers fire (`vopen_below`). The role
-climb `up_role`, whose `plays` reads roles that read the tree, is walked so. A closure concluded below a lemma stage, or whose rows stand
+would a negation: there the condition is whole, the forest is built and the readers fire (`vopen_below`). A closure concluded below a lemma stage, or whose rows stand
 as facts, is stored as well: its rows are lemmas. A
 row's firings are the lowered rules' (the step's negated premise cited as a negation). The JS model declares
-`up_role` (the role tree's climb over the parser's `edge`) and `nearest_v`.
+`nearest_v`. (Until 2026-12-27 it declared `up_role` too, the role tree's climb over the parser's `edge`; the nodes no
+role names are few, and roles.rofl steps over those by two rules, without a mark on every other node.)
 
 A delta follows the rows under each node an edge or a mark changed at: an addition that puts rows in feeds them to
 the readers; one that takes a row out, and a retraction that puts one in, evaluate the world again. A rule that reads

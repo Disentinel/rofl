@@ -369,6 +369,11 @@ lint_inside(T, X) :- cs_part(T), T = lo(X).
 lint_inside(T, X) :- cs_part(T), T = gd(X).
 lint_inside(T, X) :- cs_part(T), T = gu(X).
 lint_inside(T, X) :- cs_part(T), T = ea(X).
+lint_inside(T, X) :- cs_part(T), T = of_p(X).
+lint_inside(T, X) :- cs_part(T), T = by_p(X, _).
+lint_inside(T, X) :- cs_part(T), T = by_p(_, X).
+lint_inside(T, X) :- cs_part(T), T = in_p(X, _).
+lint_inside(T, X) :- cs_part(T), T = in_p(_, X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
@@ -796,7 +801,7 @@ shape_ok(reads_in, instances_meet, "names_the_instance: the question is in the h
 shape_ok(is_it, instances_meet, "names_the_instance: an expression and the `new Proxy` or the call it is written as, a step of the text").
 shape_ok(by_the_name, instances_meet, "names_the_instance: a return and the place of the name in the function it is written in, a step of the text").
 shape_ok(giving, instances_meet, "names_the_instance: a return and what it is written as, a step of the text").
-shape_ok(method_at, instances_meet, "one_fact_of_the_class: a class has its methods whoever makes the object").
+shape_ok(method_of, instances_meet, "one_fact_of_the_class: a class has its methods whoever makes the object").
 shape_ok(for_a_run, twin_bodies, "alias_of_a_derived: the members a call is made through, only those: hands_up and is_it ask callee for other things").
 shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
 shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
@@ -827,6 +832,16 @@ shape_ok(by_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the 
 shape_ok(hands_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the walk too, and a negation may not go through those").
 shape_ok(made_by_box, cross_product, "small_set: the one or two places of a program where a container makes everything; that each runs every constructor handed in is the answer").
 shape_ok(near_ctor, twin_bodies, "alias_of_a_derived: the nearest constructor by the text alone, read under a negation the walk stands above; builds is the same as the walk finds it").
+
+-- a tree read by a path (js-walk-paths.rofl)
+shape_ok(way_job, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
+shape_ok(way_step, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
+shape_ok(path_get, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
+shape_ok(path_val, instance_lost, "names_the_instance: the argument is of the one call that puts it").
+shape_ok(path_put, instances_meet, "one_fact_of_the_class: which places of a function hold the path and the value, said of its text").
+shape_ok(steps_of, instances_meet, "names_the_instance: a member read by a part and what stands before it, a step of the text").
+shape_ok(jobs, word_first, "small_set: the paths a program says are few, and a path has a few parts").
+shape_ok(rd_t, word_first, "small_set: the paths a program says are few, and a path has a few parts").
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").

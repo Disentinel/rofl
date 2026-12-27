@@ -679,3 +679,8 @@ row; a world that evaluates and is not read for them holds 44% fewer facts.
 A rule that reads `derived_by` of a named relation keeps that relation's rows as
 they fire. `sealed(provenance)` remains the declaration that no row and no
 witness is wanted (f_derived_by_is_written_when_asked).
+
+`rofl ask` records no derivation of a world that says nothing, and seeks a proof
+in the kept rows when a `why` asks it. `kept(provenance)` says the derivations are
+to be recorded: for a world asked many proofs between two changes
+(docs/cli.md, *A proof is sought when it is asked*, has the price of each).

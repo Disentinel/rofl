@@ -142,3 +142,82 @@ fn a_world_goes_on_with_the_values_its_cells_folded() {
         assert_eq!(best(&mut s), ["2"], "{name}: the least taken out, by delta");
     }
 }
+
+/// What `derived_by` tells of the world's own relations: `rel arg tick`, sorted, and whether it says it is short.
+fn derivations(s: &mut Serve, tick: &str) -> (Vec<String>, serde_json::Value) {
+    let a = s.say(serde_json::json!({ "op": "ask", "query": format!("derived_by($fact(R, main, $cons(X, $nil)), _, {tick})") }));
+    let mut rows: Vec<String> = a["rows"].as_array().unwrap_or_else(|| panic!("{a}")).iter().map(|r| r.as_array().unwrap().iter().enumerate().filter(|(i, _)| *i != 2).map(|(_, x)| x.as_str().unwrap()).collect::<Vec<_>>().join(" ")).filter(|r| r.starts_with("d_")).collect();
+    rows.sort();
+    assert_eq!(a["partial"], !a["short"].is_null(), "{a}");
+    (rows, a["short"].clone())
+}
+
+const D: &str = "edb(d_e). edb(d_n).\nd_p(X) :- d_e(X).\nd_q(X)@next :- d_p(X).\nd_n(M)@next :- d_n(N), N < 9, M is N + 1.\n";
+
+fn moved(world: &str) -> Serve {
+    let mut s = Serve::of(world);
+    assert_eq!(s.say(serde_json::json!({ "op": "tick" }))["advanced"], true);
+    s.say(serde_json::json!({ "op": "edit", "out": ["d_q(X)@next :- d_p(X)."], "rofl": "d_h(X)@next :- d_p(X).\n" }));
+    s.say(serde_json::json!({ "op": "load", "rofl": "d_e(b). d_e(c)." }));
+    s.say(serde_json::json!({ "op": "retract", "query": "d_e(c)" }));
+    assert_eq!(s.say(serde_json::json!({ "op": "tick" }))["advanced"], true);
+    s
+}
+
+const ALL: [&str; 6] = ["d_h b 2", "d_n 1 1", "d_n 2 2", "d_p a 0", "d_p b 1", "d_q a 1"];
+
+#[test]
+fn a_session_tells_the_derivations_of_every_tick() {
+    let mut s = moved(&format!("{D}d_n(0). d_e(a).\n"));
+    let of = |t: &str| ALL.iter().filter(|r| r.ends_with(t)).map(|r| r[..r.len() - 2].to_string()).collect::<Vec<_>>();
+    for _ in 0..2 {
+        assert_eq!(derivations(&mut s, "T"), (ALL.map(String::from).to_vec(), serde_json::Value::Null));
+        for t in ["0", "1", "2"] {
+            assert_eq!(derivations(&mut s, t), (of(t), serde_json::Value::Null), "tick {t}");
+        }
+    }
+}
+
+#[test]
+fn facts_in_columns_end_with_their_tick_and_are_told_of() {
+    let mut s = Serve::of(&format!("{D}d_n(0).\n"));
+    s.say(serde_json::json!({ "op": "load", "rofl": "-- rofl columns 1\nT 1\na a\nR d_e - 1 1\n0\n" }));
+    s.say(serde_json::json!({ "op": "tick" }));
+    assert_eq!(s.say(serde_json::json!({ "op": "ask", "query": "d_e(X)" }))["rows"], serde_json::json!([]));
+    assert_eq!(derivations(&mut s, "T"), (["d_n 1 1", "d_p a 0", "d_q a 1"].map(String::from).to_vec(), serde_json::Value::Null));
+    assert_eq!(derivations(&mut s, "0").0, ["d_p a"]);
+}
+
+#[test]
+fn a_world_opened_from_an_image_names_the_ticks_it_cannot_tell() {
+    let f = std::env::temp_dir().join(format!("rofl-ticks-{}.kept", std::process::id()));
+    let mut s = moved(&format!("{D}d_n(0). d_e(a).\n"));
+    s.say(serde_json::json!({ "op": "keep", "path": f }));
+    s.2 = s.say(serde_json::json!({ "op": "open", "keptPath": f }))["session"].clone();
+    let short = derivations(&mut s, "T").1;
+    assert!(short.as_str().is_some_and(|w| w.contains("in the ticks before 2") && w.contains("seed or an image")), "{short}");
+    std::fs::remove_file(&f).ok();
+}
+
+#[test]
+fn a_past_tick_asked_scans_nothing_again() {
+    let dir = std::env::temp_dir().join(format!("rofl-ticks-scan-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (sh, log) = (dir.join("scan.sh"), dir.join("log"));
+    std::fs::write(&sh, format!("echo x >> {0}\necho \"d_e(s$(grep -c x {0})).\"\n", log.display())).unwrap();
+    let mut s = Serve::of(&format!("{D}scanner(k, \"sh {}\"). scan_request(k, \"a\").\n", sh.display()));
+    s.say(serde_json::json!({ "op": "tick" }));
+    assert_eq!(derivations(&mut s, "T"), (["d_p s1 0", "d_q s1 1"].map(String::from).to_vec(), serde_json::Value::Null));
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), "x\n");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_declaration_outlives_the_facts_retracted_after_a_tick() {
+    let mut s = Serve::of("edb(d_e). edb(d_s).\nd_p(X) :- d_e(X).\nd_r(X) :- d_s(X).\nd_e(a).\n");
+    s.say(serde_json::json!({ "op": "retract", "query": "d_e(a)" }));
+    s.say(serde_json::json!({ "op": "tick" }));
+    s.say(serde_json::json!({ "op": "load", "rofl": "d_s(b)." }));
+    s.say(serde_json::json!({ "op": "retract", "query": "d_s(b)" }));
+    assert_eq!(s.say(serde_json::json!({ "op": "ask", "query": "edb(d_s)" }))["rows"].as_array().unwrap().len(), 1);
+}

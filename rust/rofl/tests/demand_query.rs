@@ -192,3 +192,15 @@ fn a_name_of_an_underscore_is_a_variable() {
     assert_eq!(s.ask("pair(_who, _who)").unwrap().rows, vec![vec!["a".to_string()]]);
     assert!(s.load("pair(b, _who).", None).is_err(), "a fact with a variable is refused");
 }
+
+/// A negation whose variable only the question binds is asked with the rest of its rule.
+#[test]
+fn a_negation_only_the_question_binds_is_asked() {
+    let mut s = small(50_000_000, "v(b, \"ab\"). v(c, \"cd\"). t(\"ab\"). e(b, \"ab\").\nlong(S, X) :- v(X, _), not t(S).\nlate(S, X) :- not e(X, S), v(X, _).\nonly(S) :- not t(S).\nunder(S, X) :- v(X, _), not long(S, X).");
+    for (q, want) in [("long(\"ab\", X)", ""), ("long(S, X)", ""), ("long(z, X)", "b c"), ("late(\"ab\", X)", "c"), ("late(z, X)", "b c"), ("under(\"ab\", X)", "b c"), ("under(z, X)", "")] {
+        let rows = s.ask(q).unwrap().rows;
+        assert_eq!(rows.concat().join(" "), want, "{q}");
+    }
+    assert!(s.ask("only(\"ab\")").unwrap().rows.is_empty());
+    assert_eq!(s.ask("only(z)").unwrap().rows.len(), 1);
+}
