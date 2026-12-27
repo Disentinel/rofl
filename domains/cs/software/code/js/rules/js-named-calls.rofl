@@ -217,6 +217,15 @@ new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), sees_bin
 edb(of_a_name).
 of_a_name(const). of_a_name(let). of_a_name(var).
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), param[walk](X, _, _), not new_said[walk](E).
+-- `Object.create(x.constructor.prototype)` is a new object of the class of x, whose constructor nobody ran
+callee[walk](E, X)         :- made_bare[walk](E, X).
+new_at[walk](E)            :- by_ctor[walk](E).
+-- (a function that gives such an object back gives a thing it made, and not what a call of `constructor` gives)
+by_ctor[walk](E)           :- made_bare[walk](E, _).
+by_ctor[walk](E)           :- new_open[walk](E, X), prop_name[code](X, _, "constructor"), not made_as_this[walk](E, _).
+class_k[walk](CD, "constructor") :- cls[walk](CD).
+made_bare[walk](E, X)      :- es_static_call[code](E, "Object", "create", _), arg_at[flow](E, 0, P), proto_read[walk](P, X), prop_name[code](X, _, "constructor").
+new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), made_bare[walk](E, _).
 new_seen[walk](E, CD)      :- does[walk](CD, run(E)), cls[walk](CD).
 new[walk](E, CD)           :- new_seen[walk](E, CD).
 -- ...or it came by way of a parameter, a result or a field, and the `new` lies behind the question asked there. One such `new`
@@ -230,7 +239,7 @@ class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
 lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
 looked[walk](T)            :- class_met[walk](_, T).
-does[walk](CD, J)          :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
+lands[walk](CD, J)         :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
 stands_as[walk](O, B, B)   :- class_of[walk](O, B).
 stands_as[walk](any(B), B, CD) :- above[walk](CD, B).
 
@@ -553,12 +562,17 @@ walked_name[walk](D)          :- iterates[value](S, T, _), edge[tree](T, D), dec
 -- `const tell = s.emit.bind(s, 'open')`: each call of `tell` is such an emit
 edb(listening_verb).
 listening_verb("on"). listening_verb("once"). listening_verb("addListener"). listening_verb("prependListener"). listening_verb("prependOnceListener").
-hears[walk](C, X, E, H)    :- member_call[flow](C, X, W), listening_verb(W), arg_at[flow](C, 0, A), lit_of[flow](A, E), arg_at[flow](C, 1, H),
-                              not resolves[code](C, _).
+on_at[walk](C, X, A, H)    :- member_call[flow](C, X, W), listening_verb(W), arg_at[flow](C, 0, A), arg_at[flow](C, 1, H), not resolves[code](C, _).
+takes[walk](C, X)          :- on_at[walk](C, X, _, _).
+hears[walk](C, X, E, H)    :- on_at[walk](C, X, A, H), lit_of[flow](A, E).
 puts[walk](X, ev(E), H)    :- hears[walk](_, X, E, H).
-takes[walk](C, X)          :- hears[walk](C, X, _, _).
+-- (a name that is no text there: `says_event`, below)
+hears_far[walk](C, X, E, H) :- on_call[walk](C, X, A, H), says_event[walk](A, E), not hears[walk](C, X, E, H).
+does[walk](X, put(ev(E), H)) :- hears_far[walk](_, X, E, H).
+known[walk](ev(E))         :- hears_far[walk](_, _, E, _).
+put_at[walk](F, X)         :- hears_far[walk](_, X, _, H), node_of[flow](H, F), given_this[walk](F).
 put_at[walk](F, X)         :- hears[walk](_, X, _, H), node_of[flow](H, F), given_this[walk](F).
-tells[walk](C, X, E)       :- member_call[flow](C, X, "emit"), arg_at[flow](C, 0, A), lit_of[flow](A, E).
+tells[walk](C, X, E)       :- emit_call[walk](C, X, A), says_event[walk](A, E).
 tells[walk](bd(C, B), X, E) :- bound_emit[walk](B, X, E), bound_call[walk](C, B).
 bound_emit[walk](B, X, E)  :- says_args[walk](B, F, _), mem[walk](F, _, "emit"), arg_at[flow](B, 0, X), arg_at[flow](B, 1, A), lit_of[flow](A, E).
 does[walk](X, at(ev(E), tl(C))) :- tells[walk](C, X, E), not of_scope[walk](X), known[walk](ev(E)).
@@ -568,7 +582,53 @@ lent[walk](em(C), J, A)    :- tells[walk](C, _, _), arg_at[flow](C, I, A), I > 0
 lent[walk](em(bd(C, B)), J, A) :- tells[walk](bd(C, B), _, _), lent[walk](bd(C, B), I, A), I > 0, J is I - 1.
 told_at[walk](em(C), C)    :- tells[walk](C, _, _), member_call[flow](C, _, _).
 told_at[walk](em(bd(C, B)), C) :- tells[walk](bd(C, B), _, _).
+told_at[walk](bd(X, B), C) :- told_at[walk](X, C), bound_call[walk](X, B).
 enters[walk](C, F)         :- told_at[walk](X, C), runs[walk](X, F).
+-- a listener with its first arguments said, `s.on('drain', this.drained.bind(this, s))`
+bound_call[walk](em(C), B) :- bind_asks[walk](B, T), jobs_in[walk](T, run(em(C))).
+bound_call[walk](em(C), B) :- does[walk](B, run(em(C))), says_args[walk](B, _, _).
+bound_call[walk](em(C), B) :- inner[walk](B, _, run(em(C))), says_args[walk](B, _, _).
+lent[walk](bd(X, B), J, A) :- bound_call[walk](X, B), told_at[walk](X, _), lent[walk](X, I, A), says_args[walk](B, _, S), J is S + I.
+-- the event's name is a text, or what the walk finds: a name off a list, a constant out of a table
+says_event[walk](A, E)     :- event_name[walk](A), lit_of[flow](A, E).
+says_event[walk](A, E)     :- event_open[walk](A), lit_at[flow](A, E).
+value_asked[flow](A)       :- event_open[walk](A).
+event_open[walk](A)        :- event_name[walk](A), not lit_of[flow](A, _), not param_use[flow](_, _, A).
+event_name[walk](A)        :- on_call[walk](_, _, A, _).
+event_name[walk](A)        :- emit_call[walk](_, _, A).
+-- ...or a helper was handed it: `function listen(o, name, f) { o.on(name, f) }`, `emit(name, a) { super.emit(name, a) }`. Then the name,
+-- the object and the listener are those of one call D of the helper F, and no name of one call meets the object of another
+on_call[walk](C, X, A, H)  :- on_at[walk](C, X, A, H).
+on_call[walk](D, Y, B, V)  :- on_call[walk](_, X, A, H), helped[walk](A, F, D, B), given_at[walk](X, F, D, Y), given_at[walk](H, F, D, V), not by_event[walk](H, _, _).
+-- (`if (type === 'open') h = function () {..} else if (type === 'close') h = ..; this.on(type, h)`: each under its own name)
+on_call[walk](D, Y, B, V)  :- on_call[walk](_, X, A, H), by_event[walk](H, E, V), helped[walk](A, F, D, B), lit_of[flow](B, E), given_at[walk](X, F, D, Y).
+by_event[walk](H, E, V)    :- on_at[walk](_, _, A, H), takes[walk](H, V), inside[tree](S, V), executes_if[value](S, G, truthy), binary[value](G, "===", P, L),
+                              param_use[flow](F, N, A), param_use[flow](F, N, P), literal[value](L, E).
+emit_call[walk](C, X, A)   :- member_call[flow](C, X, "emit"), arg_at[flow](C, 0, A).
+emit_call[walk](C, Y, B)   :- emit_call[walk](C, X, A), helped[walk](A, F, D, B), given_at[walk](X, F, D, Y).
+helped[walk](A, F, D, B)   :- handed_name[walk](A, F, I), runs[walk](D, F), arg[walk](D, I, B).
+handed_name[walk](A, F, I) :- event_name[walk](A), param[walk](A, F, I).
+helper_uses[walk](X, F)    :- on_call[walk](_, X, A, _), handed_name[walk](A, F, _).
+helper_uses[walk](H, F)    :- on_call[walk](_, _, A, H), handed_name[walk](A, F, _).
+helper_uses[walk](X, F)    :- emit_call[walk](_, X, A), handed_name[walk](A, F, _).
+helper_uses[walk](R, F)    :- helper_part[walk](_, R, _, F).
+given_at[walk](X, F, D, Y) :- helper_uses[walk](X, F), param[walk](X, F, J), J >= 0, helped[walk](_, F, D, _), arg[walk](D, J, Y).
+given_at[walk](X, F, D, Y) :- helper_uses[walk](X, F), this_or_super[walk](F, X), helped[walk](_, F, D, _), member_call[flow](D, Y, _).
+given_at[walk](X, F, D, X) :- helper_uses[walk](X, F), not own_to[walk](X, F), helped[walk](_, F, D, _).
+own_to[walk](X, F)         :- own_name_of[walk](X, F).
+own_to[walk](X, F)         :- selects[flow](X, _), object_of[code](X, R), own_name_of[walk](R, F).
+own_name_of[walk](R, F)    :- param_use[flow](F, _, R).
+own_name_of[walk](R, F)    :- this_or_super[walk](F, R).
+this_or_super[walk](F, X)  :- this_host[flow](F, X).
+this_or_super[walk](F, X)  :- super_stands[walk](F, _, X, _).
+-- `knex.client.on(name, f)`: a member of what the helper was handed, `hp(D, X)` at the call D
+helper_part[walk](X, R, K, F) :- helper_uses[walk](X, F), selects[flow](X, K), object_of[code](X, R), own_name_of[walk](R, F).
+helps_at[walk](X, F, D)     :- helper_part[walk](X, _, _, F), helped[walk](_, F, D, _).
+does[walk](Y, at(K, hp(D, X))) :- helper_part[walk](X, R, K, F), given_at[walk](R, F, D, Y), not of_scope[walk](Y).
+need[walk](any(CD), K, hp(D, X)) :- helper_part[walk](X, R, K, F), given_at[walk](R, F, D, Y), in_class[walk](Y, CD).
+jobs[walk](hp(D, X), put(ev(E), V)) :- on_call[walk](_, X, A, H), helped[walk](A, F, D, B), helps_at[walk](X, F, D), says_event[walk](B, E), given_at[walk](H, F, D, V).
+jobs[walk](hp(D, X), at(ev(E), tl(C))) :- emit_call[walk](C, X, A), helped[walk](A, F, D, B), helps_at[walk](X, F, D), says_event[walk](B, E).
+event_name[walk](B)        :- helped[walk](_, _, _, B).
 
 -- A QUEUE OF A PACKAGE RUNS ITS WORKER ON WHAT IS PUSHED: `const q = fastq(o, work, 1)`, `q.push(job, cb)` runs `work.call(o, job, ..)`.
 -- The run is `qu(C)`, C the call that made this queue: its worker gets what is pushed into it and into no other
