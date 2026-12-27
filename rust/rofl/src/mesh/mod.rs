@@ -21,6 +21,7 @@ mod resume;
 pub mod checkpoint;
 pub mod prof;
 mod shrug;
+mod sought;
 mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
 pub mod spill;
@@ -593,12 +594,13 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
         return Err("a lattice keeps the history of its changes, which the question goes through".into());
     }
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
-    let view = resume::view(prog, img.state_in_place())?;
     if let Some(r) = img.lacks(prog) {
         return Err(format!("{r} is not whole there: it was kept for another question"));
     }
-    let workers = view.workers();
-    let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
+    let (view, sought) = if resume::is_rows(img.state_in_place()) { (None, Some(sought::Sought::new(prog, &img)?)) } else { (Some(resume::view(prog, img.state_in_place())?), None) };
+    let workers = view.as_ref().map(resume::View::workers).unwrap_or_default();
+    let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).chain(sought.iter().map(|s| Shard::Lazy(s))).collect();
+    let at = view.as_ref().map(|v| &v.at).or(sought.as_ref().map(|s| &s.at)).expect("one of them");
     if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
         return Err("it holds unknowns".into());
     }
@@ -614,10 +616,10 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     let native = walk_whynots(s, prog, &shards, &[], &Default::default(), whynots, bounds);
     whynot::vias(s, prog, &shards);
     whynot::marks(s, prog);
-    let told = tell_whys(s, prog, &shards, &view.at, whys).map_err(|q| format!("why of {q} is not told in place"))?;
+    let told = tell_whys(s, prog, &shards, at, whys).map_err(|q| format!("why of {q} is not told in place"))?;
     drop(shards);
     drop(workers);
-    if !view.whole() {
+    if !view.is_none_or(resume::View::whole) || sought.is_some_and(|s| !s.whole(&img)) {
         return Err("a part of it read is damaged".into());
     }
     *HANDED_WHY.lock().unwrap() = told;
@@ -1237,6 +1239,7 @@ pub fn main(args: Vec<String>) {
     let mut resume_from: Option<String> = None;
     let mut layers_from: Option<String> = None;
     let mut raise = false;
+    let mut seek = false;
     let mut keep_state = false;
     let mut checkpoint: Option<String> = None;
     let mut beside = false;
@@ -1259,6 +1262,7 @@ pub fn main(args: Vec<String>) {
     let mut asked_also: Vec<String> = Vec::new();
     let mut asks_given: Vec<String> = Vec::new();
     let mut verb_cone = false;
+    let mut kept_ask = 0..0;
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
     let mut space = 0u64;
@@ -1349,6 +1353,8 @@ pub fn main(args: Vec<String>) {
                 beside = true;
             }
             // the workers' state handed back, for the world kept to hold
+            // `--seek`: its derivations are not kept but sought when a why asks them (mesh/sought.rs)
+            "--seek" => seek = true,
             "--keep-state" => keep_state = true,
             // `--checkpoint F`: each layer's state written to F where it costs no more than the time since the last,
             // and a run stopped taken up from it (mesh/checkpoint.rs)
@@ -1505,7 +1511,14 @@ pub fn main(args: Vec<String>) {
                 // (one kept so is taken on so)
                 let kept_rows = || resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
                 let asks_none = whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
-                let unproved = asks_none && (std::env::var_os("ROFL_MESH_UNPROVED").is_some() || kept_rows()) && reads_no_proof(&w.rules, w.doms.len(), w.widens.len());
+                let seeks = asks_none && seek && resume_from.is_none() && ticks == 0 && {
+                    let why = sought::refused(&w.rules, &w.lattices);
+                    if let Some(why) = why.as_ref().filter(|_| eval::trace()) {
+                        eprintln!("its derivations are kept: {why}");
+                    }
+                    why.is_none()
+                };
+                let unproved = asks_none && (std::env::var_os("ROFL_MESH_UNPROVED").is_some() || kept_rows() || seeks) && reads_no_proof(&w.rules, w.doms.len(), w.widens.len());
                 if INNER.load(std::sync::atomic::Ordering::SeqCst) == 0 {
                     UNPROVED.store(unproved, std::sync::atomic::Ordering::Relaxed);
                 }
@@ -1816,6 +1829,7 @@ pub fn main(args: Vec<String>) {
         // the ones kept, and a why walks it in place; one that asks by its own `asks(R)` holds what they ask alone)
         if verb_cone && !ask.is_empty() {
             if let Some(heads) = resume_from.as_deref().and_then(|f| image::read(f).ok()).and_then(|img| resume::heads(img.state_in_place()).ok()) {
+                kept_ask = ask.len()..ask.len() + heads.len();
                 ask.extend(heads);
             }
         }
@@ -1951,7 +1965,9 @@ pub fn main(args: Vec<String>) {
     let named: Vec<(String, usize)> = facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect();
     // provenance is kept unless the world seals it away
     let sealed = seals(&facts);
-    plan::BACK.store(sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
+    // (or a walk over a world that keeps none: mesh/sought.rs)
+    let sought = in_place_tried && resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
+    plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
@@ -2013,7 +2029,7 @@ pub fn main(args: Vec<String>) {
             // (what rested on a value since dominated is taken out by its derivations, sealed or not)
             p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
             p.forms = form::forms(&p);
-            if sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
+            if sought || sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
                 p.standing();
             }
             let none = || (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
@@ -2148,7 +2164,9 @@ pub fn main(args: Vec<String>) {
     // `asks(R)` is a session's, which answers every relation of the cone whole
     if verb_cone && prog.coned.is_some() && !state && !hand_state {
         // (what the host reads is asked: the questions, what places their values)
-        let pats = prog.read_patterns(&prog.named(&ask));
+        // (a walk in place is of the question the world was kept for: what its rules conclude is read by its rules alone)
+        let host: Vec<String> = ask.iter().enumerate().filter(|(i, _)| !in_place_tried || !kept_ask.contains(i)).map(|x| x.1.clone()).collect();
+        let pats = prog.read_patterns(&prog.named(&host));
         let mut cut = vec![false; prog.rels.len()];
         for (name, ar, rows) in facts.iter_mut() {
             let Some(&i) = prog.rel_ix.get(&(name.clone(), *ar)) else { continue };

@@ -197,6 +197,12 @@ impl Image {
         }
     }
 
+    /// Whether the rows of the relations `rs` are the ones written.
+    pub fn whole_at(&self, rs: &[usize]) -> bool {
+        let all = self.words.all();
+        threads(rs.len(), |i| self.rels.get(rs[i]).is_none_or(|r| r.sum.is_none_or(|s| *r.whole.get_or_init(|| sum(r.rows(all)) == s)))).into_iter().all(|x| x)
+    }
+
     /// The rows a question over the relations `qs` name reads: theirs in every book, what says the world was cut
     /// (`shrug`), and where values were placed (`site[fixpointplan]` and the relations it names), for its places.
     pub fn rows_for(&self, qs: &[&str]) -> Vec<Rows<'_>> {

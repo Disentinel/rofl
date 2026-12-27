@@ -1210,6 +1210,7 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let mut asked = args.clone();
     if o.kept.is_some() || mesh_keeps(o, slot) {
         asked.push("--keep-state".into());
+        if o.kept.is_none() { asked.push("--seek".into()); }
     }
     let from = RESUME_FROM.lock().unwrap().take();
     // (a world not taken on by delta takes what no change reached from the kept one all the same)

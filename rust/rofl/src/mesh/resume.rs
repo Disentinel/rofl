@@ -228,6 +228,55 @@ pub fn rows_state(prog: &Program, base: &Facts, sets: &[Vec<Set>], order: &[usiz
     out
 }
 
+/// The sets of a world kept without its derivations, each relation's rows where the image holds them, for a walk that
+/// seeks what it asks (mesh/sought.rs); an error where the world was kept by another program or holds an unknown. What
+/// was given of a relation rules conclude too is told by `Program::given`.
+pub fn rows_in_place(prog: &Program, img: &super::image::Image) -> Result<(Vec<Set>, Vec<(usize, Vec<u64>)>), String> {
+    let mut c = Cursor(img.state_in_place(), 1);
+    c.word()?;
+    let mut mine = Vec::new();
+    shape(prog, &mut mine);
+    if !c.0.get(c.1..).is_some_and(|ws| ws.starts_with(&mine)) {
+        return Err("it was kept by other rules".into());
+    }
+    c.1 += mine.len();
+    let mut sets = Vec::with_capacity(prog.rels.len());
+    for (r, x) in prog.rels.iter().enumerate() {
+        let k = c.word()? as usize;
+        c.take(2 * k)?;
+        let n = img.rows_at(r);
+        let told = if k > 0 && c.word()? == 1 { Some(c.take(n.div_ceil(4))?) } else { None };
+        let first = told.map(|at| (0..n).map(|i| (c.0[at.start + i / 4] >> (16 * (i % 4))) as u16).collect());
+        sets.push(if x.arity > 0 { Set::in_place(x.arity, img.at_in_place(r), first) } else {
+            let mut s = Set::new(0);
+            if n > 0 { s.insert(&[]); }
+            s
+        });
+    }
+    let mut unknown = Vec::new();
+    for _ in 0..c.word()? {
+        c.text()?;
+        c.word()?;
+    }
+    for _ in 0..c.word()? {
+        let (n, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
+        let rows = c.take(len)?;
+        let rel = |n: &str| prog.rel_ix.get(&(n.to_string(), a)).copied();
+        if n == UNSAID {
+            return Err(super::eval::DEEP.into());
+        } else if let Some(u) = n.strip_prefix('?') {
+            unknown.extend(rel(u).map(|r| (r, c.0[rows].to_vec())));
+        } else if let Some(r) = rel(&n) {
+            super::eval::give(prog, r, &c.0[rows]);
+        }
+    }
+    let vals = c.word()? as usize;
+    let vals = c.take(vals)?;
+    val::dict().define(&c.0[vals]);
+    unknown.iter().for_each(|(_, rows)| super::label::read_back(rows));
+    Ok((sets, unknown))
+}
+
 /// The state of a world kept without its derivations: each worker's sets made of the rows the image holds, and what
 /// was folded and counted read off them.
 pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Result<State, String> {
@@ -906,17 +955,36 @@ pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
 /// The relations the state `ws` was given facts of, the answers of its scans among them.
 pub fn given(ws: &'static [u64]) -> Result<Vec<(String, usize)>, String> {
     let mut c = Cursor(ws, 0);
-    if c.word()? != MAGIC {
+    let rows = is_rows(ws);
+    if !matches!(c.word()?, MAGIC | ROWS) {
         return Err("the world was kept without its state".into());
     }
     c.word()?;
-    for _ in 0..c.word()? {
+    let rels = c.word()?;
+    for _ in 0..rels {
         c.text()?;
         c.word()?;
         c.text()?;
     }
     for _ in 0..c.word()? {
         c.text()?;
+    }
+    if rows {
+        // (by relation, its rows' workers and what they stand on)
+        for _ in 0..rels {
+            let k = c.word()? as usize;
+            let n: u64 = (0..k).map(|_| { c.word()?; c.word() }).sum::<Result<u64, String>>()?;
+            if k > 0 && c.word()? == 1 { c.take((n as usize).div_ceil(4))?; }
+        }
+        let own = |f: &(String, usize)| !f.0.starts_with('?');
+        let mut out: Vec<(String, usize)> = (0..c.word()?).map(|_| Ok::<_, String>((c.text()?, c.word()? as usize))).collect::<Result<_, _>>()?;
+        for _ in 0..c.word()? {
+            let (name, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
+            c.take(len)?;
+            out.push((name, a));
+        }
+        out.retain(own);
+        return Ok(out);
     }
     // (what the derivations keep, then the values)
     for _ in 0..2 {
