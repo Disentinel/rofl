@@ -9,6 +9,7 @@ export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.r
   'domains/cs/software/code/js/rules/js-effects.rofl', 'domains/cs/software/code/js/rules/js-globals.rofl', 'domains/cs/software/code/js/rules/js-host.rofl', 'domains/cs/software/code/js/rules/js-ambient.rofl', 'domains/cs/software/code/js/rules/js-attrs.rofl', 'domains/cs/software/code/js/rules/js-modules.rofl',
   'domains/cs/software/code/js/rules/js-concat.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl',
   'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/js/rules/js-api-effects.rofl',
+  'domains/cs/software/code/js/rules/js-declared-host.rofl',
   'domains/cs/software/code/js/rules/js-es-effects.rofl',
   'domains/cs/software/code/js/rules/js-taint.rofl', 'domains/cs/software/code/js/rules/js-errors.rofl',
   'domains/cs/software/code/concurrency/races.rofl',

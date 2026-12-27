@@ -6,7 +6,7 @@
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
 | [js-answers](js-answers.rofl.md) | 94 | 49 | 8 | 41 | 1 | 189 | 24 | 0 | 4 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 169 | 52 | 4 | 42 | 0 | 264 | 24 | 3 | 16 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 171 | 53 | 4 | 42 | 0 | 266 | 24 | 3 | 16 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 626 | 215 | 104 | 100 | 31 | 958 | 97 | 9 | 60 | 0 |
@@ -14,6 +14,7 @@
 | [js-concurrency](js-concurrency.rofl.md) | 99 | 36 | 1 | 30 | 0 | 134 | 17 | 2 | 12 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 259 | 97 | 69 | 18 | 11 | 319 | 29 | 5 | 29 | 0 |
 | [js-dataflow](js-dataflow.rofl.md) | 1621 | 675 | 160 | 496 | 44 | 3134 | 297 | 14 | 77 | 0 |
+| [js-declared-host](js-declared-host.rofl.md) | 8 | 6 | 1 | 5 | 0 | 19 | 2 | 0 | 1 | 0 |
 | [js-effects](js-effects.rofl.md) | 241 | 136 | 112 | 20 | 6 | 345 | 27 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -49,7 +50,7 @@
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 1252 | 425 | 46 | 373 | 2 | 2723 | 232 | 0 | 24 | 0 |
 
-2301 heads without a phrase across these files.
+2304 heads without a phrase across these files.
 
 ## Proposed renames
 

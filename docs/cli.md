@@ -2281,7 +2281,7 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 
 | stage | runs on | reads | writes |
 |---|---|---|---|
-| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts`, `.min.js` and what is minified under any other name (half of the text on lines past 500 characters, and code; how many and which is said on stderr, `rofl scan DIR FILE` reads one) left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
+| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, a `node_modules` git does not track (how many packages, and where, is said on stderr; one it tracks, as node-red's own packages, is read), dot directories, `.d.ts`, `.min.js` and what is minified under any other name (half of the text on lines past 500 characters, and code; how many and which is said on stderr, `rofl scan DIR FILE` reads one) left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
 | the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), and `built_dir[fs](Dir, Name, Source)` where it builds into an `outDir` (a path into a folder that was not scanned is read in the source it is built from), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
@@ -2458,6 +2458,12 @@ of what is false, and `impossible`, which is false whatever the tests did. Every
 `OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
 run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
 
+`calls whose function only the tests brought` stands beside the first row and is not in it (record/outside.rofl): the
+value called is followed back by the calls that really ran, and every road ends beyond the sources, at what code that was
+not recorded handed in (a test, a package that ran a test's callback) or at a member of the host a test had replaced
+(`console.log = ..`). One road that breaks off, or that meets the object or class the function belongs to, and the call is
+the model's miss: the row is a lower bound. Each of its pairs is `call_outside` in `pairs.txt`.
+
 Name the code that calls the library, its tests or examples, in `--src` too: the library alone hides what goes wrong
 between two programs (yargs 99 % alone, 16 % together, before an import of the built folder was read as its source).
 
@@ -2468,6 +2474,9 @@ repository with one file for each way of writing the model misses (facts/worklis
 ```
 npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
 ```
+
+`examples/checks/record` is another, for the recorder itself and for what only a test brings: the world js_record holds
+its record against the model, and `npm run test:nb` takes the record again.
 
 Which of the missed calls are causes and which only follow: `record/roots.rofl`. Every missed pair is told to the walk at
 once, and each is asked whether its question arrives by itself now (`free`) or not (`rooted`); undici's 422 are 75 roots:

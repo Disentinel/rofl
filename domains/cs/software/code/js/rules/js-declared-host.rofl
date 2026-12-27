@@ -1,0 +1,14 @@
+-- js-declared-host.rofl — A CALL OF THE WINDOW BY ANOTHER NAME: `const win = owner as Window; win.showSaveFilePicker(..)`
+-- calls the browser's own `showSaveFilePicker`, as `window.showSaveFilePicker(..)` does (js-api-effects.rofl, api_root).
+-- What the value is comes first: the declaration is asked only of the one object of the one call that runs no function
+-- of the program, and only for a type no program makes a value of, the Window.
+
+window_call[effect](C, O, K) :- ext_site[effect](C), member_call[flow](C, O, K), not may_run[code](C, _), api_effect(javascript, K, "", _).
+-- the names the object went by up to the declaration, `X` one of them
+went_by[effect](O, O) :- window_call[effect](_, O, _).
+went_by[effect](O, Y) :- went_by[effect](O, X), takes[walk](X, Y).
+of_window[effect](C, K) :- window_call[effect](C, O, K), went_by[effect](O, X), declared_lib[flow](X, "Window").
+call_effect[effect](C, E) :- of_window[effect](C, K), api_effect(javascript, K, "", E), not package_only(K).
+callers[code](K, C, X)  :- of_window[effect](C, K), nearest_fn[code](X, C).
+callers[code](K, C, P)  :- of_window[effect](C, K), top_call[code](C, P).
+callees[code](A, C, K)  :- of_window[effect](C, K), inside[tree](X, C), fn_label[flow](X, A).

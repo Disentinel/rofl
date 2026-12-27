@@ -1710,6 +1710,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", lib_spec
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", spec_once).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_root).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", edb).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", package_only).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", global_object).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", exported_global).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", gives_global).
@@ -1758,6 +1759,12 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", arg_guar
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", arg_guard_miss).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", arg_guard_read).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", arg_decides).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", window_call).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", went_by).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", of_window).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", call_effect).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", callers).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_key).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_made).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", edb).

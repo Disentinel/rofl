@@ -9,7 +9,7 @@ met[seen](C, F)      :- run[ran](C, F, direct).
 any[seen](C, F)      :- run[ran](C, F, _).
 into[seen](C)        :- met[seen](C, _).
 shown[seen](call_found, C, F)  :- met[seen](C, F), runs_now[code](C, F).
-shown[seen](call_missed, C, F) :- met[seen](C, F), not runs_now[code](C, F).
+shown[seen](call_missed, C, F) :- lone[seen](C, F), not outside[seen](C, F).   -- (what only the tests brought: outside.rofl)
 -- a function run by the engine's own code while the call lasted (`xs.map(f)`, `emitter.emit(k)`)
 shown[seen](handed_found, C, F)  :- run[ran](C, F, host), runs_now[code](C, F).
 shown[seen](handed_missed, C, F) :- run[ran](C, F, host), not runs_now[code](C, F).
@@ -72,9 +72,9 @@ could[seen](F, E)         :- could[seen](G, E), by_itself[ran](F, G, _).
 shown[seen](effect_by_a_call, F, E) :- shown[seen](effect_missed, F, E), could[seen](F, E).
 
 -- WHY A CALL WAS MISSED, by its form and by the form of the function it ran
-shown[seen](missed_site, C, C) :- met[seen](C, F), not runs_now[code](C, F).
+shown[seen](missed_site, C, C) :- shown[seen](call_missed, C, _).
 shown[seen](admits, C, S)   :- shown[seen](missed_site, C, C), unresolved_call[code](C, S).
-why[seen](C, F, S, W) :- met[seen](C, F), not runs_now[code](C, F), form[seen](C, S), born_as[seen](F, W).
+why[seen](C, F, S, W) :- shown[seen](call_missed, C, F), form[seen](C, S), born_as[seen](F, W).
 callee_n[seen](C, N) :- met[seen](C, _), child[ast_oxc](C, callee, _, N).
 form[seen](C, new)       :- met[seen](C, _), node[ast_oxc](C, new_expression, _).
 form[seen](C, name)      :- callee_n[seen](C, N), node[ast_oxc](N, identifier_reference, _), node[ast_oxc](C, call_expression, _).

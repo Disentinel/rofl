@@ -49,6 +49,7 @@ shape_ok(from_option, instances_meet, "one_fact_of_the_class: which key of which
 shape_ok(from_out, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
 shape_ok(from_up, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
 shape_ok(value_of, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
+shape_ok(went_by, instances_meet, "names_the_instance: the object O of one call is on the row, and `takes` goes by the text of its own function, a parameter to its default and never to a caller").
 lint_instance(may_resolve, 1, 2).
 lint_no_instance(handler_at, "a try and its own handler, both written at one place").
 lint_no_instance(kept_value, "a `.catch` and the promise it was called on, of one call").

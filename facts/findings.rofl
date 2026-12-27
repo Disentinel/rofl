@@ -18049,3 +18049,12 @@ addressed_by(f_a_negation_only_the_call_binds_was_left_out, "rust/rofl/src/mesh/
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "rust/rofl/src/wn.rs").
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "src/aggeval.ts").
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "examples/checks/demand-open-negation.rofl").
+finding(f_js_a_record_says_what_nobody_could_know, lesson).
+recorded(f_js_a_record_says_what_nobody_could_know, "2026-12-27").
+finding_note(f_js_a_record_says_what_nobody_could_know, "OF 10 985 CALLS THE JS MODEL MISSED OVER 32 RECORDS, 250 ARE NOBODY'S TO KNOW, and most of what looked like the tests' doing is the model's. The first rule, `the object entered by a function nobody in the sources calls`, set apart 311 of 429 in zod and 357 of 422 in undici, and it was wrong: the same value also came from an object the sources made, or the member read on the way (`self._producer`, `this.dispatch`) was one the sources put there. So three things have to hold: every road back, by the calls that really ran, ends outside; none of them breaks off; none meets what holds the function. passport 75 of 125 stay apart, zod 3 of 429. A share that flatters is found by reading the pairs it moved, five from each record.").
+addressed_by(f_js_a_record_says_what_nobody_could_know, "domains/cs/software/code/js/record/outside.rofl").
+finding(f_js_a_recorder_must_close_what_it_opened, defect).
+recorded(f_js_a_recorder_must_close_what_it_opened, "2026-12-27").
+finding_note(f_js_a_recorder_must_close_what_it_opened, "THREE QUARTERS OF WHAT THE MODEL WAS SAID TO MISS IN UNDICI'S OWN ENGINE CALLS NEVER HAPPENED. The recorder keeps where control is; a constructor of a derived class and the hidden waits of `for await` never gave it back, so whatever ran next was put to a call long over: `super('UNDICI_REQUEST')` ran onSocketClose. 356 to 88 once both are closed. A measure is code and has defects of its own: where a miss makes no sense, doubt the record first, with a program of a dozen lines whose every row is known.").
+addressed_by(f_js_a_recorder_must_close_what_it_opened, "domains/cs/software/code/js/record/instrument.ts").
+addressed_by(f_js_a_recorder_must_close_what_it_opened, "examples/checks/js-record-ran.rofl").

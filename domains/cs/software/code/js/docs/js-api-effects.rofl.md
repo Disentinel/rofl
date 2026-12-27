@@ -114,7 +114,18 @@ Reads:
    - Sp [imports from outside](js-dataflow.rofl.md#external_import) some name from a module S in some file;
    - Sp [imports the name](js-modules.rofl.md#spec_imported) N;
    - [`lib_spec`](#lib_spec)(S, R);
-3. if a node O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
+3. if all of:
+   - a node O [refers to the free](js-dataflow.rofl.md#free_global) R in some file;
+   - N is "";
+   - unless [`package_only`](#package_only)(R).
+
+> the table says `open` of the package that starts a program; the browser's own `open(url)` starts none
+
+`package_only` includes "open".
+
+Declared as facts:
+
+- <a id="package_only"></a>`package_only` — rows in this file
 
 > a global read off the global object is that global: `window.localStorage` is `localStorage`
 
@@ -122,7 +133,8 @@ Reads:
   - [`member`](#member)(O, G, K);
   - a node G [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`global_object`](#global_object)(Name);
-  - [`api_table_root`](#api_table_root)(K).
+  - [`api_table_root`](#api_table_root)(K);
+  - unless [`package_only`](#package_only)(K).
 
 `global_object` includes "window", "self", "globalThis", "global".
 
