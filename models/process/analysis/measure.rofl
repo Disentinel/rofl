@@ -1,0 +1,110 @@
+-- measure.rofl — WHAT TO MEASURE IN A CODE MODEL, AND BY WHAT. An answer of a model is a claim about runs, and its shape
+-- says how it can be wrong and what can catch it:
+--
+--   may      a list of what can happen (what a call runs, where a value goes): wrong by a `miss`, a thing that happens and
+--            is not in the list, and by an `extra`, a row that never can
+--   sure     it is so each time, or never (this call always runs, this code is dead, this promise is dropped): wrong by a
+--            `lie`, one run that goes otherwise, and by a `shy`, a sure thing it does not say
+--
+-- A run of tests shows that something happens and never that it cannot. So it catches a `miss` and a `lie`, and says
+-- nothing of an `extra` or a `shy`: for these a judge of another kind is needed (a repaired program, an exhaustive run, a
+-- sample read by a person). What a miss costs depends on whether the model says there that it does not know: `silent`.
+--
+--   claim(L, Q, Shape, Relation, Words)    an answer of the model of the language L
+--   judge(J, Catches, Cost, Words)         who can say it is wrong; Cost is kept (records there already), cheap or dear
+--   judges(L, Q, J)                        J speaks of the claim Q, and is built or proved by a trial: stands(L, Q, J, State)
+--   got(L, Q, Err, J, Right, Of, Day)      a measurement
+--
+--   no_judge(L, Q, E)       a way to be wrong nobody is named for
+--   unmeasured(L, Q, E, J)  a judge is named, a number is not there
+--   next(L, Q, J, E)        the cheapest judge of each of these
+--   share(L, Q, E, P)       the worst part right, in tenths of a percent, of the measurements there are
+
+edb(claim). edb(judge). edb(judges). edb(got). edb(stands).
+
+-- THE CLAIMS
+claim(js, calls,    may,  "runs_now[code]",      "what a call runs").
+claim(js, values,   may,  "node_at, lit_at[flow]", "which values come to an expression").
+claim(js, errors,   may,  "throw_caught[error]", "which try takes a throw").
+claim(js, effects,  may,  "effect_of[effect]",   "what a function does outside").
+claim(js, taint,    may,  "sinks_arg, tainted[taint]", "where an outside input comes out").
+claim(js, races,    may,  "race_at[race]",       "a write another task may lose").
+claim(js, always,   sure, "not guarded[code]",   "a call that runs each time its function does").
+claim(js, dead,     sure, "dead_site[code]",     "code that never runs").
+claim(js, when,     sure, "effect_when, effect_off[gate]", "the argument an effect hangs on").
+claim(js, dropped,  sure, "floating[task]",      "a promise nobody waits for").
+claim(rust, calls,   may,  "runs[rust]",         "what a call runs").
+claim(rust, drops,   may,  "drops[rust]",        "what the end of a scope runs").
+claim(rust, effects, may,  "effect_of[effect]",  "what a function does outside").
+claim(rust, values,  may,  "value flow",         "which values come to an expression").
+claim(rust, errors,  may,  "?, panic",           "where an Err or a panic is taken").
+claim(rust, taint,   may,  "tainted[taint]",     "where an outside input comes out").
+claim(rust, always,  sure, "guards",             "code that runs each time its function does").
+
+errs(may, miss). errs(may, extra). errs(sure, lie). errs(sure, shy).
+wrong_by(L, Q, E) :- claim(L, Q, S, _, _), errs(S, E).
+
+-- THE JUDGES
+judge(record,   miss,  kept,  "the kept records of foreign tests: calls, throws, effects (js:record, rs:record)").
+judge(record,   lie,   kept,  "the same records: a call said dead that ran").
+judge(every,    extra, dear,  "a run made to try everything: each route, each kind of schema").
+judge(sample,   extra, dear,  "sixty rows taken at random and read").
+judge(sample,   shy,   dear,  "sixty rows taken at random and read").
+judge(values,   miss,  cheap, "each expression says its value in V8 (js:v8)").
+judge(counts,   lie,   cheap, "V8's own block counts beside the count of the function; llvm-cov for Rust").
+judge(counts,   shy,   cheap, "a branch the same counts never saw taken: a list to read, not a number").
+judge(vulns,    miss,  cheap, "closed vulnerabilities with the line of the sink (SecBench.js, OSSF CVE, x.js; RustSec)").
+judge(repaired, extra, cheap, "the repaired version of the same package: the row must go").
+judge(turned,   lie,   cheap, "the same call run with the argument turned over: the effect must come and go with it").
+judge(hooks,    lie,   cheap, "V8 tells of each promise whether anybody waited").
+judge(hooks,    shy,   cheap, "the same: a promise nobody waited for in any run and the model does not say").
+judge(delays,   miss,  dear,  "the order of ready tasks shuffled, seed by seed, until the write is lost (NodeRacer's way)").
+judge(calls_of_system, miss, cheap, "strace beside the callgrind record").
+
+judges(js, calls, record).   judges(js, calls, every).     judges(js, calls, sample).
+judges(js, values, values).  judges(js, values, sample).
+judges(js, errors, record).  judges(js, errors, sample).
+judges(js, effects, record). judges(js, effects, sample).
+judges(js, taint, vulns).    judges(js, taint, repaired).
+judges(js, races, delays).   judges(js, races, sample).
+judges(js, always, counts).
+judges(js, dead, record).    judges(js, dead, sample).
+judges(js, when, turned).
+judges(js, dropped, hooks).
+judges(rust, calls, record). judges(rust, calls, sample).
+judges(rust, drops, record).
+judges(rust, effects, calls_of_system).
+judges(rust, always, counts).
+judges(rust, taint, vulns).
+
+-- WHAT THERE IS TODAY
+-- (js: 25 kept repositories, one record each, @js of 83f34e7. The rest of a line is what the number leaves out.)
+got(js, calls,   miss,  record, 77674, 80449, "2026-12-27").
+got(js, errors,  miss,  record,   525,   601, "2026-12-27").
+got(js, effects, miss,  record,  4756,  6288, "2026-12-27").   -- of the 1532 missed, 1497 have a call the model says it does not know
+got(js, calls,   extra, every,  17570, 25508, "2026-12-27").   -- hono, each route of each application asked: the rest is nearly all false
+got(js, values,  miss,  values, 33667, 33676, "2026-12-25").   -- the code the rules were mended on
+got(js, taint,   miss,  vulns,    243,   286, "2026-12-27").   -- SecBench.js: a way from a parameter to the very line
+got(js, taint,   extra, repaired,  16,    50, "2026-12-27").   -- the way is gone from the repaired version, or fewer ways are
+got(js, always,  lie,   counts,   498,   608, "2026-12-27").   -- koa, avvio, mocha
+got(js, dropped, lie,   hooks,      5,     6, "2026-12-27").   -- avvio: the judge works, six rows are no number yet
+got(rust, calls, miss,  record, 74722, 74884, "2026-12-27").   -- 59 crates, the round after #701
+-- a judge tried, whose answer was that the model says nothing: no row of dead_site at any call of 14 repositories
+silent_claim(js, dead).
+edb(silent_claim).
+
+-- WHAT IS LEFT
+can(L, Q, E, J) :- wrong_by(L, Q, E), judges(L, Q, J), judge(J, E, _, _).
+has_judge(L, Q, E) :- can(L, Q, E, _).
+no_judge(L, Q, E) :- wrong_by(L, Q, E), not has_judge(L, Q, E).
+measured(L, Q, E) :- got(L, Q, E, _, _, _, _).
+unmeasured(L, Q, E, J) :- can(L, Q, E, J), not measured(L, Q, E).
+price(kept, 0). price(cheap, 1). price(dear, 2).
+costs(L, Q, E, J, P) :- unmeasured(L, Q, E, J), judge(J, E, C, _), price(C, P).
+least(L, Q, E, M) :- costs(L, Q, E, _, _), M is min(P : costs(L, Q, E, _, P)).
+next(L, Q, J, E) :- least(L, Q, E, M), costs(L, Q, E, J, M).
+share(L, Q, E, P) :- measured(L, Q, E), P is min(X : part(L, Q, E, X)).
+part(L, Q, E, X) :- got(L, Q, E, _, R, N, _), N > 0, X is (1000 * R) / N.
+-- a judge named for a claim that cannot catch any of the ways it is wrong
+idle(L, Q, J) :- judges(L, Q, J), not of_use(L, Q, J).
+of_use(L, Q, J) :- can(L, Q, _, J).
