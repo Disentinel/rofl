@@ -530,9 +530,14 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
+        // (a relation the kept world holds is one the files name: an empty answer says after it why it is)
+        let held = || {
+            let from = RESUME_FROM.lock().unwrap().as_ref().map(|r| r.0.clone());
+            from.and_then(|f| rofl::mesh::image::read(&f).ok()).is_some_and(|i| to_read(&o)[1..].iter().all(|q| i.holds(q.split(['(', '[']).next().unwrap_or(q).trim())))
+        };
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || !held() && refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));
             if o.state { print_state(&o, &mut s, false); }
@@ -771,7 +776,7 @@ fn keep_image() {
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
     let rows = img.rows();
-    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, &state);
+    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, &state, img.files());
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),

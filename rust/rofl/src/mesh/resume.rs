@@ -378,7 +378,7 @@ fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut
 }
 
 /// What says every value of `named`, and those it is made of, each once.
-fn name_values<'a>(named: impl Iterator<Item = &'a u64>, vals: &mut Vec<u64>) {
+pub fn name_values<'a>(named: impl Iterator<Item = &'a u64>, vals: &mut Vec<u64>) {
     let d = val::dict();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
     let mut todo = Vec::new();
@@ -996,25 +996,25 @@ fn entry_len(h: u64) -> usize {
     if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) }
 }
 
-struct Cursor(&'static [u64], usize);
+pub struct Cursor(pub &'static [u64], pub usize);
 
 impl Cursor {
     fn damaged() -> String {
         "the state kept is damaged".into()
     }
 
-    fn take(&mut self, n: usize) -> Result<std::ops::Range<usize>, String> {
+    pub fn take(&mut self, n: usize) -> Result<std::ops::Range<usize>, String> {
         let r = self.1..self.1.checked_add(n).filter(|&e| e <= self.0.len()).ok_or_else(Cursor::damaged)?;
         self.1 = r.end;
         Ok(r)
     }
 
-    fn word(&mut self) -> Result<u64, String> {
+    pub fn word(&mut self) -> Result<u64, String> {
         let r = self.take(1)?;
         Ok(self.0[r.start])
     }
 
-    fn text(&mut self) -> Result<String, String> {
+    pub fn text(&mut self) -> Result<String, String> {
         let n = self.word()? as usize;
         let r = self.take(n.div_ceil(8))?;
         let b: Vec<u8> = self.0[r].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
