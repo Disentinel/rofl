@@ -449,6 +449,10 @@ pub struct Program {
     pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
+    /// The rules a fault of their own was met in, by their marker.
+    pub faulted_rules: std::sync::Mutex<crate::mesh::HashSet<Val>>,
+    /// The atoms the alternating fixpoint left undefined, as a shrug names them.
+    pub undefined: crate::mesh::HashSet<Val>,
     /// The unknowns only faults reached (by `fid`), each with the round that said so: what reads one positively after
     /// that round withdraws no support. (A round reads what the rounds before it said, whichever worker is first.)
     pub plain: std::sync::Mutex<HashMap<u64, u64>>,
@@ -1494,16 +1498,15 @@ impl Program {
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
         }
-        // a conclusion a negation may withdraw and another rule may hold is looked up whole when its layer is done,
-        // to tell whether it holds another way (a hole otherwise), with or without a rule that reads either
         if let Some(h) = p.hole {
-            // and the holes by what they hole: a cell a member's fault named is not named again
+            // the holes by what they hole: a cell a member's fault named is not named again
             p.arr(h, vec![0]);
-            let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
-            let mut made = vec![0; p.rels.len()];
-            p.rules.iter().for_each(|r| made[r.head.rel] += 1);
-            for rel in heads {
-                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && made[rel] > 1 {
+            // where a rule reads holes, whether what a rule left out holds another way is judged before it runs: a
+            // conclusion nothing reads is looked up whole for it (elsewhere by its rows, once all are in)
+            let reads = |b: &B| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == h);
+            if p.rules.iter().any(|r| r.body.iter().any(reads)) {
+                let heads: Vec<usize> = p.rules.iter().map(|r| r.head.rel).filter(|&r| p.rels[r].lat.is_none() && p.rels[r].arity > 0 && p.rels[r].arrs.is_empty()).collect();
+                for rel in heads {
                     p.arr(rel, (0..p.rels[rel].arity).collect());
                 }
             }

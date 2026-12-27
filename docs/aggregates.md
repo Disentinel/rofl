@@ -273,10 +273,8 @@ unknown in turn; a lattice that reads one holds it as the cell's fault
 (`plain_fault`, `plain_agg_holes`, `plain_flush`, `lat_plain`, over the
 machinery of "What a hole reaches is a hole" below). It is carried once its
 relation has closed, so a conclusion that also holds by another rule, even one
-a stratum higher, is known and decides nothing. Through positive rules it is
-carried SILENTLY: their conclusions are absent as they always were and their
-rules are not holed, so a program with no body aggregate and no lattice
-evaluates exactly as before, the same in both engines. A negation over it
+a stratum higher, is known and decides nothing. A positive rule that reads one
+leaves its conclusion out, and says so (`hole($rule(R), support_withdrawn)`). A negation over it
 is undecided ("Holes, as built"). A threshold stays monotone. As for an inner fault, the
 aggregate is holed per correlation, not per group: a grouped aggregate with no
 correlation loses every group. `whynot` of its conclusion says it is not known
@@ -1228,12 +1226,14 @@ and `src/aggeval.ts`:
   closed, the set is a function of the program and not of the firing order.
 - A positive rule solved over an unknown (its other premises over the facts
   and the unknowns; a builtin reading an unknown or an unbound variable passes,
-  what it binds unknown) concludes an unknown, silently: its rule is not holed. One that read a cell of
-  a holed lattice, or what rests on one, is: its rule is `support_withdrawn`.
+  what it binds unknown) concludes an unknown.
+- `hole($rule(R), support_withdrawn)` has one meaning in both engines (since 2026-12-27; it was written for some
+  premises and not for others): a firing of R read what is not known, and what it concludes there holds in no other
+  way. R that faulted itself says its fault alone; what R concludes into a lattice is that cell's hole and not R's; and
+  what rests on undefined atoms alone is undecided, with nothing left out (`leftOut`, `settle_wd`).
 - A negation whose literal matches no fact but could match an unknown, or whose
   own call to a relation answered on demand faulted, is undecided: the solution
-  is not concluded, the rule is holed `support_withdrawn` where its conclusion
-  does not hold another way, and the conclusion is unknown in turn. A fact
+  is not concluded, and the conclusion is unknown in turn, its rule noted as above. A fact
   that matches still decides it. Below a call answered on demand such a
   negation gives no solution, and the call's head under it is unknown.
 - A body aggregate that could read one is a hole on each group it could
@@ -1245,8 +1245,8 @@ and `src/aggeval.ts`:
   most selective bound argument names the few to try, in the order they were
   noted (`unknown_cands`, `unknownCands`).
 - A conclusion `@next` reached from one is not staged, its rule is holed, and
-  the boundary writes `hole($next(Rel, Book, T+1, Args), fault_left_out)`
-  (`support_withdrawn` when a lattice's hole reached it), which T+1 reads back
+  the boundary writes `hole($next(Rel, Book, T+1, Args), fault_left_out)`, whatever
+  hole reached it, which T+1 reads back
   as an unknown of its own; a tuple staged for certain writes none. Both
   engines write it, and quiescence compares the unknowns as well as the facts.
   So does a conclusion staged before a lattice's hole withdrew what it read

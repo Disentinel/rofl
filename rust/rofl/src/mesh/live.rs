@@ -267,11 +267,13 @@ pub struct Resident {
     workers: usize,
     /// What each worker holds unknown after the change it is done with.
     pub unknown: Mutex<Vec<(usize, Vec<u64>)>>,
+    /// The holes of the rules that left out what its last layer concluded, which no worker says as rows.
+    pub late: Mutex<Vec<super::eval::Late>>,
 }
 
 impl Resident {
     pub fn new(workers: usize) -> Arc<Resident> {
-        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers, unknown: Mutex::default() })
+        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers, unknown: Mutex::default(), late: Mutex::default() })
     }
 
     /// A worker is done with a change (or the first evaluation) and handed its sets over.
@@ -803,17 +805,27 @@ impl Live {
             self.broken = true;
             return Err(serde_json::json!({ "ok": false, "error": "the change met a wall" }));
         }
-        self.say_unknown(&[]);
+        let late = std::mem::take(&mut *self.res.late.lock().unwrap());
+        self.say_unknown(&late);
         Ok(())
     }
 
-    /// The shrugs of the world as it is now, in the place of those it held; `late`: holes no row says.
-    pub fn say_unknown(&mut self, late: &[u64]) {
+    /// The shrugs of the world as it is now, in the place of those it held; `late`: holes no row says yet, made rows where they stand.
+    pub fn say_unknown(&mut self, late: &[super::eval::Late]) {
         let unknown = std::mem::take(&mut *self.res.unknown.lock().unwrap());
-        let (Some(h), Some(&r)) = (self.prog.hole, self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) else { return };
+        let Some(h) = self.prog.hole else { return };
         let mut sets = self.sets.lock().unwrap();
+        let late = super::eval::late_holes(&self.prog, late, |r, row| sets.iter().any(|sh| sh[r].contains(row)));
+        for row in late.chunks(2) {
+            if !sets.iter().any(|sh| sh[h].contains(row)) {
+                sets[0][h].insert(row);
+                let i = sets[0][h].n - 1;
+                sets[0][h].witness(i, &[super::eval::AXIOM]);
+            }
+        }
+        let Some(&r) = self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return };
         let mut results: Vec<super::store::Gathered> = vec![Default::default(); self.prog.rels.len()];
-        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().chain(late).copied().collect::<Vec<_>>().into();
+        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().copied().collect::<Vec<_>>().into();
         let rows = super::shrug::rows(&self.prog, &self.shrugs.rules, &results, &unknown, &self.shrugs.undefined, &self.shrugs.stated);
         if sets.iter().map(|sh| sh[r].n - sh[r].dead_n).sum::<usize>() * 3 == rows.len() && rows.chunks(3).all(|row| sets.iter().any(|sh| sh[r].contains(row))) {
             return;

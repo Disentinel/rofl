@@ -2060,6 +2060,7 @@ pub fn main(args: Vec<String>) {
         });
     }
     let mut prog = prog;
+    prog.undefined = shrug::undefined_atoms(&wfs_undefined);
     if let Some(f) = &holed {
         // a cell by its key: what is beside it is the value, one column of a lattice or the several of a front
         let of_key = |prog: &Program, n: &str, ar: usize| prog.rels.iter().position(|r| r.name == n && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == ar);
@@ -2604,9 +2605,9 @@ pub fn main(args: Vec<String>) {
     let wide: Arc<Mutex<(Cells, Cells, crate::mesh::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
     let in_wfs_round = wfs_child.is_some();
-    let late_holes: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+    let late_holes: Arc<Mutex<Vec<eval::Late>>> = Arc::new(Mutex::new(Vec::new()));
     let late_holes2 = Arc::clone(&late_holes);
-    let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Vec::new()));
+    let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>)>>> = Arc::new(Mutex::new(Vec::new()));
     let next_holes2 = Arc::clone(&next_holes);
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
@@ -2999,6 +3000,7 @@ pub fn main(args: Vec<String>) {
                                             resid.unknown.lock().unwrap().extend(wk.unknown_now());
                                         }
                                         if resident && epoch_of(t) > 0 {
+                                            resid.late.lock().unwrap().extend(wk.settle_wd(None, 0));
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                             parked = true;
                                             resid.done();
@@ -3391,15 +3393,33 @@ pub fn main(args: Vec<String>) {
     if let Some(r) = request_rel.filter(|_| explain) {
         requests = results[r].2.to_vec();
     }
-    past_holes.extend(late_holes.lock().unwrap().drain(..));
+    {
+        let mut by: crate::mesh::HashMap<usize, HashSet<&[u64]>> = Default::default();
+        past_holes.extend(eval::late_holes(&prog, &late_holes.lock().unwrap(), |r, row| {
+            !row.is_empty() && by.entry(r).or_insert_with(|| results[r].2.chunks(prog.rels[r].arity).collect()).contains(row) || row.is_empty() && results[r].0 > 0
+        }));
+    }
     if let (Some(h), false) = (prog.hole, past_holes.is_empty()) {
         let e = &mut results[h];
+        let mut sets = kept_sets.lock().unwrap();
         for row in past_holes.chunks(2) {
             if !e.2.chunks(2).any(|x| x == row) {
                 e.0 += 1;
                 e.1 = e.1.wrapping_add(val::hash_row(7, row));
                 e.2.vec().extend_from_slice(row);
             }
+            // (where its worker finds it: a change takes it out with the rest of what is unknown)
+            let owner = eval::fact_owner(&prog, h, row, sets.len().max(1));
+            if let Some(set) = sets.get_mut(owner).and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(row)) {
+                set.insert(row);
+                let i = set.n - 1;
+                set.witness(i, &[eval::AXIOM]);
+            }
+        }
+        // (a state kept as rows reads each worker's share where it lies among them: resume::rows_state)
+        let lie: Vec<u64> = order.lock().unwrap().iter().filter_map(|&w| sets.get(w)?.get(h)).flat_map(|set| set.held().flatten().copied()).collect();
+        if lie.len() == e.2.len() {
+            e.2 = lie.into();
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
@@ -3908,6 +3928,10 @@ pub fn main(args: Vec<String>) {
         }).collect();
         holed.sort_unstable();
         holed.dedup();
+        // (where a carry begins: a rule that left out what it read as unknown is one it went through)
+        if holed.iter().any(|x| crate::shrug::reason_of(&x.1) != Some("inherited")) {
+            holed.retain(|x| crate::shrug::reason_of(&x.1) != Some("inherited"));
+        }
         if cut_by_wall(&prog) {
             let mut holes: Vec<String> = holed.iter().map(|x| x.1.clone()).collect();
             holes.sort_unstable();
@@ -4187,8 +4211,13 @@ pub fn main(args: Vec<String>) {
         let mut holes: Vec<u64> = Vec::new();
         // a label is a name in this tick's firings: past it, the value is plainly not known
         let plain_row = |row: &[u64]| -> Vec<u64> { row.iter().map(|&v| if label::wild(v) { eval::unk() } else { v }).collect() };
-        for (rel, row, fault) in next_holes.lock().unwrap().iter() {
+        let mut certain: crate::mesh::HashMap<usize, crate::mesh::HashSet<&[u64]>> = Default::default();
+        for (rel, row) in next_holes.lock().unwrap().iter() {
             let row = &plain_row(row);
+            // (what another firing stages for certain is no hole)
+            if certain.entry(*rel).or_insert_with(|| results[*rel].2.chunks(prog.rels[*rel].arity.max(1)).collect()).contains(&row[..]) {
+                continue;
+            }
             let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
             // a lattice's staged value is its cell's: the key
             let plain = format!("{name}[{book}]");
@@ -4196,7 +4225,7 @@ pub fn main(args: Vec<String>) {
             let row = if cell { &row[..row.len().saturating_sub(1)] } else { &row[..] };
             let list = d.list(row);
             let t = d.func(d.atom("$next"), &[d.atom(&name), d.atom(&book), val::int(at + 1), list]);
-            holes.extend([t, d.atom(if *fault { "fault_left_out" } else { "support_withdrawn" })]);
+            holes.extend([t, d.atom("fault_left_out")]);
         }
         // and the holes of this tick stay in the ticks after it
         let past: Vec<u64> = prog.hole.map(|h| results[h].2.to_vec()).unwrap_or_default();
@@ -4230,7 +4259,7 @@ pub fn main(args: Vec<String>) {
         let fired: Vec<u64> = [prog.derived_by, prog.derived_next].into_iter().flatten().flat_map(|i| results[i].2.iter().copied()).collect();
         // and the facts themselves, unknown in the next tick
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
-        for (rel, row, _) in next_holes.lock().unwrap().iter() {
+        for (rel, row) in next_holes.lock().unwrap().iter() {
             if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
                 unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(&plain_row(row));
             }

@@ -45,5 +45,5 @@ alarm(tlk_unholed).
 -- what a hole withdrew after it was staged is unknown at tick 1
 tlk_hole_read(ws, b) :- tl_ws(b).
 tlk_known(ws_a)      :- not tl_ws(a).
-tlk_staged_unholed() :- not hole[$kernel]($next(tl_ws, main, 1, $cons(b, $nil)), support_withdrawn).
+tlk_staged_unholed() :- not hole[$kernel]($next(tl_ws, main, 1, $cons(b, $nil)), fault_left_out).
 alarm(tlk_staged_unholed).

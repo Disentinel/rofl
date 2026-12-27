@@ -37,7 +37,8 @@ sgh_open(g5). sgh_open(g6).
 alarm(sgh_bad).
 -- each hole names its reason, read above the averages
 sgh_cell(G, Why)  :- sgh_nomean(g3), hole[$kernel]($cell(R, _, _, $cons(G, $nil)), Why), concludes[$kernel](R, sgs_mean).
-sgh_rule(Rel, Why) :- sgh_nomean(g3), hole[$kernel]($rule(R), Why), concludes[$kernel](R, Rel).
+-- (sgh_bad is concluded no earlier than this is read)
+sgh_rule(Rel, Why) :- sgh_nomean(g3), hole[$kernel]($rule(R), Why), concludes[$kernel](R, Rel), Rel != sgh_bad.
 sgh_unholed(g6)   :- sgh_nomean(g3), not sgh_cell(g6, agg_overflow).
 sgh_unholed(g7)   :- sgh_nomean(g3), not sgh_rule(sgs_micro, arith_overflow).
 sgh_unholed(g5)   :- sgh_nomean(g3), not sgh_rule(sg_age, arith_type_error).
