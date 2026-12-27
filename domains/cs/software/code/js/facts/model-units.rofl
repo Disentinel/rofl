@@ -335,6 +335,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", at_index).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", sel_int).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_plain).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", host_result).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", flat_list).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", settles_with).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_value).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", entry_pair).
@@ -2899,6 +2900,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", is_para
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", by_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", via).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", of_param_k).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", drawn_from).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", has_name).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", own_via).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", own_thru).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", thru).

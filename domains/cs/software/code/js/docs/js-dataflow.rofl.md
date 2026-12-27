@@ -2329,7 +2329,24 @@ A node may be as `node` it if [`host_src`](#host_src)(it, What, something) and [
   - a call C [calls back](js-callgraph.rofl.md#calls_back) F some when;
   - F [returns](#returns) a node E.
 
-`elem_somewhere`(C, E) if [`host_src`](#host_src)(C, `results`, something) and [`host_result`](#host_result)(C, E).
+`elem_somewhere`(C, E) if all of:
+  - [`host_src`](#host_src)(C, `results`, something);
+  - [`host_result`](#host_result)(C, E);
+  - unless [`flat_list`](#flat_list)(C, E).
+
+> `xs.flatMap((x) => [a, b])` holds a and b, and not the list of them
+
+In the code:
+
+<a id="flat_list"></a>`flat_list`(C, E) if all of:
+  - [the callee](js-callgraph.rofl.md#callee_of) of a call C [names the key](js-structure.rofl.md#prop_name) of some node "flatMap";
+  - C [is given](js-structure.rofl.md#argument_at) at 0 a node F;
+  - F [returns](#returns) a node E;
+  - [`array`](#array)(E).
+
+In the flow:
+
+`elem_somewhere`(C, X) if [`flat_list`](#flat_list)(C, E) and [`elem_any`](#elem_any)(E, X).
 
 > `Promise.allSettled(xs)`: an outcome per value, whose `value` is the value
 
