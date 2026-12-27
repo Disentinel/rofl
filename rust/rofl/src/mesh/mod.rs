@@ -601,7 +601,7 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     let workers = view.as_ref().map(resume::View::workers).unwrap_or_default();
     let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).chain(sought.iter().map(|s| Shard::Lazy(s))).collect();
     let at = view.as_ref().map(|v| &v.at).or(sought.as_ref().map(|s| &s.at)).expect("one of them");
-    if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
+    if (sought.is_none() || !whynots.is_empty()) && prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
         return Err("it holds unknowns".into());
     }
     let mut asked = Vec::new();
