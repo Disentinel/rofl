@@ -34,7 +34,7 @@
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 417 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-closures](js-walk-closures.rofl.md) | 87 | 39 | 4 | 35 | 2 | 244 | 20 | 0 | 1 | 0 |
@@ -49,14 +49,15 @@
 | [js-walk-objects](js-walk-objects.rofl.md) | 190 | 85 | 18 | 67 | 0 | 425 | 35 | 0 | 1 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 31 | 19 | 2 | 17 | 0 | 67 | 6 | 0 | 4 | 0 |
 | [js-walk-paths](js-walk-paths.rofl.md) | 74 | 35 | 4 | 31 | 0 | 169 | 17 | 0 | 2 | 0 |
+| [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 100 | 4 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
 | [js-walk-questions](js-walk-questions.rofl.md) | 253 | 73 | 15 | 58 | 0 | 498 | 45 | 0 | 2 | 0 |
-| [js-walk-sources](js-walk-sources.rofl.md) | 128 | 57 | 14 | 43 | 0 | 329 | 26 | 0 | 3 | 0 |
+| [js-walk-sources](js-walk-sources.rofl.md) | 128 | 57 | 14 | 43 | 0 | 330 | 26 | 0 | 3 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
-| [js-walk](js-walk.rofl.md) | 211 | 74 | 15 | 57 | 0 | 416 | 47 | 0 | 17 | 0 |
+| [js-walk](js-walk.rofl.md) | 211 | 74 | 15 | 57 | 0 | 418 | 47 | 0 | 17 | 0 |
 
-2302 heads without a phrase across these files.
+2317 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2172,6 +2173,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `made_cls` in the typed and in the walk
 - `carries` in the taint and in the walk
 - `given` in the typed and in the walk
+- `own_read` in the flow and in the walk
 - `acts` in the flow and in the walk
 - `passes` in the field and in the walk
 - `rest_at` in the code and in the walk

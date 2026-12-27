@@ -44,6 +44,7 @@ Reads:
 - from js-walk-made: [own_run](js-walk-made.rofl.md#own_run)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [above_said](js-walk-objects.rofl.md#above_said), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [socket](js-walk-objects.rofl.md#socket)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
+- from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [inner](js-walk-sources.rofl.md#inner), [out](js-walk-sources.rofl.md#out), [tail](js-walk-sources.rofl.md#tail)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler)
@@ -85,12 +86,14 @@ A node
 - is asked put(a key K, V) if all of:
   - [`puts`](js-bundles.rofl.md#puts)(it, K, V);
   - K [is asked for](js-jsx.rofl.md#known);
-  - unless it [is the this of some class](js-walk-objects.rofl.md#of_scope).
+  - unless it [is the this of some class](js-walk-objects.rofl.md#of_scope);
+  - unless [`on_promise`](js-walk-promises.rofl.md#on_promise)(it, K).
 - is asked at(a key K, to(a node N)) if all of:
   - N [reads the key](js-bundles.rofl.md#mem) of it K;
   - K [is asked for](js-jsx.rofl.md#known);
   - N [is asked something](js-walk-effects.rofl.md#busy);
-  - unless it [is the this of some class](js-walk-objects.rofl.md#of_scope).
+  - unless it [is the this of some class](js-walk-objects.rofl.md#of_scope);
+  - unless [`of_promise`](js-walk-promises.rofl.md#of_promise)(N).
 - is asked at(a key K, to(a node E)) if all of:
   - [`el_mem`](js-walk-lists.rofl.md#el_mem)(E, it, K);
   - K [is asked for](js-jsx.rofl.md#known);
