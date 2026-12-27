@@ -10,7 +10,8 @@ default: walk
 > `{ lists: [...a, ...b], tables: extend({}, a, b), onError }`, keeps it far from where it was written, and runs what it holds
 > (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
 
-> `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is
+> `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
+> Not through `has(T, k) ? T[k] : T.plain`: two of these in the chat of vscode, and the whole of src/vs did not end
 
 Reads:
 
@@ -27,7 +28,9 @@ Reads:
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
 - from outside these files, in the value:
+  - <a id="assign"></a>`assign`
   - <a id="enumerates"></a>`enumerates`
+  - <a id="logical"></a>`logical`
   - <a id="spread_args"></a>`spread_args`
 
 `run_as`(X) if [`run_behind`](#run_behind)(X) and a node X [has the computed key](js-dataflow.rofl.md#computed_key) some node.
@@ -40,7 +43,7 @@ Reads:
 <a id="run_through"></a>`run_through`(E, X) either:
 
 1. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
-2. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value.
+2. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value and [`logical`](#logical)(E, something, something, something).
 
 > `context.tables[name](node)`, where the table came from further than its text: any function it holds. Where the table is in sight this
 > is `from_table` (js-walk-forms.rofl). Only the run goes to look for the table, as `put(run_any, U)`, a job like any write; and only where the
@@ -126,7 +129,7 @@ A node is asked a job N if all of:
   - N is at(`each`, J).
 
 > `now = Object.assign({}, defaults); let k; for (k in options) now[k] = options[k]`: an object made there and filled, by a name
-> declared before the loop
+> declared before the loop, and only where the loop writes under that name
 
 `in_the_text`(T) if all of:
   - [`filled_here`](js-named-calls.rofl.md#filled_here)(T);
@@ -134,5 +137,13 @@ A node is asked a job N if all of:
   - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(X, C);
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(X).
 
-`walked_name`(D) if [`enumerates`](#enumerates)(something, T, something) and a node T [sees](js-dataflow.rofl.md#sees_binder) D.
+`walked_name`(D) if all of:
+  - [`enumerates`](#enumerates)(something, T, something);
+  - a node T [sees](js-dataflow.rofl.md#sees_binder) D;
+  - [`writes_under`](#writes_under)(D).
+
+<a id="writes_under"></a>`writes_under`(D) if all of:
+  - [`assign`](#assign)(something, N, something);
+  - a node N [has the computed key](js-dataflow.rofl.md#computed_key) E;
+  - E [sees](js-dataflow.rofl.md#sees_binder) D.
 

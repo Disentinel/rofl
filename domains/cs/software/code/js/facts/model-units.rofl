@@ -3108,6 +3108,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", runs).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", puts).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", in_the_text).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", walked_name).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", writes_under).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", is_host).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", o_site).
