@@ -332,7 +332,7 @@ export const DOORS: Record<string, Door> = {
       if (a.place.rofl(['load', ...files]).code !== 0) { rules = rules.filter((r) => `+ ${r}` !== log.at(-1)); put(); continue; }
       const verb = a.r.of(VERBS), rel = a.r.of(verb === 'excise' ? facts.map(nameOf) : concluded(a));
       const q = verb === 'excise' ? base(a.r.of(facts)) : literal(a, rel, question(a, rel, verb === 'why'));
-      const [kept, fresh] = [{}, { XDG_CACHE_HOME: path.join(a.place.dir, `fresh${step}`) }].map((env) => a.place.rofl([verb, q, ...files], env));
+      const [kept, fresh] = ([{}, { XDG_CACHE_HOME: path.join(a.place.dir, `fresh${step}`) }] as Env[]).map((env) => a.place.rofl([verb, q, ...files], env));
       a.place.rofl(['down'], { XDG_CACHE_HOME: path.join(a.place.dir, `fresh${step}`) });
       if (kept.code !== fresh.code || kept.out !== fresh.out) return [`${verb} ${q} after ${log.join(' ')}\n     kept ${kept.code}: ${kept.out.slice(0, 500)}\n     anew ${fresh.code}: ${fresh.out.slice(0, 500)}`];
     }
