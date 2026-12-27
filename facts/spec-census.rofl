@@ -457,6 +457,7 @@ check[checks]("rust/rofl/tests/why_holds.rs", "a_group_a_hole_holds_is_a_cell", 
 check[checks]("rust/rofl/tests/why_holds.rs", "a_recursion_on_demand_is_told_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "a_past_fact_names_every_rule_that_held_it", test).
 check[checks]("rust/rofl/tests/why_holds.rs", "a_cell_decided_over_an_unknown_says_so", test).
+check[checks]("rust/rofl/tests/why_holds.rs", "a_sealed_world_told_facts_in_columns_says_why_as_load_does", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
 check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
