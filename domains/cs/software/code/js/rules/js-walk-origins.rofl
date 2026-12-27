@@ -12,12 +12,12 @@ born[walk](C)              :- host_gives[walk](C).
 -- comes there would hold it)
 lands[walk](V, J)          :- laid_on_host[walk](X, K, V), does[walk](X, at(K, J)).
 laid_on_host[walk](X, K, V) :- from_host[walk](X), does[walk](X, put(K, V)), own_symbol[code](_, K).
--- kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`)
-asks_f[walk](E, P)         :- keyed[walk](P, _), from_host[walk](E), src[walk](P, E).
--- (only what is laid and asked under such a symbol: `session.request()` may as well be a method of the program, which has its own way back)
+-- kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`). Only what is
+-- laid and asked under such a symbol: `session.request()` may as well be a method of the program, and its `dispose` one of any class
 does[walk](E, put(K, V))   :- out_host[walk](T, E), puts_in[walk](T, K, V), own_symbol[code](_, K).
 does[walk](E, at(K, J))    :- out_host[walk](T, E), asks_by[walk](T, K, J), own_symbol[code](_, K).
 out_host[walk](T, E)       :- out[walk](F, T), from_host[walk](E), src[walk](ret(F), E).
+out_host[walk](fd(P), E)   :- keyed[walk](P, _), from_host[walk](E), src[walk](P, E).
 
 -- `resource.runInAsyncScope(f, o, a, b)` of Node's AsyncResource is `f.call(o, a, b)`
 in_scope[walk](C, F)       :- member_call[flow](C, _, "runInAsyncScope"), arg_at[flow](C, 0, F), not resolves[code](C, _).
