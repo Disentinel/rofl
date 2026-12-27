@@ -52,8 +52,8 @@ if (!again) {
   const host = /^host: (.*)$/m.exec(execFileSync('rustc', ['-vV'], { encoding: 'utf8' }))![1].toUpperCase().replaceAll('-', '_');
   for (const c of runs) {
     let t = Date.now();
-    // the lines alone of what the compiler knows for a debugger: the binaries are half as long, and nothing else is read
-    const debug = Object.fromEntries(['DEV', 'TEST'].flatMap((p) => [[`CARGO_PROFILE_${p}_OPT_LEVEL`, '0'], [`CARGO_PROFILE_${p}_DEBUG`, 'line-tables-only']]));
+    // all the compiler knows for a debugger: with its lines alone a small function is said to begin in the library
+    const debug = Object.fromEntries(['DEV', 'TEST'].flatMap((p) => [[`CARGO_PROFILE_${p}_OPT_LEVEL`, '0'], [`CARGO_PROFILE_${p}_DEBUG`, 'full']]));
     const r = spawnSync('sh', ['-c', c], { cwd: fs.realpathSync(at('run')), encoding: 'utf8', maxBuffer: 1 << 30, env: { ...process.env, CARGO_TARGET_DIR: at('target'), ...debug,
       // no function is written into its caller, so that none is missing from the record; the library's checks of its own pointers are a third of the work and call nobody; and a call of another crate is written by name, not through a table
       RUSTC_BOOTSTRAP: '1', RUSTFLAGS: `${process.env.RUSTFLAGS ?? ''} -Zinline-mir=no -Zub-checks=no -Zplt=yes`,
