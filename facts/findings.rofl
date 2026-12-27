@@ -17834,3 +17834,10 @@ finding(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, lesson).
 recorded(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "2026-12-27").
 finding_note(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "CARRYING WHO ASKS ALONG A RING OF QUESTIONS IN PLACE OF THE ANSWERS LOOKED 130 M FIRINGS CHEAPER ON PAPER AND WAS 114 M DEARER. The sketch over the dumped graph counted the two relations that ask most; five more read the same closure, and each wrote its own pairs. The answers were the same row for row, which made it easy to undo. A sketch of a rewrite lists every premise that reads the relation before the twelve minutes are spent.").
 addressed_by(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "facts/worklist.rofl").
+
+finding(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, defect).
+recorded(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, "2026-12-27").
+finding_note(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, "AFTER A TICK `rofl serve` ANSWERED EVERY VALUE STAGED INTO A LATTICE, NOT THE ONE ITS CELL CLOSED ON. Noted as a row beside the shrug of a cell that cannot fold; it was wider: `lattice best(A, min C)` with 1 and 2 staged for one cell answered both, where `rofl ask --ticks 1` and the rules of the same session read 1. The tick put what it staged into the session's store as given facts, and a question reads the store. The staged values now lie beside the store (`Eval::staged_to_cells`), go back into it only to be evaluated, saved as a seed or taken out, and are kept in a volume. Beside it: a tagged relation only `@next` rules conclude (`tag best(A, tropical C). best(k, Y)@next :- n(Y).`) was folded by TypeScript and not by mesh, so `rofl ask` too answered 1 and 2: mesh looked for its arity among the rules of this tick alone.").
+addressed_by(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, "rust/rofl/src/engine.rs").
+addressed_by(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, "rust/rofl/src/mesh/world.rs").
+addressed_by(f_a_staged_value_is_given_to_its_cell_and_is_no_fact, "rust/rofl/tests/ticks.rs").
