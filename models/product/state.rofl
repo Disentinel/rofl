@@ -39,7 +39,7 @@ ran_once(Q) :- ran(Q, _).
 -- ===================================================================== FROM A GOAL DOWN TO A LINE
 serves_feature(Q, F) :- entry_runs(K, W, Q), offers(_, K, W, F).
 serves_goal(Q, G)    :- serves_feature(Q, F), for_goal(F, G).
-serves_goal(Q, G)    :- entry_runs(K, W, Q), way(K, W, G).
+serves_goal(Q, G)    :- way(K, W, G), entry_runs(K, W, Q).
 has_goal(Q)          :- serves_goal(Q, _).
 goal_lines(G, Fns, L) :- aimed_at(G), Fns is count(Q : serves_goal(Q, G)), L is sum(N ; P : serves_goal(P, G), fn_lines(P, _, _, N)).
 aimed_at(G) :- for_goal(_, G).
