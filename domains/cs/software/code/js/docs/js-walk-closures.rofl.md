@@ -19,8 +19,8 @@ Reads:
 - from js-dataflow, in the code: [param_rest](js-dataflow.rofl.md#param_rest)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use)
 - from js-errors, in the error: [lets_out](js-errors.rofl.md#lets_out)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [runs_plain](js-jsx.rofl.md#runs_plain)
-- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_maker](js-named-calls.rofl.md#by_maker), [getter](js-named-calls.rofl.md#getter), [gives_written](js-named-calls.rofl.md#gives_written), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [made_as_this](js-named-calls.rofl.md#made_as_this), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [result](js-named-calls.rofl.md#result), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
+- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_maker](js-named-calls.rofl.md#by_maker), [getter](js-named-calls.rofl.md#getter), [gives_written](js-named-calls.rofl.md#gives_written), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [made_as_this](js-named-calls.rofl.md#made_as_this), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of)
@@ -573,5 +573,5 @@ A job N hands on a job J either:
 Rs(an invocation C) hands on a job T if all of:
   - [`map_reads`](#map_reads)(F, something, something);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - C [is asked of its result](js-named-calls.rofl.md#result) T.
+  - C [is asked of its result](js-jsx.rofl.md#result) T.
 

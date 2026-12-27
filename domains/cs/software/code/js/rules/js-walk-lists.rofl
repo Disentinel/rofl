@@ -15,7 +15,7 @@ own_place[walk](F, I) :- from_field[walk](gp(F, I), _).
 at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, nth(I), J).
 at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, each, J).
 own_part[walk](A, E) :- yielded[walk](_, A), elem_at[walk](A, _, E), of_own[walk](E).
-yields_free[walk](F, E) :- yielded[walk](F, E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
+yields_free[walk](F, E) :- yielded[walk](F, E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
 does[walk](E, ea(J)) :- yields_free[walk](F, E), out[walk](F, J), takes_el[walk](J).
 -- A WRAPPER MADE IN THE CLASS: `this.map.set(k, new Entry(k, value))`, `return this.map.get(k)?.value`. What lies in the wrapper is
 -- a place of the object itself, `in(K, K2)`: what one map was given is asked of that map, and not of every map of the class.
@@ -197,8 +197,7 @@ el_mem[walk](U, O, el(K)) :- list_call[walk](_, "set", _, K), list_use[walk](X, 
 el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), given_el[walk](C, G, U).
 -- A LIST, A MAP OR A DICTIONARY WRITTEN IN A FUNCTION (`const r = []; r.push(x); return r`, `d[key] = v`): what is put in it
 -- where it is in sight lies in it under `each`, and whoever takes an element out, there or far from there, asks it so.
-bag[walk](B)            :- host_list[walk](B), not passed_on[walk](B).
-passed_on[walk](X)      :- takes[walk](X, _).
+bag[walk](B)            :- host_list[walk](B), not takes[walk](B, _).
 bag[walk](B)            :- empty_object[walk](B).
 in_bag[walk](X, B)      :- takes[walk](X, B), bag[walk](B).
 in_bag[walk](X, B)      :- takes[walk](X, Y), in_bag[walk](Y, B).

@@ -58,6 +58,8 @@ own_call[walk](E, F)       :- jsx_makes[walk](F), props_of[walk](E, _).
 settled[walk](E, F)        :- own_call[walk](E, F).
 arg[walk](E, 0, Nm)        :- own_call[walk](E, _), jsx_of[walk](E, Nm).
 arg[walk](E, 1, P)         :- own_call[walk](E, _), props_of[walk](E, P).
+-- and gives back what F does: `const page = <App/>; page.toString()`, a renderer that reads `page.tag`
+result[walk](E, J)         :- does[walk](E, J), own_call[walk](E, _).
 
 -- A PACKAGE'S
 pkg_draws[walk](E, Nm)         :- jsx_of[walk](E, Nm), not own_runtime[walk](_).

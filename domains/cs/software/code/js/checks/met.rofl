@@ -11,9 +11,13 @@ shape_met(r3ba3ed78, 3, 1, 0).  -- speaks[check](H) :- takes_failure[check](H, _
 shape_met(r491bc2ad, 0, 0, 0).  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, Name), nearest_v[flow](F, X), param[value](F, I, P), names_in[check](P, Name), runs_
 shape_met(r5ea5e1fe, 1, 4, 0).  -- names[check](X, P) :- under[check](_, X), ref[value](X, Name), nearest_v[flow](F, X), param[value](F, _, P), binds[value](P, Name).
 shape_met(r6b291860, 14, 1, 2).  -- leaves[check](N) :- when_none[check](N), inside[tree](N, X), exits[value](X, return).
+shape_met(r7257e1ea, 4, 1, 0).  -- takes_failure[check](F, C) :- from_read[check](X, C), chained[check](X, M), callee_of[code](M, N), selects[flow](N, "catch"), arg_at[flow](M, 0, A), n
 shape_met(r7804d6e7, 1, 1, 1).  -- speaks[check](H) :- takes_failure[check](H, _), inside[tree](H, X), exits[value](X, throw).
+shape_met(r7b54b6ae, 0, 0, 0).  -- waits_nothing[check](A, F) :- awaits[value](A, M), mapped[check](M, F), async_body[code](F).
+shape_met(r86934133, 2, 1, 2).  -- waits_nothing[check](P, F) :- all_of[check](P), arg_at[flow](P, 0, M), mapped[check](M, F), not async_body[code](F), not gives_back[check](F).
 shape_met(r970b7048, 0, 0, 0).  -- words[check](H, A) :- noticed[check](past_the_handler, _, H), inside[tree](H, A), oxc_c[ast_oxc](A, quasis, _, Q), oxc_a[ast_oxc](Q, value_cooked, L),
 shape_met(r9a1a13b3, 14, 1, 3).  -- own_text[check](S, L) :- throws[value](S, V), inside[tree](V, X), oxc_a[ast_oxc](X, value_cooked, L), L != "".
 shape_met(ra381b231, 0, 0, 0).  -- none_of[check](G, X) :- unary[value](G, "!", X).
 shape_met(rb05fc8d6, 583, 1, 0).  -- runs_in[check](F, G) :- runs_now[code](C, G), nearest_v[flow](F, C).
+shape_met(rb4bf3e30, 0, 0, 0).  -- read_as_empty[check](H, W) :- over_empty[check](H, C, W), loses[check](C, W), not told_none[check](C).
 shape_met(rf9e93a87, 0, 0, 0).  -- written_of[check](W, E) :- written_of[check](W, X), runs_now[code](X, F), returns[flow](F, E).

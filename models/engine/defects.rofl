@@ -22,6 +22,7 @@ class(later,    "a promise and the value it brings are taken for one, or for all
 class(outside,  "the object comes from a package, another process or only from a test").
 class(cost,     "a join enters by a word many share, or a rule right alone does not end beside the rest").
 class(unsaid,   "nothing is named and nothing is said to be unknown, or the unknown is said of others").
+class(apart,    "nothing is silent: each wants a thing of its own, a value worked out, a fact of the scanner, a word defined").
 class(generic,  "Rust: a call on a type parameter is not told by the type it was made with").
 class(door,     "one world asked by another way (workers, processes, a delta, a bound question) says another thing").
 class(tool,     "a check is there and does not speak: excused by name, blind to a term, no alarm, outside the tree").
@@ -99,15 +100,15 @@ is(w_js_zod_with_its_tests_does_not_end, cost).
 is(w_js_walk_tests_in_time, cost).
 is(w_js_maybe_across_packages, cost).
 is(w_whole_src_vs_converges, cost).
-is(w_js_v8_says_unknown, unsaid).
-is(w_js_v8_wrong_on_code_set_aside, unsaid).
-is(w_js_v8_order_of_a_field, unsaid).
+is(w_js_v8_says_unknown, apart).
+is(w_js_v8_wrong_on_code_set_aside, origin).
+is(w_js_v8_order_of_a_field, apart).
 is(w_js_what_one_hands_over_is_unknown_to_him_too, unsaid).
-is(w_js_taint_and_config_only_the_old_model_said, unsaid).
-is(w_js_effects_the_next_sources_on_vscode, unsaid).
+is(w_js_taint_and_config_only_the_old_model_said, apart).
+is(w_js_effects_the_next_sources_on_vscode, apart).
 is(w_js_export_used_at_home, unsaid).
-is(w_js_search_comments, unsaid).
-is(w_checks_flag_handed_on, unsaid).
+is(w_js_search_comments, apart).
+is(w_checks_flag_handed_on, apart).
 is(w_rust_an_argument_three_deep, generic).
 is(w_rust_misses_of_one_line_each, generic).
 is(w_rust_iter_copied_is_a_trait_of_the_crate, generic).
@@ -124,6 +125,13 @@ is(w_a_join_that_never_met, tool).
 is(w_lint_takes_a_name_inside_a_term_for_a_word, tool).
 is(w_lint_unread_rows, tool).
 is(w_js_walk_split_by_its_questions, tool).
+is(w_js_render_through_the_app_of_the_request, origin).
+is(w_js_settings_of_one_object_meet, table).
+is(w_lint_both_sides_of_one_instance, tool).
+is(w_lint_a_column_of_text_and_node, tool).
+is(w_lint_one_body_under_two_names, tool).
+is(w_lint_a_fact_of_the_whole_function, instance).
+is(w_lint_a_join_whose_size_is_the_answer, cost).
 is(w_models_rules_that_read_much_for_little, cost).
 is(w_js_every_caller_hands_one_set, instance).
 is(w_js_named_callback_beside_its_value, instance).
@@ -162,6 +170,7 @@ repair(wrappers, wrap, 13, "a closure is of the call that made it, and holds wha
 repair(tables, table, 14, "an element is asked by its place or its key, with the call that put it there").
 repair(keys, key, 15, "a name put together is matched by the part that is written").
 repair(origins, origin, 16, "what is left after the forms above, asked again").
+repair(rest, apart, 17, "one by one, each by what its item says next").
 
 edits(judge, "js/rules/js-walk.rofl"). edits(judge, "js/rules/js-walk-objects.rofl"). edits(judge, "js/rules/js-walk-sources.rofl"). edits(judge, "js/rules/js-walk-closures.rofl").
 edits(judge, "js/rules/js-walk-lists.rofl"). edits(judge, "js/rules/js-walk-literals.rofl"). edits(judge, "js/rules/js-walk-questions.rofl"). edits(judge, "js/rules/js-walk-copies.rofl").
@@ -173,6 +182,7 @@ edits(doors, "rust/rofl/src/mesh/").
 edits(record, "js/record/"). edits(record, "js/scanner/").
 edits(instances, "js/rules/js-walk-objects.rofl"). edits(instances, "js/rules/js-walk-arms.rofl"). edits(instances, "js/rules/js-walk-questions.rofl"). edits(instances, "js/rules/js-walk-sources.rofl"). edits(instances, "js/rules/js-named-calls.rofl").
 edits(unknowns, "js/rules/js-answers.rofl"). edits(unknowns, "checks/").
+edits(unknowns, "js/rules/js-api-effects.rofl"). edits(unknowns, "js/rules/js-walk-effects.rofl"). edits(unknowns, "js/rules/js-modules.rofl"). edits(unknowns, "js/rules/js-taint.rofl").
 edits(jsx, "js/rules/js-jsx.rofl").
 edits(proxies, "js/rules/js-walk-proxy.rofl").
 edits(options, "js/rules/js-walk-options.rofl").
@@ -187,6 +197,7 @@ waits(R, judge)     :- of_js_form(R).
 of_js_form(unknowns). of_js_form(jsx). of_js_form(proxies). of_js_form(options). of_js_form(promises).
 -- a clone, a wrapper and a table followed while a rule still speaks of the class do not end (joi, 2026-12-24; whole src/vs, 12-25)
 waits(copies, instances). waits(wrappers, instances). waits(tables, instances).
+waits(rest, unknowns).
 waits(origins, copies). waits(origins, wrappers). waits(origins, tables).
 
 -- ============================================================== THE WAVES

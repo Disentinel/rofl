@@ -1,5 +1,4 @@
 -- domains/cs/net/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
-lint_no_instance(http_reach, "a request and the handler that answers it, by the address and the path, not a call of the handler").
 -- what the configuration of the servers says: a world brings it as facts, and one without them answers without the network
 edb(net_told).
 net_told(allows). net_told(allows_group). net_told(cert). net_told(client_cert). net_told(guard). net_told(hop). net_told(hop_from).

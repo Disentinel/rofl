@@ -487,10 +487,11 @@ pub static SPILL_DISK_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::A
 /// The process spills past the wall (the mesh engine sets it): the kernel's evaluation it runs (a world loaded) puts
 /// its columns on disk at the wall and goes on, and stops there only when the disk is full too.
 pub static WALL_SPILLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to a page).
+/// The smallest column a spill puts on disk: 64 KiB, or `ROFL_SPILL_MIN` bytes (a test sets it to the least there is: a node of the map
+/// that tells the blocks on disk must stay in the heap, or its lock is taken twice).
 pub fn spill_min() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *N.get_or_init(|| std::env::var("ROFL_SPILL_MIN").ok().and_then(|v| parse_bytes(&v)).map_or(64 << 10, |n| n.clamp(4096, 1 << 20) as usize))
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_MIN").ok().and_then(|v| parse_bytes(&v)).map_or(64 << 10, |n| n.clamp(1024, 1 << 20) as usize))
 }
 /// The free space the engine never takes from a disk it writes: a kept world stops above it, and so does the spill.
 pub const DISK_FLOOR: u64 = 5 << 30;

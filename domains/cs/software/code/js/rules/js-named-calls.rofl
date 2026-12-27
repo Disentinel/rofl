@@ -234,7 +234,7 @@ new[walk](E, CD)           :- new_seen[walk](E, CD).
 new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), construct[value](E).
 new[walk](E, CD)           :- new_met[walk](E, CD).
 inst[walk](m(E, CD), J)    :- new_met[walk](E, CD), made_one[walk](E, J).
-made_one[walk](E, J)       :- inst[walk](o(_, _, E), J).
+made_one[walk](E, J)       :- new_met[walk](E, _), obj_new[walk](E, O), inst[walk](O, J).
 class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
 lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
@@ -522,11 +522,11 @@ put_on_self[walk](F, M)    :- assign[value](_, L, F), fn_value[flow](F), object_
 
 -- A NAME THE CALL SAYS: `set(name, v) { this.settings[name] = v }`, `get(name) { return this.settings[name] }`. What `set('view', View)`
 -- puts lies under 'view', what `get('view')` gives back is what lies there; a function that only hands its name on says it at its own calls
-stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
-                              object_of[code](L, X), not is_param[walk](X, _, _), one_table[walk](X), not walks_down[walk](F).
 -- (a table held in a field or written in sight; `const t = this.byRoot.get(root); t[name] = v` is any table that was ever kept)
-one_table[walk](X)            :- mem[walk](X, _, _).
-one_table[walk](X)            :- node_of[flow](X, _).
+stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
+                              object_of[code](L, X), not is_param[walk](X, _, _), mem[walk](X, _, _), not walks_down[walk](F).
+stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
+                              object_of[code](L, X), not is_param[walk](X, _, _), node_of[flow](X, _), not walks_down[walk](F).
 stores_key[walk](G, N, M, X)  :- stores_key[walk](F, J, I, X), runs[walk](C, F), arg[walk](C, J, B), is_param[walk](B, G, N), arg[walk](C, I, V), is_param[walk](V, G, M).
 -- (put there once for all the calls, `said(X)`, and told apart by their names at the table itself)
 does[walk](X, put(each, said(X))) :- put_said[walk](X, _, _).
@@ -588,9 +588,9 @@ holds_read[walk](V, N)             :- passes[value](V, X), holds_read[walk](X, N
 itself_on[walk](F, E)          :- resolves[code](C, F), arg_at[flow](C, _, E).
 of_member[walk](N, N)          :- computed_key[code](N, _).
 of_member[walk](E, N)          :- takes[walk](E, N), computed_key[code](N, _).
-at_hand[walk](N)               :- mem[walk](_, N, _).
-at_hand[walk](N)               :- ret[walk](_, N).
-at_hand[walk](N)               :- back_to[walk](_, N).
+at_hand[walk](N)               :- by_a_name[walk](N), mem[walk](_, N, _).
+at_hand[walk](N)               :- by_a_name[walk](N), ret[walk](_, N).
+at_hand[walk](N)               :- by_a_name[walk](N), back_to[walk](_, N).
 -- ...and the same of an object made by `new`: `const r = new Renderer()`, `const was = r[name]`, `r[name] = (...a) => was.apply(r, a)`
 -- (the object made in sight of the read: what a program merges by its keys, `into[k] = merge(into[k], from[k])`, holds things of any class)
 does[walk](M, run(C))         :- made_near[walk](N, CD), jobs[walk](to(N), run(C)), look[walk](CD, _, M), is_fn[walk](M).

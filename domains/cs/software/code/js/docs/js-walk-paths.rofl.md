@@ -20,7 +20,8 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
-- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read), [result](js-named-calls.rofl.md#result)
+- from js-jsx: [result](js-jsx.rofl.md#result)
+- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [ret](js-text.rofl.md#ret)
@@ -256,7 +257,7 @@ Reads:
 
 <a id="asked_at"></a>`asked_at`(C, K, J) either:
 
-1. if [`path_at`](#path_at)(C, something, K) and an invocation C [is asked of its result](js-named-calls.rofl.md#result) J;
+1. if [`path_at`](#path_at)(C, something, K) and an invocation C [is asked of its result](js-jsx.rofl.md#result) J;
 2. if [`path_at`](#path_at)(C, something, K), and a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
 
 A job N hands on a job E either:

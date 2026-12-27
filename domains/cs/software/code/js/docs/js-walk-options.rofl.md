@@ -73,8 +73,7 @@ A node is asked put(`run_any`, U) if [`far_table`](#far_table)(U, it).
 
 <a id="far_read"></a>`far_read`(U, X) if all of:
   - a node U [is an element of](js-text.rofl.md#elof) a node X;
-  - [`kept_as`](#kept_as)(X, K);
-  - [`names_table`](#names_table)(K);
+  - [`kept_as`](#kept_as)(X, something);
   - unless [`in_sight_table`](js-walk-forms.rofl.md#in_sight_table)(U).
 
 <a id="to_far"></a>`to_far`(U) if [`far_read`](#far_read)(U, something).
@@ -91,7 +90,7 @@ A node is asked put(`run_any`, U) if [`far_table`](#far_table)(U, it).
 
 <a id="kept_as"></a>`kept_as`(X, K) either:
 
-1. if a node X [reads the key](js-bundles.rofl.md#mem) of some node a key K;
+1. if [`names_table`](#names_table)(K) and a node X [reads the key](js-bundles.rofl.md#mem) of some node a key K;
 2. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`kept_as`](#kept_as)(Y, K).
 
 <a id="names_table"></a>`names_table`(K) if [`has`](js-jsx.rofl.md#has)(something, K, V) and [`table_at`](js-walk-forms.rofl.md#table_at)(V, something).

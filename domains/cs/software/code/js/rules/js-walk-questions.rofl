@@ -71,7 +71,8 @@ in_tok[walk](T, R) :- jobs[walk](T, R), tok_b[walk](T), rd_t[walk](R).
 read_open[walk](R) :- ends_at[walk](_, R).
 read_open[walk](R) :- looked[walk](R), rd_t[walk](R).
 read_open[walk](R) :- in_tok[walk](_, R).
-read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
+read_open[walk](R) :- inst_rd[walk](_, R).
+inst_rd[walk](O, R) :- inst[walk](O, R), rd_t[walk](R).
 read_open[walk](R) :- comes_in[walk](R).
 read_open[walk](R) :- at_this[walk](_, R).
 stood[walk](T, K) :- read_open[walk](rd(T, K)).
@@ -81,9 +82,10 @@ rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jobs[walk](X
 rd_in[walk](rd(T, K), back(X)) :- stood[walk](T, K), j_at[walk](T, K, back(X)).
 -- which reads ask it: only where that is looked at
 read_by[walk](R) :- looked[walk](R), rd_t[walk](R).
-read_by[walk](rd(U, K)) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U).
+-- (the steps are in goes_to_rd already)
+read_by[walk](rd(U, K)) :- read_by[walk](rd(T, K)), handed_to[walk](T, U), goes_to_rd[walk](rd(T, K), rd(U, K)), stood[walk](T, K).
 reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), j_at[walk](T, K, to(N)).
-reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U), reader[walk](rd(U, K), N).
+reader[walk](rd(T, K), N) :- reader[walk](rd(U, K), N), goes_to_rd[walk](rd(T, K), rd(U, K)), read_by[walk](rd(T, K)), handed_to[walk](T, U), stood[walk](T, K).
 rd_at[walk](R, K, J) :- rd_in[walk](R, at(K, J)).
 -- A QUESTION THAT LEADS TO ANOTHER ONE HOLDS THE ANSWERS OF BOTH, so what is given it is given the answers, and never the other
 -- question to open again: in a ring of questions each would open all the others
@@ -151,8 +153,9 @@ all_at[walk](E, R) :- ends_at[walk](E, R), param[walk](E, _, _).
 all_at[walk](E, R) :- ends_at[walk](E, R), is_fn[walk](E).
 jobs[walk](T, J) :- in_tok[walk](T, R), rd_un[walk](R, J).
 jobs[walk](T, at(K, J)) :- in_tok[walk](T, R), rd_at[walk](R, K, J).
-inst[walk](O, J) :- inst[walk](O, R), rd_un[walk](R, J).
-inst[walk](O, at(K, J)) :- inst[walk](O, R), rd_at[walk](R, K, J), obj_k[walk](O, K).
+inst[walk](O, J) :- inst_rd[walk](O, R), rd_un[walk](R, J).
+inst[walk](O, at(K, J)) :- inst_rd[walk](O, R), rd_at[walk](R, K, J), class_of[walk](O, CD), class_k[walk](CD, K).
+inst[walk](any(CD), at(K, J)) :- inst_rd[walk](any(CD), R), rd_at[walk](R, K, J), below_k[walk](CD, K).
 at_this[walk](X, R) :- in_literal[walk](X, _), does[walk](X, R), rd_t[walk](R).
 of_this[walk](X, J) :- at_this[walk](X, R), rd_un[walk](R, J).
 of_this[walk](X, at(K, J)) :- at_this[walk](X, R), rd_at[walk](R, K, J).
@@ -235,8 +238,6 @@ class_k[walk](CD, K) :- above[walk](CD, A), field[walk](A, K, _).
 class_k[walk](CD, K) :- above[walk](CD, A), place[walk](A, K).
 class_k[walk](CD, K) :- put_on[walk](O, K, _), class_of[walk](O, CD).
 below_k[walk](CD, K) :- above[walk](B, CD), class_k[walk](B, K).
-obj_k[walk](O, K) :- class_of[walk](O, CD), class_k[walk](CD, K).
-obj_k[walk](any(CD), K) :- below_k[walk](CD, K).
 -- which keys, the class says: every object of it is asked the same of the same job
 class_at[walk](CD, T) :- inst[walk](O, T), full[walk](T), class_of[walk](O, CD).
 class_asks[walk](CD, T, K, R) :- class_at[walk](CD, T), class_k[walk](CD, K), asks_by[walk](T, K, R).

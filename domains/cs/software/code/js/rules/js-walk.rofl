@@ -96,7 +96,7 @@ a_test[walk](G) :- length_test[walk](G, _, _, _, _).
 -- `if (x instanceof C) { use(x) }`, `if (x instanceof C) return; use(x)`: at such a read x is an object of C, or none of C; so
 -- `Array.isArray(this.raw) ? this.raw : [this.raw]`. What is done there is one job behind a door, `gd(U)`; an object goes through
 -- it, to `gu(U)`, by the class it was made of, a list by being one.
-guard[walk](U, How, Kind) :- tested_at[walk](N, G, How), kind_test[walk](G, O, Kind), ref_of[walk](O, B, K, File),
+guard[walk](U, How, Kind) :- tested_at[walk](N, G, How), kind_test[walk](G, O, Kind), test_ref[walk](O, B, K, File),
                              ref_within[walk](U, N, B, K, File), not set_within[walk](N, B, K, File).
 kind_test[walk](G, O, CD)   :- binary[value](G, "instanceof", O, C), node_of[flow](C, CD), cls[walk](CD).
 kind_test[walk](G, O, host(Name)) :- binary[value](G, "instanceof", O, C), free_global[code](C, Name, _), not of_all(Name).
@@ -110,11 +110,18 @@ says_async[walk](F) :- returns[flow](F, G), tag_test[walk](G, O), param[walk](O,
 tag_test[walk](G, O) :- binary[value](G, "===", N, A), literal[value](A, "AsyncFunction"), selects_c[flow](N, symbol_to_string_tag), object_of[code](N, O).
 by_fn_kind[walk](U) :- guard[walk](U, _, async_fn).
 -- what is tested, by how it is written: `x`, `x.k`, `this.k`
-ref_of[walk](O, Name, none, File) :- ident_in[code](O, Name, File).
-ref_of[walk](O, Name, K, File)    :- mem[walk](O, X, K), ident_in[code](X, Name, File).
-ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _).
-ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _).
-tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, _), kind_test[walk](G, O, _), ref_of[walk](O, B, K, File).
+kind_of[walk](O) :- kind_test[walk](_, O, _).
+test_ref[walk](O, Name, none, File) :- kind_of[walk](O), ident_in[code](O, Name, File).
+test_ref[walk](O, Name, K, File)    :- kind_of[walk](O), mem[walk](O, X, K), ident_in[code](X, Name, File).
+test_ref[walk](O, "this", K, File)  :- kind_of[walk](O), mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _).
+test_ref[walk](O, "this", K, File)  :- kind_of[walk](O), mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _).
+-- ...and every read of what some test names in the file
+name_tested[walk](B, File)        :- test_ref[walk](_, B, _, File).
+ref_of[walk](O, Name, none, File) :- name_tested[walk](Name, File), ident_in[code](O, Name, File).
+ref_of[walk](O, Name, K, File)    :- name_tested[walk](Name, File), ident_in[code](X, Name, File), mem[walk](O, X, K).
+ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
+ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
+tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, _), kind_test[walk](G, O, _), test_ref[walk](O, B, K, File).
 ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), inside[tree](N, U), ref_of[walk](U, B, K, File).
 -- (the arm may be the read itself: `Array.isArray(x) ? x : [x]`)
 ref_within[walk](N, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](N, B, K, File).
@@ -244,9 +251,9 @@ odd_strings[walk](yes) :- on_string[walk](_).
 odd_strings[walk](yes) :- odd_string[walk](_).
 odd_string[walk](X) :- es_instance[flow](X, Name, _), lib_global_prototype(Name, P), primitive_prototype(P).
 odd_string[walk](CD) :- extends[value](CD, X), free_global[code](X, Name, _), lib_global_prototype(Name, P), primitive_prototype(P).
-prim_value[walk](T) :- lit_of[flow](T, V), V != undefined, V != null.
-prim_value[walk](T) :- prim_said[walk](T), not is_fn[walk](T).
-prim_value[walk](U) :- param[value](F, I, P), prim_said[walk](P), param[walk](U, F, I).
+prim_value[walk](T) :- merge_to_arg[flow](T, _), lit_of[flow](T, V), V != undefined, V != null.
+prim_value[walk](T) :- merge_to_arg[flow](T, _), prim_said[walk](T), not is_fn[walk](T).
+prim_value[walk](U) :- merge_to_arg[flow](U, _), param[walk](U, F, I), param[value](F, I, P), prim_said[walk](P).
 -- `Object.assign('a', { run() {} })` is an object of its own, with what is copied onto it
 born[walk](C) :- on_string[walk](C).
 thing[walk](C) :- on_string[walk](C).

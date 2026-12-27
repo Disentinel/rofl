@@ -11,6 +11,7 @@
 --   carries[taint](E, L)       E's value may be or be made from L: `src(S)`, the input at site S, or `arg(F, I)`,
 --                              the parameter I of the function F E is in
 --   tainted[taint](S, Src, K)  the sink call S is handed what the input Src gave; K what kind of sink
+--   input_lost[taint](C, Src)  the input Src is handed to C, and what C does with it is not known
 --   sinks_arg[taint](F, I, S, K)  the function F hands its parameter I to the sink S (through what it calls too)
 --   config_read[taint](Name, R)   R reads the setting or environment variable Name
 --   config_use[taint](Name, R, U) the value R read goes to U: a call handed it, a test of it, a field holding it read back
@@ -18,7 +19,8 @@
 --
 -- `rofl why 'tainted(S, Src, K)'` is the path. A value that becomes a number (`Number(x)`, `parseInt`, `x.length`,
 -- `a - b`) carries nothing: those cut the path. An outside library with no row in the tables carries nothing either,
--- and nor do `this` and the fields of instances: what the model does not follow it does not claim.
+-- and nor do `this` and the fields of instances: what the model does not follow it does not claim, and a call that took
+-- an input from it is named (`input_lost[taint](C, Src)`).
 
 imports(taint, value). imports(taint, code). imports(taint, flow). imports(taint, tree). imports(taint, effect).
 imports(taint, main). imports(main, taint).
@@ -90,6 +92,9 @@ carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
 carries[taint](A, L) :- carries[taint](X, L), after_spread[flow](A, X).
 carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
                         not taint_cut(R, K), not taint_cut_root(R).
+-- a method of the language gives back what it is handed (`s.replace(p, x)`, `s.concat(x)`), unless a yes, no or number
+carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), es_on[effect](C, G, K), lib_instance_returns(G, K, R), holds_text(R).
+holds_text("String"). holds_text("Array").
 -- an input makes tainted the whole object it is put in, a setting only the key it is put under (`of(Key, L)`, below)
 said_of_all[taint](src(S)) :- source[taint](S, _).
 said_of_all[taint](arg(F, I)) :- param_of[flow](F, I, _).
@@ -116,6 +121,15 @@ sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F
                                 carries[taint](A, arg(G, J)).
 tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
                              carries[taint](A, src(Src)).
+
+-- WHERE THE PATH IS LOST: the input is handed to a call, or a method is called on it, and what that call does with it nobody
+-- says (no function of the program found, no row of the tables). No path past C is not "it stops there"
+input_lost[taint](C, Src) :- blind_call[effect](C), arg_at[flow](C, _, A), carries[taint](A, src(Src)), not sink_arg[taint](C, A, _).
+input_lost[taint](C, Src) :- api_at[effect](C, _, _), not api_said[effect](C), arg_at[flow](C, _, A), carries[taint](A, src(Src)), not sink_arg[taint](C, A, _).
+-- ... or is put into a list, a Map or a Set, and who takes it out is not followed
+input_lost[taint](C, Src) :- es_on[effect](C, _, K), puts_in(K), arg_at[flow](C, _, A), carries[taint](A, src(Src)).
+puts_in("push"). puts_in("unshift"). puts_in("splice"). puts_in("fill"). puts_in("set"). puts_in("add").
+short_by[fixpointplan](tainted, taint, "input_lost[taint](AtCall, $2)", "the input is handed to that call, and what it does with it is not known: a path may go on from there").
 
 -- A SETTING BY ITS NAME: where the value the environment or the configuration holds under a name is read
 -- (`process.env.NAME`, `env["NAME"]` of an alias, a getter called with the name or a constant of it:

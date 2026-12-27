@@ -16,8 +16,8 @@ Reads:
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in)
 - from js-dataflow, in the flow: [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
-- from js-named-calls: [describes](js-named-calls.rofl.md#describes), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [made_bare](js-named-calls.rofl.md#made_bare), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result), [thing](js-named-calls.rofl.md#thing)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
+- from js-named-calls: [describes](js-named-calls.rofl.md#describes), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [made_bare](js-named-calls.rofl.md#made_bare), [param](js-named-calls.rofl.md#param), [thing](js-named-calls.rofl.md#thing)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [counted](js-prototypes.rofl.md#counted), [ctor](js-prototypes.rofl.md#ctor), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-text, in the main: [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
@@ -171,7 +171,7 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 
 <a id="from_out"></a>`from_out`(C, T) if all of:
   - [`by_call`](js-walk-arms.rofl.md#by_call)(C, something, something);
-  - an invocation C [is asked of its result](js-named-calls.rofl.md#result) T;
+  - an invocation C [is asked of its result](js-jsx.rofl.md#result) T;
   - [`not_back`](#not_back)(T);
   - T [holds work](js-named-calls.rofl.md#full).
 
@@ -181,7 +181,7 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 
 1. if all of:
    - [`by_call`](js-walk-arms.rofl.md#by_call)(C, I, K);
-   - an invocation C [is asked of its result](js-named-calls.rofl.md#result) at(K, T);
+   - an invocation C [is asked of its result](js-jsx.rofl.md#result) at(K, T);
    - C [gets](js-jsx.rofl.md#arg) at an index I a node X;
 2. if all of:
    - [`from_out`](#from_out)(C, U);
@@ -195,7 +195,7 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 
 1. if all of:
    - [`by_call`](js-walk-arms.rofl.md#by_call)(C, something, something);
-   - an invocation C [is asked of its result](js-named-calls.rofl.md#result) rt(F);
+   - an invocation C [is asked of its result](js-jsx.rofl.md#result) rt(F);
    - rt(F) [holds work](js-named-calls.rofl.md#full);
    - N is rt(F);
 2. if all of:
@@ -231,8 +231,8 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 3. if cp(F, I) [is a job of its own](js-walk-questions.rofl.md#tok) and N is cp(F, I).
 
 A node is asked at(a key K, a job J) if all of:
-  - [`per_call`](#per_call)(it, K);
   - [`in_place`](#in_place)(it, T);
+  - [`per_call`](#per_call)(it, K);
   - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and J.
 
 `runs_plain`(C, F) if all of:

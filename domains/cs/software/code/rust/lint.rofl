@@ -6,11 +6,6 @@ lint_in(runs, rust).             -- a host and what it runs is `runs` too (domai
 lint_instance(by_path_self, 1, 2).
 lint_instance(tcall, 1, 2).
 lint_instance(implicit, 1, 2).
-lint_no_instance(calls_typed, "a call and the signature its callee is written with, not what it runs").
-lint_no_instance(makes_struct, "a call and the struct whose name it is called by, both of one place").
-lint_no_instance(sd_format, "a call and its callee, both written at one place").
-lint_no_instance(sd_path, "a call and its callee, both written at one place").
-lint_no_instance(std_call, "a call and its receiver, both written at one place").
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- ran[rust](C, F), nth[tree](C, _, A).
@@ -85,51 +80,33 @@ lint_inside(T, "thr/1.1", X) :- cs_part(T), T = thr(X).
 lint_inside(T, "ix/1.1", X) :- cs_part(T), T = ix(X).
 lint_inside(T, "placed/1.1", X) :- cs_part(T), T = placed(X).
 
-lint_no_instance(tyarg, "a type applied and its argument, both written at one place").
-lint_no_instance(arg_of, "a type applied and its argument, both written at one place, or in the alias it names").
-lint_no_instance(shows, "a macro call and the value it shows, both written at one place").
-lint_no_instance(arg_at, "a type applied and its argument, both written at one place, or in the alias it names").
-lint_no_instance(arg_in, "a type applied and a type one of its arguments is, both written at one place").
-lint_no_instance(box_runs, "a call and the function of a box's own impl, told by the type at one place").
-lint_no_instance(box_goes, "box_runs, or a call on a parameter some call gave a box to: G is one of those it may run").
-lint_no_instance(ctor_holds, "a constructor call and the value in it, both written at one place").
-lint_no_instance(makes_variant, "a call and the variant whose name it is called by, both of one place").
-lint_no_instance(ok_arg, "an `Ok(..)` and the value in it, both written at one place").
-lint_no_instance(parser_of, "a call and the parser it runs, both written at one place").
-lint_no_instance(parser_on, "a call and the parser it is made on, both written at one place").
-lint_no_instance(alias_takes, "a use of an alias and a parameter of the alias it names").
-lint_no_instance(in_alias, "a use of an alias and a node of the text of the alias it names").
-lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
-lint_no_instance(arg_said, "a type applied and its argument, both written at one place").
-lint_no_instance(bare_arg, "a type applied and its argument, both written at one place, under a `&` or not").
-lint_no_instance(err_arg, "a call of Err and the value written in its brackets").
-lint_no_instance(in_variant, "a variant made and the call written in its brackets, both of one place").
-lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").
-lint_no_instance(each_path, "a call of a method and the path handed to it, both written at one place").
-lint_no_instance(each_takes, "a call of a method and the path handed to it, both written at one place").
 -- what a scan says and no rule does: the scanner rs_tree leaves a row out where the crate has none of it
 edb(rs_told).
 rs_told(expanded). rs_told(far_alias). rs_told(far_fn). rs_told(far_hands). rs_told(far_trait). rs_told(feature_on). rs_told(has_manifest). rs_told(may_cfg).
 lint_given(P, ast_rs, "the scanner rs_tree writes it") :- rs_told(P).
 lint_given(call_effect, effect, "the effects of the standard library, said by @rust_std where it is loaded") :- not cl_head(_, call_effect, effect).
 
--- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
-shape_ok(re3b4e6b8, cross_product, "small_set: what holds a value is one of a few kinds, and each is set against its kin; 200 x 730").  -- held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), s
-shape_ok(re7a6cf6e, instance_lost, "known_loss: a deep field is read by the type of its object, so of every object of the type; 36 x 161").  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv
-shape_ok(rc00fe3cf, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call; 203 x 18").  -- want_run[rust](G, Ob) :- ran[rust](C, G), argval[rust](C, self, Ob), i
-shape_ok(r73b665a6, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it; 127 x 325, 23 of 10 000 steps").  -- comes[rust](G, p(P), F, X) :- of_op_ref[rust](G, P), implicit[rust](N,
-shape_ok(r19c6a784, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 78 x 69").  -- comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), ask
-shape_ok(r39fba901, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 35 x 82").  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
-shape_ok(r57a5ff64, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 158 x 8").  -- fits[rust](G, far, T0, Y) :- bound_open[rust](P, K, J, T0), stands[rus
-shape_ok(r5d021118, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 167 x 47").  -- sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), rv[rust](G, inf(G, I
-shape_ok(r64956bd3, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 158 x 8").  -- binds_ty[rust](C, P, Y) :- binds_ty[rust](C, F, X), asks_with[rust](p(
-shape_ok(rb0de0be0, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 470 x 48").  -- recv[rust](W, G, Ob) :- ran[rust](W, G), argval[rust](W, self, inf(F, 
-shape_ok(rc4ae6d36, instances_meet, "names_the_instance: the call is in the head, or the type given for the parameter, and the two values are of it; 78 x 69").  -- called_on[rust](C, G, X) :- sent[rust](C, G), asked_of[rust](C, X, K, 
-shape_ok(r088ae8c6, instances_meet, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it; 595 x 876").  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
-shape_ok(r210cf42e, word_first, "small_set: the word picks a row or a few of a table of the standard library; 147 x 247, 27 of 10 000 steps").  -- ty[rust](N, X) :- member[value](N, O, Key), rs_far_field(_, Key, _), t
-shape_ok(r50576a48, word_first, "small_set: the word picks a row or a few of a table of the standard library; 22029 x 1, 24 of 10 000 steps").  -- coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Nam
-shape_ok(r1705e2e9, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687, 27 of 10 000 steps").  -- rs_reach[rust](F, In, res(Cl)) :- rs_reach[rust](F, In, X), rs_edge[ru
-shape_ok(r426dccf8, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687, 28 of 10 000 steps").  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
-shape_ok(r7a071729, instances_meet, "one_fact_of_the_class: a type given by any call that names the word is one the place may have; 95 x 613").  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_
-shape_ok(rb94baefa, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687").  -- rs_reach[rust](F, In, Y) :- rs_reach[rust](F, In, X), rs_edge[rust](X,
-shape_ok(r6c5a6101, instance_lost, "one_fact_of_the_class: the type a generic function is written to give back, one for all its calls; 155 x 8").  -- fits[rust](G, F, T1, X) :- in_play[rust](G), goes[rust](C, G), expects_in[rust](C, X), declared[value](G, R), written[rust](R, T0), targ[rust](T0, 0, T1), open_ty[rust](T1), fn_around[rust](F, C).
+-- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
+shape_owed(re3b4e6b8, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), s
+shape_owed(re7a6cf6e, instance_lost, w_js_every_caller_hands_one_set).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv
+shape_owed(rc00fe3cf, instance_lost, w_lint_a_fact_of_the_whole_function).  -- want_run[rust](G, Ob) :- ran[rust](C, G), argval[rust](C, self, Ob), i
+shape_owed(r73b665a6, instance_lost, w_lint_a_fact_of_the_whole_function).  -- comes[rust](G, p(P), F, X) :- of_op_ref[rust](G, P), implicit[rust](N,
+shape_owed(r19c6a784, instances_meet, w_lint_both_sides_of_one_instance).  -- comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), ask
+shape_owed(r39fba901, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
+shape_owed(r57a5ff64, instances_meet, w_lint_both_sides_of_one_instance).  -- fits[rust](G, far, T0, Y) :- bound_open[rust](P, K, J, T0), stands[rus
+shape_owed(r5d021118, instances_meet, w_lint_both_sides_of_one_instance).  -- sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), rv[rust](G, inf(G, I
+shape_owed(r64956bd3, instances_meet, w_lint_both_sides_of_one_instance).  -- binds_ty[rust](C, P, Y) :- binds_ty[rust](C, F, X), asks_with[rust](p(
+shape_owed(rb0de0be0, instances_meet, w_lint_both_sides_of_one_instance).  -- recv[rust](W, G, Ob) :- ran[rust](W, G), argval[rust](W, self, inf(F, 
+shape_owed(rc4ae6d36, instances_meet, w_lint_both_sides_of_one_instance).  -- called_on[rust](C, G, X) :- sent[rust](C, G), asked_of[rust](C, X, K, 
+shape_owed(r088ae8c6, instances_meet, w_lint_a_fact_of_the_whole_function).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
+shape_owed(r210cf42e, word_first, w_lint_a_join_whose_size_is_the_answer).  -- ty[rust](N, X) :- member[value](N, O, Key), rs_far_field(_, Key, _), t
+shape_owed(r50576a48, word_first, w_lint_a_join_whose_size_is_the_answer).  -- coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Nam
+shape_owed(r1705e2e9, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, res(Cl)) :- rs_reach[rust](F, In, X), rs_edge[ru
+shape_owed(r426dccf8, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
+shape_owed(r7a071729, instances_meet, w_lint_a_fact_of_the_whole_function).  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_
+shape_owed(rb94baefa, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, Y) :- rs_reach[rust](F, In, X), rs_edge[rust](X,
+shape_owed(r6c5a6101, instance_lost, w_lint_a_fact_of_the_whole_function).  -- fits[rust](G, F, T1, X) :- in_play[rust](G), goes[rust](C, G), expects_in[rust](C, X), declared[value](G, R), written[rust](R, T0), targ[rust](T0, 0, T1), open_ty[rust](T1), fn_around[rust](F, C).
+shape_owed(r44a90a93, run_untold, w_models_rules_that_read_much_for_little).  -- comes[rust](G, p(P), F, X) :- box_goes[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
+shape_owed(r0148c534, run_untold, w_models_rules_that_read_much_for_little).  -- sd_arg[rust](F, "Deserialize", "deserialize", 0, X) :- sd_path[rust](C, F, _), nth[tree](C, 0, A), ty[rust](A, X).
+shape_owed(r417aabe8, run_untold, w_models_rules_that_read_much_for_little).  -- sd_far[rust](F, T, "Serialize", "serialize") :- sd_format[rust](C, F, write), nth[tree](C, _, A), ty[rust](A, T).
+shape_owed(r36fa3d09, run_untold, w_models_rules_that_read_much_for_little).  -- ty[rust](Q, X) :- called_cl[rust](C, Cl), param[value](Cl, J, Q), nth[tree](C, J, A), untold[rust](Q), ty[rust](A, X).

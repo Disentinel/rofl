@@ -1,0 +1,105 @@
+-- outside.rofl — WHAT ONLY THE TESTS BROUGHT: of the calls the model missed (check.rofl), those no reading of the sources
+-- could name. The value called is followed back, by the calls that really ran ([ran]) and not by the model's own, and
+-- `call_outside` is said where every road ends beyond the sources: at a parameter or a `this` of a function that code not
+-- recorded entered (a test, a package that ran a test's callback), or at a member of the host itself (`console.log`, which
+-- a test had put its own function in). One road that breaks off, or that meets what holds the function, and the call stays
+-- the model's miss: the row is a lower bound of what is not the model's to know.
+
+lone[seen](C, F)      :- met[seen](C, F), not runs_now[code](C, F).
+lone_at[seen](C)      :- lone[seen](C, _).
+lone_fn[seen](F)      :- lone[seen](_, F).
+entered_out[seen](F)  :- run[ran](_, F, outside).
+entered_out[seen](F)  :- by_itself[ran](_, F, outside).
+-- (a record taken before 2026-12-27 is silent about who entered a function where nothing recorded was running)
+entered_out[seen](F)  :- entered[ran](F, _), not told_by[seen](F), not handed_on[seen](F).
+told_by[seen](F)      :- run[ran](_, F, _).
+told_by[seen](F)      :- by_itself[ran](_, F, _).
+handed_on[seen](F)    :- entered[ran](F, _), arg_at[flow](_, _, A), node_of[flow](A, F).
+
+-- THE ROADS, asked back from what each such call calls
+ask[seen](N) :- lone_at[seen](C), callee[walk](C, N).
+ask[seen](X) :- ask[seen](N), road[seen](N, X).
+ask[seen](N) :- ask[seen](E), is_new[seen](E), callee[walk](E, N).
+road[seen](N, X) :- takes[walk](N, X).
+road[seen](N, X) :- same[walk](N, X).
+road[seen](N, O) :- elof[walk](N, O).
+road[seen](N, A) :- param[walk](N, F, I), any[seen](D, F), arg[walk](D, I, A).
+road[seen](N, E) :- param[walk](N, F, I), hands[walk](F, I, E).
+road[seen](T, O) :- this_of[walk](T, F), any[seen](D, F), callee[walk](D, N), mem[walk](N, O, _).
+road[seen](T, D) :- this_of[walk](T, F), any[seen](D, F), is_new[seen](D).
+road[seen](D, E) :- any[seen](D, G), call[value](D), ret[walk](G, E).
+road[seen](D, N) :- quiet[seen](D), not external_call[code](D, _), not of_host[seen](D), callee[walk](D, N).
+-- the member that is called is the function's own; another member the sources themselves put somewhere is theirs to know,
+-- whoever handed the object in
+road[seen](N, O) :- mem[walk](N, O, _), called[seen](N).
+road[seen](N, O) :- mem[walk](N, O, K), not own_key[seen](K).
+called[seen](N)  :- lone_at[seen](C), callee[walk](C, N).
+called[seen](N)  :- quiet[seen](D), callee[walk](D, N).   -- (it ran nothing of the sources, so it is none of theirs)
+called[seen](X)  :- called[seen](N), takes[walk](N, X), pat_in[code](_, _, X).   -- `const { run } = it; run()`
+own_key[seen](K) :- puts[walk](_, K, _).
+own_key[seen](K) :- has[walk](_, K, _).
+own_key[seen](K) :- field[walk](_, K, _).
+is_new[seen](E)  :- node[ast_oxc](E, new_expression, _).
+-- a call that entered nothing recorded
+quiet[seen](D)   :- call[value](D), not ran_some[seen](D), not is_new[seen](D), not same[walk](D, _).
+ran_some[seen](D) :- any[seen](D, _).
+of_host[seen](D) :- quiet[seen](D), callee[walk](D, N), free_global[code](N, _, _).
+of_host[seen](D) :- quiet[seen](D), callee[walk](D, N), mem[walk](N, O, _), free_global[code](O, _, _).
+
+-- WHERE A ROAD ENDS: outside, at something of the sources that could hold the function, or nowhere anybody can say
+ends[seen](N, outside)  :- ask[seen](N), from_out[seen](N).
+ends[seen](N, outside)  :- ask[seen](N), free_global[code](N, _, _), not named_here[seen](N).
+ends[seen](N, thing(N)) :- ask[seen](N), is_new[seen](N).
+ends[seen](N, thing(N)) :- ask[seen](N), holds[seen](_, N).
+ends[seen](N, lost)     :- ask[seen](N), not onward[seen](N), not whole[seen](N).
+ends[seen](D, lost)     :- ask[seen](D), of_host[seen](D), not gives_plain[seen](D).
+from_out[seen](N)  :- param[walk](N, F, _), entered_out[seen](F).
+from_out[seen](N)  :- rest[walk](N, F, _), entered_out[seen](F).
+from_out[seen](N)  :- this_of[walk](N, F), entered_out[seen](F).
+named_here[seen](N) :- takes[walk](N, _).
+onward[seen](N)    :- road[seen](N, _).
+whole[seen](N)     :- from_out[seen](N).
+whole[seen](N)     :- free_global[code](N, _, _).
+whole[seen](N)     :- literal[value](N, _).
+whole[seen](N)     :- obj_lit[code](N).
+whole[seen](N)     :- array[value](N).
+whole[seen](N)     :- is_fn[walk](N).
+whole[seen](N)     :- cls[walk](N).
+whole[seen](N)     :- is_new[seen](N).
+whole[seen](N)     :- node[ast_oxc](N, K, _), plain_value[seen](K).
+whole[seen](D)     :- of_host[seen](D).
+plain_value[seen](binary_expression). plain_value[seen](unary_expression). plain_value[seen](update_expression).
+plain_value[seen](template_literal). plain_value[seen](reg_exp_literal).
+gives_plain[seen](D) :- quiet[seen](D), callee[walk](D, N), free_global[code](N, G, _), plain_maker[seen](G).
+plain_maker[seen]("Number"). plain_maker[seen]("String"). plain_maker[seen]("Boolean"). plain_maker[seen]("Symbol"). plain_maker[seen]("BigInt").
+
+comes[seen](N, X)  :- ends[seen](N, X).
+comes[seen](N, X)  :- ask[seen](N), road[seen](N, M), comes[seen](M, X).
+value[seen](C, X)  :- lone_at[seen](C), callee[walk](C, N), comes[seen](N, X).
+
+-- THE FUNCTION'S OWN PLACE: itself, the object or class that holds it, a class that stands on that one
+at_fn[seen](F, F)  :- lone_fn[seen](F).
+at_fn[seen](V, F)  :- lone_fn[seen](F), node_of[flow](V, F).
+holds[seen](F, F)  :- lone_fn[seen](F).
+holds[seen](F, X)  :- at_fn[seen](V, F), has[walk](X, _, V).
+holds[seen](F, X)  :- at_fn[seen](V, F), field[walk](X, _, V).
+holds[seen](F, X)  :- lone_fn[seen](F), ctor[walk](X, F).
+holds[seen](F, X)  :- holds[seen](F, D), stands_on[walk](X, D).
+laid[seen](F)      :- at_fn[seen](V, F), puts[walk](_, _, V).
+class_at[seen](E, D) :- ask[seen](E), is_new[seen](E), callee[walk](E, N), comes[seen](N, thing(D)).
+classed[seen](E)   :- class_at[seen](E, _).
+mine[seen](C, F)   :- lone[seen](C, F), value[seen](C, lost).
+mine[seen](C, F)   :- lone[seen](C, F), value[seen](C, thing(X)), holds[seen](F, X).
+mine[seen](C, F)   :- lone[seen](C, F), value[seen](C, thing(E)), class_at[seen](E, D), holds[seen](F, D).
+mine[seen](C, F)   :- lone[seen](C, F), value[seen](C, thing(E)), is_new[seen](E), not classed[seen](E).
+mine[seen](C, F)   :- lone[seen](C, F), value[seen](C, thing(_)), laid[seen](F).
+-- `this.m()` in a method: `this` is of the method's class or of one that stands on it, whoever entered the method
+mine[seen](C, F)   :- lone[seen](C, F), callee[walk](C, N), mem[walk](N, O, _), own_this[seen](O, T), this_of[walk](T, M),
+                      field[walk](D, _, M), kin[seen](F, D).
+own_this[seen](O, O) :- lone_at[seen](C), callee[walk](C, N), mem[walk](N, O, _).
+own_this[seen](O, X) :- own_this[seen](O, Y), takes[walk](Y, X).
+kin[seen](F, D)    :- holds[seen](F, D).
+kin[seen](F, D)    :- kin[seen](F, X), stands_on[walk](X, D).
+
+outside[seen](C, F) :- lone[seen](C, F), value[seen](C, outside), not mine[seen](C, F).
+shown[seen](call_outside, C, F) :- outside[seen](C, F).

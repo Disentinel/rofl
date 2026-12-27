@@ -2248,6 +2248,7 @@ from_value[flow](N, V) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj, 
 -- `member_via`, it is read through the label: the summary of the function the label's call ran, with that
 -- call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 -- itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
+view bare_node(E, N).
 bare_node[flow](E, N)   :- may_be[flow](E, node, N).
 -- What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
 -- module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands

@@ -24,8 +24,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
-- from js-named-calls: [result](js-named-calls.rofl.md#result)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
 - from js-walk: [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects: [asked_of](js-walk-effects.rofl.md#asked_of), [o_site](js-walk-effects.rofl.md#o_site)
@@ -302,7 +301,7 @@ A node is asked a job J if all of:
   - [`hands_back`](#hands_back)(C, I);
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, F);
   - [`x_ret`](js-text.rofl.md#x_ret)(F, it);
-  - an invocation C [is asked of its result](js-named-calls.rofl.md#result) J.
+  - an invocation C [is asked of its result](js-jsx.rofl.md#result) J.
 
 <a id="born_of"></a>`born_of`(F, X) if all of:
   - [`hands_back`](#hands_back)(C, I);

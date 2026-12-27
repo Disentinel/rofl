@@ -22,7 +22,7 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
-- from js-prototypes: [field](js-prototypes.rofl.md#field)
+- from js-prototypes: [field](js-prototypes.rofl.md#field), [own_layer](js-prototypes.rofl.md#own_layer)
 - from js-structure, in the code: [for_of](js-structure.rofl.md#for_of), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [written](js-text.rofl.md#written), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_refuse](js-text.rofl.md#x_refuse), [x_then](js-text.rofl.md#x_then), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
@@ -76,11 +76,13 @@ A node U is the value of a node X either:
    - F [returns](js-dataflow.rofl.md#returns) X;
    - unless [`queued`](#queued)(U).
 
+<a id="then_first"></a>`then_first`(U) if [`then_does`](#then_does)(something, something, F) and [`param`](js-named-calls.rofl.md#param)(U, F, 0).
+
 <a id="stands_here"></a>`stands_here`(U) either:
 
-1. if some node [reads a key of](js-structure.rofl.md#object_of) a node U;
-2. if [`callee`](js-jsx.rofl.md#callee)(something, U) in the value;
-3. if some function [returns](js-dataflow.rofl.md#returns) a node U.
+1. if [`then_first`](#then_first)(U) and some node [reads a key of](js-structure.rofl.md#object_of) a node U;
+2. if [`then_first`](#then_first)(U) and [`callee`](js-jsx.rofl.md#callee)(something, U) in the value;
+3. if [`then_first`](#then_first)(U) and some function [returns](js-dataflow.rofl.md#returns) a node U.
 
 <a id="queued"></a>`queued`(M) if [`assign`](#assign)(something, L, M) and a node L [reads a key of](js-structure.rofl.md#object_of) some node.
 
@@ -308,7 +310,8 @@ A node is asked at(`each`, fl(C)) if [`flat_asks`](#flat_asks)(C, it, something)
 `puts`(O, `copied`, P) if all of:
   - a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "setPrototypeOf";
   - C [passes](js-dataflow.rofl.md#arg_at) a node O at 0;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node P at 1.
+  - C [passes](js-dataflow.rofl.md#arg_at) a node P at 1;
+  - unless [`own_layer`](js-prototypes.rofl.md#own_layer)(O, P).
 
 > `new F()` of a function that gives back an object is that object
 

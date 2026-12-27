@@ -13,6 +13,6 @@ lint_inside(T, "fld/2.1", X) :- cs_part(T), T = fld(X, _).
 lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
 lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
 
--- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
-shape_ok(rf491bb07, cross_product, "owed: w_models_rules_that_read_much_for_little, every statement of a sequence is read for each await; 285 x 1, 22 of 10 000 steps").  -- conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py
-shape_ok(r57fbc8e2, cross_product, "product_is_the_output: each try for each of the two ways to end, its children filtered after; 10 x 1, 43 of 10 000 steps").  -- py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child
+-- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
+shape_owed(rf491bb07, cross_product, w_models_rules_that_read_much_for_little).  -- conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py
+shape_owed(r57fbc8e2, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child

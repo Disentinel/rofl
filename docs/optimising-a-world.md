@@ -347,7 +347,7 @@ unconsumed(K) :- key_seen(K), not consumer(K), not alias_of(K).
 
 Gain: `unconsumed_attr` 543 -> 69 ms sealed (-87%), 749 -> 242 default; applied
 across the model 545 -> 0 with the helper at 32 / 66 (self + mcp). Lint:
-`project_then_negate`; the hits that stay are excused as `one_row_per_key` (a few ms each).
+`project_then_negate`; the hits that stay read one row a key (a few ms each).
 
 ### 3.10 Copy under two names (s8) and 3.11 existence by scanning (s7)
 
@@ -453,22 +453,21 @@ Two of the detectors are written for the JS model: `lint_closure(Rel)` names
 the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 `scoped_descent` looks for `nearest_v` by name.
 
-**An excuse is of one rule, and holds a number** (owner, 2026-12-27, `f_an_excuse_of_the_lint_is_of_one_rule`). The id of a
-rule changes with its text, so a rule rewritten or added is asked anew. There are two:
+**Nobody excuses a finding in words** (owner, 2026-12-27, `f_an_excuse_of_the_lint_is_of_one_rule`). A finding is of one rule, by an
+id that changes with its text, so a rule rewritten or added is asked anew. It is an alarm unless it is one of two:
 
-- a measurement, `shape_met(Rule, N, M, S)` in the model's `met.rofl`, written by `npm run lint:met -- js [WORLD ...] --write`
+- measured small: `shape_met(Rule, N, M, S)` in the model's `met.rofl`, written by `npm run lint:met -- js [WORLD ...] --write`
   (22 s over the JS of this tree, 50 s over the engine's own Rust; a `X.world.rofl`, a file of facts or the answer of
   `rofl explain --json` for any other code): at one key the rule was asked N times for M rows a time, and S of 10 000 steps of
-  the world were its steps past 50 for each new fact, the most over the worlds measured. It excuses the rule while it is
-  small: `lint_small(8, 1000, 20)`, N and M both under 8, or their product under 1000, and S under 20;
-- words, `shape_ok(Rule, Shape, "reason: why; N x M")` in the model's `lint.rofl`, for a rule past that, and for
-  `name_twice`, which costs nothing and is wrong. The closed reasons are listed at the head of `shapes.rofl`;
-  `owed: w_x, why` names the open item of `facts/worklist.rofl` that mends it.
+  the world were its steps past 50 for each new fact, the most over the worlds measured. Small is `lint_small(8, 1000, 20)`: N or
+  M under 8, or their product under 1000, and S under 20. No number answers `name_twice`, which costs nothing and is wrong;
+- work: `shape_owed(Rule, Shape, Item)` in the model's `lint.rofl`, Item an open item of `facts/worklist.rofl`. There may be no more
+  of them, over all the models, than `origin/main` has: a new one is paid for by one mended.
 
 After a rule of `@js` or `@rust` is written or changed: `npm run lint:met -- js --write`. Without `--write` (job `checks` of CI) it is red
-on a named rule with no number, on a join grown to twice its number and past the limit, and on an excuse `owed` to no open
-item; and it names each rule new against `origin/main` (`--since=REF`) whose two sides never shared a value in any world
-measured. An excuse in words for a finding that is gone is an alarm (`shape_ok_stale`); a number of a rule that is gone drops
+on a named rule with no number, on a join grown to twice its number and past the limit, on a finding owed to no open item, and
+on more of them than before; and it names each rule new against `origin/main` (`--since=REF`) whose two sides never shared a value in
+any world measured. A row owed for a finding that is gone is an alarm (`shape_owed_stale`); a number of a rule that is gone drops
 out at the next `--write`. A library in the folder of another reads that one's files too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
 
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
@@ -531,10 +530,9 @@ rule set side by side: a rule that grew by much more than the facts did is the n
 
 **The lint does not fall silent unsaid** (`silent.rofl`). Red as well: no `lint_instance` at
 all (`lint_silent`), one no rule reads (`lint_unread`), one whose planted losing rule
-(`lint_plant`) is not found (`lint_blind`), a term nobody named (`lint_unopened`), and a
-relation that by its sorts leads from a call to a function, is gone through with the call
-dropped, and is declared neither `lint_instance` nor `lint_no_instance(Rel, Why)`
-(`lint_undeclared`).
+(`lint_plant`) is not found (`lint_blind`), and a term nobody named (`lint_unopened`). A rule that goes through a relation
+which by its sorts leads from a call to a function, drops the call, and finds no `lint_instance` of it is a finding as any
+other (`run_untold`): say the relation is one, or measure the rule.
 
 **A name that meets nothing, and one that meets by chance** (`names.rofl`, 2026-12-25,
 `f_a_rule_that_reads_nothing_answers_all_the_same`). `lint_dead(P, B, How, Near)`: a premise reads `P[B]`, which no rule of

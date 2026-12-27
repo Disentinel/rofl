@@ -28,7 +28,7 @@ default: code
 Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
-- from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
+- from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [fn_name](js-callgraph.rofl.md#fn_name), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
 - from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -1221,7 +1221,9 @@ In the audit:
 > file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 > the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 >   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
->                                              `unused` nobody can, `public` only a package's entry offers it,
+>                                              `unused` nobody can, `at_home` nobody but its own file, outside its own
+>                                              declaration (take the word `export` off; `unused` is code to delete),
+>                                              `public` only a package's entry offers it,
 >                                              `read_whole` none by its name, and somebody reads the module whole, who may
 >                                              take any of them (`ns[k]`, `require`, ns handed on)
 >   read_whole[code](File, N)   the module File is read whole at N
@@ -1346,16 +1348,56 @@ In the code:
 <a id="unused_export"></a>`unused_export`(Name, File, At, N) either:
 
 1. if all of:
-   - [`export_at`](#export_at)(File, Name, At);
+   - [`offered_to_none`](#offered_to_none)(Name, File, At);
    - N is `unused`;
-   - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
-   - unless [`used_by_outside`](#used_by_outside)(File, Name);
+   - unless [`used_at_home`](#used_at_home)(At);
 2. if all of:
+   - [`offered_to_none`](#offered_to_none)(Name, File, At);
+   - [`used_at_home`](#used_at_home)(At);
+   - N is `at_home`.
+
+<a id="offered_to_none"></a>`offered_to_none`(Name, File, At) if all of:
+  - [`export_at`](#export_at)(File, Name, At);
+  - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
+  - unless [`used_by_outside`](#used_by_outside)(File, Name).
+
+> the name At is written by in its own file: `renamed` of `export { renamed as b }`, else the one it is offered by
+
+<a id="home_value"></a>`home_value`(At, File, V) if [`offered_to_none`](#offered_to_none)(something, File, At) and [`value`](#value)(At, V).
+
+<a id="home_name"></a>`home_name`(At, File, V, L) either:
+
+1. if [`home_value`](#home_value)(At, File, V) and [`ref`](#ref)(V, L);
+2. if [`home_value`](#home_value)(At, File, V) and V [answers to](js-callgraph.rofl.md#fn_name) L;
+3. if all of:
+   - [`home_value`](#home_value)(At, File, V);
+   - [`key`](#key)(At, L);
+   - unless [`ref`](#ref)(V, something).
+
+<a id="used_at_home"></a>`used_at_home`(At) either:
+
+1. if all of:
+   - [`home_name`](#home_name)(At, File, V, L);
+   - a node E [is read at the top of](js-dataflow.rofl.md#top_read) a name L and File;
+   - [`ref`](#ref)(E, L);
+   - [`parent`](#parent)(D, V);
+   - unless [`inside`](#inside)(D, E);
+2. if all of:
+   - [`offered_to_none`](#offered_to_none)(L, File, At);
+   - [`value`](#value)(At, V) in the type;
+   - [`ref`](#ref)(E, L) in the type;
+   - [`at`](#at)(E, File, something);
+   - [`parent`](#parent)(D, V);
+   - unless [`inside`](#inside)(D, E).
+
+`unused_export`(Name, File, At, N) either:
+
+1. if all of:
    - [`export_at`](#export_at)(File, Name, At);
    - [`used_by_outside`](#used_by_outside)(File, Name);
    - N is `public`;
    - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
-3. if all of:
+2. if all of:
    - [`whole_import`](#whole_import)(File);
    - [`export_at`](#export_at)(File, Name, At);
    - N is `read_whole`;

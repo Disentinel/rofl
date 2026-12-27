@@ -120,13 +120,29 @@ impl Eval {
         self.prov.pending.write(w);
         self.pending_assert.write(w);
         self.store.journal.write(w);
+        w.u32(self.mesh_from.is_some() as u32);
+        if let Some(t) = &self.mesh_from {
+            w.u32(t.at);
+            w.text(&String::from_utf8_lossy(&t.staged));
+            w.text(&String::from_utf8_lossy(&t.carried));
+        }
     }
 
     pub(crate) fn read_notes(&mut self, r: &mut crate::arena::VolR) -> Result<(), String> {
         self.prov.pending = Notes::read(r)?;
         self.pending_assert = Notes::read(r)?;
         self.store.journal = crate::journal::Journal::read(r)?;
+        let tick = if r.u32()? == 1 { Some(crate::mesh::Staged { at: r.u32()?, staged: r.text()?.into(), carried: r.text()?.into() }) } else { None };
+        self.goes_on_from(tick);
         Ok(())
+    }
+
+    /// The tick a world opened again was kept at: what the ticks before it staged and carried, its unknowns among it.
+    pub(crate) fn goes_on_from(&mut self, tick: Option<crate::mesh::Staged>) {
+        if let Some(t) = tick.filter(|_| crate::brk!("opened_forgets_the_tick" => false; true)) {
+            self.mesh_tick_at = t.at;
+            self.mesh_from = Some(std::sync::Arc::new(t));
+        }
     }
 }
 

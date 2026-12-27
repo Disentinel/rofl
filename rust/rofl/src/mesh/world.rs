@@ -402,6 +402,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>, states: &mut
                         return Err(bad(n, "a column of another length than its block"));
                     }
                     for (k, x) in xs.into_iter().enumerate() {
+                        let k = if j == 0 { brk!("volume_column_shifted" => k.saturating_sub(1); k) } else { k };
                         ent[at + k * arity + j] = *table.get(x).ok_or_else(|| bad(n, "a number past the table"))?;
                     }
                 }

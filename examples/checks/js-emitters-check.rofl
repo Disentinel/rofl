@@ -16,3 +16,10 @@ em_named(F) :- em_said(F, _, "open").
 em_extra(N, E)   :- em_named(F), effect_of[effect](F, E), not em_owes(F, E), fn_name[code](F, N).
 em_extra(N, E)   :- em_named(F), heard_in(F, E), not em_owes(F, E), fn_name[code](F, N).
 em_seen(N, E) :- em_named(F), effect_of[effect](F, E), fn_name[code](F, N).
+em_extra(N, unknown) :- em_said(F, N, "none"), unknown_below[effect](F, _), at[tree](F, "src/handed.ts", _).
+-- what `callees` cannot name is said by `callees_unknown`, with the kind of value the call hangs on, and only there
+em_asks("asksParam", param). em_asks("asksBare", param). em_asks("asksResult", result).
+em_why(N, param)   :- callees_unknown[code](N, _, param).
+em_why(N, result)  :- callees_unknown[code](N, _, result(_)).
+em_missing(N, W) :- em_asks(N, W), not em_why(N, W).
+em_extra("asksNothing", W) :- callees_unknown[code]("asksNothing", _, W).

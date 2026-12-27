@@ -74,3 +74,25 @@ function clean_sql_parameters() {
 function clean_length_exec() {
   exec('sleep ' + (process.argv.length - 1));
 }
+
+function tainted_replace_exec() {
+  exec('ls X'.replace('X', process.env.PART));
+}
+
+function clean_asked_exec() {
+  exec('test ' + 'abc'.includes(process.env.PART));
+}
+
+function lost_package() {
+  require('other-pkg').go(process.env.PART);
+}
+
+function lost_param(f) {
+  f(process.argv[4]);
+}
+
+function lost_list() {
+  const all = [];
+  all.push(process.env.PART);
+  exec(all.join(' '));
+}

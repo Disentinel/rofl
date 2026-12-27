@@ -1,0 +1,33 @@
+-- js-record-check.rofl — the model against a run (world js_record): examples/checks/record/harness.mjs, which is not
+-- recorded, runs the recorded files of examples/checks/record/src, and what they did is examples/checks/js-record-ran.rofl
+-- (npm run js:record; scripts/nb_check.ts takes the record again and holds it against that file).
+asks(rec_missing). asks(rec_extra).
+-- `rec_want(What, File, Line)`: at a call of that line record/check.rofl says What.
+rec_want(call_outside, "auth.js", 3).  rec_want(call_outside, "auth.js", 4).      -- the test put them on what it was handed
+rec_want(call_outside, "auth.js", 6).                                             -- the test's own console.log
+rec_want(call_outside, "auth.js", 14).                                            -- the library's, brought back by the harness
+rec_want(call_missed, "auth.js", 15).                                             -- all of it is in the sources: the model's miss
+rec_want(call_found, "auth.js", 8).    rec_want(call_found, "auth.js", 12).   rec_want(call_found, "auth.js", 15).
+rec_want(call_found, "left-open.js", 4).  rec_want(call_found, "left-open.js", 5).
+rec_want(call_found, "left-open.js", 9).  rec_want(call_found, "left-open.js", 11).
+rec_kind(call_outside). rec_kind(call_missed). rec_kind(call_found).
+rec_path("src/auth.js", "auth.js"). rec_path("src/auth.test.js", "auth.test.js"). rec_path("src/left-open.js", "left-open.js").
+rec_path("src/window.ts", "window.ts"). rec_path("src/channel.ts", "channel.ts").
+rec_says(What, F, L) :- rec_kind(What), shown[seen](What, C, _), at[tree](C, P, L), rec_path(P, F).
+-- calls of the outside by another name: the window under a cast, a package out of `createRequire`, out of an array, in a
+-- Promise's executor; and what came over a channel, which the model says it does not know and where it was lost
+rec_want(window("showSaveFilePicker"), "window.ts", 11).  rec_want(window("open"), "window.ts", 21).
+-- `open` of a window is no package `open`, which starts a program
+rec_want(starts, "window.ts", 7).  rec_want(starts, "window.ts", 8).
+rec_want(package("@vscode/sqlite3"), "window.ts", 6).  rec_want(package("child_process"), "window.ts", 7).
+rec_want(package("child_process"), "window.ts", 8).
+rec_want(unknown(field("main")), "window.ts", 19).
+rec_says(window(K), F, L)  :- callers[code](K, C, _), of_window[effect](C, K), at[tree](C, P, L), rec_path(P, F).
+rec_says(starts, F, L)     :- call_effect[effect](C, proc_spawn), at[tree](C, P, L), rec_path(P, F).
+rec_says(package(S), F, L) :- external_call[code](C, S), S != "module", at[tree](C, P, L), rec_path(P, F).
+rec_says(unknown(W), F, L) :- unknown_call[code](C, W), W = field(_), at[tree](C, P, L), rec_path(P, F).
+-- no function of the sources was left standing over what the harness ran after it
+rec_says(left_open, F, L)  :- by_itself[ran](G, X, outside), G != top, at[tree](X, P, L), rec_path(P, F).
+-- both must be empty
+rec_missing(W, F, L) :- rec_want(W, F, L), not rec_says(W, F, L).
+rec_extra(W, F, L)   :- rec_says(W, F, L), not rec_want(W, F, L).

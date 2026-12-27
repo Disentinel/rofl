@@ -1,0 +1,10 @@
+-- examples/checks/lattice-off-carrier-ring.rofl — A CELL THAT READS ITSELF INTO A VALUE NO LATTICE HOLDS says the fault that
+-- left it unknown: best(d) is given `d` where only a number is a maximum, through a rule that reads best(d). Mesh evaluates
+-- the world again with the cell held unknown, met the fault no more, and named no cause of what rested on it.
+edb(lo_w). edb(lo_e).
+lo_w(b, 5). lo_w(d, 1).
+lo_e(a, b). lo_e(d, a).
+lattice lo_best(A, max C).
+lo_best(Y, Y) :- lo_best(Y, _), Y = d.
+lo_best(X, C) :- lo_w(X, C).
+lo_best(Y, C) :- lo_best(X, C), lo_e(X, Y).
