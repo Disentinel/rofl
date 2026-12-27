@@ -44,11 +44,11 @@ Reads:
 - from js-walk-lists: [asks_nth](js-walk-lists.rofl.md#asks_nth), [el_mem](js-walk-lists.rofl.md#el_mem), [on_list](js-walk-lists.rofl.md#on_list), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [length_test](js-walk-literals.rofl.md#length_test)
 - from js-walk-made: [own_run](js-walk-made.rofl.md#own_run)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [owned](js-walk-objects.rofl.md#owned)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [filled_call](js-walk-objects.rofl.md#filled_call), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out), [owned](js-walk-objects.rofl.md#owned)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
 - from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
-- from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [host_ret](js-walk-sources.rofl.md#host_ret), [inner](js-walk-sources.rofl.md#inner), [out](js-walk-sources.rofl.md#out), [tail](js-walk-sources.rofl.md#tail)
+- from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [host_ret](js-walk-sources.rofl.md#host_ret), [inner](js-walk-sources.rofl.md#inner), [tail](js-walk-sources.rofl.md#tail)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
@@ -160,9 +160,9 @@ Ks(X, K) hands on a job J if [`lands_key`](#lands_key)(X, K, T) and [`jobs_to`](
 
 > (the questions asked again by an own field, by a key and by the elements of a list, gone through once)
 
-<a id="jobs_to"></a>`jobs_to`(T, J) if [`asked_again`](#asked_again)(T) and a job T [hands on](js-named-calls.rofl.md#jobs) a job J.
+<a id="jobs_to"></a>`jobs_to`(T, J) if [`asked_again`](js-walk-objects.rofl.md#asked_again)(T) and a job T [hands on](js-named-calls.rofl.md#jobs) a job J.
 
-<a id="asked_again"></a>`asked_again`(T) either:
+`asked_again`(T) either:
 
 1. if [`lands_key`](#lands_key)(something, something, T);
 2. if [`owned`](js-walk-objects.rofl.md#owned)(something, T);
@@ -801,12 +801,12 @@ A node E is asked within a frame N and X either:
 
 1. if all of:
    - [`tail`](js-walk-sources.rofl.md#tail)(F, E);
-   - F [hands out](js-walk-sources.rofl.md#out) run(C);
+   - F [hands out](js-walk-objects.rofl.md#out) run(C);
    - N is `none`;
    - X is run(C);
 2. if all of:
    - [`tail`](js-walk-sources.rofl.md#tail)(F, E);
-   - F [hands out](js-walk-sources.rofl.md#out) run_on(O, C);
+   - F [hands out](js-walk-objects.rofl.md#out) run_on(O, C);
    - N is `none`;
    - X is run_on(O, C).
 
@@ -822,11 +822,13 @@ F hands out a job N either:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - N is own(O, T);
    - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+   - unless [`filled_call`](js-walk-objects.rofl.md#filled_call)(C);
 2. if all of:
    - a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and own(O, T);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - N is own(O, T);
-   - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C).
+   - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+   - unless [`filled_call`](js-walk-objects.rofl.md#filled_call)(C).
 
 `free`(T) if a job T [is a job of its own](js-walk-questions.rofl.md#tok).
 

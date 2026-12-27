@@ -29,7 +29,7 @@ Reads:
 - from js-walk-closures: [hangs](js-walk-closures.rofl.md#hangs)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [ret_lit](js-walk-literals.rofl.md#ret_lit)
-- from js-walk-objects: [kept_fn](js-walk-objects.rofl.md#kept_fn)
+- from js-walk-objects: [goes_down](js-walk-objects.rofl.md#goes_down), [kept_fn](js-walk-objects.rofl.md#kept_fn)
 - from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from outside these files, in the tree:
@@ -436,7 +436,7 @@ In_p(K, a job T)
 
 <a id="fills_tree"></a>`fills_tree`(C, F, K, X) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`goes_down`](#goes_down)(F);
+  - [`goes_down`](js-walk-objects.rofl.md#goes_down)(F);
   - [`path_put`](#path_put)(F, I, J);
   - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index I;
   - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
@@ -445,13 +445,13 @@ In_p(K, a job T)
 
 > the root is what the way down starts from: a parameter, a field, an object in sight
 
-<a id="goes_down"></a>`goes_down`(F) if all of:
+`goes_down`(F) if all of:
   - [`cut_by_dots`](#cut_by_dots)(F, something);
   - [`inside`](#inside)(F, N);
   - [`step_down`](#step_down)(N).
 
 <a id="top_of"></a>`top_of`(F, O) if all of:
-  - [`goes_down`](#goes_down)(F);
+  - [`goes_down`](js-walk-objects.rofl.md#goes_down)(F);
   - [`is_param`](js-dataflow.rofl.md#is_param)(V, F, something) in the walk;
   - [`assign`](#assign)(Y, L, V);
   - Y [is plain](js-dataflow.rofl.md#plain_assign);

@@ -34,9 +34,9 @@ Reads:
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_list](js-walk-lists.rofl.md#a_list), [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
+- from js-walk-objects: [out](js-walk-objects.rofl.md#out)
 - from js-walk-proxy: [lets_whole](js-walk-proxy.rofl.md#lets_whole), [named_true](js-walk-proxy.rofl.md#named_true), [proxied](js-walk-proxy.rofl.md#proxied), [ret_holds](js-walk-proxy.rofl.md#ret_holds), [trap_of](js-walk-proxy.rofl.md#trap_of)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [reader](js-walk-questions.rofl.md#reader)
-- from js-walk-sources: [out](js-walk-sources.rofl.md#out)
 - from outside these files, in the tree:
   - <a id="nth"></a>`nth`
 - from outside these files, in the value:
@@ -95,7 +95,7 @@ A node E is asked a job N either:
 <a id="out_host"></a>`out_host`(T, E) either:
 
 1. if all of:
-   - F [hands out](js-walk-sources.rofl.md#out) a job T;
+   - F [hands out](js-walk-objects.rofl.md#out) a job T;
    - [`from_host`](#from_host)(E);
    - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
 2. if all of:

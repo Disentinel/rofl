@@ -35,7 +35,7 @@ Reads:
 - from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out)
-- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [of_this](js-walk-questions.rofl.md#of_this)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [lit_full](js-walk-questions.rofl.md#lit_full), [of_this](js-walk-questions.rofl.md#of_this)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -554,8 +554,6 @@ G is a member of a class if all of:
 
 `lands`(V, J), in the walk if [`outside_put`](js-named-calls.rofl.md#outside_put)(C, K, V) and [`asked_outside`](#asked_outside)(C, K, J).
 
-`asked_outside` of C, K and J is read through its rules and never stored.
-
 <a id="asked_outside"></a>`asked_outside`(C, K, J) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
 
 > (nothing lies on a text: `value = path.slice(1)`)
@@ -681,20 +679,14 @@ A node is asked made(K, V) if all of:
 1. if [`in_literal`](js-walk-literals.rofl.md#in_literal)(T, O) and a node T [is asked](js-bundles.rofl.md#does) at(K, J);
 2. if [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O) and [`of_this`](js-walk-questions.rofl.md#of_this)(X, at(K, J));
 3. if all of:
-   - [`this_open`](#this_open)(O, T);
+   - [`lit_full`](js-walk-questions.rofl.md#lit_full)(O, T);
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
-   - O [is asked](js-bundles.rofl.md#does) made(K, something).
-
-<a id="this_open"></a>`this_open`(O, T) either:
-
-1. if all of:
-   - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O);
-   - a node X [is asked](js-bundles.rofl.md#does) a job T;
-   - T [holds work](js-named-calls.rofl.md#full);
-2. if all of:
+   - O [is asked](js-bundles.rofl.md#does) made(K, something);
+4. if all of:
    - O [is asked](js-bundles.rofl.md#does) as(F, -1);
+   - O [is asked](js-bundles.rofl.md#does) made(K, something);
    - as(F, -1) [holds work](js-named-calls.rofl.md#full);
-   - T is as(F, -1).
+   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(as(F, -1), K, J).
 
 > the same where the object is there and is stood on `base` after: `Object.setPrototypeOf(instance, base)`
 
