@@ -215,6 +215,10 @@ lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
 lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
 -- what is read through a proxy (js-walk-proxy.rofl)
 lint_no_instance(ret_holds, "a return and a test of the name written over it, both of the text of one function").
+lint_instance(behind, 1, 2).   -- a call and the function from behind a proxy it runs
+lint_plant(F, A) :- behind[walk](C, F), nth[tree](C, _, A).
+lint_inside(T, "tr/2.1", X) :- cs_part(T), T = tr(X, _).
+lint_inside(T, "tr/2.2", X) :- cs_part(T), T = tr(_, X).
 -- a class that a call makes (js-walk-made.rofl)
 lint_inside(T, "part/2.1", X) :- cs_part(T), T = part(X, _).
 lint_inside(T, "part/2.2", X) :- cs_part(T), T = part(_, X).
