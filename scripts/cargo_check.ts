@@ -12,7 +12,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LIMIT_S = 240;
+// twice what the slowest test takes on the slowest runner seen (78 to over 240 s for one test, 2026-12-27): it stops a hang
+const LIMIT_S = 480;
 const KNOWN: Record<string, string[]> = {};
 
 // a sweep over every world, run in parts by a variable its test reads

@@ -449,6 +449,22 @@ impl Dict {
         self.put(v, Entry::Func(name, args.to_vec()))
     }
 
+    /// Whether one of `vs` is a term nested deeper than `most`: read a level at a time, each term once a level.
+    pub fn nested_past(&self, mut vs: Vec<Val>, most: usize) -> bool {
+        for _ in 0..most {
+            vs = vs.into_iter().filter(|&v| is_func(v)).flat_map(|v| self.held(v, |e| match e {
+                Entry::Func(_, a) => a.clone(),
+                _ => Vec::new(),
+            }).unwrap_or_default()).collect();
+            vs.sort_unstable();
+            vs.dedup();
+            if vs.is_empty() {
+                return false;
+            }
+        }
+        vs.into_iter().any(is_func)
+    }
+
     /// The name of term `v`, None if it is no term held.
     pub fn name_of(&self, v: Val) -> Option<Val> {
         self.held(v, |e| match e {
@@ -530,16 +546,19 @@ mod tests {
         assert!(super::home(x).is_some() && super::home(x) == super::home(y));
     }
 
-    /// Chains `f(f(...a))` of many leaves: the dictionary stops the run where two of its terms share a hash.
+    /// Chains `f(f(...a))`, `f(f(..., a), a)` and lists of many leaves: the dictionary stops the run where two of its
+    /// terms share a hash.
     #[test]
     fn terms_nested_deep_are_values_of_their_own() {
         let d = super::dict();
         let f = d.atom("nested");
         for leaf in 0..64 {
-            let mut v = d.atom(&format!("leaf{leaf}"));
+            let a = d.atom(&format!("leaf{leaf}"));
+            let (mut one, mut two, mut list) = (a, a, d.atom("$nil"));
             for _ in 0..10_000 {
-                v = d.func(f, &[v]);
+                (one, two, list) = (d.func(f, &[one]), d.func(f, &[two, a]), d.func(f, &[a, list]));
             }
+            assert!(d.nested_past(vec![one], 9_999) && !d.nested_past(vec![one, two, list], 10_000));
         }
     }
 }

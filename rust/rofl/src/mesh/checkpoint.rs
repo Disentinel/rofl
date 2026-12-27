@@ -67,7 +67,7 @@ impl Ckpt {
     /// layer is written.
     pub fn layer(&self, s: u64, cx: &mut Cx, prog: &Program, strata: u64) {
         // (a world a wall of the machine stopped holds less than its layers: what was written stays)
-        let walled = super::eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || super::eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed);
+        let walled = super::eval::stopped();
         let can = cx.can_checkpoint() && !walled;
         if !can {
             *self.all_can.lock().unwrap() = false;
