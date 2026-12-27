@@ -141,6 +141,10 @@ impl Step {
 /// The world is kept live: a change given after its fixpoint is evaluated by delta.
 pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The world kept live is evaluated and handed over, its changes taken by the runs that open it: this one runs no plan
+/// of a change, and keeps no arrangement only a change reads (`Program::handed_on`).
+pub static HANDED_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The world takes its changes without its derivations: what may still stand is found by its rules, read backwards.
 pub static BACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -1546,7 +1550,48 @@ impl Program {
         for a in &mut p.arrs {
             a.open = p.rels[a.rel].open;
         }
+        if HANDED_ON.load(std::sync::atomic::Ordering::Relaxed) {
+            p.handed_on();
+        }
         Ok(p)
+    }
+
+    /// The plans of a change go, and the stores no other plan reads get no rows. Every rule is planned for a change all
+    /// the same: a store's first key says which worker holds what, here and in the run that takes the change.
+    fn handed_on(&mut self) {
+        for r in &mut self.rels {
+            r.negs.clear();
+            r.deltas.retain(|&p| self.rules[self.plans[p].rule].stratum == r.stratum);
+        }
+        let read = self.last_reads();
+        for r in &mut self.rels {
+            let first = r.stores.first().copied();
+            r.stores.retain(|&st| Some(st) == first || read[st].is_some());
+        }
+    }
+
+    /// The last layer whose plans read each store, None where none does; never where an aggregate folds it or a tree
+    /// walks it.
+    fn last_reads(&self) -> Vec<Option<u32>> {
+        let mut last = vec![None; self.stores.len()];
+        for &p in self.naive.iter().flatten().chain(self.rels.iter().flat_map(|r| r.deltas.iter().chain(&r.negs))) {
+            let at = Some(self.rules[self.plans[p].rule].stratum);
+            for step in &self.plans[p].steps {
+                let (arr, or) = match step {
+                    Step::Look { arr, or, .. } => (*arr, &or[..]),
+                    Step::Agg { arr, .. } => (*arr, &[][..]),
+                    _ => continue,
+                };
+                for a in std::iter::once(arr).chain(or.iter().map(|o| o.arr)) {
+                    let l = &mut last[self.arrs[a].store];
+                    *l = (*l).max(at);
+                }
+            }
+        }
+        for a in self.aggs.iter().map(|g| g.arr).chain(self.trees.iter().map(|t| t.arr)) {
+            last[self.arrs[a].store] = Some(u32::MAX);
+        }
+        last
     }
 
     /// Each fact of a recursion says from now on which derivation it stands on.
@@ -1916,27 +1961,10 @@ impl Program {
     /// The last layer that reads each store, where that is a rule's looks alone and before its relation's: the store may
     /// go then. A relation's first store, one an aggregate folds and one a tree walks are read by more than rules.
     pub fn store_read(&self) -> Vec<Option<u32>> {
-        let mut last: Vec<u32> = self.stores.iter().map(|s| self.rels[s.rel].stratum).collect();
-        for p in &self.plans {
-            let at = self.rules[p.rule].stratum;
-            for step in &p.steps {
-                let (arr, or) = match step {
-                    Step::Look { arr, or, .. } => (*arr, &or[..]),
-                    Step::Agg { arr, .. } => (*arr, &[][..]),
-                    _ => continue,
-                };
-                for a in std::iter::once(arr).chain(or.iter().map(|o| o.arr)) {
-                    let l = &mut last[self.arrs[a].store];
-                    *l = (*l).max(at);
-                }
-            }
-        }
-        for a in self.aggs.iter().map(|g| g.arr).chain(self.trees.iter().map(|t| t.arr)) {
-            last[self.arrs[a].store] = u32::MAX;
-        }
-        self.stores.iter().enumerate().map(|(st, s)| {
+        self.stores.iter().enumerate().zip(self.last_reads()).map(|((st, s), last)| {
             let r = &self.rels[s.rel];
-            (last[st] < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last[st])
+            let last = last.unwrap_or(0).max(r.stratum);
+            (last < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last)
         }).collect()
     }
 

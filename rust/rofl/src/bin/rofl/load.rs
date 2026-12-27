@@ -786,9 +786,8 @@ fn write_image(p: String, note: String, named: bool) {
     let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default();
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
-    let rows = img.rows();
-    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, &state, img.files());
-    match crate::kept::keep_words(&p, &words, !named) {
+    let words = img.rows().iter().map(|r| r.rows.len()).sum::<usize>() + state.words() + img.files().len();
+    match crate::kept::keep_words(&p, words, !named, |f| rofl::mesh::image::write(f, &img, state)) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),
         Ok(_) => {}

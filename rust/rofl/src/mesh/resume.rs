@@ -170,7 +170,9 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
     put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), true, &mut |w| out.extend_from_slice(w), &mut places);
     // (then where each set lies and where the index begins, read by a walk in place without reading the sets)
     let at = out.len() as u64;
-    put_at(&sets, &mut out);
+    let mut index = Index::new(sets.iter().flat_map(|s| s.iter()).map(|s| s.n).sum());
+    sets.iter().enumerate().for_each(|(w, sh)| sh.iter().enumerate().for_each(|(rel, s)| index.add(w, rel, s)));
+    index.put(&mut |w| out.extend_from_slice(w));
     let table = out.len() as u64;
     out.push(at);
     out.extend(places.iter().flat_map(|r| [r.start as u64, r.len() as u64]));
@@ -383,16 +385,53 @@ pub fn is_rows(ws: &[u64]) -> bool {
     ws.first() == Some(&ROWS)
 }
 
-/// Every fact of the sets by its id, as a why looks a premise up (why::At): pairs `[id << 1 | superseded, place]`
-/// sorted, then the sum of each of the 256 parts the id's top byte cuts them into.
-fn put_at(sets: &[&[Set]], out: &mut Vec<u64>) {
-    let at = super::why::At::of_shards(&sets.iter().map(|s| super::store::Shard::Own(s)).collect::<Vec<_>>());
-    let pairs = at.pairs();
-    out.push(pairs.len() as u64);
-    let from = out.len();
-    out.extend(pairs.iter().flatten());
-    let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&out[from..][At::part(pairs, b)])).collect();
-    out.extend(sums);
+/// Every fact of the sets by its id, as a why looks a premise up (why::At): pairs `[id << 1 | superseded, place]`, in
+/// the 256 parts the id's top byte cuts them into, each in blocks of `block` pairs and sorted alone.
+struct Index {
+    parts: Vec<Vec<Vec<[u64; 2]>>>,
+    block: usize,
+}
+
+impl Index {
+    /// One for about `n` facts.
+    fn new(n: usize) -> Index {
+        Index { parts: vec![Vec::new(); 256], block: (n >> 14).max(1 << 12) }
+    }
+
+    fn add(&mut self, worker: usize, rel: usize, set: &Set) {
+        for i in 0..set.n {
+            let row = if set.w == 0 { &[][..] } else { set.row(i) };
+            let id = super::eval::fid(rel, row) << 1 | set.superseded(i) as u64;
+            let part = &mut self.parts[(id >> 56) as usize];
+            if part.last().is_none_or(|b| b.len() == self.block) {
+                part.push(Vec::new());
+            }
+            let last = part.last_mut().unwrap();
+            if last.len() == last.capacity() {
+                super::spill::column(|| last.reserve_exact(last.len().max(4).min(self.block - last.len())));
+            }
+            last.push([id, (worker as u64) << 56 | (rel as u64) << 32 | i as u64]);
+        }
+    }
+
+    /// How many pairs, the pairs sorted, then the sum of each part.
+    fn put(self, out: &mut dyn FnMut(&[u64])) {
+        let parts: Vec<_> = self.parts.into_iter().map(std::sync::Mutex::new).collect();
+        let made = super::image::threads(256, |b| {
+            let blocks = std::mem::take(&mut *parts[b].lock().unwrap());
+            let mut v: Vec<[u64; 2]> = super::spill::column(|| Vec::with_capacity(blocks.iter().map(Vec::len).sum()));
+            blocks.into_iter().for_each(|b| v.extend(b));
+            // a value held live somewhere stands for its superseded copies: sorted before them, the first kept
+            v.sort_unstable();
+            v.dedup_by_key(|x| x[0] >> 1);
+            let sum = super::image::sum(v.as_flattened());
+            (v, sum)
+        });
+        out(&[made.iter().map(|m| m.0.len() as u64).sum()]);
+        let sums: Vec<u64> = made.iter().map(|m| m.1).collect();
+        made.into_iter().for_each(|m| out(m.0.as_flattened()));
+        out(&sums);
+    }
 }
 
 use super::why::At;
@@ -498,14 +537,15 @@ fn held_words(h: &Held) -> Vec<u64> {
     w
 }
 
-/// The words of `encode`, the sets given and not copied: a state is most of what the evaluation holds, and a copy of it
-/// was the highest the process stood.
-pub fn give(prog: &Program, base: Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Vec<Words> {
-    let at = {
-        let shards: Vec<_> = sets.iter().map(|s| super::store::Shard::Own(s)).collect();
-        std::sync::Arc::into_inner(At::of_shards(&shards)).expect("an index just made").into_pairs()
-    };
-    let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&at.as_flattened()[At::part(&at, b)])).collect();
+/// The state a world is kept with, handed over to be written: its words, or what comes before its sets, the sets and
+/// what each worker held. A state is most of what the evaluation holds: `put` lets each set go once it is written.
+pub enum Given {
+    Words(Vec<u64>),
+    Sets(Vec<Words>, Vec<Vec<Set>>, Vec<Vec<u64>>),
+}
+
+/// The words of `encode`, the sets given and not copied.
+pub fn give(prog: &Program, base: Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Given {
     let mut head = vec![MAGIC, sets.len() as u64];
     shape(prog, &mut head);
     super::form::put(forms(prog, sets.iter().flatten()), &mut head);
@@ -521,26 +561,67 @@ pub fn give(prog: &Program, base: Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> 
         w.extend([a as u64, rows.len() as u64]);
         out.extend([w, rows].map(Words::Own));
     }
-    out.retain(|p| !p.is_empty());
-    let mut n = out.iter().map(|p| p.len() as u64).sum::<u64>();
-    let mut places = Vec::new();
-    for (sh, h) in sets.into_iter().zip(held) {
-        for s in sh {
-            let from = n;
-            let pieces = s.into_words();
-            let acc = pieces.iter().fold(0, |acc, p| set_sum(acc, p));
-            n += pieces.iter().map(|p| p.len() as u64).sum::<u64>() + 1;
-            out.extend(pieces.into_iter().filter(|p| !p.is_empty()));
-            out.push(Words::Own(vec![acc]));
-            places.extend([from, n - from]);
-        }
-        let w = held_words(h);
-        n += w.len() as u64;
-        out.push(Words::Own(w));
+    Given::Sets(out, sets, held.iter().map(held_words).collect())
+}
+
+impl Default for Given {
+    fn default() -> Self {
+        Given::Words(Vec::new())
     }
-    let table = n + 1 + 2 * at.len() as u64 + 256;
-    out.extend([vec![at.len() as u64], at.into_flattened(), sums, vec![n], places, vec![table]].map(Words::Own));
-    out
+}
+
+impl Given {
+    /// How many words `put` puts, a fact held by two sets counted twice in the index.
+    pub fn words(&self) -> usize {
+        match self {
+            Given::Words(w) => w.len(),
+            Given::Sets(head, sets, held) => head.iter().map(|p| p.len()).sum::<usize>() + sets.iter().flatten().map(|s| s.words() + 3 + 2 * s.n).sum::<usize>() + held.iter().map(Vec::len).sum::<usize>() + 259,
+        }
+    }
+
+    pub fn whole(self) -> Vec<u64> {
+        let Given::Words(w) = self else {
+            let mut all = Vec::new();
+            self.put(&mut |w| all.extend_from_slice(w));
+            return all;
+        };
+        w
+    }
+
+    pub fn put(self, out: &mut dyn FnMut(&[u64])) {
+        let (head, sets, held) = match self {
+            Given::Words(w) => return out(&w),
+            Given::Sets(head, sets, held) => (head, sets, held),
+        };
+        let mut n = 0;
+        let mut out = |w: &[u64]| {
+            n += w.len() as u64;
+            out(w);
+            n
+        };
+        let mut at = Index::new(sets.iter().flatten().map(|s| s.n).sum());
+        let mut from = 0;
+        head.into_iter().for_each(|p| from = out(&p));
+        let mut places = Vec::new();
+        for (worker, (sh, h)) in sets.into_iter().zip(held).enumerate() {
+            for (rel, s) in sh.into_iter().enumerate() {
+                at.add(worker, rel, &s);
+                let mut acc = 0;
+                for p in s.into_words() {
+                    acc = set_sum(acc, &p);
+                    out(&p);
+                }
+                let to = out(&[acc]);
+                places.extend([from, to - from]);
+                from = to;
+            }
+            from = out(&h);
+        }
+        at.put(&mut |w| _ = out(w));
+        let table = out(&[from]) - 1;
+        out(&places);
+        out(&[table]);
+    }
 }
 
 /// A state as the file holds it: the relations and the rules it was kept by, and what they number.
@@ -861,7 +942,7 @@ fn summed(ws: &[u64]) -> Option<usize> {
 
 /// A KEPT WORLD WALKED IN PLACE: a why or a whynot over a world kept with its state, nothing changed since, reads the
 /// sets it walks from the file as it walks them (each made from its words when first read, its sum checked then)
-/// and looks its facts up in the index kept beside them (`put_at`). Nothing else of the state is read.
+/// and looks its facts up in the index kept beside them (`Index`). Nothing else of the state is read.
 pub struct View {
     ws: &'static [u64],
     /// Per worker, each relation's words.

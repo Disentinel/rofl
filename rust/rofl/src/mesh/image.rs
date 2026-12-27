@@ -287,13 +287,45 @@ impl Image {
 
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
-pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[super::store::Words]) -> Vec<u64> {
-    parts(note, coned, aged, rels, state, &[]).concat()
+pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
+    let mut out = parts(note, coned, aged, rels);
+    let told = [state.len() as u64, sum(state)];
+    let none = [0, sum(&[])];
+    out.extend([&told[..], state, &none].map(std::borrow::Cow::Borrowed));
+    out.concat()
 }
 
-/// The words of `encode` in pieces, the rows and the state lent where they lie: a world larger than the heap is
-/// written as it is held, never copied whole.
-pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [super::store::Words], files: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+/// The words of `encode` written at `path`, synced, the rows lent where they lie and the state handed over, then what each file states: a world
+/// larger than the heap is written as it is held, never copied whole. The state goes as it is written, so its length
+/// and its sum, which come before it, are put in their place last. The bytes written.
+pub fn write(path: &str, img: &Image, state: super::resume::Given) -> std::io::Result<u64> {
+    use std::io::Seek;
+    let mut f = create(path)?;
+    let mut at = 0;
+    for p in parts(&img.note, img.coned, img.aged, &img.rows()) {
+        put(&mut f, &p)?;
+        at += p.len() as u64 * 8;
+    }
+    put(&mut f, &[0, 0])?;
+    let (mut sum, mut done) = (Sum::default(), Ok(()));
+    state.put(&mut |w| {
+        if done.is_ok() {
+            sum.add(w);
+            done = put(&mut f, w);
+        }
+    });
+    done?;
+    let files = img.files();
+    put(&mut f, &[files.len() as u64, self::sum(files)])?;
+    put(&mut f, files)?;
+    f.seek(std::io::SeekFrom::Start(at))?;
+    put(&mut f, &[sum.n as u64, sum.end()])?;
+    f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    Ok(at + 32 + (sum.n + files.len()) as u64 * 8)
+}
+
+/// The words of `encode` before the state's in pieces, the rows lent where they lie.
+fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
     super::resume::text(&mut head, note);
@@ -351,52 +383,66 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     head.push(s);
     head.push(rels.len() as u64);
     let mut out = Vec::with_capacity(2 * rels.len() + 3);
-    let sums = threads(rels.len() + 1, |i| match rels.get(i) {
-        Some(r) => sum(r.rows),
-        None => sum_of(state.iter().map(|w| &w[..])),
-    });
+    let sums = threads(rels.len(), |i| sum(rels[i].rows));
     for (r, s) in rels.iter().zip(&sums) {
         super::resume::text(&mut head, r.name);
         head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1 | (r.settled as u64) << 2, r.read_by, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum, r.told.unk]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
     }
-    head.extend([state.iter().map(|w| w.len() as u64).sum(), sums[rels.len()]]);
     out.push(Cow::Owned(head));
-    out.extend(state.iter().map(|w| Cow::Borrowed(&w[..])));
-    out.extend([Cow::Owned(vec![files.len() as u64, sum(files)]), Cow::Borrowed(files)]);
     out
 }
 
 /// The sum of a part's words: a file cut short or with a byte changed is told from the one written. Four lanes, so
 /// that it runs at the speed memory is read.
 pub(crate) fn sum(words: &[u64]) -> u64 {
-    sum_of(std::iter::once(words))
+    let mut s = Sum::default();
+    s.add(words);
+    s.end()
 }
 
-/// `sum` of the words the pieces make one after another: a word's lane is its place among them all.
-fn sum_of<'a>(pieces: impl Iterator<Item = &'a [u64]>) -> u64 {
-    let mut s = [0x243F_6A88_85A3_08D3u64, 0x1319_8A2E_0370_7344, 0xA409_3822_299F_31D0, 0x082E_FA98_EC4E_6C89];
-    let mix = |s: u64, w: u64| (s ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
-    let mut n = 0usize;
-    for words in pieces {
-        let (first, rest) = words.split_at((n.wrapping_neg() & 3).min(words.len()));
+/// `sum` of the words given a piece after another: a word's lane is its place among them all.
+struct Sum {
+    s: [u64; 4],
+    n: usize,
+}
+
+impl Default for Sum {
+    fn default() -> Sum {
+        Sum { s: [0x243F_6A88_85A3_08D3, 0x1319_8A2E_0370_7344, 0xA409_3822_299F_31D0, 0x082E_FA98_EC4E_6C89], n: 0 }
+    }
+}
+
+impl Sum {
+    fn mix(s: u64, w: u64) -> u64 {
+        (s ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29)
+    }
+
+    fn add(&mut self, words: &[u64]) {
+        let (first, rest) = words.split_at((self.n.wrapping_neg() & 3).min(words.len()));
         for &w in first {
-            s[n & 3] = mix(s[n & 3], w);
-            n += 1;
+            self.s[self.n & 3] = Sum::mix(self.s[self.n & 3], w);
+            self.n += 1;
         }
+        // (the lanes in locals: they stay in registers)
+        let mut s = self.s;
         let mut it = rest.chunks_exact(4);
         for c in &mut it {
             for k in 0..4 {
-                s[k] = mix(s[k], c[k]);
+                s[k] = Sum::mix(s[k], c[k]);
             }
         }
         for (k, &w) in it.remainder().iter().enumerate() {
-            s[k] = mix(s[k], w);
+            s[k] = Sum::mix(s[k], w);
         }
-        n += rest.len();
+        self.s = s;
+        self.n += rest.len();
     }
-    s.iter().fold(n as u64, |a, &b| (a ^ b).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29))
+
+    fn end(&self) -> u64 {
+        self.s.iter().fold(self.n as u64, |a, &b| Sum::mix(a, b))
+    }
 }
 
 /// `f` of every number below `n`, in order, computed on as many threads as there are cores.
@@ -414,23 +460,23 @@ pub(super) fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T
 }
 
 /// The words written at `path`, synced. The bytes written.
-pub fn write_words(path: &str, head: &[u64]) -> std::io::Result<u64> {
-    write_parts(path, &[head])
+pub fn write_words(path: &str, words: &[u64]) -> std::io::Result<u64> {
+    let mut f = create(path)?;
+    put(&mut f, words)?;
+    f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    Ok(words.len() as u64 * 8)
 }
 
-/// The pieces of words written at `path` one after another, synced. The bytes written.
-pub fn write_parts<W: AsRef<[u64]>>(path: &str, parts: &[W]) -> std::io::Result<u64> {
+fn create(path: &str) -> std::io::Result<std::io::BufWriter<std::fs::File>> {
     if let Some(dir) = std::path::Path::new(path).parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?);
-    let mut n = 0;
-    for w in parts.iter().flat_map(|p| p.as_ref()) {
-        f.write_all(&w.to_le_bytes())?;
-        n += 8;
-    }
-    f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-    Ok(n)
+    Ok(std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?))
+}
+
+fn put(f: &mut impl Write, words: &[u64]) -> std::io::Result<()> {
+    // SAFETY: a word is eight bytes, any of them a byte; the file is read back as the words lie
+    f.write_all(unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), std::mem::size_of_val(words)) })
 }
 
 /// The note of the world at `path` alone, or why it cannot be read.

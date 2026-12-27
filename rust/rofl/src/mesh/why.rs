@@ -3508,11 +3508,6 @@ impl At {
         self.met().map_or(self.pairs().len(), |m| m.facts.len())
     }
 
-    /// The pairs of an index made here.
-    pub fn into_pairs(self) -> Vec<[u64; 2]> {
-        self.own
-    }
-
     pub fn pairs(&self) -> &[[u64; 2]] {
         self.kept.as_ref().map_or(&self.own, |k| k.0)
     }
