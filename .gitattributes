@@ -1,3 +1,5 @@
 # the ledgers grow by appended blocks: two branches that each appended merge by keeping both (scripts/merge_train.ts)
 facts/findings.rofl merge=union
 facts/worklist.rofl merge=union
+# a row a rule, named by the rule: what two branches measured is both
+met.rofl merge=union

@@ -27,8 +27,8 @@ Reads:
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [imp](js-text.rofl.md#imp), [modm](js-text.rofl.md#modm), [this_of](js-text.rofl.md#this_of)
 - from js-types, in the typed: [made_cls](js-types.rofl.md#made_cls), [own_param](js-types.rofl.md#own_param)
-- from js-walk: [above](js-walk.rofl.md#above), [look](js-walk.rofl.md#look), [socket](js-walk.rofl.md#socket)
-- from js-walk-throws: [tok](js-walk-throws.rofl.md#tok)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look), [socket](js-walk-objects.rofl.md#socket)
+- from js-walk-questions: [tok](js-walk-questions.rofl.md#tok)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
@@ -195,9 +195,9 @@ A class holds for its objects K and F if [`laid_fn`](#laid_fn)(it, K, something,
 > a class may stand on two, `Core.init(inst, def); Shown.init(inst, def)`: one below the second finds what the first gave it
 
 <a id="look_below"></a>`look_below`(CD, K, M) if all of:
-  - a class B [stands on](js-walk.rofl.md#above) a class CD;
+  - a class B [stands on](js-walk-objects.rofl.md#above) a class CD;
   - [`of_maker`](#of_maker)(B);
-  - [`look`](js-walk.rofl.md#look)(B, K, M).
+  - [`look`](js-walk-objects.rofl.md#look)(B, K, M).
 
 <a id="of_maker"></a>`of_maker`(E) if [`made_cls`](js-types.rofl.md#made_cls)(E) in the walk.
 
@@ -303,20 +303,20 @@ A class holds for its objects K and M if all of:
 A node Y is asked a job X either:
 
 1. if all of:
-   - as(M, I) [is a job of its own](js-walk-throws.rofl.md#tok);
+   - as(M, I) [is a job of its own](js-walk-questions.rofl.md#tok);
    - [`initialiser`](#initialiser)(E, M, something);
    - [`made_by_fn`](#made_by_fn)(E, F);
    - [`new_hands`](#new_hands)(F, I, K);
-   - a class B [stands on](js-walk.rofl.md#above) a class E;
+   - a class B [stands on](js-walk-objects.rofl.md#above) a class E;
    - a node N [makes an object of](js-jsx.rofl.md#new) B;
    - N [gets](js-jsx.rofl.md#arg) at an index K Y;
    - X is as(M, I);
 2. if all of:
-   - M [is asked of its argument](js-walk.rofl.md#socket) at an index I run(C);
+   - M [is asked of its argument](js-walk-objects.rofl.md#socket) at an index I run(C);
    - [`initialiser`](#initialiser)(E, M, something);
    - [`made_by_fn`](#made_by_fn)(E, F);
    - [`new_hands`](#new_hands)(F, I, K);
-   - a class B [stands on](js-walk.rofl.md#above) a class E;
+   - a class B [stands on](js-walk-objects.rofl.md#above) a class E;
    - a node N [makes an object of](js-jsx.rofl.md#new) B;
    - N [gets](js-jsx.rofl.md#arg) at an index K Y;
    - X is run(C).

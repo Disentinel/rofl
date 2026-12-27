@@ -1,0 +1,40 @@
+-- js-walk-copies.rofl — A COPY IS ASKED AS THE ORIGINAL. A part of the walk (js-walk.rofl says what a job is).
+
+-- A COPY IS ASKED AS THE ORIGINAL. `clone(o)` that fills a new object with parts of `o` (`r[k] = o[k]`, `r[k] = clone(o[k])`,
+-- `for (const e of o) r.push(clone(e))`) gives back what `o` holds at the key it is asked at: of the call's own argument,
+-- not of every object ever cloned, and not of every key of it.
+part_of[walk](U, F, I)  :- elof[walk](U, X), is_param[walk](X, F, I).
+part_of[walk](U, F, I)  :- far_el[walk](U, X), is_param[walk](X, F, I).
+part_of[walk](U, F, I)  :- takes[walk](U, X), part_of[walk](X, F, I).
+copied_again[walk](C, A, F, I) :- part_of[walk](A, F, I), arg_at[flow](C, I, A), resolves[code](C, F).
+copy_of[walk](V, F, I)  :- part_of[walk](V, F, I).
+copy_of[walk](C, F, I)  :- copied_again[walk](C, _, F, I).
+copy_of[walk](V, F, I)  :- takes[walk](V, X), copy_of[walk](X, F, I).
+copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), copy_of[walk](V, F, I), not renamed[walk](X, V).
+-- (`r[name_of(x)] = x` puts them under other names than they had: a table made of `o`, and no copy)
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), call[value](N).
+renamed[walk](X, V)     :- put_in[walk](X, V), assign[value](_, L, V), object_of[code](L, X), computed_key[code](L, N), mem[walk](N, _, _).
+copies[walk](F, I)      :- ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), object_of[code](L, X), entry_write[code](L, A), is_param[walk](A, F, I).
+gives_back[walk](F, I)  :- copies[walk](F, I).
+-- ...and where the function lays nothing of its own on it, the copy is an object made at the call C: what is written on it
+-- (`Object.assign(clone(base), more)`) is written there, and the function is not told what is done with every copy
+pure_copy[walk](F)      :- copies[walk](F, _), not adds_own[walk](F).
+adds_own[walk](F)       :- copies[walk](F, _), ret[walk](F, E), not copied[walk](E).
+adds_own[walk](F)       :- copies[walk](F, _), ret[walk](F, E), in_bag[walk](E, B), has[walk](B, _, _).
+adds_own[walk](F)       :- copies[walk](F, _), ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), mem[walk](L, X, _), assign[value](_, L, _).
+adds_own[walk](F)       :- copies[walk](F, _), ret[walk](F, E), in_bag[walk](E, B), in_bag[walk](X, B), put_in[walk](X, V), not copy_part[walk](V).
+copied[walk](E)         :- in_bag[walk](E, _).
+copied[walk](E)         :- a_param[walk](E).
+copied[walk](E)         :- copy_part[walk](E).
+copy_part[walk](V)      :- copy_of[walk](V, _, _).
+copy_call[walk](C, F)   :- resolves[code](C, F), pure_copy[walk](F), not laid_back[walk](C).
+laid_back[walk](C)      :- put_back[walk](C, _).
+born[walk](C)           :- copy_call[walk](C, _).
+thing[walk](C)          :- copy_call[walk](C, _).
+is_host[walk](C, G)     :- copy_call[walk](C, F), ret[walk](F, E), in_bag[walk](E, B), is_host[walk](B, G).
+part_out[walk](X, V)    :- copies[walk](F, I), part_of[walk](V, F, I), put_in[walk](X, V).
+put_back[walk](C, A)    :- copied_again[walk](C, A, _, _).
+empty_object[walk](C)   :- callback_site[code](C, "Object", "create").
+thing[walk](B)          :- bag[walk](B).
+born[walk](B)           :- bag[walk](B).
+lands[walk](V, J)       :- asked[walk](B, nth(_), J), written[walk](B, each, V).

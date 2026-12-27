@@ -32,10 +32,12 @@ Reads:
 - from js-named-calls: [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [under_param](js-named-calls.rofl.md#under_param), [value_of](js-named-calls.rofl.md#value_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [ret](js-text.rofl.md#ret)
-- from js-walk: [a_mem](js-walk.rofl.md#a_mem), [a_param](js-walk.rofl.md#a_param), [j_at](js-walk.rofl.md#j_at), [j_tok](js-walk.rofl.md#j_tok), [look](js-walk.rofl.md#look), [out](js-walk.rofl.md#out)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
-- from js-walk-paths: [tok_b](js-walk-paths.rofl.md#tok_b)
+- from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look)
+- from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok)
+- from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [out](js-walk-sources.rofl.md#out)
 - from js-walk-values, in the flow: [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -106,7 +108,7 @@ A node is asked a job J if all of:
 <a id="one_target"></a>`one_target`(T) if all of:
   - [`proxied`](#proxied)(something, T, something);
   - a node T [holds the node](js-dataflow.rofl.md#node_of) some node;
-  - unless [`a_param`](js-walk.rofl.md#a_param)(T).
+  - unless [`a_param`](js-walk-objects.rofl.md#a_param)(T).
 
 > (`function reactive(o) { return new Proxy(o, traps) }`: each call's own argument, and not the arguments of all the calls)
 
@@ -146,7 +148,7 @@ A node is asked a job J if [`given_proxy`](#given_proxy)(C, it) and a node C [is
 2. if all of:
    - P [calls what is at](js-jsx.rofl.md#callee) some node;
    - P [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - [`a_param`](js-walk.rofl.md#a_param)(X);
+   - [`a_param`](js-walk-objects.rofl.md#a_param)(X);
    - N is P;
 3. if [`is_it`](#is_it)(X, N) and P [is the value of](js-bundles.rofl.md#takes) a node X.
 
@@ -328,7 +330,7 @@ In the walk:
 <a id="method_of"></a>`method_of`(V, K, F) if all of:
   - [`trap_gave`](#trap_gave)(V);
   - [`thing_of`](#thing_of)(V, CD);
-  - [`look`](js-walk.rofl.md#look)(CD, K, F);
+  - [`look`](js-walk-objects.rofl.md#look)(CD, K, F);
   - F [is a function](js-text.rofl.md#is_fn).
 
 <a id="trap_gave"></a>`trap_gave`(V) either:
@@ -548,7 +550,7 @@ Declared as facts:
 
 In the flow:
 
-`value_asked`(E) if [`part_given`](#part_given)(F, E) and F [hands out](js-walk.rofl.md#out) some job.
+`value_asked`(E) if [`part_given`](#part_given)(F, E) and F [hands out](js-walk-sources.rofl.md#out) some job.
 
 In the walk:
 
@@ -574,31 +576,34 @@ In the walk:
 <a id="opened"></a>`opened`(N) either:
 
 1. if [`part_is`](#part_is)(F, something) and N is rt(F);
-2. if [`opened`](#opened)(T) and [`j_tok`](js-walk.rofl.md#j_tok)(T, N).
+2. if [`opened`](#opened)(T) and [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, N).
 
 <a id="reads_in"></a>`reads_in`(T, N) either:
 
 1. if all of:
    - [`opened`](#opened)(T);
-   - a job T [asks the key](js-walk.rofl.md#j_at) some key and to(N);
-   - [`a_mem`](js-walk.rofl.md#a_mem)(N);
-2. if [`opened`](#opened)(T), [`j_tok`](js-walk.rofl.md#j_tok)(T, U), and [`reads_in`](#reads_in)(U, N).
+   - a job T [asks the key](js-walk-questions.rofl.md#j_at) some key and to(N);
+   - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
+2. if all of:
+   - [`opened`](#opened)(T);
+   - [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U);
+   - [`reads_in`](#reads_in)(U, N).
 
 > (`recipe(draft)` in a method: the parameter of the recipe that one object was given)
 
-<a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk.rofl.md#out) own(something, T).
+<a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk-sources.rofl.md#out) own(something, T).
 
 `opened`(U) if all of:
   - [`by_owner`](#by_owner)(something, T);
   - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
-  - U [is a door](js-walk-paths.rofl.md#tok_b).
+  - U [is a door](js-walk-lists.rofl.md#tok_b).
 
 `reads_in`(E, N) either:
 
 1. if all of:
    - [`by_owner`](#by_owner)(F, T);
    - a job T [hands on](js-named-calls.rofl.md#jobs) at(something, to(N));
-   - [`a_mem`](js-walk.rofl.md#a_mem)(N);
+   - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
    - E is rt(F);
 2. if all of:
    - [`by_owner`](#by_owner)(F, T);

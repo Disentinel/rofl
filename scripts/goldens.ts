@@ -186,7 +186,7 @@ function linted(dirs: string[]): World[] {
     const all = below(l), judged = all.includes(roles);
     return {
       name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 8_000_000, cap: 200_000_000,
-      files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
+      files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl'), path.join(b.dir, 'met.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
     };
   });
 }

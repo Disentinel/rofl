@@ -33,7 +33,6 @@ Reads:
 - from js-callgraph, in the flow: [any_key](js-callgraph.rofl.md#any_key), [declared](js-callgraph.rofl.md#declared), [declared_call](js-callgraph.rofl.md#declared_call), [declared_lib](js-callgraph.rofl.md#declared_lib), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [method_ret_at](js-callgraph.rofl.md#method_ret_at), [names_lib](js-callgraph.rofl.md#names_lib), [names_type](js-callgraph.rofl.md#names_type), [type_base](js-callgraph.rofl.md#type_base), [type_owner](js-callgraph.rofl.md#type_owner)
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
-- from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
@@ -42,8 +41,9 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-language, in the walk: [kept](js-walk-language.rofl.md#kept)
+- from js-walk-objects, in the walk: [above](js-walk-objects.rofl.md#above), [meets](js-walk-objects.rofl.md#meets)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -346,7 +346,7 @@ In the typed:
    - [`param_named`](#param_named)(H, S, I);
    - [`arg_of`](#arg_of)(R, I, Z).
 
-`lib_call`(C, R, P, Key), in the typed if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R Key and R [is declared of the library](js-callgraph.rofl.md#declared_lib) P.
+<a id="lib_typed"></a>`lib_typed`(C, R, P, Key) if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R Key and R [is declared of the library](js-callgraph.rofl.md#declared_lib) P.
 
 <a id="lib_proto_arg"></a>`lib_proto_arg`(P, Key, I) if [`lib_returns_arg`](#lib_returns_arg)(G, Key, I) and a name G [has the prototype](#lib_global_prototype) P.
 
@@ -355,17 +355,17 @@ In the typed:
 <a id="lib_proto_same"></a>`lib_proto_same`(P, Key) if [`lib_returns_same`](#lib_returns_same)(G, Key) and a name G [has the prototype](#lib_global_prototype) P.
 
 `place`(C, Z) if all of:
-  - [`lib_call`](js-env-api.rofl.md#lib_call)(C, R, P, Key) in the typed;
+  - [`lib_typed`](#lib_typed)(C, R, P, Key);
   - [`lib_proto_arg`](#lib_proto_arg)(P, Key, I);
   - [`arg_of`](#arg_of)(R, I, Z).
 
 `place`(C, Y) if all of:
-  - [`lib_call`](js-env-api.rofl.md#lib_call)(C, R, P, Key) in the typed;
+  - [`lib_typed`](#lib_typed)(C, R, P, Key);
   - [`lib_proto_same`](#lib_proto_same)(P, Key);
   - [`place`](#place)(R, Y).
 
 `place`(U, Z) if all of:
-  - [`lib_call`](js-env-api.rofl.md#lib_call)(C, R, P, Key) in the typed;
+  - [`lib_typed`](#lib_typed)(C, R, P, Key);
   - [`lib_proto_callback`](#lib_proto_callback)(P, Key, I, J, K);
   - an invocation C [is handed](js-structure.rofl.md#arg_node) at an index I a node F;
   - [`bare_param`](#bare_param)(F, J, Name);
@@ -797,20 +797,20 @@ In the typed:
 <a id="heir_run"></a>`heir_run`(T, CD, Key) either:
 
 1. if all of:
-   - [`meets`](js-walk.rofl.md#meets)(O, M, T);
+   - [`meets`](js-walk-objects.rofl.md#meets)(O, M, T);
    - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
-2. if [`meets`](js-walk.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
+2. if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
 
 <a id="heir_key"></a>`heir_key`(K, M, CD, Key) if all of:
   - [`met_any`](#met_any)(K, M);
   - [`impl`](#impl)(CD, Key, M);
-  - a class CD [stands on](js-walk.rofl.md#above) a class K;
+  - a class CD [stands on](js-walk-objects.rofl.md#above) a class K;
   - [`made_cls`](#made_cls)(CD);
   - unless [`own_method`](#own_method)(CD, Key, M).
 
-<a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk.rofl.md#meets)(any(K), M, something).
+<a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, something).
 
 <a id="made_cls"></a>`made_cls`(CD) if some node [makes an object of](js-jsx.rofl.md#new) a class CD.
 

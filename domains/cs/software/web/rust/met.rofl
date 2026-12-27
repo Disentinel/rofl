@@ -1,0 +1,10 @@
+-- domains/cs/software/web/rust/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- web_rust --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0516574e, 0, 0, 0).  -- in_net(v4(W), S) :- ip(_, v4(W)), net_keep(S, v4(B), P), B is W / P.
+shape_met(r17e5bda4, 0, 0, 0).  -- rt_route[flow](C, M, P, H) :- on_val[rust](C, _, "route", rtr(_)), rt_path[flow](C, P), nth[tree](C, 1, A), val[rust](A, mrt(Y)), mr_has[flow](Y, M, H
+shape_met(r404c8ba9, 0, 0, 0).  -- mr_has[flow](C, M, H) :- on_val[rust](C, _, N, mrt(Y)), http_verb(N, _), mr_has[flow](Y, M, H).
+shape_met(r5117ba58, 0, 0, 0).  -- http_strip_at(V, L, L, V) :- http_view(V, _), http_prefix(L).
+shape_met(r93499b71, 0, 0, 0).  -- acc_passes(S, A, P) :- net_dst(A, P), net_src(S), not acc_stopped(S, A, P).
+shape_met(r9f70f4c2, 0, 0, 0).  -- hop_class_of(X, P, N, any) :- hop_node(X, P), net_name(N), not hop_x_names(X, P, N).
+shape_met(rac359d98, 0, 0, 0).  -- acc_blocked(G, S, A, P) :- acc_guarded(G, A), net_dst(A, P), net_src(S), not let_in(G, S, P), not let_in(G, S, any).
+shape_met(rb6c2437b, 0, 0, 0).  -- in_net(v6(A0, A1, A2, A3), S) :- ip(_, v6(A0, A1, A2, A3)), net_keep(S, v6(B0, B1, B2, B3), p(P0, P1, P2, P3)), B0 is A0 / P0, B1 is A1 / P1, B2 is A2

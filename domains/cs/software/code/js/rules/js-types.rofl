@@ -93,13 +93,13 @@ arg_of[typed](E, I, Z) :- place[typed](E, Y), arg_type[code](Y, I, X), peel[code
 place[typed](C, Z) :- calls_at[typed](C, H, S), member_call[flow](C, R, _), param_named[typed](H, S, I),
                       arg_of[typed](R, I, Z).
 place[typed](N, Z) :- reads_at[typed](N, H, S), object_of[code](N, R), param_named[typed](H, S, I), arg_of[typed](R, I, Z).
-lib_call[typed](C, R, P, Key) :- member_call[flow](C, R, Key), declared_lib[flow](R, P).
+lib_typed[typed](C, R, P, Key) :- member_call[flow](C, R, Key), declared_lib[flow](R, P).
 lib_proto_arg[typed](P, Key, I) :- lib_returns_arg(G, Key, I), lib_global_prototype(G, P).
 lib_proto_callback[typed](P, Key, I, J, K) :- lib_callback_arg(G, Key, I, J, K), lib_global_prototype(G, P).
 lib_proto_same[typed](P, Key) :- lib_returns_same(G, Key), lib_global_prototype(G, P).
-place[typed](C, Z) :- lib_call[typed](C, R, P, Key), lib_proto_arg[typed](P, Key, I), arg_of[typed](R, I, Z).
-place[typed](C, Y) :- lib_call[typed](C, R, P, Key), lib_proto_same[typed](P, Key), place[typed](R, Y).
-place[typed](U, Z) :- lib_call[typed](C, R, P, Key), lib_proto_callback[typed](P, Key, I, J, K), arg_node[code](C, I, F),
+place[typed](C, Z) :- lib_typed[typed](C, R, P, Key), lib_proto_arg[typed](P, Key, I), arg_of[typed](R, I, Z).
+place[typed](C, Y) :- lib_typed[typed](C, R, P, Key), lib_proto_same[typed](P, Key), place[typed](R, Y).
+place[typed](U, Z) :- lib_typed[typed](C, R, P, Key), lib_proto_callback[typed](P, Key, I, J, K), arg_node[code](C, I, F),
                       bare_param[typed](F, J, Name), arg_of[typed](R, K, Z), param_use[flow](F, Name, U).
 bare_param[typed](F, J, Name) :- fn_node[code](F), param_of[flow](F, J, Name), param[value](F, J, X), not declared[value](X, _).
 place[typed](E, Z) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, P),
