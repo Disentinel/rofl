@@ -2,6 +2,7 @@
 -- 2026-12-27: one list and a few waves of threads, not one defect after another). Read beside facts/worklist.rofl:
 --   rofl ask 'plan(W, R, C, N, What)' models/engine/defects.rofl facts/worklist.rofl       the waves
 --   rofl ask 'in_class(Work, C)' models/engine/defects.rofl facts/worklist.rofl       the open items of a class
+--   rofl ask 'unsorted(Work)' models/engine/defects.rofl facts/worklist.rofl          open work in no class: w_js_, w_rust_, w_lint_, w_checks_ owe one
 --   rofl ask 'broken(Rule, What, N)' models/engine/defects.rofl facts/worklist.rofl  a wave of two threads on one file, a class with no repair
 -- A new defect is a work item and a row of `is(Work, Class)`; a new class owes a repair. What it holds of the size of a
 -- class is measured over the kept records (domains/cs/software/code/js/record/roots.rofl says how the roots are told).
@@ -197,5 +198,9 @@ broken(two_in_a_wave_write_one_file, clash(Q, R), W) :- clash(Q, R), wave(Q, W),
 broken(a_class_nobody_mends, C, N)  :- items(C, N), N > 0, not mended(C).
 broken(no_such_class, Work, C)      :- is(Work, C), not known_class(C).
 broken(more_than_six_threads, W, N) :- wave(_, W), N is count(R : wave(R, W)), N > 6.
+-- the ledger holds other work too: of these what is named w_js_, w_rust_, w_lint_ or w_checks_ owes a class or a no_defect
+unsorted(W)         :- work_state(W, open), not sorted(W), not no_defect(W).
+sorted(W)           :- is(W, _).
+no_defect(w_js_on_c). no_defect(w_rust_default_backend). no_defect(w_rust_rofl_md). no_defect(w_rust_std_on_c).
 mended(C)           :- repair(_, C, _, _).
 known_class(C)      :- class(C, _).
