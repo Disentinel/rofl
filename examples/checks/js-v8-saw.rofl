@@ -65,6 +65,12 @@ ran[v8]("heirs.js", "sp.base").
 ran[v8]("kinds.js", "kd.made").
 ran[v8]("kinds.js", "kd.prun").
 ran[v8]("kinds.js", "kd.qrun").
+ran[v8]("laid.js", "lkLeaf").
+ran[v8]("laid.js", "lkMake").
+ran[v8]("laid.js", "lkOther").
+ran[v8]("laid.js", "lkSize").
+ran[v8]("laid.js", "lkTwice").
+ran[v8]("laid.js", "shLeaf").
 ran[v8]("made.js", "clone").
 ran[v8]("made.js", "countParse").
 ran[v8]("made.js", "maybeParse").
@@ -78,6 +84,21 @@ ran[v8]("makers.js", "keptCb").
 ran[v8]("makers.js", "oneF").
 ran[v8]("makers.js", "overCb").
 ran[v8]("makers.js", "twoF").
+ran[v8]("own-names.js", "evApart").
+ran[v8]("own-names.js", "evCopied").
+ran[v8]("own-names.js", "evEach").
+ran[v8]("own-names.js", "evEnts").
+ran[v8]("own-names.js", "evIn").
+ran[v8]("own-names.js", "evKeys").
+ran[v8]("own-names.js", "evKeysCopied").
+ran[v8]("own-names.js", "evNear").
+ran[v8]("own-names.js", "evOf").
+ran[v8]("own-names.js", "evVals").
+ran[v8]("own-names.js", "evWrap").
+ran[v8]("own-names.js", "hbOne").
+ran[v8]("own-names.js", "hbReg").
+ran[v8]("own-names.js", "hbTwo").
+ran[v8]("own-names.js", "hbUp").
 ran[v8]("proxy.js", "applied").
 ran[v8]("proxy.js", "bagPut").
 ran[v8]("proxy.js", "base").
@@ -107,6 +128,33 @@ ran[v8]("store.js", "st.p").
 ran[v8]("store.js", "st.q").
 ran[v8]("store.js", "st.query").
 ran[v8]("store.js", "st.z").
+ran[v8]("wrapped.js", "bdMake").
+ran[v8]("wrapped.js", "bdPing").
+ran[v8]("wrapped.js", "bdSelf").
+ran[v8]("wrapped.js", "bdWrap").
+ran[v8]("wrapped.js", "orCb").
+ran[v8]("wrapped.js", "orCutYes").
+ran[v8]("wrapped.js", "orDone").
+ran[v8]("wrapped.js", "orFn").
+ran[v8]("wrapped.js", "orHelper").
+ran[v8]("wrapped.js", "orOptions").
+ran[v8]("wrapped.js", "orSecond").
+ran[v8]("wrapped.js", "orShiftYes").
+ran[v8]("wrapped.js", "pbBox").
+ran[v8]("wrapped.js", "pbDeferred").
+ran[v8]("wrapped.js", "pbDispatch").
+ran[v8]("wrapped.js", "pbGuard").
+ran[v8]("wrapped.js", "pbLate").
+ran[v8]("wrapped.js", "pbLateWrap").
+ran[v8]("wrapped.js", "pbLeaf").
+ran[v8]("wrapped.js", "pbMade").
+ran[v8]("wrapped.js", "pbNew").
+ran[v8]("wrapped.js", "pbNum").
+ran[v8]("wrapped.js", "pbOnce").
+ran[v8]("wrapped.js", "pbOnceRun").
+ran[v8]("wrapped.js", "pbShim").
+ran[v8]("wrapped.js", "pbTwice").
+ran[v8]("wrapped.js", "pbTwiceRun").
 saw[v8]("arms.js", "ar.1", "a1").
 saw[v8]("arms.js", "ar.2", "a2").
 saw[v8]("arms.js", "ar.3", "a3").
@@ -405,6 +453,23 @@ saw[v8]("kinds.js", "kd.p", "P").
 saw[v8]("kinds.js", "kd.pb", "P").
 saw[v8]("kinds.js", "kd.q", "Q").
 saw[v8]("kinds.js", "kd.qb", "Q").
+saw[v8]("laid.js", "lkGiven", "leaf").
+saw[v8]("laid.js", "lkLazy", "leaf").
+saw[v8]("laid.js", "lkLazyDef", "leaf").
+saw[v8]("laid.js", "lkLazyOther", 5).
+saw[v8]("laid.js", "lkPlain", "leaf").
+saw[v8]("laid.js", "lkSize", 4).
+saw[v8]("laid.js", "lkTwice", 8).
+saw[v8]("laid.js", "sh.both", "leaf").
+saw[v8]("laid.js", "sh.desc", "leaf").
+saw[v8]("laid.js", "sh.getter", "leaf").
+saw[v8]("laid.js", "sh.keys", "leaf").
+saw[v8]("laid.js", "sh.later", "leaf").
+saw[v8]("laid.js", "sh.memo", "leaf").
+saw[v8]("laid.js", "sh.own", "leaf").
+saw[v8]("laid.js", "sh.spread", "leaf").
+saw[v8]("laid.js", "shObj", "leaf").
+saw[v8]("laid.js", "shPlain", "leaf").
 saw[v8]("lists.js", "at", "c").
 saw[v8]("lists.js", "concat", "d").
 saw[v8]("lists.js", "eachAll", "c").
@@ -655,6 +720,20 @@ saw[v8]("objects.js", "superInLiteral", "up!").
 saw[v8]("objects.js", "toPrimitive", "prim").
 saw[v8]("objects.js", "underProto", "under").
 saw[v8]("objects.js", "valueOf", "ts").
+saw[v8]("own-names.js", "evApart", "apart").
+saw[v8]("own-names.js", "evCopied", "copied").
+saw[v8]("own-names.js", "evEach", "each").
+saw[v8]("own-names.js", "evEnts", "ents").
+saw[v8]("own-names.js", "evIn", "in").
+saw[v8]("own-names.js", "evKeys", "keys").
+saw[v8]("own-names.js", "evKeysCopied", "kc").
+saw[v8]("own-names.js", "evNear", "near").
+saw[v8]("own-names.js", "evOf", "of").
+saw[v8]("own-names.js", "evVals", "vals").
+saw[v8]("own-names.js", "hbOne", "one").
+saw[v8]("own-names.js", "hbReg", "reg").
+saw[v8]("own-names.js", "hbTwo", "two").
+saw[v8]("own-names.js", "hbUp", "up").
 saw[v8]("params.js", "arguments0", "g0").
 saw[v8]("params.js", "arguments1", "g1").
 saw[v8]("params.js", "arrowPat", "arrowId").
@@ -946,3 +1025,19 @@ saw[v8]("values.js", "unaryPlus", 3).
 saw[v8]("values.js", "upper", "AB").
 saw[v8]("values.js", "uri", "a%20b").
 saw[v8]("values.js", "url", "h.example").
+saw[v8]("wrapped.js", "bdMadePing", "p").
+saw[v8]("wrapped.js", "bdSelfWrap", "w").
+saw[v8]("wrapped.js", "bdThis", "w").
+saw[v8]("wrapped.js", "orArgs", "o").
+saw[v8]("wrapped.js", "orCut", 2).
+saw[v8]("wrapped.js", "orLast", "cb").
+saw[v8]("wrapped.js", "orRest", 2).
+saw[v8]("wrapped.js", "orShift", 2).
+saw[v8]("wrapped.js", "orWrap", "done").
+saw[v8]("wrapped.js", "pbBox", "box!").
+saw[v8]("wrapped.js", "pbCompose", "d").
+saw[v8]("wrapped.js", "pbLate", "late").
+saw[v8]("wrapped.js", "pbNum", 3).
+saw[v8]("wrapped.js", "pbParse", "leaf").
+saw[v8]("wrapped.js", "pbRun", "leaf").
+saw[v8]("wrapped.js", "pbShim", "made").
