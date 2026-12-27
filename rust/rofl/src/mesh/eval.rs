@@ -2490,6 +2490,7 @@ impl Cx {
             if let Some((y, by)) = front.iter().filter(|y| y.as_slice() != row && brk!("dominance_keep_dominated" => false; true)).find_map(|y| dominator(doms, &self.dom_rows, row, y).map(|r| (y.clone(), r))) {
                 if prog.wit {
                     prog.beaten.lock().unwrap().push((rel, row.to_vec(), y.clone(), by.to_string()));
+                    prog.late.lock().unwrap().push((rel, row.to_vec(), crate::mesh::form::whole(prog, row, wit)));
                 }
                 self.dom_seen.entry((rel, key)).or_default().push(row.to_vec());
                 return;
@@ -2858,28 +2859,6 @@ impl Cx {
         self.emit(prog, db, &[d.fact(name, row), prog.rules[ri].rid, val::int(at)], cur, &[AXIOM]);
     }
 
-    /// Each value a settled front dominated, by the first member of the front in the order of their texts that
-    /// dominates it, as the current engine says it once the cell is checked.
-    fn dominated_all(&mut self, prog: &Program, cur: u64) {
-        let mut cells: Vec<((usize, Vec<Val>), Vec<Vec<Val>>)> = self.dom_seen.drain().collect();
-        cells.sort();
-        for ((rel, key), mut seen) in cells {
-            let Some(doms) = prog.doms.get(&rel) else { continue };
-            let mut front: Vec<(String, Vec<Val>)> = self.fronts.get(&(rel, key)).into_iter().flatten().map(|y| (crate::mesh::why::text(prog, rel, y), y.clone())).collect();
-            front.sort();
-            seen.sort();
-            seen.dedup();
-            for v in seen {
-                if front.iter().any(|(_, y)| *y == v) {
-                    continue;
-                }
-                if let Some((y, by)) = front.iter().find_map(|(_, y)| dominator(doms, &self.dom_rows, &v, y).map(|r| (y.clone(), r))) {
-                    self.dominated_by(prog, rel, &v, &y, by, cur);
-                }
-            }
-        }
-    }
-
     /// Each subsumptive cell of a layer just closed, checked against every value it was given: a value that
     /// dominates itself (`dominance_cycle`), or one dominated by no member of the front, or a member dominated
     /// (`dominance_intransitive`), is a conflict, and the cell a hole whose parties are those values.
@@ -2962,15 +2941,6 @@ impl Cx {
             }
             self.derive_unknown(prog, rel, &ucell, cur);
         }
-    }
-
-    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)` of a value a front dominated.
-    fn dominated_by(&mut self, prog: &Program, rel: usize, v: &[Val], by: &[Val], rule: &str, cur: u64) {
-        let Some(db) = prog.dominated_by else { return };
-        let d = val::dict();
-        let name = &prog.rels[rel].name;
-        let row = [d.fact(name, v), d.fact(name, by), d.atom(rule)];
-        self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
     fn note_read(&mut self, p: usize, k: usize, n: u64, key: &[Val]) {
@@ -5436,9 +5406,6 @@ impl Worker {
         }
         let prog = Arc::clone(&self.prog);
         self.fold(s, t);
-        if prog.dominated_by.is_some_and(|db| prog.rels[db].stratum as u64 == s) {
-            self.cx.dominated_all(&prog, t);
-        }
         // a walked closure's facts were derived too: by its edge rule from a parent, by its step rule further up
         if let Some(db) = prog.derived_by.filter(|&db| prog.rels[db].stratum as u64 == s && self.cx.me == 0 && !prog.trees.is_empty()) {
             let d = val::dict();

@@ -130,6 +130,14 @@ fn take(t: &T, v: Val, slots: &mut [Val]) {
     }
 }
 
+/// A derivation sent, whole: `row` the fact it concludes.
+pub fn whole(prog: &Program, row: &[Val], wit: &[u64]) -> Vec<u64> {
+    if wit[0] & BRIEF == 0 {
+        return wit.to_vec();
+    }
+    prog.forms[(wit[0] & 0xffff_ffff) as usize].as_ref().expect("a derivation told by its rule's form").whole(row, wit[1..].iter().copied())
+}
+
 impl Form {
     /// How many words a derivation told so keeps.
     pub fn len(&self) -> usize {

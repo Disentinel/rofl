@@ -5472,6 +5472,12 @@ work_state(w_a_state_of_deep_terms_is_quadratic, open).
 work(w_cargo_js_tests_take_minutes,
   "SEVEN CARGO TESTS OVER THE WHOLE JS MODEL TAKE MINUTES EACH (2026-12-27). `retract_set a_js_files_facts_taken_out_are_the_fresh_world`, `random_js_steps_1..5` and `kept js_sources_edited_go_by_delta` took 78 to 219 s by the runner of CI where they passed, and met the 240 s limit of scripts/cargo_check.ts on PRs 663 and 676, the second of which adds 0.03 % of instructions to the JS model; the limit is 480 s now. Six fixture files of a few dozen lines are evaluated in them: the time is the model's, loaded and evaluated anew for each world. Next: rofl explain over that world, and the model loaded once and forked.").
 work_state(w_cargo_js_tests_take_minutes, open).
+work(w_the_members_of_a_cell_differ_by_workers,
+  "WHICH FACT STANDS FOR A MEMBER OF A CELL, AND IN WHAT ORDER THE MEMBERS ARE NUMBERED, DIFFERS BY RUN ON TWO WORKERS (2026-12-27, `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --workers 4 --only agg_threshold_strata agg_threshold_eval agg_threshold_witness agg_minmax_witness agg_join_witness`). `agg_member_prem` names another of several facts that give one member (`at_vouch(w1, c1, mail)` or `.. phone`), and `agg_member` of agg_join_witness gives a member another height (7 or 8) and so another number. The values of the cells are the same. By the language a witness is the lowest derivation, then the first in canonical order, so one is right. Next: choose the member's fact by its text and take its height from the least derivation, whatever came first (mesh/why.rs `cells`).").
+work_state(w_the_members_of_a_cell_differ_by_workers, open).
+work(w_the_heaviest_key_of_a_profile_differs_by_workers,
+  "`hot[profile]` NAMES ANOTHER KEY AS THE HEAVIEST FROM RUN TO RUN ON TWO WORKERS (2026-12-27, scripts/mesh_hold.ts --workers 4 --only profile profile_model join_through_constants): a rule's lookups are counted per worker and by what each looked up first. A profile is of a run, not of the world, so no answer of a program is at fault, but a rule over `hot` then says otherwise by run. Next: count a key over all the workers before the heaviest is taken, or say in docs/cli.md that `hot` is of one run.").
+work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
 work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
 work(w_cells_read_as_facts_keep_no_world_live,
@@ -5483,3 +5489,5 @@ work_state(w_who_dominates_differs_by_run, open).
 work(w_an_open_negation_answers_a_bound_question,
   "A QUESTION WITH ITS ARGUMENT GIVEN IS ANSWERED BY THE CALL WITH IT OPEN, AND WRONGLY (2026-12-27). `v(b, \"ab\"). ok(S) :- S = \"ab\". long(S, X) :- v(X, _), not ok(S).`: `rofl ask 'long(\"ab\", X)'` answers X = b, though ok(\"ab\") holds; src/api.ts answers nothing. The rule leaves S open below a negation, the call with S open concludes long(_, b), and Answers take what the world's own calls stored of it (`called`, rust/rofl/src/wn.rs) as holding for any S. Next: a rule whose variable stands only under a negation of a relation answered on demand stores no open row, or `called` leaves such rows out where the question binds the place; the question asked in scripts/whycheck.ts.").
 work_state(w_an_open_negation_answers_a_bound_question, open).
+work_state(w_who_dominates_differs_by_run, done).
+work_closed_by(w_who_dominates_differs_by_run, "rust/rofl/tests/workers_agree.rs").

@@ -5,7 +5,8 @@
 // With `--drop`, every base fact whose hash N divides is taken out after the fixpoint instead (`rofl mesh --drop N`),
 // against the world evaluated without them (`--drop-fresh N`). With `--churn`, four changes one after another: those
 // facts taken out and given back, then so by another hash (`rofl mesh --churn N`), against the world as it began.
-//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--sealed] [--jobs N] [--facts F] [--only W...]
+//   node --experimental-strip-types scripts/mesh_hold.ts [--bin PATH] [--hold N] [--drop | --churn] [--workers N] [--sealed] [--shard I/N] [--jobs N] [--facts F] [--only W...]
+// With `--workers N` nothing changes: the world is evaluated N times on two workers and N on four, against one worker.
 // With `--sealed` every world keeps no derivation: what still stands of what a change may take is then found by its rules
 // read backwards, not by the derivations kept.
 // `--facts F` writes what each world did as facts for models/engine/delta-declines.rofl, which says of each decline
@@ -24,13 +25,15 @@ const N = opt('--hold', '3');
 const jobs = Number(opt('--jobs', '3'));
 const drop = args.includes('--drop');
 const churn = args.includes('--churn');
+const again = Number(opt('--workers', '0'));
 const seal = path.join(os.tmpdir(), `mesh-hold-${process.pid}.rofl`);
 const sealed = args.includes('--sealed') ? [seal] : [];
 if (sealed.length) fs.writeFileSync(seal, 'sealed(provenance).\n');
 const only = args.includes('--only') ? new Set(args.slice(args.indexOf('--only') + 1)) : null;
 const golden = parse();
 const seen = new Set<string>();
-const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name) && seen.add(w.name) && golden.has(w.name) && (!only || only.has(w.name)));
+const [part, parts] = opt('--shard', '1/1').split('/').map(Number);
+const all: World[] = [...worlds(), ...declared()].filter((w) => !seen.has(w.name) && seen.add(w.name) && golden.has(w.name) && (!only || only.has(w.name))).filter((_, i) => i % parts === part - 1);
 
 function run(a: string[]): Promise<[number, string, string]> {
   return new Promise((done) => {
@@ -48,15 +51,17 @@ const counts: Record<string, number> = {};
 const reasons: Record<string, number> = {};
 // the worlds where facts a delta cannot take were left in the world, by what bars them
 const leftBy: Record<string, number> = {};
-const mode = drop ? 'drop' : churn ? 'churn' : 'hold';
+const mode = again ? 'workers' : drop ? 'drop' : churn ? 'churn' : 'hold';
 const facts: string[] = [];
 let bad = 0;
 async function one(w: World) {
   if (w.budget || w.space || w.ticks || w.explain || w.retract?.length || w.strata) { counts.skipped = (counts.skipped || 0) + 1; return; }
   const files = [path.join(ROOT, 'boot.rofl'), ...placed(w).files.filter((f) => !expectedRefusal(f)), ...sealed];
-  const [c0, o0, e0] = await run(['mesh', '-w', '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
+  const [c0, o0, e0] = await run(['mesh', '-w', again ? '1' : '2', '--world', '--state', ...(drop ? ['--drop-fresh', N] : []), ...files]);
   if (c0 !== 0) { if (process.env.DBG) console.log(w.name, c0, e0.slice(-300)); counts.refused = (counts.refused || 0) + 1; return; }
-  const [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : churn ? '--churn' : '--hold', N, ...files]);
+  let [c1, o1, e1] = [c0, o0, e0];
+  for (let k = 0; k < 2 * again && c1 === 0 && o1 === o0; k++) [c1, o1, e1] = await run(['mesh', '-w', k % 2 ? '4' : '2', '--world', '--state', ...files]);
+  if (!again) [c1, o1, e1] = await run(['mesh', '-w', '2', '--world', '--state', drop ? '--drop' : churn ? '--churn' : '--hold', N, ...files]);
   let v: string;
   if (c1 !== 0 && /then: not by delta/.test(e1)) {
     v = 'declined';

@@ -916,6 +916,10 @@ export class AggEval {
   private subSeen = new Map<string, Term[][]>();
   private subSeenSet = new Map<string, number>();
   private subBeaten = new Map<string, Term[]>();
+  /** Of each value dominated, the member of the closed front that dominates it. */
+  private subLast = new Map<string, string>();
+  /** What each firing that gave a value to a cell read. */
+  private subFrom = new Map<string, PremRef[][]>();
   private subMemo = new Map<string, Map<string, DomV>>();
   private subGone = new Set<string>();
   private subByOf = new Map<string, Term[][]>();
@@ -1870,7 +1874,7 @@ export class AggEval {
     for (const c of [...this.store.cells.values()]) if (c.tick < now) this.reflectCell(c.key);
     this.curFront = newFront();
     this.latCur.clear(); this.latCurKey.clear();
-    this.subCur.clear(); this.subSeen.clear(); this.subSeenSet.clear(); this.subBeaten.clear(); this.subMemo.clear();
+    this.subCur.clear(); this.subSeen.clear(); this.subSeenSet.clear(); this.subBeaten.clear(); this.subFrom.clear(); this.subLast.clear(); this.subMemo.clear();
     this.subGone.clear(); this.subBy.clear(); this.subByOf.clear(); this.subParties.clear(); this.conflictMarks.clear();
     this.joinContribs.clear(); this.joinChecked.clear(); this.latHoledRel.clear(); this.latSuperseded.clear();
     this.latHistory.clear(); this.latStale.clear();
@@ -3129,7 +3133,7 @@ export class AggEval {
     }
     let cell: LatKey | null = null;
     if (lat && args.length === lat[0]) {
-      cell = lat[1] === 'subsumption' ? this.subAdmit(head.rel, persp, args, r.id) : this.latticeAdmit(head.rel, persp, args, lat[1], sol.prems);
+      cell = lat[1] === 'subsumption' ? this.subAdmit(head.rel, persp, args, r.id, sol.prems) : this.latticeAdmit(head.rel, persp, args, lat[1], sol.prems);
       if (cell === null) return;
     }
     const [isNew, id] = this.put(head.rel, persp, args, F_TICK);
@@ -4660,7 +4664,7 @@ export class AggEval {
   }
 
   /** THE INSERT OF A SUBSUMPTIVE CELL. */
-  private subAdmit(rel: string, persp: string, args: Term[], rid: string): LatKey | null {
+  private subAdmit(rel: string, persp: string, args: Term[], rid: string, prems: PremRef[]): LatKey | null {
     const k = this.subs.get(rel)!.keylen;
     const ck = this.lk(rel, persp, args.slice(0, k));
     if (this.latClosed.has(rel)) {
@@ -4670,6 +4674,9 @@ export class AggEval {
     const vals = args.slice(k);
     const [me, isNewVal] = this.subGiven(ck, vals);
     if (isNewVal) this.chargeRow(rid, true);
+    const sv = `${ck.id}|${listKey(vals)}`;
+    const gave = this.subFrom.get(sv);
+    if (gave) gave.push(prems); else this.subFrom.set(sv, [prems]);
     const id = factKey(rel, persp, args);
     if (this.alive(id)) return ck;
     if (this.latSuperseded.has(id)) return null;
@@ -6471,6 +6478,9 @@ export class AggEval {
       }
       if (parties.length > 0) { this.subConflict(ck, 'dominance_intransitive', parties); continue; }
       for (const [d, f, r] of by) {
+        this.subLast.set(`${ck.id}|${listKey(d)}`, f);
+        // a value reached only from one since dominated is no answer: whether it was met is the order of the run
+        if (!this.subFrom.get(`${ck.id}|${listKey(d)}`)!.some((ps) => ps.every((p) => p.t !== 'fact' || !(this.latSuperseded.has(p.key) || this.subGone.has(p.key))))) continue;
         let e = this.subByOf.get(f);
         if (!e) { e = []; this.subByOf.set(f, e); }
         e.push(d);
@@ -7895,8 +7905,8 @@ export class AggEval {
       const front = this.subFront(rec.rel, rec.persp, rec.args.slice(0, k));
       place = `${front.indexOf(id) + 1} of ${front.length} in the front of its cell`;
     } else {
-      const by = this.subBeaten.get(`${ck.id}|${listKey(rec.args.slice(k))}`);
-      place = by !== undefined ? `an earlier value, dominated since by ${factKey(rec.rel, rec.persp, this.subArgs(ck, by))}` : 'an earlier value, dominated since';
+      const by = this.subLast.get(`${ck.id}|${listKey(rec.args.slice(k))}`);
+      place = by !== undefined ? `an earlier value, dominated since by ${by}` : 'an earlier value, dominated since';
     }
     next.push(line(`${pad}${key} [subsumption: ${n} member${n === 1 ? '' : 's'}; ${place}]`));
     this.renderMembers(members, indent, o, next);
@@ -8319,7 +8329,7 @@ export class AggEval {
     }
     if (by !== null) {
       const tail = beats !== null ? `, and it dominates ${beats[0]} by ${beats[1]}: given, its cell would be a conflict, dominance_intransitive` : '';
-      lines.push(`  no rule gives ${ws}, and it would be dominated by ${by[0]}: ${by[1]}${tail}`);
+      lines.push(`  no rule gives ${ws} from what stands, and it would be dominated by ${by[0]}: ${by[1]}${tail}`);
       return lines;
     }
     const contribs = this.latticeContributions(lit.rel, persp, key, 'subsumption');

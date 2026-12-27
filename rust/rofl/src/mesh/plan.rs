@@ -327,8 +327,6 @@ pub struct Program {
     pub said: Vec<(u64, Vec<u16>)>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
-    /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
-    pub dominated_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
     /// Per relation, whether a book the plan cuts (`cut[fixpointplan](B)`) makes its facts lemmas: a `why` stops at
@@ -475,8 +473,13 @@ pub struct Program {
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
     /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
     pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
-    /// The facts that rested only on values a front dominated: withdrawn with them.
-    pub withdrawn: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// The firings that gave a value already dominated as it came: (relation, value, firing).
+    pub late: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<u64>)>>,
+    /// The dominated values the rules conclude from what stands. One reached only from a value since dominated is
+    /// not among them: whether it was ever met is the order the workers ran in, no answer.
+    pub sub_given: std::sync::Mutex<crate::mesh::HashSet<(usize, Vec<Val>)>>,
+    /// The values a front dominated and the facts that rested only on them: none stands, though its row is kept.
+    pub withdrawn: std::sync::RwLock<crate::mesh::HashSet<u64>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -1785,13 +1788,6 @@ impl Program {
                     edges.extend(self.rules.iter().map(|r| r.head.rel).filter(|&h| self.rels[h].name.contains("@next[")).map(|h| (dn, h, 0)));
                     self.derived_next = Some(dn);
                 }
-            }
-        }
-        // what a front dominated is read once the front is settled
-        if let Some(&db) = self.rel_ix.get(&(rel_name("dominated_by", "$kernel"), 3)) {
-            if edges.iter().any(|e| e.1 == db) {
-                edges.extend(self.doms.keys().map(|&r| (db, r, 1)));
-                self.dominated_by = Some(db);
             }
         }
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it

@@ -991,6 +991,23 @@ impl<'a> Why<'a> {
         out
     }
 
+    /// Each value given to a front that holds another in its place, with the member that dominates it, the last word
+    /// on it at the close, and the dominance rule that says so.
+    fn dominations(&self) -> HashMap<(usize, Vec<val::Val>), (Vec<val::Val>, String)> {
+        let given = self.prog.sub_given.lock().unwrap();
+        self.prog.beaten.lock().unwrap().iter().filter(|b| given.contains(&(b.0, b.1.clone()))).map(|b| ((b.0, b.1.clone()), (b.2.clone(), b.3.clone()))).collect()
+    }
+
+    /// `dominated_by[$kernel]($fact(Rel, Book, V), $fact(Rel, Book, By), Rule)`.
+    pub fn dominated(&self) -> Vec<val::Val> {
+        let d = val::dict();
+        let fact = |rel: usize, row: &[val::Val]| {
+            let (name, book) = val::book_of(&self.prog.rels[rel].name);
+            d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), d.list(row)])
+        };
+        self.dominations().iter().flat_map(|((rel, v), (by, rule))| [fact(*rel, v), fact(*rel, by), d.atom(rule)]).collect()
+    }
+
     /// THE LATTICES' MEMBERS AS FACTS: `lattice_member` (fact, n, height, rule) for each derivation that gives a
     /// lattice fact its value, lowest first, and `lattice_member_prem` (fact, n, premise).
     pub fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
@@ -1184,7 +1201,7 @@ impl<'a> Why<'a> {
 
     /// A fact a better value of its lattice took the place of.
     fn stale(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.prog.withdrawn.read().unwrap().contains(&f) || self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
@@ -1194,7 +1211,7 @@ impl<'a> Why<'a> {
     }
 
     fn live(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| {
+        !self.prog.withdrawn.read().unwrap().contains(&f) && self.at.get(f).is_some_and(|(w, rel, i)| {
             let s = &self.sets[w as usize][rel as usize];
             !s.dead(i as usize) && !s.superseded(i as usize)
         })
@@ -2365,10 +2382,6 @@ impl<'a> Why<'a> {
         out
     }
 
-    fn superseded(&self, f: u64) -> bool {
-        self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
-    }
-
     /// A lattice cell's members: its derivations that read closed values where some do, and none that reads
     /// a fact every derivation of which reads the cell itself.
     fn members(&mut self, f: u64, wits: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
@@ -2436,7 +2449,7 @@ impl<'a> Why<'a> {
         }
         let wits = kept;
         // of those, one that read no value since improved on stands for the cell, the rest are its history
-        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.superseded(p))).collect();
+        let fin: Vec<bool> = wits.iter().map(|wt| Self::prems(wt).iter().all(|&p| !self.stale(p))).collect();
         let any_fin = fin.contains(&true);
         wits.into_iter().zip(fin).filter(|(_, ok)| !any_fin || *ok).map(|(wt, _)| wt).collect()
     }
@@ -2510,7 +2523,7 @@ impl<'a> Why<'a> {
         let r = &me.prog.rels[rel];
         let name = r.name.split('[').next().unwrap_or(&r.name).to_string();
         let op = r.lat.clone().unwrap_or_default();
-        let live = !me.superseded(f);
+        let live = !me.stale(f);
         let j = me.joins.as_ref().unwrap();
         let (facts, what) = match (live, j.cover.get(&f), j.step.get(&f)) {
             (true, Some(c), _) => (c.clone(), format!("a cover of {} contribution{}", c.len(), if c.len() == 1 { "" } else { "s" })),
@@ -2629,7 +2642,7 @@ impl<'a> Why<'a> {
         let me = text(prog, rel, &row);
         match front.iter().position(|x| *x == me) {
             Some(i) => format!("; {} of {} in the front of its cell", i + 1, front.len()),
-            None => match prog.beaten.lock().unwrap().iter().find(|b| b.0 == rel && b.1 == row) {
+            None => match prog.beaten.lock().unwrap().iter().rfind(|b| b.0 == rel && b.1 == row) {
                 Some(b) => format!("; an earlier value, dominated since by {}", text(prog, rel, &b.2)),
                 None => "; an earlier value, dominated since".to_string(),
             },
@@ -2639,12 +2652,7 @@ impl<'a> Why<'a> {
     /// The values a subsumptive fact dominated, each with the rule that says so; five, the rest a digest.
     fn dominates(&mut self, rel: usize, f: u64) {
         let row = self.row(f).unwrap_or_default();
-        let mut first: HashMap<Vec<val::Val>, (Vec<val::Val>, String)> = HashMap::default();
-        for b in self.prog.beaten.lock().unwrap().iter().filter(|b| b.0 == rel) {
-            // the last word on a value is its witness at the close
-            first.insert(b.1.clone(), (b.2.clone(), b.3.clone()));
-        }
-        let mut beat: Vec<(String, String)> = first.into_iter().filter(|(_, (by, _))| *by == row).map(|(v, (_, r))| (text(self.prog, rel, &v), r)).collect();
+        let mut beat: Vec<(String, String)> = self.dominations().into_iter().filter(|((r, _), (by, _))| *r == rel && *by == row).map(|((_, v), (_, r))| (text(self.prog, rel, &v), r)).collect();
         beat.sort();
         let n = beat.len();
         for (i, (t, r)) in beat.into_iter().enumerate() {
@@ -2863,7 +2871,7 @@ impl<'a> Why<'a> {
                 None => format!("lattice {op}"),
             };
             let place = if op == "dom" { me.place(rel as usize, f) } else { String::new() };
-            let gone = if me.superseded(f) { "; an earlier value, improved on since" } else { "" };
+            let gone = if op != "dom" && me.stale(f) { "; an earlier value, improved on since" } else { "" };
             me.line(depth, &format!("{head} [{label}: {n} member{}{place}{gone}]", if n == 1 { "" } else { "s" }));
             let limit = if depth > 0 { 1 } else if all { usize::MAX } else { 5 };
             for (k, (h, id, wt)) in ms.into_iter().enumerate() {
@@ -2893,7 +2901,7 @@ impl<'a> Why<'a> {
                 me.line(depth + 1, &format!("#{} h={} <= {id} @tick 0", k + 1, said(h)));
                 call!(me, wp, Why::body(wp, 0, wt.to_vec(), depth + 2, all));
             }
-            if op == "dom" && depth == 0 && !me.superseded(f) {
+            if op == "dom" && depth == 0 && !me.stale(f) {
                 me.dominates(rel as usize, f);
             }
             return;

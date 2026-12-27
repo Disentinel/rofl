@@ -2746,10 +2746,12 @@ world fed from below.
 Best of a lattice fact (`lattice_member`, `lattice_member_prem`: its firings,
 over values that stand where those found it, through its history where they
 did not, less self-support), and the front is the cell's facts. Every value
-the cell was given and does not hold is named with the member that dominates
-it, the first in canonical order, and the dominance rule that says so:
-`dominated_by[$kernel](Value, By, Rule)`, written when some rule reads it, and
-sealed with the provenance.
+the rules give the cell from what stands and it does not hold is named with
+the member that dominates it, the first in canonical order, and the dominance
+rule that says so: `dominated_by[$kernel](Value, By, Rule)`, written when some
+rule reads it, and sealed with the provenance. A value given only from one
+dominated since is not named: whether a run meets it is the order its workers
+run in, so it is no answer (rust/rofl/tests/workers_agree.rs).
 
 **why and whynot.** `why route(a, c, 3, 3)` prints `route[main](a,c,3,3)
 [subsumption: 1 member; 2 of 3 in the front of its cell]`, its members, and
