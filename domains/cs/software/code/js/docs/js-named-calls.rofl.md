@@ -39,12 +39,12 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [says_symbol](js-text.rofl.md#says_symbol), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk: [kind_test](js-walk.rofl.md#kind_test), [tested_at](js-walk.rofl.md#tested_at)
 - from js-walk-arms: [back_part](js-walk-arms.rofl.md#back_part), [by_call](js-walk-arms.rofl.md#by_call)
-- from js-walk-closures: [inner_call](js-walk-closures.rofl.md#inner_call)
+- from js-walk-closures: [framed_arg](js-walk-closures.rofl.md#framed_arg), [inner_call](js-walk-closures.rofl.md#inner_call)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [class_maker](js-walk-derived.rofl.md#class_maker)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [of](js-walk-language.rofl.md#of), [src](js-walk-language.rofl.md#src), [used_here](js-walk-language.rofl.md#used_here)
-- from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [row_of](js-walk-lists.rofl.md#row_of), [tok_b](js-walk-lists.rofl.md#tok_b)
+- from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [row_of](js-walk-lists.rofl.md#row_of), [takes_last](js-walk-lists.rofl.md#takes_last), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [in_literal](js-walk-literals.rofl.md#in_literal)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [makes](js-walk-objects.rofl.md#makes), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [super_stands](js-walk-objects.rofl.md#super_stands)
 - from js-walk-paths: [base_t](js-walk-paths.rofl.md#base_t)
@@ -1515,7 +1515,7 @@ A node X is asked a job N either:
 
 <a id="last_given"></a>`last_given`(E, G) either:
 
-1. if [`pops_rest`](#pops_rest)(E, G), unless [`popped_twice`](#popped_twice)(G);
+1. if [`takes_last`](js-walk-lists.rofl.md#takes_last)(E, G);
 2. if E [is the value of](js-bundles.rofl.md#takes) a node X and [`last_given`](#last_given)(X, G).
 
 <a id="pops_rest"></a>`pops_rest`(E, G) if [`list_op`](js-walk-lists.rofl.md#list_op)(E, X, "pop") and [`rest`](js-text.rofl.md#rest)(X, G, something).
@@ -1564,19 +1564,29 @@ A node is asked run(cl(C, D)) if [`closed_call`](#closed_call)(C, S) and [`close
 
 <a id="by_closure"></a>`by_closure`(C, D, G) if [`closed_call`](#closed_call)(C, S) and [`closed`](#closed)(S, something, D, G).
 
+`lent`(cl(C, D), J, X) if all of:
+  - [`by_closure`](#by_closure)(C, D, G);
+  - [`from_frame`](#from_frame)(D, J, G, at(K));
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index K;
+  - unless [`framed_arg`](js-walk-closures.rofl.md#framed_arg)(D, J).
+
+> (what hangs on the call that handed fn is looked for there, js-walk-closures.rofl)
+
+<a id="run_afar"></a>`run_afar`(D, F, J, X) if all of:
+  - [`by_closure`](#by_closure)(C, D, G);
+  - [`from_frame`](#from_frame)(D, J, G, at(K));
+  - [`framed_arg`](js-walk-closures.rofl.md#framed_arg)(D, J);
+  - [`runs`](js-callgraph.rofl.md#runs)(cl(C, D), F) in the walk;
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index K.
+
 `lent`(N, J, X) either:
 
 1. if all of:
    - [`by_closure`](#by_closure)(C, D, G);
-   - [`from_frame`](#from_frame)(D, J, G, at(K));
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index K;
-   - N is cl(C, D);
-2. if all of:
-   - [`by_closure`](#by_closure)(C, D, G);
    - [`from_frame`](#from_frame)(D, J, G, `last`);
    - [`last_arg`](js-callgraph.rofl.md#last_arg)(C, X);
    - N is cl(C, D);
-3. if all of:
+2. if all of:
    - [`by_closure`](#by_closure)(C, D, G);
    - [`from_frame`](#from_frame)(D, J, G, all(P));
    - N is cl(C, D);

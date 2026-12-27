@@ -5894,3 +5894,8 @@ work_state(w_js_taint_does_not_see_a_check, open).
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).
+work_state(w_a_rule_edit_of_a_served_world_grows_with_it, open).
+
+work(w_js_a_method_goes_through_every_compose,
+  "WHAT IS LEFT OF THE CALLS NO TEST SAW IN UNDICI (2026-12-27, undici with its tests on the rules of js-walk-origins.rofl): 4858, of them 1322 the origins brought and 592 of those false by the file alone (the test never makes the handler's interceptor). `request(opts) { this.dispatch(opts, handler) }` of the class is asked what `dispatch` is, and the answer is the steps of every `compose` of the program (`asks_folded`), so a handler of one test is handed to the interceptors of all, retry-handler.js and deduplication-handler.js first (some 60 names at each of a dozen lines). Next: the run of the method said of the object it was called on, `client.request()` with the `compose` that made this client.").
+work_state(w_js_a_method_goes_through_every_compose, open).

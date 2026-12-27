@@ -100,3 +100,71 @@ laid_key[walk](K)          :- field[walk](_, K, S), laid_setter[walk](S).
 got_asked[walk](G, rd(T, K)) :- by_description[walk](_, K, D), has[walk](D, "get", V), node_of[flow](V, G), does[walk](G, rd(T, K)).
 read_by[walk](R)           :- got_asked[walk](_, R).
 enters[walk](N, G)         :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
+
+-- WHAT IS COMPOSED IS OF THE CALL THAT COMPOSED IT. `compose(...steps) { let go = this.go; for (const s of steps) go = s(go); const all = go;
+-- return new Proxy(this, { get: (t, k) => k === 'go' ? (x) => all(x) : t[k] }) }`: on `client.compose(a).go(x)`, `all` is what `a` gave back
+-- and not what the steps of every other `compose` did. `folds_in(F, P, K, G, D)`: F gives back a thing under whose name K lies G, and in G the
+-- call D runs what one of F's own arguments, from the place P on, gave back
+folds_in[walk](F, P, K, G, D) :- lays_fn[walk](F, K, G), calls_in_member[walk](G, D, N), folds_steps[walk](N, F, P).
+lays_fn[walk](F, K, G)     :- ret[walk](F, X), far_trap[walk](X, T), given_for[walk](T, K, V), node_of[flow](V, G), fn_node[code](G).
+lays_fn[walk](F, K, G)     :- ret[walk](F, X), far_trap[walk](X, T), given_for[walk](T, K, V), takes[walk](V, G), fn_node[code](G).
+calls_in_member[walk](G, D, N) :- lays_fn[walk](_, _, G), nearest_v[flow](G, D), callee[walk](D, N).
+folds_steps[walk](N, F, P) :- goes_back[walk](N, Z), callee[walk](Z, U), elof[walk](U, L), goes_back[walk](L, R), rest[walk](R, F, P).
+goes_back[walk](N, N)      :- calls_in_member[walk](_, _, N).
+goes_back[walk](L, L)      :- goes_back[walk](_, Z), callee[walk](Z, U), elof[walk](U, L).
+goes_back[walk](N, Z)      :- goes_back[walk](N, Y), takes[walk](Y, Z).
+-- the call X is of what S composed
+folded_by[walk](S, F)       :- folds_in[walk](F, _, _, _, _), runs[walk](S, F).
+composed_asks[walk](S, K, J) :- folded_by[walk](S, _), result[walk](S, T), asks_by[walk](T, K, J).
+composed_asks[walk](S, K, J) :- folded_by[walk](S, _), result[walk](S, at(K, J)).
+looked[walk](J)            :- composed_asks[walk](_, _, J).
+composed_run[walk](X, S, K) :- composed_asks[walk](S, K, run(X)), callee[walk](X, _).
+composed_run[walk](X, S, K) :- composed_asks[walk](S, K, J), jobs_in[walk](J, run(X)), callee[walk](X, _).
+-- (in a method of the class it is not told which: of each. `this.go` of `compose` itself is what that very call was made on)
+composed_run[walk](X, S, K) :- asks_folded[walk](X, F, K), folded_by[walk](S, F).
+asks_folded[walk](X, F, K) :- reads_folded[walk](N, F, K), does[walk](N, run(X)), callee[walk](X, _).
+looked[walk](J)            :- reads_folded[walk](N, _, _), does[walk](N, J).
+reads_folded[walk](N, F, K) :- own_folded[walk](F, CD), folds_in[walk](F, _, K, _, _), own_key[walk](CD, N, K), not inside[tree](F, N).
+composed_run[walk](X, S, K) :- twice_folded[walk](S, F), folds_in[walk](F, _, K, _, _), own_folded[walk](F, CD), own_key[walk](CD, N, K), inside[tree](F, N), does[walk](N, run(X)), callee[walk](X, _).
+-- `client.compose(a).compose(b)`
+twice_folded[walk](S, F)   :- named_folder[walk](S), named_folder[walk](Z), callee[walk](Z, N), mem[walk](N, R, _), made_for_it[walk](R, S), folded_by[walk](S, F).
+looked[walk](J)            :- own_folded[walk](F, CD), own_key[walk](CD, N, _), inside[tree](F, N), does[walk](N, J).
+own_folded[walk](F, CD)  :- folds_in[walk](F, _, K, _, _), ret[walk](F, X), far_trap[walk](X, _), proxied[walk](X, T, _), in_class[walk](T, CD).
+step_run[walk](X, S, D, P) :- composed_run[walk](X, S, K), runs[walk](S, F), folds_in[walk](F, P, K, _, D).
+does[walk](A, back(st(X, D))) :- step_run[walk](X, S, D, P), arg_at[flow](S, I, A), I >= P.
+does[walk](A, at(each, back(st(X, D)))) :- step_run[walk](X, S, D, P), arg_at[flow](S, P, A).
+by_closure[walk](X, D, G)  :- step_run[walk](X, S, D, _), folds_in[walk](_, _, _, G, D).
+of_step[walk](Z, D)        :- folds_in[walk](F, P, _, _, D), callee[walk](D, N), goes_back[walk](N, Z), callee[walk](Z, U), elof[walk](U, L), goes_back[walk](L, R), rest[walk](R, F, P).
+enters[walk](D, F)         :- step_run[walk](X, _, D, _), runs[walk](cl(X, D), F).
+walked[code](D, F)         :- step_run[walk](X, _, D, _), runs[walk](cl(X, D), F), not dead_site[code](D).
+-- what the step gives back is what is asked of X, where G gives back what D does
+result[walk](cl(X, D), J)  :- step_run[walk](X, _, D, _), folds_out[walk](D), result[walk](X, J).
+-- (of a method that hands it on, `send(x) { return this.go(x) }`, whose call is asked in its place: what is asked of any)
+result[walk](cl(X, D), J)  :- asks_folded[walk](X, _, _), step_run[walk](X, _, D, _), folds_out[walk](D), inner[walk](D, _, J).
+folds_out[walk](D)         :- folds_in[walk](_, _, _, G, D), returns[flow](G, D).
+jobs[walk](st(X, D), run(cl(X, D))) :- step_run[walk](X, _, D, _).
+plain_t[walk](st(X, D))    :- step_run[walk](X, _, D, _).
+made_for_it[walk](R, R)    :- named_folder[walk](Z), callee[walk](Z, N), mem[walk](N, R, _).
+made_for_it[walk](E, Y)     :- made_for_it[walk](E, X), takes[walk](X, Y).
+named_folder[walk](S)      :- folds_in[walk](F, _, _, _, _), field[walk](_, M, F), callee[walk](S, N), mem[walk](N, _, M).
+
+-- WHAT A STEP IS PUT OVER: `for (const s of steps) go = s(go)`: in `compose(a, b)` the go that b is handed is what a gave back, and a's is
+-- the one before the loop. `step_at(S, I, A, M)`: the I-th of what S composes is A, a function M or a call that gives M
+fold_call[walk](Z, J, F, P) :- folds_in[walk](F, P, _, _, D), of_step[walk](Z, D), arg[walk](Z, J, A), takes[walk](A, Z).
+folder_arg[walk](S, I, A)  :- named_folder[walk](S), folds_in[walk](_, P, _, _, _), arg_at[flow](S, I, A), I >= P.
+folder_arg[walk](S, I, A)  :- named_folder[walk](S), folds_in[walk](_, P, _, _, _), spread_args[value](S, I, A), I >= P.
+folder_lays[walk](S, I, A) :- folder_arg[walk](S, I, A).
+folder_lays[walk](S, I, B) :- folder_lays[walk](S, I, A), takes[walk](A, B).
+step_of[walk](S, I, A)     :- folder_arg[walk](S, I, A), not spread_args[value](S, I, A), not array[value](A).
+step_of[walk](S, I, A)     :- folder_lays[walk](S, P, L), array[value](L), array_elem[flow](L, J, A), I is P + J.
+step_is[walk](A, A)        :- step_of[walk](_, _, A).
+step_is[walk](A, W)        :- step_is[walk](A, V), takes[walk](V, W).
+step_at[walk](S, I, A, M)  :- step_of[walk](S, I, A), step_is[walk](A, V), node_of[flow](V, M), fn_node[code](M).
+step_at[walk](S, I, A, M)  :- step_of[walk](S, I, A), step_is[walk](A, V), resolves[code](V, G), gives_fn[walk](G, M).
+known_step[walk](Z, J, M)  :- fold_call[walk](Z, J, _, _), step_at[walk](_, _, _, M).
+put_over[walk](M, J, B)    :- step_at[walk](S, I, _, M), folded_by[walk](S, F), fold_call[walk](_, J, F, _), K is I - 1, step_of[walk](S, K, B).
+put_first[walk](S, M)      :- step_at[walk](S, I, _, M), K is I - 1, not step_of[walk](S, K, _).
+does[walk](B, back(sp(M, J))) :- put_over[walk](M, J, B).
+jobs[walk](sp(M, J), T)    :- put_over[walk](M, J, _), socket[walk](M, J, T).
+plain_t[walk](sp(M, J))    :- put_over[walk](M, J, _).
+handed_by[walk](M, J, B)   :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](Z, J, F, _), arg[walk](Z, J, A), takes[walk](A, B), B != Z.

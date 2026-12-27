@@ -134,7 +134,7 @@ one_site[walk](F) :- handed_at[walk](F, _).
 runs_any[walk](X, G) :- runs[walk](X, G), not passes_all[walk](G).
 runs_any[walk](X, G) :- runs[walk](wr(X), G).
 for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F), not by_class[walk](C, F, I).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F), not by_class[walk](C, F, I), not known_step[walk](C, I, F).
 handed_by[walk](F, I, A) :- handed_far[walk](F, I, A).
 -- `task(...args, done)`, `args.push(done); task.apply(this, args)`: handed over after a list of unknown length, done is what
 -- task has last

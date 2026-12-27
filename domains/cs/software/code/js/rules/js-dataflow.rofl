@@ -431,6 +431,12 @@ write_misses[flow](P, E) :- anew[flow](P, B, I), inner_read[flow](P, E), nth[tre
                             not run_early[flow](B, I).
 anew[flow](P, B, I)      :- surely[flow](P, A), A != P, is_param[flow](P), nth[tree](B, I, A), strict[tree](B),
                             not may_keep[flow](P).
+-- and so of a variable of the function, the write a step of its body: `let go = a; go = wrap(go); go = (x) => ..; return () => go()`
+anew[flow](D, B, I)      :- surely[flow](D, A), A != D, bhome[flow](D, F), not is_param[flow](D), body[value](F, B), nth[tree](B, I, A), strict[tree](B),
+                            not may_keep[flow](D).
+write_misses[flow](W, E) :- old_write[flow](W, D, B, I), inner_read[flow](D, E), nth[tree](B, J, S), J > I, inside[tree](S, E), not decl[value](S, function).
+old_write[flow](W, D, B, I) :- anew[flow](D, B, I), own_write[flow](D, W), W != D, nth[tree](B, K, W), K < I.
+old_write[flow](W, D, B, I) :- anew[flow](D, B, I), own_write[flow](D, W), W != D, nth[tree](B, K, S), K < I, inside[tree](S, W).
 -- `inst ??= {}`: what came in may be there still
 may_keep[flow](P)        :- write_of[flow](P, A), logical[value](A, _, _, _).
 inner_read[flow](P, E)   :- read_of[flow](P, E), bhome[flow](P, F), home_of[flow](E, G), G != F.
