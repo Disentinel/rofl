@@ -105,6 +105,14 @@ reads_of[walk](C, M)        :- behind[walk](C, _), from_value[flow](X, C), mem[w
 method_of[walk](V, K, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F), K != "constructor".
 trap_gave[walk](V)          :- comes_of[walk](_, V).
 trap_gave[walk](V)          :- part_is[walk](_, V).
+-- A PROXY BEFORE AN OBJECT THAT ONLY HOLDS WHAT IT STANDS FOR, `new Proxy({ base }, traps)`: a method called on it is, by its name, one of
+-- the class of what the maker was handed as `base`
+over[walk](P, G, I)         :- proxied[walk](P, T, _), lets_whole[walk](P), node_at[flow](T, B), has[walk](B, _, V), param[walk](V, G, I).
+over[walk](P, G, I)         :- over[walk](P, H, J), part_is[walk](G, P), hands_param[walk](G, I, H, J).
+hands_param[walk](G, I, H, J) :- over[walk](_, H, J), runs[walk](C, H), arg[walk](C, J, X), param[walk](X, G, I).
+stood_for[walk](P, CD, V)   :- over[walk](P, G, I), does[walk](V, as(G, I)), thing_of[walk](V, CD).
+calls_named[walk](P, C, K)  :- over[walk](P, _, _), asked_by[walk](P, M), callee[walk](C, M), mem[walk](M, _, K).
+behind_of[walk](C, V, F)    :- calls_named[walk](P, C, K), look[walk](CD, K, F), stood_for[walk](P, CD, V), is_fn[walk](F), K != "constructor".
 -- WHERE THE TRAP LETS THE READ THROUGH, `return t[k]`, `return Reflect.get(t, k)`, `return own[k]`: the target, or that table, is asked
 -- for the member itself
 lets_by[walk](F, J, R, E)   :- for_name[walk](_, F, J), ret[walk](F, R), giving[walk](R, E), under_param[walk](E, F, J).

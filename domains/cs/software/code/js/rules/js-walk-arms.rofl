@@ -155,15 +155,17 @@ comes_before[walk](I, count) :- place_asked[walk](I), I != count.
 place_asked[walk](I)       :- told_of[walk](_, I).
 not_first[walk](E, J)      :- then_asked[walk](E, _, J).
 not_last[walk](E, I)       :- then_asked[walk](E, I, _).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), told_of[walk](E, I), not plain_site[walk](C).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), arg_at[flow](C, I, A), not sorted_arg[walk](A).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), arg_at[flow](C, I, A), sort[walk](A, S), not clash[walk](E, I, S), not named_at[walk](E, I), not worded[walk](A).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), arg_at[flow](C, I, A), word[walk](A, V), sort[walk](A, S), not clash[walk](E, I, S), not named_at[walk](E, I), not not_that[walk](E, I, V).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), arg_at[flow](C, I, A), word[walk](A, V), is_that[walk](E, I, V).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), arg_at[flow](C, I, A), sort[walk](A, S), none_as(S, V), is_that[walk](E, I, V).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), place_no(I), given_n[walk](C, N), I >= N, not clash[walk](E, I, undefined), not named_none[walk](E, I).
-fits_at[walk](C, E, I)     :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, I), place_no(I), given_n[walk](C, N), I >= N, armed[walk](F, E, _), filled_in_place[walk](F, I).
-fits_at[walk](C, E, count) :- may_come[walk](C, E), plain_site[walk](C), told_of[walk](E, count), given_n[walk](C, N), not clash_n[walk](E, N).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), site_of[walk](C, X), told_of[walk](E, I), not plain_site[walk](X).
+site_of[walk](C, C)        :- may_come[walk](C, _), runs[walk](C, _).
+site_of[walk](on(X, C), X) :- by_wrapper[walk](X, C).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), stands[walk](C, I, A), not sorted_arg[walk](A).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), stands[walk](C, I, A), sort[walk](A, S), not clash[walk](E, I, S), not named_at[walk](E, I), not worded[walk](A).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), stands[walk](C, I, A), word[walk](A, V), sort[walk](A, S), not clash[walk](E, I, S), not named_at[walk](E, I), not not_that[walk](E, I, V).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), stands[walk](C, I, A), word[walk](A, V), is_that[walk](E, I, V).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), stands[walk](C, I, A), sort[walk](A, S), none_as(S, V), is_that[walk](E, I, V).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), place_no(I), count_at[walk](C, N), I >= N, not clash[walk](E, I, undefined), not named_none[walk](E, I).
+fits_at[walk](C, E, I)     :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, I), place_no(I), count_at[walk](C, N), I >= N, armed[walk](F, E, _), filled_in_place[walk](F, I).
+fits_at[walk](C, E, count) :- may_come[walk](C, E), shown[walk](C), told_of[walk](E, count), count_at[walk](C, N), not clash_n[walk](E, N).
 may_come[walk](C, E)       :- armed[walk](F, E, _), runs_plain[walk](C, F).
 may_come[walk](C, E)       :- armed[walk](F, E, _), ran_on[walk](_, C, F).
 may_come[walk](C, E)       :- armed[walk](F, E, _), ran[walk](_, C, F).
@@ -177,14 +179,52 @@ come_to[walk](C, E, J)     :- come_to[walk](C, E, I), then_asked[walk](E, I, J),
 takes_arm[walk](C, E)      :- come_to[walk](C, E, I), not not_last[walk](E, I).
 
 -- so E is asked of those calls and of no others
-handed_by[walk](F, ar(E), A) :- takes_arm[walk](C, E), armed[walk](F, E, I), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F).
+-- (nor does it come there when what is read at E is tested itself and A is not of that kind: `if (!isFunction(recipe)) { const base = recipe .. }`)
+came[walk](C, E, I, A)     :- takes_arm[walk](C, E), armed[walk](_, E, I), arg[walk](C, I, A), not strung[walk](C).
+came[walk](on(X, C), E, I, A) :- takes_arm[walk](on(X, C), E), armed[walk](_, E, I), laid[walk](X, C, I, A).
+well[walk](C, E, I, A)     :- came[walk](C, E, I, A), not own_tested[walk](E).
+well[walk](C, E, I, A)     :- came[walk](C, E, I, A), own_tested[walk](E), not kind_said[walk](A).
+well[walk](C, E, I, A)     :- came[walk](C, E, I, A), own_tested[walk](E), sort[walk](A, S), not own_no[walk](E, S).
+own_tested[walk](E)        :- own_no[walk](E, _).
+kind_said[walk](A)         :- sort[walk](A, _).
+own_no[walk](E, S)         :- arm_says[walk](N, F, I, W, Held), arm_param[walk](E, F, I), inside[tree](N, E), off_by[walk](S, W, Held).
+own_no[walk](E, S)         :- arm_says[walk](E, F, I, W, Held), arm_param[walk](E, F, I), off_by[walk](S, W, Held).
+handed_by[walk](F, ar(E), A) :- well[walk](C, E, I, A), armed[walk](F, E, I), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F).
 handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), handed_far[walk](F, I, A).
 -- (where what a function is handed is found another way, by the object it runs on, its parameter is one)
 socket[walk](F, I, J)      :- armed[walk](F, E, I), socket[walk](F, ar(E), J), initialiser[walk](_, F, _).
 into[walk](O, F, I, T)     :- armed[walk](F, E, I), at_keeper[walk](F, ar(E), own(O, T)).
 does[walk](A, J)           :- passes[walk](F, ar(E), J), handed_by[walk](F, ar(E), A).
-enter[walk](O, A, par(F, ar(E))) :- armed[walk](F, E, I), socket[walk](F, ar(E), _), ran_on[walk](O, C, F), takes_arm[walk](C, E), arg[walk](C, I, A).
-does[walk](A, run_on(O, C)) :- armed[walk](F, E, I), socket[walk](F, ar(E), run(C)), own_run_in[walk](F, C, CD), ran[walk](O, X, F), may_hold[walk](O, CD), takes_arm[walk](X, E), arg[walk](X, I, A).
+enter[walk](O, A, par(F, ar(E))) :- well[walk](C, E, _, A), armed[walk](F, E, _), socket[walk](F, ar(E), _), ran_by[walk](O, C, F).
+ran_by[walk](O, C, F)      :- armed[walk](F, _, _), ran_on[walk](O, C, F).
+ran_by[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran_on[walk](O, C, F), by_wrapper[walk](X, C).
+does[walk](A, run_on(O, C)) :- armed[walk](F, E, _), socket[walk](F, ar(E), run(C)), own_run_in[walk](F, C, CD), ran_at[walk](O, X, F), may_hold[walk](O, CD), well[walk](X, E, _, A).
+ran_at[walk](O, X, F)      :- armed[walk](F, _, _), ran[walk](O, X, F).
+ran_at[walk](O, on(X, C), F) :- armed[walk](F, _, _), ran[walk](O, C, F), by_wrapper[walk](X, C).
+
+-- A CALL BEHIND A WRAPPER THAT HANDS ON ALL IT WAS HANDED: `immer.produce = (...args) => produce(...args, listener)`. The call inside is one
+-- and stands for every call X of the wrapper, so what stands where is read of the two together, `on(X, C)`
+strung[walk](C)            :- strings[walk](C, _, _, _).
+strings[walk](C, D, W, P)  :- hands_on[walk](C, D, W, P), spread_args[value](C, D, _), not strewn_more[walk](C), not invokes[walk](C, _, _).
+strewn_more[walk](C)       :- spread_args[value](C, D, _), spread_args[value](C, K, _), D < K.
+may_come[walk](on(X, C), E) :- by_wrapper[walk](X, C), may_come[walk](C, E).
+by_wrapper[walk](X, C)     :- strings[walk](C, _, W, _), runs_plain[walk](X, W), not calls_self[walk](X, W).
+by_wrapper[walk](X, C)     :- strings[walk](C, _, W, _), ran_on[walk](_, X, W), not calls_self[walk](X, W).
+by_wrapper[walk](X, C)     :- strings[walk](C, _, W, _), ran[walk](_, X, W), not calls_self[walk](X, W).
+-- (`const { produce } = immer; immer.produce = (...args) => produce(...args)`: a call that may be of the wrapper itself hands it nothing new)
+calls_self[walk](C, W)     :- strings[walk](C, _, W, _).
+shown[walk](C)             :- plain_site[walk](C).
+shown[walk](on(X, C))      :- by_wrapper[walk](X, C), plain_site[walk](X).
+stands[walk](C, I, A)      :- plain_site[walk](C), arg_at[flow](C, I, A).
+stands[walk](on(X, C), I, A) :- laid[walk](X, C, I, A).
+laid[walk](X, C, I, A)     :- by_wrapper[walk](X, C), strings[walk](C, D, _, P), arg[walk](X, N, A), N >= P, I is N - P + D.
+laid[walk](X, C, I, A)     :- by_wrapper[walk](X, C), strings[walk](C, D, _, _), arg_at[flow](C, I, A), I < D.
+laid[walk](X, C, I, A)     :- strung_n[walk](X, C, M), strings[walk](C, D, _, _), argument_at[code](C, J, A), J > D, I is J - 1 + M.
+strung_n[walk](X, C, M)    :- by_wrapper[walk](X, C), strings[walk](C, _, _, P), given_n[walk](X, N), N >= P, M is N - P.
+strung_n[walk](X, C, 0)    :- by_wrapper[walk](X, C), strings[walk](C, _, _, P), given_n[walk](X, N), N < P.
+count_at[walk](C, N)       :- given_n[walk](C, N).
+count_at[walk](on(X, C), N) :- strung_n[walk](X, C, M), arg_count[code](C, K), N is K - 1 + M.
+handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), strings[walk](C, D, W, P), handed_far[walk](W, N, A), I is N - P + D.
 
 -- WHAT IS GIVEN BACK IN AN ARM: `if (xs.length === 0) return () => 'none'`. It does not come back to a call that goes the other way
 said_at[walk](E, F, I, W, Held) :- arm_says[walk](N, F, I, W, Held), ret[walk](F, E), inside[tree](N, E).
