@@ -160,7 +160,8 @@ and a method alike), the site and the function it stands in (a file's program at
 included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
 value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. A method call goes by the
 objects that come to its receiver, never by the receiver's declared type. Where none came the call is said unknown, with
-where the value was lost: `unknown_call[code](Site, Why)`, Why one of `param`, `field(K)`, `result(Call)`, `other`; and
+where the value was lost: `unknown_call[code](Site, Why)`, Why one of `param`, `field(K)`, `result(Call)`, `other`, a bare `f()` alike; and
+`callees_unknown[code]("f", Site, Why)` is those written in f, a package not scanned among them (`package(S)`); and
 `callers_unsure[code]("f", Site, Caller)` is those of them whose receiver's type allows an f: a list to look through, not
 an answer. A receiver often comes from the tests: scan them too. All of these are
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
@@ -197,6 +198,14 @@ A file is named by the path that opens it from where the question is asked, thou
 scanned (the `-- root:` line of its facts); a question may name it either way
 (`unused_export[code](N, "packages/core/src/months.ts", At, How)`), and a file no scan read is said on stderr. A question
 that names only libraries the project's world already reads (`rofl ask Q @js`) is asked of that world.
+
+**What the model does not know is said under the answer**, so that `(empty)` never stands for "there is none" where it is "not
+known". A model declares which question is short by which, `short_by[fixpointplan](callees, code, "callees_unknown[code]($1, AtCall,
+Why)", "what the rows are").` (`$1` the first argument as asked), and one `rofl ask` asks both and prints the second as
+`NOT KNOWN, N: ...`, up to 12 places and the question that lists them all; `--json` carries it as `"unknown"` (`question`,
+`says`, `vars`, `rows`, `places`). In `@js`: `callees`, `effect_of`, `transitive_effect`, `area_of`, `direct_effect`, `throw_out`,
+`throw_caught`, `caught_by`, `tainted`. Nothing is printed where the model knows all. `rofl load` and `rofl serve` do not do
+it: ask the relation named.
 
 **The lines around a row are said under it**, for an agent opened the file for them after a right answer (36 of its 109
 steps on 12 tasks, 2026-12-24). Up to 40 rows, `callers`, `uses` and `callers_unsure` of JS, TS and Rust say a statement
@@ -1389,7 +1398,9 @@ of a method heirs say each in its own way (`this.save()`). Who knows which it is
 store on; the method `close` itself is said to do what any of its heirs does; and where the class filled a field with things
 of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. The rest is
 `by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
-`unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it. An object the
+`unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it; who hands over a function whose effects are not
+known is told so, and who was handed it is not blamed for it at every caller. A method of the language on a value known to be of it
+(`rows.get(k)` of a Map) is no unknown. An object the
 function made itself is no other's: `autorun(f)` does what f does. What a library does with a function it is handed is a table in
 domains/cs/software/code/js/rules/js-libraries.rofl (lodash, react, react-query, redux, mobx, p-retry): `lib_gives(P, F, I)`
 the call gives a function that runs argument I, `lib_runs(P, F, I, at_once|later)`, `lib_runs_key(P, F, K)` an option; a row
@@ -1426,9 +1437,10 @@ one, or to a server) is an input; the argument that says what a call does outsid
 or a method of it, an object or array that holds it, and an outside function with no effect (`path.join`); a number
 (`Number`, `parseInt`, `Math`, `.length`, `a - b`) cuts it. `carries[taint](E, L)`: E carries `src(S)` or the parameter
 `arg(F, I)`; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
-in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
+in another file applies. Not followed: `this` and the fields of instances, an outside library with no row; a call that took an input there, or a list
+it was put in, is `input_lost[taint](Call, Source)`, said under the answer. It costs
 +2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
-as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
+as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one, and each `lost_*` case is named by `input_lost`.
 **Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
 part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
 `module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and
@@ -1476,9 +1488,10 @@ What else hands a function on, a promise (`resolve`, `reject`, `then`), a table 
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
 (nobody can), `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
 or `main` that is a file of the corpus; a `./*` pattern makes no entry) or `read_whole`: nobody uses it by its name, and
-somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name;
+somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name, or `at_home`: no file imports it, and its own file uses it outside its own declaration, so only the word
+`export` is dead;
 `read_whole[code](File, Site)` is that code. `ns.f` uses f alone, and `typeof ns` in a type nothing. A use inside the file itself is not a use of the
-export. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
+export, it is what `at_home` says. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
 `js_deadcode` over the monorepo `examples/checks/deadcode`.
 **Concurrency** (what runs as a task of its own and what two tasks share) is
 `domains/cs/software/code/js/rules/js-concurrency.rofl`, part of `@js`: `rofl ask 'race[task](W, A)' @js code.rofl`

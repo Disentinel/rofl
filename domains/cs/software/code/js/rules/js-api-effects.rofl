@@ -48,7 +48,12 @@ api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
 ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _), not module_target[code](C, _), not own_new[effect](C).
 -- `new B()` of a class of the program that writes no constructor runs nothing outside, unless it stands on a class of the outside
 own_new[effect](E)      :- new_of[flow](E, CD), class_like[flow](CD), not stands_out[effect](CD).
-stands_out[effect](CD)  :- extends[value](CD, _), not super_of[flow](CD, _).
+stands_out[effect](CD)  :- extends[value](CD, _), not super_of[flow](CD, _), not on_es_class[effect](CD).
+-- a class on a class of the language that only keeps what it is given: `class Lost extends Error {}`
+on_es_class[effect](CD) :- extends[value](CD, S), free_global[code](S, Name, _), es_base(Name).
+es_base(Name) :- error_name(Name).
+es_base("Object"). es_base("Array"). es_base("Map"). es_base("Set"). es_base("WeakMap"). es_base("WeakSet").
+es_done[effect](S) :- super_call[walk](F, S), own_ctor[flow](CD, F), on_es_class[effect](CD).
 stands_out[effect](CD)  :- super_of[flow](CD, S), stands_out[effect](S).
 api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
@@ -88,6 +93,34 @@ api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[v
 -- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
 may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
 
+-- A METHOD OF THE LANGUAGE ON A VALUE OF THE LANGUAGE, by what the value is declared, written or given back as, wherever it came
+-- from: `rows: Map<..>`, `rows.get(k)`; `ts.map(f).join(',')`. `es_on(C, G, K)`: C is the member K of the global G. It works on
+-- the program's memory (js-es-effects.rofl) but for the few a table names; said unknown, they hid the calls that are:
+-- nine of ten unknown calls of this tree's own src/ were such. Not `f.call(..)`, which runs f, nor a call handed a function
+-- the model does not find (`es_lost`): what that does, nobody knows (of a String, `s.replace(p, x)`, x is a text by far)
+makes_number("-"). makes_number("*"). makes_number("/"). makes_number("%"). makes_number("**"). makes_number("|").
+makes_number("&"). makes_number("^"). makes_number("<<"). makes_number(">>"). makes_number(">>>").
+es_key_of(K) :- lib_instance_member(_, K), not fn_invoker(K).
+es_recv[effect](C, X, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, K), es_key_of(K).
+es_ask[effect](X) :- es_recv[effect](_, X, _).
+es_ask[effect](Y) :- es_ask[effect](X), passes[value](X, Y).
+es_ask[effect](I) :- es_ask[effect](E), sees_binder[code](E, D), inferred_init[code](D, I).
+es_val[effect](X, G) :- es_ask[effect](X), declared_lib[flow](X, P), lib_global_prototype(G, P).
+es_val[effect](X, G) :- es_ask[effect](X), prototype_of[flow](X, P), lib_global_prototype(G, P).
+es_val[effect](X, G) :- es_ask[effect](X), passes[value](X, Y), es_val[effect](Y, G).
+es_val[effect](E, G) :- es_ask[effect](E), sees_binder[code](E, D), inferred_init[code](D, I), es_val[effect](I, G).
+es_val[effect](X, "Number") :- es_ask[effect](X), bin_op[code](X, Op, _, _), makes_number(Op).
+es_val[effect](C, R) :- es_on[effect](C, G, K), lib_instance_returns(G, K, R).
+es_on[effect](C, G, K) :- es_recv[effect](C, X, K), es_val[effect](X, G), lib_instance_member(G, K).
+es_on[effect](C, G, K) :- es_recv[effect](C, X, K), es_val[effect](X, G), lib_instance_member("Object", K).
+es_lost[effect](C) :- es_on[effect](C, G, K), G != "String", lib_instance_callback(G, K, I), arg_at[flow](C, I, A), not es_cb_found[effect](C, I), not free_global[code](A, _, _).
+es_cb_found[effect](C, I) :- hruns[walk](C, I, _).
+es_done[effect](C) :- es_on[effect](C, _, _), not es_lost[effect](C).
+-- `f.bind(o)` makes a function and runs none
+es_done[effect](B) :- member_call[flow](B, X, "bind"), node_of[flow](X, F), fn_node[code](F).
+es_done[effect](B) :- member_call[flow](B, X, "bind"), mem[walk](X, _, K), puts[walk](_, K, V), node_of[flow](V, F), fn_node[code](F).
+es_done[effect](B) :- member_call[flow](B, _, "bind"), arg_at[flow](B, 0, T), this[value](T).
+api_mcall[effect](C, G, K) :- es_on[effect](C, G, K), es_said(G, K), not api_call[effect](C, _, _).
 -- a string, number or boolean property of such a value (`new URL(s).pathname`) is a value of the language: its methods
 -- are the language's String, Number or Boolean members (lib_instance_member) and do nothing outside
 prim_read[effect](X, T2) :- member[value](X, Y, K), node_of[flow](Y, V), made_as[effect](V, T), host_prim_root(T, K, T2).
@@ -132,6 +165,7 @@ effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[co
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
                                                   not open_call[walk](C), not from_hand[effect](C, G), fe[walk](G, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_known[effect](C, E).
+effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), does_too[walk](C, F, G), fe[walk](G, E).
 effect_why[effect](Name, C, "one of its heirs does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_class[effect](C, _, E), not by_known[effect](C, E).
 effect_why[effect](Name, C, "one of several does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), open_does[effect](C, E).
 effect_why[effect](Name, C, "what it was handed does", E) :- fn_label[flow](F, Name), does_it[walk](C, F),
@@ -142,17 +176,25 @@ effect_why[effect](Name, C, "nothing outside", G) :- fn_label[flow](F, Name), ne
                                                      not effect_of[effect](G, _), not unknown_depth[effect](G, _).
 effect_why[effect](Name, C, "unknown through", U) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
                                                      not effect_of[effect](G, _), unknown_below[effect](G, U).
+effect_why[effect](Name, C, "unknown through", U) :- fn_label[flow](F, Name), does_too[walk](C, F, G),
+                                                     not effect_of[effect](G, _), unknown_below[effect](G, U).
 effect_why[effect](Name, C, "nothing outside", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
                                                      api_said[effect](C), not call_effect[effect](C, _), T is concat(R, concat(".", K)).
 effect_why[effect](Name, C, "unknown", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
                                              not api_said[effect](C), T is concat(R, concat(".", K)).
 effect_why[effect](Name, C, "unknown", "") :- fn_label[flow](F, Name), nearest_fn[code](F, C), ext_site[effect](C),
-                                              not api_at[effect](C, _, _), not runs_here[code](C, _).
+                                              not api_at[effect](C, _, _), not runs_here[code](C, _), not es_done[effect](C).
+effect_why[effect](Name, C, "nothing outside", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), es_on[effect](C, G, K), es_done[effect](C),
+                                                     not api_at[effect](C, _, _), T is concat(G, concat(".", K)).
 
 blind_call[effect](C) :- api_at[effect](C, _, _), not api_said[effect](C).
-blind_call[effect](C) :- ext_site[effect](C), not api_at[effect](C, _, _), not runs_here[code](C, _).
+blind_call[effect](C) :- ext_site[effect](C), not api_at[effect](C, _, _), not runs_here[code](C, _), not es_done[effect](C).
 blind_in[effect](F, C) :- nearest_fn[code](F, C), blind_call[effect](C).
-blind_in[effect](F, C) :- by_other[effect](F, C, _), not from_hand[effect](C, _).
+blind_in[effect](F, C) :- by_other[effect](F, C, _), not from_hand[effect](C, _), not only_handed[effect](C).
+-- C runs one of several, and each of them somebody handed in: he who did hears what it does and what is not known of it, F says
+-- the call is open, and another who calls F with a function of his own has nothing of theirs
+only_handed[effect](C) :- open_call[walk](C), handed_run[walk](C, _), not own_answer[effect](C).
+own_answer[effect](C)  :- open_at[effect](C, G), not handed_run[walk](C, G).
 -- `await this.written`, a promise somebody else began, and none is found
 blind_in[effect](F, A) :- x_await[walk](A, X), loaned[walk](X, _), not callee[walk](X, _), not awaited[walk](A, _), not waits_pool[walk](A), does_it[walk](A, F).
 -- how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
@@ -161,16 +203,28 @@ lattice unknown_depth(F, min D).
 unknown_depth[effect](F, 0) :- blind_in[effect](F, _).
 unknown_depth[effect](F, D) :- runs_now[code](C, G), not handed_run[effect](C, G), steps_from[effect](F, C),
                                unknown_depth[effect](G, E), D is E + 1.
-unknown_depth[effect](F, 0) :- open_call[walk](C), handed_run[walk](C, G), does_it[walk](C, F), unknown_depth[effect](G, _).
+-- ... and by every other step an effect goes (`does_too`): who hands over what the model does not know whole hears it
+unknown_depth[effect](F, D) :- does_too[walk](_, F, G), unknown_depth[effect](G, E), D is E + 1.
+unknown_depth[effect](F, 0) :- one_of[effect](F, _, G), unknown_depth[effect](G, _).
+unknown_depth[effect](F, 0) :- waits_pool[walk](A), does_it[walk](A, F), pool_hides[effect](some).
+-- what F's call may run and is not said of F (`by_other`): one of several, a listener, what a promise nobody waits for runs
+one_of[effect](F, C, G) :- open_at[effect](C, G), not handed_run[walk](C, G), does_it[walk](C, F).
+one_of[effect](F, C, G) :- heard[walk](C, G), does_it[walk](C, F).
+one_of[effect](F, C, G) :- left_later[effect](C, G), does_it[walk](C, F).
+pool_hides[effect](some) :- pooled[walk](G), unknown_depth[effect](G, _).
 -- (`this.value = v`, where value is a setter, is a step too)
 steps_from[effect](F, C) :- nearest_fn[code](F, C).
 steps_from[effect](F, C) :- sets[walk](C, _), does_it[walk](C, F).
 unknown_below[effect](F, C) :- blind_in[effect](F, C).
--- what the call runs was handed to F, and is itself not known whole; of an open call F's callers hear it too
+unknown_below[effect](F, C) :- by_other[effect](F, C, _), only_handed[effect](C).
+-- what the call runs was handed to F, and is itself not known whole
 unknown_below[effect](F, C) :- handed_run[walk](C, G), does_it[walk](C, F), unknown_depth[effect](G, _).
+unknown_below[effect](F, C) :- one_of[effect](F, C, G), unknown_depth[effect](G, _).
+unknown_below[effect](F, A) :- waits_pool[walk](A), does_it[walk](A, F), pool_hides[effect](some).
 unknown_below[effect](F, U) :- unknown_step[effect](F, G), unknown_below[effect](G, U).
 unknown_step[effect](F, G)  :- unknown_depth[effect](F, D), E is D - 1, steps_from[effect](F, C), runs_now[code](C, G),
                                not handed_run[effect](C, G), unknown_depth[effect](G, E).
+unknown_step[effect](F, G)  :- unknown_depth[effect](F, D), E is D - 1, does_too[walk](_, F, G), unknown_depth[effect](G, E).
 
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).

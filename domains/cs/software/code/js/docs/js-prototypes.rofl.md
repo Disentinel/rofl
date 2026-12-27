@@ -15,6 +15,7 @@ default: walk
 Reads:
 
 - from js-answers, in the code: [walked](js-answers.rofl.md#walked)
+- from js-api-effects, in the effect: [one_of](js-api-effects.rofl.md#one_of)
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
@@ -296,9 +297,12 @@ G is a member of a class if all of:
 1. if some node [has the computed key](js-dataflow.rofl.md#computed_key) E;
 2. if a call C [calls the static](js-globals.rofl.md#es_static_call) "defineProperty" of "Object" from some release and C [passes](js-dataflow.rofl.md#arg_at) a node E at 1.
 
-<a id="one_name"></a>`one_name`(U, K) if [`names_in`](#names_in)(L, K), [`list_at`](#list_at)(X, L), and [`one_of`](#one_of)(U, X).
+<a id="one_name"></a>`one_name`(U, K) if all of:
+  - [`names_in`](#names_in)(L, K);
+  - [`list_at`](#list_at)(X, L);
+  - [`one_of`](js-api-effects.rofl.md#one_of)(U, X) in the walk.
 
-<a id="one_of"></a>`one_of`(U, X) either:
+`one_of`(U, X), in the walk either:
 
 1. if [`loop_use`](js-text.rofl.md#loop_use)(U, X);
 2. if [`by_number`](#by_number)(U, X).
@@ -314,7 +318,7 @@ G is a member of a class if all of:
 
 <a id="steps_by_one"></a>`steps_by_one`(D) if [`assign`](#assign)(S, J, S) and a node J [sees](js-dataflow.rofl.md#sees_binder) D.
 
-`one_of`(U, X) if all of:
+`one_of`(U, X), in the walk if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key W;
   - [`walks_all`](#walks_all)(W);
   - C [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;

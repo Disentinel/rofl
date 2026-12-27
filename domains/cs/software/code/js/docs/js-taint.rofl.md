@@ -1,6 +1,6 @@
 ---
 world: js-taint
-books: code, effect, flow, main, taint, value
+books: code, effect, fixpointplan, flow, main, taint, value
 default: taint
 ---
 
@@ -19,6 +19,7 @@ default: taint
 >   carries[taint](E, L)       E's value may be or be made from L: `src(S)`, the input at site S, or `arg(F, I)`,
 >                              the parameter I of the function F E is in
 >   tainted[taint](S, Src, K)  the sink call S is handed what the input Src gave; K what kind of sink
+>   input_lost[taint](C, Src)  the input Src is handed to C, and what C does with it is not known
 >   sinks_arg[taint](F, I, S, K)  the function F hands its parameter I to the sink S (through what it calls too)
 >   config_read[taint](Name, R)   R reads the setting or environment variable Name
 >   config_use[taint](Name, R, U) the value R read goes to U: a call handed it, a test of it, a field holding it read back
@@ -26,12 +27,13 @@ default: taint
 > 
 > `rofl why 'tainted(S, Src, K)'` is the path. A value that becomes a number (`Number(x)`, `parseInt`, `x.length`,
 > `a - b`) carries nothing: those cut the path. An outside library with no row in the tables carries nothing either,
-> and nor do `this` and the fields of instances: what the model does not follow it does not claim.
+> and nor do `this` and the fields of instances: what the model does not follow it does not claim, and a call that took
+> an input from it is named (`input_lost[taint](C, Src)`).
 
 Reads:
 
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
-- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_mcall](js-api-effects.rofl.md#api_mcall), [api_root](js-api-effects.rofl.md#api_root), [call_effect](js-api-effects.rofl.md#call_effect), [made_as](js-api-effects.rofl.md#made_as)
+- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_mcall](js-api-effects.rofl.md#api_mcall), [api_root](js-api-effects.rofl.md#api_root), [api_said](js-api-effects.rofl.md#api_said), [blind_call](js-api-effects.rofl.md#blind_call), [call_effect](js-api-effects.rofl.md#call_effect), [es_on](js-api-effects.rofl.md#es_on), [made_as](js-api-effects.rofl.md#made_as)
 - from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-callgraph, in the fixpointplan: [whole](js-callgraph.rofl.md#whole)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
@@ -42,6 +44,8 @@ Reads:
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-structure, in the code: [assign_op](js-structure.rofl.md#assign_op), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
+- from outside these files, in the main:
+  - <a id="lib_instance_returns"></a>`lib_instance_returns`
 - from outside these files, in the value:
   - <a id="awaits"></a>`awaits`
   - <a id="construct"></a>`construct`
@@ -269,6 +273,17 @@ Declared as facts:
    - unless [`taint_cut`](#taint_cut)(R, K);
    - unless [`taint_cut_root`](#taint_cut_root)(R).
 
+> a method of the language gives back what it is handed (`s.replace(p, x)`, `s.concat(x)`), unless a yes, no or number
+
+`carries`(C, L) if all of:
+  - [`carries`](#carries)(X, L);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+  - [`es_on`](js-api-effects.rofl.md#es_on)(C, G, K);
+  - [`lib_instance_returns`](#lib_instance_returns)(G, K, R);
+  - [`holds_text`](#holds_text)(R).
+
+<a id="holds_text"></a>`holds_text` includes "String", "Array".
+
 > an input makes tainted the whole object it is put in, a setting only the key it is put under (`of(Key, L)`, below)
 
 <a id="said_of_all"></a>`said_of_all`(N) either:
@@ -338,6 +353,39 @@ Declared as facts:
   - an invocation C [may run](js-answers.rofl.md#may_run) F;
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
   - [`carries`](#carries)(X, src(Src)).
+
+> WHERE THE PATH IS LOST: the input is handed to a call, or a method is called on it, and what that call does with it nobody
+> says (no function of the program found, no row of the tables). No path past C is not "it stops there"
+
+<a id="input_lost"></a>`input_lost`(C, Src) either:
+
+1. if all of:
+   - [`blind_call`](js-api-effects.rofl.md#blind_call)(C);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+   - [`carries`](#carries)(X, src(Src));
+   - unless [`sink_arg`](#sink_arg)(C, X, something);
+2. if all of:
+   - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) some api and some key;
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+   - [`carries`](#carries)(X, src(Src));
+   - unless [`api_said`](js-api-effects.rofl.md#api_said)(C);
+   - unless [`sink_arg`](#sink_arg)(C, X, something).
+
+> ... or is put into a list, a Map or a Set, and who takes it out is not followed
+
+`input_lost`(C, Src) if all of:
+  - [`es_on`](js-api-effects.rofl.md#es_on)(C, something, K);
+  - [`puts_in`](#puts_in)(K);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+  - [`carries`](#carries)(X, src(Src)).
+
+<a id="puts_in"></a>`puts_in` includes "push", "unshift", "splice", "fill", "set", "add".
+
+`short_by` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `tainted` | `taint` | "input_lost[taint](AtCall, $2)" | "the input is handed to that call, and what it does with it is not known: a path may go on from there" |
 
 > A SETTING BY ITS NAME: where the value the environment or the configuration holds under a name is read
 > (`process.env.NAME`, `env["NAME"]` of an alias, a getter called with the name or a constant of it:

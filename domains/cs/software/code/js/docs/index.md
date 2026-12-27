@@ -5,8 +5,8 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 94 | 49 | 8 | 41 | 1 | 189 | 24 | 0 | 4 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 169 | 52 | 4 | 42 | 0 | 264 | 24 | 3 | 16 | 0 |
+| [js-answers](js-answers.rofl.md) | 106 | 52 | 8 | 43 | 1 | 205 | 25 | 1 | 6 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 224 | 67 | 4 | 56 | 2 | 359 | 29 | 3 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 626 | 215 | 104 | 100 | 31 | 958 | 97 | 9 | 60 | 0 |
@@ -26,21 +26,21 @@
 | [js-jsx](js-jsx.rofl.md) | 66 | 35 | 7 | 24 | 1 | 65 | 4 | 1 | 6 | 0 |
 | [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| [js-modules](js-modules.rofl.md) | 280 | 151 | 104 | 42 | 0 | 419 | 40 | 5 | 23 | 0 |
+| [js-modules](js-modules.rofl.md) | 288 | 155 | 104 | 46 | 0 | 431 | 43 | 5 | 23 | 0 |
 | [js-named-calls](js-named-calls.rofl.md) | 596 | 256 | 17 | 228 | 3 | 1210 | 93 | 1 | 19 | 0 |
 | [js-prototypes](js-prototypes.rofl.md) | 123 | 57 | 9 | 47 | 0 | 286 | 23 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
-| [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
+| [js-taint](js-taint.rofl.md) | 150 | 40 | 0 | 27 | 1 | 218 | 15 | 7 | 9 | 0 |
 | [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-closures](js-walk-closures.rofl.md) | 87 | 39 | 4 | 35 | 2 | 244 | 20 | 0 | 1 | 0 |
 | [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 32 | 19 | 0 | 19 | 0 | 76 | 5 | 0 | 2 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 218 | 96 | 5 | 91 | 0 | 516 | 44 | 0 | 3 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 219 | 97 | 5 | 92 | 0 | 510 | 43 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 68 | 34 | 7 | 26 | 0 | 151 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 740 | 231 | 19 | 183 | 5 | 1352 | 103 | 8 | 38 | 0 |
 | [js-walk-lists](js-walk-lists.rofl.md) | 258 | 114 | 10 | 102 | 0 | 553 | 40 | 0 | 5 | 0 |
@@ -56,7 +56,7 @@
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 211 | 74 | 15 | 57 | 0 | 416 | 47 | 0 | 17 | 0 |
 
-2302 heads without a phrase across these files.
+2323 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2141,6 +2141,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `asks_at` in the gate and in the walk
 - `member_at` in the flow and in the walk
 - `new_fn` in the flow and in the walk
+- `one_of` in the effect and in the walk
 - `made_of` in the flow and in the walk
 - `does` in the walk and in the search
 - `whole` in the fixpointplan and in the taint
@@ -2173,6 +2174,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `carries` in the taint and in the walk
 - `given` in the typed and in the walk
 - `acts` in the flow and in the walk
+- `puts_in` in the main and in the walk
 - `passes` in the field and in the walk
 - `rest_at` in the code and in the walk
 - `goes_on` in the error and in the walk

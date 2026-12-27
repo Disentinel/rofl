@@ -4527,6 +4527,7 @@ check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-effects.rof
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-answers.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_emitters", "examples/checks/js-emitters-facts.rofl").
 check_file("js_emitters", "examples/checks/js-emitters-check.rofl").
 check_opt("js_emitters", one_engine, rust).
