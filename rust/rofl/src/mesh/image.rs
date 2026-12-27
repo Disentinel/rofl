@@ -439,8 +439,18 @@ fn create(path: &str) -> std::io::Result<std::io::BufWriter<std::fs::File>> {
 }
 
 fn put(f: &mut impl Write, words: &[u64]) -> std::io::Result<()> {
-    // SAFETY: a word is eight bytes, any of them a byte; the file is read back as the words lie
-    f.write_all(unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), std::mem::size_of_val(words)) })
+    f.write_all(bytes(words))
+}
+
+/// Words as they lie, which is how a file of them is written and read back.
+pub(super) fn bytes(words: &[u64]) -> &[u8] {
+    // SAFETY: a word is eight bytes, any of them a byte
+    unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), std::mem::size_of_val(words)) }
+}
+
+pub(super) fn bytes_mut(words: &mut [u64]) -> &mut [u8] {
+    // SAFETY: a word is eight bytes, any of them a byte, and any eight bytes are a word
+    unsafe { std::slice::from_raw_parts_mut(words.as_mut_ptr().cast::<u8>(), std::mem::size_of_val(words)) }
 }
 
 /// The note of the world at `path` alone, or why it cannot be read.
