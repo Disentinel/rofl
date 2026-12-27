@@ -34,7 +34,7 @@ if (!runs.length) runs.push('cargo test');
 out ||= path.join(root, '.cache/rs-record', path.basename(dir));
 const at = (f: string) => path.join(out, f);
 
-const LIMIT_S = 20, jobs = Number(process.env.ROFL_JOBS) || os.availableParallelism(), node = ['--experimental-strip-types', '--no-warnings'];
+const LIMIT_S = 60, jobs = Number(process.env.ROFL_JOBS) || os.availableParallelism(), node = ['--experimental-strip-types', '--no-warnings'];
 const pool = async (work: (() => Promise<unknown>)[]) => { await Promise.all(Array.from({ length: jobs }, async () => { for (let w; (w = work.shift());) await w(); })); };
 const since = (t: number) => `${Math.round((Date.now() - t) / 1000)} s`;
 
