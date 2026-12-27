@@ -117,9 +117,14 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
   - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G) in the walk;
   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
 
+> `does_too(X, F, G)`: at X, which does not itself enter G, F does what G does: it hands G over to be run, waits for it, or
+> made the object G is run on. What G does goes this way, and so does what the model does not know of G (js-api-effects.rofl)
+
+`te`(F, E) if [`fe`](#fe)(G, E) and [`does_too`](#does_too)(something, F, G).
+
 > `class A { id = newId(); constructor() {} }`: the constructor works out the first values of the fields
 
-`te`(M, E) if [`fe`](#fe)(CD, E) and a class CD [is built by](js-prototypes.rofl.md#ctor) M.
+<a id="does_too"></a>`does_too`(CD, M, CD) if a class CD [is built by](js-prototypes.rofl.md#ctor) M.
 
 > `d.dispose()`, d a parameter or a field of its own: WHICH d is not said here but by who hands it, so where the answers are
 > several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
@@ -313,16 +318,12 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
    - CD [keeps](js-walk-language.rofl.md#kept) Q and V;
    - [`new_of`](js-callgraph.rofl.md#new_of)(V, D) in the flow.
 
-`te`(F, E) either:
+`does_too`(X, F, H) if [`given_run`](js-answers.rofl.md#given_run)(X, something, H) in the walk and [`does_it`](#does_it)(X, F).
 
-1. if all of:
-   - [`fe`](#fe)(H, E);
-   - [`given_run`](js-answers.rofl.md#given_run)(X, something, H) in the walk;
-   - [`does_it`](#does_it)(X, F);
-2. if all of:
-   - [`as_heir`](#as_heir)(H, D, E);
-   - [`given_run`](js-answers.rofl.md#given_run)(X, D, H) in the walk;
-   - [`does_it`](#does_it)(X, F).
+`te`(F, E) if all of:
+  - [`as_heir`](#as_heir)(H, D, E);
+  - [`given_run`](js-answers.rofl.md#given_run)(X, D, H) in the walk;
+  - [`does_it`](#does_it)(X, F).
 
 <a id="cb_loaned"></a>`cb_loaned`(C, I) if all of:
   - [`own_cb`](#own_cb)(C, I);
@@ -384,7 +385,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 > `run_arg(M, I)`: M itself runs its parameter I, or a function under a key of it, before the call of M is over; so does
 > one that hands it on to such a function. A function M only keeps (`emitter.event(f)`) is not run by who hands it over.
 
-`te`(F, E) if [`fe`](#fe)(G, E), [`hands_run`](#hands_run)(X, G), and [`does_it`](#does_it)(X, F).
+`does_too`(X, F, G) if [`hands_run`](#hands_run)(X, G) and [`does_it`](#does_it)(X, F).
 
 <a id="param_run"></a>`param_run`(C, M, I) either:
 
@@ -546,8 +547,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
   - [`made_around`](#made_around)(W, K, I);
   - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(W, I, G) in the walk.
 
-`te`(F, E) if all of:
-  - [`fe`](#fe)(G, E);
+`does_too`(X, F, G) if all of:
   - [`runs_kept`](#runs_kept)(X, G);
   - [`does_it`](#does_it)(X, F);
   - unless [`open_call`](js-answers.rofl.md#open_call)(X) in the walk.
@@ -565,8 +565,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 > a call that enters H and whose maker nobody knows may run any of them
 
-`te`(F, E) if all of:
-  - [`fe`](#fe)(G, E);
+`does_too`(X, F, G) if all of:
   - [`kept_by`](#kept_by)(H, G);
   - [`enters`](js-named-calls.rofl.md#enters)(X, H);
   - [`does_it`](#does_it)(X, F);
@@ -641,7 +640,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 > unless it made that object itself: `autorun(f)`, `const e = new Effect(f); e.run()`
 
-`te`(F, E) if [`fe`](#fe)(G, E), [`heard_own`](#heard_own)(X, G), and [`does_it`](#does_it)(X, F).
+`does_too`(X, F, G) if [`heard_own`](#heard_own)(X, G) and [`does_it`](#does_it)(X, F).
 
 <a id="heard_own"></a>`heard_own`(X, G) if all of:
   - [`made_in`](#made_in)(O, F);
@@ -719,8 +718,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
    - [`builds`](js-walk-literals.rofl.md#builds)(CD, M);
    - O is o(`top`, W, C).
 
-`te`(F, E) if all of:
-  - [`fe`](#fe)(G, E);
+`does_too`(C, F, G) if all of:
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, G);
   - [`x_cb`](js-libraries.rofl.md#x_cb)(C, I, `at_once` or `at_once_caught`);
   - [`does_it`](#does_it)(C, F);
@@ -730,8 +728,7 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 > the promise of G itself (`const p = save(); .. await p`), not every promise that came through the same place; and where the
 > promises of several come to one await (`await Promise.all(this._pending)`), it is open as a call is
 
-`te`(F, E) if all of:
-  - [`fe`](#fe)(G, E);
+`does_too`(X, F, G) if all of:
   - [`awaited`](#awaited)(X, G);
   - [`sits_out`](#sits_out)(X, F);
   - unless [`open_wait`](#open_wait)(X).

@@ -313,6 +313,8 @@ struct Opts {
     qs: Vec<Q>,
     /// how many of the last questions are asked beside the one before them, for the reading of its answer
     beside: usize,
+    /// the last of those: what makes the answer short, as the model says it
+    unsaid: Vec<crate::unsaid::Unsaid>,
     state: bool,
     propose: bool,
     min_rows: usize,
@@ -424,7 +426,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
         }
         i += 1;
     }
-    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, beside: 0, state, propose, min_rows, depth, nodes, within, summary, out, kept, anew, world_given }
+    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, beside: 0, unsaid: Vec::new(), state, propose, min_rows, depth, nodes, within, summary, out, kept, anew, world_given }
 }
 
 /// The walls and files of a world, canonical: what a kept world is kept from.
@@ -472,8 +474,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     rofl::mesh::SAID_AS_JSON.store(o.json, std::sync::atomic::Ordering::Relaxed);
     if let (true, None, false, [Q::Ask(l)]) = (implicit, &o.out, sarif(), &o.qs[..]) {
         let beside = crate::mentions::beside(l, &o.files);
-        o.beside = beside.len();
-        o.qs.extend(beside.into_iter().map(Q::Ask));
+        o.unsaid = crate::unsaid::beside(l, &o.files);
+        o.beside = beside.len() + o.unsaid.len();
+        o.qs.extend(beside.into_iter().chain(o.unsaid.iter().map(|u| u.q.clone())).map(Q::Ask));
     }
     if sarif() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_)))) {
         fail(json, USAGE, "--sarif writes the rows of asks as findings: give it only `ask` questions");
@@ -1778,7 +1781,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     let (qs, beside) = o.qs.split_at(o.qs.len() - o.beside);
     for q in qs {
-        let (text, js, bad, part) = answer(s, q, beside, &o.files, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
+        let (text, js, bad, part) = answer(s, q, (beside, &o.unsaid), &o.files, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
@@ -1923,7 +1926,7 @@ fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
 
 /// One question answered: its text, its `rofl serve` answer, whether it was refused, and whether it is partial.
 /// `beside`, the questions asked beside it for the reading of its answer (mentions.rs).
-fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], files: &[String], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
+fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::Unsaid]), files: &[String], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
@@ -1939,14 +1942,19 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], files: &[String], bounds: &W
                 };
                 crate::place::rules(files, &a, &mut places);
                 let mut asked = Vec::new();
-                for b in beside {
+                let mut short = Vec::new();
+                for (i, b) in beside.iter().enumerate() {
                     let Q::Ask(b) = b else { continue };
-                    match told_ask(b) {
-                        Some((b, at)) => asked.push((b, sources.placed(at))),
-                        None => if let Ok(b) = s.ask(b) { let at = sources.places(s, &b); asked.push((b, at)) },
+                    let got = match told_ask(b) {
+                        Some((b, at)) => (b, sources.placed(at)),
+                        None => match s.ask(b) { Ok(b) => { let at = sources.places(s, &b); (b, at) } Err(_) => continue },
+                    };
+                    match (i + unsaid.len()).checked_sub(beside.len()) {
+                        Some(u) => short.push((&unsaid[u], got)),
+                        None => asked.push(got),
                     }
                 }
-                let checked = if beside.is_empty() { None } else { crate::mentions::check(l, &places, &asked, sources) };
+                let checked = if beside.len() == unsaid.len() { None } else { crate::mentions::check(l, &places, &asked, sources) };
                 let ex = if checked.is_some() { Default::default() } else { crate::mentions::exports(l, &a, &places, sources) };
                 let thrown = l.trim().starts_with("throw_caught[error](") || l.trim().starts_with("throw_out[error](");
                 let mut under = if checked.is_some() || thrown { crate::around::of(l, &a, &places, sources) } else { Default::default() };
@@ -1961,6 +1969,9 @@ fn answer<'a>(s: &mut Session, q: &Q, beside: &[Q], files: &[String], bounds: &W
                     text.push_str(&c.said);
                     js["text"] = c.json;
                 }
+                let short: Vec<_> = short.iter().filter(|(_, (a, _))| !a.rows.is_empty()).collect();
+                for t in short.iter().filter_map(|(u, (a, at))| crate::unsaid::said(u, a, at)) { text.push_str("\n\n"); text.push_str(&t); }
+                if !short.is_empty() { js["unknown"] = short.iter().map(|(u, (a, at))| crate::unsaid::json(u, a, at)).collect(); }
                 (text, js)
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }

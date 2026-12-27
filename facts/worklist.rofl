@@ -4649,6 +4649,7 @@ work_state(w_rofl_block_drowns_in_own_claude_md, done).
 work(w_js_search_comments,
   "A FUNCTION'S COMMENTS AS WORDS (js-search.rofl, does[search]). oxc_scan keeps no comment, so a body found by what it does is found only by the words of its code: excalidraw's hashString is found by its name, but a function whose only word for what it does is its JSDoc (`/** 32-bit FNV-1a over UTF-16 code units */`) is found only through its body's names. Write each comment's text and lines from oxc's program.comments, give it to the function whose span holds it or that it stands right above, and add it to sr_text as `text`. Measure: the rank of the right function for the four bench questions of thread «Искать функцию по тому, что делает её тело» before and after, and the cost of the scan.").
 work_state(w_js_search_comments, open).
+-- 2026-12-27: wants a fact: the scanner writes where a comment stands and of what kind, not its text.
 
 work(w_js_callers_of_a_member_on_a_local,
   "A BROWSER API CALLED ON A LOCAL IS NO CALLER (bench D2, 2026-12-19). In excalidraw's data/filesystem.ts:114-119 `const win = ownerWindow as Window & {...}; win.showSaveFilePicker(...)` names no caller for `callers[code](\"showSaveFilePicker\", S, C)`: callers of a global come from api_at[effect], which knows window members through the global, not through a local cast from a parameter. The agent then said the API is never called, and listed every caller of fileSave as a saver. Name such a call by its member when the receiver's declared type is Window (or the receiver is any value and the member is a known global's), measured on the question \"which functions save a file to disk\". DONE 2026-12-27: `callers[code](\"showSaveFilePicker\", S, C)` names it, and its effect with it, by js-declared-host.rofl: asked of the one object of a call that runs no function of the program, followed to the declaration `Window`; an object of a class of the program under the same cast stays that class's.").
@@ -4827,6 +4828,7 @@ work_closed_by(w_js_external_call_through_a_container, "examples/checks/js-recor
 work(w_js_taint_and_config_only_the_old_model_said,
   "WHAT ONLY THE VALUES CARRIED FORWARD ANSWERED (2026-12-22). Over 1018 files of vscode 5 of 25 taints and 135 of 576 config_use rows came only from the deleted rules; the walk adds 108 taints. A sample of the config_use rows was mostly a setting said to go where another setting goes, but they were not all read. Next: read the 5 taints and the rest of the 135, and turn each true one into a world.").
 work_state(w_js_taint_and_config_only_the_old_model_said, open).
+-- 2026-12-27: an input handed where the path is lost is named under the answer (`input_lost[taint]`), and a String or Array method carries its argument; the 5 taints and 135 rows are still to be read.
 work(w_js_loop_over_a_list_handed_in,
   "A LOOP OVER A LIST SOMEBODY ELSE MADE (2026-12-22). `for (const x of xs) x.run()` meets the elements of xs only where the list is written in sight or at the very call. With a list from a field or from a parameter's parameter as well, 2405 files did not end: every list met every loop. Next: the list as an object of its own, asked by the loop, the way a function kept in a field is.").
 work_state(w_js_loop_over_a_list_handed_in, open).
@@ -4919,6 +4921,7 @@ work_state(w_js_forms_left, open).
 work(w_js_v8_order_of_a_field,
   "2026-12-24: the walk (`lit_at`) names undefined of a call that gives nothing and of deep.drop and loose.before; what is kept here is of the reader by order alone (`read_holds_lit`). WHAT IS LEFT OF A MAP OR A MEMBER HELD ACROSS METHODS (2026-12-23). examples/notebook/order.rofl.md under V8 (`npm run test:nb -- --only order`): a Map a class makes in its field is one in all its methods, a field another method wrote is read, and one read before it is written may be undefined; 34 of the 70 values were silent, 6 are left: a key taken from a list (tally.loop), undefined of a call that ends without a value, of a parameter's missing key and of a field another file writes (undef.ret, lack.param, loose.before), a put a deep call took out (deep.drop), a key a function of another file gives (lib.either). Held in GAPS of scripts/nb_check.ts (orderV8). Next: undefined as a value the walk brings.").
 work_state(w_js_v8_order_of_a_field, open).
+-- 2026-12-27: the walk (`lit_at`, `value_unknown`) is silent at none of the six: it names four and says it does not know at tally.loop and lib.either. What is left is `read_holds_lit` alone, the reader by order.
 work(w_js_v8_pattern_of_a_parameter,
   "DONE 2026-12-24 (js-walk-language.rofl; restV8 has no gap left). A PATTERN OF A PARAMETER LOSES THE REST AND THE ELEMENTS (2026-12-23). `function f({ a, ...rest })`, `function f([head, ...rest])` and `{ ...opts }` over a parameter: what the callers hand is seen for a named key and not for the rest, an element or a spread copy (examples/notebook/rest.rofl.md, 8 values under V8, restV8 of GAPS in scripts/nb_check.ts).").
 work_state(w_js_v8_pattern_of_a_parameter, done).
@@ -5260,9 +5263,11 @@ work_state(w_js_promise_and_its_value, open).
 work(w_js_v8_says_unknown,
   "WHERE @js SAYS IT DOES NOT KNOW AND COULD (2026-12-24): 225 of 721 tags of the 18 programs of examples/checks/v8/src (`npm run js:v8`, `v8_open`). Most are numbers and text the kernel has no builtin for (bits, powers, floats, upper case, regular expressions, JSON); no call hangs on them. What a call can hang on: a class that extends Map or Array (`this.get(k)`), a key joined of parts (`{ [`${k}Key`]: f }`), a method bound to another object (`new A().say.bind(o)`), entries mapped and made an object again, a counter a loop changes, a rejection by a function that wraps Promise.reject.").
 work_state(w_js_v8_says_unknown, open).
+-- 2026-12-27: no silence here: the model says it does not know, and could; open as a work on values.
 work(w_js_v8_wrong_on_code_set_aside,
   "The values @js names wrongly on libraries set aside from the repair (f_two_operands_of_one_operation_are_not_two_lists): 121 of 3 048 places of json5, 49 of 5 325 of object-inspect, 62 of 51 439 of picomatch. `npm run js:v8 -- DIR --src GLOB --run CMD` lists them; reading them spends the set, so choose another first").
 work_state(w_js_v8_wrong_on_code_set_aside, open).
+-- 2026-12-27: wrong values, not silent ones; the set aside is spent by reading it, so a new one is chosen first.
 work(w_js_pair_pushed_to_a_list_is_not_walked_by_place,
   "A PAIR PUT INTO A LIST BY `push` IS NOT FOLLOWED OUT OF IT BY PLACE (2026-12-25). `changed.push([key, value])`, then `for (const [k, v] of changed)`: what is done with `v` is not asked of `value`. Followed (near_list[walk] without pushed_pair[walk]), one such loop of vscode (vs/platform/configuration/common/configurations.ts, line 291) joined what the settings hold to every file address: 9.0 of 9.07 million rows of the price, for no call a test saw. Next: ask it where the list stays in the function that made it and the pair is written there.").
 work_state(w_js_pair_pushed_to_a_list_is_not_walked_by_place, open).
@@ -5281,7 +5286,9 @@ work_closed_by(w_rust_locals_of_a_recursive_function, "domains/cs/software/code/
 work_closed_by(w_rust_locals_of_a_recursive_function, "examples/checks/code/rust/lib.rs").
 work(w_js_export_used_at_home,
   "`unused_export[code]` OF @js NAMES AN EXPORT ITS OWN FILE USES BESIDE ONE NOBODY USES (2026-12-24). Over 275 files of this tree the dead ones (nine functions, deleted) had to be told apart by grep: the first only needs `export` taken off, the second is dead code. Asked again over 190 files: 341 rows, 7 dead; `export` taken off each row's line and `tsc --noUnusedLocals` told them apart in seconds. Next: the row says which.").
-work_state(w_js_export_used_at_home, open).
+work_state(w_js_export_used_at_home, done).
+work_closed_by(w_js_export_used_at_home, "domains/cs/software/code/js/rules/js-modules.rofl").
+work_closed_by(w_js_export_used_at_home, "examples/checks/js-deadcode-check.rofl").
 work(w_unused_files_left,
   "TWO FILES NO CODE IMPORTS, FOUND WITH THEIR DEAD EXPORTS (2026-12-24): domains/cs/software/code/js/scanner/oxc_code.ts (its readers js_lab, witness_check and volume_locality are gone) and runtime/tick.ts, `runInquiry`, which docs/language.md describes and nothing runs. The ledger and the document cite them. Next: delete the first; for the second decide whether the bounded inquiry loop is a promise, and then a world runs it.").
 work_state(w_unused_files_left, open).
@@ -5453,6 +5460,7 @@ work_closed_by(w_js_effects_left_on_the_whole_vscode, "examples/checks/js-emitte
 work(w_js_effects_the_next_sources_on_vscode,
   "THE NEXT SINGLE SOURCES OF UNSEEN EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-25), each by what would go were it silent, of 3182 effects said of the functions the tests ran: resources.ts:160 and :150 (os_info, 448 and 94: `extUri` picks how to compare paths by the platform, true and seen by no test that asks it late), fileService.ts:192 (random, 167: a search tree shuffles what it is filled with), agentHostStateManager.ts:1891 (67). They are named true, so the first question is whether os_info of a value worked out once at import is an effect of who reads it.").
 work_state(w_js_effects_the_next_sources_on_vscode, open).
+-- 2026-12-27: the effects it lists are true; which of them count is a definition to be chosen, not a silence.
 work(w_js_effect_of_the_heir_he_made,
   "WHO MAKES AN OBJECT OF ONE CLASS IS NOT TOLD WHAT THAT HEIR DOES (2026-12-25). `new Round().draw()`, where draw is of the class above and calls `this.paint()`, each heir its own: the call is open in draw, and the one who made a Round hears only that it is not known, though he knows which. undici says 336 of its 565 recorded effects with every heir's effects given to everybody and 233 with the call open, the 103 all said at the call. Next: of_class of the object the call is made on chooses among the answers, as made_with does for a function an object was handed.").
 work_state(w_js_effect_of_the_heir_he_made, done).
@@ -5460,7 +5468,9 @@ work_closed_by(w_js_effect_of_the_heir_he_made, "domains/cs/software/code/js/rul
 work_closed_by(w_js_effect_of_the_heir_he_made, "examples/checks/js-emitters-check.rofl").
 work(w_js_what_one_hands_over_is_unknown_to_him_too,
   "WHO HANDS OVER A FUNCTION THE MODEL DOES NOT KNOW WHOLE IS NOT TOLD SO (2026-12-25). `new Queue(() => clock.now()).next()`, clock from outside: the effects of what one hands over are said of him who does it (hands_run, held_run), an unknown in it is said at the call that runs it, in Queue.next, and not of the one who handed it over; so his effect_of is short and nothing says so. Next: unknown_depth of js-api-effects.rofl by the same steps the effects take.").
-work_state(w_js_what_one_hands_over_is_unknown_to_him_too, open).
+work_state(w_js_what_one_hands_over_is_unknown_to_him_too, done).
+work_closed_by(w_js_what_one_hands_over_is_unknown_to_him_too, "domains/cs/software/code/js/rules/js-api-effects.rofl").
+work_closed_by(w_js_what_one_hands_over_is_unknown_to_him_too, "examples/checks/js-emitters-check.rofl").
 work(w_js_classes_a_container_makes,
   "WHAT A CONTAINER MAKES OF CLASSES BOUND BY A TOKEN (2026-12-25). vscode's `registerSingleton(IFoo, Foo)` and `new SyncDescriptor(Foo)` meet at one `Reflect.construct(ctor, args.concat(serviceArgs))` (instantiationService.ts:162), 60 of the calls missed over 2405 files. Said as `Reflect.construct(C, args)` runs the constructor of C it names 28 of them, and the whole of src/vs does not end: 11 570 classes meet at that place, and each argument goes to every one. Next: the class by the token it was asked with, `accessor.get(IFoo)`, so that a caller meets its own class only.").
 work_state(w_js_classes_a_container_makes, done).
@@ -5632,6 +5642,7 @@ work_state(w_js_closure_made_of_what_the_maker_was_handed, open).
 work(w_checks_flag_handed_on,
   "A FLAG HANDED ON BY A SECOND FUNCTION IS NOT FOLLOWED (2026-12-27): `idle[check]` reads the `true` or `false` written at the call that enters the function with the condition. Where `fn acquire(wait: bool) { inner(wait) }` stands between and is asked `acquire(false)`, the wait inside `inner` is still named. The same for `match wait { true => .. }` and for an enum in place of the flag. Seen in no project yet, read off the rule. Next: count over the projects of f_checks_read_against_a_hundred_projects how many findings go through such a function, before a rule is written.").
 work_state(w_checks_flag_handed_on, open).
+-- 2026-12-27: a false alarm, not a silence; the count it asks for comes first.
 work(w_checks_two_orders_read_on_foreign_code,
   "two_orders NAMES 40 PAIRS IN 2 OF 21 RUST PROJECTS OF OTHERS, AND NOBODY HAS READ THEM (2026-12-27): 36 in ncspot, all of `queue` against `random_order` of src/queue.rs, and 4 in zellij, `execution_threads` against `thread_plugins` of zellij-server/src/plugins/pinned_executor.rs. One pair of locks is told many times over, once for each two places. Next: read in both whether two threads come to the two orders at once, and say one pair of locks once.").
 work_state(w_checks_two_orders_read_on_foreign_code, done).
