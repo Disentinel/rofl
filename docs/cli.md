@@ -1746,7 +1746,7 @@ and no impl of the crate answers) or `receiver`, and the functions it may be are
 runs of the crate is said too (`domains/cs/software/code/rust/asked.rofl`): the `next` under `it.collect()`, the `hash` and
 `eq` of a map's key, the `from` behind `x.into()`, the `clone` of each field of a `#[derive(Clone)]`, by the type that is
 there; `lib_asks[rust](N, T, W, Name)` says it before an impl is chosen. A `Box`, an `Rc` or an `Arc` the crate gives an
-impl of its own runs that one (`boxed.rofl`), and what a parser of winnow or nom hands its closure is typed from the
+impl of its own runs that one (`boxed.rofl`), also in the function it was given to for an `x: &impl Tr`, and what a parser of winnow or nom hands its closure is typed from the
 parser (`parsers.rofl`). Of two versions of a function under `#[cfg]` the one of this build is named: the features are the
 default ones of the Cargo.toml, and where its text does not decide (`windows`, `unix`, `test`) both stay
 (`cfg.rofl`). What is sent into a
@@ -1783,14 +1783,14 @@ kind than those before in 2.6 to 4.3 s, where evaluating anew takes 13 s (f_a_wo
 f_a_live_world_is_raised_with_its_cone).
 Give several crates as several files. A crate that is mostly impls over generic matrices (nalgebra) does not fit in 9 GB
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody`, only `tests`, or `another_build` (off under `#[cfg]` in the default one);
-a `pub` function another crate calls is said as well.
+a `pub` function another crate calls is said as well. A function turned into an address (`told as *const ()`) is run by whoever turns it, and what a `#[used]` static holds by the loader.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
 not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
 `swallowed[error](N, How)` where an error is dropped and `lost_outside[error](N)` where it was one from outside,
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 450, 1, 41).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 517, 1, 50).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

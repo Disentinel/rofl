@@ -5395,7 +5395,12 @@ work(w_a_limit_met_between_two_looks,
 work_state(w_a_limit_met_between_two_looks, open).
 work(w_js_values_cost_a_third_of_the_whole_vscode,
   "WHAT `@js` SAYS OF VALUES COSTS A THIRD OF THE WHOLE OF src/vs (2026-12-25): 6352 files take 1005 M firings where main with #649 takes 698 M, and 674 s on 4 cores where it takes 592. It ends (the news of the ring 46 million at round 100, 86 million at 150, 103 million at the end), and names 66 more real calls over the 2405 files, 81 s where they took 63. Left to look at, by /root/.cache/rofl/runs/*.jsonl of such a run: promise_in 1.8 -> 7.3 M rows, runs_in 2.4 -> 6.7 M, rd_un 1.0 -> 3.3 M, asks_what and what_in 4 M together, which only `not_there` and the unknowns read.").
-work_state(w_js_values_cost_a_third_of_the_whole_vscode, open).
+work_state(w_js_values_cost_a_third_of_the_whole_vscode, done).
+work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/software/code/js/rules/js-answers.rofl").
+work(w_js_ring_of_questions_copies_every_answer,
+  "THE WHOLE OF src/vs STILL TAKES 1057 M FIRINGS, 428 M OF THEM IN THE RING OF THE WALK (2026-12-27; it was 1474 M on main, 698 M before #630; the goal set for w_js_values_cost_a_third_of_the_whole_vscode was about 700). 629 M are outside the ring, in 139 layers, the widest 52 M (the gates) and 49 M (the tree read into roles). In the ring some 130 M are the answers of `rd(T, K)` written along each `goes_to_rd`: one ring of 150 questions about the settings of chat models holds 49 000 answers each and costs 65 M, because a setting of a model is written into the tree all settings are read from (`updateValue`, js: configurationModels.ts) under a key nobody can read; the ring of `named` costs 20 M, `target` 13 M, `viewColumn` 8 M. Tried and dropped: carrying who asks along the questions and not the answers (same answers, 1182 M). Next: a tree written and read by a path (`a.b.c` split at the dots) told apart by its first word, or the answers of a ring kept once by the engine. With the listeners by name (#660) on top the whole takes 1183 M and 667 s: `asks_what` 2.2 -> 4.2 M rows, `lit_at` 1.1 -> 1.9 M, `rd_un` 8.0 -> 9.5 M, for 661 callees more; look there first, at what asks for the text of an event's name.").
+work_state(w_js_ring_of_questions_copies_every_answer, open).
 work_closed_by(w_js_object_behind_a_proxy, "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
 work_closed_by(w_js_object_behind_a_proxy, "examples/checks/v8/src/proxy.js").
 work(w_js_what_a_function_behind_a_proxy_is_handed,
@@ -5412,10 +5417,17 @@ work(w_lint_takes_a_name_inside_a_term_for_a_word,
 work_state(w_lint_takes_a_name_inside_a_term_for_a_word, open).
 work(w_rust_function_handed_as_a_pointer,
   "`unused_fn[code]` SAYS NOBODY RUNS A FUNCTION HANDED ON AS A BARE POINTER (2026-12-26). `extern \"C\" fn told`, given to `libc::signal` as `told as *const () as libc::sighandler_t` (mesh/eval.rs), and `small`, which a static holds for the loader (bin/rofl/main.rs). Next: a function named where it is cast, or held by a `#[used]` static, is run by who has the pointer.").
-work_state(w_rust_function_handed_as_a_pointer, open).
+work_state(w_rust_function_handed_as_a_pointer, done).
+work_closed_by(w_rust_function_handed_as_a_pointer, "domains/cs/software/code/rust/guards.rofl").
+work_closed_by(w_rust_function_handed_as_a_pointer, "examples/rust/runs/src/handed.rs").
 work(w_rust_impl_for_a_reference_through_impl_trait,
   "THE IMPL FOR `&A` AND FOR `Rc<A>` IS NOT NAMED WHERE THE PARAMETER IS `&(impl Src<T> + ?Sized)` (2026-12-26). arena.rs has `impl Src<T> for Rc<A>` and `for &A`, each handing on to what it holds; `unused_fn[code]` says nobody runs their `vals` and `copied`. Not checked against a run: they may be dead. Next: `npm run rs:record` over the arena's tests, then the rule or the deletion.").
-work_state(w_rust_impl_for_a_reference_through_impl_trait, open).
+work_state(w_rust_impl_for_a_reference_through_impl_trait, done).
+work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "domains/cs/software/code/rust/boxed.rofl").
+work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "examples/rust/runs/src/holders.rs").
+work(w_rs_record_on_the_engine_by_hand,
+  "`npm run rs:record` DOES NOT RUN ON THE ENGINE'S OWN rust/ BY ITSELF (2026-12-27). The copy of rust/ stands alone, and build.rs reads `../../src`, boot.rofl and package.json beside it; mesh with more than one worker did not end in 8 minutes under callgrind, and with ROFL_JOBS=1 the same small test took 20 s; `objdump -l` over its 350 MB test binary did not end in 20 minutes. With the siblings linked beside the copy, one worker and no disassembly it answers: 1400 of 1400 calls of one small kept world named. Next: copy what stands beside the workspace, run one worker, ask objdump only for the functions that are judged.").
+work_state(w_rs_record_on_the_engine_by_hand, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "THE NODES' `Exchange` STOPPED WITH THE OLD EVALUATOR, AND ITS TWO HALVES STAND DIFFERENTLY (2026-12-27). `Wire` (bin/rofl/wire.rs, tcp://) has its work done by mesh's own channels (mesh/mod.rs, `node`): dead, to be deleted. `Swap` (bin/rofl/remote.rs) let nodes meet through a directory or a bucket: nothing does that now, `ROFL_STORE=/dir ROFL_NODE=0/2/r rofl load F` is refused with `ROFL_STORE names 0`, and docs/cli.md, *One world on several engines*, and CLAUDE.md, ROFL_STORE and ROFL_NODE, still promise it. Next: the owner says whether a store is again a way to meet; then connect it, or delete Swap, the trait and the words of the two files.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, done).

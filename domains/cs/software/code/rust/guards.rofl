@@ -75,10 +75,16 @@ may_not_be_reached[code](F) :- fn_item[rust](F), not reached[code](F).
 starts[rust](F) :- main_fn[code](F).
 starts[rust](F) :- has[value](I, F), fn_item[rust](F), implements[value](I, T), not denoted[rust](T).
 starts[rust](F) :- runs[rust](C, F), not fn_around[rust](_, C).
+-- what a `#[used]` static holds, the loader runs
+starts[rust](F) :- names_fn[rust](N, F), in_used[rust](S, N).
+in_used[rust](S, N) :- used_static[rust](S), inside[tree](S, N).
+used_static[rust](S) :- decorated[value](A, S), key[value](A, "used").
 is_test[rust](F) :- decorated[value](A, F), test_attr[rust](A), fn_item[rust](F).
 used[rust](F, run)   :- starts[rust](F).
 used[rust](F, tests) :- is_test[rust](F).
 used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
+-- a function turned into a pointer, by whoever turns it
+used[rust](F, Who)   :- cast_fn[rust](N, F), fn_around[rust](G, N), used[rust](G, Who).
 -- one of two under `#[cfg]`, by the other: `twin_of`; and the modules a `#[cfg] use self::std::*` picks from
 used[rust](F, Who)   :- twin_of[rust](F, G), used[rust](G, Who).
 used[rust](F, run)   :- twin_off[rust](W), glob_in[rust](W, M), in_module[rust](M, F), fn_item[rust](F).

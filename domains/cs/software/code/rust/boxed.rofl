@@ -4,10 +4,12 @@
 --
 --   boxed[rust](X, W)    the text says X is a W ("Box", "Rc", "Arc") itself: made there, declared so, or given back by a function
 --   box_runs[rust](C, G) the method asked at C is the box's own
+--   box_came[rust](C, G) so it is in one of the calls of the function C is in: a box was given for its `x: &impl Buf`
 
 box_impl[rust](Tr, W, I) :- impl_trait[rust](I, Tr), declared[value](I, N), callee[type](N, _), ty_head[rust](N, W), rs_box(W), arg_of[rust](N, _, A), written[rust](A, p(_)).
-box_method[rust](W, Name, G) :- box_impl[rust](_, W, I), impl_fn[rust](I, Name, G).
-box_method[rust](W, Name, G) :- box_impl[rust](Tr, W, I), has[value](Tr, G), key[value](G, Name), body[value](G, _), not impl_has[rust](I, Name).
+box_method[rust](W, Name, G) :- box_says[rust](_, W, Name, G).
+box_says[rust](Tr, W, Name, G) :- box_impl[rust](Tr, W, I), impl_fn[rust](I, Name, G).
+box_says[rust](Tr, W, Name, G) :- box_impl[rust](Tr, W, I), has[value](Tr, G), key[value](G, Name), body[value](G, _), not impl_has[rust](I, Name).
 box_word[rust](W) :- box_impl[rust](_, W, _).
 
 box_type[rust](N, W) :- callee[type](N, _), ty_head[rust](N, W), box_word[rust](W).
@@ -25,8 +27,19 @@ gives_box[rust](G, W) :- opaque_fn[rust](G), given_back[rust](G, V), boxed[rust]
 
 box_runs[rust](C, G) :- callee[value](C, M), member[value](M, X, Name), boxed[rust](X, W), box_method[rust](W, Name, G).
 by_box[rust](C) :- box_runs[rust](C, _).
+-- `fn put(x: &impl Buf)` given `&self.boxed`: x is the box in that call, and what another call gives in another, so the box's
+-- function is one of those that run
+box_came[rust](C, G) :- given_box[rust](Q, W), asked_at[rust](C, Q, Tr, Name), box_says[rust](Tr, W, Name, G).
+asked_at[rust](C, Q, Tr, Name) :- asks_tr[rust](C, _, Tr, Name), callee[value](C, M), member[value](M, X, _), ref[value](X, _), denotes[rust](X, Q).
+given_box[rust](Q, W) :- hands_box[rust](A, W), call_arg[rust](_, H, I, A), param[value](H, I, Q).
+hands_box[rust](A, W) :- boxed[rust](A, W).
+hands_box[rust](A, W) :- at_ty[rust](A, T), asks_of[rust](A, _, Key), head_of[rust](T, S), field_type[rust](S, Key, N), box_type[rust](N, W).
+hands_box[rust](A, W) :- unary[value](A, "&", X), hands_box[rust](X, W).
+hands_box[rust](A, W) :- given_box[rust](Q, W), denotes[rust](A, Q), ref[value](A, _).
+box_goes[rust](C, G) :- box_runs[rust](C, G).
+box_goes[rust](C, G) :- box_came[rust](C, G).
 -- the T of `impl<T: Buf> Buf for Box<T>` is what is in the box the method was asked of
-comes[rust](G, p(P), F, X) :- box_runs[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
+comes[rust](G, p(P), F, X) :- box_goes[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
 box_holds[rust](G, P) :- box_impl[rust](_, _, I), declared[value](I, N), arg_of[rust](N, _, A), written[rust](A, p(P)), impl_fn[rust](I, _, G).
 
 -- `impl Deserialize for Box<RawValue>`: the impl of the box itself, asked by a path that says the box or by a method that what
