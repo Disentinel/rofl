@@ -54,6 +54,26 @@ pub fn a_value_behind_a_trait() -> i64 {
     let b = plain_brick(5);
     b.size()
 }
+struct Crate {
+    kept: Box<Brick>,
+}
+fn weighed(x: &(impl Size + ?Sized)) -> i64 {
+    let _on = on("weighed");
+    x.size() + weighed_on(x)
+}
+fn weighed_on(x: &(impl Size + ?Sized)) -> i64 {
+    let _on = on("weighed_on");
+    x.twice()
+}
+fn weighed_within(x: &(impl Size + ?Sized)) -> i64 {
+    let _on = on("weighed_within");
+    x.size()
+}
+pub fn a_box_lent_to_a_bound() -> i64 {
+    let _on = on("a_box_lent_to_a_bound");
+    let c = Crate { kept: Box::new(Brick(6)) };
+    weighed(&c.kept) + weighed(&Brick(7)) + weighed_within(&*c.kept)
+}
 
 /// Four `eq`, told apart by what stands on the right.
 pub struct Line(Vec<u8>);

@@ -2029,6 +2029,10 @@ ty[rust](X, it(G)) :- ref[value](X, _), denotes[rust](X, D), const_fn[rust](D, G
 names_fn[rust](A, G) :- is_value[rust](A), denotes[rust](A, D), const_fn[rust](D, G).
 const_fn[rust](D, G) :- assign[value](D, _, V), hoisted[value](D, _), names_fn[rust](V, G).
 names_fn[rust](A, G) :- is_value[rust](A), every_path[rust](A, _, _, G).
+-- `f as fn(u8) -> u8` is f still
+names_fn[rust](A, G) :- cast_fn[rust](A, G), casts_to_fn[rust](A).
+cast_fn[rust](N, G)  :- rs_k[ast_rs](N, type_cast_expression), passes[value](N, X), names_fn[rust](X, G).
+casts_to_fn[rust](N) :- rs_k[ast_rs](N, type_cast_expression), child[ast_rs](N, type, 0, T), fn_type[rust](T).
 names_fn[rust](A, G) :- is_value[rust](A), lent_path[rust](A, _, G).
 asks_tr[rust](C, T, K, Name) :- path_call[rust](C, B, Name), as_trait[rust](B, Tn, Tr), declares[rust](Tr, Name, K), written[rust](Tn, T).
 as_trait[rust](B, Tn, Tr) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, Q), child[ast_rs](Q, alias, 0, U), denotes[rust](U, Tr), is_trait[rust](Tr), child[ast_rs](Q, type, 0, Tn).
