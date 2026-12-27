@@ -35,8 +35,19 @@ takes[walk](U, V)           :- x_use[walk](U, P), caught_value[flow](P, V).
 -- `takes`: which names a list holds is read of `takes`, and a table is found by a field)
 does[walk](V, run(C))       :- from_table[walk](U, V), called_here[walk](C, U), not key_goes_along[walk](C, U).
 -- `merge[k](to[k], from[k])` hands the function of k what lies under k: with k not told, each function would be handed what lies under every name
-key_goes_along[walk](C, U)  :- from_table[walk](U, _), called_here[walk](C, U), computed_key[code](U, P), sees_binder[code](P, D),
-                               arg_at[flow](C, _, A), computed_key[code](A, Q), sees_binder[code](Q, D).
+key_goes_along[walk](C, U)  :- same_key[walk](C, U, _, _).
+same_key[walk](C, U, I, X)  :- from_table[walk](U, _), called_here[walk](C, U), computed_key[code](U, P), sees_binder[code](P, D),
+                               arg_at[flow](C, I, A), computed_key[code](A, Q), sees_binder[code](Q, D), object_of[code](A, X).
+-- so the function of each key is handed what lies under that key alone: its parameter is the member of that name. A function that
+-- stands under several keys, `mergeObjects` of `props` and of `methods`, joins what lies under one to what lies under another (vue did
+-- not end, even asked only what it runs): what that one is handed stays unknown
+does[walk](X, at(K, to(N))) :- lies_under[walk](N, X, K), busy[walk](N).
+asker[walk](N)              :- lies_under[walk](N, _, _).
+lies_under[walk](N, X, K)   :- same_key[walk](C, U, I, X), from_table[walk](U, V), member_value[flow](_, K, V), node_of[flow](V, F), not of_two_keys[walk](F),
+                               param[walk](N, F, I).
+of_two_keys[walk](F)        :- fn_under[walk](O, K, F), fn_under[walk](O, Q, F), Q != K.
+fn_under[walk](O, K, F)     :- read_by_key[walk](O), member_value[flow](O, K, V), node_of[flow](V, F), fn_value[flow](F).
+read_by_key[walk](O)        :- computed_key[code](U, _), object_of[code](U, T), node_of[flow](T, O).
 called_here[walk](C, U)     :- to_table[walk](U), callee[walk](C, U).
 called_here[walk](C, U)     :- called_here[walk](C, F), takes[walk](F, U), to_table[walk](U).
 to_table[walk](U)           :- in_sight_table[walk](U).

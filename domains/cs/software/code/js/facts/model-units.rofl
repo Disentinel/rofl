@@ -2369,6 +2369,12 @@ unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", proto).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", on_proto).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", fills).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", filled_at).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", mixes_in).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", mixed_in).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", lays_on).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", lib_puts).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", copies).
+unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", takes).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", described).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", getter).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", proto_got).
@@ -2411,7 +2417,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", grown).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", born).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", created_from).
-unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", takes).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", copy_made).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", laid_over).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", made_of).
@@ -2452,6 +2457,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", sorted).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", kept_in).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", j_kept).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", kind_is).
+unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", has_kind).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", grouped).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", groups_a_list).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", given_back).
@@ -3364,6 +3370,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", asker).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", caught_wait).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", key_goes_along).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", same_key).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", lies_under).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", of_two_keys).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", fn_under).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", read_by_key).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", called_here).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", to_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", in_sight_table).
@@ -3584,6 +3595,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_runs).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_same).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_runs_key).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_member_runs).
+unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_lays).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", redux_lib).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_known).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_in).
@@ -4179,6 +4191,17 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", obj_key).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", rd_t).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", on_way).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", limb).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", lands).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", born).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", thing).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", known).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", puts).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", tree_val).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", fills_tree).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", goes_down).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", top_of).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-paths.rofl", path_root).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", walked).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", news_one).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", read_runs).
