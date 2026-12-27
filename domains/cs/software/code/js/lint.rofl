@@ -668,7 +668,17 @@ shape_ok(stands_here, twin_bodies, "said_apart: used_here of js-walk.rofl reads 
 shape_ok(cfg_asked, instances_meet, "known_loss: as cfg_field, whose question it carries on: a setting put into a field of a class is read in every object of it").
 shape_ok(drawn, instances_meet, "one_to_one: a generator and the jobs of what it gives, its own").
 shape_ok(from, instances_meet, "one_fact_of_the_class: where a throw goes from a function, whoever called it").
-shape_ok(from_hub, instances_meet, "one_fact_of_the_class: where a throw goes from a function, whoever called it").
+shape_ok(over_ring, instances_meet, "one_fact_of_the_class: what comes to one of the few functions a ring goes through, whoever called it").
+shape_ok(under_ring, instances_meet, "one_fact_of_the_class: what one of the few functions a ring goes through leads to, whoever called it").
+shape_ok(ends, instances_meet, "one_fact_of_the_class: a view, no rows kept: a throw that comes into a ring comes to every function of it").
+shape_ok(over_ring, twin_bodies, "disjoint: the two ways from one function, up and down, six rows each").
+shape_ok(under_ring, twin_bodies, "disjoint: the two ways from one function, up and down, six rows each").
+shape_ok(wants_what, twin_bodies, "alias_of_a_derived: one arm of the demand: a job a value came to, some 1.6 K rows over 2405 files of vscode").
+shape_ok(answer_comes, twin_bodies, "alias_of_a_derived: one arm: a job a value came to, some 1.6 K rows over 2405 files of vscode").
+shape_ok(copied, twin_bodies, "alias_of_a_derived: one arm of what a copier may give back, a parameter of its own").
+shape_ok(wants_run, twin_bodies, "alias_of_a_derived: one arm of the demand, a question a function came to; read_open reads the same").
+shape_ok(open_call, cross_product, "product_is_the_output: a view, no rows kept: a wait on a promise of the pool may run any listener of the pool").
+shape_ok(open_does, cross_product, "product_is_the_output: a wait on a promise of the pool may do what any of its listeners does; the effects are some thirty").
 shape_ok(gives_out, instances_meet, "one_to_one: what a function returns, by the text of its own body").
 shape_ok(handed_at, instances_meet, "names_the_instance: the call and the place of the argument are in the head").
 shape_ok(leads_to_run, instances_meet, "one_fact_of_the_class: a method that comes to a call in the body of its own class, for every object alike; the object is joined after it").

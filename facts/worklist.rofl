@@ -5394,7 +5394,12 @@ work(w_a_limit_met_between_two_looks,
 work_state(w_a_limit_met_between_two_looks, open).
 work(w_js_values_cost_a_third_of_the_whole_vscode,
   "WHAT `@js` SAYS OF VALUES COSTS A THIRD OF THE WHOLE OF src/vs (2026-12-25): 6352 files take 1005 M firings where main with #649 takes 698 M, and 674 s on 4 cores where it takes 592. It ends (the news of the ring 46 million at round 100, 86 million at 150, 103 million at the end), and names 66 more real calls over the 2405 files, 81 s where they took 63. Left to look at, by /root/.cache/rofl/runs/*.jsonl of such a run: promise_in 1.8 -> 7.3 M rows, runs_in 2.4 -> 6.7 M, rd_un 1.0 -> 3.3 M, asks_what and what_in 4 M together, which only `not_there` and the unknowns read.").
-work_state(w_js_values_cost_a_third_of_the_whole_vscode, open).
+work_state(w_js_values_cost_a_third_of_the_whole_vscode, done).
+work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_values_cost_a_third_of_the_whole_vscode, "domains/cs/software/code/js/rules/js-answers.rofl").
+work(w_js_ring_of_questions_copies_every_answer,
+  "THE WHOLE OF src/vs STILL TAKES 1057 M FIRINGS, 428 M OF THEM IN THE RING OF THE WALK (2026-12-27; it was 1474 M on main, 698 M before #630; the goal set for w_js_values_cost_a_third_of_the_whole_vscode was about 700). 629 M are outside the ring, in 139 layers, the widest 52 M (the gates) and 49 M (the tree read into roles). In the ring some 130 M are the answers of `rd(T, K)` written along each `goes_to_rd`: one ring of 150 questions about the settings of chat models holds 49 000 answers each and costs 65 M, because a setting of a model is written into the tree all settings are read from (`updateValue`, js: configurationModels.ts) under a key nobody can read; the ring of `named` costs 20 M, `target` 13 M, `viewColumn` 8 M. Tried and dropped: carrying who asks along the questions and not the answers (same answers, 1182 M). Next: a tree written and read by a path (`a.b.c` split at the dots) told apart by its first word, or the answers of a ring kept once by the engine. With the listeners by name (#660) on top the whole takes 1183 M and 667 s: `asks_what` 2.2 -> 4.2 M rows, `lit_at` 1.1 -> 1.9 M, `rd_un` 8.0 -> 9.5 M, for 661 callees more; look there first, at what asks for the text of an event's name.").
+work_state(w_js_ring_of_questions_copies_every_answer, open).
 work_closed_by(w_js_object_behind_a_proxy, "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
 work_closed_by(w_js_object_behind_a_proxy, "examples/checks/v8/src/proxy.js").
 work(w_js_what_a_function_behind_a_proxy_is_handed,
