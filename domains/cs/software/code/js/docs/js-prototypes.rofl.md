@@ -28,8 +28,12 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
-- from js-walk: [a_piece](js-walk.rofl.md#a_piece), [asked](js-walk.rofl.md#asked), [asks_by](js-walk.rofl.md#asks_by), [filled_with](js-walk.rofl.md#filled_with), [from_call](js-walk.rofl.md#from_call), [in_literal](js-walk.rofl.md#in_literal), [need_any](js-walk.rofl.md#need_any), [obj_new](js-walk.rofl.md#obj_new), [of_this](js-walk.rofl.md#of_this), [out](js-walk.rofl.md#out)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
+- from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
+- from js-walk-objects: [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [of_this](js-walk-questions.rofl.md#of_this)
+- from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [out](js-walk-sources.rofl.md#out)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
@@ -381,7 +385,7 @@ G is a member of a class if all of:
 `outside_put`(C, K, V) if all of:
   - [`call`](#call)(C);
   - a node C [is asked](js-bundles.rofl.md#does) put(K, V);
-  - unless [`a_piece`](js-walk.rofl.md#a_piece)(C).
+  - unless [`a_piece`](js-walk-lists.rofl.md#a_piece)(C).
 
 > the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 
@@ -389,17 +393,17 @@ G is a member of a class if all of:
 
 `lands`(V, J), in the walk if [`laid_o`](#laid_o)(O, K, V) and [`need`](js-named-calls.rofl.md#need)(O, K, J).
 
-<a id="laid_o"></a>`laid_o`(O, K, V) if [`laid_on`](#laid_on)(E, K, V) and [`obj_new`](js-walk.rofl.md#obj_new)(E, O).
+<a id="laid_o"></a>`laid_o`(O, K, V) if [`laid_on`](#laid_on)(E, K, V) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O).
 
 > ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 > call gave back, and on no other thing `create` makes
 
-A node is asked a job J if [`grown`](#grown)(it, F) and F [hands out](js-walk.rofl.md#out) J.
+A node is asked a job J if [`grown`](#grown)(it, F) and F [hands out](js-walk-sources.rofl.md#out) J.
 
 <a id="grown"></a>`grown`(C, F) if all of:
-  - [`filled_with`](js-walk.rofl.md#filled_with)(C, something, something);
+  - [`filled_with`](js-walk-literals.rofl.md#filled_with)(C, something, something);
   - [`call`](#call)(C);
-  - ret(F) [comes from the call](js-walk.rofl.md#from_call) C.
+  - ret(F) [comes from the call](js-walk-sources.rofl.md#from_call) C.
 
 A node is asked at(K, J) if [`created_from`](#created_from)(C, it) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
 
@@ -449,12 +453,12 @@ A node C is asked a job J either:
 
 1. if all of:
    - [`created_from`](#created_from)(C, something);
-   - ret(F) [comes from the call](js-walk.rofl.md#from_call) C;
-   - F [hands out](js-walk.rofl.md#out) J;
+   - ret(F) [comes from the call](js-walk-sources.rofl.md#from_call) C;
+   - F [hands out](js-walk-sources.rofl.md#out) J;
 2. if all of:
    - [`created_from`](#created_from)(C, something);
    - C [is asked of its result](js-named-calls.rofl.md#result) J;
-   - key(something, something) [comes from the call](js-walk.rofl.md#from_call) C.
+   - key(something, something) [comes from the call](js-walk-sources.rofl.md#from_call) C.
 
 > ...and a method of `base` finds on `this` what was written on the object made from it: `res.app = app`, then `this.app.set(..)`
 > in a method of `base`. What was written goes down to the literal the methods stand in, as `made(K, V)`
@@ -483,7 +487,7 @@ A node is asked made(K, V) if all of:
   - it [is asked](js-bundles.rofl.md#does) rs(C);
   - rs(C) [hands on](js-named-calls.rofl.md#jobs) made(K, V).
 
-`lands`(V, J), in the walk if [`made_of`](js-dataflow.rofl.md#made_of)(CD, K, V) in the walk and [`need_any`](js-walk.rofl.md#need_any)(CD, K, J).
+`lands`(V, J), in the walk if [`made_of`](js-dataflow.rofl.md#made_of)(CD, K, V) in the walk and [`need_any`](js-walk-objects.rofl.md#need_any)(CD, K, J).
 
 `made_of`(CD, K, V), in the walk if a node E [is asked](js-bundles.rofl.md#does) made(K, V) and E [makes an object of](js-jsx.rofl.md#new) a class CD.
 
@@ -496,17 +500,17 @@ A node is asked made(K, V) if all of:
 
 <a id="this_asks"></a>`this_asks`(O, K, J) either:
 
-1. if [`in_literal`](js-walk.rofl.md#in_literal)(T, O) and a node T [is asked](js-bundles.rofl.md#does) at(K, J);
-2. if [`in_literal`](js-walk.rofl.md#in_literal)(X, O) and [`of_this`](js-walk.rofl.md#of_this)(X, at(K, J));
+1. if [`in_literal`](js-walk-literals.rofl.md#in_literal)(T, O) and a node T [is asked](js-bundles.rofl.md#does) at(K, J);
+2. if [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O) and [`of_this`](js-walk-questions.rofl.md#of_this)(X, at(K, J));
 3. if all of:
    - [`this_open`](#this_open)(O, T);
-   - [`asks_by`](js-walk.rofl.md#asks_by)(T, K, J);
+   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
    - O [is asked](js-bundles.rofl.md#does) made(K, something).
 
 <a id="this_open"></a>`this_open`(O, T) either:
 
 1. if all of:
-   - [`in_literal`](js-walk.rofl.md#in_literal)(X, O);
+   - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O);
    - a node X [is asked](js-bundles.rofl.md#does) a job T;
    - T [holds work](js-named-calls.rofl.md#full);
 2. if all of:
@@ -526,7 +530,10 @@ A node is asked on(a node P) if all of:
 
 A node P is asked a job N either:
 
-1. if [`stood_on`](#stood_on)(O, P), [`asked`](js-walk.rofl.md#asked)(O, K, J), and N is at(K, J);
+1. if all of:
+   - [`stood_on`](#stood_on)(O, P);
+   - [`asked`](js-walk-literals.rofl.md#asked)(O, K, J);
+   - N is at(K, J);
 2. if [`stood_on`](#stood_on)(O, P) and a node O [meets](js-named-calls.rofl.md#at_obj) N;
 3. if all of:
    - [`stood_on`](#stood_on)(O, P);

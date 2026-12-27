@@ -41,8 +41,9 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-language, in the walk: [kept](js-walk-language.rofl.md#kept)
+- from js-walk-objects, in the walk: [above](js-walk-objects.rofl.md#above), [meets](js-walk-objects.rofl.md#meets)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -796,20 +797,20 @@ In the typed:
 <a id="heir_run"></a>`heir_run`(T, CD, Key) either:
 
 1. if all of:
-   - [`meets`](js-walk.rofl.md#meets)(O, M, T);
+   - [`meets`](js-walk-objects.rofl.md#meets)(O, M, T);
    - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
-2. if [`meets`](js-walk.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
+2. if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
 
 <a id="heir_key"></a>`heir_key`(K, M, CD, Key) if all of:
   - [`met_any`](#met_any)(K, M);
   - [`impl`](#impl)(CD, Key, M);
-  - a class CD [stands on](js-walk.rofl.md#above) a class K;
+  - a class CD [stands on](js-walk-objects.rofl.md#above) a class K;
   - [`made_cls`](#made_cls)(CD);
   - unless [`own_method`](#own_method)(CD, Key, M).
 
-<a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk.rofl.md#meets)(any(K), M, something).
+<a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, something).
 
 <a id="made_cls"></a>`made_cls`(CD) if some node [makes an object of](js-jsx.rofl.md#new) a class CD.
 

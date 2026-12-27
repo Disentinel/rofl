@@ -5641,7 +5641,8 @@ work(w_models_rules_that_read_much_for_little,
 work_state(w_models_rules_that_read_much_for_little, open).
 work(w_js_walk_split_by_its_questions,
   "js-walk.rofl IS ONE FILE OF 1439 LINES THAT EVERY CHANGE OF THE WALK WRITES (2026-12-27: 8 of the 9 last ones). It is cut by the questions it answers, each rule moved as it is written, so that the threads that mend instances, options, promises and tables do not meet in one file. The answers and the firings stay.").
-work_state(w_js_walk_split_by_its_questions, open).
+work_state(w_js_walk_split_by_its_questions, done).
+work_closed_by(w_js_walk_split_by_its_questions, "domains/cs/software/code/js/rules/js-walk.rofl").
 work(w_an_open_negation_answers_a_bound_question,
   "A QUESTION WITH ITS ARGUMENT GIVEN IS ANSWERED BY THE CALL WITH IT OPEN, AND WRONGLY (2026-12-27). `v(b, \"ab\"). ok(S) :- S = \"ab\". long(S, X) :- v(X, _), not ok(S).`: `rofl ask 'long(\"ab\", X)'` answers X = b, though ok(\"ab\") holds; src/api.ts answers nothing. The planner gives no place to a negation whose variable no premise binds, and the question's walk (rust/rofl/src/wn.rs) unfolded the rule without it. DONE 2026-12-27 (f_a_negation_only_the_call_binds_was_left_out): it is asked after the rest.").
 work_state(w_an_open_negation_answers_a_bound_question, done).

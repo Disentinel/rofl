@@ -157,26 +157,26 @@ repair(tables, table, 14, "an element is asked by its place or its key, with the
 repair(keys, key, 15, "a name put together is matched by the part that is written").
 repair(origins, origin, 16, "what is left after the forms above, asked again").
 
--- the parts js-walk.rofl is split into by `judge` are named here before they are there
-edits(judge, "js/rules/js-walk.rofl"). edits(judge, "js/lint.rofl"). edits(judge, "software/lint/"). edits(judge, "src/bin/rofl/explain.rs").
+edits(judge, "js/rules/js-walk.rofl"). edits(judge, "js/rules/js-walk-objects.rofl"). edits(judge, "js/rules/js-walk-sources.rofl"). edits(judge, "js/rules/js-walk-closures.rofl").
+edits(judge, "js/rules/js-walk-lists.rofl"). edits(judge, "js/rules/js-walk-literals.rofl"). edits(judge, "js/rules/js-walk-questions.rofl"). edits(judge, "js/rules/js-walk-copies.rofl").
+edits(judge, "js/lint.rofl"). edits(judge, "software/lint/"). edits(judge, "src/bin/rofl/explain.rs").
 edits(orders, "js/oxc-roles.rofl"). edits(orders, "js/rules/js-dataflow.rofl"). edits(orders, "js/rules/js-types.rofl").
 edits(orders, "js/rules/js-callgraph.rofl"). edits(orders, "js/rules/js-guards.rofl"). edits(orders, "js/rules/js-taint.rofl").
 edits(generics, "software/code/rust/").
 edits(doors, "rust/rofl/src/mesh/").
 edits(record, "js/record/"). edits(record, "js/scanner/").
-edits(instances, walk(objects)). edits(instances, walk(tokens)). edits(instances, walk(keys)). edits(instances, "js/rules/js-named-calls.rofl").
+edits(instances, "js/rules/js-walk-objects.rofl"). edits(instances, "js/rules/js-walk-questions.rofl"). edits(instances, "js/rules/js-walk-sources.rofl"). edits(instances, "js/rules/js-named-calls.rofl").
 edits(unknowns, "js/rules/js-answers.rofl"). edits(unknowns, "checks/").
 edits(jsx, "js/rules/js-jsx.rofl").
 edits(proxies, "js/rules/js-walk-proxy.rofl").
 edits(options, "js/rules/js-walk-options.rofl").
 edits(promises, "js/rules/js-walk-throws.rofl").
-edits(copies, walk(objects)). edits(copies, "js/rules/js-walk-made.rofl"). edits(copies, "js/rules/js-prototypes.rofl").
-edits(wrappers, "js/rules/js-named-calls.rofl"). edits(wrappers, walk(closures)).
-edits(tables, "js/rules/js-walk-language.rofl"). edits(tables, walk(lists)).
-edits(keys, walk(keys)). edits(keys, "js/rules/js-walk-forms.rofl").
-edits(origins, walk(objects)). edits(origins, "js/rules/js-text.rofl").
+edits(copies, "js/rules/js-walk-objects.rofl"). edits(copies, "js/rules/js-walk-made.rofl"). edits(copies, "js/rules/js-prototypes.rofl").
+edits(wrappers, "js/rules/js-named-calls.rofl"). edits(wrappers, "js/rules/js-walk-closures.rofl").
+edits(tables, "js/rules/js-walk-language.rofl"). edits(tables, "js/rules/js-walk-lists.rofl").
+edits(keys, "js/rules/js-walk-sources.rofl"). edits(keys, "js/rules/js-walk-forms.rofl").
+edits(origins, "js/rules/js-walk-objects.rofl"). edits(origins, "js/rules/js-text.rofl").
 
-waits(R, judge)     :- edits(R, walk(_)).
 waits(R, judge)     :- of_js_form(R).
 of_js_form(unknowns). of_js_form(jsx). of_js_form(proxies). of_js_form(options). of_js_form(promises).
 -- a clone, a wrapper and a table followed while a rule still speaks of the class do not end (joi, 2026-12-24; whole src/vs, 12-25)

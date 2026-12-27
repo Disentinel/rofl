@@ -40,11 +40,13 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
-- from js-walk, in the main: [folds](js-walk.rofl.md#folds)
-- from js-walk: [has_ctor](js-walk.rofl.md#has_ctor), [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
+- from js-walk: [odd_strings](js-walk.rofl.md#odd_strings)
 - from js-walk-container: [box_said](js-walk-container.rofl.md#box_said)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language: [names_a_use](js-walk-language.rofl.md#names_a_use), [other_key](js-walk-language.rofl.md#other_key)
+- from js-walk-lists, in the main: [folds](js-walk-lists.rofl.md#folds)
+- from js-walk-literals: [has_ctor](js-walk-literals.rofl.md#has_ctor)
+- from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -143,7 +145,7 @@ A node E is the value of a node I either:
    - D [is read by its name](js-dataflow.rofl.md#binder_read) N in File at E;
    - unless [`yielded_to`](#yielded_to)(D, I).
 
-> what a loop gets from a generator belongs to the object the generator was run on (js-walk.rofl, A GENERATOR GIVES BACK A LIST)
+> what a loop gets from a generator belongs to the object the generator was run on (js-walk-lists.rofl, A GENERATOR GIVES BACK A LIST)
 
 <a id="yielded_to"></a>`yielded_to`(D, E) either:
 
@@ -282,7 +284,7 @@ A node is the value of a node V if all of:
 
 <a id="folded"></a>`folded`(C, F) if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key G;
-  - [`folds`](js-walk.rofl.md#folds)(G);
+  - [`folds`](js-walk-lists.rofl.md#folds)(G);
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
   - X [holds the node](js-dataflow.rofl.md#node_of) F;
   - F [is a function value](js-surface.rofl.md#fn_value);
@@ -558,7 +560,7 @@ A class holds for its objects K and X if all of:
 2. if all of:
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
-   - a class CD [reads its own key](js-walk.rofl.md#own_mem) X and some key.
+   - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and some key.
 
 <a id="sets_this"></a>`sets_this`(X, K, V) either:
 
@@ -842,7 +844,7 @@ Declared as facts:
    - a class CD [stands as a class](js-prototypes.rofl.md#cls);
    - [the super](js-dataflow.rofl.md#super_of) of CD is a class B;
    - [`near_ctor`](#near_ctor)(B, F);
-   - unless [`has_ctor`](js-walk.rofl.md#has_ctor)(CD).
+   - unless [`has_ctor`](js-walk-literals.rofl.md#has_ctor)(CD).
 
 <a id="cref"></a>`cref`(E, CD) if all of:
   - [`given_expr`](#given_expr)(E);
