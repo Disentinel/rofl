@@ -100,7 +100,7 @@ pub struct Session {
     /// What its ticks began with, by key: the facts it was given, in any of them, and those the last one staged.
     pub ticked: Ticked,
     /// It is being rebuilt from a journal: what the outside answered is told by it, and nothing is asked again.
-    retold: bool,
+    pub retold: bool,
 }
 
 #[derive(Clone, Default)]
