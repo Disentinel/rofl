@@ -2299,11 +2299,11 @@ rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 | `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 | 2 / 0 / 7 | |
 | `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 2 / 0 / 0 | |
 | `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds; the lock of `if let Some(t) = m.lock().await.as_ref()` over its `else` too before the edition 2024, by the `Cargo.toml` over the file | 1 / 0 / 0 | none met | 2 of 4, now 3 |
-| `two_orders` | Rust | `At` takes a lock while another is held, and `With` takes the two the other way round: two threads wait for each other. A lock a called function makes for itself is not its caller's, so a function that calls itself does not meet its own locals | none in the engine's own code; no other project asked yet | | |
+| `two_orders` | Rust | `At` takes a lock while another is held, and `With` takes the two the other way round: two threads wait for each other. A lock a called function makes for itself is not its caller's, so a function that calls itself does not meet its own locals | none in the engine's own code; 40 in 2 of 21 projects, not read yet | | |
 | `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
 | `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 / 0 / 3 (16 crates) | not asked yet | |
 | `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks. Not where the call hands a `true` or `false` with which the function called never gets there (`lock_inner(path, false)`); `locked_twice` and `two_orders` read the same | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
 | `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | 0 / 31 / 0 | 0 / 26 / 0 | |
 | `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 | 1 / 51 / 1 | |
 

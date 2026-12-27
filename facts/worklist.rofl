@@ -5355,7 +5355,9 @@ work(w_js_skips_code_in_node_modules,
 work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
-work_state(w_checks_flag_that_stops_the_call, open).
+work_state(w_checks_flag_that_stops_the_call, done).
+work_closed_by(w_checks_flag_that_stops_the_call, "domains/cs/software/code/rust/checks/checks.rofl").
+work_closed_by(w_checks_flag_that_stops_the_call, "examples/checks/code/rust/lib.rs").
 work(w_rust_edition_in_facts,
   "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024. DONE 2026-12-27: `edition[ast_rs](File, Year)`, the workspace's where the package says so; the mended standstill of goose is named on the code before the mend, once, and neither after it nor with 2024 in the manifest.").
 work_state(w_rust_edition_in_facts, done).
@@ -5561,6 +5563,12 @@ work_state(w_js_object_walked_by_its_own_names, open).
 work(w_js_closure_made_of_what_the_maker_was_handed,
   "A CLOSURE MADE OF THE CALLER'S OWN PARAMETER IS STILL ONE FOR ALL (2026-12-27). `const wrap = (f) => withLast(f)`: each call of `wrap` makes a closure of another f, and the rules of `cl(X, D)` (js-named-calls.rofl) take only a function known where `withLast` is called, so what such an f is handed stays unknown. The frame is there, `inner[walk](S, C, J)` with C the call of `wrap`. Next: `closed_call` by that frame, f read from C.").
 work_state(w_js_closure_made_of_what_the_maker_was_handed, open).
+work(w_checks_flag_handed_on,
+  "A FLAG HANDED ON BY A SECOND FUNCTION IS NOT FOLLOWED (2026-12-27): `idle[check]` reads the `true` or `false` written at the call that enters the function with the condition. Where `fn acquire(wait: bool) { inner(wait) }` stands between and is asked `acquire(false)`, the wait inside `inner` is still named. The same for `match wait { true => .. }` and for an enum in place of the flag. Seen in no project yet, read off the rule. Next: count over the projects of f_checks_read_against_a_hundred_projects how many findings go through such a function, before a rule is written.").
+work_state(w_checks_flag_handed_on, open).
+work(w_checks_two_orders_read_on_foreign_code,
+  "two_orders NAMES 40 PAIRS IN 2 OF 21 RUST PROJECTS OF OTHERS, AND NOBODY HAS READ THEM (2026-12-27): 36 in ncspot, all of `queue` against `random_order` of src/queue.rs, and 4 in zellij, `execution_threads` against `thread_plugins` of zellij-server/src/plugins/pinned_executor.rs. One pair of locks is told many times over, once for each two places. Next: read in both whether two threads come to the two orders at once, and say one pair of locks once.").
+work_state(w_checks_two_orders_read_on_foreign_code, open).
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
 work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
 work(w_cells_read_as_facts_keep_no_world_live,
