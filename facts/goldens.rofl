@@ -103,7 +103,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "8d07fe5135b99782", 43372).
+golden_state("notebook_ledger", "71b5db16919cef72", 43372).
 golden_state("notebook_mcp", "6457e66019dd6d46", 1142).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -211,7 +211,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "5bebe376425dd24e", 34072).
+golden_state("rules_findings", "ea65c27c19836460", 34072).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -538,7 +538,7 @@ golden_state("agg_narrow_why", "3e2cecc6c74a570b", 1578).
 golden_state("agg_precise_holes", "48d9fa99e34c9fb4", 2746).
 golden_state("agg_precise_oracle", "676001712386d8fd", 85933).
 golden_state("agg_precise_scale", "6abe31638f2d79b3", 3174).
-golden_state("agg_proofs", "c96f4e0563c0169a", 54881).
+golden_state("agg_proofs", "511dc5cfa3ff8134", 54879).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "100cc1c36474ede6", 3434).
 golden_state("agg_rank_tuple_eval", "9b67f16191be557c", 1758).
@@ -659,7 +659,7 @@ golden_state("agg_widen_ticks", "8ccdbf354fe64c24", 1062).
 golden_state("agg_widen_wfs", "eb706f51f648a7e8", 768).
 golden_state("agg_widen_why", "fa5e7c54415fa57b", 1225).
 golden_state("agg_widen_witness", "9b55b01fc2e006c6", 1393).
-golden_state("analysis_matrix", "d6b067c650fb6542", 19068).
+golden_state("analysis_matrix", "9bb1cb541eeee737", 19066).
 golden_state("args_are_terms", "bd3964a2a677c6da", 751).
 golden_state("asks", "cc9b3249339dbd07", 622).
 golden_state("asks_asked_cells", "94e52b99ad9eeaa3", 702).
@@ -935,7 +935,7 @@ golden_state("shapes", "5a7860c92076e005", 136615).
 golden_state("shell_flow", "7e0863a7584d33f2", 42950).
 golden_state("shell_inline", "553f52cf33bf0497", 47667).
 golden_state("shell_oracle", "62d24395b848af56", 59625).
-golden_state("spec_coverage", "a5fddfa37ac2a9b4", 6258).
+golden_state("spec_coverage", "9c597190d4b00f2e", 6258).
 golden_state("staged_neg_why", "4b078fc21a5145e7", 999).
 golden_state("staged_neg_why_agg", "f74ef870dae0ff12", 1023).
 golden_state("staged_neg_why_nocarry", "968a1e46a549c8ca", 1023).
@@ -2588,7 +2588,7 @@ golden_cost("agg_narrow_why", 279, 1337).
 golden_cost("agg_precise_holes", 814, 2218).
 golden_cost("agg_precise_oracle", 380094, 310399).
 golden_cost("agg_precise_scale", 2145, 1476).
-golden_cost("agg_proofs", 10700, 28408).
+golden_cost("agg_proofs", 10700, 28407).
 golden_cost("agg_prose", 261, 883).
 golden_cost("agg_quorum_demo", 879, 2951).
 golden_cost("agg_rank_tuple_eval", 641, 1695).
@@ -2709,7 +2709,7 @@ golden_cost("agg_widen_ticks", 211, 892).
 golden_cost("agg_widen_wfs", 136, 650).
 golden_cost("agg_widen_why", 224, 1044).
 golden_cost("agg_widen_witness", 260, 1196).
-golden_cost("analysis_matrix", 1852, 10676).
+golden_cost("analysis_matrix", 1852, 10675).
 golden_cost("args_are_terms", 140, 656).
 golden_cost("asks", 16, 583).
 golden_cost("asks_asked_cells", 136, 615).
@@ -35956,7 +35956,7 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 450).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 22622).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 22621).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
@@ -36043,7 +36043,7 @@ golden_rel("agg_proofs", "waits_on[main]", 177).
 golden_rel("agg_proofs", "waived[audit]", 16).
 golden_rel("agg_proofs", "waiver_applies[main]", 25).
 golden_rel("agg_proofs", "waiver_kind[main]", 5).
-golden_rel("agg_proofs", "whycheck_owes[main]", 41).
+golden_rel("agg_proofs", "whycheck_owes[main]", 40).
 golden_rel("agg_proofs", "witness[main]", 31).
 golden_rel("agg_proofs", "witness_absent[main]", 12).
 golden_rel("agg_proofs", "witness_atleast[main]", 4).
@@ -43078,7 +43078,7 @@ golden_rel("analysis_matrix", "@wit", 959).
 golden_rel("analysis_matrix", "agg_cell[$kernel]", 44).
 golden_rel("analysis_matrix", "agg_sealed[$kernel]", 45).
 golden_rel("analysis_matrix", "agg_tail[main]", 6).
-golden_rel("analysis_matrix", "asserted_by[$kernel]", 8123).
+golden_rel("analysis_matrix", "asserted_by[$kernel]", 8122).
 golden_rel("analysis_matrix", "authority[main]", 5).
 golden_rel("analysis_matrix", "blocked[main]", 58).
 golden_rel("analysis_matrix", "boot_rank[main]", 10).
@@ -43135,7 +43135,7 @@ golden_rel("analysis_matrix", "sees[main]", 6).
 golden_rel("analysis_matrix", "shared_package[main]", 1).
 golden_rel("analysis_matrix", "stratum[main]", 10).
 golden_rel("analysis_matrix", "uses_builtin[$kernel]", 5).
-golden_rel("analysis_matrix", "whycheck_owes[main]", 41).
+golden_rel("analysis_matrix", "whycheck_owes[main]", 40).
 golden_rel("analysis_matrix", "writes_to[$kernel]", 55).
 golden_rel("args_are_terms", "@other", 3).
 golden_rel("args_are_terms", "@wit", 77).

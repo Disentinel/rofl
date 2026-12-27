@@ -9209,7 +9209,6 @@ whycheck_owes("agg_sugar_eval", 1, "asked file by file the nearest failure is th
 whycheck_owes("agg_sugar_holes", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sugar_shrug", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sum_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
-whycheck_owes("agg_tagc_eval", 2, "a lattice's member is told as it was when it joined and the two engines join in other orders").
 whycheck_owes("agg_threshold_shrug", 2, "two proofs of one fact, or two premises of one rule, told in another order").
 whycheck_owes("agg_widen_budget", 2, "the budget cuts the two runs at another step; both say `partial`").
 whycheck_owes("agg_widen_cut", 2, "the budget cuts the two runs at another step; both say `partial`").
