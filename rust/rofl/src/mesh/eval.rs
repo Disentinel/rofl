@@ -352,6 +352,48 @@ pub struct Pass {
     /// The relations of the layer a kept world gives (mesh/layers.rs), and the next row to take of the last.
     kept: Vec<usize>,
     k: usize,
+    picks: Picks,
+}
+
+/// THE ROWS A CONSTANT PICKS. Of a language's roles hundreds of rules start from one relation, each at a constant of
+/// its own (`node(N, jsx_element, _)`), and each read every row of it. Where two plans or more of the layer do so at
+/// one column, the relation is read once and the rows of each constant asked are written down, in their order.
+#[derive(Default)]
+struct Picks {
+    asked: Option<crate::mesh::HashMap<(usize, usize), Vec<Val>>>,
+    rows: crate::mesh::HashMap<(usize, usize), crate::mesh::HashMap<Val, Vec<u32>>>,
+}
+
+impl Picks {
+    /// The column and constant whose rows the plan that starts from `rel` as `src` tells reads.
+    fn of(&mut self, prog: &Program, naive: &[usize], rel: usize, src: &[M], n: usize, set: &Set) -> Option<((usize, usize), Val)> {
+        let consts = |src: &[M]| src.iter().enumerate().filter_map(|(j, m)| if let M::Is(c) = m { Some((j, *c)) } else { None }).collect::<Vec<_>>();
+        let asked = self.asked.get_or_insert_with(|| {
+            let mut by: crate::mesh::HashMap<(usize, usize), Vec<Val>> = Default::default();
+            for (rel, src) in naive.iter().filter_map(|&p| prog.plans[p].src.as_ref()) {
+                consts(src).into_iter().for_each(|(j, c)| by.entry((*rel, j)).or_default().push(c));
+            }
+            by
+        });
+        let (j, c) = consts(src).into_iter().max_by_key(|&(j, _)| asked[&(rel, j)].len())?;
+        let of = &asked[&(rel, j)];
+        if of.len() < 2 || n < 1 << 10 {
+            return None;
+        }
+        self.rows.entry((rel, j)).or_insert_with(|| {
+            let mut by: crate::mesh::HashMap<Val, Vec<u32>> = of.iter().map(|&c| (c, Vec::new())).collect();
+            for i in 0..n {
+                let v = set.row(i)[j];
+                if v == any() {
+                    by.values_mut().for_each(|l| l.push(i as u32));
+                } else if let Some(l) = by.get_mut(&v) {
+                    l.push(i as u32);
+                }
+            }
+            by
+        });
+        Some(((rel, j), c))
+    }
 }
 
 #[derive(Default, Clone)]
@@ -3117,6 +3159,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
             }
+            // (a trace counts a look that found nothing as a row read: it costs as much, and no other number shows it)
+            if nr == 0 && trace() {
+                cx.stats.by_plan[p] += 1;
+            }
             cx.note_read(p, k, nr, &kb[..n]);
         }
         Step::Tree { tree, args, known, acts, neg, at } => {
@@ -5058,7 +5104,7 @@ impl Worker {
                 *n = (*n).min(i as usize);
             }
         }
-        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
+        self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0, picks: Picks::default() });
     }
 
     /// Each second a worker says how many rows of each relation it holds, and every five the series is told the most
@@ -5113,6 +5159,7 @@ impl Worker {
             c.kept.pop();
             c.k = 0;
         }
+        let mut picked: Option<(usize, Option<((usize, usize), Val)>)> = None;
         while c.at < naive.len() {
             n += 1;
             // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
@@ -5137,9 +5184,15 @@ impl Worker {
                 c.at += 1;
                 continue;
             };
-            if c.i < c.ns[rel] {
+            if picked.is_none_or(|(at, _)| at != c.at) {
+                picked = Some((c.at, c.picks.of(&prog, naive, rel, src, c.ns[rel], &self.cx.sets[rel])));
+            }
+            // (`c.i` counts the rows picked, where the plan's constant picks them)
+            let list = picked.and_then(|(_, k)| k).map(|(k, v)| &c.picks.rows[&k][&v]);
+            let nth = |i: usize| list.map_or((i < c.ns[rel]).then_some(i), |l| l.get(i).map(|&i| i as usize));
+            if let Some(i) = nth(c.i) {
                 row.clear();
-                row.extend_from_slice(self.cx.sets[rel].row(c.i));
+                row.extend_from_slice(self.cx.sets[rel].row(i));
                 c.i += 1;
                 if bind(src, &row, &mut slots) {
                     if prog.rels[rel].open {
@@ -5293,6 +5346,14 @@ impl Worker {
             // a witnessed world keeps every fact a why may name
             if !prog.wit {
                 self.cx.sets[r] = Set::new(rel.arity);
+            }
+        }
+        drop(mine);
+        // what is only kept (for the questions to come, and the edits) goes to disk before the wall is met
+        if crate::mesh::spill::warm() {
+            for (r, rel) in prog.rels.iter().enumerate().filter(|(_, rel)| (rel.stratum as u64) < s && !rel.open) {
+                let unread = (rel.last_read as u64) < s && rel.tree.is_none() && !prog.trees.iter().any(|t| t.of == r);
+                crate::mesh::spill::cool(&mut self.cx.sets[r], unread);
             }
         }
     }

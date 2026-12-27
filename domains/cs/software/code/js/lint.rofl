@@ -53,6 +53,7 @@ lint_no_instance(kept_value, "a `.catch` and the promise it was called on, of on
 lint_no_instance(typed_same, "`f.withTypes()` and f, both written at one place").
 lint_no_instance(bound_with_args, "`f.bind(..)` makes a function of f, it runs nothing").
 lint_no_instance(callee_of, "a call and the expression it calls, both written at one place").
+lint_no_instance(under, "a type and a type written inside it (`Partial<T>` and T), not what runs").
 lint_no_instance(keyed_vbetween, "two calls of one block, by their order").
 lint_no_instance(rejected_by, "a call and a value it is rejected with, not what it runs").
 lint_no_instance(rejected_need, "a call and a value it is rejected with, not what it runs").

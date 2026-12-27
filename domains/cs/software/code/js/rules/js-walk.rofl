@@ -660,7 +660,12 @@ thing[walk](E)          :- whole_world[walk](E).
 born[walk](E)           :- whole_world[walk](E).
 on_world[walk](K, V)    :- whole_world[walk](E), written[walk](E, K, V).
 has_k[walk](E, K)       :- whole_world[walk](E), on_world[walk](K, _).
-lands[walk](V, J)       :- asked[walk](E, K, J), whole_world[walk](E), on_world[walk](K, V).
+lands[walk](V, J)       :- asked[walk](E, K, J), whole_world[walk](E), on_world[walk](K, V), not put_often[walk](K).
+-- (written at several places it is the place `glob(K)` of js-text.rofl here too: 120 tests keep `globalThis.fetch` to put
+-- it back, and each of the 389 values put there was asked what each of the 120 is asked)
+lands[walk](glob(K), J) :- asked[walk](E, K, J), whole_world[walk](E), put_often[walk](K).
+does[walk](V, T)        :- also_put[walk](G, V), does[walk](G, T).
+also_put[walk](G, V)    :- on_world[walk](K, V), put_often[walk](K), not global_put[walk](K, V), G = glob(K).
 
 -- AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
 -- it holds under the key what that call hands, not what any call does

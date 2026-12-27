@@ -162,6 +162,15 @@ impl Set {
         self.freeze();
     }
 
+    /// Its derivations alone given to `f`: a relation still read, and concluded no more.
+    pub fn spill_derivations(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
+        for w in [&mut self.heads, &mut self.wits] {
+            if let Words::Own(v) = w {
+                f(v);
+            }
+        }
+    }
+
     pub fn new(w: usize) -> Set {
         Set { w, ..Default::default() }
     }

@@ -5284,7 +5284,10 @@ work(w_explain_over_js_takes_a_minute,
 work_state(w_explain_over_js_takes_a_minute, open).
 work(w_js_claude_mem_with_its_tests,
   "claude-mem WITH ITS tests/ DOES NOT END IN 200 s (2026-12-25): 4006 files, 20.9 M facts, release build, 4 cores, 15 GB of memory; without tests/ 1676 files take 51 s. The 10 GB it may use are full at 30 s, then 85 GB go through the disk; the steps stop at 336.7 M at about 165 s, and the run was cut at 200 s with no answer. Not known: whether rules multiply over the tests or the world is only that large. Next: the steps by layer against the world without tests/ (layer 108, plain_t[walk] and jobs[walk], was still growing after 125 rounds), then `rofl explain` with a budget.").
-work_state(w_js_claude_mem_with_its_tests, open).
+work_state(w_js_claude_mem_with_its_tests, done).
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-text.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "rust/rofl/src/mesh/spill.rs").
 work(w_js_skips_code_in_node_modules,
   "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
 work_state(w_js_skips_code_in_node_modules, open).
@@ -5407,3 +5410,9 @@ work_state(w_rust_impl_for_a_reference_through_impl_trait, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "NOBODY CALLS `put`, `get` OR `close` OF THE NODES' `Exchange` (2026-12-26). engine/dist.rs keeps `Dist::ex`, bin/rofl/remote.rs (`Swap`) and wire.rs (`Wire`) make one, and no line of rust/ asks it since the old evaluator went (`.ex` is read nowhere); docs/cli.md, *One world on several engines*, still promises `ROFL_NODE`. Next: say whether mesh meets its nodes another way, then delete the trait with its two impls or the promise.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, open).
+work(w_proofs_of_a_large_corpus_do_not_fit,
+  "THE PROOFS OF claude-mem WITH ITS TESTS TAKE MORE THAN ITS FACTS (2026-12-26): 4006 files, 360 M derivations are 14.8 GB of witnesses beside 20 GB of rows, on a machine of 13.4 GB; with `sealed(provenance)` the same world is answered in memory. `rofl ask` keeps them by itself, for a `why` nobody may ask. Next: a proof found when it is asked, from the kept rows (as a delta finds another derivation), or the witnesses of the relations the answers stand on alone.").
+work_state(w_proofs_of_a_large_corpus_do_not_fit, open).
+work(w_js_a_mock_reaches_every_test,
+  "A MOCK ONE TEST FILE PUTS ON THE GLOBAL OBJECT IS CALLED BY THE TESTS OF ALL (2026-12-26): 400 places of claude-mem write `globalThis.fetch`, and each of the 2163 reads of fetch is said to call each. A run of tests gives each file a global object of its own (bun, jest, vitest), so a mock is met only by what its own file leads to. It costs little since the hub `glob(Name)`; it is wrong as an answer. Next: for a global put only by test files, a read met from the file that puts it (`needs` from that file), and a run of claude-mem's tests as truth (`npm run js:record`).").
+work_state(w_js_a_mock_reaches_every_test, open).

@@ -1017,9 +1017,9 @@ Declared as facts:
 <a id="framed"></a>B is asked in its frame C and J if [`made_fn`](#made_fn)(X, C, B) and an invocation X [is asked of its result](js-named-calls.rofl.md#result) J.
 
 <a id="made_fn"></a>`made_fn`(X, C, B) if all of:
-  - a node C [is asked](js-bundles.rofl.md#does) run(X);
-  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - [`born_fn`](#born_fn)(F, B);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - a node C [is asked](js-bundles.rofl.md#does) run(X);
   - [`runs`](js-callgraph.rofl.md#runs)(X, B) in the walk.
 
 <a id="born_fn"></a>`born_fn`(F, B) if ret(F) [is filled from](#src) a node B and [`captures`](js-walk.rofl.md#captures)(B, F, something, something, something).
