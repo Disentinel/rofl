@@ -2461,7 +2461,7 @@ each `--run` (`cargo test` when none is said) runs there, unoptimised. The test 
 callgrind, which writes each call of a function by a function with its line; nothing is instrumented. Their tests go in
 processes of their own, as many at once as there are cores (`ROFL_JOBS`), each on one worker. A test that does not end
 in 60 seconds is stopped and named; what it did until then is in the record. The engine itself is one command,
-`npm run rs:record -- rust/rofl`, 82 minutes on 4 cores; `--run 'cargo test --test kept'` for one file of its tests. A
+`npm run rs:record -- rust/rofl`, 77 minutes on 4 cores and 25 GB of disk; `--run 'cargo test --test kept'` for one file of its tests. A
 test that measures its own time, or empties the temporary folder valgrind writes in, fails there and is recorded all the same.
 Those between two functions of `--src` (`src`) are the facts `[ran]`, and `check.rofl` compares. It prints the calls the
 model names of those that ran; what it names at a line that ran and no test saw, and how much of that is false: the test
