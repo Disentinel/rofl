@@ -777,6 +777,10 @@ shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written 
 shape_ok(of, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
 shape_ok(at_place, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
 shape_ok(heir_run, instances_meet, "names_the_instance: the token the method is met at is in the head, the class is its own receiver's").
+-- functions that came in an object of options (js-walk-options.rofl)
+shape_ok(kept_as, instances_meet, "names_the_instance: the place asked is in the head, and what it takes is what may stand there; only the name it was kept under is said").
+shape_ok(far_run, instances_meet, "names_the_instance: the call is in the head, and each step is of the one name it runs").
+shape_ok(run_through, twin_bodies, "alias_of_a_role: the ways one expression stands for another, an arm for each").
 -- the modules of a bundle (js-bundles.rofl)
 lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
 lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
