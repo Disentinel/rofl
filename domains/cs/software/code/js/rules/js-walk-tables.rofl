@@ -57,9 +57,10 @@ lands[walk](V, J)          :- asked[walk](O, own, J), literal_obj[walk](O), writ
 
 -- WHICH THINGS OF A LIST COME PAST A TEST OF ITS LENGTH: `const f = task[task.length - 1]; if (task.length > 1) f(done, cb); else f(cb)`. A function
 -- written in a list of two is run by the first call alone. One written in no list came in a list the code put it in, `run([task])`, and
--- goes by the length of that
+-- goes by the length of that, but for a wrapper's closure, `wrap(task[task.length - 1])`, which may stand for either
 runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), written_n[walk](F, N), not off_n[walk](C, N).
-runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), is_fn[walk](F), not in_a_list[walk](F), put_n[walk](C, N), not off_n[walk](C, N).
+runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), is_fn[walk](F), not in_a_list[walk](F), not gives_fn[walk](_, F), put_n[walk](C, N), not off_n[walk](C, N).
+runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), gives_fn[walk](_, F), not in_a_list[walk](F).
 runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), is_fn[walk](F), not in_a_list[walk](F), not put_known[walk](C).
 put_known[walk](C)         :- put_n[walk](C, _).
 by_list_n[walk](C)         :- list_said[walk](C, _, _, _).
