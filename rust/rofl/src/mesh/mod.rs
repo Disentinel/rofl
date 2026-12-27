@@ -2440,6 +2440,10 @@ pub fn main(args: Vec<String>) {
         if unknowns_given || !prog.ds.is_empty() {
             declined("the world says what it does not know");
         }
+        // (they are read off an evaluation whole, which an edit of a live world does not make: they would stay as they were)
+        if resident && reads_cells {
+            declined("its rules read the cells of its aggregates as facts");
+        }
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
             if shapes(name) && !(resumed.is_some() && says_rules(name)) {

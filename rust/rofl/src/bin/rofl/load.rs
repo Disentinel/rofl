@@ -534,7 +534,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
-        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
+        // (nor one whose rules read the cells of its aggregates, which it can not say again)
+        let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells());
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));
             if o.state { print_state(&o, &mut s, false); }

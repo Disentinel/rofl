@@ -51,6 +51,7 @@ answered("a lattice", owed,
 -- world a process.
 answered("it is evaluated in rounds of processes of its own: --shrug-round", owed, "rounds: shrug rows").
 answered("it is evaluated in rounds of processes of its own: --cells-round", owed, "rounds: cells as facts").
+answered("its rules read the cells of its aggregates as facts", owed, "rounds: cells as facts, in a live world").
 answered("it is evaluated in rounds of processes of its own: --ds-round", owed, "rounds: cells stratified by their data").
 answered("it is evaluated in rounds of processes of its own: --wfs-round", owed, "rounds: the well-founded alternation").
 answered("it is evaluated in rounds of processes of its own: --widen-round", owed, "rounds: a widened hull").
