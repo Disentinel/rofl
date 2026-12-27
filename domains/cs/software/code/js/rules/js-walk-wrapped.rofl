@@ -29,3 +29,11 @@ jobs[walk](at(K, T), at(K, T)) :- asked_laid[walk](_, _, at(K, T)).
 jobs[walk](put(K, V), put(K, V)) :- asked_laid[walk](_, _, put(K, V)).
 -- the getter's own `this` is the object it is laid on
 does[walk](O, J)            :- laid_by[walk](_, G, O, _, _), this_of[walk](T, G), does[walk](T, J).
+
+-- WHAT IS PUT ON THE OBJECT A CLASS OF A MAKER IS MAKING BY WHO IT IS HANDED TO: `make('Num', (inst, def) => { inst.parse = ..; memo.attach(inst) })`,
+-- and there `attach(inst) { const base = inst.parse; inst.parse = (x) => base(x) }`. The objects of that class have both
+--   handed_new[walk](U, E)    U is an object of the class E, in a function it is handed to while it is made
+handed_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), resolves[code](C, H), param[walk](U, H, I).
+handed_new[walk](U, E)      :- the_new[walk](T, E), arg_at[flow](C, I, T), callee[value](C, N), mem[walk](N, _, K), has[walk](_, K, H), param[walk](U, H, I).
+laid_fn[walk](E, K, V, F)   :- handed_new[walk](U, E), mwrite_at[flow](U, K, V), node_of[flow](V, F), fn_value[flow](F).
+laid_fn[walk](part(E, P), K, V, F) :- handed_new[walk](U, E), mem[walk](X, U, P), has_part[walk](E, P), mwrite_at[flow](X, K, V), node_of[flow](V, F), fn_value[flow](F).
