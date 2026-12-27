@@ -114,6 +114,8 @@ bn_may("handler.js", 5, "handler.js", 6).  bn_may("handler.js", 6, "handler.js",
 bn_may("handler.js", 8, "handler.js", 4).  bn_may("handler.js", 8, "handler.js", 5).
 bn_may("tables.js", 15, "tables.js", 3).  bn_may("tables.js", 16, "tables.js", 3).  bn_may("tables.js", 102, "tables.js", 3).
 bn_may("tables.js", 115, "tables.js", 120).  bn_may("tables.js", 116, "tables.js", 119).  bn_may("tables.js", 221, "tables.js", 219).
+bn_may("tables.js", 3, "tables.js", 21).  bn_may("tables.js", 3, "tables.js", 22).  bn_may("tables.js", 3, "tables.js", 110).
+bn_may("tables.js", 219, "tables.js", 221).  bn_may("tables.js", 220, "tables.js", 219).
 -- run and not named: a thing walked that is only handed on, a function put in a member by a pattern, one an iterator of the program gives.
 -- `bn_lost_no_more` says the row has to move up
 bn_lost("tables.js", 175, "tables.js", 174).  bn_lost("tables.js", 204, "tables.js", 201).  bn_lost("tables.js", 206, "tables.js", 205).
