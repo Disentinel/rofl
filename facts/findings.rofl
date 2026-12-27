@@ -18007,3 +18007,8 @@ finding_note(f_who_asks_decides_whether_proofs_are_kept, "WHETHER PROOFS ARE REC
 addressed_by(f_who_asks_decides_whether_proofs_are_kept, "docs/cli.md").
 addressed_by(f_who_asks_decides_whether_proofs_are_kept, "rust/rofl/src/mesh/mod.rs").
 addressed_by(f_who_asks_decides_whether_proofs_are_kept, "rust/rofl/tests/sought.rs").
+finding(f_the_other_firings_of_a_staged_fact_were_let_go, defect).
+recorded(f_the_other_firings_of_a_staged_fact_were_let_go, "2026-12-27").
+finding_note(f_the_other_firings_of_a_staged_fact_were_let_go, "`why all` OF A FACT THE LAST TICK STAGED BY TWO RULES NAMED BOTH IN THE ENGINE AND ONE IN THE REFERENCE, AND NEITHER `why` SAID THERE WERE MORE. src/aggeval.ts kept the first firing across the tick and dropped the rest; the engine kept them and cut the line `[1 more derivation: why all ...]`. Now the rest go over the tick beside the kept one (store.ts, stagedMore), ranked by height and signature as those of a fact derived within a tick are, and both say the line. They stand beside the fact's firings and not among them: put among them they would be ranked by height again and take the first one's place. 1 214 answers of `why all` and 2 096 of `why` over random programs are the same text in both.").
+addressed_by(f_the_other_firings_of_a_staged_fact_were_let_go, "src/aggeval.ts").
+addressed_by(f_the_other_firings_of_a_staged_fact_were_let_go, "examples/checks/tick-staged-first.rofl").

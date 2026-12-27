@@ -22,6 +22,7 @@ late(X)@next :- b(X).
 late(X)@next :- a(X), not gone(X).
 gone(c).
 explain_request(why, two(a)).
+explain_request(why_all, two(a)).
 explain_request(why, high(a)).
 explain_request(why, late(a)).
 explain_request(K, F)@next :- explain_request(K, F).
@@ -32,5 +33,9 @@ rests_on(high(a), "  b[main](a)  <= r") :- n(3).
 rests_on(late(a), "  b[main](a)  <= r") :- n(3).
 told(F) :- rests_on(F, S), rests(F, L), N is str_segs(L, S), N > 1.
 told_otherwise(F) :- rests_on(F, _), not told(F).
+-- and `why all` lists the rule that staged it second
+another(F) :- explained[$explain](why_all, F, _, L), N is str_segs(L, "[another derivation]"), N > 1.
+other_untold() :- n(3), not another(two(a)).
 alarm(told_otherwise).
+alarm(other_untold).
 alarm(X)@next :- alarm(X).

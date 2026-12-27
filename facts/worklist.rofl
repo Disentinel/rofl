@@ -5115,7 +5115,11 @@ work_state(w_a_fact_staged_by_two_rules_tells_another_first, done).
 work_closed_by(w_a_fact_staged_by_two_rules_tells_another_first, "rust/rofl/src/mesh/why/first.rs").
 work(w_why_all_of_a_staged_fact,
   "`why all` OF A STAGED FACT NAMES EVERY RULE IN THE ENGINE AND ONE IN THE REFERENCE (2026-12-27). `w(X)@next :- v(X). w(X)@next :- w(X).`, both firing at a tick: `why all w(a)` at the next lists both derivations in Rust; src/aggeval.ts keeps the first firing alone (staged, stagedAlts are for a withdrawn premise). The engine is right. whycheck asks `why all` only of a world with aggregates, and none of them stages one fact twice, so nothing is owed. Next: the other firings supported at the boundary in src/aggeval.ts, tickAdvance, or left as it is.").
-work_state(w_why_all_of_a_staged_fact, open).
+work_state(w_why_all_of_a_staged_fact, done).
+work_closed_by(w_why_all_of_a_staged_fact, "src/aggeval.ts").
+work(w_why_of_a_fact_staged_and_derived,
+  "A FACT STAGED BY THE LAST TICK AND DERIVED IN THIS ONE IS TOLD BY ITS STAGING ALONE (2026-12-27). `w(X)@next :- v(X). w(X) :- v(X), k(X).`: at a tick where both hold `why w(a)` and `why all w(a)` name the rules that staged it; src/api.ts tells this tick's derivation too, first where it is the lower. Nothing false is said, a derivation is left out. No world of npm test shows it. Next: Why::ask (mesh/why.rs) tells the past's text among this tick's derivations, ranked with them, in place of it.").
+work_state(w_why_of_a_fact_staged_and_derived, open).
 work(w_excise_names_other_rows,
   "AN EXCISE NAMES OTHER ROWS THAN THE REFERENCE (2026-12-24): rows of a shrug the kernel writes (agg_lattice_eval, agg_int_range, sealed_provenance), of a tag's count (agg_tagc_phrase names `ptcr_all@count`, the reference's own inner row), and three it refuses aloud where the reference answers: a fact of the kernel's `edb` of a world below (agg_cell_wfs, agg_threshold_wfs) and a fact a tick carried (aub_held, agg_unknown_beside_hole), which no file gives, so nothing can be evaluated without it. By world in facts/checks.rofl, whycheck_owes. Next: an excise of a carried fact, taken out of what the tick before staged.").
 work_state(w_excise_names_other_rows, done).

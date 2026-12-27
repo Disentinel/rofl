@@ -324,6 +324,11 @@ pub fn past_key(fact: &str, all: bool) -> String {
     if all { format!("all {fact}") } else { fact.to_string() }
 }
 
+/// The key of what a why of a staged fact says of its other derivations, told where the fact is the one asked.
+pub fn past_more(fact: &str) -> String {
+    format!("more {fact}")
+}
+
 /// The key of the rules that staged a fact, each a premise of a tick that is over is cited by.
 pub fn past_rules(fact: &str) -> String {
     format!("rules {fact}")
@@ -331,7 +336,7 @@ pub fn past_rules(fact: &str) -> String {
 
 /// A staged fact's why at the tick that staged it (`at`), with the rules that staged it, as the next tick says it: the fact concluded at the next
 /// tick, each premise of the past tick so marked, and nothing below a premise of the past.
-pub fn carried(text: &str, at: i64) -> Option<(String, String, String)> {
+pub fn carried(text: &str, at: i64) -> Option<(String, String, String, String)> {
     let mut lines = text.trim_end().lines();
     let first = lines.next()?.replacen("@next[", "[", 1);
     let key = normal(first.split("  <=").next()?);
@@ -341,6 +346,7 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String, String)> {
     let first = if by.contains(", ") { first.replacen(&by, by.split(", ").next().unwrap_or_default(), 1) } else { first };
     let mut out = vec![first.replacen(&now, &format!(" @tick {}", at + 1), 1)];
     let mut past: Option<usize> = None;
+    let mut more = String::new();
     let lines: Vec<&str> = lines.collect();
     for (j, &l) in lines.iter().enumerate() {
         let ind = l.len() - l.trim_start().len();
@@ -350,6 +356,9 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String, String)> {
         past = None;
         // the more derivations of the past are not told again
         if l.trim_start().starts_with('[') && l.contains(" more derivation") {
+            if ind == 2 {
+                more = l.replacen("@next[", "[", 1) + "\n";
+            }
             continue;
         }
         // another derivation staged it for the same tick the first did
@@ -381,7 +390,7 @@ pub fn carried(text: &str, at: i64) -> Option<(String, String, String)> {
             out.push(l.to_string());
         }
     }
-    Some((key, by, out.join("\n") + "\n"))
+    Some((key, by, out.join("\n") + "\n", more))
 }
 
 
@@ -466,7 +475,11 @@ impl<'a> Why<'a> {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
         }).map(|(f, _, rel, _)| (f, rel)));
         match found {
-            Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => (PAST.get().unwrap()[&past_key(&want, all)].clone() + "\n", true),
+            Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => {
+                let past = PAST.get().unwrap();
+                let more = past.get(&past_more(&want)).filter(|_| !all).cloned().unwrap_or_default();
+                (format!("{}{more}\n", past[&past_key(&want, all)]), true)
+            },
             Some((f, _)) => {
                 // (a join's cover is chosen over all that was asked: asked at once, it is chosen once)
                 if (0..self.prog.rels.len()).any(|r| is_join(self.prog, r)) {
@@ -2955,7 +2968,8 @@ impl<'a> Why<'a> {
             wits = ranked.into_iter().map(|x| x.2).collect();
             if depth == 0 && me.stopped.is_none() && brk!("staged_by_height" => false; true) {
                 if let Some(first) = me.past.take() {
-                    wits.sort_by_cached_key(|wt| me.first(wt, first));
+                    let at = (0..wits.len()).min_by_key(|&i| me.first(&wits[i], first)).unwrap_or(0);
+                    wits[..=at].rotate_right(1);
                     me.past = Some(first);
                 }
             }
