@@ -11,10 +11,10 @@ fn the_rule_that_spends_most_is_named_where_written_with_its_rewrite() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     let first = &v["rules"][0];
-    assert!(first["where"].as_str().unwrap().ends_with("flow.rofl:5"), "{v:#}");
+    assert!(first["where"].as_str().unwrap().ends_with("flow.rofl:4"), "{v:#}");
     let hint = first["hint"].as_str().unwrap_or_else(|| panic!("no rewrite: {v:#}"));
-    assert!(hint.contains("p_load_pts(T, F, B) :- p_load(T, X, F), pts(X, B)."), "{hint}");
-    assert!(hint.contains("pts(T, O) :- p_load_pts(T, F, B), hpts(B, F, O)."), "{hint}");
+    assert!(hint.contains("p_store_pts(X, F, O) :- p_store(X, F, S), pts(S, O)."), "{hint}");
+    assert!(hint.contains("hpts(B, F, O) :- p_store_pts(X, F, O), pts(X, B)."), "{hint}");
 }
 
 /// A WORLD WALLED BY A CARRY (f_reading_ast_ts_above_the_cut_walled_zig): a rule holed by a builtin's fault leaves what
