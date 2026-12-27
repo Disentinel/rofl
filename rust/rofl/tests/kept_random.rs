@@ -254,6 +254,77 @@ fn worlds_that_hold_an_unknown() {
     made(Of::Unknown, 5000, 30);
 }
 
+/// Facts as a file says them, in text or in the column form.
+fn told(facts: &[String], columns: bool) -> String {
+    if !columns {
+        return facts.join("\n") + "\n";
+    }
+    let terms: Vec<&str> = NAMES.into_iter().chain(["1", "2", "3", "4", "5"]).collect();
+    let table: String = terms.iter().map(|t| format!("{} {t}\n", if t.as_bytes()[0].is_ascii_digit() { "i" } else { "a" })).collect();
+    let mut out = format!("-- rofl columns 1\nT {}\n{table}", terms.len());
+    for (rel, n) in [("e", 2), ("n", 1), ("w", 2)] {
+        let rows: Vec<Vec<&str>> = facts.iter().filter_map(|f| f.strip_prefix(rel)?.strip_prefix('(')?.strip_suffix(").")).map(|a| a.split(", ").collect()).collect();
+        if !rows.is_empty() {
+            out += &format!("R {rel} - {n} {}\n", rows.len());
+            for j in 0..n {
+                let col: Vec<String> = rows.iter().map(|r| std::char::from_digit(terms.iter().position(|t| *t == r[j]).unwrap() as u32, 36).unwrap().to_string()).collect();
+                out += &(col.join(" ") + "\n");
+            }
+        }
+    }
+    out
+}
+
+/// A WORLD OF MANY FILES OF FACTS, which often state the same fact: of those an edit leaves as they were a run takes
+/// what the kept world says they state, unread (mesh/files.rs). Files are edited, come and go; the kept world is asked
+/// at once after each edit, live, and now and then once no live world is left, from its file.
+#[test]
+fn worlds_of_many_files() {
+    let mut bad = Vec::new();
+    for s in 6000..6040 {
+        let r = &mut Rng(s);
+        let w = Asked::new(&format!("files-{s}"));
+        let of = if s % 4 == 0 { Of::Sealed } else { Of::Plain };
+        // (what is asked reads all of them)
+        let mut rules: Vec<String> = ["p0(X, Y) :- e(X, Y).".into()].into_iter().chain((0..6).map(|h| format!("all({h}, X, Y) :- p{h}(X, Y)."))).collect();
+        rules.extend((0..4 + r.below(5)).map(|_| rule(r, of)));
+        let mut files: Vec<Vec<String>> = (0..6).map(|_| (0..1 + r.below(6)).map(|_| fact(r)).collect()).collect();
+        let mut among: Vec<bool> = (0..files.len()).map(|i| i < 4).collect();
+        for step in 0..7 {
+            for _ in 0..if step == 0 { 0 } else { 1 + r.below(2) } {
+                let i = r.below(files.len());
+                match r.below(12) {
+                    0..=7 if files[i].is_empty() || r.chance(50) => files[i].push(fact(r)),
+                    0..=7 => { let k = r.below(files[i].len()); files[i].remove(k); }
+                    8..=9 => among[i] = !among[i],
+                    10 => rules.push(rule(r, of)),
+                    _ => files[i] = vec![fact(r)],
+                }
+            }
+            if r.chance(25) {
+                w.run("kept", &["down"], ENDS);
+            }
+            let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
+            // (a rule's file may state facts too)
+            write("r.rofl", format!("{}edb(e).\nedb(n).\nedb(w).\ne(a, b).\nn(c).\n{}\n", if of == Of::Sealed { "sealed(provenance).\n" } else { "" }, rules.join("\n")));
+            let names: Vec<String> = (0..files.len()).map(|i| format!("f{i}.rofl")).collect();
+            for (i, f) in files.iter().enumerate() {
+                write(&names[i], told(f, i % 2 == 1));
+            }
+            let named = names.iter().zip(&among).filter(|x| *x.1).map(|x| x.0.as_str());
+            let args: Vec<&str> = ["ask", "all(H, X, Y)", "r.rofl"].into_iter().chain(named).collect();
+            if let Some(d) = w.differs(&args) {
+                bad.push(format!("seed {s}, step {step}: {d}"));
+                break;
+            }
+        }
+        if bad.last().is_none_or(|b| !b.starts_with(&format!("seed {s},"))) {
+            w.done();
+        }
+    }
+    assert!(bad.is_empty(), "{} worlds:\n{}", bad.len(), bad.join("\n"));
+}
+
 /// What the edits above found, each the least world that shows it: its rules at each step, asked one question.
 #[test]
 fn worlds_the_random_edits_found() {

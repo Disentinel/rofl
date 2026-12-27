@@ -7,6 +7,7 @@ mod eval;
 mod form;
 pub use why::partial as why_partial;
 pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, NEST_STOPPED, WALLED, nest_said};
+mod files;
 pub mod image;
 pub mod layers;
 mod join;
@@ -1236,7 +1237,7 @@ pub fn main(args: Vec<String>) {
     // `--socket P --idle N`: the live world answers on a Unix socket until none comes for N seconds (`rofl ask`)
     let mut socket: Option<String> = None;
     let mut idle: u64 = 600;
-    let mut live_base: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    let mut live_base: Arc<resume::Facts> = Default::default();
     let mut live_rules: Vec<String> = Vec::new();
     let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
@@ -1436,13 +1437,19 @@ pub fn main(args: Vec<String>) {
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let mut fed_out = Vec::new();
+    // (what the files that read as they did state is taken from the world kept, and they are not read)
+    let kept_files = resume_from.as_deref().filter(|_| !in_place_tried && !whole).and_then(|f| image::read(f).ok()).and_then(|i| i.files_in_place()).map(Arc::new);
+    *files::KEPT.lock().unwrap() = kept_files.clone();
+    let mut by_file: Option<files::Files> = None;
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         *world::ASKED.lock().unwrap() = asks_given.clone();
         let mut w = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|w| match w.not_given.first() {
             Some((said, ..)) if below.is_empty() => Err(format!("retract {said}")),
             _ => Ok(w),
         });
+        files::KEPT.lock().unwrap().take();
         fed_out = w.as_mut().map(|w| std::mem::take(&mut w.not_given)).unwrap_or_default();
+        by_file = w.as_mut().ok().and_then(|w| w.files.take());
         if let Ok(w) = &mut w {
             called = w.session.eval.view_names();
             // (and those a declaration keeps no rows of: that there are none is no answer)
@@ -1496,7 +1503,7 @@ pub fn main(args: Vec<String>) {
                     plan::LIVE.store(resume_from.is_some() || !seals(&w.facts), std::sync::atomic::Ordering::Relaxed);
                 }
                 if resident {
-                    live_base = w.facts.clone();
+                    live_base = Arc::new(w.facts.clone());
                     live_rules = w.rules.iter().map(|r| r.text.clone()).collect();
                     then = Some(String::new());
                     plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -2254,7 +2261,10 @@ pub fn main(args: Vec<String>) {
             st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
-            let (come, went) = diff(&st.base, &facts);
+            let (come, went) = match (&kept_files, &by_file) {
+                (Some(k), Some(now)) => files::moved(k, &st.base, now, if resident { &live_base } else { &base0 }, &facts),
+                _ => diff(&st.base, &facts),
+            };
             if resume::too_many(count(&come), count(&st.base)) {
                 return Err(format!("{} facts come to the {} it holds", count(&come), count(&st.base)));
             }
@@ -3215,7 +3225,9 @@ pub fn main(args: Vec<String>) {
         // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own
-        live.vols = if retract.is_empty() {
+        live.vols = if let Some(by) = by_file.take().filter(|b| b.of.len() == files.len()) {
+            live::stated(by, &files, Arc::clone(&live.base))
+        } else if retract.is_empty() {
             live::reading(files.clone())
         } else {
             live::Reading::No("a fact retracted is no file's".into())
@@ -4012,6 +4024,9 @@ pub fn main(args: Vec<String>) {
                 }
             }
         }
+        let said = by_file.as_ref().filter(|_| keep_state && !cut).map(|s| {
+            s.words(&base0, |n, a| prog.rel_ix.contains_key(&(n.to_string(), a)) && !gave.iter().any(|f| f.0 == n && f.1 == a))
+        });
         if keep_state {
             *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
                 (true, _) if !partly => Err("a wall cut it"),
@@ -4059,6 +4074,7 @@ pub fn main(args: Vec<String>) {
             img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
             img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
             (img.cut, img.aged) = (cut, aged);
+            img.stated(said.unwrap_or_default());
             img
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {

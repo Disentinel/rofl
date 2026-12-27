@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg9");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimgA");
 
 enum Words {
     /// A world evaluated: each relation holds its own.
@@ -63,6 +63,9 @@ pub struct Image {
     rels: Vec<Rel>,
     /// The workers' state, where the world was kept to be taken on by delta (mesh/resume.rs): its words and sum.
     state: (Range<usize>, Option<u64>),
+    /// What each file of the world states of its facts (mesh/files.rs): the words, or where the file holds them, and
+    /// their sum.
+    files: (Vec<u64>, Range<usize>, u64),
     /// The values the file holds: their words, where the world was read from a file.
     vals: Option<Range<usize>>,
 }
@@ -79,7 +82,7 @@ impl Image {
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, settled: plain[i].1, outside: plain[i].2, read_by: plain[i].3, n, at: 0..0, own, sum: None, told: plain[i].4, whole: OnceLock::new() }
         }).collect();
         rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, at: 0..0, own: Default::default(), sum: None, told: Told::default(), whole: OnceLock::new() }));
-        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), vals: None }
+        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), files: Default::default(), vals: None }
     }
 
     /// Its relations by name and arity, in the order the world held them.
@@ -235,6 +238,24 @@ impl Image {
         &words.all()[self.state.0.clone()]
     }
 
+    /// Keep with it what its files state.
+    pub fn stated(&mut self, words: Vec<u64>) {
+        self.files.0 = words;
+    }
+
+    /// What its files state, to be written with it.
+    pub fn files(&self) -> &[u64] {
+        &self.files.0
+    }
+
+    /// What its files state, read in place for the rest of the process; None where it was kept without, or its words are
+    /// not the ones written.
+    pub fn files_in_place(&self) -> Option<super::files::Kept> {
+        let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
+        let ws = &words.all()[self.files.1.clone()];
+        (sum(ws) == self.files.2).then(|| super::files::Kept::read(ws)).flatten()
+    }
+
     /// The rows of its `r`-th relation where the file holds them, for the rest of the process.
     pub fn at_in_place(&self, r: usize) -> &'static [u64] {
         self.at(r);
@@ -256,12 +277,12 @@ impl Image {
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
 pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[super::store::Words]) -> Vec<u64> {
-    parts(note, coned, aged, rels, state).concat()
+    parts(note, coned, aged, rels, state, &[]).concat()
 }
 
 /// The words of `encode` in pieces, the rows and the state lent where they lie: a world larger than the heap is
 /// written as it is held, never copied whole.
-pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [super::store::Words]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [super::store::Words], files: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
     super::resume::text(&mut head, note);
@@ -332,6 +353,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     head.extend([state.iter().map(|w| w.len() as u64).sum(), sums[rels.len()]]);
     out.push(Cow::Owned(head));
     out.extend(state.iter().map(|w| Cow::Borrowed(&w[..])));
+    out.extend([Cow::Owned(vec![files.len() as u64, sum(files)]), Cow::Borrowed(files)]);
     out
 }
 
@@ -367,7 +389,7 @@ fn sum_of<'a>(pieces: impl Iterator<Item = &'a [u64]>) -> u64 {
 }
 
 /// `f` of every number below `n`, in order, computed on as many threads as there are cores.
-fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+pub(super) fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut got: Vec<(usize, T)> = std::thread::scope(|sc| {
         let ts: Vec<_> = (0..std::thread::available_parallelism().map_or(1, |n| n.get()).min(n)).map(|_| sc.spawn(|| {
@@ -459,6 +481,8 @@ pub fn read(path: &str) -> Result<Image, String> {
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;
+    let (nf, sf) = (word(take(1)?) as usize, word(take(1)?));
+    let stated = take(nf)?;
     // the values, found by their numbers in the index when the dictionary is asked for one it does not hold
     let (w, ix, vs) = (words.clone(), index.clone(), vals.start);
     val::dict().lazily(Box::new(move |v| {
@@ -478,5 +502,5 @@ pub fn read(path: &str) -> Result<Image, String> {
         let len = if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) };
         all.get(s..s + len).map(<[u64]>::to_vec)
     }));
-    Ok(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, cut: false, words, rels, state: (state, Some(ss)), vals: Some(vals) })
+    Ok(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, cut: false, words, rels, state: (state, Some(ss)), files: (Vec::new(), stated, sf), vals: Some(vals) })
 }
