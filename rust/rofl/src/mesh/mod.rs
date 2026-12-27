@@ -6,7 +6,7 @@ mod delta;
 mod eval;
 mod form;
 pub use why::partial as why_partial;
-pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
+pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, NEST_STOPPED, WALLED, nest_said};
 pub mod image;
 pub mod layers;
 mod join;
@@ -174,6 +174,7 @@ struct Scope {
     tick: i64,
     mem_wall: bool,
     clock_wall: bool,
+    nest_wall: bool,
     deadline: u64,
     bytes: u64,
     walled: bool,
@@ -227,6 +228,7 @@ impl Scope {
             x.tick = eval::TICK.swap(x.tick, Relaxed);
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
             x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
+            x.nest_wall = eval::NEST_WALL.swap(x.nest_wall, Relaxed);
             x.deadline = eval::DEADLINE.swap(x.deadline, Relaxed);
             x.bytes = eval::BYTES.swap(x.bytes, Relaxed);
             x.walled = eval::WALLED.swap(x.walled, Relaxed);
@@ -876,9 +878,9 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
     }
 }
 
-/// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
+/// Whether a wall cut the world: the step or row budget spent, or the memory, clock or nesting wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
-    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
+    brk!("wall_unsaid" => false; true) && (eval::stopped() || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
 }
 
 fn wall_name(prog: &plan::Program) -> &'static str {
@@ -886,6 +888,8 @@ fn wall_name(prog: &plan::Program) -> &'static str {
         "memory_exhausted"
     } else if eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) {
         "budget_exhausted"
+    } else if eval::NEST_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        "nesting_exhausted"
     } else {
         prog.wall
     }
@@ -3231,7 +3235,7 @@ pub fn main(args: Vec<String>) {
     }
     let whole = eval::WHOLE.load(std::sync::atomic::Ordering::Relaxed);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
-    if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
+    if let Some(k) = ckpt_end.filter(|_| !eval::stopped()) {
         k.done();
     }
     ds_cycle();
@@ -4070,6 +4074,8 @@ pub fn main(args: Vec<String>) {
     if cut_by_wall(&prog) {
         if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
             eprintln!("the world stopped at the memory wall, its answers partial and not kept: {}", crate::engine::memory_said());
+        } else if eval::NEST_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+            eprintln!("the world stopped at the nesting wall, its answers partial: {}", eval::nest_said());
         } else {
             eprintln!("wall: {} ({} facts)", prog.wall, prog.budget);
         }
@@ -4620,7 +4626,7 @@ fn lattice_holes(prog: &plan::Program, results: &[store::Gathered]) -> crate::me
     for row in results[h].2.chunks(2) {
         let Some(val::Entry::Func(f, a)) = d.get(row[0]) else { continue };
         // (a lattice a wall left open is a bound, not a hole to evaluate again with)
-        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 && !matches!(d.text(row[1]).as_deref(), Some("budget_exhausted" | "space_exhausted" | "memory_exhausted")) {
+        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 && !matches!(d.text(row[1]).as_deref(), Some("budget_exhausted" | "space_exhausted" | "memory_exhausted" | "nesting_exhausted")) {
             let n = d.text(a[0]).unwrap_or_default();
             if let Some(i) = prog.rels.iter().position(|r| r.lat.is_some() && r.name.split('[').next() == Some(n.as_str())) {
                 out.insert((i, Vec::new()));
