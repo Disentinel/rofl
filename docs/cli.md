@@ -2470,6 +2470,13 @@ order of the columns, listed under *Heads* in `domains/cs/software/code/js/docs/
 holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
 model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.
 
+### What to measure in a code model, and by what
+
+`models/process/analysis/measure.rofl` holds each answer the JS and the Rust model give, how it can be wrong, who can catch it
+and what was measured last. `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` is what is not measured
+yet and its cheapest judge, `share(L, Q, E, P)` the measurements in tenths of a percent, `no_judge(L, Q, E)` the ways to be
+wrong nobody watches. A new measurement is a fact `got` there.
+
 ### The JS model against a run: `npm run js:record`
 
 What @js says of a repository, set against what the repository's own tests do. One command, on a repository whose
