@@ -231,6 +231,18 @@ saw_fine("let_go_by_its_holder").
 saw_fine("wrapped_by_a_path").
 saw_fine("met_through_dyn").
 saw_fine("named_inside_a_macro").
+saw_fine("a_reference_of_a_reference").
+saw_fine("a_closure_that_gives_nothing").
+saw_fine("an_item_said_by_the_iterator").
+saw_fine("made_from_a_reference").
+saw_fine("made_from_a_box").
+saw_fine("a_pointer_to_read").
+saw_fine("a_pointer_to_write").
+saw_fine("of_the_type_the_place_says").
+saw_fine("made_from_what_a_list_holds").
+saw_fine("a_pointer_moved_on").
+saw_call("&G::count", "&G::count").
+saw_call("&G::count", "Graph::count").
 saw_call("Back::edge", "Back::edge").
 saw_call("Back::edge", "Net::edge").
 saw_call("Back::index", "At::index").
@@ -240,6 +252,8 @@ saw_call("Box::twice", "Size::twice").
 saw_call("Case::go", "twig").
 saw_call("Coin::all", "Coin::worth").
 saw_call("Dist::send", "Swap::put").
+saw_call("Each::next", "usize::pick").
+saw_call("Far::looks", "*const T::written").
 saw_call("Filter::run", "louder").
 saw_call("Frame::size", "Square::area").
 saw_call("Grown::into_iter", "Boxed::into_iter").
@@ -357,6 +371,7 @@ saw_call("a_closure_called_at_once", "Span::step").
 saw_call("a_closure_for_a_filter", "stored").
 saw_call("a_closure_in_a_name", "Name::eq").
 saw_call("a_closure_in_a_name", "twice").
+saw_call("a_closure_that_gives_nothing", "visit").
 saw_call("a_closure_that_takes_a_closure", "each_of").
 saw_call("a_closure_that_takes_a_slice", "Shelf::deref").
 saw_call("a_closure_typed_by_what_is_declared", "Item::hit").
@@ -401,7 +416,12 @@ saw_call("a_parameter_of_a_signature", "Order::told").
 saw_call("a_part_of_it", "Guard::drop").
 saw_call("a_path_of_two_supers", "Item::hit").
 saw_call("a_path_of_two_supers", "from_the_top").
+saw_call("a_pointer_moved_on", "Far::looks").
+saw_call("a_pointer_moved_on", "Near::looks").
+saw_call("a_pointer_to_read", "*const T::written").
+saw_call("a_pointer_to_write", "*mut T::written").
 saw_call("a_raw_name", "plain").
+saw_call("a_reference_of_a_reference", "walked").
 saw_call("a_right", "Foot::pick").
 saw_call("a_self_with_its_type", "Road::weigh").
 saw_call("a_shell_read_by_a_range", "Row::long").
@@ -457,6 +477,9 @@ saw_call("an_import_switched_off", "weighed_here").
 saw_call("an_index_of_the_crate", "Vec::index").
 saw_call("an_index_of_the_crate", "Vec::index_mut").
 saw_call("an_index_of_the_crate", "of_a_slice").
+saw_call("an_item_said_by_the_iterator", "Bit::shown").
+saw_call("an_item_said_by_the_iterator", "Bits::into_iter").
+saw_call("an_item_said_by_the_iterator", "Each::next").
 saw_call("an_iterator_joined", "Glue::join").
 saw_call("an_iterator_peeked", "peeks").
 saw_call("an_operator_of_one_side", "Row::not").
@@ -573,6 +596,7 @@ saw_call("last_area", "Circles::first").
 saw_call("lent", "Guard::drop").
 saw_call("lent", "looks").
 saw_call("lent::steps", "Road::steps").
+saw_call("lent_on", "&G::count").
 saw_call("lent_to_be_written", "Held::deref_mut").
 saw_call("lent_to_be_written", "grow").
 saw_call("lent_two_deep", "Inner::deref").
@@ -585,6 +609,9 @@ saw_call("loaded", "Pack::top").
 saw_call("loads", "whole").
 saw_call("locks_a_macro_opened", "Pool::moved").
 saw_call("looked_ahead", "Down::next").
+saw_call("made_from_a_box", "Word::from_box").
+saw_call("made_from_a_reference", "Word::from_bits").
+saw_call("made_from_what_a_list_holds", "Word::from_bools").
 saw_call("made_of", "Name::from_text").
 saw_call("mapped", "number").
 saw_call("measure", "Square::area").
@@ -604,6 +631,7 @@ saw_call("of_a_list", "from slice").
 saw_call("of_a_slice", "slice::index").
 saw_call("of_an_alias", "City::name").
 saw_call("of_an_alias", "Pair::left").
+saw_call("of_the_type_the_place_says", "ways").
 saw_call("one_behind_another", "further").
 saw_call("one_impl_by_a_parameter", "of_a_list").
 saw_call("one_impl_of_many_by_the_argument", "from Vec").
@@ -701,13 +729,18 @@ saw_call("two_compared", "Name::eq").
 saw_call("two_compared", "a_card").
 saw_call("unwrapped", "first_of").
 saw_call("up_to_and_with", "Mile::far").
+saw_call("visit", "()::goes_on").
+saw_call("visit", "()::stops").
 saw_call("walk", "Far::step").
 saw_call("walk", "lent::steps").
 saw_call("walk", "walk_far").
 saw_call("walk_far", "Way::stops").
 saw_call("walk_far", "unit::on_with").
 saw_call("walk_far", "unit::stops").
+saw_call("walked", "lent_on").
 saw_call("wants_a_leaf", "Leaf::green").
+saw_call("ways", "i64::far").
+saw_call("ways", "i64::zero").
 saw_call("weigh", "Circle::area").
 saw_call("weighed", "Box::size").
 saw_call("weighed", "Brick::size").

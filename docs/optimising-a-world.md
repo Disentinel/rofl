@@ -507,7 +507,7 @@ place(P) :- place(A), arg(C, I, A), runs(C, F), param(F, I, P).   -- the functio
 
 It is asked only of a premise the head leads back to, whose news come round after round. Where the word outweighs the
 node (a constant stands beside it), order does not help: put the premises that read the node in a relation of their own
-(`site_asks[gate]` of js-guards.rofl). Over the JS model it named 22 rules; with two closures of the call graph and three
+(`asks_at[gate]` of js-guards.rofl). Over the JS model it named 22 rules; with two closures of the call graph and three
 products found by growth, all of `@js` over 900 files of vscode went 55.6 -> 28.8 s and 504 -> 171 M rows read, the
 answers the same.
 
