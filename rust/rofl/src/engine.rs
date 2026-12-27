@@ -17,6 +17,7 @@ use crate::store::{
     fact_key, CellId, CellOwner, FactId, FxMap, FxSet, LatReg, PremRef, Store, F_BASE, F_FROZEN,
 };
 use crate::term::*;
+use crate::walk::{any, fold, listed, say, Node as Part, Piece};
 
 mod datastrat;
 mod idset;
@@ -1468,14 +1469,15 @@ impl UnknownState {
     }
 
     fn holds_unknown(&self, h: &Heap, v: &Vocab, t: Term) -> bool {
-        t == self.unknown_value
+        any(t, |t, todo| t == self.unknown_value
             || match t.kind() {
                 TermK::Func(i) => {
                     let n = h.fname(i);
-                    n == v.s_unk || n == v.s_by || h.fargs(i).iter().any(|a| self.holds_unknown(h, v, *a))
+                    todo.extend(h.fargs(i));
+                    n == v.s_unk || n == v.s_by
                 }
                 _ => false,
-            }
+            })
     }
 }
 
@@ -3524,7 +3526,17 @@ impl Eval {
     /// A literal's argument `a` against an unknown's `t`: where `t` holds the
     /// unknown value, whatever `a` has there stands for it; a structure
     /// around it must be `a`'s too (`unknown(win(_))` is not `unknown(lose(c))`).
-    fn unify_unknown(&mut self, a: Term, t: Term, s: Subst) -> Option<Subst> {
+    fn unify_unknown(&mut self, a: Term, t: Term, mut s: Subst) -> Option<Subst> {
+        let (mut todo, mut next) = (Vec::new(), Some((a, t)));
+        while let Some((a, t)) = next {
+            s = self.unify_unknown_at(a, t, s, &mut todo)?;
+            next = todo.pop();
+        }
+        Some(s)
+    }
+
+    /// `unify_unknown` of one pair; the pairs inside it are put in `todo`, the first last.
+    fn unify_unknown_at(&mut self, a: Term, t: Term, s: Subst, todo: &mut Vec<(Term, Term)>) -> Option<Subst> {
         if t == self.unk.unknown_value {
             return self.unk.bind_unknown(&mut self.h, &[a], s);
         }
@@ -3557,11 +3569,7 @@ impl Eval {
         match (ra.kind(), t.kind()) {
             (TermK::Var(_), _) => unify(&self.h, ra, t, &s),
             (TermK::Func(i), TermK::Func(j)) if self.h.fname(i) == self.h.fname(j) && self.h.fargs(i).len() == self.h.fargs(j).len() => {
-                let (xs, ys) = (self.h.fargs(i).to_vec(), self.h.fargs(j).to_vec());
-                let mut s = s;
-                for (x, y) in xs.into_iter().zip(ys) {
-                    s = self.unify_unknown(x, y, s)?;
-                }
+                todo.extend(self.h.fargs(i).iter().copied().zip(self.h.fargs(j).iter().copied()).rev());
                 Some(s)
             }
             _ => None,
@@ -3617,13 +3625,13 @@ impl Eval {
     }
 
     /// The label as it is written: the missing fact, then the position.
-    fn label_text(&self, l: Term) -> String {
+    fn label_text(&self, l: Term) -> Vec<Piece<Term>> {
         match l.kind() {
             TermK::Func(i) if self.h.fname(i) == self.v.s_lbl => {
                 let a = self.h.fargs(i);
-                format!("{}.{}", self.shown(a[0]), a[1].as_int().unwrap_or(0))
+                vec![Piece::Node(a[0]), Piece::Text(format!(".{}", a[1].as_int().unwrap_or(0)))]
             }
-            _ => self.shown(l),
+            _ => vec![Piece::Node(l)],
         }
     }
 
@@ -3897,19 +3905,13 @@ impl Eval {
 }
 
 fn rename_term(h: &mut Heap, t: Term, n: u64) -> Term {
-    match t.kind() {
+    fold(h, t, |h, t| match t.kind() {
         TermK::Var(v) => {
             let name = format!("{}#{}", h.name(v), n);
-            h.var(&name)
+            Part::Is(h.var(&name))
         }
-        TermK::Func(i) => {
-            let name = h.fname(i);
-            let args = h.fargs(i).to_vec();
-            let mapped: Vec<Term> = args.into_iter().map(|a| rename_term(h, a, n)).collect();
-            h.mkf(name, &mapped)
-        }
-        _ => t,
-    }
+        _ => parts(h, t),
+    }, remade)
 }
 
 pub(crate) fn rename_lit(h: &mut Heap, l: &mut Lit, n: u64) {
@@ -4076,10 +4078,13 @@ pub fn store_has_aggregates(h: &Heap, v: &Vocab, store: &mut Store) -> bool {
     }
     let reified_ground = |t: Term| -> bool {
         fn go(h: &Heap, v: &Vocab, t: Term) -> bool {
-            match t.kind() {
-                TermK::Func(i) => h.fname(i) != v.s_var && h.fargs(i).iter().all(|a| go(h, v, *a)),
-                _ => true,
-            }
+            !any(t, |t, todo| match t.kind() {
+                TermK::Func(i) => {
+                    todo.extend(h.fargs(i));
+                    h.fname(i) == v.s_var
+                }
+                _ => false,
+            })
         }
         go(h, v, t)
     };
@@ -4933,9 +4938,15 @@ pub fn hole_reason_of(v: &Vocab, code: u8) -> Sym {
 }
 
 pub fn eval_arith(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64> {
+    let written = t;
     let t = walk(h, t, s);
     if let TermK::Int(v) = t.kind() {
         return Some(v);
+    }
+    // (a value of the facts may be deeper than the stack this reads it by; a rule's own text is not)
+    if written.is_var() && h.deeper_than(t, crate::rofl_parse::RULE_DEEP) {
+        *fail = ARITH_TYPE;
+        return None;
     }
     // a string builtin inside arithmetic (`str_len(F) - 1`) is its value
     match eval_str_op(h, t, s, fail) {
@@ -5549,22 +5560,31 @@ impl Eval {
     /// A term as a reader writes it: a list in brackets, `_` where a value is
     /// not known (src/shrug.ts `shown`, the same text).
     pub fn shown(&self, t: Term) -> String {
+        say(t, |t| self.shown_at(t))
+    }
+
+    fn shown_at(&self, t: Term) -> Vec<Piece<Term>> {
+        let text = |s: &str| Piece::Text(s.to_string());
         if t == self.unk.unknown_value {
-            return "_".into();
+            return vec![text("_")];
         }
         if matches!(t.kind(), TermK::Func(i) if self.h.fname(i) == self.v.s_lbl) {
-            return format!("_[{}]", self.label_text(t));
+            return [vec![text("_[")], self.label_text(t), vec![text("]")]].concat();
         }
         if let Some((l, ex, _)) = self.unk_parts(t) {
-            let ex = if ex.is_empty() { String::new() } else { format!(" != {}", ex.iter().map(|x| self.shown(*x)).collect::<Vec<_>>().join(", ")) };
-            return format!("_[{}{ex}]", self.label_text(l));
+            let ex = if ex.is_empty() { Vec::new() } else { listed(" != ".into(), ex, "") };
+            return [vec![text("_[")], self.label_text(l), ex, vec![text("]")]].concat();
         }
         if let Some((l, d, cases, _)) = self.by_parts(t) {
-            let cs: Vec<String> = cases.iter().map(|(c, v)| format!("{} -> {}", self.shown(*c), self.shown(*v))).collect();
-            return format!("[{}: {}, else {}]", self.label_text(l), cs.join(", "), self.shown(d));
+            let mut out = [vec![text("[")], self.label_text(l), vec![text(": ")]].concat();
+            for (i, (c, v)) in cases.into_iter().enumerate() {
+                out.extend([text(if i == 0 { "" } else { ", " }), Piece::Node(c), text(" -> "), Piece::Node(v)]);
+            }
+            out.extend([text(", else "), Piece::Node(d), text("]")]);
+            return out;
         }
         match t.kind() {
-            TermK::Atom(a) if self.h.name(a) == "$nil" => "[]".into(),
+            TermK::Atom(a) if self.h.name(a) == "$nil" => vec![text("[]")],
             TermK::Func(i) if self.h.name(self.h.fname(i)) == "$cons" => {
                 let mut xs = Vec::new();
                 let mut l = t;
@@ -5572,19 +5592,13 @@ impl Eval {
                     if self.h.name(self.h.fname(j)) != "$cons" {
                         break;
                     }
-                    xs.push(self.shown(self.h.fargs(j)[0]));
+                    xs.push(self.h.fargs(j)[0]);
                     l = self.h.fargs(j)[1];
                 }
-                format!("[{}]", xs.join(", "))
+                listed("[".into(), xs, "]")
             }
-            TermK::Func(i) => format!(
-                "{}({})",
-                self.h.name(self.h.fname(i)),
-                self.h.fargs(i).iter().map(|a| self.shown(*a)).collect::<Vec<_>>().join(", ")
-            ),
-            _ => {
-                self.h.canon(t)
-            }
+            TermK::Func(i) => listed(format!("{}(", self.h.name(self.h.fname(i))), self.h.fargs(i).iter().copied(), ")"),
+            _ => vec![Piece::Text(self.h.canon(t))],
         }
     }
 

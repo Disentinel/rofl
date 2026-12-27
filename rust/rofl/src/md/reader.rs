@@ -726,6 +726,12 @@ impl R {
     }
 
     fn term(&mut self, text: &str, intros: &mut Vec<Intro>) -> Term {
+        if too_deep(text) {
+            let deep = format!("one nested over {} deep", crate::rofl_parse::RULE_DEEP);
+            self.dropped.push(format!("{}...: a term the sentence form cannot carry, {deep}", text.chars().take(40).collect::<String>()));
+            self.bad_term = Some(deep);
+            return W;
+        }
         if rx::test(" or ", &rx::sub(r#""[^"]*"|`[^`]*`"#, text, true, "")) {
             return Or(rx::split(" or ", text).iter().map(|x| self.term(x.trim(), intros)).collect());
         }
@@ -2582,6 +2588,15 @@ fn compare(op: &str, neg: bool, a: Term, b: Term) -> Lit {
 }
 
 /// A capital in backticks would be written out as a variable: the name it can be.
+/// Whether a term is written deeper than a rule may write one.
+fn too_deep(text: &str) -> bool {
+    let mut at = 0usize;
+    text.bytes().any(|b| {
+        match b { b'(' => at += 1, b')' => at = at.saturating_sub(1), _ => {} }
+        at > crate::rofl_parse::RULE_DEEP
+    })
+}
+
 fn bad_term_said(b: &str) -> String {
     if rx::test("^`[A-Z]", b) { format!("{b} (a name starts with a small letter, `{}`; a capital is a blank)", mid(b).to_lowercase()) } else { b.to_string() }
 }

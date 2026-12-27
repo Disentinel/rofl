@@ -35,7 +35,8 @@
 //! canonical forms and is canonical again; `join_leq` is its order, `a ⊑ b`
 //! exactly when `a ⊔ b = b`. The laws below hold it to that.
 use crate::reflect::Vocab;
-use crate::term::{cmp_js, Heap, Sym, Term, TermK};
+use crate::term::{cmp_js, parts, remade, Heap, Sym, Term, TermK};
+use crate::walk::{any, fold};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 /// `Dominance` is no aggregate a program writes: it is the algebra of a
@@ -417,22 +418,23 @@ pub fn canon_set_literals(h: &mut Heap, v: &Vocab, keys: &mut KeyCache, t: Term)
     if !has_set(h, v, t) {
         return t;
     }
-    let TermK::Func(i) = t.kind() else { return t };
-    let name = h.fname(i);
-    let args: Vec<Term> = h.fargs(i).to_vec();
-    let args: Vec<Term> = args.into_iter().map(|a| canon_set_literals(h, v, keys, a)).collect();
-    if name == v.f_set && args.iter().all(|x| h.is_ground(*x)) {
-        let xs = sort_terms(h, keys, args);
-        return mk_set(h, v, xs);
-    }
-    h.mkf(name, &args)
+    fold(h, t, |h, t| parts(h, t), |h, i, args| {
+        if h.fname(i) == v.f_set && args.iter().all(|x| h.is_ground(*x)) {
+            let xs = sort_terms(h, keys, args);
+            return mk_set(h, v, xs);
+        }
+        remade(h, i, args)
+    })
 }
 
 fn has_set(h: &Heap, v: &Vocab, t: Term) -> bool {
-    match t.kind() {
-        TermK::Func(i) => h.fname(i) == v.f_set || h.fargs(i).iter().any(|a| has_set(h, v, *a)),
+    any(t, |t, todo| match t.kind() {
+        TermK::Func(i) => {
+            todo.extend(h.fargs(i));
+            h.fname(i) == v.f_set
+        }
         _ => false,
-    }
+    })
 }
 
 /// The first set in `t` written with a variable and more than one element:
@@ -440,12 +442,17 @@ fn has_set(h: &Heap, v: &Vocab, t: Term) -> bool {
 /// bound to, so as a pattern or a stored term it would hold only in the order
 /// it is written. `set(X)` is one spelling whatever X is.
 pub fn open_set(h: &Heap, v: &Vocab, t: Term) -> Option<Term> {
-    let TermK::Func(i) = t.kind() else { return None };
-    let args = h.fargs(i);
-    if h.fname(i) == v.f_set && args.len() > 1 && !h.is_ground(t) {
-        return Some(t);
-    }
-    args.iter().find_map(|a| open_set(h, v, *a))
+    let mut open = None;
+    any(t, |t, todo| {
+        let TermK::Func(i) = t.kind() else { return false };
+        let args = h.fargs(i);
+        todo.extend(args.iter().rev());
+        if h.fname(i) == v.f_set && args.len() > 1 && !h.is_ground(t) {
+            open = Some(t);
+        }
+        open.is_some()
+    });
+    open
 }
 
 /// `open_set` of a term the kernel canonicalises when it reads it (a join

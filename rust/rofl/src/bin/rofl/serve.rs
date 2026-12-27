@@ -1104,12 +1104,15 @@ impl Server {
         let e = &mut s.eval;
         let sym = e.h.intern(&text);
         fn held(h: &rofl::term::Heap, t: rofl::term::Term, out: &mut Vec<(bool, u32)>) {
-            match t.kind() {
-                rofl::term::TermK::Atom(x) => out.push((true, x)),
-                rofl::term::TermK::Str(x) => out.push((false, x)),
-                rofl::term::TermK::Func(i) => h.fargs(i).iter().for_each(|a| held(h, *a, out)),
-                _ => {}
-            }
+            rofl::walk::any(t, |t, todo| {
+                match t.kind() {
+                    rofl::term::TermK::Atom(x) => out.push((true, x)),
+                    rofl::term::TermK::Str(x) => out.push((false, x)),
+                    rofl::term::TermK::Func(i) => todo.extend(h.fargs(i)),
+                    _ => {}
+                }
+                false
+            });
         }
         let by = self.keys.entry(id).or_default().holding.get_or_insert_with(|| {
             let mut by: HashMap<(bool, u32), Vec<rofl::store::FactId>> = HashMap::new();
