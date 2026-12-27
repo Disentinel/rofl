@@ -879,7 +879,7 @@ golden_state("php_summaries", "5032a5df2b7194d9", 67580).
 golden_state("php_taint", "3c5f7e75f2f89fb9", 462399).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
 golden_state("process_reports", "d318f510b984df8d", 1620).
-golden_state("product_rofl", "74743199a8892b42", 9718).
+golden_state("product_rofl", "04b747ac9d500e47", 9718).
 golden_state("profile_model", "9309429944845259", 17434).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
