@@ -25,7 +25,6 @@ Reads:
 - from js-named-calls: [class_of](js-named-calls.rofl.md#class_of), [element_of](js-named-calls.rofl.md#element_of), [enters](js-named-calls.rofl.md#enters), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
-- from js-types, in the typed: [part](js-types.rofl.md#part)
 - from js-walk: [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
@@ -346,7 +345,9 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
    - N is `handed`;
    - unless [`in_sight`](js-prototypes.rofl.md#in_sight)(Y);
 2. if [`of_own`](js-walk-sources.rofl.md#of_own)(X) and N is `own`;
-3. if [`part`](js-types.rofl.md#part)(X, Y) in the walk and [`loaned`](#loaned)(Y, N).
+3. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`loaned`](#loaned)(Y, N);
+4. if [`element_of`](js-named-calls.rofl.md#element_of)(X, Y) and [`loaned`](#loaned)(Y, N);
+5. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`loaned`](#loaned)(Y, N).
 
 > what stands in it came with it: `const { observer } = queue[i]; observer.end()`
 
@@ -378,12 +379,6 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
 <a id="gives_handed"></a>`gives_handed`(F, I) if [`x_ret`](js-text.rofl.md#x_ret)(F, Y) and [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
-
-`part`(X, Y), in the walk either:
-
-1. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y;
-2. if [`element_of`](js-named-calls.rofl.md#element_of)(X, Y);
-3. if [`same`](js-libraries.rofl.md#same)(X, Y).
 
 > `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers.
 > `run_arg(M, I)`: M itself runs its parameter I, or a function under a key of it, before the call of M is over; so does
@@ -454,8 +449,6 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
    - [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, O);
    - [`has`](js-jsx.rofl.md#has)(O, something, G);
    - G [is a function](js-text.rofl.md#is_fn).
-
-<a id="handed_as"></a>`handed_as`(X, G) if [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, something, G).
 
 <a id="hands_run"></a>`hands_run`(X, G) if [`handed_fn`](js-callgraph.rofl.md#handed_fn)(X, I, G) in the walk and [`arg_runs`](#arg_runs)(X, I).
 
@@ -820,6 +813,8 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 `born`(X) if [`is_host`](js-walk-copies.rofl.md#is_host)(X, something).
 
+`host_at` of T, K and J is read through its rules and never stored.
+
 <a id="host_at"></a>`host_at`(T, K, J) if a job T [asks the key](js-walk-questions.rofl.md#j_at) K and J, and [`host_k`](#host_k)(K).
 
 A node is asked at(K, J) if all of:
@@ -901,7 +896,7 @@ A key K is asked for if some node [reads the key](js-bundles.rofl.md#mem) of som
 
 `pkg_of`(U, S) if all of:
   - [`pkg_of`](#pkg_of)(C, S);
-  - [`handed_as`](#handed_as)(C, F);
+  - [`handed_at`](js-walk-closures.rofl.md#handed_at)(C, something, F);
   - [`param`](js-named-calls.rofl.md#param)(U, F, something).
 
 `pkg`(E, S) if [`pkg_of`](#pkg_of)(E, S) and [`asked_of`](#asked_of)(E, something).

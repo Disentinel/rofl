@@ -230,8 +230,8 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 3. if cp(F, I) [is a job of its own](js-walk-questions.rofl.md#tok) and N is cp(F, I).
 
 A node is asked at(a key K, a job J) if all of:
-  - [`per_call`](#per_call)(it, K);
   - [`in_place`](#in_place)(it, T);
+  - [`per_call`](#per_call)(it, K);
   - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and J.
 
 `runs_plain`(C, F) if all of:

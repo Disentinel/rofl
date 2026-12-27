@@ -76,12 +76,10 @@ wants_what[walk](U)     :- wants_what[walk](R), rd_un[walk](R, U), lit_tok[walk]
 wants_what[walk](T)     :- said[walk](T, _, _).
 wants_what[walk](T)     :- open_lit[walk](_, T).
 wants_what[walk](T)     :- not_there[walk](T).
-wants_what[walk](T)     :- gives_text[walk](F, _), runs[walk](C, F), does[walk](C, T).
-wants_what[walk](T)     :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T).
-wants_what[walk](T)     :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T).
-wants_what[walk](T)     :- prim_at[walk](F), loose[walk](F, T).
+wants_what[walk](T)     :- text_for[walk](_, T).
+wants_what[walk](T)     :- prim_from[walk](_, T).
 wants_what[walk](T)     :- prim_place[walk](P), keyed[walk](P, T).
-wants_what[walk](T)     :- prim_place[walk](key(A, K)), place[walk](A, K), need[walk](O, K, T), may_hold[walk](O, A).
+wants_what[walk](T)     :- prim_need[walk](_, _, _, T).
 wants_what[walk](T)     :- prim_place[walk](fk(CD, K)), need_any[walk](CD, K, T).
 wants_what[walk](T)     :- text_param[walk](P, _, _), of[walk](_, P, T).
 

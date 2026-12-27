@@ -25,7 +25,7 @@ Reads:
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [hands](js-text.rofl.md#hands), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
-- from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [lands_key](js-walk.rofl.md#lands_key), [prim_place](js-walk.rofl.md#prim_place)
+- from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [lands_key](js-walk.rofl.md#lands_key), [prim_field](js-walk.rofl.md#prim_field), [prim_place](js-walk.rofl.md#prim_place)
 - from js-walk-closures: [loose](js-walk-closures.rofl.md#loose), [plain_t](js-walk-closures.rofl.md#plain_t)
 - from js-walk-container: [in_box](js-walk-container.rofl.md#in_box)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
@@ -376,9 +376,9 @@ Any(a class CD) asks of the object J if a node T [is the this of the class](js-p
 <a id="meets"></a>`meets`(O, M, J) either:
 
 1. if all of:
+   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`need`](js-named-calls.rofl.md#need)(O, K, J);
    - K differs from "constructor";
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
    - [`look`](#look)(CD, K, M);
    - [`member_or_fn`](#member_or_fn)(M);
 2. if all of:
@@ -479,12 +479,22 @@ An object O is asked of the object N and J either:
    - E is read(K).
 
 > a call by an interface runs many functions; on this object only the one its class holds
+> (asked of the classes the call is made on, never of every class that holds the key)
 
 <a id="runs_on"></a>`runs_on`(O, C, F) if all of:
   - [`called`](#called)(O, C);
-  - [`key_run`](#key_run)(C, K, F);
   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
+  - [`runs_of`](#runs_of)(C, CD, F).
+
+<a id="runs_of"></a>`runs_of`(C, CD, F) if all of:
+  - [`called_key`](#called_key)(C, K, CD);
+  - [`key_run`](#key_run)(C, K, F);
   - [`look`](#look)(CD, K, F).
+
+<a id="called_key"></a>`called_key`(C, K, CD) if all of:
+  - [`called`](#called)(O, C);
+  - [`call_key`](#call_key)(C, K);
+  - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD.
 
 <a id="key_run"></a>`key_run`(C, K, F) if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
@@ -515,12 +525,16 @@ An object
   - [`may_hold`](#may_hold)(it, Y);
   - [`place`](js-types.rofl.md#place)(Y, K) in the walk;
   - unless [`prim_place`](js-walk.rofl.md#prim_place)(key(Y, K)).
-- is asked of the object key(Y, K) and what(X) if all of:
-  - [`prim_place`](js-walk.rofl.md#prim_place)(key(Y, K));
-  - [`need`](js-named-calls.rofl.md#need)(it, K, J);
-  - [`may_hold`](#may_hold)(it, Y);
-  - [`place`](js-types.rofl.md#place)(Y, K) in the walk;
-  - [`asks_what`](js-walk-values.rofl.md#asks_what)(J, X).
+- is asked of the object key(Y, K) and what(X) if [`prim_need`](#prim_need)(it, Y, K, J) and [`asks_what`](js-walk-values.rofl.md#asks_what)(J, X).
+
+<a id="prim_need"></a>`prim_need`(O, X, K, J) if all of:
+  - [`prim_key`](#prim_key)(K);
+  - [`may_hold`](#may_hold)(O, X);
+  - [`prim_field`](js-walk.rofl.md#prim_field)(X, K);
+  - [`need`](js-named-calls.rofl.md#need)(O, K, J);
+  - [`place`](js-types.rofl.md#place)(X, K) in the walk.
+
+<a id="prim_key"></a>`prim_key`(K) if [`prim_field`](js-walk.rofl.md#prim_field)(something, K).
 
 `place`(X, K), in the walk either:
 

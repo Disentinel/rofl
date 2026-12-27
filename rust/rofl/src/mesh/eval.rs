@@ -403,6 +403,9 @@ fn stand(prog: &Program, rule: usize, slots: &[Val]) -> u16 {
 /// What a fact given, or a group folded, stands on.
 pub const GIVEN: u16 = 1;
 
+/// The rows a worker remembers it sent.
+const SIEVE: usize = 1 << 20;
+
 /// Whether a solution found at `cur` says the facts it was made of: where derivations are kept, and where a change
 /// asks whether one still stands.
 fn told(prog: &Program, cur: u64) -> bool {
@@ -708,6 +711,9 @@ pub struct Cx {
     /// The premises of the solution at hand, by their place in the rule's body.
     prem: Vec<Prem>,
     wbuf: Vec<u64>,
+    /// The hashes of rows sent lately, a place for each (`just_told`), and the layer they are of with its number.
+    sieve: Vec<u64>,
+    sieved: (u64, u64),
     /// Per relation the tuples a hole left unknown, each once; how deep the solution at hand reads one.
     pub usets: Vec<Set>,
     /// The same as the change now evaluated found them.
@@ -2205,6 +2211,8 @@ impl Cx {
             },
             row: Vec::new(),
             wbuf: Vec::new(),
+            sieve: Vec::new(),
+            sieved: (0, 0),
             usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
             uold: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
             said_whole: Default::default(),
@@ -3127,6 +3135,30 @@ impl Cx {
         }
     }
 
+    /// Whether this worker sent the row to its owner a little while ago, in this layer: a ring gives one row by many
+    /// ways at once, and only the first need go there. Not where a derivation beside the first is kept or counted, nor
+    /// while a change is evaluated, which takes rows out.
+    fn just_told(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) -> bool {
+        if prog.wit || epoch_of(cur) > 0 || self.negseed || prog.derived_by.is_some() || self.stats.prof.is_some() || !self.hunts.is_empty() || prog.rels[rel].own.is_some() || prog.doms.contains_key(&rel) {
+            return false;
+        }
+        // (made once the world is large, so a small one pays nothing for it, and where all the workers' are a 64th of the memory)
+        if self.sieve.is_empty() {
+            let may = crate::engine::MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed);
+            if self.stats.firings < SIEVE as u64 || may > 0 && (SIEVE * 8 * 64 * self.threads) as i64 > may {
+                return false;
+            }
+            self.sieve.resize(SIEVE, 0);
+        }
+        // (a layer begun is another one: what was said in the one before is not said in it)
+        if self.sieved.0 != stratum_of(cur) {
+            self.sieved = (stratum_of(cur), self.sieved.1 + 1);
+        }
+        let h = val::hash_row(self.sieved.1 << 32 | rel as u64, row);
+        let at = &mut self.sieve[h as usize & (SIEVE - 1)];
+        std::mem::replace(at, h) == h
+    }
+
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
         // a lattice's cell is owned by its key, so one worker holds its value; a threshold's members by their group
         let o = owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], self.peers);
@@ -3363,6 +3395,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         if prog.stands.get(rule.head.rel).is_some_and(|&x| x) {
             cx.stands_on = stand(prog, plan.rule, slots);
+        }
+        if cx.just_told(prog, rule.head.rel, &row[..n], cur) {
+            return;
         }
         let mut wit = std::mem::take(&mut cx.wbuf);
         if told(prog, cur) {

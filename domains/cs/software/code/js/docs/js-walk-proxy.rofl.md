@@ -225,11 +225,26 @@ A node is asked at(a key K, to(a node N)) if all of:
   - [`for_a_run`](#for_a_run)(N);
   - K [is asked for](js-jsx.rofl.md#known).
 
+<a id="maybe_run"></a>`maybe_run`(N) if all of:
+  - [`trap_has`](#trap_has)(F, I, something);
+  - [`param`](js-named-calls.rofl.md#param)(X, F, I);
+  - a node N [reads the key](js-bundles.rofl.md#mem) of a node X some key.
+
+`maybe_run`(M) if [`maybe_run`](#maybe_run)(N) and a node M [reads the key](js-bundles.rofl.md#mem) of a node N some key.
+
+`maybe_run`(M) if [`maybe_run`](#maybe_run)(N) and a node M [is the value of](js-bundles.rofl.md#takes) a node N.
+
 <a id="for_a_run"></a>`for_a_run`(N) either:
 
-1. if some invocation [calls what is at](js-jsx.rofl.md#callee) a node N;
-2. if a node M [reads the key](js-bundles.rofl.md#mem) of a node N some key and [`for_a_run`](#for_a_run)(M);
-3. if a node M [is the value of](js-bundles.rofl.md#takes) a node N and [`for_a_run`](#for_a_run)(M).
+1. if [`maybe_run`](#maybe_run)(N) and some invocation [calls what is at](js-jsx.rofl.md#callee) a node N;
+2. if all of:
+   - [`maybe_run`](#maybe_run)(N);
+   - a node M [reads the key](js-bundles.rofl.md#mem) of a node N some key;
+   - [`for_a_run`](#for_a_run)(M);
+3. if all of:
+   - [`maybe_run`](#maybe_run)(N);
+   - a node M [is the value of](js-bundles.rofl.md#takes) a node N;
+   - [`for_a_run`](#for_a_run)(M).
 
 > What comes under the name N reads: the trap's returns that N's name gets to, and those of the functions it hands the name on to
 

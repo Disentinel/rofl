@@ -81,7 +81,9 @@ loaned[walk](X, handed) :- each_of[walk](X, _, _).
 -- an element of a list that is not written in sight: `const [f] = queue.shift(); f()`
 loaned[walk](X, handed) :- elof[walk](X, Y), not in_sight[walk](Y).
 loaned[walk](X, own)    :- of_own[walk](X).
-loaned[walk](X, H)      :- part[walk](X, Y), loaned[walk](Y, H).
+loaned[walk](X, H)      :- takes[walk](X, Y), loaned[walk](Y, H).
+loaned[walk](X, H)      :- element_of[walk](X, Y), loaned[walk](Y, H).
+loaned[walk](X, H)      :- same[walk](X, Y), loaned[walk](Y, H).
 -- what stands in it came with it: `const { observer } = queue[i]; observer.end()`
 loaned[walk](X, H)      :- mem[walk](X, Y, _), loaned[walk](Y, H).
 -- a function that gives back what is not its own (`this.provider(uri)`, `getLogger()`) lends it on; what it was handed by
@@ -92,9 +94,6 @@ lends[walk](F, H)       :- x_ret[walk](F, Y), loaned[walk](Y, H), not is_param[w
 lends[walk](F, handed)  :- x_ret[walk](F, Y), is_param[walk](Y, M, _), M != F.
 gets_back[walk](C, A)   :- runs[walk](C, F), gives_handed[walk](F, I), arg[walk](C, I, A).
 gives_handed[walk](F, I)  :- x_ret[walk](F, Y), is_param[walk](Y, F, I).
-part[walk](X, Y) :- takes[walk](X, Y).
-part[walk](X, Y) :- element_of[walk](X, Y).
-part[walk](X, Y) :- same[walk](X, Y).
 -- `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers.
 -- `run_arg(M, I)`: M itself runs its parameter I, or a function under a key of it, before the call of M is over; so does
 -- one that hands it on to such a function. A function M only keeps (`emitter.event(f)`) is not run by who hands it over.
@@ -118,7 +117,6 @@ handed_at[walk](X, I, G)  :- handed_at[walk](X, I, E), takes[walk](E, G).
 handed_at[walk](X, I, G)  :- handed_at[walk](X, I, E), imp[walk](E, G).
 handed_fn[walk](X, I, G)  :- handed_at[walk](X, I, G), is_fn[walk](G).
 handed_fn[walk](X, I, G)  :- handed_at[walk](X, I, O), has[walk](O, _, G), is_fn[walk](G).
-handed_as[walk](X, G)     :- handed_at[walk](X, _, G).
 hands_run[walk](X, G)     :- handed_fn[walk](X, I, G), arg_runs[walk](X, I).
 handed_run[walk](C, G)    :- param_run[walk](C, _, _), runs[walk](C, G), hands_run[walk](_, G).
 handed_run[walk](C, G)    :- held_run[walk](_, C, G).
@@ -232,6 +230,7 @@ sits_out[walk](A, F) :- x_await[walk](A, _), does_it[walk](A, F).
 sits_out[walk](L, F) :- x_iter[walk](L, _), does_it[walk](L, F).
 sits_out[walk](M, F) :- k_catch[walk](M), waited[walk](M, A), sits_out[walk](A, F).
 born[walk](X) :- is_host[walk](X, _).
+view host_at(T, K, J).
 host_at[walk](T, K, J) :- j_at[walk](T, K, J), host_k[walk](K).
 does[walk](X, at(K, J)) :- open[walk](X, T), is_host[walk](X, _), host_at[walk](T, K, J).
 host_k[walk](K) :- e_eff[walk](_, K, _).
@@ -266,5 +265,5 @@ pkg_of[walk](N, S) :- pkg[walk](E, S), asked_of[walk](E, at(_, to(N))).
 pkg_of[walk](N, S) :- pkg_job[walk](S, U), j_at[walk](U, _, to(N)).
 pkg_of[walk](C, S) :- pkg_of[walk](N, S), callee[walk](C, N).
 pkg_of[walk](C, S) :- pkg[walk](E, S), asked_of[walk](E, run(C)).
-pkg_of[walk](U, S) :- pkg_of[walk](C, S), handed_as[walk](C, F), param[walk](U, F, _).
+pkg_of[walk](U, S) :- pkg_of[walk](C, S), handed_at[walk](C, _, F), param[walk](U, F, _).
 pkg[walk](E, S) :- pkg_of[walk](E, S), asked_of[walk](E, _).

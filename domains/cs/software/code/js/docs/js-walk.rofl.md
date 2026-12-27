@@ -360,7 +360,7 @@ F is asked of its argument at an index I a job J either:
 `guard`(U, How, Kind), in the walk if all of:
   - [`tested_at`](#tested_at)(N, G, How);
   - [`kind_test`](#kind_test)(G, O, Kind);
-  - [`ref_of`](#ref_of)(O, B, K, File);
+  - [`test_ref`](#test_ref)(O, B, K, File);
   - [`ref_within`](#ref_within)(U, N, B, K, File);
   - unless [`set_within`](#set_within)(N, B, K, File).
 
@@ -411,25 +411,59 @@ F is asked of its argument at an index I a job J either:
 
 > what is tested, by how it is written: `x`, `x.k`, `this.k`
 
-<a id="ref_of"></a>`ref_of`(O, Name, N, File) either:
+<a id="kind_of"></a>`kind_of`(O) if [`kind_test`](#kind_test)(something, O, something).
 
-1. if O [reads](js-dataflow.rofl.md#ident_in) Name in File and N is `none`;
-2. if O [reads the key](js-bundles.rofl.md#mem) of a node X N and X [reads](js-dataflow.rofl.md#ident_in) Name in File;
+<a id="test_ref"></a>`test_ref`(O, Name, N, File) either:
+
+1. if [`kind_of`](#kind_of)(O), O [reads](js-dataflow.rofl.md#ident_in) Name in File, and N is `none`;
+2. if all of:
+   - [`kind_of`](#kind_of)(O);
+   - O [reads the key](js-bundles.rofl.md#mem) of a node X N;
+   - X [reads](js-dataflow.rofl.md#ident_in) Name in File;
 3. if all of:
+   - [`kind_of`](#kind_of)(O);
    - O [reads the key](js-bundles.rofl.md#mem) of a node X N;
    - X [is the this of](js-text.rofl.md#this_of) some function;
    - [`at`](#at)(O, File, something);
    - Name is "this";
 4. if all of:
+   - [`kind_of`](#kind_of)(O);
    - O [reads the key](js-bundles.rofl.md#mem) of a node X N;
    - [`tcls`](js-text.rofl.md#tcls)(X, something);
    - [`at`](#at)(O, File, something);
    - Name is "this".
 
+> ...and every read of what some test names in the file
+
+<a id="name_tested"></a>`name_tested`(B, File) if [`test_ref`](#test_ref)(something, B, something, File).
+
+<a id="ref_of"></a>`ref_of`(O, Name, N, File) either:
+
+1. if all of:
+   - [`name_tested`](#name_tested)(Name, File);
+   - O [reads](js-dataflow.rofl.md#ident_in) Name in File;
+   - N is `none`;
+2. if all of:
+   - [`name_tested`](#name_tested)(Name, File);
+   - a node X [reads](js-dataflow.rofl.md#ident_in) Name in File;
+   - O [reads the key](js-bundles.rofl.md#mem) of X N;
+3. if all of:
+   - O [reads the key](js-bundles.rofl.md#mem) of a node X N;
+   - X [is the this of](js-text.rofl.md#this_of) some function;
+   - [`at`](#at)(O, File, something);
+   - [`name_tested`](#name_tested)("this", File);
+   - Name is "this";
+4. if all of:
+   - O [reads the key](js-bundles.rofl.md#mem) of a node X N;
+   - [`tcls`](js-text.rofl.md#tcls)(X, something);
+   - [`at`](#at)(O, File, something);
+   - [`name_tested`](#name_tested)("this", File);
+   - Name is "this".
+
 <a id="tests_ref"></a>`tests_ref`(N, B, K, File) if all of:
   - [`tested_at`](#tested_at)(N, G, something);
   - [`kind_test`](#kind_test)(G, O, something);
-  - [`ref_of`](#ref_of)(O, B, K, File).
+  - [`test_ref`](#test_ref)(O, B, K, File).
 
 <a id="ref_within"></a>`ref_within`(U, N, B, K, File) if all of:
   - [`tests_ref`](#tests_ref)(N, B, K, File);
@@ -854,14 +888,19 @@ A node X is asked a job N either:
 <a id="prim_value"></a>`prim_value`(T) either:
 
 1. if all of:
+   - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(T, something);
    - a node T [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - V differs from `undefined`;
    - V differs from `null`;
-2. if [`prim_said`](#prim_said)(T), unless T [is a function](js-text.rofl.md#is_fn);
+2. if all of:
+   - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(T, something);
+   - [`prim_said`](#prim_said)(T);
+   - unless T [is a function](js-text.rofl.md#is_fn);
 3. if all of:
+   - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(T, something);
+   - [`param`](js-named-calls.rofl.md#param)(T, F, I);
    - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
-   - [`prim_said`](#prim_said)(P);
-   - [`param`](js-named-calls.rofl.md#param)(T, F, I).
+   - [`prim_said`](#prim_said)(P).
 
 > `Object.assign('a', { run() {} })` is an object of its own, with what is copied onto it
 

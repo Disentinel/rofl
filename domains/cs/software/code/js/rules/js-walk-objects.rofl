@@ -101,7 +101,7 @@ called[walk](any(CD), C) :- callee[walk](C, N), own_key[walk](CD, N, _).
 -- a key: a method is run, a getter or a run method gives back, a field is a place of the object
 may_hold[walk](O, A) :- class_of[walk](O, CD), above[walk](CD, A).
 may_hold[walk](any(CD), B) :- above[walk](B, CD).
-meets[walk](O, M, J) :- need[walk](O, K, J), K != "constructor", class_of[walk](O, CD), look[walk](CD, K, M), member_or_fn[walk](M).
+meets[walk](O, M, J) :- class_of[walk](O, CD), need[walk](O, K, J), K != "constructor", look[walk](CD, K, M), member_or_fn[walk](M).
 meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), K != "constructor", look_below[walk](CD, K, M), member_or_fn[walk](M).
 -- `super.m()`: the class is written, the one the method's class stands on, whatever object `this` is
 does[walk](M, run(C)) :- callee[walk](C, N), super_read[flow](N, B, K), look[walk](B, K, M), is_fn[walk](M).
@@ -130,7 +130,10 @@ of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C
 hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[walk](C, N), mem[walk](N, R, K), not from_keeper[walk](C, _, _, _).
 hangs[walk](N, R, read(K)) :- returns_own[walk](F), runs[walk](N, F), reads[walk](N), mem[walk](N, R, K).
 -- a call by an interface runs many functions; on this object only the one its class holds
-runs_on[walk](O, C, F) :- called[walk](O, C), key_run[walk](C, K, F), class_of[walk](O, CD), look[walk](CD, K, F).
+-- (asked of the classes the call is made on, never of every class that holds the key)
+runs_on[walk](O, C, F) :- called[walk](O, C), class_of[walk](O, CD), runs_of[walk](C, CD, F).
+runs_of[walk](C, CD, F) :- called_key[walk](C, K, CD), key_run[walk](C, K, F), look[walk](CD, K, F).
+called_key[walk](C, K, CD) :- called[walk](O, C), call_key[walk](C, K), class_of[walk](O, CD).
 key_run[walk](C, K, F) :- runs[walk](C, F), bound[walk](F), call_key[walk](C, K).
 runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk](C, K, F), look_below[walk](CD, K, F).
 call_key[walk](C, K) :- callee[walk](C, N), mem[walk](N, _, K).
@@ -140,7 +143,9 @@ returns_own[walk](F) :- from_run[walk](ret(F), _).
 returns_own[walk](F) :- own_via[walk](F, _).
 returns_own[walk](F) :- own_thru[walk](F, _, _).
 of[walk](O, key(A, K), J) :- need[walk](O, K, J), may_hold[walk](O, A), place[walk](A, K), not prim_place[walk](key(A, K)).
-of[walk](O, key(A, K), what(X)) :- prim_place[walk](key(A, K)), need[walk](O, K, J), may_hold[walk](O, A), place[walk](A, K), asks_what[walk](J, X).
+of[walk](O, key(A, K), what(X)) :- prim_need[walk](O, A, K, J), asks_what[walk](J, X).
+prim_need[walk](O, A, K, J) :- prim_key[walk](K), may_hold[walk](O, A), prim_field[walk](A, K), need[walk](O, K, J), place[walk](A, K).
+prim_key[walk](K) :- prim_field[walk](_, K).
 place[walk](A, K) :- kept[walk](A, K, _).
 place[walk](A, K) :- ctorp[walk](A, K, _).
 -- from a place of the object to the next one

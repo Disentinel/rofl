@@ -53,9 +53,12 @@ trap_has[walk](G, J, E)     :- trap_has[walk](F, I, V), hands_target[walk](F, I,
 hands_target[walk](F, I, G, J, whole) :- trap_has[walk](F, I, _), param[walk](X, F, I), src[walk](ret(F), C), runs[walk](C, G), arg[walk](C, J, X).
 hands_target[walk](F, I, G, J, K) :- trap_has[walk](F, I, _), param[walk](X, F, I), elof[walk](A, X), elof_at[walk](A, K), src[walk](ret(F), C), runs[walk](C, G), arg[walk](C, J, A).
 does[walk](V, at(K, to(N))) :- trap_has[walk](F, I, V), param[walk](X, F, I), mem[walk](N, X, K), for_a_run[walk](N), known[walk](K).
-for_a_run[walk](N)          :- callee[walk](_, N).
-for_a_run[walk](N)          :- mem[walk](M, N, _), for_a_run[walk](M).
-for_a_run[walk](N)          :- takes[walk](M, N), for_a_run[walk](M).
+maybe_run[walk](N)          :- trap_has[walk](F, I, _), param[walk](X, F, I), mem[walk](N, X, _).
+maybe_run[walk](M)          :- maybe_run[walk](N), mem[walk](M, N, _).
+maybe_run[walk](M)          :- maybe_run[walk](N), takes[walk](M, N).
+for_a_run[walk](N)          :- maybe_run[walk](N), callee[walk](_, N).
+for_a_run[walk](N)          :- maybe_run[walk](N), mem[walk](M, N, _), for_a_run[walk](M).
+for_a_run[walk](N)          :- maybe_run[walk](N), takes[walk](M, N), for_a_run[walk](M).
 -- What comes under the name N reads: the trap's returns that N's name gets to, and those of the functions it hands the name on to
 for_name[walk](N, F, 1)     :- asked_by[walk](P, N), trap_of[walk](P, F).
 for_name[walk](N, G, L)     :- for_name[walk](N, F, J), name_on[walk](F, J, E, L), gets_to[walk](N, E), runs[walk](E, G).

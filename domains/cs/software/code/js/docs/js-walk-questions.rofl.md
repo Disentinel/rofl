@@ -223,9 +223,14 @@ A node E ends at a job R either:
 1. if some node [ends at](#ends_at) a job R;
 2. if [`looked`](js-libraries.rofl.md#looked)(R) and a job R [waits on a key](js-libraries.rofl.md#rd_t);
 3. if [`in_tok`](#in_tok)(something, R);
-4. if some object [asks of the object](js-named-calls.rofl.md#inst) R and R [waits on a key](js-libraries.rofl.md#rd_t);
-5. if [`comes_in`](#comes_in)(R);
-6. if [`at_this`](#at_this)(something, R).
+4. if [`inst_rd`](#inst_rd)(something, R).
+
+<a id="inst_rd"></a>`inst_rd`(O, R) if an object O [asks of the object](js-named-calls.rofl.md#inst) R and R [waits on a key](js-libraries.rofl.md#rd_t).
+
+`read_open`(R) either:
+
+1. if [`comes_in`](#comes_in)(R);
+2. if [`at_this`](#at_this)(something, R).
 
 <a id="stood"></a>`stood`(T, K) if [`read_open`](js-walk-lists.rofl.md#read_open)(rd(T, K)).
 
@@ -251,18 +256,25 @@ A job N hands on under its key J either:
 
 > which reads ask it: only where that is looked at
 
-<a id="read_by"></a>`read_by`(R) either:
+<a id="read_by"></a>`read_by`(R) if [`looked`](js-libraries.rofl.md#looked)(R) and a job R [waits on a key](js-libraries.rofl.md#rd_t).
 
-1. if [`looked`](js-libraries.rofl.md#looked)(R) and a job R [waits on a key](js-libraries.rofl.md#rd_t);
-2. if [`read_by`](#read_by)(rd(T, K)), [`step_k`](#step_k)(T, K, U), and R is rd(U, K).
+> (the steps are in goes_to_rd already)
+
+`read_by`(rd(U, K)) if all of:
+  - [`read_by`](#read_by)(rd(T, K));
+  - [`handed_to`](#handed_to)(T, U);
+  - [`goes_to_rd`](js-named-calls.rofl.md#goes_to_rd)(rd(T, K), rd(U, K));
+  - [`stood`](#stood)(T, K).
 
 <a id="reader"></a>`reader`(E, N) either:
 
 1. if [`read_by`](#read_by)(rd(T, K)), a job T [asks the key](#j_at) K and to(N), and E is rd(T, K);
 2. if all of:
-   - [`read_by`](#read_by)(rd(T, K));
-   - [`step_k`](#step_k)(T, K, U);
    - [`reader`](#reader)(rd(U, K), N);
+   - [`goes_to_rd`](js-named-calls.rofl.md#goes_to_rd)(rd(T, K), rd(U, K));
+   - [`read_by`](#read_by)(rd(T, K));
+   - [`handed_to`](#handed_to)(T, U);
+   - [`stood`](#stood)(T, K);
    - E is rd(T, K).
 
 <a id="rd_at"></a>`rd_at`(R, K, J) if a job R [hands on under its key](js-named-calls.rofl.md#rd_in) at(K, J).
@@ -410,11 +422,14 @@ A job
 
 An object
 
-- asks of the object J if it [asks of the object](js-named-calls.rofl.md#inst) R and [`rd_un`](#rd_un)(R, J).
+- asks of the object J if [`inst_rd`](#inst_rd)(it, R) and [`rd_un`](#rd_un)(R, J).
 - asks of the object at(K, J) if all of:
-  - it [asks of the object](js-named-calls.rofl.md#inst) R;
+  - [`inst_rd`](#inst_rd)(it, R);
   - [`rd_at`](#rd_at)(R, K, J);
-  - [`obj_k`](#obj_k)(it, K).
+  - it [is made of](js-named-calls.rofl.md#class_of) a class CD;
+  - [`class_k`](js-named-calls.rofl.md#class_k)(CD, K).
+
+Any(CD) asks of the object at(K, J) if [`inst_rd`](#inst_rd)(any(CD), R), [`rd_at`](#rd_at)(R, K, J), and [`below_k`](#below_k)(CD, K).
 
 <a id="at_this"></a>`at_this`(X, R) if all of:
   - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, something);
@@ -675,11 +690,6 @@ A node E is asked a job N either:
 3. if [`put_on`](js-walk-objects.rofl.md#put_on)(O, K, something) and an object O [is made of](js-named-calls.rofl.md#class_of) a class CD.
 
 <a id="below_k"></a>`below_k`(CD, K) if a class B [stands on](js-walk-objects.rofl.md#above) a class CD and [`class_k`](js-named-calls.rofl.md#class_k)(B, K).
-
-<a id="obj_k"></a>`obj_k`(O, K) either:
-
-1. if an object O [is made of](js-named-calls.rofl.md#class_of) a class CD and [`class_k`](js-named-calls.rofl.md#class_k)(CD, K);
-2. if [`below_k`](#below_k)(CD, K) and O is any(CD).
 
 > which keys, the class says: every object of it is asked the same of the same job
 
