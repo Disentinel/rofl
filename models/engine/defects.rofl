@@ -30,6 +30,9 @@ class(tool,     "a check is there and does not speak: excused by name, blind to 
 edb(is).
 is(w_an_excuse_of_the_lint_is_of_one_rule, tool).
 is(w_js_a_function_wrapped_and_put_back, wrap).
+is(w_js_called_from_code_built_as_text, unsaid).
+is(w_js_list_length_says_which_function, table).
+is(w_js_made_for_a_name_is_not_found_by_it, wrap).
 is(w_js_rules_that_read_much_for_little, cost).
 is(w_one_harness_for_every_door, door).
 is(w_js_comparator_of_every_observable_meets_every_value, instance).

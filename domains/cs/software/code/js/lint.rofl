@@ -441,3 +441,6 @@ shape_ok(r59348b36, instance_lost, "owed: w_js_every_caller_hands_one_set, what 
 shape_ok(r8d11dc3e, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 84 x 173").  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 shape_ok(rd7b5bea1, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 84 x 173").  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).
 shape_ok(rcba1db68, instances_meet, "owed: w_js_rules_that_read_much_for_little, a question is read on through every place the ring of questions passes; 2542 x 37, 31 of 10 000 steps").  -- reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), step_k[walk](T, K, U), reader[walk](rd(U, K), N).
+-- a getter a helper lays, and an object walked by its own names (js-walk-wrapped.rofl, js-walk-own-names.rofl)
+lint_no_instance(laid_by, "the call of the helper stands beside the getter, the object and the function that call hands").
+lint_no_instance(one_of_all, "a place of the loop and the call of `Object.keys` it goes through, both written at one place").

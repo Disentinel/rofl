@@ -44,19 +44,17 @@ bo_ran("tables.js", 7, "tables.js", 8).  bo_ran("tables.js", 10, "utils.cjs", 1)
 bo_ran("tables.js", 12, "utils.cjs", 2).  bo_ran("tables.js", 13, "keep.cjs", 2).  bo_ran("tables.js", 13, "keep.cjs", 3).
 bo_ran("tables.js", 15, "tables.js", 5).  bo_ran("tables.js", 16, "tables.js", 5).  bo_ran("tables.js", 17, "tables.js", 6).
 bo_ran("tables.js", 18, "tables.js", 7).  bo_ran("tables.js", 18, "tables.js", 8).  bo_ran("tables.js", 20, "tables.js", 9).
+bo_ran("bound.js", 7, "bound.js", 3).
 -- named and not run: which class of two came into one field, which wrapper of a list stands inside which, and
 -- a method no run called (brothers.js, 4)
 bo_may("bound.js", 20, "bound.js", 18).  bo_may("bound.js", 23, "bound.js", 22).
 bo_may("brothers.js", 3, "brothers.js", 2).  bo_may("brothers.js", 4, "brothers.js", 8).  bo_may("brothers.js", 4, "brothers.js", 9).
 bo_may("context.js", 5, "context.js", 2).  bo_may("context.js", 6, "context.js", 1).
--- run and not named (w_js_method_of_a_bound_result): the object a bound method gives back, asked for its own method
-bo_gap("bound.js", 7, "bound.js", 3).
 bo_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
 bo_call(C) :- call[value](C).
 bo_call(C) :- construct[value](C).
 bo_says(F, L, G, M) :- bo_call(C), may_run[code](C, X), at[tree](C, P, L), at[tree](X, Q, M), bo_name(P, F), bo_name(Q, G).
--- all three must be empty: a run the model does not name, a name no run explains, a gap that closed
+-- both must be empty: a run the model does not name, a name no run explains
 bo_missing(F, L, G, M) :- bo_ran(F, L, G, M), not bo_says(F, L, G, M).
-bo_extra(F, L, G, M)   :- bo_says(F, L, G, M), not bo_ran(F, L, G, M), not bo_may(F, L, G, M), not bo_gap(F, L, G, M).
-bo_closed(F, L, G, M)  :- bo_gap(F, L, G, M), bo_says(F, L, G, M).
+bo_extra(F, L, G, M)   :- bo_says(F, L, G, M), not bo_ran(F, L, G, M), not bo_may(F, L, G, M).
 alarm(bo_missing).  alarm(bo_extra).
