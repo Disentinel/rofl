@@ -1470,6 +1470,10 @@ impl Server {
     fn op_ask(&mut self, r: &Value) -> Result<Value, String> {
         let q = str_of(r, "query", "ask needs `query`")?.to_string();
         let w = self.world(r)?;
+        if let Some(Err(e)) = w.raised().map(|img| img.whole_for(&[&q])) {
+            eprintln!("{e}; computed anew");
+            w.raised = None;
+        }
         if let Some(img) = w.raised() {
             let rels = img.rows_for(&[&q]);
             let told = rofl::mesh::ask::answer(&rels, img.coned, false, &q).map(|a| {

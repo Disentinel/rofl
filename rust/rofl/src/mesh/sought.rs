@@ -5,7 +5,7 @@
 
 use super::eval::{self, Cx, AXIOM, FOLDED};
 use super::image::Image;
-use super::plan::{Program, RRule, RawLit, B, RB, T};
+use super::plan::{Program, RRule, RawLit, RB, T};
 use super::val;
 use super::store::{Arrangement, Set, Sets, Shard};
 use super::why::At;
@@ -19,8 +19,6 @@ pub struct Sought<'a> {
     arrs: Vec<Arrangement>,
     pub at: Arc<At>,
     by: Mutex<By>,
-    /// The relations read, whose rows are summed once the walk is over.
-    read: Mutex<crate::mesh::HashSet<usize>>,
 }
 
 /// What the search holds between two facts, and the derivations of those found last.
@@ -122,14 +120,7 @@ impl<'a> Sought<'a> {
         prog.rels.iter().filter_map(|r| r.fin).for_each(|f| folded[f] = true);
         prog.thrs.iter().for_each(|t| folded[t.cnt] = true);
         let by = By { cx: Cx::new(0, 1, prog), slots: vec![0; 64], found: Default::default() };
-        Ok(Sought { prog, sets: sets.pop().unwrap(), folded, arrs, at: At::found(), by: Mutex::new(by), read: Default::default() })
-    }
-
-    /// Whether every row the search read is as it was written.
-    pub fn whole(&self, img: &Image) -> bool {
-        let mut rs: Vec<usize> = self.read.lock().unwrap().iter().copied().collect();
-        rs.sort_by_key(|&r| std::cmp::Reverse(self.sets[r].rows.len()));
-        img.whole_at(&rs)
+        Ok(Sought { prog, sets: sets.pop().unwrap(), folded, arrs, at: At::found(), by: Mutex::new(by) })
     }
 
     /// Every derivation of row `i` of `rel`, the one it was first founded on first.
@@ -145,17 +136,6 @@ impl<'a> Sought<'a> {
         if rules.is_empty() || prog.given.read().unwrap().contains(&f) {
             out.push((eval::GIVEN, vec![AXIOM]));
         }
-        let mut read = self.read.lock().unwrap();
-        if read.insert(rel) || !rules.is_empty() {
-            for b in prog.rules.iter().filter(|r| r.head.rel == rel).flat_map(|r| &r.body) {
-                match b {
-                    B::Pos(a) | B::Neg(a) => _ = read.insert(prog.rels[a.rel].tree.map_or(a.rel, |t| prog.trees[t].of)),
-                    B::Agg(ai, _) => _ = read.insert(prog.aggs[*ai].into),
-                    B::Op(..) => {}
-                }
-            }
-        }
-        drop(read);
         by.cx.sought = Some(out);
         by.cx.hunt = Some(f);
         for t in rules.iter().flat_map(|b| &b.plans).flat_map(|&p| prog.plans[p].trees()) {

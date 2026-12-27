@@ -3510,7 +3510,7 @@ fn extreme_of(op: &str) -> bool {
 /// (mesh/resume.rs `View`), each of its 256 parts checked against its sum when first read.
 pub struct At {
     own: Vec<[u64; 2]>,
-    kept: Option<(&'static [[u64; 2]], &'static [u64], Vec<std::sync::OnceLock<bool>>)>,
+    kept: Option<(&'static [[u64; 2]], &'static [u64], Vec<std::sync::OnceLock<std::ops::Range<usize>>>)>,
     /// Of a world kept without derivations, the facts a walk met, in the order it did (mesh/sought.rs).
     met: Option<std::sync::Mutex<Met>>,
     /// The facts come since it was made, where a world held takes its changes itself (mesh/warm.rs): each stands for the
@@ -3620,10 +3620,11 @@ impl At {
         self.kept.as_ref().map_or(&self.own, |k| k.0)
     }
 
-    /// The words of the part of `pairs` whose ids begin with the byte `b`.
-    pub fn part(pairs: &[[u64; 2]], b: usize) -> std::ops::Range<usize> {
+    /// The part of `pairs` whose ids begin with the byte `b`.
+    fn part(pairs: &[[u64; 2]], b: usize) -> std::ops::Range<usize> {
         let top = |x: &[u64; 2]| (x[0] >> 56) as usize;
-        2 * pairs.partition_point(|x| top(x) < b)..2 * pairs.partition_point(|x| top(x) <= b)
+        let from = pairs.partition_point(|x| top(x) < b);
+        from..pairs.partition_point(|x| top(x) <= b).max(from)
     }
 
     fn place(x: u64) -> (u32, u32, u32) {
@@ -3643,19 +3644,25 @@ impl At {
         if let Some(&i) = self.news.at.get(&f) {
             return Some(pairs.len() + i as usize);
         }
-        if let Some((p, sums, checked)) = &self.kept {
-            let b = (f >> 55) as usize;
-            let whole = *checked[b].get_or_init(|| {
-                // SAFETY: the pairs are words, two to a pair
-                let words = unsafe { std::slice::from_raw_parts(p.as_ptr().cast::<u64>(), p.len() * 2) };
-                crate::mesh::image::sum(&words[At::part(p, b)]) == sums[b]
-            });
-            if !whole {
-                crate::mesh::resume::DAMAGED.store(true, std::sync::atomic::Ordering::Relaxed);
-                return None;
-            }
+        if self.kept.is_some() {
+            // (within its part alone: the others are not checked)
+            let at = self.whole_part((f >> 55) as usize);
+            let i = at.start + pairs[at.clone()].partition_point(|x| x[0] >> 1 < f);
+            return (i < at.end && pairs[i][0] >> 1 == f).then_some(i);
         }
         find(pairs, f)
+    }
+
+    /// Where the pairs of a kept index whose ids begin with the byte `b` lie, once they are found as they were written.
+    fn whole_part(&self, b: usize) -> std::ops::Range<usize> {
+        let (p, sums, checked) = self.kept.as_ref().expect("an index kept in a file");
+        checked[b].get_or_init(|| {
+            let at = At::part(p, b);
+            if crate::mesh::image::sum(p[at.clone()].as_flattened()) != sums[b] {
+                crate::mesh::resume::stop_damaged();
+            }
+            at
+        }).clone()
     }
 
     /// The fact at place `i`: its id, and its worker, relation and row.
@@ -3668,6 +3675,7 @@ impl At {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (u64, u32, u32, u32)> + '_ {
+        (0..self.kept.as_ref().map_or(0, |k| k.1.len())).for_each(|b| _ = self.whole_part(b));
         self.pairs().iter().map(|x| {
             let (w, rel, i) = At::place(x[1]);
             (x[0] >> 1, w, rel, i)

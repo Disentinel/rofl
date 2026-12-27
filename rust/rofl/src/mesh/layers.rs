@@ -193,7 +193,7 @@ pub fn take(prog: &mut Program, img: &std::sync::Arc<Image>, workers: usize, who
     let roots = began.iter().map(|&r| prog.rels[r].name.clone()).filter(|x| !x.starts_with('$') && !x.ends_with("[$kernel]")).collect();
     let from = prog.below(&kept);
     let prog = &*prog;
-    let (sets, held) = if prog.wit { from_state(prog, img, workers, &kept)? } else { from_rows(prog, img, workers, &kept, from, whole) };
+    let (sets, held) = if prog.wit { from_state(prog, img, workers, &kept)? } else { img.whole_of(|_| true)?; from_rows(prog, img, workers, &kept, from, whole) };
     let left = (0..n).map(|r| !prog.wit && !whole && kept[r] && prog.rels[r].tree.is_none() && !read_above(prog, r, from)).collect();
     let again = (!prog.wit).then(|| Again::new(prog, img, workers, &kept, whole)).flatten().map(std::sync::Arc::new);
     Ok(Taken { sets, held, left, from, again, heads, roots })

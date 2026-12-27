@@ -92,8 +92,8 @@ fn a_world_that_keeps_its_provenance_records_it() {
     let keeps = format!("{text}kept(provenance).\n");
     let records = |cache: &str| {
         let bytes = std::fs::read(d.kept(cache)).unwrap();
-        assert!(bytes.windows(8).any(|w| w == b"meshstt9") != bytes.windows(8).any(|w| w == b"meshrow3"), "{cache}: neither or both");
-        bytes.windows(8).any(|w| w == b"meshstt9")
+        assert!(bytes.windows(8).any(|w| w == b"meshsttA") != bytes.windows(8).any(|w| w == b"meshrow4"), "{cache}: neither or both");
+        bytes.windows(8).any(|w| w == b"meshsttA")
     };
     std::fs::write(d.0.join("w.rofl"), text).unwrap();
     let plain = d.rofl("asked", &["ask", ask]);
@@ -114,21 +114,44 @@ fn a_world_that_keeps_its_provenance_records_it() {
     }
 }
 
+/// The file `p` with a byte changed in one word of every `step`, each time in another place of the word, kept as the
+/// world of a run of `args`: it answers `told`, or says that the file is damaged, and never dies on it.
+fn damaged(d: &Dir, p: &Path, step: usize, args: &[&str], told: &str) {
+    let whole = std::fs::read(p).unwrap();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let one = |n: usize| {
+        let at = n * step * 8 + n % 8;
+        let cache = format!("{at}-{}", args[0]);
+        let to = d.0.join(&cache).join("rofl/worlds").join(p.file_name().unwrap());
+        let mut bytes = whole.clone();
+        bytes[at] ^= 0x55;
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::write(&to, &bytes).unwrap();
+        let (code, out, err) = d.rofl(&cache, args);
+        assert!(code == 0 && out == told || code == 2 && err.contains("damaged"), "byte {at} of {}: {code} {out} {err}", whole.len());
+        assert!(!err.contains("panicked"), "byte {at} of {}: {err}", whole.len());
+        d.kept(&cache);
+        std::fs::remove_dir_all(d.0.join(&cache)).unwrap();
+        err.contains("damaged")
+    };
+    let take = || Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|n| n * step * 8 + 8 <= whole.len());
+    let said: usize = std::thread::scope(|sc| {
+        let ts: Vec<_> = (0..4).map(|_| sc.spawn(|| std::iter::from_fn(&take).filter(|&n| one(n)).count())).collect();
+        ts.into_iter().map(|t| t.join().unwrap()).sum()
+    });
+    assert!(said * 4 > whole.len() / 8 / step, "{said} of the changed files are said to be damaged");
+}
+
 #[test]
 fn a_damaged_part_is_said_and_never_read() {
     let (_, text, ask, facts) = WORLDS[0];
     let d = Dir::new("damaged");
     std::fs::write(d.0.join("w.rofl"), text).unwrap();
-    d.rofl("asked", &["ask", ask]);
-    let p = d.kept("asked");
-    let recorded = d.rofl("recorded", &["why", facts[0]]).1;
-    let whole = std::fs::read(&p).unwrap();
-    for at in (whole.len() / 40..whole.len()).step_by(whole.len() / 40) {
-        let mut bytes = whole.clone();
-        bytes[at] ^= 0x55;
-        std::fs::write(&p, &bytes).unwrap();
-        let (code, out, err) = d.rofl("asked", &["why", facts[0]]);
-        assert!(code == 0 && out == recorded || code != 0 && err.contains("damaged"), "byte {at} of {}: {code} {out} {err}", whole.len());
-        d.kept("asked");
-    }
+    // a world of its rows alone, and one of its derivations: walked in place, then taken on by an edit
+    d.rofl("rows", &["ask", ask]);
+    let recorded = d.rofl("wits", &["why", facts[0]]).1;
+    damaged(&d, &d.kept("rows"), 23, &["why", facts[0]], &recorded);
+    damaged(&d, &d.kept("wits"), 41, &["why", facts[0]], &recorded);
+    std::fs::write(d.0.join("w.rofl"), format!("{text}edge(x,y).\n")).unwrap();
+    damaged(&d, &d.kept("wits"), 41, &["why", facts[0]], &recorded);
 }
