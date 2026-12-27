@@ -1,0 +1,65 @@
+-- models/engine/model-map.rofl: WHAT A MODEL WRITTEN IN ROFL IS MADE OF, read from its rules and no data: its relations by book,
+-- what each column holds (domains/cs/software/lint/sorts.rofl), the terms it makes, and what a rule reads to conclude what.
+-- `npm run model:map -- js` loads the model, `@lint` and `rule_at(R, File, Line, End)` of scanners/rules_at.ts beside it.
+edb(rule_at).      -- rule_at(R, File, Line, End): the rules of the model, and where each is written
+
+mm_rule(R)            :- rule_at(R, _, _, _).
+mm_head(R, r(P, B))   :- mm_rule(R), cl_head(R, P, B).
+mm_reads(R, r(P, B))  :- mm_rule(R), premise_lit(R, _, L), L = $lit(P, B, _, _).
+mm_reads(R, r(P, B))  :- mm_rule(R), premise_lit(R, _, $not(L)), L = $lit(P, B, _, _).
+mm_agg(R, T)          :- mm_rule(R), premise_lit(R, _, $agg(_, _, _, _, T)).
+mm_agg(R, T)          :- mm_agg(R, $cons(_, T)).
+mm_reads(R, r(P, B))  :- mm_agg(R, $cons(L, _)), L = $lit(P, B, _, _).
+mm_reads(R, r(P, B))  :- mm_agg(R, $cons($not(L), _)), L = $lit(P, B, _, _).
+
+-- the relations: made by rules, or given (a fact of the scanner, a table of the model)
+relation(Q, made)     :- mm_head(_, Q).
+relation(Q, given)    :- mm_reads(_, Q), not mm_head(_, Q).
+rules_of(Q, N)        :- mm_head(_, Q), N is count(R : mm_head(R, Q)).
+read_by(Q, N)         :- mm_reads(_, Q), N is count(R : mm_reads(R, Q)).
+
+-- a step is made by one rule for one rule, a name for the middle of a thought
+step(Q)               :- read_by(Q, 1), rules_of(Q, 1).
+
+-- the areas: a book is what one kind of question is answered in
+book_of(r(P, B), B)   :- relation(r(P, B), _).
+area(B, Rels, Rules)  :- area_rels(B, Rels), area_rules(B, Rules).
+area_rels(B, N)       :- book_of(_, B), N is count(Q : relation(Q, made), book_of(Q, B)).
+area_rules(B, N)      :- book_of(_, B), N is count(R : mm_in(R, B)).
+mm_in(R, B)           :- mm_head(R, r(_, B)).
+crosses_area(A, B, N) :- mm_from(_, A, B), N is count(R : mm_from(R, A, B)).
+mm_from(R, A, B)      :- mm_head(R, r(_, B)), mm_reads(R, r(_, A)).
+
+-- the entities: what a column holds
+holds(r(P, B), J, S)  :- mm_head(_, r(P, B)), column(P, B, J, S).
+holds(r(P, B), J, S)  :- relation(r(P, B), _), cl_table(P, J, S).
+mixed(Q, J)           :- holds(Q, J, S), holds(Q, J, Z), S != Z.
+entity(Q, J, S)       :- holds(Q, J, S), not mixed(Q, J).
+entity(Q, J, node)    :- mixed(Q, J), not holds(Q, J, word).
+entity(Q, J, any)     :- mixed(Q, J), holds(Q, J, word).
+entity_in(S, N)       :- entity(_, _, S), N is count(Q : entity(Q, _, S), relation(Q, made)).
+ties(S, Z, N)         :- entity(Q, 1, S), entity(Q, 2, Z), N is count(X : entity(X, 1, S), entity(X, 2, Z), relation(X, made)).
+
+-- the terms the model makes: things no source holds, named by `lint_inside` as "via/2.1" (the functor, its arity, the place)
+term_in(Q, F)         :- mm_head(R, Q), cs_hslot(R, _, A), lint_inside(A, At, _), F is str_seg(At, ".", 0).
+term_kind(F, N)       :- term_in(_, F), N is count(Q : term_in(Q, F)).
+
+-- what is for something: a relation named outside of the model, and all it is made from
+edb(named_outside).   -- named_outside(P, B, Who, File): scanners/model_asked.py; Who: `use` or `test`
+for_use(r(P, B))      :- named_outside(P, B, use, _).
+for_use(P)            :- for_use(Q), mm_head(R, Q), mm_reads(R, P).
+for_test(r(P, B))     :- named_outside(P, B, test, _).
+for_test(P)           :- for_test(Q), mm_head(R, Q), mm_reads(R, P).
+for_nothing(Q)        :- relation(Q, made), not for_use(Q), not for_test(Q).
+only_tested(Q)        :- relation(Q, made), for_test(Q), not for_use(Q).
+lost_rule(R)          :- mm_head(R, Q), for_nothing(Q).
+tested_rule(R)        :- mm_head(R, Q), only_tested(Q).
+
+-- what did not work over the code it was shown. A rule that never ran is not among them: a view is unfolded into who reads it,
+-- and what answers a question nobody asked is left out
+edb(ran).             -- ran(R, How): `rofl explain --json` lists R over some project; How: `fired`, it concluded something there, or `silent`
+silent(R)             :- mm_rule(R), ran(R, silent), not ran(R, fired).
+silent_in(F, M, N)    :- in_file(F, M), N is count(R : silent(R), rule_at(R, F, _, _)).
+in_file(F, N)         :- rule_at(_, F, _, _), N is count(R : rule_at(R, F, _, _)).
+lost_in(F, N)         :- in_file(F, _), N is count(R : lost_rule(R), rule_at(R, F, _, _)), N > 0.
+tested_in(F, N)       :- in_file(F, _), N is count(R : tested_rule(R), rule_at(R, F, _, _)), N > 0.

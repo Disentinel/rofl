@@ -1,0 +1,54 @@
+-- examples/checks/model-map-check.rofl: WHAT A MODEL IS MADE OF, HELD ON A PLANTED ONE (models/engine/model-map.rofl, model-twice.rofl).
+-- Beside each thing said twice stands one that only looks so, and beside each relation nobody asks one that is asked.
+edb(mt_a). edb(mt_b). edb(mt_c).
+
+-- the second is the first with one premise more; the third turns its columns, the fourth denies less
+mt_kin(X, Y) :- mt_a(X, Z), mt_b(Z, Y).
+mt_kin(P, Q) :- mt_a(P, R), mt_b(R, Q), mt_c(R, 1).
+mt_kin(X, Y) :- mt_a(Y, Z), mt_b(Z, X), mt_c(Z, 2).
+mt_no(X) :- mt_c(X, 3), not mt_a(X, _).
+mt_no(X) :- mt_c(X, 3), mt_c(Y, 4), not mt_a(X, Y).
+
+-- another name, and two that are not: a column turned, a constant asked
+mt_same(X, Y) :- mt_kin(X, Y).
+mt_turned(X, Y) :- mt_kin(Y, X).
+mt_ones(X) :- mt_c(X, 6).
+want_alias(mt_same). want_alias(mt_lost).
+
+-- three rules one table would say, and one of another shape
+mt_kind(X, red) :- mt_c(X, 11).
+mt_kind(X, blue) :- mt_c(X, 12).
+mt_kind(X, green) :- mt_c(X, 13).
+mt_kind(X, Y) :- mt_c(X, 14), mt_b(X, Y).
+
+-- asked from outside, asked by a test, and by nobody
+mt_door(X) :- mt_same(X, _), mt_kind(X, _).
+mt_trial(X) :- mt_turned(X, _).
+mt_lost(X) :- mt_under(X).
+mt_under(X) :- mt_ones(X), mt_no(X).
+named_outside(mt_door, main, use, "a").
+named_outside(mt_trial, main, test, "b").
+want_lost(mt_lost). want_lost(mt_under). want_lost(mt_ones). want_lost(mt_no).
+want_tested(mt_trial). want_tested(mt_turned).
+
+-- a rule here is known by the number in its text
+mt_no_of(R, N)  :- cs_slot(R, _, 2, N), cs_pos(R, _, mt_c), int is type_of(N), N != 4.
+rule_at(R, "f", N, N) :- mt_no_of(R, N).
+rule_at(R, "f", 0, 0) :- concludes(R, H), mt_plain(H).
+rule_at(R, "f", 1, 1) :- concludes(R, mt_kin), not mt_numbered(R).
+mt_numbered(R) :- mt_no_of(R, _).
+mt_plain(mt_same). mt_plain(mt_turned). mt_plain(mt_door). mt_plain(mt_trial). mt_plain(mt_lost). mt_plain(mt_under).
+
+got_covered(N)  :- covered(S, _), rule_at(S, _, N, _).
+map_missed(covered)   :- not got_covered(1).
+map_wrong(covered, N) :- got_covered(N), N != 1.
+map_wrong(maybe, S)   :- maybe_covered(S, _).
+map_missed(P)   :- want_alias(P), not alias(r(P, main), _).
+map_wrong(alias, Q)   :- alias(Q, _), Q = r(P, main), not want_alias(P).
+map_missed(table)     :- not table_of(r(mt_kind, main), _, 3).
+map_wrong(table, N)   :- table_of(_, _, N), N != 3.
+map_missed(P)   :- want_lost(P), not for_nothing(r(P, main)).
+map_wrong(lost, P)    :- for_nothing(r(P, main)), not want_lost(P).
+map_missed(P)   :- want_tested(P), not only_tested(r(P, main)).
+map_wrong(tested, P)  :- only_tested(r(P, main)), not want_tested(P).
+alarm(map_missed). alarm(map_wrong).
