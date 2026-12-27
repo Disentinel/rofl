@@ -204,6 +204,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivati
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_of_many_files", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_the_random_edits_found", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "what_a_change_breaks_beside_a_fact_that_comes_back", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_question_answered_on_demand_runs_what_its_rules_read", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "one_world_says_one_thing", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_name_the_world_lacks_evaluates_nothing", test).
