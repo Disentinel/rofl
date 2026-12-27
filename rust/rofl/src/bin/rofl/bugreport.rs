@@ -6,7 +6,7 @@
 use crate::load;
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 const POLICY: &str = include_str!("redact.rofl");
@@ -42,14 +42,13 @@ pub fn main(args: Vec<String>) {
         eprintln!("usage: rofl bugreport VERB ARGS... > report.md   (the command as you ran it, after `rofl`)");
         std::process::exit(load::USAGE);
     }
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("rofl"));
     let start = std::time::Instant::now();
     // a world kept by an earlier run would be answered without evaluating, and say nothing: the run is fresh and keeps nothing
     let cache = rofl::tmp::at("bugreport");
-    let mut child = match Command::new(&exe).args(&args).env("MESH_TRACE", "1").env("XDG_CACHE_HOME", &cache).env("ROFL_CACHE_GB", "0").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+    let mut child = match rofl::md::this_command().and_then(|mut c| c.args(&args).env("MESH_TRACE", "1").env("XDG_CACHE_HOME", &cache).env("ROFL_CACHE_GB", "0").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("rofl bugreport: {}: {e}", exe.display());
+            eprintln!("rofl bugreport: {e}");
             std::process::exit(load::DEFECT);
         }
     };

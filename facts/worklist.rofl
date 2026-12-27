@@ -5149,7 +5149,8 @@ work_closed_by(w_rust_cfg_twins, "domains/cs/software/code/rust/cfg.rofl").
 
 work(w_cells_are_asked_with_other_heights,
   "agg_sealed ASKED LEAVES OUT FOUR CELLS (2026-12-24). The tables of the kernel (agg_cell, agg_sealed, agg_member, hole, shrug, unknown) were asked of both engines over the 466 small worlds of facts/checks.rofl. A cell a hole holds whose group nobody asked for was missing and is told now; of agg_precise_holes four are missing still (rules r8c09006d and r972d00cf over g3 and g7). Elsewhere the engine names more cells than src/api.ts, which leaves out those over the kernel's own relations. Next: which path of the aggregate holes those four without noting the group.").
-work_state(w_cells_are_asked_with_other_heights, open).
+work_state(w_cells_are_asked_with_other_heights, done).
+work_closed_by(w_cells_are_asked_with_other_heights, "examples/checks/agg-cells-named.rofl").
 work(w_derivations_asked_of_calls_and_ticks,
   "derived_by ASKED OF rofl serve AFTER TICKS IS OF THE LAST TICK ONLY (2026-12-24). `rofl load --ticks` tells the derivations of every tick; a session told to tick keeps those of a past tick only where derived_by was asked before it, and marks the answer partial otherwise. 7 worlds, owed in facts/checks.rofl. Next: a session of a world with derivations asked for keeps each tick's, or the answer names the ticks it is missing.").
 work_state(w_derivations_asked_of_calls_and_ticks, done).
@@ -5181,8 +5182,8 @@ work(w_memory_after_the_derivations,
   "THE WRITING OF THE WORLD TAKES AS MUCH AS THE EVALUATION NOW (2026-12-26, f_a_fact_says_what_its_rule_matched). At six crates 1867 MB at the peak, in the largest layer: sorted rows of the indexes 557, the sets 867, the facts given 112 (held from the start only to be written at the end), the tables of the indexes 103; and nearly that again while the world is written, 399 of it the index of every fact by its id, made whole and sorted. Next: that index made and written a part at a time, by the first byte of the id, as its sums already are; the facts given told by the rows of the sets.").
 work_state(w_memory_after_the_derivations, done).
 work(w_rows_held_for_no_reader,
-  "WHAT AN EVALUATION STILL HOLDS AND NOBODY READS (2026-12-27, f_a_world_was_ready_for_changes_it_never_took). At six crates, of 1724 MB at the peak: the facts given, 82 MB held from the start only to be written at the end, though the sets hold the same rows; and the first sorted copy of a relation, kept to its relation's last reader though no rule reads that copy any more (about 60 MB in the largest layer), since a world with unknowns looks a fact up there. Next: the facts given told by the sets of the relations no rule concludes, and the first copy let go where no unknown came.").
-work_state(w_rows_held_for_no_reader, open).
+  "WHAT AN EVALUATION STILL HOLDS AND NOBODY READS (2026-12-27, f_a_world_was_ready_for_changes_it_never_took). At six crates, of 1724 MB at the peak: the facts given, 82 MB held from the start only to be written at the end, though the sets hold the same rows; and the first sorted copy of a relation, kept to its relation's last reader though no rule reads that copy any more (about 60 MB in the largest layer), since a world with unknowns looks a fact up there. Next: the facts given told by the sets of the relations no rule concludes, and the first copy let go where no unknown came. DONE the same day (f_what_is_held_only_to_be_written_waits_on_disk): 1584 MB. Left: 415 MB of derivations and 470 MB of rows are what is asked for; 6352 files of vscode with proofs do not fit 40 GB of disk.").
+work_state(w_rows_held_for_no_reader, done).
 work(w_checks_at_the_edge_of_their_time,
   "CHECKS OF CI STAND AT THE EDGE OF THEIR OWN LIMIT, 240 s, and go red by the runner they get (2026-12-26): on main `whycheck` takes lint_csharp in 237 and 238 s (scan_requests 229), and `test:cargo` takes js_sources_edited_go_by_delta and a_js_files_facts_taken_out_are_the_fresh_world in 151 to 236 s; on a quick runner half of it. Each evaluates a whole language model several times. Done when none takes over half its limit on the slow runners, by asking less or by a part of its own, not by a longer limit.").
 work_state(w_checks_at_the_edge_of_their_time, done).
@@ -5529,7 +5530,8 @@ work(w_js_a_mock_reaches_every_test,
 work_state(w_js_a_mock_reaches_every_test, open).
 work(w_a_cover_depends_on_the_workers,
   "THE COVER OF A JOIN LATTICE'S VALUE IS NOT THE SAME ON ONE WORKER AND ON SEVERAL (2026-12-27). agg_join_witness evaluated by `rofl mesh --world --state` gives one state in 12 runs of 12 on one worker (the golden's), another on two, and three different ones in 12 runs on four: ajw_m(live_out, b3, ..) has set(z) or set(x,z). Each is a cover, its header promises the canonical one. `npm test` asks on one worker and does not see it; `rofl load` and `rofl ask` take more. Not traced. Done when the state is one for 1, 2 and 4 workers.").
-work_state(w_a_cover_depends_on_the_workers, open).
+work_state(w_a_cover_depends_on_the_workers, done).
+work_closed_by(w_a_cover_depends_on_the_workers, "rust/rofl/tests/workers_agree.rs").
 work_state(w_rs_record_on_the_engine_by_hand, done).
 work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/run.ts").
 work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/built.ts").
@@ -5573,22 +5575,26 @@ work_state(w_cargo_js_tests_take_minutes, done).
 work_closed_by(w_cargo_js_tests_take_minutes, "rust/rofl/tests/retract_set.rs").
 work(w_the_members_of_a_cell_differ_by_workers,
   "WHICH FACT STANDS FOR A MEMBER OF A CELL, AND IN WHAT ORDER THE MEMBERS ARE NUMBERED, DIFFERS BY RUN ON TWO WORKERS (2026-12-27, `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --workers 4 --only agg_threshold_strata agg_threshold_eval agg_threshold_witness agg_minmax_witness agg_join_witness`). `agg_member_prem` names another of several facts that give one member (`at_vouch(w1, c1, mail)` or `.. phone`), and `agg_member` of agg_join_witness gives a member another height (7 or 8) and so another number. The values of the cells are the same. By the language a witness is the lowest derivation, then the first in canonical order, so one is right. Next: choose the member's fact by its text and take its height from the least derivation, whatever came first (mesh/why.rs `cells`).").
-work_state(w_the_members_of_a_cell_differ_by_workers, open).
+work_state(w_the_members_of_a_cell_differ_by_workers, done).
+work_closed_by(w_the_members_of_a_cell_differ_by_workers, "rust/rofl/tests/workers_agree.rs").
 work(w_the_heaviest_key_of_a_profile_differs_by_workers,
   "`hot[profile]` NAMES ANOTHER KEY AS THE HEAVIEST FROM RUN TO RUN ON TWO WORKERS (2026-12-27, scripts/mesh_hold.ts --workers 4 --only profile profile_model join_through_constants): a rule's lookups are counted per worker and by what each looked up first. A profile is of a run, not of the world, so no answer of a program is at fault, but a rule over `hot` then says otherwise by run. Next: count a key over all the workers before the heaviest is taken, or say in docs/cli.md that `hot` is of one run.").
 work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
 work(w_unknowns_rest_on_other_roots,
   "WHAT AN UNKNOWN RESTS ON IS ANOTHER SET OF ROOTS IN EACH ENGINE IN SOME TEN WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). The places and the reasons are the same. In agg_sub_holes, demand_asked_hole and demand_scc mesh names faults the place never read: where it holds no edge from the place it takes every fault the relation rests on (`rests_on`, `from_all` of mesh/shrug.rs), and a wrong cause sends a person to a rule that is no cause. In interval and agg_cell_shrug_wfs_history it leaves one out. Next: the edge written where a subsumption and a call answered on demand read what is not known, and `from_all` gone.").
-work_state(w_unknowns_rest_on_other_roots, open).
+work_state(w_unknowns_rest_on_other_roots, done).
+work_closed_by(w_unknowns_rest_on_other_roots, "facts/goldens.rofl").
 work(w_an_unknown_is_named_wider_in_one_engine,
-  "ONE ENGINE NAMES AN UNKNOWN PLACE WIDER THAN THE OTHER (2026-12-27, unknown_owes of facts/checks.rofl): `da_d(k, $unknown_value)` against `da_d(k, k)`, the call it was asked by; `$cell(R, 1, 0, [$unknown_value])` against `[a]`. Both are true, and the narrow one tells a person more. Next: the narrow name in both.").
+  "WHAT AN UNKNOWN MEETS IS NAMED BY THE ORDER THE PREMISES ARE READ IN (2026-12-27). In every world of the tree the engines name one place (facts/goldens.rofl); in a world written for it they do not: with p(b, ?) unknown and q(a), q(b) known, `o(X) :- q(X), p(_, X)` leaves o(a) and o(b) unknown in mesh and o(?) in src/aggeval.ts, and `o(X) :- p(_, X), q(X)` leaves o(?) in both. All are true, and the narrow one tells a person more: a value not known that met a known row is that row's. Next: the narrow name in both, whatever the order (look_side of mesh/eval.rs keeps a label it met, unifyUnknown of src/unify.ts binds nothing).").
 work_state(w_an_unknown_is_named_wider_in_one_engine, open).
 work(w_typescript_says_more_is_unknown,
   "src/aggeval.ts LEAVES UNKNOWN WHAT mesh DECIDES (2026-12-27, unknown_owes of facts/checks.rofl): a threshold one firing short, a tree under a declared closure, a widening that descends from its hole, `unknown(A)` of a threshold; and it notes a rule answered on demand that would conclude nothing. Next: for each, whether mesh decides rightly, and then src/aggeval.ts as mesh, or the world said to be of one engine.").
-work_state(w_typescript_says_more_is_unknown, open).
+work_state(w_typescript_says_more_is_unknown, done).
+work_closed_by(w_typescript_says_more_is_unknown, "facts/goldens.rofl").
 work(w_mesh_says_more_is_unknown,
   "mesh HOLES CELLS AND PLACES src/aggeval.ts DOES NOT IN SIX WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). In feature_behaviour `X is sum(V ; W : evidence(P, K, Name, W), measures[snap](T, W, M, V))` stands behind cost_metric(M), and mesh sums the group M = answer too, whose values are texts: six holes agg_type_error of cells nobody asked for, and the world is told partial for them. The others: the bridge of a why over holistic aggregates and lattices, demand_neg_flush, and demand_asked_fault, where a rule answered on demand is asked with nothing bound though no premise asks it so, and its str_len of no value is a fault. Next: a group no solution of the premises asks for makes no hole.").
-work_state(w_mesh_says_more_is_unknown, open).
+work_state(w_mesh_says_more_is_unknown, done).
+work_closed_by(w_mesh_says_more_is_unknown, "facts/goldens.rofl").
 work_closed_by(w_js_closures_of_one_maker_meet, "domains/cs/software/code/js/rules/js-named-calls.rofl").
 work_closed_by(w_js_closures_of_one_maker_meet, "examples/checks/v8/src/makers.js").
 work(w_js_object_walked_by_its_own_names,
