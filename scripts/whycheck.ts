@@ -532,13 +532,27 @@ function askedOfLoad(rep: Report, w0: World, kept: World, qs: Q[], got: A[] | nu
   if (declared(w0)) storedOracle(rep, kept, big ? [] : qs, texts, state);
 }
 
-/** What `check` left of a big world, a part of the run of its own: each evaluation of it is a good part of the limit. */
-function checkRest(w0: World, dir: string): Report {
+/** A Rust-only world's questions put to rofl serve; null where it cannot be (it reads its own profile: the run it was evaluated
+ *  in, and serve's, file by file, is another), undefined where serve does not evaluate it. */
+async function askedOfServe(rep: Report, port: RoflPort, kept: World, qs: Q[]): Promise<A[] | null | undefined> {
+  if (!servable(kept) || /\[profile\]\(/.test(filesText(kept.files))) { rep.loadOnly.push(kept.name); return null; }
+  try { return await served(port, kept, qs); } catch (e) { rep.bad.push(`${kept.name} serve does not evaluate it: ${(e as Error).message}`); return undefined; }
+}
+
+/** WHAT `check` LEFT OF A BIG WORLD, each a part of the run of its own, since each evaluation of it is a good part of the limit:
+ *  its questions to rofl serve, then to rofl load. `dir` holds its state, the questions and, once asked, serve's answers. */
+async function checkRest(w0: World, dir: string): Promise<Report> {
   const rep: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
-  const { qs, got } = JSON.parse(fs.readFileSync(path.join(dir, 'asked'), 'utf8')) as { qs: Q[]; got: A[] | null };
-  const state = fs.readFileSync(path.join(dir, 'state'), 'utf8');
+  const at = (f: string): string => path.join(dir, f), read = (f: string) => JSON.parse(fs.readFileSync(at(f), 'utf8'));
+  const kept = readable(w0), qs: Q[] = read('questions');
+  if (!fs.existsSync(at('served'))) {
+    const port = await RoflPort.start();
+    try {
+      const got = await askedOfServe(rep, port, kept, qs);
+      if (got !== undefined) { fs.writeFileSync(at('served'), JSON.stringify(got)); return { ...rep, rest: dir }; }
+    } finally { await port.stop(); }
+  } else askedOfLoad(rep, w0, kept, qs, read('served'), fs.readFileSync(at('state'), 'utf8'), true);
   fs.rmSync(dir, { recursive: true });
-  askedOfLoad(rep, w0, readable(w0), qs, got, state, true);
   return rep;
 }
 
@@ -565,17 +579,15 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (stopped && !cut) rep.cut.push(w0.name);
         // (an excise compares two worlds: each is cut where it got to, and a big one is evaluated twice for it)
         const qs = all.filter((q) => q.op !== 'excise' || !(big || cut || stopped));
-        // a world that reads its own profile reads the run it was evaluated in, and serve's, file by file, is another
-        let got: A[] | null = null;
-        if (servable(kept) && !/\[profile\]\(/.test(filesText(kept.files))) try { got = await served(port, kept, qs); } catch (e) { rep.bad.push(`${kept.name} serve does not evaluate it: ${(e as Error).message}`); continue; }
-        if (!got) rep.loadOnly.push(kept.name);
         rep.asked += qs.length;
         if (big) {
           rep.rest = fs.mkdtempSync(path.join(os.tmpdir(), 'whycheck-rest-'));
-          fs.writeFileSync(path.join(rep.rest, 'asked'), JSON.stringify({ qs, got }));
+          fs.writeFileSync(path.join(rep.rest, 'questions'), JSON.stringify(qs));
           fs.writeFileSync(path.join(rep.rest, 'state'), state);
+          continue;
         }
-        else askedOfLoad(rep, w0, kept, qs, got, state, false);
+        const got = await askedOfServe(rep, port, kept, qs);
+        if (got !== undefined) askedOfLoad(rep, w0, kept, qs, got, state, false);
         continue;
       }
       const { r, w } = built!;
@@ -661,7 +673,7 @@ const asked = all.filter((w) => w.oneEngine !== 'ts');
 
 if (argv.includes(WORKER)) {
   const byName = new Map(asked.map((w) => [w.name, w]));
-  process.on('message', async ({ name, rest }: Item) => { process.send!(rest ? checkRest(byName.get(name)!, rest) : await check([byName.get(name)!], firstName)); });
+  process.on('message', async ({ name, rest }: Item) => { process.send!(rest ? await checkRest(byName.get(name)!, rest) : await check([byName.get(name)!], firstName)); });
   process.on('disconnect', () => process.exit(0));
   process.send!('ready');
   await new Promise(() => {});
@@ -682,8 +694,9 @@ const worker = (): Promise<void> => new Promise((done) => {
   let at: Item | undefined, since = 0, timer: NodeJS.Timeout | undefined, over = false;
   const ended = (rep: Report): void => {
     const { name, rest } = at!, was = reps.get(name);
-    took.set(rest ? `${name} (the rest)` : name, (Date.now() - since) / 1000);
-    reps.set(name, was ? { ...was, bad: [...was.bad, ...rep.bad], walled: [...was.walled, ...rep.walled] } : rep);
+    const part = !rest ? name : rep.rest ? `${name} (serve)` : `${name} (load)`;
+    took.set(part, (Date.now() - since) / 1000);
+    reps.set(name, was ? { ...was, bad: [...was.bad, ...rep.bad], loadOnly: [...was.loadOnly, ...rep.loadOnly], walled: [...was.walled, ...rep.walled] } : rep);
     if (rep.rest) queue.unshift({ name, rest: rep.rest });
   };
   const next = (): void => {
