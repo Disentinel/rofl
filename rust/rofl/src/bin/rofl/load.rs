@@ -134,6 +134,8 @@ fn cut_why(s: &Session) -> String {
     } else if rofl::mesh::CLOCK_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
         let ms = rofl::mesh::DEADLINE.load(std::sync::atomic::Ordering::Relaxed);
         format!("the clock wall of {} s that --budget set was met; a longer --budget goes further", ms.div_ceil(1000))
+    } else if rofl::mesh::NEST_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
+        format!("the world stopped at the nesting wall: {}", rofl::mesh::nest_said())
     } else if s.eval.space_cut() {
         format!("the row wall of {} rows that --space set was met; a larger --space goes further while memory holds", s.eval.space)
     } else if rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 > s.eval.budget / 2 && !rofl::mesh::RULE_HOLES.lock().unwrap().is_empty() {
@@ -2000,7 +2002,7 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
     let profile = rofl::mesh::PROFILED.lock().unwrap().take();
-    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
+    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if rofl::mesh::NEST_STOPPED.load(std::sync::atomic::Ordering::Relaxed) { Some(format!("the nesting wall ({})", rofl::mesh::nest_said())) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
     let stopped = stopped.map(|w| if o.qs.is_empty() { format!("{w}, every layer of the world asked for; `--ask L` runs only what the question L needs") } else { w });
     (s, texts, stopped, profile)
 }

@@ -166,6 +166,35 @@ pub static DEADLINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 /// The caller's limit in milliseconds, said by the wall's shrug.
 pub static CLOCK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static CLOCK_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// THE NESTING WALL: a rule that wraps a term in itself without end (`p(f(T)) :- p(T)`) makes a term a level deeper
+/// each round. One nested deeper than `NEST_MOST` stops the world as at the step budget, its hole `nesting_exhausted`,
+/// before it is deeper than a thread's stack can print; what is said of it names the rule. News are looked at each
+/// `NEST_EACH` rounds, `NEST_NEWS` of them: a layer of fewer rounds, as nearly every one is, pays nothing.
+pub static NEST_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The nesting wall was met since the caller last took this (rofl serve says `"stopped":"nesting"`), and by which rule.
+pub static NEST_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static NEST_BY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+pub const NEST_MOST: usize = 10_000;
+const NEST_EACH: u64 = 256;
+const NEST_NEWS: usize = 64;
+
+/// What the nesting wall says.
+pub fn nest_said() -> String {
+    format!("a term is nested over {NEST_MOST} deep, which a rule that wraps it without end does: {}", NEST_BY.lock().unwrap())
+}
+
+/// Whether `t`, written in a rule, builds a term named `name` around a variable.
+fn wraps(t: &T, name: Val) -> bool {
+    fn open(t: &T) -> bool {
+        match t {
+            T::Var(_) => true,
+            T::Const(_) => false,
+            T::Func(_, a) => a.iter().any(open),
+        }
+    }
+    matches!(t, T::Func(n, a) if *n == name && a.iter().any(open) || a.iter().any(|x| wraps(x, name)))
+}
+
 /// A caller's `limit.bytes` (rofl serve): past this many bytes the process holds, the world stops at the memory
 /// wall; 0, none. The run's own, as `DEADLINE`.
 pub static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -194,18 +223,18 @@ pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 /// The layer the evaluation is in: every one below it whole, no wall having stopped it before the layer began.
 pub static WHOLE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Whether a wall of what the machine gives already stopped the world: walled() met it, nothing measured anew.
+/// Whether a wall of what the machine gives, or the nesting wall, already stopped the world, nothing measured anew.
 #[inline]
 pub fn stopped() -> bool {
     use std::sync::atomic::Ordering::Relaxed;
-    MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed)
+    MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed) || NEST_WALL.load(Relaxed)
 }
 
 /// Whether a wall of what the machine gives (memory, the caller's clock) stops the world here.
 #[inline]
 pub fn walled() -> bool {
     use std::sync::atomic::Ordering::Relaxed;
-    if MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed) {
+    if stopped() {
         return true;
     }
     let d = DEADLINE.load(Relaxed);
@@ -5006,6 +5035,33 @@ impl Worker {
         }
     }
 
+    /// Meets the nesting wall where one of the news holds a term nested past it; each look, `nth`, takes other news.
+    fn nested(&self, news: &[(u32, u32)], nth: u64) {
+        let step = news.len() / NEST_NEWS + 1;
+        let looked = || news.iter().skip(nth as usize % step).step_by(step).filter(|x| x.0 & (UNEWS | PNEWS) == 0).flat_map(|&(rel, i)| {
+            let rel = (rel & !NNEWS & !FNEWS & !RNEWS) as usize;
+            let set = &self.cx.sets[rel];
+            let row = if set.w == 0 { &[] } else { set.row(i as usize) };
+            row.iter().filter(|&&v| val::is_func(v)).map(move |&v| (rel, v))
+        });
+        let d = val::dict();
+        if !d.nested_past(looked().map(|x| x.1).collect(), NEST_MOST) {
+            return;
+        }
+        let Some((rel, v)) = looked().find(|x| d.nested_past(vec![x.1], NEST_MOST)) else { return };
+        let name = d.name_of(v).unwrap_or_default();
+        let by = || self.prog.rules.iter().filter(|x| x.head.args.iter().any(|t| wraps(t, name)));
+        let rule = by().find(|x| x.head.rel == rel).or_else(|| by().next());
+        let mut said = NEST_BY.lock().unwrap();
+        if !NEST_WALL.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            NEST_STOPPED.store(true, std::sync::atomic::Ordering::Relaxed);
+            *said = match rule {
+                Some(x) => format!("rule {}", x.text.replacen(' ', ": ", 1)),
+                None => format!("the rules of {}", self.prog.rels[rel].name),
+            };
+        }
+    }
+
     /// Round `r` starts: every new fact of it runs the plans it starts.
     /// Fires the round's news until the outboxes hold `OUT_CAP` words; true when news are left for another call.
     pub fn fire(&mut self, r: u64) -> bool {
@@ -5051,6 +5107,10 @@ impl Worker {
                     all[r] += std::mem::take(c);
                 }
             }
+        }
+        let round = (r >> 8) & 0xffff_ffff;
+        if begins && round >= NEST_EACH && round.is_multiple_of(NEST_EACH) {
+            self.nested(&news, round / NEST_EACH);
         }
         // (a round that stopped to send goes on here with what is left of its news: it is said once)
         if self.cx.me == 0 && begins {

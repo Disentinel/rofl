@@ -526,6 +526,10 @@ pub fn spent(prog: &Program, wall: &str) -> Val {
         let ms = crate::mesh::eval::CLOCK_MS.load(std::sync::atomic::Ordering::Relaxed) as i64;
         return d.func(d.atom("spent"), &[d.atom("ms"), val::int(ms + 1), val::int(ms)]);
     }
+    if wall == "nesting_exhausted" {
+        let most = crate::mesh::eval::NEST_MOST as i64;
+        return d.func(d.atom("spent"), &[d.atom("depth"), val::int(most + 1), val::int(most)]);
+    }
     d.func(d.atom("spent"), &[d.atom(if prog.wall == "space_exhausted" { "rows" } else { "steps" }), val::int(prog.budget as i64 + 1), val::int(prog.budget as i64)])
 }
 
