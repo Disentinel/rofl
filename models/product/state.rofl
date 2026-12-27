@@ -22,6 +22,7 @@ edb(entry_runs).  -- (kind, word, function): the entry's code reaches it, in the
 edb(ran_for).     -- (snapshot, kind, word, function): the same of an earlier one, of functions idle in the last
 edb(fn_lines).    -- (function, file, line, lines)
 edb(for_goal).    -- (feature, intent of models/process/mgmt/intents.rofl)
+edb(way).         -- (kind, word, intent): the entry is no feature but a way one reaches its user, and what that way is for
 edb(will_run).    -- (work item, function): the item connects it
 edb(gone_to).     -- (function, what does its work now, how that is known)
 edb(kept_for).    -- (function, why it stands though nothing runs it)
@@ -38,11 +39,14 @@ ran_once(Q) :- ran(Q, _).
 -- ===================================================================== FROM A GOAL DOWN TO A LINE
 serves_feature(Q, F) :- entry_runs(K, W, Q), offers(_, K, W, F).
 serves_goal(Q, G)    :- serves_feature(Q, F), for_goal(F, G).
+serves_goal(Q, G)    :- entry_runs(K, W, Q), way(K, W, G).
 has_goal(Q)          :- serves_goal(Q, _).
-goal_lines(G, Fns, L) :- for_goal(_, G), Fns is count(Q : serves_goal(Q, G)), L is sum(N ; P : serves_goal(P, G), fn_lines(P, _, _, N)).
+goal_lines(G, Fns, L) :- aimed_at(G), Fns is count(Q : serves_goal(Q, G)), L is sum(N ; P : serves_goal(P, G), fn_lines(P, _, _, N)).
+aimed_at(G) :- for_goal(_, G).
+aimed_at(G) :- way(_, _, G).
 -- what only one goal needs: what falls with it
 two_goals(Q) :- serves_goal(Q, G), serves_goal(Q, H), G != H.
-only_for(G, L) :- for_goal(_, G), L is sum(N ; Q : serves_goal(Q, G), fn_lines(Q, _, _, N), not two_goals(Q)).
+only_for(G, L) :- aimed_at(G), L is sum(N ; Q : serves_goal(Q, G), fn_lines(Q, _, _, N), not two_goals(Q)).
 
 -- ===================================================================== THE STATES
 planned(Q, W) :- will_run(W, Q), work_state(W, open).
