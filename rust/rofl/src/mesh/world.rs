@@ -584,9 +584,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
     let mut not_given = Vec::new();
     // (a retraction writes every `asserted_by` row a load left noted, to find the fact's: a world with a fact out
-    // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them)
+    // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them; they
+    // are noted again, for a retraction from the world handed back to tell what the program declared)
     let ab = s.eval.v.asserted_by;
-    let noted: Option<std::collections::HashSet<crate::store::FactId>> = (!retract.is_empty() && !s.eval.reads_assertions).then(|| s.eval.store.rel_all(&s.eval.h, ab).into_iter().collect());
+    let noted = (!retract.is_empty() && !s.eval.reads_assertions).then(|| (s.eval.store.rel_all(&s.eval.h, ab).into_iter().collect::<std::collections::HashSet<_>>(), s.eval.pending_assert.clone()));
     for q in retract.iter().filter(|_| brk!("retract_ignored" => false; true)) {
         if let Ok(l) = s.eval.parse_lit(q) {
             let name = s.eval.h.name(l.rel).to_string();
@@ -615,9 +616,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
-    if let Some(noted) = noted {
+    if let Some((noted, pending)) = noted {
         let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
         s.eval.store.remove_many(&written);
+        s.eval.pending_assert = pending;
     }
     // (a fact taken out, a file refused: the facts are not what the files state)
     let told = retract.is_empty() && tick.is_none() && refs.len() == texts.len();

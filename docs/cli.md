@@ -109,9 +109,12 @@ an evaluation only where something reads it (`derived_by`, `asserted_by`, `domin
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
 says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
-`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
-the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
-fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran, and so does a session of `rofl serve`: it keeps
+none of them, and evaluates the ticks again from what its journal says it was told, so a session of any length holds no
+more for it, and asking costs the ticks before (500 small ticks, 13 s). A question that names its tick,
+`derived_by(F, R, 3)`, costs the ticks up to that one. A session opened from a seed or an image has no such journal: it
+tells the tick it stands at, says `"partial":true`, and in `"short"` which ticks are missing and why. An excise of a
+world that a budget stopped, before or after the fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
 concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is

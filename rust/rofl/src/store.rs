@@ -2336,9 +2336,9 @@ impl Store {
     }
 
     /// The fact is given, not only derived.
-    pub fn give(&mut self, id: FactId) {
+    pub fn give(&mut self, id: FactId, scope: u8) {
         let f = self.facts.rec(id).flags();
-        self.facts.set_flags(id, f | F_BASE);
+        self.facts.set_flags(id, f | F_BASE | scope);
     }
 
     /// `add`, and the fact's id whether it was new or not.

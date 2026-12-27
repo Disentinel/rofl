@@ -5143,7 +5143,8 @@ work(w_cells_are_asked_with_other_heights,
 work_state(w_cells_are_asked_with_other_heights, open).
 work(w_derivations_asked_of_calls_and_ticks,
   "derived_by ASKED OF rofl serve AFTER TICKS IS OF THE LAST TICK ONLY (2026-12-24). `rofl load --ticks` tells the derivations of every tick; a session told to tick keeps those of a past tick only where derived_by was asked before it, and marks the answer partial otherwise. 7 worlds, owed in facts/checks.rofl. Next: a session of a world with derivations asked for keeps each tick's, or the answer names the ticks it is missing.").
-work_state(w_derivations_asked_of_calls_and_ticks, open).
+work_state(w_derivations_asked_of_calls_and_ticks, done).
+work_closed_by(w_derivations_asked_of_calls_and_ticks, "rust/rofl/src/session.rs").
 work(w_shrugs_are_not_compared,
   "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown was green. Asked of both engines over 466 small worlds, no unknown fact is missing in the Rust engine; what differs is the label a place is named by (`_` against the call), and `hole($rule(R), support_withdrawn)`, the note that a firing of R was left out: 22 worlds have it more often, four less (agg_join_shrug, agg_lattice_shrug, agg_lattice_holes, agg_tag_holes). Next: one meaning of that note for both engines, then the census of shrugs in the golden.").
 work_state(w_shrugs_are_not_compared, done).
