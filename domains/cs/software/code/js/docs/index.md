@@ -42,13 +42,13 @@
 | [js-walk-forms](js-walk-forms.rofl.md) | 68 | 34 | 7 | 26 | 0 | 151 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 736 | 229 | 19 | 181 | 5 | 1338 | 102 | 8 | 38 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
-| [js-walk-options](js-walk-options.rofl.md) | 28 | 17 | 2 | 15 | 0 | 58 | 6 | 0 | 4 | 0 |
+| [js-walk-options](js-walk-options.rofl.md) | 31 | 19 | 2 | 17 | 0 | 67 | 6 | 0 | 4 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 1248 | 425 | 46 | 373 | 2 | 2706 | 231 | 0 | 24 | 0 |
 
-2268 heads without a phrase across these files.
+2270 heads without a phrase across these files.
 
 ## Proposed renames
 
