@@ -2004,9 +2004,15 @@ is dropped, and with it any that rests on the cell, as the self-loop at
 strictly, so the Cover is well-founded by height. What no Cover and no
 standing fact rests on, a contribution or a value the cell passed through, is
 dropped (`join_gc`). A Cover is canonical over the contributions and their
-heights, not over the order they arrived in; which contributions exist, as
-which values a cell passed through, is the evaluation's own where a value was
-reached through its own history (a cycle), as for an order lattice's Best.
+heights, not over the order they arrived in. Which contributions exist, where
+a value was reached through its own history (a cycle), is said by the rounds:
+a cell passes through one value a round, the join of all the round brought it,
+and what it held between two arrivals of one round is read by nothing. So it
+is the same on any number of workers. A value is as high as what it counts: one
+above the highest of its elements, bits or ends, each as low as the lowest
+contribution that counts it. (The TypeScript engine joins a contribution as it
+comes and may pass through others, so round a cycle its Cover may differ:
+`agg_join_witness` is Rust's alone.)
 Rules read a Cover as `lattice_member[$kernel](Fact, 1, Height, L@join)` and
 `lattice_member_prem[$kernel](Fact, 1, $fact(L@join, Book, [K..., C]))`, one
 row per member.

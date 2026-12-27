@@ -5505,7 +5505,8 @@ work(w_js_a_mock_reaches_every_test,
 work_state(w_js_a_mock_reaches_every_test, open).
 work(w_a_cover_depends_on_the_workers,
   "THE COVER OF A JOIN LATTICE'S VALUE IS NOT THE SAME ON ONE WORKER AND ON SEVERAL (2026-12-27). agg_join_witness evaluated by `rofl mesh --world --state` gives one state in 12 runs of 12 on one worker (the golden's), another on two, and three different ones in 12 runs on four: ajw_m(live_out, b3, ..) has set(z) or set(x,z). Each is a cover, its header promises the canonical one. `npm test` asks on one worker and does not see it; `rofl load` and `rofl ask` take more. Not traced. Done when the state is one for 1, 2 and 4 workers.").
-work_state(w_a_cover_depends_on_the_workers, open).
+work_state(w_a_cover_depends_on_the_workers, done).
+work_closed_by(w_a_cover_depends_on_the_workers, "rust/rofl/tests/workers_agree.rs").
 work_state(w_rs_record_on_the_engine_by_hand, done).
 work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/run.ts").
 work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/built.ts").
@@ -5545,7 +5546,8 @@ work_state(w_cargo_js_tests_take_minutes, done).
 work_closed_by(w_cargo_js_tests_take_minutes, "rust/rofl/tests/retract_set.rs").
 work(w_the_members_of_a_cell_differ_by_workers,
   "WHICH FACT STANDS FOR A MEMBER OF A CELL, AND IN WHAT ORDER THE MEMBERS ARE NUMBERED, DIFFERS BY RUN ON TWO WORKERS (2026-12-27, `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --workers 4 --only agg_threshold_strata agg_threshold_eval agg_threshold_witness agg_minmax_witness agg_join_witness`). `agg_member_prem` names another of several facts that give one member (`at_vouch(w1, c1, mail)` or `.. phone`), and `agg_member` of agg_join_witness gives a member another height (7 or 8) and so another number. The values of the cells are the same. By the language a witness is the lowest derivation, then the first in canonical order, so one is right. Next: choose the member's fact by its text and take its height from the least derivation, whatever came first (mesh/why.rs `cells`).").
-work_state(w_the_members_of_a_cell_differ_by_workers, open).
+work_state(w_the_members_of_a_cell_differ_by_workers, done).
+work_closed_by(w_the_members_of_a_cell_differ_by_workers, "rust/rofl/tests/workers_agree.rs").
 work(w_the_heaviest_key_of_a_profile_differs_by_workers,
   "`hot[profile]` NAMES ANOTHER KEY AS THE HEAVIEST FROM RUN TO RUN ON TWO WORKERS (2026-12-27, scripts/mesh_hold.ts --workers 4 --only profile profile_model join_through_constants): a rule's lookups are counted per worker and by what each looked up first. A profile is of a run, not of the world, so no answer of a program is at fault, but a rule over `hot` then says otherwise by run. Next: count a key over all the workers before the heaviest is taken, or say in docs/cli.md that `hot` is of one run.").
 work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
