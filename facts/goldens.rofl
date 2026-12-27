@@ -101,7 +101,7 @@ golden_state("notebook_guard", "45da780e57704cee", 795).
 golden_state("notebook_handed", "c5affb032d0bc6d2", 833).
 golden_state("notebook_imports", "fe0e0c0a4759b824", 818).
 golden_state("notebook_keyed", "f5b05acc9d09fddd", 833).
-golden_state("notebook_ledger", "07c0f79a27885cfc", 42437).
+golden_state("notebook_ledger", "ddd655be69e71990", 42437).
 golden_state("notebook_mcp", "6457e66019dd6d46", 1142).
 golden_state("notebook_missing", "fe0e0c0a4759b824", 818).
 golden_state("notebook_opened", "2f7d783e0c407783", 855).
@@ -209,7 +209,7 @@ golden_state("rules_depends", "444c67f40dbfd152", 34200).
 golden_state("rules_engine-split", "cc8215b0a6cd3032", 868).
 golden_state("rules_eval-cost", "056df3f03682c1a6", 5864).
 golden_state("rules_features", "bc0ddaff6cb7d4d6", 1037).
-golden_state("rules_findings", "5db1bd4a16304bbb", 33479).
+golden_state("rules_findings", "b60d5b1bc1e3bcb8", 33479).
 golden_state("rules_floor-census", "42718cb0977d4c16", 2170).
 golden_state("rules_ingest", "afdb214afc65886b", 996).
 golden_state("rules_inquiry_epistemic", "cf6874f54a2957a7", 997).
@@ -511,7 +511,7 @@ golden_state("agg_member_derivs_retract", "966c0dee44faa87e", 954).
 golden_state("agg_member_derivs_state", "5b29d4219c8ce5a2", 972).
 golden_state("agg_member_derivs_ticks", "b28ae558ed62564b", 923).
 golden_state("agg_member_derivs_why", "e5e0b2a21435095f", 1154).
-golden_state("agg_minimax_demo", "42604db69ba9974b", 47408).
+golden_state("agg_minimax_demo", "29c4818132b5bf69", 46422).
 golden_state("agg_minmax_budget", "c38fb21c619252fd", 900).
 golden_state("agg_minmax_eval", "44f7b24294023d40", 1600).
 golden_state("agg_minmax_holes", "c82740ea83c29754", 1111).
@@ -530,7 +530,7 @@ golden_state("agg_narrow_why", "ac73bbbee157e3e0", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "8260075826a6c318", 53945).
+golden_state("agg_proofs", "fb35bfde6baf804c", 53945).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "100cc1c36474ede6", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -1462,7 +1462,7 @@ golden_cost("agg_lattice_syntax", 2431, 5101).
 golden_cost("agg_lattice_ticks", 301, 1254).
 golden_cost("agg_lattice_wall", 2924, 3489).
 golden_cost("agg_lattice_wfs", 162, 744).
-golden_cost("agg_lattice_why", 1893, 10932).
+golden_cost("agg_lattice_why", 1893, 10931).
 golden_cost("agg_lattice_witness", 1382, 3857).
 golden_cost("agg_life_demo", 1367, 3008).
 golden_cost("agg_linter_demo", 44767, 34170).
@@ -1470,7 +1470,7 @@ golden_cost("agg_member_derivs_retract", 220, 825).
 golden_cost("agg_member_derivs_state", 249, 843).
 golden_cost("agg_member_derivs_ticks", 181, 775).
 golden_cost("agg_member_derivs_why", 278, 980).
-golden_cost("agg_minimax_demo", 95422, 71810).
+golden_cost("agg_minimax_demo", 94898, 70824).
 golden_cost("agg_minmax_budget", 774, 911).
 golden_cost("agg_minmax_eval", 353, 1347).
 golden_cost("agg_minmax_holes", 249, 930).
@@ -33399,7 +33399,7 @@ golden_rel("agg_minimax_demo", "crossing[main]", 2).
 golden_rel("agg_minimax_demo", "decided[main]", 1526).
 golden_rel("agg_minimax_demo", "edb[main]", 55).
 golden_rel("agg_minimax_demo", "explain_request[main]", 3).
-golden_rel("agg_minimax_demo", "explained[$explain]", 2439).
+golden_rel("agg_minimax_demo", "explained[$explain]", 1915).
 golden_rel("agg_minimax_demo", "flow[main]", 5).
 golden_rel("agg_minimax_demo", "flows_to[main]", 6).
 golden_rel("agg_minimax_demo", "game[main]", 1).
@@ -33416,7 +33416,7 @@ golden_rel("agg_minimax_demo", "mm_val[main]", 81).
 golden_rel("agg_minimax_demo", "mmc_bad[main]", 8).
 golden_rel("agg_minimax_demo", "mmc_h[main]", 30).
 golden_rel("agg_minimax_demo", "mmc_hv[main]", 3).
-golden_rel("agg_minimax_demo", "mmc_line[main]", 1899).
+golden_rel("agg_minimax_demo", "mmc_line[main]", 1437).
 golden_rel("agg_minimax_demo", "mmc_n[main]", 10).
 golden_rel("agg_minimax_demo", "mmc_no_win[main]", 1).
 golden_rel("agg_minimax_demo", "mmc_says[main]", 5).

@@ -4262,7 +4262,7 @@ pub fn main(args: Vec<String>) {
                 d.show(r[1], &mut q);
                 let (text, ok) = match kind.as_str() {
                     // a fact that does not hold, or is a shrug, is answered all the same
-                    "why" | "why_all" => (why::Why::new(&prog, &shards, session.as_mut()).ask(&q, kind == "why_all").0, true),
+                    "why" | "why_all" => (why::Why::new(&prog, &shards, session.as_mut()).reflected().ask(&q, kind == "why_all").0, true),
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
