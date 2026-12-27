@@ -115,15 +115,53 @@ fn has_unk(t: &T, slots: &[Val]) -> bool {
     }
 }
 
+/// A term with an unknown somewhere in it.
+fn unk_in(v: Val) -> bool {
+    crate::mesh::label::wild(v) || val::is_func(v) && matches!(val::dict().get(v), Some(val::Entry::Func(_, a)) if a.iter().any(|x| unk_in(*x)))
+}
+
+/// An unknown no label tells from another: any number of values. A labeled one is one value, whichever it is.
+fn any_number(v: Val) -> bool {
+    v == unk() || !crate::mesh::label::is_label(v) && val::is_func(v) && matches!(val::dict().get(v), Some(val::Entry::Func(_, a)) if a.iter().any(|x| any_number(*x)))
+}
+
+fn reads_unk(t: &T, slots: &[Val]) -> bool {
+    match t {
+        T::Var(v) => unk_in(slots[*v as usize]),
+        T::Const(c) => *c == unk(),
+        T::Func(_, a) => a.iter().any(|x| reads_unk(x, slots)),
+    }
+}
+
 /// Whether an unknown row's value `r` could be what a premise asks, `k`: equal, or either not known, a labeled one
 /// unless it is known not to be the other.
 fn meets(r: Val, k: Val) -> bool {
     r == k || r == unk() || k == unk() || crate::mesh::label::is_label(k) || crate::mesh::label::is_label(r) && crate::mesh::label::admits(r, k)
+        || val::is_func(r) && val::is_func(k) && match (val::dict().get(r), val::dict().get(k)) {
+            (Some(val::Entry::Func(f, xs)), Some(val::Entry::Func(g, ys))) => f == g && xs.len() == ys.len() && xs.iter().zip(ys.iter()).all(|(x, y)| meets(*x, *y)),
+            _ => false,
+        }
+}
+
+/// `pattern` over a value with unknowns in it: one matches anything there, and what it would bind is unknown.
+fn pattern_unk(t: &T, v: Val, fresh: &[u16], set: &mut u64, slots: &mut [Val]) -> bool {
+    match t {
+        T::Const(c) => meets(v, *c),
+        T::Var(x) => match fresh.iter().position(|f| f == x) {
+            Some(i) if *set & (1 << i) == 0 => {
+                *set |= 1 << i;
+                slots[*x as usize] = v;
+                true
+            }
+            _ => meets(v, slots[*x as usize]),
+        },
+        T::Func(_, args) if crate::mesh::label::wild(v) => args.iter().all(|a| pattern_unk(a, unk(), fresh, set, slots)),
+        T::Func(name, args) => matches!(val::dict().get(v), Some(val::Entry::Func(n, vs)) if n == *name && vs.len() == args.len() && args.iter().zip(vs.iter()).all(|(a, x)| pattern_unk(a, *x, fresh, set, slots))),
+    }
 }
 
 /// A row of unknowns against what a premise asks: its unknown value matches anything, and binds unknown.
 fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
-    let u = unk();
     match m {
         M::Bind(s) => {
             slots[*s as usize] = v;
@@ -131,16 +169,7 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
         }
         M::Eq(s) => meets(v, slots[*s as usize]),
         M::Is(c) => meets(v, *c),
-        M::Pat(t, fresh) => {
-            if crate::mesh::label::wild(v) {
-                for f in fresh {
-                    slots[*f as usize] = u;
-                }
-                true
-            } else {
-                pattern(t, v, fresh, &mut 0, slots)
-            }
-        }
+        M::Pat(t, fresh) => pattern_unk(t, v, fresh, &mut 0, slots),
     }
 }
 
@@ -691,6 +720,8 @@ pub struct Cx {
     thr_moved: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each threshold group's members not known to be there.
     ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
+    /// The groups a member not known by value may give any number of.
+    umany: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// The members of each group that may be there, as shrug nodes: what a count that may be rests on.
     umembers: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
     /// Per key of a subsumptive relation, the values no other value given here dominates.
@@ -1619,8 +1650,8 @@ thread_local! {
     static DOM_FAULTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
     /// Its reason, the first met.
     static DOM_REASON: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
-    /// A dominance body read what a hole left unknown and could hold by it: undecided.
-    static DOM_UNDECIDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// What a hole left unknown that a dominance body read and could hold by: it is undecided there.
+    static DOM_UNDECIDED: std::cell::RefCell<Vec<Val>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Whether fact `x` of a subsumptive relation is dominated by fact `y`: a dominance rule's body holds of the two.
@@ -1706,11 +1737,8 @@ fn dom_body(body: &[crate::mesh::plan::RB], rows: &DomRows, slots: &mut Vec<u64>
         RB::Pos(a) => {
             // what a hole left unknown that the premise could be: the body is undecided there
             if let Some(us) = rows.get(&format!("?{}", a.rel)) {
-                if us.iter().any(|row| {
-                    a.args.iter().zip(row).all(|(t, v)| *v == unk() || has_free(t, bound) || build(t, slots) == *v)
-                }) {
-                    DOM_UNDECIDED.with(|f| f.set(true));
-                }
+                let could = us.iter().filter(|row| a.args.iter().zip(*row).all(|(t, v)| *v == unk() || has_free(t, bound) || build(t, slots) == *v));
+                DOM_UNDECIDED.with(|f| f.borrow_mut().extend(could.map(|row| crate::mesh::shrug::target(&a.rel, row))));
             }
             let Some(set) = rows.get(&a.rel) else { return false };
             if a.args.iter().all(|t| !has_free(t, bound)) {
@@ -2152,6 +2180,7 @@ impl Cx {
             is_cnt: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.cnt == r)).collect(),
             thr_moved: Default::default(),
             ucounts: crate::mesh::HashMap::default(),
+            umany: Default::default(),
             umembers: crate::mesh::HashMap::default(),
             fronts: crate::mesh::HashMap::default(),
             dom_seen: crate::mesh::HashMap::default(),
@@ -2519,7 +2548,7 @@ impl Cx {
             // a comparison over no number faults: the cell is a hole, its value unknown
             DOM_FAULT.with(|f| f.set(false));
             DOM_REASON.with(|f| f.set(None));
-            DOM_UNDECIDED.with(|f| f.set(false));
+            DOM_UNDECIDED.with(|f| f.borrow_mut().clear());
             DOM_FAULTED.with(|v| v.borrow_mut().clear());
             // whether a value dominates itself is asked too
             dominator(doms, &self.dom_rows, row, row);
@@ -2528,13 +2557,18 @@ impl Cx {
                 dominator(doms, &self.dom_rows, y, row);
             }
             let faulted = DOM_FAULT.with(|f| f.get()) && brk!("dominance_fault_is_no" => false; true);
-            if faulted || DOM_UNDECIDED.with(|f| f.get()) && brk!("dominance_unknown_decides" => false; true) {
+            let undecided = DOM_UNDECIDED.with(|f| std::mem::take(&mut *f.borrow_mut()));
+            if faulted || !undecided.is_empty() && brk!("dominance_unknown_decides" => false; true) {
                 let d = val::dict();
                 let why = if faulted { DOM_REASON.with(|f| f.get()).unwrap_or("arith_type_error") } else { "support_withdrawn" };
                 for id in DOM_FAULTED.with(|v| std::mem::take(&mut *v.borrow_mut())) {
                     self.hole_fact(prog, d.func(d.atom("$rule"), &[d.atom(&id)]), why, cur);
                 }
-                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &key), why, cur);
+                let at = lattice_term(&prog.rels[rel].name, &key);
+                self.hole_fact(prog, at, why, cur);
+                if prog.edges_on && !faulted {
+                    prog.edges.lock().unwrap().extend(undecided.into_iter().map(|u| (at, u)));
+                }
                 let cell: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), row.len() - key.len())).collect();
                 self.derive_unknown(prog, rel, &cell, cur);
                 return;
@@ -2783,6 +2817,9 @@ impl Cx {
                 if prog.edges_on {
                     self.umembers.entry((rel, row[..g].to_vec())).or_default().push(crate::mesh::shrug::node(prog, rel, row));
                 }
+                if row[g..].iter().any(|&v| any_number(v)) {
+                    self.umany.insert((rel, row[..g].to_vec()));
+                }
                 let u = self.ucounts.entry((rel, row[..g].to_vec())).or_insert(0);
                 *u += 1;
                 // read above: counted once the members are all in, so the known ones are counted first in any order
@@ -2793,7 +2830,7 @@ impl Cx {
                 } else {
                     let n = *u + self.counts.get(&(rel, row[..g].to_vec())).copied().unwrap_or(0);
                     let mut cnt = row[..g].to_vec();
-                    cnt.push(val::int(n));
+                    cnt.push(if row[g..].iter().any(|&v| any_number(v)) { unk() } else { val::int(n) });
                     self.emit_unknown(prog, c, &cnt, cur);
                     self.count_rests(prog, rel, c, &cnt);
                 }
@@ -3175,7 +3212,8 @@ fn pair_read(prog: &Program, cx: &mut Cx, tree: usize, pair: (Val, Val), edges: 
 }
 
 /// The pairs of a closure the edges with an unknown end make: every ancestor of a known parent reaches an unknown
-/// descendant, every descendant of a known child has an unknown ancestor.
+/// descendant, every descendant of a known child has an unknown ancestor; an edge that may not be there, both ends
+/// known, may join each ancestor of the one to each descendant of the other.
 pub fn unknown_pairs(ix: &crate::mesh::tree::Tree, edges: impl Iterator<Item = (Val, Val)>) -> Vec<(Val, Val)> {
     let mut out = Vec::new();
     for (p, c) in edges {
@@ -3185,6 +3223,15 @@ pub fn unknown_pairs(ix: &crate::mesh::tree::Tree, edges: impl Iterator<Item = (
             out.extend(ix.and_up(p, None).into_iter().map(|a| (a, unk())));
         } else if p == unk() && c != unk() {
             out.extend(ix.and_down(c, None).into_iter().map(|d| (unk(), d)));
+        } else if p != unk() {
+            let down = ix.and_down(c, None);
+            for a in ix.and_up(p, None) {
+                out.extend(down.iter().map(|&d| (a, d)).filter(|&(a, d)| {
+                    let mut held = false;
+                    ix.each(Some(a), Some(d), None, |_, _| held = true);
+                    !held
+                }));
+            }
         } else {
             out.push((unk(), unk()));
         }
@@ -3214,11 +3261,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let rule = &prog.rules[plan.rule];
         let mut row = [0u64; 32];
         let n = rule.head.args.len();
+        let made = cx.unk > 0 && (prog.rels[rule.head.rel].lat.is_some() || prog.rels[rule.head.rel].name.starts_with('$'));
         for (i, a) in rule.head.args.iter().enumerate() {
             row[i] = match a {
                 _ if cx.unk == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) => build(a, slots),
                 T::Var(v) if crate::mesh::label::is_label(slots[*v as usize]) => slots[*v as usize],
-                _ if has_unk(a, slots) => unk(),
+                // (a cell's or a group's key is known or it is not)
+                _ if (made || matches!(a, T::Var(_)) && has_unk(a, slots)) && reads_unk(a, slots) => unk(),
                 _ => build(a, slots),
             };
         }
@@ -3264,6 +3313,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
                 kb[i] = build(t, slots);
+                // (a key not known whole is looked for among all)
+                if cx.unk > 0 && val::is_func(kb[i]) && !crate::mesh::label::is_label(kb[i]) && unk_in(kb[i]) {
+                    kb[i] = unk();
+                }
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
             let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
@@ -3440,7 +3493,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         Step::Test { op, l, r, .. } => {
             // a builtin reading an unknown passes, unknown
-            if has_unk(l, slots) || has_unk(r, slots) {
+            if has_unk(l, slots) || has_unk(r, slots) || cx.unk > 0 && (reads_unk(l, slots) || reads_unk(r, slots)) {
                 // a test binds nothing: what is read after it is read as it is, under the unknown; the rule's
                 // support is withdrawn
                 let wd = (cx.fault.is_none() && cx.np > 0) as u32;
@@ -3490,7 +3543,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
                 return;
             }
-            if has_unk(e, slots) {
+            if has_unk(e, slots) || cx.unk > 0 && reads_unk(e, slots) {
                 // a number met with what is no number faults, whatever the unknown beside it
                 if op == "is" && typed_unk(e, slots) {
                     return hole(prog, arrs, cx, p, k, slots, cur, "arith_type_error");
@@ -3553,6 +3606,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let n = key.len();
             for (i, t) in key.iter().enumerate() {
                 kb[i] = build(t, slots);
+                // (a key not known whole is looked for among all)
+                if cx.unk > 0 && val::is_func(kb[i]) && !crate::mesh::label::is_label(kb[i]) && unk_in(kb[i]) {
+                    kb[i] = unk();
+                }
             }
             let (st, ki) = (prog.arrs[*arr].store, prog.arrs[*arr].ki);
             let o = cx.reader(owner_key(prog, st, &kb[..n], cx.peers), &kb[..n], st);
@@ -3642,10 +3699,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     let cell = cell_term(c, &cell_by(ag.share.as_ref(), &kb[..n], perm, slots));
                     // a shared group's holes wait under the group for each cell that asks it
                     let at = if ag.share.is_some() { group_key(*agg, &cell_by(None, &kb[..n], perm, slots)) } else { cell };
-                    let whys = prog.cell_holes.lock().unwrap().get(&at).cloned().unwrap_or_default();
-                    for why in whys {
-                        cx.hole_fact(prog, cell, &why, cur);
-                    }
+                    asked_cell(prog, cx, ag, cell, at, cur);
                     if let (true, false, Some(r)) = (open, ag.share.is_some(), &member) {
                         cx.hole_fact(prog, cell, "support_withdrawn", cur);
                         if prog.edges_on {
@@ -3697,13 +3751,25 @@ fn bound_at(prog: &Program, p: usize, k: usize) -> Vec<bool> {
 
 /// A hole of an aggregate's cell, said when its rule asks the cell: at once for the first of its rule's body.
 fn cell_hole(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, why: &str, cur: u64) {
-    if !ag.after {
+    if !ag.waits() {
         cx.hole_fact(prog, cell, why, cur);
     } else if prog.hole.is_some() {
         let mut m = prog.cell_holes.lock().unwrap();
         let v = m.entry(cell).or_default();
         if !v.iter().any(|w| w == why) {
             v.push(why.to_string());
+        }
+    }
+}
+
+/// The holes that waited under `at` for `cell` to be asked.
+fn asked_cell(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, at: Val, cur: u64) {
+    let whys = prog.cell_holes.lock().unwrap().get(&at).cloned().unwrap_or_default();
+    for why in whys {
+        cx.hole_fact(prog, cell, &why, cur);
+        // (what a member could not compute the rule could not)
+        if let (true, None, false, Some("fault"), Some(c)) = (ag.waits(), &ag.share, why.starts_with("agg_"), crate::shrug::reason_of(&why), &ag.cell) {
+            cx.hole_fact(prog, val::dict().func(val::dict().atom("$rule"), &[c.0]), &why, cur);
         }
     }
 }
@@ -3749,6 +3815,13 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
             s2[i] = unk();
         }
     }
+    // met past a fact not known it is no fault: whether it is met at all is what is not known, and that is the reason
+    if past_unknown(prog, cx, p, k) {
+        cx.unk += 1;
+        exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
+        cx.unk -= 1;
+        return;
+    }
     // an overflow over a value since improved on is no fault: the firing fails
     if why == "arith_overflow" && !prog.moot.is_empty() {
         let rule = &prog.rules[prog.plans[p].rule];
@@ -3783,9 +3856,7 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     });
     let was_whole = std::mem::replace(&mut cx.fault_whole, whole);
     let was = cx.fault.replace(why);
-    let at = match &prog.plans[p].steps[k] {
-        Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
-    };
+    let at = step_at(&prog.plans[p].steps[k]);
     let was_at = std::mem::replace(&mut cx.fault_at, at);
     cx.unk += 1;
     exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
@@ -3793,6 +3864,26 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     cx.fault = was;
     cx.fault_at = was_at;
     cx.fault_whole = was_whole;
+}
+
+/// Whether step `k` is read past a fact not known: one the body names before it. What a recursion through a lattice
+/// read before it closed, and an atom the alternating fixpoint left undefined, are read by a firing that ran on the way,
+/// and what it met stands.
+fn past_unknown(prog: &Program, cx: &Cx, p: usize, k: usize) -> bool {
+    if cx.unk == 0 || cx.fault.is_some() {
+        return false;
+    }
+    let (rule, at) = (&prog.rules[prog.plans[p].rule], step_at(&prog.plans[p].steps[k]));
+    let layer = prog.rels[rule.head.rel].stratum;
+    rule.body.iter().take(at).any(|b| matches!(b, B::Pos(a) | B::Neg(a) if cx.uread.iter().any(|(r, _)| *r == a.rel)))
+        && (prog.undefined.is_empty() || !cx.uread.iter().any(|(r, row)| crate::mesh::shrug::undecided(prog, crate::mesh::shrug::node(prog, *r, row))))
+        && !(cx.uread.iter().any(|(r, _)| prog.rels[*r].stratum == layer) && prog.rels.iter().any(|r| r.lat.is_some() && r.stratum == layer))
+}
+
+fn step_at(s: &Step) -> usize {
+    match s {
+        Step::Test { at, .. } | Step::Let { at, .. } | Step::Look { at, .. } | Step::Agg { at, .. } | Step::Tree { at, .. } => *at,
+    }
 }
 
 /// A FAULT LEAVES A HEAD VARIABLE UNKNOWN, AND NAMES IT (docs/aggregates.md, "Labeled unknowns, as built"): each
@@ -4036,9 +4127,12 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
         let kn: Vec<bool> = kb[..n].iter().map(|v| unknown(*v)).collect();
         for shard in arrs.iter() {
             shard[st].look(0, &[], ver, cur, |row| {
-                if !(0..n).all(|i| kn[i] || row[i] == kb[i]) {
+                // (a label beside it, as where it stands alone, is no more than what it could be)
+                let labeled = |i: usize| cx.unk > 0 && row[i] != kb[i] && crate::mesh::label::is_label(kb[i]);
+                if !(0..n).all(|i| if kn[i] { kb[i] == any() || meets(build(&key[i], slots), row[i]) } else { row[i] == kb[i] || labeled(i) && brk!("label_beside_unknown_unread" => false; crate::mesh::label::admits(kb[i], row[i])) }) {
                     return;
                 }
+                let cond = (0..n).any(|i| !kn[i] && labeled(i)) as u32;
                 let mut s2 = [0u64; 64];
                 let s2 = &mut s2[..slots.len()];
                 s2.copy_from_slice(slots);
@@ -4055,7 +4149,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                 }
                 cx.prem[*at] = Prem::None;
                 cx.unk += 1;
+                cx.unsure += cond;
                 exec(prog, arrs, cx, p, k + 1, s2, cur);
+                cx.unsure -= cond;
                 cx.unk -= 1;
             });
         }
@@ -4121,6 +4217,21 @@ pub const DEEP: &str = "an unknown reaches a lattice, an aggregate, a closure or
 fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
     let plan = &prog.plans[p];
     let rule = &prog.rules[plan.rule];
+    // a lattice's cell whose key is not known may be any: every cell is
+    if let (Some(_), Some(k)) = (&prog.rels[rule.head.rel].lat, prog.rels[rule.head.rel].own) {
+        if cx.fault_whole && cx.fault.is_some() || row[..k].iter().any(|&v| v == unk() || crate::mesh::label::wild(v)) {
+            row[..n].fill(unk());
+        }
+    }
+    // a group read as a row, not by the premise that asks it, is asked by what concludes from it
+    if prog.agg_heads.contains(&rule.head.rel) {
+        let asked: Vec<(&AggDef, Val)> = cx.uread.iter().flat_map(|(rel, row)| {
+            prog.aggs.iter().filter(move |a| a.waits() && a.share.is_none() && a.into == *rel).filter_map(move |a| a.cell.as_ref().filter(|c| c.0 == rule.rid).map(|c| (a, cell_term(c, row))))
+        }).collect();
+        for (ag, cell) in asked {
+            asked_cell(prog, cx, ag, cell, cell, cur);
+        }
+    }
     if cx.fault.is_some() && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
         crate::mesh::label::named(prog.rels[rule.head.rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next"), &mut row[..n]);
     }
@@ -4182,6 +4293,12 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
     let mut edges: Vec<(Val, Val)> = Vec::new();
     if let Some(h) = head {
         edges.extend(cx.usrc.iter().map(|s| (h, *s)));
+        // (a widened cell keeps its value and is told by it unknown, whatever value came)
+        if let Some(k) = prog.rels[rule.head.rel].own.filter(|&k| k < n && prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec()))) {
+            let u: Vec<Val> = row[..k].iter().copied().chain(std::iter::repeat_n(unk(), n - k)).collect();
+            let c = crate::mesh::shrug::node(prog, rule.head.rel, &u);
+            edges.extend(cx.usrc.iter().map(|s| (c, *s)));
+        }
     }
     if let (Some(why), Some(_)) = (cx.fault, prog.hole) {
         // in an aggregate's members the hole is its group's cell's, else the rule's
@@ -4206,7 +4323,9 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
                 let cell = cell_term(c, &row[..n]);
                 cell_hole(prog, cx, ag, cell, why, cur);
                 let at = d.func(d.atom("$rule"), &[c.0]);
-                cx.hole_fact(prog, at, why, cur);
+                if !ag.waits() {
+                    cx.hole_fact(prog, at, why, cur);
+                }
                 edges.push((at, cell));
                 cell
             }
@@ -4242,7 +4361,9 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
     // WHAT A RULE LEFT OUT, one meaning in both engines (src/aggeval.ts `leftOut`): a firing of it read what is not
     // known, and what it concludes there holds in no other way: judged once its layer is done. What it concludes into a
     // lattice is that cell's hole, and what an aggregate's members leave out is its cell's
-    if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() && !cx.gathers[rule.head.rel] {
+    // (what the alternating fixpoint left undefined no hole left out)
+    let undecided = !prog.undefined.is_empty() && crate::mesh::shrug::undecided(prog, crate::mesh::shrug::node(prog, rule.head.rel, &row[..n]));
+    if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() && !cx.gathers[rule.head.rel] && !undecided {
         let at = val::dict().func(val::dict().atom("$rule"), &[rule.rid]);
         // (a row not known by value holds in no way: once is enough, unless an undefined atom may be all it rests on)
         let sure = row[..n].contains(&unk()) && prog.undefined.is_empty();
@@ -5438,9 +5559,10 @@ impl Worker {
             let Some(c) = prog.rels[rel].thr else { continue };
             let n = self.cx.counts.get(&(rel, g.clone())).copied().unwrap_or(0);
             let u = self.cx.ucounts.get(&(rel, g.clone())).copied().unwrap_or(0);
-            for k in 1..=u {
+            let many = self.cx.umany.contains(&(rel, g.clone()));
+            for k in 1..=if many { 1 } else { u } {
                 let mut cnt = g.clone();
-                cnt.push(val::int(n + k));
+                cnt.push(if many { unk() } else { val::int(n + k) });
                 self.cx.emit_unknown(&prog, c, &cnt, t);
                 self.cx.count_rests(&prog, rel, c, &cnt);
             }

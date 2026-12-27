@@ -275,7 +275,8 @@ machinery of "What a hole reaches is a hole" below). It is carried once its
 relation has closed, so a conclusion that also holds by another rule, even one
 a stratum higher, is known and decides nothing. A positive rule that reads one
 leaves its conclusion out, and says so (`hole($rule(R), support_withdrawn)`). A negation over it
-is undecided ("Holes, as built"). A threshold stays monotone. As for an inner fault, the
+is undecided ("Holes, as built"). A fault met past a fact that is not known is no fault: whether it is met
+at all is what is not known, and the rule's hole says that. A threshold stays monotone. As for an inner fault, the
 aggregate is holed per correlation, not per group: a grouped aggregate with no
 correlation loses every group. `whynot` of its conclusion says it is not known
 to hold and the path back to the hole.
@@ -3171,10 +3172,11 @@ reached, so the data can be read (`datastrat.rs`, `src/aggeval.ts` `dsGraph`):
   `_` is every group the walk did not name. A group is sealed by its own correlation,
   the inner body solved with the group bound (`seal_cells`, `ds_bind`), and the `_`
   seals the groups no narrower correlation sealed and lists the cells of the others (a group is one cell,
-  sealed once, and every correlation that covers it reads it). The `_` is a name no source can write, spelled `_`
+  sealed once, and every correlation that covers it reads it). A `_` that faults is read group by group, so the
+  hole is of the groups whose members meet the fault (`dsFaulted`; `agg_datastrat_mark`). The `_` is a name no source can write, spelled `_`
   wherever a term is printed (`Heap::canon_term`, `canonTerm`): a hole or a shrug that names a correlation, the
   refusals, the order of the layers; a rule that reads such a row holds the mark and shows it as `_`, and the
-  harness refuses a control byte in any state (`agg_datastrat_mark`).
+  harness refuses a control byte in any state.
 - The EDGES of a pattern are what the premises of each rule that could conclude it
   read; those of a correlation, what its inner body reads. The premises are read a
   premise outside the component first (it binds what the patterns after it name), then

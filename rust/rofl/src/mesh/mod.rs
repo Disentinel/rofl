@@ -2108,6 +2108,8 @@ pub fn main(args: Vec<String>) {
                         }
                     }
                     if let (Some(h), false) = (prog.hole, faults.is_empty()) {
+                        // (a rule that faulted on the way says its fault alone)
+                        prog.faulted_rules.lock().unwrap().extend(faults.chunks(2).map(|f| f[0]));
                         facts.push((prog.rels[h].name.clone(), 2, faults));
                     }
                     // the widened cells are holes: withdrawn, unknown, with what rested on them
@@ -3465,7 +3467,17 @@ pub fn main(args: Vec<String>) {
             let edges: Vec<(u64, u64)> = unk.iter().filter(|x| x.0 == t.of | tag).flat_map(|x| x.1.chunks(2).map(|r| (r[0], r[1]))).collect();
             if !edges.is_empty() {
                 let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
-                let pairs = eval::unknown_pairs(prog.tree(n, &g.iter().map(|x| &**x).collect::<Vec<_>>()), edges.into_iter());
+                let ix = prog.tree(n, &g.iter().map(|x| &**x).collect::<Vec<_>>());
+                let mut pairs = Vec::new();
+                for e in edges {
+                    let of_e = eval::unknown_pairs(ix, std::iter::once(e));
+                    if prog.edges_on {
+                        prog.edges.lock().unwrap().extend(of_e.iter().map(|&(p, c)| (shrug::node(&prog, t.rel, &[p, c]), shrug::node(&prog, t.of, &[e.0, e.1]))));
+                    }
+                    pairs.extend(of_e);
+                }
+                pairs.sort_unstable();
+                pairs.dedup();
                 unk.push((t.rel | tag, pairs.into_iter().flat_map(|(p, c)| [p, c]).collect()));
             }
         }
@@ -3695,6 +3707,8 @@ pub fn main(args: Vec<String>) {
             .iter()
             .filter(|r| prog.widen.keys().any(|&w| r.head.rel == w || (prog.reaches(w, r.head.rel) && prog.reaches(r.head.rel, w))))
             .map(|r| d.func(d.atom("$rule"), &[r.rid]))
+            // (and a widened cell that took a fault says the fault: it has no value to enclose)
+            .chain(w.0.iter().map(|(r, k, _, _)| eval::lattice_term(&prog.rels[*r].name, k)))
             .collect();
         let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
         wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);

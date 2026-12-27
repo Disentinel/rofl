@@ -1521,6 +1521,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "label_beside_unknown_unread",
+  "what": "a fact asked by a labeled unknown beside a plain one is looked for by the label as a value, and what it would give is not there",
+  "expect": {
+   "unknown_past_unknown": "uu_met"
+  }
+ },
+ {
   "id": "left_out_unsaid",
   "what": "a rule that left a conclusion out for reading what is not known does not say so: the reason is lost, and no fact with it",
   "expect": {
@@ -2624,7 +2631,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "src/aggeval.ts",
-    "if (u !== null) { this.demandUnknownRead(depth, a.s, u); return; }",
+    "if (u !== null) { this.demandUnknownRead(depth, a.s, u, body.slice(i + 1)); return; }",
     "if (u === undefined) return;"
    ]
   ],
@@ -4761,7 +4768,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_datastrat_mark": "a control byte 0x01 reached the state"
+   "agg_datastrat_cycle": "agg-datastrat-cycle-10-refused-wide.rofl refused, but not for"
   }
  },
  {

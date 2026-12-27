@@ -245,7 +245,7 @@ pub struct Store {
 
 /// A body aggregate: the members of `of`, grouped by its first `group` columns, folded into `into`.
 pub struct AggDef {
-    /// An aggregate after another in its rule's body: its cell is asked only where the rule reaches it.
+    /// An aggregate after another premise in its rule's body: its cell is asked only where the rule reaches it.
     pub after: bool,
     pub op: String,
     pub of: usize,
@@ -277,6 +277,14 @@ pub struct AggDef {
     /// A rank's subject or a quantile's percent that the members do not read: the group is sealed once, without it,
     /// as its values sorted, and each cell that asks it answers from them (f_a_rank_per_member_stored_its_group_per_subject).
     pub share: Option<(T, usize)>,
+}
+
+impl AggDef {
+    /// Whether a hole of a cell waits for the rule to ask the cell: not where the data gives the cells layer by layer,
+    /// each because a rule asks it.
+    pub fn waits(&self) -> bool {
+        self.after && self.read == self.into
+    }
 }
 
 /// A threshold: `cnt` holds (group, n) for each n up to the number of the group's members, `of` the members.
@@ -1202,7 +1210,7 @@ impl Program {
                     let mut bv = Vec::new();
                     a.body.iter().for_each(|x| rb_vars(x, &mut bv));
                     let exact = bv.iter().all(|v| hv.contains(v));
-                    let after = r.body[..k].iter().any(|b| matches!(b, RB::Agg(_)));
+                    let after = k > 0;
                     self.aggs.push(AggDef { op: a.op.clone(), of, into, group: by.len(), arr, empty, text, cell, pct, reads, skip, params, desc, read: into, exact, after, share: share.map(T::Var).zip(share_at) });
                     let mut args = by;
                     args.push(a.result.clone());
@@ -1841,10 +1849,12 @@ impl Program {
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
         // reads holes itself
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
+        // (where no rule reads `unknown` what a hole left out is a shrug's to say)
+        let unknown_read = edges.iter().any(|e| self.rels[e.1].name.starts_with("unknown["));
         self.meta_unk = self.rels.iter().map(|r| {
             let book = r.name.split_once('[').map(|x| x.1.trim_end_matches(']'))?;
             // (what a rule left unknown of the next tick is noted there)
-            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') || r.name.contains("@next[") {
+            if !unknown_read || r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') || r.name.contains("@next[") {
                 return None;
             }
             self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()
