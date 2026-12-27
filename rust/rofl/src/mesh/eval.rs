@@ -3065,9 +3065,10 @@ impl Cx {
         if prog.wit || epoch_of(cur) > 0 || self.negseed || prog.derived_by.is_some() || self.stats.prof.is_some() || !self.hunts.is_empty() || prog.rels[rel].own.is_some() || prog.doms.contains_key(&rel) {
             return false;
         }
-        // (made once the world is large: a small one pays nothing for it)
+        // (made once the world is large, so a small one pays nothing for it, and where all the workers' are a 64th of the memory)
         if self.sieve.is_empty() {
-            if self.stats.firings < SIEVE as u64 {
+            let may = crate::engine::MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed);
+            if self.stats.firings < SIEVE as u64 || may > 0 && (SIEVE * 8 * 64 * self.threads) as i64 > may {
                 return false;
             }
             self.sieve.resize(SIEVE, 0);
