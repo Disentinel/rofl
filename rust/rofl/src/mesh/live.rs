@@ -407,6 +407,8 @@ pub struct Live {
     /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
     pub session: Option<crate::session::Session>,
     pub shrugs: Shrugs,
+    /// Its rules read the cells of its aggregates as facts: each change is followed by what it moved of them.
+    pub cells: Option<super::warm::Rounds>,
 }
 
 /// What the shrugs are written from beside the rows (`shrug::rows`).
@@ -867,6 +869,42 @@ impl Live {
         if self.prog.derived_by.is_some() && gate.takes_out(&rels[1], &rels[0]) {
             return Err(serde_json::json!({ "ok": false, "error": "the world reads its derivations as facts" }));
         }
+        self.give(out, add)?;
+        if let Some(rounds) = &self.cells {
+            let moved = self.cells_moved(rounds);
+            if let Ok([out, add]) = &moved {
+                if !out.is_empty() || !add.is_empty() {
+                    self.give(out, add)?;
+                }
+            }
+            if let Err(e) = moved {
+                self.broken = true;
+                return Err(serde_json::json!({ "ok": false, "error": e }));
+            }
+        }
+        Ok(())
+    }
+
+    /// Its rules read the cells of its aggregates, and those it was given are the ones it holds.
+    pub fn reads_cells(&mut self, rounds: super::warm::Rounds) -> Result<(), String> {
+        let [out, add] = self.cells_moved(&rounds)?;
+        if !out.is_empty() || !add.is_empty() {
+            return Err("the cells of its aggregates are not told of what it holds".into());
+        }
+        self.cells = Some(rounds);
+        Ok(())
+    }
+
+    fn cells_moved(&self, rounds: &super::warm::Rounds) -> Result<[Facts; 2], String> {
+        let sets = self.sets.lock().unwrap();
+        // (an unknown holds back a cell its rule asks for: only an evaluation whole says which)
+        if self.prog.hole.is_some_and(|h| sets.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
+            return Err("its rules read the cells of its aggregates, and it holds an unknown".into());
+        }
+        Ok(super::warm::cells_moved(&self.prog, &sets, rounds))
+    }
+
+    fn give(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
         let w = self.res.workers;
         let mut by: Vec<Change> = vec![Default::default(); w];
         for (k, side) in [out, add].into_iter().enumerate() {

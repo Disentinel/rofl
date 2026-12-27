@@ -24,6 +24,21 @@ parser_in[rust](E, X) :- method_at[rust](E, N, M), rs_on_parser(M, _), asks_of[r
 parser_in[rust](E, X) :- parser_fn[rust](E, W), rs_parser_fn(W, _, I), nth[tree](E, I, X).
 parser_in[rust](E, X) :- parser_fn[rust](E, "alt"), nth[tree](E, 0, L), nth[tree](L, _, X).
 parser_in[rust](E, X) :- in_tuple[rust](E, _, X).
+-- `let mut pair = (name, opt(value)); pair.parse_next(i)?`: one kept in a local, and one a function of the crate wraps
+parser_in[rust](E, X) :- parser_kept[rust](E, X).
+parser_kept[rust](E, X) :- in_parsers[rust](C), nth[tree](C, _, E), kept_in[rust](E, X).
+parser_kept[rust](E, X) :- in_parsers[rust](C), asks_of[rust](N, E, _), callee[value](C, N), kept_in[rust](E, X).
+parser_kept[rust](E, X) :- parser_at[rust](L), rs_k[ast_rs](L, tuple_expression), nth[tree](L, _, E), kept_in[rust](E, X).
+kept_in[rust](E, X) :- ref[value](E, _), denotes[rust](E, B), assign[value](_, B, X), not declared[value](B, _).
+yields[rust](E, T) :- parser_at[rust](E), parser_kept[rust](E, X), yields[rust](X, T).
+-- `fn ws<O>(inner: impl Parser<I, O, E>) -> impl Parser<I, O, E>`: what the one it is given gives
+parser_in[rust](E, X) :- parser_wraps[rust](E, X).
+parser_wraps[rust](E, X) :- in_parsers[rust](E), callee[value](E, F), denotes[rust](F, G), wraps_parser[rust](G, I), nth[tree](E, I, X).
+wraps_parser[rust](G, I) :- fn_item[rust](G), declared[value](G, R), makes_parser[rust](R, P), param[value](G, I, Q), declared[value](Q, N), makes_parser[rust](N, P).
+makes_parser[rust](N, P) :- unary[type](N, "impl", U), type_word[rust](U, W), rs_parser_trait(W), tyarg[rust](U, 1, A), written[rust](A, p(P)).
+edb(rs_parser_trait).
+rs_parser_trait("Parser"). rs_parser_trait("ModalParser").
+yields[rust](E, T) :- parser_at[rust](E), parser_wraps[rust](E, X), yields[rust](X, T).
 parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), ref[value](F, W), not denoted[rust](F).
 parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), member[value](F, _, W), rs_k[ast_rs](F, scoped_identifier), not denoted[rust](F).
 
@@ -73,7 +88,7 @@ rs_parser_fn("opt", opt, 0). rs_parser_fn("peek", same, 0). rs_parser_fn("cut_er
 rs_parser_fn("context", same, 1). rs_parser_fn("complete", same, 0). rs_parser_fn("all_consuming", same, 0). rs_parser_fn("verify", same, 0). rs_parser_fn("backtrack_err", same, 0).
 rs_parser_fn("terminated", same, 0). rs_parser_fn("preceded", same, 1). rs_parser_fn("delimited", same, 1).
 rs_parser_fn("many0", list, 0). rs_parser_fn("many1", list, 0). rs_parser_fn("count", list, 0). rs_parser_fn("many_m_n", list, 2).
-rs_parser_fn("separated_list0", list, 1). rs_parser_fn("separated_list1", list, 1).
+rs_parser_fn("separated_list0", list, 1). rs_parser_fn("separated_list1", list, 1). rs_parser_fn("separated", list, 1). rs_parser_fn("repeat", list, 1).
 rs_parser_fn("pair", part(0), 0). rs_parser_fn("pair", part(1), 1). rs_parser_fn("separated_pair", part(0), 0). rs_parser_fn("separated_pair", part(1), 2).
 rs_parser_fn("tuple", same, 0). rs_parser_fn("map", made, 0). rs_parser_fn("map_opt", made_in, 0). rs_parser_fn("map_res", made_in, 0). rs_parser_fn("value", valued, 1).
 rs_parser_fn("consumed", text, 0). rs_parser_fn("recognize", text, 0).

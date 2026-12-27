@@ -19,7 +19,7 @@ fn list(vs: &[Val]) -> Val {
 }
 
 fn sorted(mut vs: Vec<Val>) -> Vec<Val> {
-    vs.sort_by_cached_key(|v| shown(*v));
+    crate::mesh::text_order::sort(&mut vs);
     vs.dedup();
     vs
 }
@@ -543,11 +543,15 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
         out.push([c, inherited, from_of(t)]);
     }
     // (an atom of a relation the alternating fixpoint made for itself is none of the world's)
-    let made = |t: &Val| {
-        let mut s = String::new();
-        d.show(*t, &mut s);
-        s.contains("$wfs")
-    };
+    let mut read = HashSet::default();
+    let mut made = |t: &Val| crate::walk::any(*t, |v, todo| match read.insert(v).then(|| d.get(v)).flatten() {
+        Some(val::Entry::Func(n, args)) => {
+            todo.extend(args);
+            shown(n).contains("$wfs")
+        }
+        Some(val::Entry::Atom(s) | val::Entry::Str(s)) => s.contains("$wfs"),
+        None => false,
+    });
     for t in sorted(tuples).into_iter().filter(|t| !decided.contains(t) && !made(t)) {
         out.push([t, inherited, from_of(t)]);
     }

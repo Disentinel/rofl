@@ -835,7 +835,10 @@ may_be[flow](C, node, C) :- host_src[flow](C, What, _), host_makes_object(What).
 member_plain[flow](C, Key, V) :- host_src[flow](C, What, _), host_makes_object(What), member_value[flow](C, Key, V).
 -- what the function it calls back returns: an array of them (`map`), or one (`reduce`, a promise's `then`)
 host_result[flow](C, E) :- host_src[flow](C, What, _), host_gives_result(What), calls_back[code](C, F, _), returns[flow](F, E).
-elem_somewhere[flow](C, E) :- host_src[flow](C, results, _), host_result[flow](C, E).
+elem_somewhere[flow](C, E) :- host_src[flow](C, results, _), host_result[flow](C, E), not flat_list[code](C, E).
+-- `xs.flatMap((x) => [a, b])` holds a and b, and not the list of them
+flat_list[code](C, E) :- callee_of[code](C, M), prop_name[code](M, _, "flatMap"), argument_at[code](C, 0, F), returns[flow](F, E), array[value](E).
+elem_somewhere[flow](C, X) :- flat_list[code](C, E), elem_any[flow](E, X).
 -- `Promise.allSettled(xs)`: an outcome per value, whose `value` is the value
 elem_somewhere[flow](C, outcome(C)) :- host_src[flow](C, outcomes, _).
 may_be[flow](outcome(C), node, outcome(C)) :- host_src[flow](C, outcomes, _).

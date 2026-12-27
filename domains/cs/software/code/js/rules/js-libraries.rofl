@@ -45,6 +45,10 @@ lib_runs_key("@tanstack/react-query", "useQuery", "queryFn"). lib_runs_key("@tan
 lib_runs_key("@tanstack/react-query", "useSuspenseQuery", "queryFn").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutate").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutateAsync").
+-- lib_lays(P, F): the call puts what its other arguments hold on the first, and gives the first back
+edb(lib_lays).
+lib_lays("lodash", "extend"). lib_lays("lodash", "assign"). lib_lays("lodash", "assignIn"). lib_lays("lodash", "defaults"). lib_lays("lodash", "merge").
+lib_lays("lodash.assign", ""). lib_lays("lodash.defaults", ""). lib_lays("lodash.merge", ""). lib_lays("object-assign", "").
 redux_lib("redux"). redux_lib("react-redux"). redux_lib("@reduxjs/toolkit"). redux_lib("redux-thunk").
 
 -- THE CALLS OF THEM
@@ -52,6 +56,7 @@ lib_known[walk](P, F) :- lib_gives(P, F, _).
 lib_known[walk](P, F) :- lib_runs(P, F, _, _).
 lib_known[walk](P, F) :- lib_runs_key(P, F, _).
 lib_known[walk](P, F) :- lib_member_runs(P, F, _, _).
+lib_known[walk](P, F) :- lib_lays(P, F).
 -- a package's own spelling: `lodash/throttle` is throttle of lodash
 lib_in[walk](P, P, F) :- lib_known[walk](P, F).
 lib_in[walk](Q, P, F) :- lib_known[walk](P, F), lib_also(Q, P).

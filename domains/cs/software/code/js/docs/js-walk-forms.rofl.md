@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [own_layer](js-prototypes.rofl.md#own_layer)
@@ -138,14 +138,46 @@ A node is asked run(C) if all of:
 
 > `merge[k](to[k], from[k])` hands the function of k what lies under k: with k not told, each function would be handed what lies under every name
 
-<a id="key_goes_along"></a>`key_goes_along`(C, U) if all of:
+<a id="key_goes_along"></a>`key_goes_along`(C, U) if [`same_key`](#same_key)(C, U, something, something).
+
+<a id="same_key"></a>`same_key`(C, U, I, X) if all of:
   - [`from_table`](#from_table)(U, something);
   - [`called_here`](#called_here)(C, U);
   - a node U [has the computed key](js-dataflow.rofl.md#computed_key) P;
   - P [sees](js-dataflow.rofl.md#sees_binder) D;
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-  - X [has the computed key](js-dataflow.rofl.md#computed_key) Q;
-  - Q [sees](js-dataflow.rofl.md#sees_binder) D.
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
+  - Y [has the computed key](js-dataflow.rofl.md#computed_key) Q;
+  - Q [sees](js-dataflow.rofl.md#sees_binder) D;
+  - Y [reads a key of](js-structure.rofl.md#object_of) a node X.
+
+> so the function of each key is handed what lies under that key alone: its parameter is the member of that name. A function that
+> stands under several keys, `mergeObjects` of `props` and of `methods`, joins what lies under one to what lies under another (vue did
+> not end, even asked only what it runs): what that one is handed stays unknown
+
+A node is asked at(K, to(a node N)) if [`lies_under`](#lies_under)(N, it, K) and N [is asked something](js-walk-effects.rofl.md#busy).
+
+`asker`(N) if [`lies_under`](#lies_under)(N, something, something).
+
+<a id="lies_under"></a>`lies_under`(N, X, K) if all of:
+  - [`same_key`](#same_key)(C, U, I, X);
+  - [`from_table`](#from_table)(U, V);
+  - [the member](js-dataflow.rofl.md#member_value) K of some node holds a node V;
+  - V [holds the node](js-dataflow.rofl.md#node_of) F;
+  - [`param`](js-named-calls.rofl.md#param)(N, F, I);
+  - unless [`of_two_keys`](#of_two_keys)(F).
+
+<a id="of_two_keys"></a>`of_two_keys`(F) if [`fn_under`](#fn_under)(O, K, F), [`fn_under`](#fn_under)(O, Q, F), and Q differs from K.
+
+<a id="fn_under"></a>`fn_under`(O, K, F) if all of:
+  - [`read_by_key`](#read_by_key)(O);
+  - [the member](js-dataflow.rofl.md#member_value) K of a node O holds a node V;
+  - V [holds the node](js-dataflow.rofl.md#node_of) F;
+  - F [is a function value](js-surface.rofl.md#fn_value).
+
+<a id="read_by_key"></a>`read_by_key`(O) if all of:
+  - a node U [has the computed key](js-dataflow.rofl.md#computed_key) some node;
+  - U [reads a key of](js-structure.rofl.md#object_of) a node T;
+  - T [holds the node](js-dataflow.rofl.md#node_of) O.
 
 <a id="called_here"></a>`called_here`(C, U) either:
 

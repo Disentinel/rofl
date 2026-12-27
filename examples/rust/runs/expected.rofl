@@ -227,6 +227,21 @@ saw_fine("by_a_boxed_hook").
 saw_fine("by_a_table").
 saw_fine("of_an_iterator").
 saw_fine("of_a_slice").
+saw_fine("by_an_option").
+saw_fine("by_a_pair").
+saw_fine("on_several_lines").
+saw_fine("by_a_hole").
+saw_fine("past_an_if_let").
+saw_fine("of_a_cow").
+saw_fine("let_go").
+saw_fine("set_later").
+saw_fine("by_its_raw_parts").
+saw_fine("by_the_cells").
+saw_fine("by_what_is_given_back").
+saw_fine("by_a_short_name").
+saw_fine("out_of_a_boxed_feed").
+saw_fine("past_a_bracket_in_quotes").
+saw_fine("asked_in_matches").
 saw_fine("three_deep").
 saw_fine("a_lent_name_lent_again").
 saw_fine("of_any_lifetime").
@@ -262,6 +277,7 @@ saw_call("&G::nodes", "Web::nodes").
 saw_call("Back::edge", "Back::edge").
 saw_call("Back::edge", "Net::edge").
 saw_call("Back::index", "At::index").
+saw_call("Bag::closed", "Bag::ends").
 saw_call("Border::draw", "Circle::area").
 saw_call("Box::size", "Brick::size").
 saw_call("Box::twice", "Size::twice").
@@ -364,6 +380,7 @@ saw_call("Skip::places", "pair::places").
 saw_call("String::read_twice", "String::read").
 saw_call("Swap::put", "Dir::put_at").
 saw_call("T::twice_name", "City::name").
+saw_call("Table::default", "Row::default").
 saw_call("Table::raise", "Entry::raise").
 saw_call("Turned::source", "Road::source").
 saw_call("Turned::source", "Turned::source").
@@ -510,6 +527,7 @@ saw_call("any", "Long::at").
 saw_call("apply", "twice").
 saw_call("asked_in_a_closure", "Word::long").
 saw_call("asked_in_a_closure", "word").
+saw_call("asked_in_matches", "Span::over").
 saw_call("at_load", "by_a_bare_pointer").
 saw_call("at_load", "by_a_function_pointer").
 saw_call("at_load", "by_an_address").
@@ -525,17 +543,27 @@ saw_call("by_a_boxed_hook", "fourfold").
 saw_call("by_a_feature", "quick_way").
 saw_call("by_a_function_pointer", "put_to").
 saw_call("by_a_glob", "wide::room").
+saw_call("by_a_hole", "Bag::from_iter").
+saw_call("by_a_hole", "Bag::size").
+saw_call("by_a_hole", "Bag::whole").
 saw_call("by_a_hook", "hook_set").
 saw_call("by_a_hook", "odd").
 saw_call("by_a_macro", "step").
+saw_call("by_a_pair", "always").
+saw_call("by_a_pair", "picked").
 saw_call("by_a_reference_in_a_field", "state_of").
+saw_call("by_a_short_name", "Slot::read").
 saw_call("by_a_table", "thrice").
 saw_call("by_an_address", "woken_late").
 saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
 saw_call("by_an_impl_for_any", "Held::weigh").
+saw_call("by_an_option", "Options::build").
+saw_call("by_an_option", "Options::keeping").
+saw_call("by_an_option", "is_long").
 saw_call("by_another_name", "Pixel::size").
 saw_call("by_how_many", "Grid2::new").
+saw_call("by_its_raw_parts", "Slot::read").
 saw_call("by_name_to_the_crate", "apply").
 saw_call("by_name_to_the_library", "Cat::old").
 saw_call("by_name_to_the_library", "twice").
@@ -544,6 +572,8 @@ saw_call("by_self_of_the_impl", "Row::filled").
 saw_call("by_self_of_the_library", "String::read_twice").
 saw_call("by_the_argument_of_the_receiver", "load_of").
 saw_call("by_the_build", "Tree::check").
+saw_call("by_the_cells", "Table::default").
+saw_call("by_the_cells", "Table::last").
 saw_call("by_the_other_arm", "Bud::small").
 saw_call("by_the_other_arm", "Leaf::into_bud").
 saw_call("by_the_other_associated_type", "last_area").
@@ -560,6 +590,7 @@ saw_call("by_the_right_side_again", "Word::eq").
 saw_call("by_the_supertrait", "Section::first").
 saw_call("by_the_variant_it_is_put_in", "Shape::of").
 saw_call("by_the_variant_it_is_put_in", "Shape::size").
+saw_call("by_what_is_given_back", "or_made").
 saw_call("by_what_is_put", "Shelf::put").
 saw_call("by_what_it_gives", "a_foot").
 saw_call("by_what_it_gives", "a_mile").
@@ -580,6 +611,7 @@ saw_call("equal_to_a_lent_text", "Line::eq_lent").
 saw_call("equal_to_a_lent_text", "line").
 saw_call("equal_to_a_slice", "Line::eq_slice").
 saw_call("equal_to_a_slice", "line").
+saw_call("fill", "Bag::put").
 saw_call("fill", "Low::made").
 saw_call("filled", "fill").
 saw_call("filled_later", "Mile::far").
@@ -632,6 +664,8 @@ saw_call("into_what_is_used_later", "takes_a_name").
 saw_call("is_dark", "lent::dark").
 saw_call("kept_in_a_field", "Case::go").
 saw_call("kept_in_a_field", "Case::new").
+saw_call("labelled", "Label::from(String)").
+saw_call("labelled", "Label::from(str)").
 saw_call("last_area", "Circle::area").
 saw_call("last_area", "Circles::first").
 saw_call("lent", "Guard::drop").
@@ -645,6 +679,7 @@ saw_call("lent_to_be_written", "grow").
 saw_call("lent_two_deep", "Inner::deref").
 saw_call("lent_two_deep", "Outer::deref").
 saw_call("lent_two_deep", "wants_a_leaf").
+saw_call("let_go", "Slot::read").
 saw_call("let_go_by_its_holder", "Shown::owned").
 saw_call("let_go_by_its_holder", "shown").
 saw_call("load_of", "Row<High>::load").
@@ -672,6 +707,7 @@ saw_call("nodes_of", "&G::nodes").
 saw_call("not_seen_from_here", "Text::text").
 saw_call("nothing_there", "first_of").
 saw_call("number", "Bad::from").
+saw_call("of_a_cow", "labelled").
 saw_call("of_a_list", "from slice").
 saw_call("of_a_slice", "Src::copied").
 saw_call("of_a_slice", "[T]::vals").
@@ -682,6 +718,8 @@ saw_call("of_any_lifetime", "Blue::deepen").
 saw_call("of_any_lifetime", "Pot::drop_of").
 saw_call("of_any_lifetime", "Red::deepen").
 saw_call("of_the_type_the_place_says", "ways").
+saw_call("on_several_lines", "Bag::size").
+saw_call("on_several_lines", "fill").
 saw_call("one_behind_another", "further").
 saw_call("one_impl_by_a_parameter", "of_a_list").
 saw_call("one_impl_of_many_by_the_argument", "from Vec").
@@ -694,6 +732,9 @@ saw_call("one_impl_of_many_by_the_argument", "from unit").
 saw_call("one_impl_of_many_by_the_argument", "from usize").
 saw_call("one_of_a_row", "Mile::far").
 saw_call("one_of_a_row", "Row::index").
+saw_call("or_made", "Row::default").
+saw_call("out_of_a_boxed_feed", "Once::next_one").
+saw_call("out_of_a_boxed_feed", "Slot::read").
 saw_call("overwrites", "Guard::drop").
 saw_call("overwrites", "written_over").
 saw_call("owned_as", "Name::to_owned").
@@ -701,6 +742,9 @@ saw_call("owned_as", "Named::len").
 saw_call("parsed", "Name::from_str").
 saw_call("part", "Mile::sides").
 saw_call("passed_up", "number").
+saw_call("past_a_bracket_in_quotes", "Bag::closed").
+saw_call("past_an_if_let", "Range::exact").
+saw_call("past_an_if_let", "Range::most").
 saw_call("peeks", "Count::next").
 saw_call("peeks", "Item::hit").
 saw_call("piped", "Bud::of").
@@ -721,6 +765,7 @@ saw_call("run_by_the_library", "word").
 saw_call("said_out_loud", "Guard::drop").
 saw_call("same", "Mile::eq").
 saw_call("seen_inside", "inside").
+saw_call("set_later", "Slot::read").
 saw_call("shown", "Mile::fmt").
 saw_call("shown_over_a_parameter", "shown").
 saw_call("some_of_a_row", "Mile::far").

@@ -283,7 +283,7 @@ pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)
 /// cell reads the values it held on the way to its value now, and a cell's height is told by them. A world evaluated
 /// afresh makes that history in its own order and a delta in the order of its changes: the rows are the same, and
 /// what is explained through the cell is not. (Its `$lat` rows, read after it, hold the values now.)
-fn histories(prog: &Program) -> impl Iterator<Item = usize> + '_ {
+pub fn histories(prog: &Program) -> impl Iterator<Item = usize> + '_ {
     let read = |r: usize| prog.reads.iter().any(|&(h, b, _)| b == r && !prog.rels[h].name.starts_with("$lat"));
     (0..prog.rels.len()).filter(move |&r| prog.wit && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()) && read(r))
 }

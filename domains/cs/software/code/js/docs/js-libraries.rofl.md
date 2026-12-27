@@ -173,7 +173,27 @@ Declared as facts:
 | "@tanstack/react-query" | "useMutation" | "mutationFn" | "mutate" |
 | "@tanstack/react-query" | "useMutation" | "mutationFn" | "mutateAsync" |
 
+> lib_lays(P, F): the call puts what its other arguments hold on the first, and gives the first back
+
+`lib_lays` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "lodash" | "extend" |
+| "lodash" | "assign" |
+| "lodash" | "assignIn" |
+| "lodash" | "defaults" |
+| "lodash" | "merge" |
+| "lodash.assign" | "" |
+| "lodash.defaults" | "" |
+| "lodash.merge" | "" |
+| "object-assign" | "" |
+
 `redux_lib` includes "redux", "react-redux", "@reduxjs/toolkit", "redux-thunk".
+
+Declared as facts:
+
+- <a id="lib_lays"></a>`lib_lays` — rows in this file
 
 > THE CALLS OF THEM
 
@@ -182,7 +202,8 @@ Declared as facts:
 1. if [`lib_gives`](#lib_gives)(P, F, something);
 2. if [`lib_runs`](#lib_runs)(P, F, something, something);
 3. if [`lib_runs_key`](#lib_runs_key)(P, F, something);
-4. if [`lib_member_runs`](#lib_member_runs)(P, F, something, something).
+4. if [`lib_member_runs`](#lib_member_runs)(P, F, something, something);
+5. if [`lib_lays`](#lib_lays)(P, F).
 
 > a package's own spelling: `lodash/throttle` is throttle of lodash
 
