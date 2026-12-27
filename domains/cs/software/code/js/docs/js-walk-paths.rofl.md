@@ -24,9 +24,12 @@ Reads:
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [ret](js-text.rofl.md#ret)
-- from js-walk: [inner](js-walk.rofl.md#inner), [kept_fn](js-walk.rofl.md#kept_fn), [leads](js-walk.rofl.md#leads), [ret_lit](js-walk.rofl.md#ret_lit)
-- from js-walk-language: [hangs](js-walk-language.rofl.md#hangs)
-- from js-walk-throws: [tok](js-walk-throws.rofl.md#tok)
+- from js-walk-closures: [hangs](js-walk-closures.rofl.md#hangs)
+- from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
+- from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
+- from js-walk-objects: [kept_fn](js-walk-objects.rofl.md#kept_fn)
+- from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
@@ -73,13 +76,13 @@ Reads:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key W;
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-   - [`ret_lit`](js-walk.rofl.md#ret_lit)(F, C);
+   - [`ret_lit`](js-walk-literals.rofl.md#ret_lit)(F, C);
 2. if all of:
    - [`path_get`](#path_get)(G, J);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-   - [`ret_lit`](js-walk.rofl.md#ret_lit)(F, C).
+   - [`ret_lit`](js-walk-literals.rofl.md#ret_lit)(F, C).
 
 `path_put`(F, I, J) either:
 
@@ -253,7 +256,7 @@ Reads:
 <a id="asked_at"></a>`asked_at`(C, K, J) either:
 
 1. if [`path_at`](#path_at)(C, something, K) and an invocation C [is asked of its result](js-named-calls.rofl.md#result) J;
-2. if [`path_at`](#path_at)(C, something, K), and a node C [is asked within](js-walk.rofl.md#inner) some frame and J.
+2. if [`path_at`](#path_at)(C, something, K), and a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
 
 A job N hands on a job E either:
 
@@ -274,22 +277,22 @@ A job N hands on a job E either:
    - E is of_p(K);
 4. if all of:
    - [`asked_at`](#asked_at)(C, K, something);
-   - [`hangs`](js-walk-language.rofl.md#hangs)(C, something, something);
+   - [`hangs`](js-walk-closures.rofl.md#hangs)(C, something, something);
    - N is fr(C);
    - E is of_p(K);
 5. if [`asked_at`](#asked_at)(something, K, E) and N is of_p(K).
 
-<a id="tok_b"></a>Of_p(K) is a door if [`asked_at`](#asked_at)(something, K, something).
+Of_p(K) is a door if [`asked_at`](#asked_at)(something, K, something).
 
-<a id="base_t"></a>`base_t`(of_p(K)) if of_p(K) [is a door](#tok_b).
+<a id="base_t"></a>`base_t`(of_p(K)) if of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
 
-<a id="list_deep"></a>`list_deep`(of_p(K)) if of_p(K) [is a door](#tok_b).
+`list_deep`(of_p(K)) if of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
 
 <a id="not_at"></a>`not_at`(of_p(K)) if some job [hands on](js-named-calls.rofl.md#jobs) of_p(K).
 
-`base_t`(by_p(K, P)) if by_p(K, P) [is a door](#tok_b).
+`base_t`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
 
-`list_deep`(by_p(K, P)) if by_p(K, P) [is a door](#tok_b).
+`list_deep`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
 
 `not_at`(by_p(K, P)) if some job [hands on](js-named-calls.rofl.md#jobs) by_p(K, P).
 
@@ -300,52 +303,52 @@ A job T is a door either:
 1. if all of:
    - [`goes_part`](#goes_part)(K, P, something, something);
    - [`job_of`](#job_of)(K, P, T);
-   - of_p(K) [is a door](#tok_b);
+   - of_p(K) [is a door](js-walk-lists.rofl.md#tok_b);
 2. if all of:
    - [`below_part`](#below_part)(K, something, something, P);
    - [`job_of`](#job_of)(K, P, T);
-   - of_p(K) [is a door](#tok_b).
+   - of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
 
 A job hands on at(S, U) if all of:
   - [`goes_part`](#goes_part)(K, P, S, Q);
   - [`job_of`](#job_of)(K, P, it);
   - [`job_of`](#job_of)(K, Q, U);
-  - of_p(K) [is a door](#tok_b).
+  - of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
 
 `obj_key`(S) if [`below_part`](#below_part)(something, something, S, something).
 
 Rd(a job T, a key S) waits on a key if all of:
   - [`below_part`](#below_part)(K, P, S, something);
   - [`job_of`](#job_of)(K, P, T);
-  - T [leads to the key](js-walk.rofl.md#leads) S.
+  - T [leads to the key](js-walk-questions.rofl.md#leads) S.
 
 A job hands on rd(a job T, a key S) if all of:
   - [`below_part`](#below_part)(K, P, S, Q);
   - [`job_of`](#job_of)(K, P, T);
   - [`job_of`](#job_of)(K, Q, it);
-  - T [leads to the key](js-walk.rofl.md#leads) S.
+  - T [leads to the key](js-walk-questions.rofl.md#leads) S.
 
 > WHAT IS PUT UNDER A PATH IS ASKED WHAT THE READS OF THAT PATH ASK, and what is asked with no path said. The way through
 > the functions of the tree is the one job of each, `T`; here it is that job as the path K sees it, `in_p(K, T)`
 
 A node is asked in_p(K, as(F, J)) if all of:
-  - as(F, J) [is a job of its own](js-walk-throws.rofl.md#tok);
+  - as(F, J) [is a job of its own](js-walk-questions.rofl.md#tok);
   - [`path_val`](#path_val)(it, F, J, K);
   - [`handed_by`](js-named-calls.rofl.md#handed_by)(F, J, it);
-  - unless F [is kept](js-walk.rofl.md#kept_fn).
+  - unless F [is kept](js-walk-objects.rofl.md#kept_fn).
 
 A job N is a door either:
 
 1. if some node [is asked](js-bundles.rofl.md#does) in_p(K, T) and N is in_p(K, T);
 2. if [`not_at`](#not_at)(in_p(K, T)) and N is in_p(K, T).
 
-`base_t`(in_p(K, T)) if in_p(K, T) [is a door](#tok_b).
+`base_t`(in_p(K, T)) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
-`list_deep`(in_p(K, T)) if in_p(K, T) [is a door](#tok_b).
+`list_deep`(in_p(K, T)) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
 `not_at`(in_p(K, T)) if some job [hands on](js-named-calls.rofl.md#jobs) in_p(K, T).
 
-<a id="on_way"></a>`on_way`(T, K) if in_p(K, T) [is a door](#tok_b).
+<a id="on_way"></a>`on_way`(T, K) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
 In_p(K, a job T)
 

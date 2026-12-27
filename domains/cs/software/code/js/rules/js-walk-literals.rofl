@@ -1,0 +1,101 @@
+-- js-walk-literals.rofl — AN OBJECT WRITTEN AS A LITERAL, A MODULE, `globalThis`, AN OBJECT A FUNCTION WRITES FOR EACH CALL. A part of the walk (js-walk.rofl says what a job is).
+
+-- AN OBJECT WRITTEN AS A LITERAL, OR A MODULE
+holds[walk](O, J) :- in_literal[walk](T, O), does[walk](T, J).
+in_literal[walk](T, O) :- this_of[walk](T, M), has[walk](O, _, M), not describes[walk](M, _).
+holds[walk](O, at(KK, TT)) :- does[walk](O, at(KK, TT)), thing[walk](O).
+holds[walk](O, put(KK, TT)) :- does[walk](O, put(KK, TT)), thing[walk](O).
+asked[walk](O, K, J) :- holds[walk](O, at(K, J)).
+written[walk](O, K, V) :- holds[walk](O, put(K, V)).
+thing[walk](O) :- has[walk](O, _, _).
+thing[walk](O) :- modm[walk](O, _, _).
+thing[walk](O) :- spread[walk](O, _).
+thing[walk](O) :- elem[walk](O, _).
+thing[walk](O) :- literal_obj[walk](O).
+lands[walk](V, J) :- asked[walk](O, each, J), elem[walk](O, V), not own_part[walk](O, V).
+lands[walk](V, J) :- asked[walk](O, nth(K), J), elem_at[walk](O, K, V), not own_part[walk](O, V).
+lands[walk](V, J) :- asked[walk](O, K, J), has[walk](O, K, V).
+lands[walk](V, J) :- asked[walk](O, K, J), modm[walk](O, K, V).
+lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
+does[walk](A, at(K, J)) :- holds[walk](O, at(K, J)), spread[walk](O, A).
+
+-- `globalThis` is one object wherever it is named: what is written on it at one place is read at another
+whole_world[walk](E)    :- free_global[code](E, W, _), names_world(W), not callee[walk](_, E).
+edb(names_world).
+names_world("globalThis"). names_world("window"). names_world("self"). names_world("global").
+thing[walk](E)          :- whole_world[walk](E).
+born[walk](E)           :- whole_world[walk](E).
+on_world[walk](K, V)    :- whole_world[walk](E), written[walk](E, K, V).
+has_k[walk](E, K)       :- whole_world[walk](E), on_world[walk](K, _).
+lands[walk](V, J)       :- asked[walk](E, K, J), whole_world[walk](E), on_world[walk](K, V), not put_often[walk](K).
+-- (written at several places it is the place `glob(K)` of js-text.rofl here too: 120 tests keep `globalThis.fetch` to put
+-- it back, and each of the 389 values put there was asked what each of the 120 is asked)
+lands[walk](glob(K), J) :- asked[walk](E, K, J), whole_world[walk](E), put_often[walk](K).
+does[walk](V, T)        :- also_put[walk](G, V), does[walk](G, T).
+also_put[walk](G, V)    :- on_world[walk](K, V), put_often[walk](K), not global_put[walk](K, V), G = glob(K).
+
+-- AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
+-- it holds under the key what that call hands, not what any call does
+ret_lit[walk](F, E) :- ret[walk](F, E).
+ret_lit[walk](F, X) :- ret_lit[walk](F, E), takes[walk](E, X).
+keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), has[walk](O, K, V), is_param[walk](V, F, I).
+keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), literal_obj[walk](O), filled_with[walk](O, K, V), is_param[walk](V, F, I).
+made_with[walk](F, I, K) :- keeps_param[walk](_, K, F, I).
+made_with[walk](F, I, K) :- src[walk](ret(F), E), runs[walk](E, G), made_with[walk](G, L, K), arg[walk](E, L, X), is_param[walk](X, F, I).
+filled_with[walk](O, K, V) :- puts[walk](X, K, V), comes_to[walk](X, O).
+comes_to[walk](X, O) :- puts[walk](X, _, _), takes[walk](X, O).
+comes_to[walk](X, O) :- comes_to[walk](X, Y), takes[walk](Y, O).
+by_call[walk](C, I, K) :- runs[walk](C, F), made_with[walk](F, I, K).
+from_out[walk](C, T) :- by_call[walk](C, _, _), result[walk](C, T), not_back[walk](T), full[walk](T).
+from_out[walk](C, U) :- from_out[walk](C, T), j_lit[walk](T, U).
+lands[walk](A, T) :- by_call[walk](C, I, K), result[walk](C, at(K, T)), arg[walk](C, I, A).
+lands[walk](A, J) :- from_out[walk](C, U), by_call[walk](C, I, K), j_at[walk](U, K, J), arg[walk](C, I, A).
+-- where C is itself what its function gives back, a parameter of that function is said by `made_with` at the outer call
+from_up[walk](C, rt(F)) :- by_call[walk](C, _, _), result[walk](C, rt(F)), full[walk](rt(F)).
+from_up[walk](C, rt(F)) :- by_call[walk](C, _, _), inner[walk](C, _, rt(F)), full[walk](rt(F)).
+from_up[walk](C, U) :- from_up[walk](C, T), j_lit[walk](T, U).
+lands[walk](A, J) :- from_up[walk](C, U), by_call[walk](C, I, K), j_at[walk](U, K, J), arg[walk](C, I, A), not a_param[walk](A).
+-- so at the literal itself only what is asked of it in place is asked of every call
+per_call[walk](O, K) :- keeps_param[walk](O, K, _, _), literal_obj[walk](O).
+in_place[walk](O, T) :- per_call[walk](O, _), does[walk](O, T), not_back[walk](T), full[walk](T).
+in_place[walk](O, U) :- in_place[walk](O, T), j_lit[walk](T, U).
+not_back[walk](as(F, I)) :- tok[walk](as(F, I)).
+not_back[walk](fd(P)) :- tok[walk](fd(P)).
+not_back[walk](cp(F, I)) :- tok[walk](cp(F, I)).
+does[walk](O, at(K, J)) :- in_place[walk](O, T), per_call[walk](O, K), j_at[walk](T, K, J).
+
+runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not getter[walk](F), not by_length[walk](C).
+-- `if (f.length === 2) f(err, done); else f(err, self, done)`: at each call only a function of so many parameters
+runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not getter[walk](F).
+by_length[walk](C) :- length_said[walk](C, _, _, _).
+length_said[walk](C, Op, K, How) :- length_test[walk](G, Name, File, Op, K), holds_at[walk](N, G, How), named_within[walk](U, N, Name, File), callee[value](C, U).
+length_test[walk](G, Name, File, Op, K) :- binary[value](G, Op, L, R), prop_name[code](L, X, "length"), ident_in[code](X, Name, File), lit_of[flow](R, K),
+                        int is type_of(K), length_op(Op).
+edb(length_op).
+length_op("==="). length_op("=="). length_op("!=="). length_op("!="). length_op("<"). length_op(">"). length_op("<="). length_op(">=").
+fits[walk](C, N) :- by_length[walk](C), a_length[walk](N), not misfits[walk](C, N).
+misfits[walk](C, N) :- length_said[walk](C, Op, K, truthy), a_length[walk](N), not length_is[walk](N, Op, K).
+misfits[walk](C, N) :- length_said[walk](C, Op, K, falsy), length_is[walk](N, Op, K).
+length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_same(Op), N = K.
+length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_other(Op), N != K.
+length_is[walk](N, "<", K) :- length_test[walk](_, _, _, "<", K), a_length[walk](N), N < K.
+length_is[walk](N, ">", K) :- length_test[walk](_, _, _, ">", K), a_length[walk](N), N > K.
+length_is[walk](N, "<=", K) :- length_test[walk](_, _, _, "<=", K), a_length[walk](N), N <= K.
+length_is[walk](N, ">=", K) :- length_test[walk](_, _, _, ">=", K), a_length[walk](N), N >= K.
+a_length[walk](N) :- takes_n[walk](_, N).
+-- the length of a function: its parameters up to the first that has a default
+takes_n[walk](F, 0) :- is_fn[walk](F), not counted[walk](F, 0).
+takes_n[walk](F, N) :- counted[walk](F, I), N is I + 1, not counted[walk](F, N).
+counted[walk](F, 0) :- is_fn[walk](F), param[value](F, 0, P), not has_default[walk](P).
+counted[walk](F, N) :- counted[walk](F, I), N is I + 1, param[value](F, N, P), not has_default[walk](P).
+has_default[walk](P) :- decl[value](P, param), assign[value](_, P, _).
+runs[walk](C, F) :- runs_plain[walk](C, F).
+runs_plain[walk](C, F) :- settled[walk](C, F), not plain[walk](C).
+plain[walk](C) :- callee[walk](C, _), not sup[walk](C).
+
+-- `new Uri(..)` of a class with no constructor of its own runs the nearest one above it
+no_ctor[walk](CD) :- cls[walk](CD), not has_ctor[walk](CD).
+has_ctor[walk](CD) :- ctor[walk](CD, _).
+builds[walk](CD, M) :- ctor[walk](CD, M).
+builds[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), builds[walk](S, M).
+runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M), not made_bare[walk](E, _), not box_at[walk](E).

@@ -6,49 +6,44 @@ lint_selector(arg_at, 2).
 lint_selector(input_param, 3).
 lint_selector(param_of, 2).
 -- what the terms of the model hold
-lint_inside(T, X) :- cs_part(T), T = arg(X).
-lint_inside(T, X) :- cs_part(T), T = arg(X, _).
-lint_inside(T, X) :- cs_part(T), T = arg(_, X).
-lint_inside(T, X) :- cs_part(T), T = cfg(X).
-lint_inside(T, X) :- cs_part(T), T = cfgin(X).
-lint_inside(T, X) :- cs_part(T), T = src(X).
-lint_inside(T, X) :- cs_part(T), T = inst(X).
-lint_inside(T, X) :- cs_part(T), T = via(X, _).
-lint_inside(T, X) :- cs_part(T), T = via(_, X).
-lint_inside(T, X) :- cs_part(T), T = made(X, _).
-lint_inside(T, X) :- cs_part(T), T = made(_, X).
-lint_inside(T, X) :- cs_part(T), T = what(X).
-lint_inside(T, X) :- cs_part(T), T = kw(X).
-lint_inside(T, X) :- cs_part(T), T = k(X, _).
-lint_inside(T, X) :- cs_part(T), T = k(_, X).
-lint_inside(T, X) :- cs_part(T), T = m(X, _).
-lint_inside(T, X) :- cs_part(T), T = m(_, X).
-lint_inside(T, X) :- cs_part(T), T = me(X, _, _).
-lint_inside(T, X) :- cs_part(T), T = me(_, X, _).
-lint_inside(T, X) :- cs_part(T), T = me(_, _, X).
-lint_inside(T, X) :- cs_part(T), T = th(X, _).
-lint_inside(T, X) :- cs_part(T), T = th(_, X).
-lint_inside(T, X) :- cs_part(T), T = bk(X, _).
-lint_inside(T, X) :- cs_part(T), T = bl(X, _).
-lint_inside(T, X) :- cs_part(T), T = nth(X).
-lint_inside(T, X) :- cs_part(T), T = copy(X, _).
-lint_inside(T, X) :- cs_part(T), T = copy(_, X).
-lint_inside(T, X) :- cs_part(T), T = param(X, _).
-lint_inside(T, X) :- cs_part(T), T = param(_, X).
-lint_inside(T, X) :- cs_part(T), T = ev(X).
-lint_inside(T, X) :- cs_part(T), T = tl(X).
-lint_inside(T, X) :- cs_part(T), T = hp(X, _).
-lint_inside(T, X) :- cs_part(T), T = hp(_, X).
+lint_inside(T, "arg/1.1", X) :- cs_part(T), T = arg(X).
+lint_inside(T, "arg/2.1", X) :- cs_part(T), T = arg(X, _).
+lint_inside(T, "arg/2.2", X) :- cs_part(T), T = arg(_, X).
+lint_inside(T, "cfg/1.1", X) :- cs_part(T), T = cfg(X).
+lint_inside(T, "cfgin/1.1", X) :- cs_part(T), T = cfgin(X).
+lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
+lint_inside(T, "inst/1.1", X) :- cs_part(T), T = inst(X).
+lint_inside(T, "via/2.1", X) :- cs_part(T), T = via(X, _).
+lint_inside(T, "via/2.2", X) :- cs_part(T), T = via(_, X).
+lint_inside(T, "made/2.1", X) :- cs_part(T), T = made(X, _).
+lint_inside(T, "made/2.2", X) :- cs_part(T), T = made(_, X).
+lint_inside(T, "what/1.1", X) :- cs_part(T), T = what(X).
+lint_inside(T, "kw/1.1", X) :- cs_part(T), T = kw(X).
+lint_inside(T, "k/2.1", X) :- cs_part(T), T = k(X, _).
+lint_inside(T, "k/2.2", X) :- cs_part(T), T = k(_, X).
+lint_inside(T, "m/2.1", X) :- cs_part(T), T = m(X, _).
+lint_inside(T, "m/2.2", X) :- cs_part(T), T = m(_, X).
+lint_inside(T, "me/3.1", X) :- cs_part(T), T = me(X, _, _).
+lint_inside(T, "me/3.2", X) :- cs_part(T), T = me(_, X, _).
+lint_inside(T, "me/3.3", X) :- cs_part(T), T = me(_, _, X).
+lint_inside(T, "th/2.1", X) :- cs_part(T), T = th(X, _).
+lint_inside(T, "th/2.2", X) :- cs_part(T), T = th(_, X).
+lint_inside(T, "bk/2.1", X) :- cs_part(T), T = bk(X, _).
+lint_inside(T, "bl/2.1", X) :- cs_part(T), T = bl(X, _).
+lint_inside(T, "nth/1.1", X) :- cs_part(T), T = nth(X).
+lint_inside(T, "copy/2.1", X) :- cs_part(T), T = copy(X, _).
+lint_inside(T, "copy/2.2", X) :- cs_part(T), T = copy(_, X).
+lint_inside(T, "param/2.1", X) :- cs_part(T), T = param(X, _).
+lint_inside(T, "param/2.2", X) :- cs_part(T), T = param(_, X).
+lint_inside(T, "ev/1.1", X) :- cs_part(T), T = ev(X).
+lint_inside(T, "tl/1.1", X) :- cs_part(T), T = tl(X).
+lint_inside(T, "hp/2.1", X) :- cs_part(T), T = hp(X, _).
+lint_inside(T, "hp/2.2", X) :- cs_part(T), T = hp(_, X).
 
 lint_instance(calls_back, 1, 2).    -- a host call and the function it is handed
 lint_instance(hands_fn, 1, 2).
 lint_instance(hands_run, 1, 2).
 lint_no_instance(handed_as, "a call and what its argument is written as, not what it runs").
-shape_ok(has_k, instances_meet, "one_fact_of_the_class: the keys of the class of one `new`, a class has them whoever makes it").
-shape_ok(from_option, instances_meet, "one_fact_of_the_class: which key of which parameter of the constructor a field is filled from; the object is named where it is read, in fed").
-shape_ok(from_out, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
-shape_ok(from_up, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
-shape_ok(value_of, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 lint_instance(may_resolve, 1, 2).
 lint_no_instance(handler_at, "a try and its own handler, both written at one place").
 lint_no_instance(kept_value, "a `.catch` and the promise it was called on, of one call").
@@ -88,209 +83,7 @@ sig(callback_recv, 1, run). sig(call_site, 1, run). sig(call_site, 2, word).
 sig_when(may_be, 2, lit, 3, word). sig_when(may_be, 2, node, 3, thing). sig_when(may_be, 2, node, 3, fn). sig_when(may_be, 2, inst, 3, thing).
 sig_when(may_be, 2, input, 3, place). sig_when(may_be, 2, global, 3, word). sig_when(may_be, 2, open, 3, word).
 
--- THE REGISTER of the costly shapes the model keeps (reasons: domains/cs/software/lint/shapes.rofl); ms are rule time over the
--- four corpora (self, mcp, cli_exits, util), sealed / default, on the Rust release engine at the commit that measured them
-shape_ok(eff_lacks, cross_product, "product_is_the_output: names x rows of the inclusion order, 3 ms sealed / 4 default").
-shape_ok(ambient_effect, cross_product, "product_is_the_output: the head is names x effects, 0 ms").
-shape_ok(runtime_lib_unsupported, cross_product, "product_is_the_output: releases x library calls is the audited pair, 0 ms").
-shape_ok(eff_latent, cross_product, "product_is_the_output: an operand whose value is not traced may run any conversion the program defines, sites x conversions; the vscode 250 cone took 31 s as on main").
-
-shape_ok(ambient_surface_unattributed, project_then_negate, "one_row_per_key: 3 ms sealed / 8 default").
-shape_ok(concrete_unmapped, project_then_negate, "one_row_per_key: 6 ms sealed / 11 default").
-shape_ok(eff_heap_unknown, project_then_negate, "one_row_per_key: 0 ms").
-shape_ok(eff_label_unknown, project_then_negate, "one_row_per_key: 0 ms").
-shape_ok(eff_moment_unplaced, project_then_negate, "one_row_per_key: 0 ms").
-shape_ok(eff_plain_key, project_then_negate, "one_row_per_key: 2 ms sealed / 4 default").
-shape_ok(export_binding_missing, project_then_negate, "one_row_per_key: 1 ms").
-shape_ok(read_whole, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
-shape_ok(export_internal_homeless, project_then_negate, "one_row_per_key: 1 ms").
-shape_ok(host_effect_undeclared, project_then_negate, "one_row_per_key: 0 ms").
-shape_ok(mechanism_unanswered, project_then_negate, "one_row_per_key: 0 ms").
-shape_ok(shape_without_verdict, project_then_negate, "one_row_per_key: 0 ms sealed / 1 default").
-
-shape_ok(private_inner, not_closer, "no_nearest_relation: private members nest by class body, 0 ms and 0 probes; the walk up from each private reference to the first class that declares the name was written and measured, 8 ms for nothing saved").
-shape_ok(this_nearer, not_closer, "no_nearest_relation: the nearest this-binder is not a function (static blocks, class fields), 1 ms sealed / 7 default; the walk up from each this to the first binder was written and measured: this_over + this_nearer + this_host 19 ms sealed / 88 default, the walk 67 / 113").
-
-shape_ok(ox_import_local, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(ox_key_name, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(ox_pat_down, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(holds_members, twin_bodies, "small_set: one arm per kind of object a member is read on (an object literal, a module, an instance, a class, a library value), each one premise").
-shape_ok(proto_holder, twin_bodies, "small_set: a class or an instance in general holds the prototype half, one premise each").
-shape_ok(passes_rejection, twin_bodies, "small_set: `p.finally(f)` is worth p and is refused with p, two facts of one call").
-shape_ok(ox_pat_target, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(ox_spec_of, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(target, twin_bodies, "small_set: the oxc converter reads one file's tree, arms of a head that differ in the kind they name; the cost is the converter's, measured by npm run test:roles --cost").
-shape_ok(calls_in, twin_bodies, "small_set: calls by (file, name), 1 ms sealed / 3 default").
-shape_ok(calls_named, twin_bodies, "small_set: the same body one column short, 1 ms sealed / 2 default").
-shape_ok(eff_conv_call, twin_bodies, "small_set: the converting call and its override test, 4 ms sealed / 14 default").
-shape_ok(eff_conv_overridden, twin_bodies, "small_set: the other head of the pair, 1 ms sealed / 2 default").
-
-shape_ok(call_in_try, closure_wide_end, "tried_no_net_gain: entering from call_site moved nothing (mcp default 33 -> 62 ms)").
-
-shape_ok(dec_up, scoped_descent, "small_set: a site inside a decorator, 0 ms; the first version led with site(C) and cost 21 firings").
-shape_ok(name_outer, not_closer, "small_set: name_cand holds 1.01 rows an identifier over 20 vscode files (5229 for 5182), the pairs are the one or two scopes of one identifier, 47 rows").
-
-shape_ok(class_ctor, twin_bodies, "alias_of_a_derived: own_ctor is the flow book's name for it, 0 ms").
-shape_ok(own_ctor, twin_bodies, "alias_of_a_derived: class_ctor is the code book's name for it, 1 ms").
-shape_ok(sets_this, twin_bodies, "alias_of_a_derived: its first arm is field[walk], as look's is; sets_this adds the writes on this, look the classes above").
-shape_ok(look, twin_bodies, "alias_of_a_derived: its first arm is field[walk], as sets_this's is; look climbs the classes above, sets_this adds the writes on this").
-shape_ok(class_like, twin_bodies, "alias_of_a_role: the flow book's name for the class mark, read by the model under its old name (w_js_model_on_roles), 0 ms").
-shape_ok(obj_like, twin_bodies, "alias_of_a_role: an object literal or a class: one arm is the class mark, as class_like, 0 ms").
-shape_ok(receivable, twin_bodies, "alias_of_a_role: one arm is obj_lit, as obj_like, 0 ms").
-shape_ok(static_block_of, twin_bodies, "alias_of_a_role: the flow book's name for static_block[value], 0 ms").
-shape_ok(eff_class_body, twin_bodies, "alias_of_a_role: one arm is static_block[value], as static_block_of, 0 ms").
-shape_ok(eff_define_part, twin_bodies, "alias_of_a_role: one arm is static_block[value], as static_block_of, 0 ms").
-shape_ok(fn_value, twin_bodies, "alias_of_a_derived: the flow book's name for fn_node, the one a function of another file reaches through domains/cs/software/code/js/rules/js-surface.rofl; one row per function, not timed").
-shape_ok(eff_subject, twin_bodies, "alias_of_a_derived: scope_node has more arms than the fn_node one, 2 ms sealed / 13 default").
-shape_ok(scope_node, twin_bodies, "alias_of_a_derived: eff_subject is its fn_node arm in the flow book, 10 ms sealed / 57 default (all arms)").
-shape_ok(runs, twin_bodies, "alias_of_a_derived: a getter or an iterator`s next a pattern calls is one of the four doors of what a call runs, beside hidden_call_user`s names, 0 ms").
-shape_ok(class_under, twin_bodies, "alias_of_a_derived: ancestor walks up from the classes something instantiates, for what an instance runs; class_under from every class, for what a static method's this may be, and a subclass a static makes (`new this()`) has no instance before it, 0 ms").
-shape_ok(ancestor, twin_bodies, "alias_of_a_derived: its reflexive arm is class_under's; the step differs (an instance's class against a superclass), 0 ms").
-shape_ok(hidden_call_user, twin_bodies, "alias_of_a_derived: one hidden call fans to the flow book's names, 0 ms").
-shape_ok(resolves, twin_bodies, "alias_of_a_derived: a hidden call is a call edge too, 96 ms sealed / 221 default (all arms; this body is the one-premise arms)").
-shape_ok(has_default_internal, twin_bodies, "alias_of_a_derived: default_accounted is the audit's name, 0 ms").
-shape_ok(default_accounted, twin_bodies, "alias_of_a_derived: has_default_internal is the code book's name, 0 ms").
-shape_ok(object_pat, project_then_negate, "one_row_per_key: a root pattern without a declarator or parameter value, 132 rows on the corpus, 0 ms").
-shape_ok(eff_field_moment, project_then_negate, "one_row_per_key: the class fields of the corpus without static, 0 ms").
-shape_ok(obj_open_own, twin_bodies, "alias_of_a_derived: the spread arm is open_obj's, in the code book where member_unset reads it and the surface book that publishes it, 0 ms").
-shape_ok(open_obj, twin_bodies, "alias_of_a_derived: the spread arm is obj_open_own's, in the surface book that publishes it, 0 ms").
-shape_ok(value_expr, twin_bodies, "alias_of_a_derived: a union of the object, the array and the function that makes a value, read by may_be_node, whole_expr and the effect layer; each arm is one premise, 0 ms").
-shape_ok(type_owner, twin_bodies, "alias_of_a_derived: the owner of a member declared as a type is an interface, a type literal or a class; two one-premise arms of different relations, 0 ms").
-shape_ok(surveyed, twin_bodies, "alias_of_a_derived: what the surface surveyed is a receivable, a class or a published survey; one-premise arms of different relations, 0 ms").
-shape_ok(keyed_field, cross_product, "join_is_keyed: the field's class is reached through has from the value that holds the new collection; the arms are joined by the class and the value, 2 rows at the corpus, 0 ms").
-shape_ok(keyed_private_reached, cross_product, "join_is_keyed: the private name's class and the member are joined by the name and the file; an audit relation, 0 ms").
-shape_ok(declares_export, closure_wide_end, "one_row_per_key: the pattern arm asks which exported local lies inside the binding target, a destructuring pattern of a few names, 16 rows at the corpus, 0 ms").
-shape_ok(acts_in, scoped_descent, "one_row_per_key: the nearest function of the act and of the discarded expression are the same one, asked of the discarded expressions only; 0 ms").
-shape_ok(useless_expr, project_then_negate, "one_row_per_key: the discarded expressions with no act inside, an audit of its own; 0 ms").
-shape_ok(acts, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(call_spreads, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(completes_abruptly, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(fn_node, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(member_kind_expr, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(named_here, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(object_pat, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(pattern_slot, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(pattern_target, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(spread_iterated, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(this_binder, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(try_catches, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(written_target, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(yield_back, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(roled, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
--- may_be by kind: the one stored reader (may_be_node) and the views that are its halves, unfolded into their readers
-shape_ok(node_of, twin_bodies, "alias_of_a_derived: the object an expression holds, itself, by a call (via) or through its input, read where a rule asks (f_an_object_is_read_where_asked); its arms are the halves the views below name").
-shape_ok(own_node, twin_bodies, "alias_of_a_derived: a view, no rows kept: the object an expression holds itself, bare or under a call's label, as against one its input holds").
-shape_ok(bare_node, twin_bodies, "alias_of_a_derived: a view, no rows kept: the object without a label, itself or through an input, where a member is read off it").
-shape_ok(walked, twin_bodies, "small_set: the expressions something walks (for-of, spread, a host walk), the demand of iter_elem; without it every alias of a large array took each of its elements and tailwindcss ran out of memory (f_silence_has_few_roots_and_they_close)").
-shape_ok(recv_own, twin_bodies, "alias_of_a_derived: the objects a receiver is where the call says which (its own, a hop's, a parameter's field); a this-field is left out on purpose, it is the method's input, and what a parameter is handed is recv_obj's, read only where the general case is meant").
-shape_ok(code_node, twin_bodies, "small_set: the nodes of the tree that are code (a function, a class, a program, an outside module or import), one row each, which a parameter unfolds to every read of it (f_node_of_is_kept_not_unfolded)").
-shape_ok(data_of, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; node_of with the data a parameter is handed (f_node_of_is_kept_not_unfolded)").
-shape_ok(bare_data, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; data_of without a call's label, so a template is read through key_on").
-
-shape_ok(handed_lit, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").
-shape_ok(handed_node, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").
-shape_ok(rest_elem, instance_lost, "known_loss: a rest parameter holds what every call hands it, as handed_node. Read from the text of the rule, rows not measured").
-shape_ok(inst_put, instance_lost, "known_loss: what is written on one object of a class is held by every object of it. Read from the text of the rule, rows not measured").
-shape_ok(member_value, instance_lost, "known_loss: two arms, what one object of a class is written or constructed with is held by the class or by every object of it. Read from the text of the rule, rows not measured").
-shape_ok(mwrite, instance_lost, "names_the_instance: the key and the value come by the same call, the object is the function's own. Read from the text of the rule, rows not measured").
-shape_ok(unpassed_deref_at, instance_lost, "names_the_instance: the file and the line are the call's. Read from the text of the rule, rows not measured").
-shape_ok(may_be, instance_lost, "names_the_instance: of its arms the one of yield*, whose expression holds one call. Read from the text of the rule, rows not measured").
-shape_ok(handed_short, instance_lost, "one_fact_of_the_class: how few arguments some call hands. Read from the text of the rule, rows not measured").
-shape_ok(delegates, instance_lost, "one_fact_of_the_class: an edge from function to function. Read from the text of the rule, rows not measured").
-shape_ok(member_field_runs, instance_lost, "one_fact_of_the_class: what a constructor runs before the field is set. Read from the text of the rule, rows not measured").
-shape_ok(rejected_by, instance_lost, "one_fact_of_the_class: a parameter the function awaits or catches is rejected by what any call hands it, as caught_value. Read from the text of the rule, rows not measured").
-
--- where the call or the object is lost, and why it stays
-shape_ok(host_hands, instance_lost, "known_loss: a function given to two host calls gets what each of them passes. Read from the text of the rule, rows not measured").
-shape_ok(host_index, instance_lost, "known_loss: a function given to two host calls gets what each of them passes. Read from the text of the rule, rows not measured").
-shape_ok(may_call, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(carries, instance_lost, "one_fact_of_the_class: a constructor parameter is configuration when some `new` hands it configuration. Read from the text of the rule, rows not measured").
-shape_ok(input_node, instances_meet, "known_loss: a parameter unfolded to all it was handed, through a field of a field. Read from the text of the rule, rows not measured").
-shape_ok(calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(class_construct_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(class_define_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(eff_calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(eff_constructs, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(eff_edge_closed, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(eff_here, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(eff_latent, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(eff_module, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(gen_step, instance_lost, "names_the_instance: the call that steps a generator is in the head, the call that made it is not. Read from the text of the rule, rows not measured").
-shape_ok(iter_elem, instance_lost, "known_loss: every generator a value may be yields to every reader of it. Read from the text of the rule, rows not measured").
-shape_ok(keyed_runs_m, cross_product, "join_is_keyed: a view, never held; every reader asks it of two functions it has, each looked up in a set of its own. Stored it was 422 M of the 1146 M facts of vscode's src/vs").
-shape_ok(keyed_drops_in, cross_product, "join_is_keyed: a view, never held; its one reader has the function and the collection, each looked up in a set of its own").
-shape_ok(keyed_dsure_at, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(keyed_sure_at, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(next_send, instance_lost, "known_loss: every generator a value may be yields to every reader of it. Read from the text of the rule, rows not measured").
-shape_ok(resolves, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(runs, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(runs_input, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(wants, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(work, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(any_value, instances_meet, "known_loss: an element of a collection shared code fills or copies. Read from the text of the rule, rows not measured").
-shape_ok(elem_value, instances_meet, "known_loss: an element of a collection shared code fills or copies. Read from the text of the rule, rows not measured").
-shape_ok(entry_copy, instances_meet, "known_loss: an element of a collection shared code fills or copies. Read from the text of the rule, rows not measured").
-shape_ok(hidden_call_builtin, instances_meet, "one_to_one: a pattern has one source, nothing multiplies. Read from the text of the rule, rows not measured").
-shape_ok(hidden_call_src, instances_meet, "one_to_one: a pattern has one source, nothing multiplies. Read from the text of the rule, rows not measured").
-shape_ok(inst_put, instances_meet, "known_loss: a write inside a shared function lands on every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(key_of, instances_meet, "known_loss: a field read (or a function held in it, called) in shared code, of every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(out_inst, instances_meet, "known_loss: a write inside a shared function lands on every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(pat_obj, instances_meet, "one_to_one: a pattern has one source, nothing multiplies. Read from the text of the rule, rows not measured").
-shape_ok(pfcall_fn, instances_meet, "known_loss: a parameter unfolded to all it was handed, at every use of it. Read from the text of the rule, rows not measured").
-shape_ok(rest_obj, instances_meet, "one_to_one: a pattern has one source, nothing multiplies. Read from the text of the rule, rows not measured").
-shape_ok(ret_obj_holds, instances_meet, "known_loss: a field read (or a function held in it, called) in shared code, of every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(ret_of, instances_meet, "known_loss: a field read (or a function held in it, called) in shared code, of every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(sends, instances_meet, "one_to_one: the request is one call's, both its values are read at that call. Read from the text of the rule, rows not measured").
-shape_ok(via_fn, instances_meet, "known_loss: a field read (or a function held in it, called) in shared code, of every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(via_holds, instances_meet, "known_loss: a field read (or a function held in it, called) in shared code, of every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(wkey, instances_meet, "known_loss: a write inside a shared function lands on every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(wsum, instances_meet, "known_loss: a write inside a shared function lands on every object that comes there. Read from the text of the rule, rows not measured").
-shape_ok(wsum_in, instances_meet, "known_loss: a write inside a shared function lands on every object that comes there. Read from the text of the rule, rows not measured").
-
--- costly shapes the lint found when it first ran over this model, read and measured (2026-12-23)
-shape_ok(carried, closure_wide_end, "small_set: a handler or a loop holds few nodes; all its arms take 88 K of 1028 M steps over 900 files of vscode").
-shape_ok(handler_reject, closure_wide_end, "small_set: a handler or a loop holds few nodes; all its arms take 37 K of 1028 M steps over 900 files of vscode").
-shape_ok(handler_throw, closure_wide_end, "small_set: a handler or a loop holds few nodes; all its arms take 33 K of 1028 M steps over 900 files of vscode").
-shape_ok(reads_given, closure_wide_end, "small_set: a handler or a loop holds few nodes; all its arms take 285 K of 1028 M steps over 900 files of vscode").
-shape_ok(after_return, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 297 K of 1028 M steps over 900 files of vscode").
-shape_ok(amb_es_row, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 285 of 1028 M steps over 900 files of vscode").
-shape_ok(carried, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 88 K of 1028 M steps over 900 files of vscode").
-shape_ok(cond_reads, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 1 K of 1028 M steps over 900 files of vscode").
-shape_ok(feeds, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 2 K of 1028 M steps over 900 files of vscode").
-shape_ok(guards, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 320 K of 1028 M steps over 900 files of vscode").
-shape_ok(inline_wait, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 26 K of 1028 M steps over 900 files of vscode").
-shape_ok(kept_await, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 51 K of 1028 M steps over 900 files of vscode").
-shape_ok(loop_wait, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 80 K of 1028 M steps over 900 files of vscode").
-shape_ok(next_await, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 173 K of 1028 M steps over 900 files of vscode").
-shape_ok(piece, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 57 K of 1028 M steps over 900 files of vscode").
-shape_ok(site_gate, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 732 K of 1028 M steps over 900 files of vscode").
-shape_ok(slot_k, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 197 K of 1028 M steps over 900 files of vscode").
-shape_ok(sr_below, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 10 K of 1028 M steps over 900 files of vscode").
-shape_ok(sr_idf, cross_product, "small_set: the engine reads the premises by what is bound, not as written; nothing asks it there, or it is a view").
-shape_ok(touches, cross_product, "small_set: the engine reads the premises by what is bound, not as written; all its arms take 393 K of 1028 M steps over 900 files of vscode").
-shape_ok(ambient_effect, project_then_negate, "one_row_per_key: a table of the standard library, no row of the corpus; all its arms take 6 K of 1028 M steps over 900 files of vscode").
-shape_ok(handler_throw, scoped_descent, "small_set: a handler or a loop holds few nodes; all its arms take 33 K of 1028 M steps over 900 files of vscode").
-shape_ok(arg_known, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 1.1 M of 1028 M steps over 900 files of vscode").
-shape_ok(called_fn, twin_bodies, "alias_of_a_derived: a word of its own for its readers; nothing asks it there, or it is a view").
-shape_ok(called_in_corpus, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 640 K of 1028 M steps over 900 files of vscode").
-shape_ok(err_entry, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 36 K of 1028 M steps over 900 files of vscode").
-shape_ok(fields_here, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 442 K of 1028 M steps over 900 files of vscode").
-shape_ok(fn_label, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 26 K of 1028 M steps over 900 files of vscode").
-shape_ok(has_lit, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 216 K of 1028 M steps over 900 files of vscode").
-shape_ok(input_call, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 22 K of 1028 M steps over 900 files of vscode").
-shape_ok(member_plain, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 2.2 M of 1028 M steps over 900 files of vscode").
-shape_ok(reachable, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 1.9 M of 1028 M steps over 900 files of vscode").
-shape_ok(source, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 531 of 1028 M steps over 900 files of vscode").
-shape_ok(tagged_quasi, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 2 of 1028 M steps over 900 files of vscode").
-shape_ok(thrower_name, twin_bodies, "alias_of_a_derived: a word of its own for its readers; all its arms take 80 K of 1028 M steps over 900 files of vscode").
-shape_ok(nn_src, cross_product, "small_set: a switch, not a join: near[search] holds the one name the question misspelt, and nothing is read while it holds none").
 lint_no_instance(handed_param, "a call and the uses of a parameter of the function written in it: one place, not what it runs").
-shape_ok(dispatch, instances_meet, "known_loss: a member called on a declared type runs what the field of that name holds in any class below it: the type names the class, not the object. 1018 files of vscode: 36 s with it, 35 s without; 2405: 210 s, 199 s").
-shape_ok(up, twin_bodies, "disjoint: the bases of a type and what stands below it, two closures from one start").
-shape_ok(below, twin_bodies, "disjoint: the bases of a type and what stands below it, two closures from one start").
-shape_ok(declared, twin_bodies, "disjoint: `this` in a field's initialiser, by its class and by the value it holds").
-shape_ok(may_be, twin_bodies, "disjoint: `this` in a field's initialiser, by its class and by the value it holds").
-shape_ok(type_word_at, twin_bodies, "disjoint: the written types, a part of the nodes that hold a role (roled), which counts every kind of node").
 
 -- the walk of values (rules/js-walk*.rofl)
 lint_instance(runs, 1, 2).
@@ -307,169 +100,75 @@ lint_plant(F, A) :- runs[walk](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- enters[walk](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- heard_own[walk](C, F), nth[tree](C, _, A).
 -- what the jobs, the places and the objects of the walk hold
-lint_inside(T, X) :- cs_part(T), T = run(X).
-lint_inside(T, X) :- cs_part(T), T = run_on(X, _).
-lint_inside(T, X) :- cs_part(T), T = run_on(_, X).
-lint_inside(T, X) :- cs_part(T), T = at(X, _).
-lint_inside(T, X) :- cs_part(T), T = at(_, X).
-lint_inside(T, X) :- cs_part(T), T = to(X).
-lint_inside(T, X) :- cs_part(T), T = back(X).
-lint_inside(T, X) :- cs_part(T), T = put(X, _).
-lint_inside(T, X) :- cs_part(T), T = put(_, X).
-lint_inside(T, X) :- cs_part(T), T = on(X).
-lint_inside(T, X) :- cs_part(T), T = own(X, _).
-lint_inside(T, X) :- cs_part(T), T = own(_, X).
-lint_inside(T, X) :- cs_part(T), T = as(X, _).
-lint_inside(T, X) :- cs_part(T), T = as(_, X).
-lint_inside(T, X) :- cs_part(T), T = rt(X).
-lint_inside(T, X) :- cs_part(T), T = sl(X).
-lint_inside(T, X) :- cs_part(T), T = fd(X).
-lint_inside(T, X) :- cs_part(T), T = cp(X, _).
-lint_inside(T, X) :- cs_part(T), T = cp(_, X).
-lint_inside(T, X) :- cs_part(T), T = dp(X, _).
-lint_inside(T, X) :- cs_part(T), T = dp(_, X).
-lint_inside(T, X) :- cs_part(T), T = fr(X).
-lint_inside(T, X) :- cs_part(T), T = fm(X, _).
-lint_inside(T, X) :- cs_part(T), T = fm(_, X).
-lint_inside(T, X) :- cs_part(T), T = ks(X, _).
-lint_inside(T, X) :- cs_part(T), T = ks(_, X).
-lint_inside(T, X) :- cs_part(T), T = ob(X, _).
-lint_inside(T, X) :- cs_part(T), T = ob(_, X).
-lint_inside(T, X) :- cs_part(T), T = rs(X).
-lint_inside(T, X) :- cs_part(T), T = par(X, _).
-lint_inside(T, X) :- cs_part(T), T = par(_, X).
-lint_inside(T, X) :- cs_part(T), T = ret(X).
-lint_inside(T, X) :- cs_part(T), T = key(X, _).
-lint_inside(T, X) :- cs_part(T), T = key(_, X).
-lint_inside(T, X) :- cs_part(T), T = fk(X, _).
-lint_inside(T, X) :- cs_part(T), T = fk(_, X).
-lint_inside(T, X) :- cs_part(T), T = any(X).
-lint_inside(T, X) :- cs_part(T), T = s(X).
-lint_inside(T, X) :- cs_part(T), T = o(X, _, _).
-lint_inside(T, X) :- cs_part(T), T = o(_, X, _).
-lint_inside(T, X) :- cs_part(T), T = o(_, _, X).
-lint_inside(T, X) :- cs_part(T), T = call(X).
-lint_inside(T, X) :- cs_part(T), T = read(X).
-lint_inside(T, X) :- cs_part(T), T = slot(X, _).
-lint_inside(T, X) :- cs_part(T), T = slot(_, X).
-lint_inside(T, X) :- cs_part(T), T = wait(X).
-lint_inside(T, X) :- cs_part(T), T = all(X).
-lint_inside(T, X) :- cs_part(T), T = w(X).
-lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
-lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
-lint_inside(T, X) :- cs_part(T), T = bd(X, _).
-lint_inside(T, X) :- cs_part(T), T = bd(_, X).
-lint_inside(T, X) :- cs_part(T), T = said(X).
-lint_inside(T, X) :- cs_part(T), T = by(X).
-lint_inside(T, X) :- cs_part(T), T = swap(X).
-lint_inside(T, X) :- cs_part(T), T = made(X).
-lint_inside(T, X) :- cs_part(T), T = rd(X, _).
-lint_inside(T, X) :- cs_part(T), T = rd(_, X).
-lint_inside(T, X) :- cs_part(T), T = lo(X).
-lint_inside(T, X) :- cs_part(T), T = gd(X).
-lint_inside(T, X) :- cs_part(T), T = gu(X).
-lint_inside(T, X) :- cs_part(T), T = ea(X).
-lint_inside(T, X) :- cs_part(T), T = of_p(X).
-lint_inside(T, X) :- cs_part(T), T = by_p(X, _).
-lint_inside(T, X) :- cs_part(T), T = by_p(_, X).
-lint_inside(T, X) :- cs_part(T), T = in_p(X, _).
-lint_inside(T, X) :- cs_part(T), T = in_p(_, X).
+lint_inside(T, "run/1.1", X) :- cs_part(T), T = run(X).
+lint_inside(T, "run_on/2.1", X) :- cs_part(T), T = run_on(X, _).
+lint_inside(T, "run_on/2.2", X) :- cs_part(T), T = run_on(_, X).
+lint_inside(T, "at/2.1", X) :- cs_part(T), T = at(X, _).
+lint_inside(T, "at/2.2", X) :- cs_part(T), T = at(_, X).
+lint_inside(T, "to/1.1", X) :- cs_part(T), T = to(X).
+lint_inside(T, "back/1.1", X) :- cs_part(T), T = back(X).
+lint_inside(T, "put/2.1", X) :- cs_part(T), T = put(X, _).
+lint_inside(T, "put/2.2", X) :- cs_part(T), T = put(_, X).
+lint_inside(T, "on/1.1", X) :- cs_part(T), T = on(X).
+lint_inside(T, "own/2.1", X) :- cs_part(T), T = own(X, _).
+lint_inside(T, "own/2.2", X) :- cs_part(T), T = own(_, X).
+lint_inside(T, "as/2.1", X) :- cs_part(T), T = as(X, _).
+lint_inside(T, "as/2.2", X) :- cs_part(T), T = as(_, X).
+lint_inside(T, "rt/1.1", X) :- cs_part(T), T = rt(X).
+lint_inside(T, "sl/1.1", X) :- cs_part(T), T = sl(X).
+lint_inside(T, "fd/1.1", X) :- cs_part(T), T = fd(X).
+lint_inside(T, "cp/2.1", X) :- cs_part(T), T = cp(X, _).
+lint_inside(T, "cp/2.2", X) :- cs_part(T), T = cp(_, X).
+lint_inside(T, "dp/2.1", X) :- cs_part(T), T = dp(X, _).
+lint_inside(T, "dp/2.2", X) :- cs_part(T), T = dp(_, X).
+lint_inside(T, "fr/1.1", X) :- cs_part(T), T = fr(X).
+lint_inside(T, "fm/2.1", X) :- cs_part(T), T = fm(X, _).
+lint_inside(T, "fm/2.2", X) :- cs_part(T), T = fm(_, X).
+lint_inside(T, "ks/2.1", X) :- cs_part(T), T = ks(X, _).
+lint_inside(T, "ks/2.2", X) :- cs_part(T), T = ks(_, X).
+lint_inside(T, "ob/2.1", X) :- cs_part(T), T = ob(X, _).
+lint_inside(T, "ob/2.2", X) :- cs_part(T), T = ob(_, X).
+lint_inside(T, "rs/1.1", X) :- cs_part(T), T = rs(X).
+lint_inside(T, "par/2.1", X) :- cs_part(T), T = par(X, _).
+lint_inside(T, "par/2.2", X) :- cs_part(T), T = par(_, X).
+lint_inside(T, "ret/1.1", X) :- cs_part(T), T = ret(X).
+lint_inside(T, "key/2.1", X) :- cs_part(T), T = key(X, _).
+lint_inside(T, "key/2.2", X) :- cs_part(T), T = key(_, X).
+lint_inside(T, "fk/2.1", X) :- cs_part(T), T = fk(X, _).
+lint_inside(T, "fk/2.2", X) :- cs_part(T), T = fk(_, X).
+lint_inside(T, "any/1.1", X) :- cs_part(T), T = any(X).
+lint_inside(T, "s/1.1", X) :- cs_part(T), T = s(X).
+lint_inside(T, "o/3.1", X) :- cs_part(T), T = o(X, _, _).
+lint_inside(T, "o/3.2", X) :- cs_part(T), T = o(_, X, _).
+lint_inside(T, "o/3.3", X) :- cs_part(T), T = o(_, _, X).
+lint_inside(T, "call/1.1", X) :- cs_part(T), T = call(X).
+lint_inside(T, "read/1.1", X) :- cs_part(T), T = read(X).
+lint_inside(T, "slot/2.1", X) :- cs_part(T), T = slot(X, _).
+lint_inside(T, "slot/2.2", X) :- cs_part(T), T = slot(_, X).
+lint_inside(T, "wait/1.1", X) :- cs_part(T), T = wait(X).
+lint_inside(T, "all/1.1", X) :- cs_part(T), T = all(X).
+lint_inside(T, "w/1.1", X) :- cs_part(T), T = w(X).
+lint_inside(T, "hrun/2.1", X) :- cs_part(T), T = hrun(X, _).
+lint_inside(T, "hrun/2.2", X) :- cs_part(T), T = hrun(_, X).
+lint_inside(T, "bd/2.1", X) :- cs_part(T), T = bd(X, _).
+lint_inside(T, "bd/2.2", X) :- cs_part(T), T = bd(_, X).
+lint_inside(T, "said/1.1", X) :- cs_part(T), T = said(X).
+lint_inside(T, "by/1.1", X) :- cs_part(T), T = by(X).
+lint_inside(T, "swap/1.1", X) :- cs_part(T), T = swap(X).
+lint_inside(T, "made/1.1", X) :- cs_part(T), T = made(X).
+lint_inside(T, "rd/2.1", X) :- cs_part(T), T = rd(X, _).
+lint_inside(T, "rd/2.2", X) :- cs_part(T), T = rd(_, X).
+lint_inside(T, "lo/1.1", X) :- cs_part(T), T = lo(X).
+lint_inside(T, "gd/1.1", X) :- cs_part(T), T = gd(X).
+lint_inside(T, "gu/1.1", X) :- cs_part(T), T = gu(X).
+lint_inside(T, "ea/1.1", X) :- cs_part(T), T = ea(X).
+lint_inside(T, "of_p/1.1", X) :- cs_part(T), T = of_p(X).
+lint_inside(T, "by_p/2.1", X) :- cs_part(T), T = by_p(X, _).
+lint_inside(T, "by_p/2.2", X) :- cs_part(T), T = by_p(_, X).
+lint_inside(T, "in_p/2.1", X) :- cs_part(T), T = in_p(X, _).
+lint_inside(T, "in_p/2.2", X) :- cs_part(T), T = in_p(_, X).
 
--- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
-shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
-shape_ok(free_this, instance_lost, "names_the_instance: the function and the argument beside it are of one call, which the job cp(F, I) stands for. Read from the text of the rule, rows not measured").
-shape_ok(handed_by, instance_lost, "names_the_instance: a parameter is asked once and every call that hands it answers; an argument that hangs on the call around it is told apart (framed_arg). Read from the text of the rule, rows not measured").
-shape_ok(hands_inside, instance_lost, "names_the_instance: a call made on this, inside the class, of the same object. Read from the text of the rule, rows not measured").
-shape_ok(hands_super, instance_lost, "names_the_instance: a call of super, inside the class, of the same object. Read from the text of the rule, rows not measured").
-shape_ok(jobs, instance_lost, "names_the_instance: a function is asked once for all its calls, the job says who asks (f_a_function_is_asked_once). Read from the text of the rule, rows not measured").
-shape_ok(lands, instance_lost, "known_loss: a rest parameter holds what every call hands it. Read from the text of the rule, rows not measured").
-shape_ok(onward, instance_lost, "names_the_instance: the function and the argument beside it are of one call, which the job cp(F, I) stands for. Read from the text of the rule, rows not measured").
-shape_ok(out, instance_lost, "names_the_instance: a function is asked once for all its calls, the job says who asks (f_a_function_is_asked_once). Read from the text of the rule, rows not measured").
-shape_ok(up, instance_lost, "one_fact_of_the_class: an error goes from a function to the function around any call of it. Read from the text of the rule, rows not measured").
-shape_ok(does, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(loose, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(open, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(open_o, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(lands, project_then_negate, "one_row_per_key: an argument a class was made with and that is no function. Read from the text of the rule, rows not measured").
-shape_ok(in_field_fn, scoped_descent, "small_set: the places inside the first value of a class field that stand in a function there. Read from the text of the rule, rows not measured").
-shape_ok(a_mem, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(asker, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(await_arg, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(born, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(bound, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(call_like, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(cls, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(ctor, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(ctor_of, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(enters, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(field, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(fn_tok, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(full, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(gen_fn, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(getter, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(has, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(host_k, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(in_slot, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(known, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(member_value, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(modm, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(pat_src, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(returns_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(runs_any, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(site, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(sync, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(takes, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(thing, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(type_base, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(typed_call, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(whole, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(x_gen, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(captures, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(hand, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(hangs_on, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(hung, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(is_param, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(says, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(src, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(framed, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(gives, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(hruns, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(jobs, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(need, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(ran, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(ran_on, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(run_f, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(runs_plain, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(socket, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(slot_run, instances_meet, "known_loss: a call that fits many functions by its type runs them all, and each is asked for all the calls of the slot. Read from the text of the rule, rows not measured").
-shape_ok(handed_in, instance_lost, "known_loss: what a function lets out of its parameter is let out of what every call hands it, and the question is whether anything may change the object. Read from the text of the rule, rows not measured").
-shape_ok(te, instance_lost, "known_loss: what a function does is done by every function that runs it. Read from the text of the rule, rows not measured").
-shape_ok(comes_to, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(in_place, instances_meet, "names_the_instance: the object in the middle is one literal, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(keeps_param, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(said, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. 2405 vscode files: 137 K rows where open_lit held 243 K").
-shape_ok(own_field, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(ret_lit, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(api_row, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(applies, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(es_said, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(fn_or_file, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(in_sight, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(is_fn, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(literal_obj, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(may_be_lit, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(may_run, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(opaque, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(runs_here, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(value_end, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(value_lit, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(value_node, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(setter, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(above, twin_bodies, "above_said is the same chain by what the text says alone: a rule that asks for its absence is met before the walk ends").
-shape_ok(above_said, twin_bodies, "above_said is the same chain by what the text says alone: a rule that asks for its absence is met before the walk ends").
-shape_ok(stands_on, twin_bodies, "the base the text names, and the one the walk finds for a base that is an argument").
-shape_ok(runs_plain, twin_bodies, "a write that a setter takes is a run of it, and `sets` is kept apart for the answers").
-shape_ok(read_runs, twin_bodies, "a write that a setter takes is a run of it, and `sets` is kept apart for the answers").
+-- relations of the walk that lead from a call to something it does not run
 lint_no_instance(folded, "the function handed to `reduce` is written in that call, so it has one call").
 lint_no_instance(fold_of, "a value that goes through the call the rule names, never a function run by it").
 lint_no_instance(weak_call, "a call of a WeakMap's method and the declaration of the map: what one object put is not told from what another did").
@@ -477,83 +176,21 @@ lint_no_instance(weak_call, "a call of a WeakMap's method and the declaration of
 -- the tree as the scanner writes it: a field's name and the place in its list
 sig(oxc_c, 2, word). sig(oxc_c, 3, word).
 
-shape_ok(eff_above, twin_bodies, "one_row_per_key: both start from the function's own weight, and climb the calls each its own way").
-shape_ok(eff_below, twin_bodies, "one_row_per_key: both start from the function's own weight, and climb the calls each its own way").
--- the walk's own rules, rewritten with it (w_js_walk_rules_enter_by_a_key)
-shape_ok(does, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(enter, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(lands, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(inst, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(text_for, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(prim_need, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
-shape_ok(prim_need, cross_product, "one_fact_of_the_class: the few keys a text is made with (prim_key), of the classes this one object may be of").
-shape_ok(prim_need, instances_meet, "names_the_instance: the object O is on the row, and what is asked of its own key").
-shape_ok(prim_from, instance_lost, "known_loss: the text a function gives back is asked for all its calls at once, as rt(F) holds its answers").
--- one arm of two unions, in a relation of its own so that its body is joined once
-shape_ok(anew, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
-shape_ok(feeds, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
-shape_ok(promise, twin_bodies, "alias_of_a_derived: an outside call that waits is an arm of each, `io_promise` holds it").
-shape_ok(rejecting, twin_bodies, "alias_of_a_derived: an outside call that waits is an arm of each, `io_promise` holds it").
 lint_no_instance(argument_at, "a call and its own argument, both written at one place").
 lint_no_instance(entries_of_arg, "a call of `Object.entries` and its own argument, both written at one place").
 lint_no_instance(given, "a call and the class its type argument is given, not what it runs").
 lint_no_instance(keyed_drop, "a removal and the collection it is written on, not what it runs").
 lint_no_instance(keyed_out, "two calls of one block and the value put, by their order").
 -- a hop said once for the two ends, and the value taken over it in one rule (`from_value`, `throws_to`)
-shape_ok(from_value, instance_lost, "known_loss: what a call hands `arguments` is read by every read of it in the function, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(from_value, twin_bodies, "alias_of_a_derived: each way a value goes is an arm, and some are one premise").
-shape_ok(may_be, instances_meet, "known_loss: a value goes on over the hop of `arguments`, which has lost its call. Read from the text of the rule, rows not measured").
-shape_ok(throws_to, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call").
-shape_ok(try_runs, instance_lost, "one_fact_of_the_class: a try takes what a function it calls throws, whichever call").
-shape_ok(unknown_step, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever").
-shape_ok(same, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm").
-shape_ok(captures_this, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
-shape_ok(own_run_in, instances_meet, "names_the_instance: the class is on the row, and does[walk] runs only what may_hold says lies in an object of it; 5719 rows over 2405 files of vscode, 2026-12-25").
-shape_ok(moved, instances_meet, "one_fact_of_the_class: which list of the class is put under which other of its names, 11 rows over 2405 files of vscode; the object is on the row of need, where it is read").
-shape_ok(field_said, instances_meet, "one_fact_of_the_class: which place of the class says which list of its own, 9835 rows over 2405 files of vscode").
-shape_ok(has_k, cross_product, "product_is_the_output: globalThis is one object, so each place that names it has every key written on it: 133 places x 19 keys over 2405 files of vscode").
-shape_ok(into, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
-shape_ok(filled_with, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(dk_reach, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(kref, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(list_use, instances_meet, "names_the_instance: one field and the names it is given in one body; the object is the one the receiver is. Read from the text of the rule, rows not measured").
-shape_ok(under_key, instances_meet, "known_loss: a value kept in a container by a key comes to every place the key is asked at; the key is one object, the container is not told from another that has the same key").
-shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
-shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
 lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").
-shape_ok(named_within, closure_wide_end, "small_set: the places under one branch of a `typeof` test, a few each. Read from the text of the rule, rows not measured").
-shape_ok(copy_of, instance_lost, "names_the_instance: a call of the copying function inside itself, and the part of its parameter handed there. Read from the text of the rule, rows not measured").
-shape_ok(in_bag, instances_meet, "names_the_instance: one name and the list it is bound to, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(row_of, instances_meet, "names_the_instance: one name and a list of the table it is bound to, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(part_of, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(bag, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(dictionary, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(has_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(is_called, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(used_here, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(given_list, twin_bodies, "alias_of_a_role: a list a call was handed, by its name; named_taker shares the step from a name to what it stands for").
-shape_ok(gives_written, twin_bodies, "alias_of_a_role: what the text of a function gives back, down its names; ret_lit shares the first step").
-shape_ok(ret_lit, twin_bodies, "alias_of_a_role: gives_text shares its first step").
-shape_ok(gives_written, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(on_to, instances_meet, "names_the_instance: one call and the parameters of the function it stands in, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(handed_class, instance_lost, "one_fact_of_the_class: a mixin runs whole for each class it is handed, and what it puts there it puts on each").
 -- a prototype is an object, one for each class
 lint_instance(proto, 1, 2).
 lint_no_instance(kept_call, "a call and the method of the list kept in a field, both read from the text of one class: it says which place of the list is filled, who runs goes by `runs`").
 lint_no_instance(on_own, "a call on a field of `this` and the method of the class it stands in, a step of the text; who runs goes by `runs`").
 lint_no_instance(knot_made, "a class and the `new` of the node it links, a step of the text, not a call and what it runs").
 lint_no_instance(binds_fn, "a written `f.bind(o)` and the f it is written on: both of one line, and what it says is what `this` of f may be, at no call").
-shape_ok(proto, instance_lost, "one_fact_of_the_class: the prototype handed to a function, which runs whole for each it is handed").
 lint_no_instance(promised, "a call of promisify and the function it wraps, it runs nothing").
-shape_ok(on_proto, instance_lost, "one_fact_of_the_class: a class has one prototype, what is put on it is the class's").
-shape_ok(stands_on, instance_lost, "one_fact_of_the_class: a class has one prototype, and it stands on one other").
 lint_plant(F, A) :- proto[walk](C, F), nth[tree](C, _, A).
--- a function put on a prototype by its name (js-prototypes.rofl, put_fn): the name says one function, by the text around it
-shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
-shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
-shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
-shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 
 -- js-walk-language.rofl
 lint_no_instance(arg_node, "a call and what its argument is written as, not what it runs").
@@ -562,284 +199,39 @@ lint_no_instance(then_call, "a call, the promise it is written on and by which n
 lint_no_instance(moves_list, "a call and the list it is written on").
 lint_no_instance(piece_of, "a read and the call it is written on").
 lint_no_instance(super_call, "a constructor and the call of its base written in it").
-shape_ok(elem, cross_product, "small_set: the premise after it is keyed by the whole entry(C, K), of the entries a map or `Object.entries` gives").
-shape_ok(elem_at, cross_product, "small_set: the premise after it is keyed by the whole entry(C, K), of the entries a map or `Object.entries` gives").
-shape_ok(framed, instance_lost, "names_the_instance: the second column is the call that made the function").
-shape_ok(own_via, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
-shape_ok(via, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
-shape_ok(made_with, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
-shape_ok(deep, instance_lost, "one_fact_of_the_class: which parameter the thing a function gives back hangs on is said of its text, and joined to each call by itself (hangs)").
-shape_ok(class_k, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
-shape_ok(gives_super, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
-shape_ok(look, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
-shape_ok(fed, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at").
-shape_ok(inner, instances_meet, "names_the_instance: the call it is given back at is in the head").
-shape_ok(onward, instances_meet, "names_the_instance: the call it is given back at is in the head").
-shape_ok(via, instances_meet, "names_the_instance: the call it is given back at is in the head").
-shape_ok(made_with, instances_meet, "names_the_instance: the call it is given back at is in the head").
-shape_ok(el_mem, instances_meet, "one_to_one: a list a field keeps and the loop over it, both of the object in the head").
-shape_ok(piece, instances_meet, "one_to_one: a text and the part of it written at one place").
-shape_ok(not_text, project_then_negate, "one_row_per_key: a key is put by one call, a conversion has one operand; asked of the maps and conversions of the program").
-shape_ok(vague_map, project_then_negate, "one_row_per_key: a key is put by one call, a conversion has one operand; asked of the maps and conversions of the program").
-shape_ok(calc_as, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(calc_kind, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(caught_value, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(direct, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(elem, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(elem_somewhere, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(elof, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(elof_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(grows, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(has_k, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(holds_own, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(keyed_by, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(keyed_key_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(mem, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(near_list, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(plain_t, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(plain_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(one_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(rejects_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(spelled, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(stands_by_text, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(summed, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(kept, instance_lost, "one_fact_of_the_class: what an error class hands its base as the message is written once, for all its errors").
-shape_ok(from_outside, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(only_walked, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(lacks, instances_meet, "names_the_instance: one object literal and a name it is asked for and does not hold; no more rows to be seen at 2405 files of vscode").
-shape_ok(hangs, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
-shape_ok(host_result, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
-shape_ok(member_plain, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
-shape_ok(on_to, word_first, "small_set: the word is one of a closed list or a place of an argument, and what comes in by it is few; 2405 files of vscode take 3.5 % more firings with all of js-walk-language.rofl").
-shape_ok(described_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(key_came, twin_bodies, "alias_of_a_role: a key a call or a loop brought, an arm for each way one is written. Read from the text of the rule, rows not measured").
-shape_ok(said_by_call, instance_lost, "one_fact_of_the_class: the object, the name and the function all three of one call; what it says is said of that object from then on").
-shape_ok(names_from, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
--- an object made from another, a name a call says, a method replaced in a loop (js-prototypes.rofl, js-named-calls.rofl)
-shape_ok(does, instance_lost, "one_fact_of_the_class: what was written on an object made from a base is told to the base's own methods, whose `this` is any object made from it").
-shape_ok(lands, instances_meet, "one_fact_of_the_class: what was written on an object made from an instance is told to the methods of its class, whose `this` is any object of it").
-shape_ok(read_off, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
-shape_ok(stores_key, instances_meet, "names_the_instance: one call, and the two parameters of its caller it hands on, both of that call").
-shape_ok(holds, instances_meet, "names_the_instance: the table asked and the read it is asked through, once for all the calls of that read; each call is told apart by its name at the table").
--- a parameter count that is tested, a table copied member by member, listeners of an emitter (js-walk.rofl, js-named-calls.rofl)
-shape_ok(fits, cross_product, "small_set: the counts of parameters a function of the program has, a dozen, beside the few calls that test one").
-shape_ok(misfits, cross_product, "small_set: the counts of parameters a function of the program has, a dozen, beside the few calls that test one").
-shape_ok(length_is, cross_product, "small_set: the counts of parameters a function of the program has, a dozen, beside the few tests of one").
-shape_ok(puts, cross_product, "small_set: whether the program makes a queue at all, before its pushes are read").
-shape_ok(enters, instance_lost, "names_the_instance: the call is written in the token of the call bound or told, `bd(C, _)` and `em(C)`").
-shape_ok(walked, instance_lost, "names_the_instance: the call is written in the token of the call bound or told, `bd(C, _)` and `em(C)`").
-shape_ok(from_text, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(got_proto, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(part_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(row_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(itself_on, instance_lost, "one_fact_of_the_class: whether a function hands a thing on to itself is said of its text, whichever of its calls does it").
-shape_ok(puts, project_then_negate, "one_fact_of_the_class: a value written as one member of each, and a target no text shows, are read off the text once for all their writes").
-shape_ok(holds_read, twin_bodies, "alias_of_a_role: the read itself, and what stands around it; of_member and part_read start from the same read").
-shape_ok(of_member, twin_bodies, "alias_of_a_role: the read itself, and a name for it; holds_read starts from the same read").
 -- a name a call says, read together with the rules of js-walk-language.rofl
-shape_ok(key_put, instance_lost, "names_the_instance: the name and the thing are two arguments of one call").
-shape_ok(stores_key, instance_lost, "one_fact_of_the_class: that a function puts its parameter under its parameter is said of its text; whose name it is, each call says at key_put").
-shape_ok(reads_key, instance_lost, "one_fact_of_the_class: that a function gives back what lies under its parameter is said of its text; whose name it is, each call says at reads_by").
-shape_ok(reads_key, instances_meet, "names_the_instance: one call, and the parameter of its caller it hands on").
-shape_ok(key_put, word_first, "small_set: the functions that put a parameter under a parameter are few, and so are the places of an argument").
-shape_ok(reads_by, word_first, "small_set: the functions that read by a parameter are few, and so are the places of an argument").
-shape_ok(reads_key, word_first, "small_set: the functions that read by a parameter are few, and so are the places of an argument").
-shape_ok(stores_key, word_first, "small_set: the functions that put a parameter under a parameter are few, and so are the places of an argument").
-shape_ok(near_copy, twin_bodies, "alias_of_a_role: what is a copy of what by the text, a premise an arm; same of the walk hangs on what the walk finds, and this is read before it").
-shape_ok(few_in, twin_bodies, "alias_of_a_role: a list handed to the call or written in sight, a premise an arm").
-shape_ok(asked_lit, instances_meet, "names_the_instance: a function is asked once for all its calls, the job says who asks, and only for the literal it gives back").
 lint_no_instance(member_call, "a written call, its receiver and its key: three places of one line, it runs nothing").
 lint_no_instance(given_name, "a call and the name bound to what it gives back, not what it runs").
-lint_inside(T, X) :- cs_part(T), T = drop(X).
-lint_inside(T, X) :- cs_part(T), T = of(X, _).
-lint_inside(T, X) :- cs_part(T), T = of(_, X).
--- the way of errors, functions held by objects or made around others, libraries: read rule by rule, and the whole model over
--- 2405 files of vscode reads 277 M rows with them against 271 M without
-shape_ok(kept_by, instance_lost, "one_fact_of_the_class: a function M gives back and all it was ever made around, asked only where the call that made it is not known").
-shape_ok(made_known, instance_lost, "one_fact_of_the_class: whether the maker of what a call runs is known, a yes").
-shape_ok(promise_in, instances_meet, "names_the_instance: whose promise it is stays in the head at every place it comes to").
-shape_ok(awaited, instances_meet, "names_the_instance: the await and the function whose promise comes to it; where they are several nothing is said of who waits").
-shape_ok(heard, instance_lost, "names_the_instance: the call is in the head, and it was joined to the listener through the one object it is called on").
-shape_ok(heard_own, instance_lost, "names_the_instance: the call is in the head, and the object it is called on is made in the same function").
-shape_ok(acts_on, instances_meet, "names_the_instance: the object and the call are both in the head").
-shape_ok(as_heir, instance_lost, "one_fact_of_the_class: what a method does for an object of the class D, D in the head; who runs it on one asks by the class of his own").
-shape_ok(on_class, instances_meet, "names_the_instance: the call is in the head, and the class is of an object that comes to that very call").
-shape_ok(runs_under, instances_meet, "names_the_instance: the call that runs the method, and the parameter it runs it of, are in the head").
-shape_ok(heir_says, instances_meet, "names_the_instance: the call and the class of what is handed at it are in the head").
-shape_ok(given_run, instances_meet, "names_the_instance: the call and the class of what is handed at it are in the head").
-shape_ok(at_once_in, instances_meet, "one_fact_of_the_class: a callback of M's own text, for every call of M alike").
-shape_ok(cfg_field, instances_meet, "known_loss: a setting put into a field of a class is read in every object of it").
-shape_ok(called_here, instances_meet, "one_function: from a call back over the text of what it calls, a name and what it is, none left through a parameter's caller").
-shape_ok(cfg_asked, instances_meet, "known_loss: as cfg_field, whose question it carries on: a setting put into a field of a class is read in every object of it").
-shape_ok(drawn, instances_meet, "one_to_one: a generator and the jobs of what it gives, its own").
-shape_ok(from, instances_meet, "one_fact_of_the_class: where a throw goes from a function, whoever called it").
-shape_ok(over_ring, instances_meet, "one_fact_of_the_class: what comes to one of the few functions a ring goes through, whoever called it").
-shape_ok(under_ring, instances_meet, "one_fact_of_the_class: what one of the few functions a ring goes through leads to, whoever called it").
-shape_ok(ends, instances_meet, "one_fact_of_the_class: a view, no rows kept: a throw that comes into a ring comes to every function of it").
-shape_ok(over_ring, twin_bodies, "disjoint: the two ways from one function, up and down, six rows each").
-shape_ok(under_ring, twin_bodies, "disjoint: the two ways from one function, up and down, six rows each").
-shape_ok(wants_what, twin_bodies, "alias_of_a_derived: one arm of the demand: a job a value came to, some 1.6 K rows over 2405 files of vscode").
-shape_ok(answer_comes, twin_bodies, "alias_of_a_derived: one arm: a job a value came to, some 1.6 K rows over 2405 files of vscode").
-shape_ok(copied, twin_bodies, "alias_of_a_derived: one arm of what a copier may give back, a parameter of its own").
-shape_ok(wants_run, twin_bodies, "alias_of_a_derived: one arm of the demand, a question a function came to; read_open reads the same").
-shape_ok(open_call, cross_product, "product_is_the_output: a view, no rows kept: a wait on a promise of the pool may run any listener of the pool").
-shape_ok(open_does, cross_product, "product_is_the_output: a wait on a promise of the pool may do what any of its listeners does; the effects are some thirty").
-shape_ok(gives_out, instances_meet, "one_to_one: what a function returns, by the text of its own body").
-shape_ok(handed_at, instances_meet, "names_the_instance: the call and the place of the argument are in the head").
-shape_ok(leads_to_run, instances_meet, "one_fact_of_the_class: a method that comes to a call in the body of its own class, for every object alike; the object is joined after it").
-shape_ok(made_job, instances_meet, "names_the_instance: the call that made the function is in the head").
-shape_ok(param_given, instances_meet, "one_to_one: a call and the parameter of its own function it hands on, by the text").
-shape_ok(run_arg, instances_meet, "one_fact_of_the_class: whether M runs its parameter, for every call alike; the call is joined after it").
-shape_ok(runs_kept, instances_meet, "names_the_instance: both values came through the one call that made the function").
-shape_ok(would_go, instances_meet, "one_fact_of_the_class: where a throw would go from a function, asked of one function at a time").
-shape_ok(at_once_in, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(builds, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(by_param, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(does, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(dropped, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(lands_at, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(handler_at, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(inner_call, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(of_class, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(param_run, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(run_by, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(val, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(x_refuse, twin_bodies, "alias_of_a_derived: a word of its own for what the readers mean by it, one arm of several").
-shape_ok(hub, cross_product, "small_set: the number of throws is one row").
-shape_ok(carries, instances_meet, "known_loss: a setting put into an object through a parameter is said of every caller of that code; its key is in the row").
--- a list cut from the list of a field (js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD)
-shape_ok(el_mem, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
-shape_ok(list_use, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
--- a function handed to `new` and run by a method of what was made (js-walk.rofl, A FUNCTION HANDED TO `new`)
-shape_ok(filled_by, instance_lost, "one_fact_of_the_class: which parameter of the constructor a field keeps is said by the class, at no object").
-shape_ok(made_run, instances_meet, "names_the_instance: a call in a body and the field it calls; the object is told by `made(E)`, which every reader joins").
-shape_ok(hangs_this, instances_meet, "names_the_instance: one call in a method and what lies in a field of the same `this`").
--- a test of the class (js-walk.rofl, `if (x instanceof C)`)
-shape_ok(ref_within, closure_wide_end, "small_set: the places under one branch of a test of the class, a few each").
-shape_ok(leaves, twin_bodies, "alias_of_a_role: a branch that is left, an arm for the one statement and one for the block").
-shape_ok(assigned, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own").
+lint_inside(T, "drop/1.1", X) :- cs_part(T), T = drop(X).
+lint_inside(T, "of/2.1", X) :- cs_part(T), T = of(X, _).
+lint_inside(T, "of/2.2", X) :- cs_part(T), T = of(_, X).
 -- a list linked node to node and a list kept in a field, read from the text of one class
-shape_ok(knot, instances_meet, "names_the_instance: one expression in a class and the class of the node it is, a step of the text; the object is the one `this` is").
-shape_ok(knot_at, instances_meet, "names_the_instance: a field of a class and the class of the node it holds, a step of the text").
-shape_ok(knot_link, instances_meet, "names_the_instance: a field of a node that holds a node of the same class, a step of the text").
-shape_ok(new_under, instances_meet, "names_the_instance: one expression and the `new` written for it, a step of the text").
-shape_ok(laid_in, instances_meet, "names_the_instance: what a class writes into the nodes it makes itself; which object is said by the place, `in(Node, k)`, asked at one object").
-shape_ok(own_in, instances_meet, "names_the_instance: a read in a class and the place of the same `this` it reads").
-shape_ok(kept_call, instances_meet, "names_the_instance: one call and the field of the same `this` it is made on; the method is the one of the only class made there").
-shape_ok(written_to, instances_meet, "names_the_instance: one expression of a class and the place it is written to, a step of the text").
-shape_ok(passed_back, instances_meet, "names_the_instance: one expression of a method and what it is written as, a step of the text").
-shape_ok(holder, instances_meet, "one_fact_of_the_class: which place of the list its field fills and gives back is said by the class, at no object").
-shape_ok(from_keeper, instances_meet, "names_the_instance: one call on the list in a field of `this` and the place it gives back").
-shape_ok(given_own, instances_meet, "names_the_instance: one object, said by its first argument, and what it hands its own method").
-shape_ok(has_method, twin_bodies, "alias_of_a_role: the member as written in the class; look goes on through values, which this may not").
-shape_ok(heir_at, instances_meet, "names_the_instance: one object and the class it was made from; the member is the one that class inherits").
-shape_ok(impl, twin_bodies, "alias_of_a_role: a member a class has, written in it or taken from the class it extends").
-shape_ok(written_in, twin_bodies, "alias_of_a_role: what holds the method, a class or an object literal").
-shape_ok(jobs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(owns_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(runs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(class_door, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(sorted, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(kept_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(doors_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(goes_from, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(tok, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(runs_out, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(tok_b, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(unknown_string, instance_lost, "one_fact_of_the_class: the argument and the call are of one place, and what the parameter is declared is one for all calls").
-shape_ok(inst, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(open_h, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
-shape_ok(of_host_class, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(leads_to, instance_lost, "one_fact_of_the_class: which function's text leads to which, asked of the text alone to see a walk that goes on into itself").
-shape_ok(filled_by, instances_meet, "names_the_instance: the place in the middle is one `new` written in the text, and what it is made with is its own").
-shape_ok(open_h, twin_bodies, "alias_of_a_role: this_open shares the arm of `this` in a literal").
-shape_ok(this_open, twin_bodies, "alias_of_a_role: open_h shares the arm of `this` in a literal").
-shape_ok(own_in, word_first, "small_set: the maps within a map of one class, a few each").
 lint_no_instance(map_gives, "a call of map and what the function written at that very call gives back").
 lint_no_instance(mapped, "a call of map and the function it names, each element's call is each(C)").
-shape_ok(bare_at, cross_product, "join_is_keyed: the read is said by its node in both premises, the token only opened in the last one").
-shape_ok(rd_in, instances_meet, "names_the_instance: the question is in the head, and what it is answered came at the place it asks").
-shape_ok(goes_to_rd, instances_meet, "names_the_instance: both ends of the edge are questions, each by the place it asks").
-shape_ok(new_met, instances_meet, "names_the_instance: the place in the middle is the one the class was met at, and the `new` is what came to it").
-shape_ok(knot_made, instances_meet, "names_the_instance: one object of a list, and the node written in the value it keeps").
-shape_ok(fed, instances_meet, "names_the_instance: the object is in the head, and what feeds it came by its own `new`").
-shape_ok(base_t, twin_bodies, "alias_of_a_role: the kinds of place a question is asked of, a premise an arm").
-shape_ok(list_deep, twin_bodies, "alias_of_a_role: the kinds of place a list may lie deep in, a premise an arm; shares four with base_t").
-shape_ok(read_by, twin_bodies, "alias_of_a_derived: a question a getter or setter waits for; read_open is every question asked, for whatever reason").
-shape_ok(read_open, twin_bodies, "alias_of_a_derived: every question asked, for whatever reason; read_by is the ones a getter or setter waits for").
 lint_no_instance(given_el, "a call of a method of a list and the parameter of the function written at that very call").
 lint_no_instance(kind_test, "a test written in the text and the thing it tests, not what it runs").
-shape_ok(each_asked, word_first, "small_set: the rows are only of objects filled from a table under its own names; 61 rows over joi, its tests included").
-shape_ok(obj_key, twin_bodies, "small_set: one premise an arm, the keys a word asks an object for").
-shape_ok(sinks_arg, instance_lost, "one_fact_of_the_class: a parameter reaches the sink by some call, the parameter and the sink are what is reported. Read from the text of the rule, rows not measured").
-shape_ok(tainted, instance_lost, "one_fact_of_the_class: the source reaches the sink by some call, the two are what is reported. Read from the text of the rule, rows not measured").
--- JSX (js-jsx.rofl)
-shape_ok(own_call, cross_product, "small_set: the one or two functions of a program's own JSX runtime, beside its elements; none in most programs").
-shape_ok(jsx_bare, project_then_negate, "one_fact_of_the_class: whether an attribute is written with a value is said of the attribute").
-shape_ok(jsx_makes, cross_product, "small_set: the runtime modules of a program, two, beside the three names a compiler calls").
--- the forms (js-walk-forms.rofl)
-shape_ok(table_at, instances_meet, "one_fact_of_the_class: the table is written in the class, `on = { a: f }`, and every object of it is made with the same functions").
-shape_ok(of, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
-shape_ok(at_place, cross_product, "join_is_keyed: the generator is inside `gv(F)`, and it gives a pair or a triple of places").
-shape_ok(heir_run, instances_meet, "names_the_instance: the token the method is met at is in the head, the class is its own receiver's").
--- functions that came in an object of options (js-walk-options.rofl)
-shape_ok(kept_as, instances_meet, "names_the_instance: the place asked is in the head, and what it takes is what may stand there; only the name it was kept under is said").
-shape_ok(far_run, instances_meet, "names_the_instance: the call is in the head, and each step is of the one name it runs").
-shape_ok(run_through, twin_bodies, "alias_of_a_role: the ways one expression stands for another, an arm for each").
 -- the modules of a bundle (js-bundles.rofl)
 lint_no_instance(pack_default, "`R.n(m)` and m, both written at one place").
 lint_no_instance(unit_of, "`W(f)` and the module f, written in it: the call packs f and does not run it").
-shape_ok(unit_by, instance_lost, "one_fact_of_the_class: a module is written at one call of the helper that packs it, and that helper runs it").
 -- what is read through a proxy (js-walk-proxy.rofl)
 lint_no_instance(ret_holds, "a return and a test of the name written over it, both of the text of one function").
-shape_ok(trap_of, instance_lost, "names_the_instance: the proxy stands for the one call of its trap, `tc(P)`").
-shape_ok(for_name, instance_lost, "names_the_instance: the member read is in the head, and a function is there only as one of those its name was handed to").
-shape_ok(hands_target, instance_lost, "one_fact_of_the_class: which place of the trap's own call holds the target, said of the text of the trap; the target itself is in trap_has, by its place").
-shape_ok(asked_by, instances_meet, "one_fact_of_the_class: a member read of what a trap gave, by the member; what it was handed and gave back is not said through it").
-shape_ok(reads_in, instances_meet, "names_the_instance: the question is in the head, and a member is read by it or by one it holds").
-shape_ok(is_it, instances_meet, "names_the_instance: an expression and the `new Proxy` or the call it is written as, a step of the text").
-shape_ok(by_the_name, instances_meet, "names_the_instance: a return and the place of the name in the function it is written in, a step of the text").
-shape_ok(giving, instances_meet, "names_the_instance: a return and what it is written as, a step of the text").
-shape_ok(method_of, instances_meet, "one_fact_of_the_class: a class has its methods whoever makes the object").
-shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
-shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
-shape_ok(runs_now, twin_bodies, "alias_of_a_derived: what came from behind a proxy both runs and may run; the two books are read apart").
 -- a class that a call makes (js-walk-made.rofl)
-lint_inside(T, X) :- cs_part(T), T = part(X, _).
-lint_inside(T, X) :- cs_part(T), T = part(_, X).
+lint_inside(T, "part/2.1", X) :- cs_part(T), T = part(X, _).
+lint_inside(T, "part/2.2", X) :- cs_part(T), T = part(_, X).
 lint_no_instance(own_param, "a call and the maker its function is written in, not the function it runs; the parameter is of that function").
-shape_ok(kept_on, instances_meet, "one_fact_of_the_class: what the text of the maker writes on the function it gives back").
-shape_ok(made_at, instances_meet, "one_fact_of_the_class: the names one new object has inside its maker, a step of the text").
-shape_ok(part_in, instances_meet, "one_fact_of_the_class: the names one new object has inside its maker, a step of the text").
-shape_ok(same_member, instances_meet, "one_fact_of_the_class: what the maker writes on every object it makes").
-shape_ok(table_from, instances_meet, "names_the_instance: the call that makes the class is in the head, and each step is of the one table handed to it").
-shape_ok(copier_one, word_first, "small_set: the functions that copy a parameter onto a parameter are few, and so are the places of an argument").
-shape_ok(key_copy, word_first, "small_set: the functions that copy a parameter onto a parameter are few, and so are the places of an argument").
-shape_ok(holds_for, word_first, "small_set: the tests of a name are few, and the word beside them is truthy or falsy").
 -- a closure of the call that made it (js-named-calls.rofl)
-lint_inside(T, X) :- cs_part(T), T = cl(X, _).
-lint_inside(T, X) :- cs_part(T), T = cl(_, X).
-lint_inside(T, X) :- cs_part(T), T = al(X, _).
+lint_inside(T, "cl/2.1", X) :- cs_part(T), T = cl(X, _).
+lint_inside(T, "cl/2.2", X) :- cs_part(T), T = cl(_, X).
+lint_inside(T, "al/2.1", X) :- cs_part(T), T = al(X, _).
 lint_no_instance(closed, "the call of a maker, the function handed to it, and the call and the closure written in the maker: it says what is made, who runs goes by `runs`").
-shape_ok(by_maker, instances_meet, "one_fact_of_the_class: which arguments of a call written in a maker each closure says for itself, a step of the text").
-shape_ok(closes_over, instances_meet, "one_fact_of_the_class: what the text of a maker says of the closure it gives back").
-shape_ok(from_frame, instances_meet, "names_the_instance: one call and its own argument, a parameter of the closure the call is written in").
-shape_ok(last_given, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(kind_ret, closure_wide_end, "small_set: the tests of the kind of a function are a handful in a program").
-shape_ok(by_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the walk too, and a negation may not go through those").
-shape_ok(hands_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the walk too, and a negation may not go through those").
-shape_ok(made_by_box, cross_product, "small_set: the one or two places of a program where a container makes everything; that each runs every constructor handed in is the answer").
-shape_ok(near_ctor, twin_bodies, "alias_of_a_derived: the nearest constructor by the text alone, read under a negation the walk stands above; builds is the same as the walk finds it").
+-- seen since a question taken out of a term is no word (sorts.rofl there)
+lint_no_instance(settles, "the promise made and the call of its own `resolve`, both written at one place").
+lint_no_instance(settler, "the promise made and the call of its own `resolve`, both written at one place").
+lint_no_instance(says, "the promise made and what its own `resolve` is handed, all of one text").
+lint_no_instance(given_run, "a function given a name, and the call that name is read at").
+lint_no_instance(ran_on, "the object stands beside the call and the method, so the instance is told").
 
 -- a tree read by a path (js-walk-paths.rofl)
-shape_ok(way_job, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
-shape_ok(way_step, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
-shape_ok(path_get, closure_wide_end, "small_set: the functions that cut a path at its dots are a few of a program, and what lies inside one is few").
-shape_ok(path_val, instance_lost, "names_the_instance: the argument is of the one call that puts it").
-shape_ok(path_put, instances_meet, "one_fact_of_the_class: which places of a function hold the path and the value, said of its text").
-shape_ok(steps_of, instances_meet, "names_the_instance: a member read by a part and what stands before it, a step of the text").
-shape_ok(jobs, word_first, "small_set: the paths a program says are few, and a path has a few parts").
-shape_ok(rd_t, word_first, "small_set: the paths a program says are few, and a path has a few parts").
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").
@@ -858,14 +250,183 @@ lint_given(handed_key, flow, "a question, written by who asks: which values are 
 lint_given(handed_on, flow, "a question, written by who asks: which values are handed on").
 lint_given(seek, search, "a question, written by who asks: the words to find a function by").
 
--- a column that holds a text or a node by design (name_twice)
-shape_ok(contract_fn, name_twice, "both_by_design: a module by its text, or the place that names it").
-shape_ok(external_value, name_twice, "both_by_design: a module by its text, or the place that names it").
-shape_ok(merge_fn, name_twice, "both_by_design: a module by its text, or the place that names it").
-shape_ok(key_name, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
-shape_ok(selects_c, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
-shape_ok(this_read, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").
-shape_ok(ran_out, name_twice, "both_by_design: who runs it: a module by its text, nobody, or the call").
-shape_ok(vlib_ns, name_twice, "both_by_design: a namespace by its text (`Math`), or the member that names it").
-shape_ok(writes_field, name_twice, "both_by_design: the text written where it is known, else the expression").
-shape_ok(wsum, name_twice, "both_by_design: a value of the kind the column beside it says").
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(r1f2cbb85, closure_wide_end, "no_nearest_relation: every read of the name under the test is wanted, not the nearest; 61 x 265").  -- ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), 
+shape_ok(raab40e30, closure_wide_end, "no_nearest_relation: every read of the name under the test is wanted, not the nearest; 51 x 355").  -- named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, Fil
+shape_ok(rfa3a98f9, cross_product, "product_is_the_output: a guard and every statement after it, as many as the block is long; 161 x 9").  -- after_return[gate](S, T, falsy) :- seq_at[code](B, I, S1), executes_if
+shape_ok(r046429ce, instance_lost, "one_fact_of_the_class: an effect of the shared function is an effect of each that calls it; 9 x 892").  -- class_define_eff[flow](CD, L, H) :- eff_define_part[flow](CD, P), eff_
+shape_ok(r1906c840, instance_lost, "one_fact_of_the_class: an effect of the shared function is an effect of each that calls it; 9 x 892").  -- eff_latent[flow](F, L, H) :- eff_latent[flow](G, L, H), runs_here[code
+shape_ok(r6d3eb1da, instance_lost, "one_fact_of_the_class: an effect of the shared function is an effect of each that calls it; 9 x 892").  -- eff_module[flow](F, L, H) :- runs_here[code](C, G), not in_fn[code](C)
+shape_ok(rede93788, instance_lost, "one_fact_of_the_class: an effect of the shared function is an effect of each that calls it; 9 x 892").  -- class_construct_eff[flow](CD, L, H) :- eff_construct_part[flow](CD, P)
+shape_ok(rc2ea526b, instance_lost, "one_fact_of_the_class: the place of the parameter's use is one, the call is in the file and line of the head; 162 x 37").  -- unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- may_run
+shape_ok(r1bd038a5, instance_lost, "owed: w_js_every_caller_hands_one_set, a method laid on an object, or a rest list, is of every call that made one; 88 x 138").  -- lands[walk](A, T) :- rest[walk](U, F, _), does[walk](U, at(each, T)), 
+shape_ok(r276aa3d6, instance_lost, "owed: w_js_every_caller_hands_one_set, a method laid on an object, or a rest list, is of every call that made one; 123 x 150").  -- does[walk](E, made(K, V)) :- does[walk](C, made(K, V)), runs[walk](C, 
+shape_ok(r9fffdbc0, instance_lost, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 28 x 244").  -- handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, 
+shape_ok(re22c40d9, instance_lost, "owed: w_js_every_caller_hands_one_set, every listener of a kind hears every one who fires it; 387 x 814").  -- heard[walk](X, G) :- acts_on[walk](O, X, M), leads_to_run[walk](M, C),
+shape_ok(reeeaf8a7, instance_lost, "owed: w_js_every_caller_hands_one_set, the errors of a function are of all its calls; 45 x 105").  -- te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[w
+shape_ok(r452c3cfe, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 95 x 153").  -- framed[walk](B, top, what(A)) :- result[walk](C, what(A)), runs[walk](
+shape_ok(r55b8d436, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 57 x 34").  -- look[walk](CD, K, M) :- stands_on[walk](CD, S), look[walk](S, K, M), n
+shape_ok(r98d7dee3, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 108 x 34").  -- class_k[walk](CD, K) :- above[walk](CD, A), field[walk](A, K, _).
+shape_ok(rb22f11fa, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 73 x 37").  -- meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), K != "construc
+shape_ok(rc23c75e6, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 71 x 244").  -- has_k[walk](E, K) :- new[walk](E, CD), class_k[walk](CD, K).
+shape_ok(rd8f8e6c2, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 8 x 142").  -- heir_says[walk](C, D, G) :- callee[walk](C, N), mem[walk](N, T, K), in
+shape_ok(re9e601a2, instances_meet, "one_to_one: a class and the members it stands on, both of the class; 121 x 157").  -- runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk
+shape_ok(rc5dc44dc, instances_meet, "one_to_one: a frame of the function and what is asked of its result, before any call; 204 x 15").  -- inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), 
+shape_ok(r5f61747a, instances_meet, "one_to_one: a maker and the job asked of what it makes; 26 x 89").  -- made_job[walk](W, K, J) :- made_ask[walk](W, K, T), jobs_in[walk](T, J
+shape_ok(r26cadc00, instances_meet, "one_to_one: a promise and what it goes to are places, no object is asked; 148 x 20").  -- promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), 
+shape_ok(r2f98218e, instances_meet, "one_to_one: a promise and what it goes to are places, no object is asked; 202 x 22").  -- awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)),
+shape_ok(r3b66fe0c, instances_meet, "one_to_one: a text and the place it is written at; 55 x 231").  -- said[walk](T, lit, V) :- asked_lit[walk](E, T), worth[walk](E, V).
+shape_ok(r8e826664, instances_meet, "one_to_one: a text and the place it is written at; 56 x 1773").  -- value_of[walk](A, lit, V) :- does[walk](E, what(A)), worth[walk](E, V)
+shape_ok(re921af87, instances_meet, "one_to_one: a value asked what the place it lands at is asked; 11637 x 18").  -- does[walk](E, J) :- lands[walk](E, T), jobs[walk](T, J).
+shape_ok(r352d4d55, instances_meet, "one_to_one: an object asks what its class asks; 264 x 238").  -- inst[walk](O, at(K, R)) :- inst[walk](O, T), class_of[walk](O, CD), cl
+shape_ok(r0a0617fd, instances_meet, "one_to_one: both ends of a link are of the same knot; 170 x 125").  -- knot_link[walk](A, W, L) :- knot[walk](Y, A, W), puts[walk](Y, L, V), 
+shape_ok(r25005429, instances_meet, "one_to_one: the block and the parameter it runs are of one function; 390 x 10").  -- run_arg[walk](B, I) :- param_run[walk](C, M, I), x_fn[walk](C, F), at_
+shape_ok(r3c3dcc3d, instances_meet, "one_to_one: the block and the parameter it runs are of one function; 390 x 10").  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), own_cb[walk](C, 
+shape_ok(rc41e65c6, instances_meet, "one_to_one: the block and the parameter it runs are of one function; 390 x 10").  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), arg_runs[walk](C
+shape_ok(r9daf7ae1, instances_meet, "one_to_one: the callback's place, the argument and the parameter are of the call in the head; 9 x 341").  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
+shape_ok(r5b1d54f3, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 51 x 34").  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
+shape_ok(r8247e674, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 51 x 34").  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), of_host_class[walk](E), do
+shape_ok(rb401d38f, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 51 x 34").  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
+shape_ok(rb4226e5d, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 18 x 191").  -- open[walk](E, gu(U)) :- open[walk](E, T), not is_fn[walk](E), doors_in
+shape_ok(re9e2ac44, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 1855 x 8").  -- open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[wa
+shape_ok(red31e5b2, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 38 x 71").  -- doors_in[walk](T, U) :- j_full[walk](T, V), doors_in[walk](V, U).
+shape_ok(raa0cdf52, instances_meet, "one_to_one: what is kept under a key of the one list that is sorted; 61 x 255").  -- sorted[walk](E, K, By, X) :- has[walk](E, By, _), at_obj[walk](E, T), 
+shape_ok(raf7d7148, instances_meet, "owed: w_js_every_caller_hands_one_set, a method laid on an object, or a rest list, is of every call that made one; 62 x 116").  -- lands[walk](V, J) :- does[walk](O, made(K, V)), this_asks[walk](O, K, 
+shape_ok(r7e85395b, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not k
+shape_ok(rf7b71bfd, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn
+shape_ok(rf8328c53, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk]
+shape_ok(r2edca8fb, instances_meet, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 171 x 926").  -- loose[walk](F, J) :- does[walk](F, back(T)), is_fn[walk](F), jobs[walk
+shape_ok(r1c65df8c, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 49 x 1, 29 of 10 000 steps").  -- elem_value[flow](A, VK, V) :- indexed[flow](A), elem_somewhere[flow](A
+shape_ok(r43ab9a05, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 716 x 1, 31 of 10 000 steps").  -- entry_copy[flow](O, Src) :- entry_write[code](L, A), object_of[code](L
+shape_ok(r9678678a, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 0 x 0, 28 of 10 000 steps").  -- key_of[flow](I, Key, VK, X) :- key_at[flow](I, Key, V), may_be[flow](V
+shape_ok(rc568abd0, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 217 x 1, 28 of 10 000 steps").  -- any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), 
+shape_ok(r075c48e5, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 346 x 114, 27 of 10 000 steps").  -- runs_in[walk](T, J) :- wants_run[walk](T), j_tok[walk](T, U), not shut
+shape_ok(r1cb95943, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 603 x 73, 39 of 10 000 steps").  -- jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R
+shape_ok(r2db4588e, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 164 x 270, 26 of 10 000 steps").  -- runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, U), runs_in[
+shape_ok(r7970d729, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 120 x 703, 42 of 10 000 steps").  -- reads_in[walk](T, N) :- opened[walk](T), j_tok[walk](T, U), reads_in[w
+shape_ok(r978b987b, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 33 x 23, 23 of 10 000 steps").  -- rd_in[walk](rd(T, named), J) :- by_name[walk](T, X), jobs[walk](X, J).
+shape_ok(r0a5442b8, instances_meet, "owed: w_js_rules_that_read_much_for_little, one rule of does[walk] that meets few of the values it is asked; 30973 x 1, 59 of 10 000 steps").  -- does[walk](E, J) :- does[walk](E, T), born[walk](E), owns_in[walk](T, 
+shape_ok(r7041e78a, instances_meet, "owed: w_js_rules_that_read_much_for_little, one rule of does[walk] that meets few of the values it is asked; 7 x 365, 44 of 10 000 steps").  -- does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), let
+shape_ok(r9e864abf, instances_meet, "owed: w_js_rules_that_read_much_for_little, one rule of does[walk] that meets few of the values it is asked; 3285 x 1, 38 of 10 000 steps").  -- does[walk](X, J) :- brings[walk](E, X), does[walk](E, J).
+shape_ok(rdbbf5290, instances_meet, "owed: w_js_rules_that_read_much_for_little, one rule of does[walk] that meets few of the values it is asked; 190 x 318, 31 of 10 000 steps").  -- does[walk](E, J) :- open[walk](E, T), is_fn[walk](E), runs_in[walk](T,
+shape_ok(r17f907d9, instances_meet, "owed: w_js_rules_that_read_much_for_little, the dearest of the walk: every key asked of every literal, to say which it has not; 13194 x 33, 145 of 10 000 steps").  -- lacks[walk](O, J) :- does[walk](O, T), plain_lit[walk](O), j_at[walk](
+shape_ok(r4328794e, instances_meet, "owed: w_js_rules_that_read_much_for_little, the jobs of a place are asked for each value that comes to it; 7587 x 11, 23 of 10 000 steps").  -- jobs[walk](ea(J), X) :- el_of[walk](J, T), jobs[walk](T, X).
+shape_ok(raabb863e, instances_meet, "owed: w_js_rules_that_read_much_for_little, the jobs of a place are asked for each value that comes to it; 1198 x 1, 28 of 10 000 steps").  -- jobs[walk](fd(P), J) :- place_f[walk](P, T), jobs[walk](T, J), free[wa
+shape_ok(rd39be86f, instances_meet, "owed: w_js_rules_that_read_much_for_little, the jobs of a place are asked for each value that comes to it; 5003 x 75, 39 of 10 000 steps").  -- jobs[walk](ea(J), X) :- ea_of[walk](J), jobs[walk](J, at(each, T)), jo
+shape_ok(r007899d2, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 68 x 10, 33 of 10 000 steps").  -- framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), 
+shape_ok(r17e19ab6, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 26 x 15, 23 of 10 000 steps").  -- socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs[walk](T, J).
+shape_ok(r1da4c9c1, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 186 x 1, 20 of 10 000 steps").  -- runs[walk](E, M) :- construct[value](E), does[walk](CD, run(E)), cls[w
+shape_ok(r4c5598a7, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 152 x 1, 25 of 10 000 steps").  -- fed[walk](O, M, I, th(read(K), J)) :- of[walk](O, P, J), from_option[w
+shape_ok(r9dfd45fc, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 1 x 1, 23 of 10 000 steps").  -- framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](
+shape_ok(rc251c6e9, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 544 x 1, 24 of 10 000 steps").  -- fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I),
+shape_ok(rc6d332a4, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 50822 x 1, 24 of 10 000 steps").  -- ran[walk](O, X, F) :- of[walk](O, key(A, K), T), kept[walk](A, K, F), 
+shape_ok(reb64876c, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 26 x 15, 23 of 10 000 steps").  -- socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs[walk](T, J)
+shape_ok(re1e8fddc, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is needed of an object is asked at each place it may lie; 706 x 1, 22 of 10 000 steps").  -- need[walk](O, K, J) :- of[walk](O, P, J), from_field[walk](P, K).
+shape_ok(rf388fa64, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is needed of an object is asked at each place it may lie; 295 x 50, 28 of 10 000 steps").  -- of[walk](O, key(A, K), J) :- need[walk](O, K, J), may_hold[walk](O, A)
+shape_ok(rfb1a7c9f, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is needed of an object is asked at each place it may lie; 4722 x 1, 23 of 10 000 steps").  -- need[walk](O, L2, T) :- need[walk](O, L, T), class_of[walk](O, part(E,
+shape_ok(rc7437ea9, instances_meet, "product_is_the_output: the ring of what lies over and under a place is asked whole, for the few places that ask; 2031 x 45").  -- over_ring[walk](H, G) :- over_ring[walk](H, F), up[walk](G, F).
+shape_ok(rec7ed4a9, instances_meet, "product_is_the_output: the ring of what lies over and under a place is asked whole, for the few places that ask; 3437 x 22").  -- under_ring[walk](H, F) :- under_ring[walk](H, G), up[walk](G, F).
+shape_ok(r0ed8f372, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- this_read[code](N, M, Key) :- this_host[flow](M, T), object_of[code](N
+shape_ok(r58aa465e, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- key_name[code](M, N) :- key[value](M, N), not private[value](M), not k
+shape_ok(r628d3d4f, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- selects_c[flow](N, Key) :- computed_key[code](N, P), lit_key[flow](P, 
+shape_ok(r7d408002, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- this_read[code](N, M, S) :- this_host[flow](M, T), object_of[code](N, 
+shape_ok(r7f10fa42, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- key_name[code](M, S) :- key_expr[value](M, E), symbol_key[code](E, S).
+shape_ok(re70007a8, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- key_name[code](M, I) :- key[value](M, S), not private[value](M), key_i
+shape_ok(red443505, name_twice, "both_by_design: a key by its text, or the declaration of its Symbol").  -- selects_c[flow](N, S) :- computed_key[code](N, P), symbol_key[code](P,
+shape_ok(r0c31f8fd, name_twice, "both_by_design: a module by its text, or the place that names it").  -- external_value[flow](M, Spec) :- ext_member[flow](M, Spec).
+shape_ok(r2d1568f4, name_twice, "both_by_design: a module by its text, or the place that names it").  -- merge_fn[flow](Spec) :- merges_into_first_module(Spec), external_value
+shape_ok(r2d6b2782, name_twice, "both_by_design: a module by its text, or the place that names it").  -- contract_fn[flow](M, Pkg, Key) :- external_value[flow](Spec, Spec), no
+shape_ok(r44e4e280, name_twice, "both_by_design: a module by its text, or the place that names it").  -- external_value[flow](Sp, Spec) :- external_import[code](Sp, _, Spec, _
+shape_ok(r478957e0, name_twice, "both_by_design: a module by its text, or the place that names it").  -- external_value[flow](Spec, Spec) :- external_module[code](Spec).
+shape_ok(r5d18c57e, name_twice, "both_by_design: a module by its text, or the place that names it").  -- external_value[flow](P, Spec) :- callback_param[flow](P, _, Spec).
+shape_ok(r62be019d, name_twice, "both_by_design: a module by its text, or the place that names it").  -- contract_fn[flow](Sp, Pkg, Key) :- external_import[code](Sp, _, Spec, 
+shape_ok(r7e867590, name_twice, "both_by_design: a module by its text, or the place that names it").  -- merge_fn[flow](M) :- merge_member[flow](M).
+shape_ok(rb75c0239, name_twice, "both_by_design: a module by its text, or the place that names it").  -- contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), c
+shape_ok(re23defbf, name_twice, "both_by_design: a module by its text, or the place that names it").  -- external_value[flow](R, Spec) :- obj_rest[code](_, R, Src), node_of[fl
+shape_ok(r3e3ab45b, name_twice, "both_by_design: a namespace by its text (`Math`), or the member that names it").  -- vlib_ns[flow](S, Surface) :- builtin_ns[flow](S, Surface), ambient_val
+shape_ok(r4711e2e5, name_twice, "both_by_design: a namespace by its text (`Math`), or the member that names it").  -- vlib_ns[flow](M, Surface) :- vlib_member[flow](M, Surface, K), ambient
+shape_ok(r291f0d18, name_twice, "both_by_design: a value of the kind the column beside it says").  -- wsum[flow](G, S, Key, lit, X) :- mwrite_sum[flow](Obj, Key, V), may_be
+shape_ok(r3eda338a, name_twice, "both_by_design: a value of the kind the column beside it says").  -- wsum[flow](G, S, Key, node, X) :- mwrite_sum[flow](Obj, Key, V), may_b
+shape_ok(r63eeea9b, name_twice, "both_by_design: a value of the kind the column beside it says").  -- wsum[flow](G, S, Key, input, X) :- mwrite_sum[flow](Obj, Key, V), may_
+shape_ok(rd9a21ab2, name_twice, "both_by_design: a value of the kind the column beside it says").  -- wsum[flow](G, S, Key, inst, X) :- mwrite_sum[flow](Obj, Key, V), may_b
+shape_ok(r26b2754d, name_twice, "both_by_design: the text written where it is known, else the expression").  -- writes_field[field](Key, Lit, S) :- field_site[field](Key, V, S), lit_
+shape_ok(rea9f15fc, name_twice, "both_by_design: the text written where it is known, else the expression").  -- writes_field[field](Key, V, S) :- field_site[field](Key, V, S), not ha
+shape_ok(r39d05bb3, name_twice, "both_by_design: who runs it: a module by its text, nobody, or the call").  -- ran_out[flow](M, C) :- applies[flow](C, M), wthis[flow](M, _), not thi
+shape_ok(ra2e14e88, name_twice, "both_by_design: who runs it: a module by its text, nobody, or the call").  -- ran_out[flow](M, Spec) :- cb_fn[flow](M, Spec), wthis[flow](M, _).
+shape_ok(re912844f, scoped_descent, "owed: w_js_rules_that_read_much_for_little, every node of an effect's text is walked up to the function around it; 4598 x 1, 52 of 10 000 steps").  -- acts_in[flow](E) :- acts[flow](N), inside[tree](E, N), discards[value]
+shape_ok(rddfc2e5f, twin_bodies, "alias_of_a_derived: a name written over by a sum, as an unknown value and as a question of the walk; 16 x 107").  -- may_be[flow](E, open, open) :- open_write[code](A, L), ref[value](L, N
+shape_ok(rde15e5cc, twin_bodies, "alias_of_a_derived: a name written over by a sum, as an unknown value and as a question of the walk; 16 x 107").  -- summed[code](E) :- open_write[code](A, L), ref[value](L, Name), sees_b
+shape_ok(r094fefc8, twin_bodies, "alias_of_a_derived: a use of a parameter written over, as a flow and as a question of the walk; 15 x 69").  -- from_value[flow](U, Src) :- assign_param[flow](A, F), assigned[code](A
+shape_ok(r47573669, twin_bodies, "alias_of_a_derived: a use of a parameter written over, as a flow and as a question of the walk; 15 x 69").  -- takes[walk](U, S) :- assign_param[flow](A, F), assigned[code](A, _, N,
+shape_ok(rb902a01b, twin_bodies, "alias_of_a_derived: a value from the source of an assignment, as a flow and as a question of the walk; 29 x 60").  -- takes[walk](E, S) :- assign_binder[code](A, D), assigned[code](A, _, N
+shape_ok(rca86da38, twin_bodies, "alias_of_a_derived: a value from the source of an assignment, as a flow and as a question of the walk; 29 x 60").  -- from_value[flow](E, Src) :- assign_binder[code](A, D), assigned[code](
+shape_ok(r82f5157d, twin_bodies, "owed: w_js_rules_that_read_much_for_little, both heads read one join, one helper would read it once; 5 x 250, 41 of 10 000 steps").  -- this_open[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), ful
+shape_ok(rc3dcf819, twin_bodies, "owed: w_js_rules_that_read_much_for_little, both heads read one join, one helper would read it once; 5 x 250, 41 of 10 000 steps").  -- open_h[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), full[w
+shape_ok(rc287e931, twin_bodies, "owed: w_js_rules_that_read_much_for_little, the pair of throws reads one join twice, one helper would read it once; 42 x 1, 41 of 10 000 steps").  -- does[walk](R, val(T)) :- kept_value[walk](M, R), does[walk](M, T), tok
+shape_ok(re8bc9d0f, twin_bodies, "owed: w_js_rules_that_read_much_for_little, the pair of throws reads one join twice, one helper would read it once; 42 x 1, 41 of 10 000 steps").  -- val[walk](T) :- kept_value[walk](M, _), does[walk](M, T), tok[walk](T)
+shape_ok(r9daf7ae1, word_first, "one_to_one: the callback's place, the argument and the parameter are of the call in the head; 9 x 341").  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
+shape_ok(r4d3684ef, word_first, "small_set: the number picks one of a few arguments, the call is bound beside it; 743 x 10").  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run_in[
+shape_ok(ra262ea31, word_first, "small_set: the number picks one of a few arguments, the call is bound beside it; 87 x 113").  -- lands[walk](A, J) :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), ar
+shape_ok(r02cdb679, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 5014 x 21, 28 of 10 000 steps").  -- asks_what[walk](R, A) :- wants_what[walk](R), rd_un[walk](R, U), lit_t
+shape_ok(r03108d6d, instances_meet, "one_to_one: an object, or its class, and a key the class holds; 33 x 164").  -- any_asks[walk](CD, K, R) :- inst[walk](any(CD), T), full[walk](T), bel
+shape_ok(r09de317d, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 4018 x 34, 41 of 10 000 steps").  -- jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, R), ask_el[w
+shape_ok(r0a2342fe, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 73 x 338, 21 of 10 000 steps").  -- rest_asks[walk](R, K, rd(T, K)) :- par_rest[walk](_, R), at_obj[walk](
+shape_ok(r13bea1cb, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is read of a member behind a proxy is asked along the chain of its readers; 91 x 711").  -- asked_by[walk](V, M) :- part_is[walk](F, V), proxied[walk](V, _, _), r
+shape_ok(r1a41e71a, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 785 x 152, 56 of 10 000 steps").  -- does[walk](E, U) :- lit_end[walk](E, R), rd_un[walk](R, U), lit_tok[wa
+shape_ok(r1adb14ba, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 108210 x 13, 245 of 10 000 steps").  -- does[walk](E, at(K, J)) :- all_at[walk](E, R), rd_at[walk](R, K, J).
+shape_ok(r1d370f93, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 152 x 1, 24 of 10 000 steps").  -- th[walk](read(K), J) :- of[walk](_, P, J), from_option[walk](P, _, _, 
+shape_ok(r1eb44372, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 0 x 0, 20 of 10 000 steps").  -- of_this[walk](X, J) :- at_this[walk](X, R), rd_un[walk](R, J).
+shape_ok(r2862690f, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 856 x 34").  -- does[walk](E, at(nth(K), R)) :- at_obj[walk](E, T), has_k[walk](E, eac
+shape_ok(r2a68384e, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1209 x 11").  -- asks_what[walk](T, A) :- wants_what[walk](T), j_tok[walk](T, U), asks_
+shape_ok(r339a3541, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 213 x 23").  -- does[walk](E, what(A)) :- open_lit[walk](E, T), asks_what[walk](T, A).
+shape_ok(r34c772ea, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 2364 x 342, 105 of 10 000 steps").  -- does[walk](E, at(nth(K), J)) :- ends_at[walk](E, R), rd_at[walk](R, nt
+shape_ok(r351fc312, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 13328 x 1, 44 of 10 000 steps").  -- need[walk](O, K, th(W, T)) :- of[walk](O, ret(M), T), plain_t[walk](T)
+shape_ok(r355ecae8, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 115174 x 15, 232 of 10 000 steps").  -- jobs[walk](T, at(K, J)) :- in_tok[walk](T, R), rd_at[walk](R, K, J).
+shape_ok(r37bae4c9, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 15963 x 64, 34 of 10 000 steps").  -- rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jo
+shape_ok(r387991b8, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 531 x 65").  -- does[walk](E, put(K, V)) :- at_obj[walk](E, T), puts_in[walk](T, K, V)
+shape_ok(r4367e6b0, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 2831 x 33").  -- leads[walk](T, K) :- handed_to[walk](T, U), leads[walk](U, K).
+shape_ok(r43b73809, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 26 x 46").  -- holds[walk](O, at(K, R)) :- open_h[walk](O, T), has_k[walk](O, K), ask
+shape_ok(r4600843a, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1485 x 19").  -- lit_k[walk](T, K) :- j_full[walk](T, U), lit_k[walk](U, K).
+shape_ok(r4751fe7f, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 2831 x 33, 23 of 10 000 steps").  -- step_k[walk](T, K, U) :- handed_to[walk](T, U), leads[walk](U, K), sto
+shape_ok(r4c10075b, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 19766 x 85").  -- rd_un[walk](R, J) :- goes_to_rd[walk](R, U), rd_un[walk](U, J).
+shape_ok(r4e41a533, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 242300 x 21").  -- rd_at[walk](R, K, J) :- goes_to_rd[walk](R, U), rd_at[walk](U, K, J).
+shape_ok(r5b22d61e, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1391 x 25").  -- wait_k[walk](T, K) :- j_full[walk](T, U), wait_k[walk](U, K).
+shape_ok(r5c987cb8, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 7 x 7, 23 of 10 000 steps").  -- of[walk](O, gv(F), X) :- of[walk](O, ret(F), R), yielded[walk](F, _), 
+shape_ok(r5dd30ac4, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1367 x 25").  -- names_k[walk](T, K) :- j_full[walk](T, U), names_k[walk](U, K).
+shape_ok(r6047933d, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 110 x 20").  -- does[walk](E, run(C)) :- open[walk](E, T), j_run[walk](T, C).
+shape_ok(r61061f10, instances_meet, "one_to_one: the text cut and the place it is cut at, of one expression; 37 x 35").  -- piece_from[walk](E, S, I) :- cut_text[walk](E, Op, S), cut_op(Op), lit
+shape_ok(r68079321, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 538 x 11").  -- lacks[walk](O, rd(T, K)) :- at_obj[walk](O, T), plain_lit[walk](O), li
+shape_ok(r6995f3b8, instances_meet, "one_to_one: the text cut and the place it is cut at, of one expression; 53 x 40").  -- pair_in[walk](E, Op, S, P) :- sought(Op), text_in[walk](E, Op, S), lit
+shape_ok(r6dbaf018, instances_meet, "one_to_one: an object, or its class, and a key the class holds; 44 x 171").  -- class_asks[walk](CD, T, K, R) :- class_at[walk](CD, T), class_k[walk](
+shape_ok(r7333e04f, instances_meet, "one_to_one: what is written under a key of the object lands where the key is asked; 151 x 205").  -- lands[walk](V, J) :- asked[walk](B, nth(_), J), written[walk](B, each,
+shape_ok(r74d67683, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 529 x 68, 29 of 10 000 steps").  -- does[walk](B, at(K, R)) :- said_table[walk](B), at_obj[walk](B, T), as
+shape_ok(r75cbfd84, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 2 x 1, 59 of 10 000 steps").  -- of_this[walk](X, at(K, J)) :- at_this[walk](X, R), rd_at[walk](R, K, J
+shape_ok(r83025765, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1153 x 69").  -- puts_in[walk](T, K, V) :- j_full[walk](T, U), base_t[walk](T), puts_in
+shape_ok(r96df9173, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 73 x 98").  -- this_asks[walk](O, K, R) :- this_open[walk](O, T), asks_by[walk](T, K,
+shape_ok(r97753a07, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 4441 x 29").  -- value_of[walk](A, VK, X) :- said[walk](T, VK, X), asks_what[walk](T, A
+shape_ok(r97a388cd, instances_meet, "one_to_one: what is written under a key of the object lands where the key is asked; 710 x 20").  -- lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
+shape_ok(ra1590a65, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 531 x 1, 24 of 10 000 steps").  -- fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I),
+shape_ok(ra206d165, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 3547 x 24").  -- goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X
+shape_ok(ra3e7192f, instances_meet, "one_to_one: a question asked of an object, set against the keys of that object; 1268 x 46, 28 of 10 000 steps").  -- does[walk](E, at(K, R)) :- at_obj[walk](E, T), has_k[walk](E, K), asks
+shape_ok(rb032b695, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 4299 x 108, 75 of 10 000 steps").  -- does[walk](E, J) :- ends_at[walk](E, R), rd_un[walk](R, J).
+shape_ok(rb7df7c3a, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 4245 x 124, 78 of 10 000 steps").  -- jobs[walk](T, J) :- in_tok[walk](T, R), rd_un[walk](R, J).
+shape_ok(rb83f9c5f, instances_meet, "one_to_one: the doors a question goes through are of the question, the place is in the head; 20 x 808").  -- does[walk](E, back(J)) :- open[walk](E, T), j_back[walk](T, J).
+shape_ok(rb9762ab1, instances_meet, "one_to_one: a question and the one it stands inside of, no object is asked; 1391 x 25").  -- wait_step[walk](T, K, U) :- j_full[walk](T, U), wait_k[walk](U, K), wa
+shape_ok(rbc0831e4, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 15963 x 64, 120 of 10 000 steps").  -- w_in[walk](rd(T, K), U) :- wait_at[walk](T, K), j_at[walk](T, K, X), j
+shape_ok(rbeb2c622, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 46842 x 1, 35 of 10 000 steps").  -- heir_run[typed](T, CD, Key) :- meets[walk](O, M, T), class_of[walk](O,
+shape_ok(rc4caf708, instances_meet, "one_to_one: the function a callback is, and the block it runs in at once, both of the call X; 430 x 9").  -- at_once_in[walk](H, M) :- at_once_in[walk](F, M), x_fn[walk](X, F), hr
+shape_ok(rcb2488fd, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 13602 x 35, 96 of 10 000 steps").  -- el_of[walk](J, T) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R,
+shape_ok(rd385c092, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 785 x 152").  -- does[walk](E, what(A)) :- lit_end[walk](E, R), rd_un[walk](R, what(A))
+shape_ok(rd61393fa, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 549 x 13").  -- need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), as
+shape_ok(rd761beba, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 40 x 1, 23 of 10 000 steps").  -- of[walk](O, ret(M2), J) :- of[walk](O, ret(M), J), gives_super[walk](M
+shape_ok(rdba5cc4a, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 2268 x 63").  -- does[walk](B, at(each, by(X))) :- ends_at[walk](B, R), rd_at[walk](R, 
+shape_ok(rde5029bf, instances_meet, "owed: w_js_rules_that_read_much_for_little, what a read answers is copied to each that reads it; 111602 x 13, 674 of 10 000 steps").  -- does[walk](E, at(K, J)) :- ends_at[walk](E, R), rd_at[walk](R, K, J), 
+shape_ok(re3ae1672, instances_meet, "owed: w_js_rules_that_read_much_for_little, every answer under a key is asked again for each question of the key; 5133 x 32").  -- w_in[walk](rd(T, K), wait(A)) :- wait_at[walk](T, K), j_at[walk](T, K,
+shape_ok(re415cafd, instances_meet, "owed: w_js_rules_that_read_much_for_little, what an object answers is copied to the one it stands on; 196 x 1, 40 of 10 000 steps").  -- does[walk](P, R) :- stood_on[walk](O, P), does[walk](O, R), rd_t[walk]
+shape_ok(reea2f78a, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 57 x 2, 25 of 10 000 steps").  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
+shape_ok(rf4848d44, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is read of a member behind a proxy is asked along the chain of its readers; 2180 x 41, 75 of 10 000 steps").  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, U), re
+shape_ok(rff5b4e00, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is handed to a member is asked of each object of the class; 57 x 2, 24 of 10 000 steps").  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
+shape_ok(ra571966f, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 19411 x 2").  -- jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
+shape_ok(r59348b36, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 84 x 173").  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X).
+shape_ok(r8d11dc3e, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 84 x 173").  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
+shape_ok(rd7b5bea1, instance_lost, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 84 x 173").  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).

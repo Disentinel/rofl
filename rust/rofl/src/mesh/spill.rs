@@ -191,6 +191,44 @@ pub fn copy<R>(bytes: usize, f: impl FnOnce() -> R) -> R {
     column(f)
 }
 
+/// The rows of the facts given, held from before the evaluation to its end for nobody but the world kept, laid in a file
+/// meanwhile; few of them, or where no file can be written, stay where they are.
+pub struct Aside(Option<(std::fs::File, std::path::PathBuf, Vec<usize>)>);
+
+impl Aside {
+    pub fn put(facts: &mut crate::mesh::resume::Facts) -> Aside {
+        use std::io::Write;
+        if facts.iter().map(|f| f.2.len()).sum::<usize>() < 1 << 20 {
+            return Aside(None);
+        }
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let path = crate::tmp::at(&format!("given-{}", NEXT.fetch_add(1, Relaxed)));
+        let written = || -> std::io::Result<std::fs::File> {
+            let mut f = std::fs::File::options().read(true).write(true).create_new(true).open(&path)?;
+            facts.iter().try_for_each(|x| f.write_all(crate::mesh::image::bytes(&x.2)))?;
+            Ok(f)
+        };
+        let f = written();
+        // (a file open and without a name goes with the process, however that ends; one the system keeps goes when read)
+        let _ = std::fs::remove_file(&path);
+        Aside(f.ok().map(|f| (f, path, facts.iter_mut().map(|x| std::mem::take(&mut x.2).len()).collect())))
+    }
+
+    /// The rows back in their places.
+    pub fn back(self, facts: &mut crate::mesh::resume::Facts) -> std::io::Result<()> {
+        use std::io::{Read, Seek};
+        let Some((mut f, path, lens)) = self.0 else { return Ok(()) };
+        f.rewind()?;
+        for (x, n) in facts.iter_mut().zip(lens) {
+            x.2 = vec![0; n];
+            f.read_exact(crate::mesh::image::bytes_mut(&mut x.2))?;
+        }
+        drop(f);
+        let _ = std::fs::remove_file(path);
+        Ok(())
+    }
+}
+
 /// `bytes` are about to be made at once, between two looks at the memory: the spill starts now where they would pass it.
 pub fn ahead(bytes: usize) {
     use crate::engine::{DATA_ON_DISK, MEMORY_LIMIT, MEMORY_USED};

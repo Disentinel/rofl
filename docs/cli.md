@@ -948,7 +948,7 @@ does; with no `--ask` every layer runs, so such a run leaves half of the free di
 before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3); one a file of
 which does not read is not explained at all (exit 2, `"ok":false`), since a world short of its rules is another world. `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`;
-`by_rule` is every rule in short, `[text, steps, new, concluded, where]`.
+`by_rule` is every rule in short, `[text, steps, new, concluded, where, id, asks, rows, unmet]`: at one key its largest join was asked `asks` times for `rows` rows a time, and where it concluded nothing `unmet` is the premise that was asked and never met (0: none).
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
 asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the ones it was first to conclude.
@@ -1119,7 +1119,7 @@ of its own and a manifest, `library.rofl`:
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `concurrency` | `domains/cs/software/code/concurrency/` | what a race across a wait costs, from roles a language's model writes (`race_at`, `feeds`, `anew`, `guard`, `work`): `race_kind`, `acts_twice`, `harms` (*What a race costs, in any language*, below); `@python` and `@js` read its file |
-| `lint` | `domains/cs/software/lint/` | the costly shapes of a model's rules and where a rule loses the call or the object, asked as `shape_alarm(Shape, Head)` over the rules a world loads (docs/optimising-a-world.md, *The lint*); `npm test` lints every language model by it |
+| `lint` | `domains/cs/software/lint/` | the costly shapes of a model's rules and where a rule loses the call or the object, asked as `shape_alarm(Shape, Head)` over the rules a world loads (docs/optimising-a-world.md, *The lint*); `npm test` lints every language model by it, and `npm run lint:met -- js --write` measures what excuses each rule it names |
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |

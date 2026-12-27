@@ -1,0 +1,27 @@
+-- examples/checks/agg-ring-faults.rofl — A FAULT MET ROUND A LATTICE'S OWN RECURSION IS SAID, and by its own name: the cell
+-- and the rule keep `arith_overflow` once the cell is held unknown (rf_one; mesh said only support_withdrawn), the cell is
+-- the one the rule's body names before the fault, whichever way it is joined (rf_two; mesh holed every cell), and a cell a
+-- fault holed says the fault alone to a rule that reads holes (rf_why). What starts from a hole of another lattice is
+-- withdrawn and no fault (rf_past). A division by zero written in numbers is one (rf_zero; mesh said arith_type_error).
+edb(rf_s). edb(rf_nx).
+rf_s(a).
+rf_nx(a, b). rf_nx(b, a).
+lattice rf_one(P, min D).
+rf_one(X, -1152921504606846970) :- rf_s(X).
+rf_one(a, D2) :- rf_one(a, D), D2 is D - 1.
+lattice rf_two(P, min D).
+rf_two(X, -1152921504606846970) :- rf_s(X).
+rf_two(Y, D2) :- rf_two(X, D), rf_nx(X, Y), D2 is D - 1.
+rf_two(c, 5) :- rf_s(_).
+lattice rf_from(P, min D).
+rf_from(X, D) :- rf_s(X), D is 1 / 0.
+lattice rf_past(P, min D).
+rf_past(X, D) :- rf_from(X, D).
+rf_past(a, D2) :- rf_past(a, D), D2 is D - 1.
+rf_zero(X) :- rf_s(X), D is (2 + 3) / 0, D > 0.
+rf_why(R, K, W) :- hole[$kernel]($lattice(R, _, _, K), W).
+-- expect-row: rf_two[main](c,5)
+-- expect-row: rf_why[main](rf_one,$cons(a,$nil),arith_overflow)
+-- expect-row: rf_why[main](rf_two,$cons(b,$nil),arith_overflow)
+-- expect-row: hole[$kernel]($rule(
+-- expect-no-row: rf_why[main](rf_one,$cons(a,$nil),support_withdrawn)

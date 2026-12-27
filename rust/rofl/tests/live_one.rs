@@ -122,3 +122,28 @@ fn a_world_of_one_project_is_not_turned_into_anothers() {
     assert_eq!(rows, 200, "{said}");
     assert!(!said.contains("come and gone") && !said.contains("by delta"), "{said}");
 }
+
+/// The live world is raised by the path the command was called by: a binary the npm package runs from its platform's
+/// package finds its libraries by that path alone, and its live world, called by the binary's own, found none.
+#[test]
+fn a_live_world_reads_the_tree_the_command_was_called_in() {
+    use std::os::unix::process::CommandExt;
+    let dir = std::env::temp_dir().join(format!("rofl-live-tree-{}", std::process::id()));
+    let tree = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for d in ["facts", "domains/mine"] { std::fs::create_dir_all(dir.join(d)).unwrap() }
+    for f in ["boot.rofl", "facts/phrases.rofl"] { std::fs::copy(tree.join(f), dir.join(f)).unwrap(); }
+    std::fs::write(dir.join("domains/mine/library.rofl"), "library(mine, \"1.0.0\").\nfiles(mine, \"mine.files\").\n").unwrap();
+    std::fs::write(dir.join("domains/mine/mine.files"), "mine.rofl\n").unwrap();
+    std::fs::write(dir.join("domains/mine/mine.rofl"), "p(X) :- item(X).\n").unwrap();
+    let work = dir.join("work");
+    std::fs::create_dir_all(&work).unwrap();
+    let rofl = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_rofl")).arg0(dir.join("rofl")).args(args).current_dir(&work).env("HOME", &work).env_remove("XDG_CACHE_HOME").output().unwrap();
+    let said: Vec<(String, String)> = ["item(1).\n", "item(1).\nitem(2).\n"].iter().map(|facts| {
+        std::fs::write(work.join("facts.rofl"), facts).unwrap();
+        let o = rofl(&["ask", "p(X)", "@mine", "facts.rofl"]);
+        (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+    }).collect();
+    rofl(&["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(said[1].1.contains("is raised to stay live") && !said[1].1.contains("could not be raised"), "{said:?}");
+}

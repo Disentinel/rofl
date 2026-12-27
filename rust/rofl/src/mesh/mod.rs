@@ -203,7 +203,6 @@ struct Scope {
     profile: bool,
     procs: usize,
     promise_broke: bool,
-    cell_tails: crate::mesh::HashMap<val::Val, val::Val>,
     past_holes: Option<std::sync::Arc<crate::mesh::HashSet<(val::Val, val::Val)>>>,
     past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
     tags: std::collections::BTreeMap<String, String>,
@@ -234,7 +233,6 @@ impl Scope {
             x.hold = HOLD.swap(x.hold, Relaxed);
             std::mem::swap(&mut *HELD.lock().unwrap(), &mut x.held);
             std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
-            std::mem::swap(&mut *eval::CELL_TAILS.lock().unwrap(), &mut x.cell_tails);
             std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
             x.kernel_heads = KERNEL_HEADS.swap(x.kernel_heads.take());
             x.promises = world::PROMISES.swap(x.promises.take());
@@ -532,7 +530,7 @@ pub(crate) fn put(f: impl AsRef<std::path::Path>, text: impl AsRef<[u8]>) {
 
 /// This binary, to be run again: its clock goes on from this run's, so that a `--budget 90s` is given once.
 pub fn this_binary() -> std::process::Command {
-    let mut c = std::process::Command::new(std::env::current_exe().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e)));
+    let mut c = crate::md::this_command().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e));
     c.env("ROFL_MESH_SINCE", eval::elapsed_ms().to_string());
     c
 }
@@ -1724,7 +1722,7 @@ pub fn main(args: Vec<String>) {
     // and for a why, which says a shrug's
     let asks_why = !whys.is_empty() || (!whynots.is_empty() && !widens.is_empty()) || explain || facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
     let hand = HAND.load(std::sync::atomic::Ordering::Relaxed);
-    let rules_read_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if l.rel == "shrug[$kernel]")));
+    let rules_read_shrug = rules.iter().any(|r| r.reads(&|n| n == "shrug[$kernel]"));
     let reads_shrug = asks_why || state || hand || keys || resident || rules_read_shrug;
     let first = shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() && cells_child.is_none();
     // what no rule reads is written from this evaluation itself, after it: no evaluation before it is needed
@@ -1739,6 +1737,10 @@ pub fn main(args: Vec<String>) {
                 }
             }
         }
+        // (a round for the cells is given those of the run it is for: a count of them is a cell too)
+        if let Some((given, _)) = cells_child.as_ref().filter(|_| brk!("cells_round_unshrugged" => false; true)) {
+            facts.extend(wfs::read(given));
+        }
         if !facts.iter().any(|f| f.0 == "shrug[$kernel]") {
             facts.push(("shrug[$kernel]".to_string(), 3, Vec::new()));
         }
@@ -1750,7 +1752,7 @@ pub fn main(args: Vec<String>) {
     // a rule that reads the book `profile` of a world given none: the world is evaluated once to be profiled, and
     // again with its profile as facts, as `rofl load` writes it after the evaluation and reads it in the round after
     let given_profile = facts.iter().any(|f| prof::asked(&f.0) && !f.2.is_empty());
-    let reads_profile = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if prof::asked(&l.rel))));
+    let reads_profile = rules.iter().any(|r| r.reads(&|n| prof::asked(n)));
     if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
         let out = crate::tmp::at("mesh-profile.rofl");
         if hand {
@@ -1791,11 +1793,12 @@ pub fn main(args: Vec<String>) {
         names: (0..a).map(|i| format!("V{i}")).collect(),
         added: 0,
     }));
-    let reads_cells = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if wfs::CELLS[..wfs::NOW].iter().any(|c| c.0 == l.rel))));
+    let reads_cells = rules.iter().any(|r| r.reads(&|n| wfs::CELLS[..wfs::NOW].iter().any(|c| c.0 == n)));
     let mut next_cells: Vec<(String, usize, Vec<u64>)> = Vec::new();
     if reads_cells {
         if cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
-            match wfs::cells_round() {
+            let shrugs: Vec<_> = facts.iter().filter(|f| f.0 == "shrug[$kernel]" && rules_read_shrug).cloned().collect();
+            match wfs::cells_round(&shrugs) {
                 Ok(more) => {
                     for (n, a, rows) in more {
                         match wfs::CELLS.iter().position(|c| c.0 == n) {
@@ -1981,7 +1984,7 @@ pub fn main(args: Vec<String>) {
     // (or a walk over a world that keeps none: mesh/sought.rs)
     let sought = in_place_tried && resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
-    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
+    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some());
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
     let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok()).map(Arc::new);
@@ -2009,7 +2012,6 @@ pub fn main(args: Vec<String>) {
             } else {
                 (p.budget, p.wall) = (budget, "budget_exhausted");
             }
-            p.asked_cells = cells_child.is_some();
             p.lemma = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| lemmas.contains(n))).collect();
             p.edges_on = shrug_child.is_some() || reads_shrug;
             // a why asked of a sealed world is answered all the same, as the current engine derives it again
@@ -2118,11 +2120,23 @@ pub fn main(args: Vec<String>) {
                 prog.moot.extend(rows.chunks(ar.max(1)).map(|k| (i, k.to_vec())));
                 continue;
             }
+            if name == "$faults" {
+                prog.faulted_rules.lock().unwrap().extend(rows.chunks(2).map(|f| f[0]));
+                prog.ring_faults = rows.clone();
+                if let Some(h) = prog.hole {
+                    facts.push((prog.rels[h].name.clone(), 2, rows));
+                }
+                continue;
+            }
             let Some(i) = of_key(&prog, &name, ar) else { continue };
             for key in rows.chunks(ar.max(1)).filter(|_| ar > 0) {
                 prog.held_holes.insert((i, key.to_vec()));
                 let w = prog.rels[i].arity;
-                facts.push((format!("?{name}"), w, key.iter().copied().chain(std::iter::repeat_n(eval::unk(), w - ar)).collect()));
+                let row: Vec<u64> = key.iter().copied().chain(std::iter::repeat_n(eval::unk(), w - ar)).collect();
+                if prog.edges_on {
+                    prog.edges.lock().unwrap().push((shrug::target(&name, &row), eval::lattice_term(&name, key)));
+                }
+                facts.push((format!("?{name}"), w, row));
             }
         }
     }
@@ -2149,10 +2163,13 @@ pub fn main(args: Vec<String>) {
                         }
                     }
                     if let (Some(h), false) = (prog.hole, faults.is_empty()) {
+                        // (a rule that faulted on the way says its fault alone)
+                        prog.faulted_rules.lock().unwrap().extend(faults.chunks(2).map(|f| f[0]));
                         facts.push((prog.rels[h].name.clone(), 2, faults));
                     }
                     // the widened cells are holes: withdrawn, unknown, with what rested on them
                     let d = val::dict();
+                    let faulted = prog.faulted_rules.lock().unwrap().clone();
                     for (r, k, v) in cells {
                         let Some((&(_, ar), &i)) = prog.rel_ix.iter().find(|x| x.0 .0 == r) else { continue };
                         let mut row = k.clone();
@@ -2161,7 +2178,7 @@ pub fn main(args: Vec<String>) {
                             prog.edges.lock().unwrap().push((shrug::target(&r, &row), eval::lattice_term(&r, &k)));
                         }
                         facts.push((format!("?{r}"), ar, row));
-                        if let Some(h) = prog.hole {
+                        if let Some(h) = prog.hole.filter(|_| !faulted.contains(&eval::lattice_term(&r, &k)) || brk!("cell_two_reasons" => true; false)) {
                             facts.push((prog.rels[h].name.clone(), 2, vec![eval::lattice_term(&r, &k), d.atom("widening_forced")]));
                         }
                         prog.frozen.insert((i, k), v);
@@ -2396,6 +2413,7 @@ pub fn main(args: Vec<String>) {
             Err(e) => Err(e),
         });
     }
+    let aside = spill::Aside::put(&mut base0);
     // a promise the facts given break alone refuses the world before it is evaluated, wall or none
     if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
         quit(2, format!("refused: {e}"));
@@ -3509,7 +3527,17 @@ pub fn main(args: Vec<String>) {
             let edges: Vec<(u64, u64)> = unk.iter().filter(|x| x.0 == t.of | tag).flat_map(|x| x.1.chunks(2).map(|r| (r[0], r[1]))).collect();
             if !edges.is_empty() {
                 let g: Vec<_> = shards_end.iter().map(|l| l.read().unwrap()).collect();
-                let pairs = eval::unknown_pairs(prog.tree(n, &g.iter().map(|x| &**x).collect::<Vec<_>>()), edges.into_iter());
+                let ix = prog.tree(n, &g.iter().map(|x| &**x).collect::<Vec<_>>());
+                let mut pairs = Vec::new();
+                for e in edges {
+                    let of_e = eval::unknown_pairs(ix, std::iter::once(e));
+                    if prog.edges_on {
+                        prog.edges.lock().unwrap().extend(of_e.iter().map(|&(p, c)| (shrug::node(&prog, t.rel, &[p, c]), shrug::node(&prog, t.of, &[e.0, e.1]))));
+                    }
+                    pairs.extend(of_e);
+                }
+                pairs.sort_unstable();
+                pairs.dedup();
                 unk.push((t.rel | tag, pairs.into_iter().flat_map(|(p, c)| [p, c]).collect()));
             }
         }
@@ -3573,7 +3601,7 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    let moot = moot_faults(&prog, &mut results);
+    let (moot, stand) = moot_faults(&prog, &mut results);
     one_reason(&prog, &mut results);
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
     if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
@@ -3591,6 +3619,18 @@ pub fn main(args: Vec<String>) {
             }
             for (r, k) in moot.iter().chain(prog.moot.iter()).collect::<std::collections::BTreeSet<_>>() {
                 all.entry((format!("!{}", prog.rels[*r].name), k.len())).or_default().extend_from_slice(k);
+            }
+            // a fault met round a lattice's own recursion stands, though the value it was met over is held: unless what
+            // the recursion started from is a hole itself
+            let deps = if stand.is_empty() { Vec::new() } else { prog.deps() };
+            let ring = |a: usize, b: usize| plan::reach(&deps, a, b) && plan::reach(&deps, b, a);
+            let faults: Vec<u64> = stand.iter().filter(|f| f.3.iter().any(|(rel, _)| ring(f.4 .0, *rel)) && !cells.iter().any(|c| plan::reach(&deps, f.4 .0, c.0) && !ring(f.4 .0, c.0))).flat_map(|f| {
+                let why = val::dict().atom(f.2);
+                [f.0, why, val::dict().func(val::dict().atom("$rule"), &[f.1]), why]
+            }).chain(prog.ring_faults.iter().copied()).collect();
+            if !faults.is_empty() && brk!("ring_fault_lost" => false; true) {
+                let rows: std::collections::BTreeSet<&[u64]> = faults.chunks(2).collect();
+                all.insert(("$faults".to_string(), 2), rows.into_iter().flatten().copied().collect());
             }
             let f = crate::tmp::at("mesh-holed");
             wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
@@ -3739,6 +3779,8 @@ pub fn main(args: Vec<String>) {
             .iter()
             .filter(|r| prog.widen.keys().any(|&w| r.head.rel == w || (prog.reaches(w, r.head.rel) && prog.reaches(r.head.rel, w))))
             .map(|r| d.func(d.atom("$rule"), &[r.rid]))
+            // (and a widened cell that took a fault says the fault: it has no value to enclose)
+            .chain(w.0.iter().map(|(r, k, _, _)| eval::lattice_term(&prog.rels[*r].name, k)))
             .collect();
         let faults: Vec<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| inside.contains(&r[0]) && d.text(r[1]).is_some_and(|c| c != "support_withdrawn")).flatten().copied().collect()).unwrap_or_default();
         wfs::widen_write(out, &prog, &w.0, &fresh, &faults, &w.3);
@@ -3956,6 +3998,7 @@ pub fn main(args: Vec<String>) {
             whynot::marks(s, &prog);
         }
     }
+    aside.back(&mut base0).unwrap_or_else(|e| quit(70, format!("the facts given cannot be read back: {e}")));
     // (the delta follows what holds: a world with an unknown, whose reasons change too, is evaluated again without the fact)
     let known = unk_rows.lock().unwrap().iter().all(|x| x.1.is_empty()) && prog.hole.is_none_or(|h| results[prog.rels[h].fin.unwrap_or(h)].0 == 0);
     if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut && known && below.is_empty() {
@@ -4680,12 +4723,12 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [store
 
 /// The lattice cells of this tick the holes name: `hole[$kernel]($lattice(Rel, Book, Tick, Key), _)`.
 /// A lattice's contribution that faulted over a value since improved on leaves no hole: its cell's hole and its
-/// rule's go where no other fault stands for them.
-fn moot_faults(prog: &plan::Program, results: &mut [store::Gathered]) -> Vec<(usize, Vec<u64>)> {
-    let Some(h) = prog.hole else { return Vec::new() };
+/// rule's go where no other fault stands for them. Those cells, and the faults that stand.
+fn moot_faults(prog: &plan::Program, results: &mut [store::Gathered]) -> (Vec<(usize, Vec<u64>)>, Vec<plan::LatFault>) {
+    let Some(h) = prog.hole else { return Default::default() };
     let faults = std::mem::take(&mut *prog.lat_faults.lock().unwrap());
     if faults.is_empty() {
-        return Vec::new();
+        return Default::default();
     }
     // improved on: its cell holds another value
     let improved = |rel: usize, row: &[u64]| {
@@ -4707,13 +4750,14 @@ fn moot_faults(prog: &plan::Program, results: &mut [store::Gathered]) -> Vec<(us
             gone.push([d.func(d.atom("$rule"), &[f.1]), why]);
         }
     }
+    let stand = faults.iter().zip(&moot).filter(|x| !x.1).map(|x| x.0.clone()).collect();
     if gone.is_empty() {
-        return cells;
+        return (cells, stand);
     }
     keep_holes(&mut results[h], |r| !gone.iter().any(|g| g[..] == *r));
     cells.sort();
     cells.dedup();
-    cells
+    (cells, stand)
 }
 
 /// The rows of `hole` that `keep` takes, with their count and their hash.

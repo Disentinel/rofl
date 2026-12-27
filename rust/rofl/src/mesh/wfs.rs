@@ -136,12 +136,12 @@ fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
 fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
     let (a, o) = (crate::tmp::at(&format!("mesh{flag}-{n}-in")), crate::tmp::at(&format!("mesh{flag}-{n}-out")));
     super::put(&a, text_of(given));
-    // a world below is fed with the rest of what a round is given, not evaluated again
     let mut argv: Vec<String> = Vec::new();
     let mut args = super::argv();
     while let Some(x) = args.next() {
         match x.as_str() {
-            "--below" => {
+            // a world below is fed with the rest of what these rounds are given; any other evaluates it
+            "--below" if flag == "--wfs-round" || flag == "--widen-round" || brk!("round_without_below" => true; false) => {
                 args.next();
             }
             "--below-of" | "--cells-round" => {
@@ -424,9 +424,9 @@ pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
 }
 
 /// The cells as facts (why::Why::cells), from an evaluation of the world before them: this tick's, and apart, the
-/// `@next` rules' cells the next tick reads.
-pub fn cells_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
-    round_by("--cells-round", false, &Rows::new(), 0).map(|r| facts_of(&r))
+/// `@next` rules' cells the next tick reads. `shrugs` are the rows the rules of the world read.
+pub fn cells_round(shrugs: &[(String, usize, Vec<Val>)]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+    round_by("--cells-round", false, &rows_from(shrugs), 0).map(|r| facts_of(&r))
 }
 
 /// The names the cells are written under: this tick's, the lattices' members, what each front

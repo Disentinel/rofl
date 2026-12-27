@@ -205,6 +205,11 @@ pub fn undefined_atoms(undefined: &HashSet<(String, u64)>) -> HashSet<Val> {
     undefined.iter().map(|(book, v)| in_book(val::book_of(book).1, *v)).collect()
 }
 
+/// An atom the alternating fixpoint left undefined, by its own name or as the assumption read it.
+pub fn undecided(prog: &Program, x: Val) -> bool {
+    prog.undefined.contains(&x) || unwfs(x).is_some_and(|a| prog.undefined.contains(&a))
+}
+
 /// Those of `ats` that rest on a hole: what rests on undefined atoms alone is undecided, and nothing was left out.
 pub fn on_a_hole(prog: &Program, ats: HashSet<Val>) -> HashSet<Val> {
     if prog.undefined.is_empty() {
@@ -214,11 +219,10 @@ pub fn on_a_hole(prog: &Program, ats: HashSet<Val>) -> HashSet<Val> {
     for (a, b) in prog.edges.lock().unwrap().iter().filter(|(a, b)| a != b) {
         by.entry(*a).or_default().push(*b);
     }
-    let undecided = |x: Val| prog.undefined.contains(&x) || unwfs(x).is_some_and(|a| prog.undefined.contains(&a));
     ats.into_iter().filter(|at| {
         let (mut seen, mut todo) = (HashSet::from_iter([*at]), vec![*at]);
         while let Some(x) = todo.pop() {
-            if undecided(x) {
+            if undecided(prog, x) {
                 continue;
             }
             let Some(next) = by.get(&x) else { return true };
@@ -228,7 +232,7 @@ pub fn on_a_hole(prog: &Program, ats: HashSet<Val>) -> HashSet<Val> {
     }).collect()
 }
 
-/// The holes of the ticks before this one: no shrug of this tick roots in them.
+/// The holes of the ticks before this one: no shrug of this tick roots in them, but in what is sealed, which stays so.
 pub static PAST_HOLES: crate::mesh::Slot<HashSet<(Val, Val)>> = crate::mesh::Slot::new();
 
 pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
@@ -239,7 +243,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
     let mut holes: Vec<(Val, String)> = Vec::new();
     if let Some(h) = prog.hole {
         for r in results[h].2.chunks(2) {
-            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) && !prog.holed_now.lock().unwrap().contains(&(r[0], r[1])) {
+            if PAST_HOLES.get().is_some_and(|p| p.contains(&(r[0], r[1]))) && !prog.holed_now.lock().unwrap().contains(&(r[0], r[1])) && d.text(r[1]).and_then(|c| crate::shrug::reason_of(&c)) != Some("federation") {
                 continue;
             }
             if let Some(c) = d.text(r[1]) {
@@ -251,7 +255,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
     let is = |t: Val, f: &str| matches!(d.get(t), Some(val::Entry::Func(n, _)) if d.text(n).as_deref() == Some(f));
     // a lattice's cell that faulted says its fault alone (one_reason)
     let faulted: HashSet<Val> = holes.iter().filter(|(t, c)| is(*t, "$lattice") && crate::shrug::reason_of(c) == Some("fault")).map(|(t, _)| *t).collect();
-    holes.retain(|(t, c)| c != "support_withdrawn" || !faulted.contains(t));
+    holes.retain(|(t, c)| !faulted.contains(t) || crate::shrug::reason_of(c) == Some("fault"));
     let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
     for (a, b) in prog.edges.lock().unwrap().iter() {
         if a != b {
@@ -345,7 +349,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
         if let Some(a) = unwfs(x).filter(|a| paradox.contains(a)) {
             return Some(vec![a]);
         }
-        if by.contains_key(&x) || cell_of.contains_key(&x) {
+        if by.contains_key(&x) || cell_of.contains_key(&x) || unwfs(x).is_some_and(|a| by.contains_key(&a)) {
             return None;
         }
         Some(match internal(x) {
@@ -354,7 +358,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
             None => vec![staged_of.get(&x).or(below_of.get(&x)).copied().unwrap_or(x)],
         })
     };
-    let next_of = |x: Val| -> Vec<Val> { by.get(&x).cloned().or_else(|| cell_of.get(&x).map(|c| vec![*c])).unwrap_or_default() };
+    let next_of = |x: Val| -> Vec<Val> { by.get(&x).cloned().or_else(|| cell_of.get(&x).map(|c| vec![*c])).or_else(|| unwfs(x).map(|a| vec![a])).unwrap_or_default() };
     let walk = |n: Val| -> Vec<Val> {
         let mut seen = HashSet::from_iter([n]);
         let mut todo = vec![n];
@@ -418,8 +422,11 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
             }
         }
     };
+    // an open answer left unknown is unknown at its open places, and its edges leave it as it was asked, open
+    let open_of: std::cell::RefCell<crate::mesh::HashMap<Val, Val>> = Default::default();
     // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
+        let n = open_of.borrow().get(&n).copied().filter(|_| !by.contains_key(&n)).unwrap_or(n);
         if brk!("shrug_edges_off" => true; false) {
             return from_all;
         }
@@ -508,9 +515,20 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[super::store::Gathered],
         if r.arity == 0 {
             tuples.push(target(&r.name, &[]));
         } else {
-            // an open answer left unknown is unknown at its open places
             let (any, unk) = (crate::mesh::eval::any(), crate::mesh::eval::unk());
-            tuples.extend(rows.chunks(r.arity).map(|row| target(&r.name, &row.iter().map(|&v| if v == any { unk } else { v }).collect::<Vec<_>>())));
+            for row in rows.chunks(r.arity) {
+                if r.lat.is_some() && r.own.is_some_and(|k| row[..k].contains(&unk)) {
+                    let t = d.func(d.atom("every"), &[d.atom(val::book_of(&r.name).0)]);
+                    open_of.borrow_mut().insert(t, target(&r.name, row));
+                    tuples.push(t);
+                    continue;
+                }
+                let t = target(&r.name, &row.iter().map(|&v| if v == any { unk } else { v }).collect::<Vec<_>>());
+                if row.contains(&any) {
+                    open_of.borrow_mut().insert(t, target(&r.name, row));
+                }
+                tuples.push(t);
+            }
         }
     }
     // a lattice's cell left unknown is withdrawn

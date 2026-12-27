@@ -266,7 +266,7 @@ premise read wide with little bound. Take its rewrite or say why not; never leav
 
 **A rule speaks of the instance, not the class** (owner, 2026-12-22): where it joins two facts through shared code, both
 are of one call or one object. `npm test` lints every language model for it, the other costly shapes, a premise nobody
-concludes (with the living name spelled nearest) and a name taken twice, with no list to add to (worlds `lint_NAME`; `-- --world lint_python`); an alarm is a rule to rewrite, or a row with its reason in the
+concludes (with the living name spelled nearest) and a name taken twice, with no list to add to (worlds `lint_NAME`; `-- --world lint_python`); an alarm is a rule to rewrite, to measure (`npm run lint:met`), or a row of that one rule with its reason and number in the
 model's `lint.rofl` (docs/optimising-a-world.md, *The lint*).
 
 ## Testing has a hard limit

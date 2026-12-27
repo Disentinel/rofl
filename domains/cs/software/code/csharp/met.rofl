@@ -1,0 +1,49 @@
+-- domains/cs/software/code/csharp/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- csharp --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0dace81a, 0, 0, 0).  -- ce_main[csharp](U) :- cc_top[csharp](U).
+shape_met(r157a12fc, 0, 0, 0).  -- cc_earm[csharp](A) :- cc_lam_body[csharp](_, A).
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r23af7e17, 1, 3, 0).  -- cc_sec_brk_upto[csharp](G, I) :- cc_section[csharp](G, _), cc_esc0[csharp](_, S, brk, _), cc_seq[csharp](G, J, S), cc_seq[csharp](G, I, _), J <= I.
+shape_met(r2a22eac4, 0, 0, 0).  -- ce_wide[csharp](H) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H).
+shape_met(r2eb86cd2, 239, 1, 1).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r3c925154, 13, 5, 0).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r54331c68, 5, 1, 0).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r550e2a12, 0, 0, 0).  -- bcl_ns_in(P, A) :- bcl_ns(P), bcl_ns(A), LA is str_len(A), LP is str_len(P), LP > LA, S is str_sub(P, 0, LA), S = A, D is str_sub(P, LA, 1), D = "/".
+shape_met(r56f48766, 0, 0, 1).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r6ce7d35c, 520, 1, 3).  -- raises[error](A, C) :- ce_at[csharp](_, B, C), csf_acc[csharp](A, _, _), child[ast_ts](A, body, 0, B).
+shape_met(r70424baa, 0, 0, 0).  -- ce_named[csharp](C) :- cc_hname[csharp](_, C).
+shape_met(r72a216d4, 0, 0, 0).  -- cc_may_catch[csharp](H, C) :- cc_hname[csharp](H, "Exception"), cc_raised[csharp](C).
+shape_met(r850bab68, 1423, 8, 12).  -- cs_carries[csharp](fld(K, Key), L) :- cs_carries[csharp](fld(K, Key), arg(G, P)), cs_cross[csharp](A, _, G, P), cs_carries[csharp](A, L).
+shape_met(r8b0d20c6, 0, 0, 0).  -- ce_can[csharp](H, C) :- ce_wide[csharp](H), ce_named[csharp](C), not ce_known[csharp](C).
+shape_met(r8ee6c02c, 0, 0, 0).  -- cc_try_ok[csharp](M, T, 0) :- cc_mode(M), cc_try_body[csharp](T, _).
+shape_met(r93a53510, 5, 1, 0).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(rac3eb83d, 365, 1, 3).  -- flows[csharp](O, P) :- csf_runs[csharp](C, G), cs_ext[ast_ts](G, _), callee[value](C, M), member[value](M, O, _), child[ast_ts](G, parameters, 0, Ps),
+shape_met(rada3aecf, 0, 0, 0).  -- cc_may_catch[csharp](H, C) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H), cc_raised[csharp](C).
+shape_met(raddf81b0, 5, 1, 0).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(rb5bfb93d, 12, 1, 0).  -- cc_live_handler[csharp](T, H) :- cc_handler[csharp](T, H), cc_try_body[csharp](T, B), cc_esc0[csharp](_, S, raise, C), cc_seq[csharp](B, _, S), cc_may
+shape_met(rb9041273, 4, 1, 0).  -- cc_own_cont[csharp](L) :- cc_loop_body[csharp](L, B), cc_esc0[csharp](_, S, cont, _), cc_block_of[csharp](S, B).
+shape_met(rbc38f5b7, 0, 0, 0).  -- reached[csharp](F) :- cc_entry[csharp](F).
+shape_met(rc67cddfd, 0, 0, 0).  -- cc_sec_ok[csharp](M, Sw, 0) :- cc_mode(M), cc_default[csharp](Sw).
+shape_met(rc7b10271, 71, 1, 0).  -- cc_done[csharp](M, S) :- cc_mode(M), ts_k[ast_ts](S, csharp, expression_statement), child[ast_ts](S, c, 0, X), cc_div_call[csharp](X, _).
+shape_met(rccc5330e, 0, 0, 8).  -- cc_handler_ok[csharp](M, T, I) :- cc_mode(M), cc_try_body[csharp](T, _), child[ast_ts](T, c, I, X), not cc_live_handler[csharp](T, X).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(rce755590, 0, 0, 0).  -- cc_sure_miss[csharp](H, C) :- cc_hname[csharp](H, N), cc_known[csharp](C), cc_first_raises[csharp](_, C), not cc_exc_up[csharp](C, N), N != "Exception
+shape_met(rd22979df, 0, 0, 0).  -- cs_root[csharp](O, P) :- csf_place[csharp](O, P).
+shape_met(rd22f52ee, 0, 0, 0).  -- csf_back[csharp](X, Q) :- csf_place[csharp](X, Q).
+shape_met(rd422cbb3, 0, 0, 0).  -- cc_body[csharp](B) :- cc_lam_body[csharp](_, B).
+shape_met(rd4c4110b, 0, 0, 0).  -- cc_done[csharp](M, L) :- cc_mode(M), cc_forever[csharp](L).
+shape_met(rda8ad435, 0, 0, 0).  -- cc_entry[csharp](U) :- cc_top[csharp](U).
+shape_met(rddb042d8, 0, 0, 0).  -- cc_live[csharp](F) :- cc_entry[csharp](F).
+shape_met(rdf91d259, 0, 0, 0).  -- cc_may_catch[csharp](H, C) :- cc_handler[csharp](_, H), cc_raised[csharp](C), C != any, not cc_known[csharp](C).
+shape_met(re9ade08f, 0, 0, 0).  -- cc_raised[csharp](C) :- cc_hname[csharp](_, C).
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(rf284cd3e, 0, 0, 0).  -- cc_def[csharp](U) :- cc_top[csharp](U).
+shape_met(rf39579fd, 0, 0, 0).  -- cc_sure_catch[csharp](H, C) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H), not cc_filtered[csharp](H), cc_raised[csharp](C).
+shape_met(rf6e6f769, 59, 4, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rfb7d6bb2, 0, 0, 0).  -- cc_goto_in[csharp](L) :- cc_loop_body[csharp](L, B), cc_esc0[csharp](_, S, goto, _), cc_block_of[csharp](S, B).
+shape_met(rfd2422c8, 0, 0, 0).  -- cc_may_take[csharp](H, C) :- cc_handler[csharp](_, H), cc_first_raises[csharp](_, C), not cc_sure_miss[csharp](H, C).
+shape_met(rffb39049, 239, 1, 1).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).

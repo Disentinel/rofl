@@ -466,6 +466,16 @@ pub fn installed_tree() -> Option<PathBuf> {
     called.and_then(|p| tree_above(&absolute(&p))).or_else(|| std::env::current_exe().ok().and_then(|p| tree_above(&p)))
 }
 
+/// This command, to be run again: the same binary called by the same path, so that it finds the same tree.
+pub fn this_command() -> std::io::Result<std::process::Command> {
+    let mut c = std::process::Command::new(std::env::current_exe()?);
+    #[cfg(unix)]
+    if let Some(called) = std::env::args_os().next() {
+        std::os::unix::process::CommandExt::arg0(&mut c, called);
+    }
+    Ok(c)
+}
+
 /// The tree whose vocabulary a file is read in: the nearest directory above it with `boot.rofl` and
 /// `facts/phrases.rofl`, else the tree this command came with.
 pub fn tree_of(file: &Path) -> Option<PathBuf> {

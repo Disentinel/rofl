@@ -1,0 +1,42 @@
+-- domains/cs/software/code/kotlin/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- kotlin --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r072b050b, 0, 0, 0).  -- jc_live_handler[java](T, H) :- jc_handler[java](T, H), jc_try_body[java](T, B), jc_esc0[java](_, S, raise, C), jc_seq[java](B, _, S), jc_may_catch[jav
+shape_met(r0ffb7c6d, 0, 0, 0).  -- jc_sw_ok[java](M, Sw, 0) :- jc_mode(M), jc_default[java](Sw).
+shape_met(r15c48e1a, 0, 0, 0).  -- jc_done[java](M, L) :- jc_mode(M), jc_forever[java](L).
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r2eb86cd2, 577, 1, 8).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r3c0d59dd, 0, 0, 0).  -- kt_own(K) :- symbol[graph](_, _, K), not kt_scanning(yes).
+shape_met(r3c925154, 111, 3, 0).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r4dc69ae5, 0, 0, 0).  -- je_took[java](H, C) :- je_up[java](_, S, C), jc_block_of[java](S, B), je_stop[java](B, C, H).
+shape_met(r4fe4b09d, 0, 0, 0).  -- jc_raised[java](C) :- jc_throw_cls[java](_, C).
+shape_met(r54331c68, 0, 0, 0).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r56f48766, 0, 0, 4).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r56ff4bdf, 0, 0, 0).  -- je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K), je_call_kind(K), java_fn_at[java](F, X), not je_followed[java](X).
+shape_met(r58a595ae, 0, 0, 1).  -- flows[java](A, elem(P)) :- java_runs[java](C, G), arg_node[code](C, I, A), java_varargs[java](G, J), I >= J, java_param[java](G, J, P).
+shape_met(r652e19b1, 0, 0, 0).  -- je_takes[java](H, C) :- jc_hname[java](H, N), je_wide(N), je_named[java](C), not je_known[java](C).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r7a3af965, 0, 0, 0).  -- jc_done[java](M, S) :- jc_mode(M), ts_k[ast_ts](S, java, expression_statement), child[ast_ts](S, c, 0, X), jc_div_call[java](X, _).
+shape_met(r89eabbd7, 0, 0, 0).  -- jc_may_catch[java](H, C) :- jc_handler[java](_, H), jc_raised[java](C), C != any, not jc_known[java](C).
+shape_met(r8eb8bfcc, 0, 0, 0).  -- java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), arg(G, P)), java_cross[java](A, _, G, P), java_carries[java](A, L).
+shape_met(r93a53510, 57, 1, 2).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(r9a1186d6, 0, 0, 0).  -- jc_done[java](M, Sw) :- jc_mode(M), jc_default[java](Sw), jc_last_group[java](Sw, G), jc_done[java](M, G), jc_sw_all[java](M, Sw), not jc_sw_brk[java]
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(raddf81b0, 0, 0, 0).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(raeab6ed2, 0, 0, 0).  -- je_named[java](C) :- jc_throw_cls[java](_, C).
+shape_met(raeb2f385, 0, 0, 0).  -- jc_done[java](M, P) :- jc_mode(M), ts_k[ast_ts](P, java, synchronized_statement), child[ast_ts](P, body, 0, B), jc_done[java](M, B).
+shape_met(raecb5a13, 0, 0, 0).  -- jc_sw_quiet[java](Sw) :- jc_group[java](G, Sw), jc_esc0[java](_, S, H, _), H != raise, jc_block_of[java](S, G), not jc_stops[java](H, none, G).
+shape_met(rb6bdbd5c, 0, 0, 0).  -- jc_earm[java](A) :- jc_lam_body[java](_, A).
+shape_met(rb8798ad5, 0, 0, 1).  -- flows[java](A, P) :- java_runs[java](C, G), arg_node[code](C, I, A), java_param[java](G, I, P), not java_varargs[java](G, I).
+shape_met(rb99bca32, 0, 0, 0).  -- caught_at[error](X, H) :- je_up[java](X, S, C), jc_block_of[java](S, B), je_stop[java](B, C, H).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(rd06d7599, 0, 0, 0).  -- jc_own_cont[java](L) :- jc_loop_body[java](L, B), jc_esc0[java](_, S, cont, _), jc_block_of[java](S, B).
+shape_met(re508f5ad, 0, 0, 0).  -- jc_done[java](M, T) :- jc_mode(M), jc_try[java](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, java, finally_clause), child[ast_ts](F, c, _, B), jc_do
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(rea91cfb3, 0, 0, 0).  -- je_stop[java](B, C, F) :- je_fin_drops[java](T, F), je_guarded_by[java](T, B), je_named[java](C).
+shape_met(rf59be997, 0, 0, 0).  -- jc_body[java](B) :- jc_lam_body[java](_, B).
+shape_met(rf6e6f769, 112, 1, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rfec4449f, 0, 0, 0).  -- jc_try_ok[java](M, T, 0) :- jc_mode(M), jc_try_body[java](T, _).
+shape_met(rffb39049, 577, 1, 8).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).
+shape_met(rffd64871, 0, 0, 83).  -- jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), child[ast_ts](T, c, I, X), not jc_live_handler[java](T, X).

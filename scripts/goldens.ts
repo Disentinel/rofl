@@ -52,8 +52,8 @@ import { unknownsOf, unknownsMoved, pinned, type Unknowns } from './unknowns.ts'
 import { closure, fileHash, filesHash, forget, KEEP, keyOf, keptOr, planted, sha, tallied } from './keep.ts';
 import { MODEL_FILES, VIEW_LIBRARIES } from '../notebook/front.ts';
 
-// an error in its first lines, past what the engine says on the side of any run (`hot:`, `cost:`)
-const said = (err: string): string => err.split('\n').filter((l) => l.trim() && !/^(hot|cost): /.test(l)).slice(0, 3).join(' / ');
+// an error in its first lines, past what the engine says on the side of any run
+const said = (err: string): string => err.split('\n').filter((l) => l.trim() && !/^(hot|cost|workers|spill|read|evaluated): /.test(l)).slice(0, 3).join(' / ');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const GOLDEN = path.join(ROOT, 'facts/goldens.rofl');
 // ROFL_PROFILE names the cargo profile whose `rofl load` answers for Rust:
@@ -186,7 +186,7 @@ function linted(dirs: string[]): World[] {
     const all = below(l), judged = all.includes(roles);
     return {
       name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 8_000_000, cap: 200_000_000,
-      files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
+      files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl'), path.join(b.dir, 'met.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
     };
   });
 }
@@ -1106,7 +1106,7 @@ function render(rows: [World, Answer, Answer | null][]): string {
   for (const [name, h] of hostRows) L.push(`golden_host("${name}", "${h.hash}", ${h.exit}, ${h.lines}).`);
   L.push('');
   // what each world does not know: the hash of its holes and shrugs, and how many of each kind. `both`: the engines name
-  // the same; an engine's own row where unknown_owes of facts/checks.rofl says why they do not
+  // the same; an engine's own row where they do not, which is red (unknownProblems)
   for (const [w, a, rs] of rows) for (const [who, u] of blessedUnknowns(a, rs)) {
     L.push(`golden_unknowns("${w.name}", ${who}, "${u.hash}").`);
     for (const [k, n] of [...u.census].sort()) L.push(`golden_unknown("${w.name}", ${who}, "${k}", ${n}).`);
@@ -1221,20 +1221,11 @@ export function meshBlind(): Map<string, string> {
   return blind = new Map(r ? col(r, 'mesh_blind(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
 }
 
-/** THE WORLDS THE ENGINES SAY OTHER UNKNOWNS OF, and why (facts/checks.rofl unknown_owes). Each engine is held to its own
- *  golden there; one whose engines agree again is red, so the list only shrinks. */
-let otherUnknowns: Map<string, string> | undefined;
-function unknownOwes(): Map<string, string> {
-  if (otherUnknowns) return otherUnknowns;
-  const r = pack('facts/checks.rofl');
-  return otherUnknowns = new Map(r ? col(r, 'unknown_owes(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
-}
 const NONE: Unknowns = pinned([]);
 /** A reason lost, or an unknown under another name: each engine's holes and shrugs against the golden's. */
 export function unknownProblems(w: World, g: Golden, ts: Answer | null, rs: Answer | null): string[] {
-  const bad: string[] = [], owes = unknownOwes().has(w.name), apart = g.unknowns?.has('rust') ?? false;
-  if (apart && !owes) bad.push('the engines name other unknowns: make them one, or say why as unknown_owes in facts/checks.rofl');
-  if (owes && !apart) bad.push(`unknown_owes("${w.name}", ...) and the engines name the same: take the fact out of facts/checks.rofl`);
+  const bad: string[] = [], apart = g.unknowns?.has('rust') ?? false;
+  if (apart) bad.push('the engines name other unknowns: make them one');
   for (const [who, a, other] of [['ts', ts, null], ['rust', rs, apart ? null : ts]] as [string, Answer | null, Answer | null][]) {
     if (!a?.unknowns || who === 'rust' && a.walled) continue;
     const moved = unknownsMoved(g.unknowns?.get('both') ?? g.unknowns?.get(who) ?? NONE, a.unknowns, other?.unknowns);

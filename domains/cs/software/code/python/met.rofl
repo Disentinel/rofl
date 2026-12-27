@@ -1,0 +1,70 @@
+-- domains/cs/software/code/python/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- python --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0014becb, 1, 1, 0).  -- err_stop(B, C, W) :- err_with_call(W, B, X), call_to[graph](X, K, _), err_exit_true(K), err_cls(C).
+shape_met(r02eb6dc7, 0, 0, 0).  -- err_idle(S) :- ts_k[ast_ts](S, python, continue_statement).
+shape_met(r05d53545, 0, 0, 0).  -- err_hname(N) :- py_suppress_arg[py](_, N).
+shape_met(r12466c7d, 508, 1, 7).  -- py_done[py](M, S) :- py_mode(M), ts_k[ast_ts](S, python, expression_statement), child[ast_ts](S, c, 0, X), py_div_call[py](X, _).
+shape_met(r15adb298, 0, 0, 0).  -- py_may_catch[py](H, C) :- py_hnames[py](H), py_raised[py](C), C != any, not py_builtin_exc(C).
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r1f71d15d, 0, 0, 0).  -- py_try_ok[py](M, T, 0) :- py_mode(M), py_try_body[py](T, _).
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r25511c4e, 2, 8, 0).  -- conc_next_await(S, T, B) :- conc_kept_await(S, _), py_seq[py](Q, I, S), J is I + 1, py_seq[py](Q, J, T), conc_await(B, _, _), py_within[py](T, B).
+shape_met(r26575897, 497, 1, 0).  -- flows[py](A, P) :- py_runs[py](C, G, S), arg_node[code](C, I, A), J is I + S, py_param[py](G, J, P).
+shape_met(r29176dd9, 10, 1, 0).  -- conc_async(F) :- py_def[py](F), attr[ast_ts](F, token, "async").
+shape_met(r29e0c7d9, 31, 1, 6).  -- py_starts[py](F, P) :- py_private[py](F), py_def_name[py](F, Name), py_ga_piece[py](P, _), N is str_segs(Name, P), N > 1, "" is str_seg(Name, P, 0).
+shape_met(r2cef57e4, 1, 45, 0).  -- py_catches_name[py](N, C) :- py_cname[py](N), py_raised[py](C), py_exc_up(C, N).
+shape_met(r2eb86cd2, 659, 1, 10).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r2f40fbd4, 0, 0, 0).  -- py_cname[py](N) :- py_suppress_arg[py](_, N).
+shape_met(r35986763, 19, 2, 0).  -- py_down[py](C, B) :- py_down[py](C, A), inherits[graph](B, A, _).
+shape_met(r3a1d2e55, 0, 0, 0).  -- py_sure_catch[py](H, C) :- py_handler[py](_, H), not py_hnames[py](H), py_raised[py](C).
+shape_met(r3c925154, 180, 3, 0).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r4038653e, 26, 8, 4).  -- conc_awaits_below(V) :- conc_assign(W, _), child[ast_ts](W, right, 0, V), py_within[py](S, W), conc_await(A, _, _), py_within[py](S, A).
+shape_met(r41d6530f, 0, 0, 0).  -- py_star[py](X) :- ts_k[ast_ts](X, python, keyword_separator).
+shape_met(r449c73a8, 0, 0, 0).  -- err_stop(B, C, F) :- err_fin_drops(T, F), py_within[py](T, B), py_block_of[py](_, B), not err_fin(T, F, B), err_cls(C).
+shape_met(r4b5b18a1, 208, 1, 0).  -- flows[py](O, P) :- py_runs[py](C, G, 1), callee[value](C, M), member[value](M, O, _), py_param[py](G, 0, P).
+shape_met(r51a38bfe, 0, 0, 0).  -- err_htakes(H, C) :- py_handler[py](_, H), not py_hnames[py](H), err_cls(C).
+shape_met(r54331c68, 7, 1, 3).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r56f48766, 1, 1, 4).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r57fbc8e2, 10, 1, 43).  -- py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child[ast_ts](T, c, I, X), not py_live_handler[py](T, X).
+shape_met(r585f2a53, 96, 1, 3).  -- py_if_tail[py](M, P, I) :- py_mode(M), child[ast_ts](P, alternative, I, E), ts_k[ast_ts](E, python, else_clause), child[ast_ts](E, body, 0, B), py_don
+shape_met(r5c9fff20, 0, 0, 0).  -- py_quiet_step[py](S) :- ts_k[ast_ts](S, python, comment).
+shape_met(r5e763ec6, 0, 0, 0).  -- py_quiet_step[py](S) :- ts_k[ast_ts](S, python, pass_statement).
+shape_met(r5f36f29d, 144, 1, 0).  -- flows[py](A, elem(P)) :- py_runs[py](C, G, S), arg_node[code](C, I, A), J is I + S, py_rest[py](G, R, P), J >= R.
+shape_met(r5f81b017, 0, 0, 0).  -- py_cname[py](N) :- py_hname[py](_, N).
+shape_met(r60fecced, 10, 1, 0).  -- py_lazy[py](F) :- py_def[py](F), attr[ast_ts](F, token, "async").
+shape_met(r61e88157, 0, 0, 0).  -- conc_made_in(S, K, S, K) :- py_class(S, K).
+shape_met(r6275c9e1, 1, 1, 0).  -- work[race](A, E) :- conc_awaited(A, C), py_call[py](C, G, _), effect_of[effect](G, E).
+shape_met(r6884aa83, 0, 0, 0).  -- err_idle(S) :- ts_k[ast_ts](S, python, pass_statement).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r86fe8e75, 0, 0, 0).  -- py_up[py](C, C) :- py_cls[py](C).
+shape_met(r8c9c05db, 1, 59, 0).  -- err_exit_true(K) :- contains[graph](K, M), symbol[graph](M, method, "__exit__"), returns[value](R, E), ts_fn[ast_ts](M, R), ts_k[ast_ts](E, python, tr
+shape_met(r93a53510, 68, 1, 2).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(r93b44349, 13, 1, 2).  -- flows[py](A, elem(P)) :- py_runs[py](C, G, _), kw_arg[code](C, Name, A), not py_named[py](G, Name, _), py_kwrest[py](G, P).
+shape_met(r93efb01f, 0, 0, 0).  -- py_asked[py](X) :- mark[value](X, call).
+shape_met(r97344db8, 436, 1, 5).  -- py_done[py](M, T) :- py_mode(M), ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, python, finally_clause), child[ast
+shape_met(r97b2b7f5, 176, 1, 1).  -- py_live_handler[py](T, H) :- py_handler[py](T, H), py_try_body[py](T, B), py_esc0[py](_, S, raise, C), py_seq[py](B, _, S), py_may_catch[py](H, C).
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(rab4f89e1, 0, 0, 0).  -- py_sep[py](X) :- ts_k[ast_ts](X, python, keyword_separator).
+shape_met(raddf81b0, 7, 1, 3).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(rafe8e18f, 0, 0, 0).  -- py_ancestor(S, C, S, C) :- py_class(S, C).
+shape_met(rb60abb4b, 2, 1, 0).  -- py_catches_name[py](N, C) :- py_cname[py](N), py_raised[py](C), N = C.
+shape_met(rbd0339a1, 26, 8, 1).  -- conc_wait_in(W, A) :- conc_assign(W, _), child[ast_ts](W, right, 0, V), py_within[py](S, A), py_within[py](S, W), conc_under(V, A).
+shape_met(rbd787ff5, 0, 0, 0).  -- err_takes("BaseException", C) :- err_hname("BaseException"), err_cls(C).
+shape_met(rc05c4936, 0, 0, 0).  -- py_down[py](C, C) :- py_cls[py](C).
+shape_met(rc4694623, 0, 0, 0).  -- py_done[py](M, L) :- py_mode(M), py_while_true[py](L), not py_own_break[py](L).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(rcf55c3fb, 0, 0, 0).  -- py_catches_name[py]("Exception", C) :- py_cname[py]("Exception"), py_raised[py](C), C != any, not py_not_exception(C).
+shape_met(rd442564d, 44, 1, 0).  -- py_up[py](C, B) :- py_up[py](C, A), inherits[graph](A, B, _).
+shape_met(rd7a75441, 0, 0, 0).  -- err_takes("Exception", C) :- err_hname("Exception"), err_cls(C), not err_beyond(C).
+shape_met(rdb710bfb, 16, 1, 0).  -- py_loop_body[py](B) :- ts_k[ast_ts](L, python, for_statement), child[ast_ts](L, body, 0, B).
+shape_met(re6b070ad, 0, 0, 0).  -- py_catches_name[py]("BaseException", C) :- py_cname[py]("BaseException"), py_raised[py](C).
+shape_met(re75e32d9, 0, 0, 0).  -- err_leaves(S) :- ts_k[ast_ts](S, python, continue_statement).
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(red28c147, 0, 0, 0).  -- err_idle(S) :- ts_k[ast_ts](S, python, comment).
+shape_met(rf1685067, 0, 0, 0).  -- py_may_catch[py](H, C) :- py_hname[py](H, N), not py_builtin_exc(N), py_raised[py](C).
+shape_met(rf21b39a8, 0, 0, 0).  -- err_hname(N) :- py_hname[py](_, N).
+shape_met(rf491bb07, 285, 1, 22).  -- conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py](_, _, S), child[ast_ts](S, c, 0, W), ts_k[ast_ts](W, python, assignment), chil
+shape_met(rf6e6f769, 222, 1, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rf9223617, 16, 1, 0).  -- py_guard_block[py](B) :- ts_k[ast_ts](L, python, for_statement), child[ast_ts](L, body, 0, B).
+shape_met(rffb39049, 659, 1, 13).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).
