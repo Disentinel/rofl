@@ -84,106 +84,11 @@ lint_inside(T, X) :- cs_part(T), T = thr(X).
 lint_inside(T, X) :- cs_part(T), T = ix(X).
 lint_inside(T, X) :- cs_part(T), T = placed(X).
 
--- where the call or the object is lost, and why it stays
-shape_ok(fn_calls, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").
-shape_ok(copy, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
-shape_ok(effect_in, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(in_lit, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
-shape_ok(in_obj, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
-shape_ok(val, instance_lost, "known_loss: a deep field is read by the type of its object, so of every object of the type. Read from the text of the rule, rows not measured").
-shape_ok(want_run, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(eff_on, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(hands, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(recv, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(run, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-
--- costly shapes, each read
-shape_ok(fnat, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 12 rows over the engine's own code (2026-12-23)").
-shape_ok(nat_below, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 65 rows over the engine's own code (2026-12-23)").
-shape_ok(piece, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 84 K rows over the engine's own code (2026-12-23)").
-shape_ok(sort_at, cross_product, "small_sides: a number written plain under an operator, by the number types some operator of the crate is written for, 14 at most (2026-12-24)").
-shape_ok(slot_k, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 57 K rows over the engine's own code (2026-12-23)").
-shape_ok(sort_at, cross_product, "product_is_the_output: a number written plain is of every sort of number an operator is written for, 17 words at most (read 2026-12-24)").
-shape_ok(copy, project_then_negate, "one_to_one: a pattern is of one assignment, so nothing is asked twice (read 2026-12-23)").
-shape_ok(abrupt, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(arg, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(body_owner, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(callee_node, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(concrete, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(copy, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(cslot, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(guard_root, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(is_obj, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(is_ref, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(is_spec, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(says_lent, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(keyed_read, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(kput_site, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(leaves_fn, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(loop_node, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(module, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(param_pat, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(passes, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(plain_val, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(returns, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(roled, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(rs_edge, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(strict, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(ty_named, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(type_name, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(val, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(gives_by, cross_product, "small_sides: 12 kinds of type by the methods every type has, 604 rows").
-shape_ok(fn_given, instance_lost, "one_fact_of_the_class: a parameter may hold each function some call hands it, whichever call").
-shape_ok(composed, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(fn_node, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(fn_type, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(is_param_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(is_value, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(open_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(ty_applied, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(type_node, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(written_through, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(composes, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(reached, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(starts, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(names_val, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(moved_on, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(holds_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(stood_at, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(raw, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(tmay, word_first, "small_side: the methods the crate gives to numbers, a few names").
-shape_ok(comes_as, project_then_negate, "one_to_one: an argument lends one parameter").
-shape_ok(comes, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it, so what it does with its parameter it does for each of them").
-shape_ok(fits, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it, so what it does with its parameter it does for each of them").
-shape_ok(fv, instances_meet, "known_loss: a store in a shared function puts each value that comes on each object that comes").
-shape_ok(kput, instances_meet, "known_loss: a store in a shared function puts each value that comes on each object that comes").
-shape_ok(val, instances_meet, "known_loss: a store in a shared function puts each value that comes on each object that comes").
-shape_ok(piece, instances_meet, "names_the_instance: the text is of the string the head names").
-shape_ok(is_proj, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(of_trait, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(said_type, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(stands_alone, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(every_takes, cross_product, "small_side: an impl for every type (14 in petgraph) is asked about each sort of type once").
-shape_ok(every_bars, cross_product, "small_side: an impl for every type is asked about each sort of type once").
-shape_ok(hides, cross_product, "small_side: the bounds that have a trait of another crate above them, by the names of associated types the crate has").
-shape_ok(hides, project_then_negate, "small_side: a bound's associated types are few, and pj_seen is asked once for each").
-shape_ok(sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
 lint_no_instance(tyarg, "a type applied and its argument, both written at one place").
 lint_no_instance(arg_of, "a type applied and its argument, both written at one place, or in the alias it names").
-shape_ok(in_file, cross_product, "small_side: the `include!` of a crate, a few, each asked which file holds it").
-shape_ok(other_ptr, cross_product, "small_side: the impls for a pointer, one or two in a crate, asked about each value that is a pointer").
-shape_ok(over_plain, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
 lint_no_instance(shows, "a macro call and the value it shows, both written at one place").
 lint_no_instance(arg_at, "a type applied and its argument, both written at one place, or in the alias it names").
 lint_no_instance(arg_in, "a type applied and a type one of its arguments is, both written at one place").
-shape_ok(sent_on, cross_product, "inside_a_term: the premises meet in the variable inside before(L), which the shape does not open").
-shape_ok(keyed_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(typed_key, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(env, word_first, "small_side: what one type calls a name, a row or a few").
-shape_ok(reached, word_first, "small_side: what one type calls a name, a row or a few").
-shape_ok(ty, word_first, "small_side: what one type calls a name, a row or a few").
-shape_ok(sort_asked, word_first, "small_side: the associated types the crate declares, by name").
-shape_ok(implicit, word_first, "small_side: the impls of an operator for any T beside one for a type, a few in a crate").
 lint_no_instance(box_runs, "a call and the function of a box's own impl, told by the type at one place").
 lint_no_instance(box_goes, "box_runs, or a call on a parameter some call gave a box to: G is one of those it may run").
 lint_no_instance(ctor_holds, "a constructor call and the value in it, both written at one place").
@@ -191,45 +96,9 @@ lint_no_instance(makes_variant, "a call and the variant whose name it is called 
 lint_no_instance(ok_arg, "an `Ok(..)` and the value in it, both written at one place").
 lint_no_instance(parser_of, "a call and the parser it runs, both written at one place").
 lint_no_instance(parser_on, "a call and the parser it is made on, both written at one place").
-shape_ok(hands_in, cross_product, "inside_a_term: the premises meet in the variables inside held(M, T), which the shape does not open").
-shape_ok(implicit, cross_product, "inside_a_term: the premises meet in the variable inside p(P), which the shape does not open").
-shape_ok(in_asked, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
-shape_ok(held_else, cross_product, "small_side: what holds a value is one of a few kinds (a map, a list, an Option), and each value is asked against them once").
-shape_ok(rival, cross_product, "small_side: the impls for every type, a few in a crate, by the impls of the same trait").
-shape_ok(over_at, project_then_negate, "small_side: a function told apart by its arguments has a row or a few").
-shape_ok(is_closure, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(looks_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(rs_fn, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(asks_on, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(asks_tr, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(coerced, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(handed_far, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(lib_inside, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(wanted_in, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
-shape_ok(cfg_to, word_first, "small_side: the parts of a cfg, a few, by their number").
-shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, every object handed there holds, the call dropped. Read from the text of the rule, rows not measured").
-shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
-shape_ok(parser_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(part_step, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(fn_writes, instance_lost, "one_fact_of_the_class: which function a function runs, asked of the pair; the call is not asked. Read from the text of the rule, rows not measured").
 lint_no_instance(alias_takes, "a use of an alias and a parameter of the alias it names").
 lint_no_instance(in_alias, "a use of an alias and a node of the text of the alias it names").
 lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
-shape_ok(num_beside, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
-shape_ok(bound_says, cross_product, "small_side: the few names the Error of serde has, by the parameters whose Error is asked").
-shape_ok(arg_by, word_first, "small_side: the arguments of a trait, a few, by their number").
-shape_ok(binds_ty, word_first, "small_side: the arguments of a trait, a few, by their number").
-shape_ok(late, word_first, "small_side: the arguments of a trait or a type, a few, by their number").
-shape_ok(type_shape, word_first, "small_side: a table of six rows, by the two ways to lend").
-shape_ok(derefs_into, word_first, "small_side: the types of the crate with a Deref, a few, by what it gives").
-shape_ok(sig_says, word_first, "small_side: what the signature of one function of another package says, a word or two").
-shape_ok(index_how, project_then_negate, "small_side: the sorts of value something is read by, a few in a crate").
-shape_ok(tcall, cross_product, "inside_a_term: the premises meet in the type T, whose word is tup(_), which the shape does not open").
-shape_ok(asks_with, cross_product, "small_side: the traits over a trait with an argument, a few in a crate, by their own functions").
-shape_ok(expects, cross_product, "inside_a_term: the premises meet in the variable inside fill(C), which the shape does not open").
-shape_ok(loop_value, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
-shape_ok(called_on, word_first, "small_side: a table of two rows, the operators with one side").
-shape_ok(fn_gives, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
 lint_no_instance(arg_said, "a type applied and its argument, both written at one place").
 lint_no_instance(bare_arg, "a type applied and its argument, both written at one place, under a `&` or not").
 lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").

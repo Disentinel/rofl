@@ -45,7 +45,7 @@ shape_name(cross_product). shape_name(closure_wide_end). shape_name(project_then
 shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost). shape_name(instances_meet). shape_name(word_first).
 
 lx_missed(Shape, H)   :- exp(Shape, H), not shape_alarm(Shape, H).
-lx_unplanted(Shape, H) :- shape_hit_head(Shape, _, H), not exp(Shape, H), not shape_excused(H, Shape).
+lx_unplanted(Shape, H) :- shape_hit_head(Shape, R, H), not exp(Shape, H), not shape_excused(R, Shape).
 lx_control_hit(H)     :- control(H), shape_hit_head(_, _, H).
 lx_unopened_missed(H)  :- exp_unopened(H), not lint_unopened(H, _).
 lx_unopened_extra(H)   :- lint_unopened(H, _), not exp_unopened(H).

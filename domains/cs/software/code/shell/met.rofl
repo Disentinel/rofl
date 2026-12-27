@@ -1,0 +1,23 @@
+-- domains/cs/software/code/shell/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- shell --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r188c102c, 0, 0, 0).  -- shf_owner_node[sh](F) :- ts_k[ast_ts](F, bash, function_definition).
+shape_met(r18e785bc, 0, 0, 0).  -- roled[tree](N) :- member[value](_, N, _).
+shape_met(r22b6408f, 0, 0, 0).  -- api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r2eb86cd2, 0, 0, 0).  -- api_obj[effect](O, R, K) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), field_obj[effect](H, Key, R, K).
+shape_met(r338319c7, 46, 1, 14).  -- flows[sh](A, fwd(F)) :- shf_call[sh](C, F), child[ast_ts](C, argument, _, A), shf_hands_all[sh](A).
+shape_met(r3c925154, 0, 0, 0).  -- read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[value](D, B), obj_read[effect](N).
+shape_met(r54331c68, 0, 0, 0).  -- arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(r56f48766, 0, 0, 12).  -- effect_of[effect](F, E) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_of[effect](G, E).
+shape_met(r6af4f2ff, 0, 0, 0).  -- api_obj[effect](C, R, K) :- api_call[effect](C, R, K).
+shape_met(r93a53510, 0, 0, 0).  -- open_mod_call[effect](C, G) :- unresolved[graph](C, ambiguous), callee[value](C, F), member[value](F, O, Key), found[graph](O, B, _), denotes[graph](B
+shape_met(ra4db3e28, 41, 1, 0).  -- flows[sh](A, pos(F, J)) :- shf_call[sh](C, F), child[ast_ts](C, argument, K, A), not shf_hands_all[sh](A), J is K + 1.
+shape_met(raa607679, 0, 0, 0).  -- obj_read[effect](N) :- member_expr[value](_, N, _).
+shape_met(raddf81b0, 0, 0, 0).  -- arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+shape_met(rcd7f9989, 0, 0, 0).  -- read_used[effect](O) :- member[value](_, O, _).
+shape_met(re09fb6c3, 0, 0, 11).  -- sh_env_name[effect](V) :- sh_var_read[effect](_, V), not sh_set_name[effect](V), not sh_shell_var(V), not sh_var_effect(V, _), LV is str_len(V), LV > 
+shape_met(rea35bd7e, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, N, _).
+shape_met(rf0e98260, 0, 0, 0).  -- shf_fn[sh](F) :- ts_k[ast_ts](F, bash, function_definition).
+shape_met(rf6e6f769, 30, 1, 0).  -- proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
+shape_met(rf8e71b1d, 0, 0, 0).  -- obj_read[effect](N) :- member[value](_, N, _).
+shape_met(rfa85637a, 62, 1, 0).  -- shf_calls[sh](G, F) :- shf_call[sh](C, F), ts_sc[ast_ts](G, C), shf_fn[sh](G).
+shape_met(rffb39049, 0, 0, 0).  -- seeded[effect](O) :- member[value](O, _, Key), fn_of[code](O, F), contains[graph](H, F), seeded_field[effect](H, Key).

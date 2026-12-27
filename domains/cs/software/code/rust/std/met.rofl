@@ -1,0 +1,18 @@
+-- domains/cs/software/code/rust/std/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- rust_std --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r19543b91, 2224, 1, 0).  -- rs_goal[rust](X) :- rs_goal[rust](Y), rs_step[rust](X, Y), not rs_counts[rust](Y).
+shape_met(r3519e308, 0, 0, 0).  -- own_call(C) :- runs[rust](C, _).
+shape_met(r35f5c9e1, 36, 3, 0).  -- handed_fn[error](G, P, Cl) :- handed_fn[error](G0, P0, Cl), copy[rust](P0, A), arg[rust](C, J, A), ran[rust](C, G), rs_fparam[rust](G, J, P).
+shape_met(r3b2d5335, 0, 0, 0).  -- rs_typed_ret[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty).
+shape_met(r562576ca, 487, 4, 0).  -- panics[error](F, How) :- panics[error](G, How), runs[rust](C, G), fn_around[rust](F, C), not caught[error](C).
+shape_met(r5bd27f4e, 0, 0, 0).  -- pattern_of[error](P) :- destructs[value](P, _).
+shape_met(r67fcc7ef, 0, 0, 0).  -- rs_typed_text[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty), not rs_taint_num(Ty).
+shape_met(r865a4f42, 0, 0, 0).  -- may_fail_ty[error](p(P)) :- has_ty[rust](p(P)).
+shape_met(r88383d21, 0, 0, 0).  -- var_ty[rust](p(P)) :- has_ty[rust](p(P)).
+shape_met(r9487fdf3, 2171, 1, 0).  -- rs_onward[rust](X, Y) :- rs_goal[rust](Y), rs_step[rust](X, Y), not rs_counts[rust](Y).
+shape_met(ra0aaf99c, 0, 0, 0).  -- roled[tree](N) :- pattern_elem[value](N, _, _).
+shape_met(ra10f622d, 0, 0, 0).  -- gives_other[error](N) :- std_ret(_, _, N, W), not is_bad_word[error](W).
+shape_met(rdf62fc42, 0, 0, 0).  -- pattern_of[error](P) :- pattern_elem[value](P, _, _).
+shape_met(re47f90f0, 274, 2, 0).  -- effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[rust](F, C).
+shape_met(reb63a9e4, 0, 0, 0).  -- resolved[rust](C) :- runs[rust](C, _).
+shape_met(rf325d1f4, 0, 0, 0).  -- roled[tree](N) :- destructs[value](N, _).
