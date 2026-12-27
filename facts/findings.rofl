@@ -16306,6 +16306,9 @@ removed_in("scripts/flag_census.ts", "4216432").
 removed_in("scripts/measurement_check.ts", "4216432").
 removed_in("scripts/parser_optional.ts", "4216432").
 removed_in("scripts/refine.ts", "4216432").
+removed_in("rust/rofl/src/bin/rofl/wire.rs", "30e3391").
+removed_in("rust/rofl/src/engine/dist.rs", "30e3391").
+removed_in("examples/store/pods.sh", "30e3391").
 finding(f_main_ci_was_cancelled_by_each_landing, defect).
 recorded(f_main_ci_was_cancelled_by_each_landing, "2026-12-13").
 addressed_by(f_main_ci_was_cancelled_by_each_landing, ".github/workflows/ci.yml").
