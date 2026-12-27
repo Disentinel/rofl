@@ -5029,7 +5029,7 @@ work(w_mesh_nested_terms_share_a_hash,
   "TWO DIFFERENT TERMS NESTED DEEP GET ONE HASH AND THE ENGINE PANICS (2026-12-23). A rule that wraps a term in itself without end (`jobs(nm(T), nm(U))` over its own conclusions) ran 200 000 rounds and stopped with `two values share the hash ... Func(..) and Func(..)` (mesh/val.rs, Dict::put), exit by panic. Some hundred thousand 61-bit hashes should not meet: `mix`, a rotate, a xor and one multiply per word, is likely weak on chains of one-argument terms. Next: count collisions over chains f(f(...a)) of different leaves; and an endless nesting should be refused by name, as a wall is.").
 work_state(w_mesh_nested_terms_share_a_hash, done).
 work_closed_by(w_mesh_nested_terms_share_a_hash, "rust/rofl/src/mesh/val.rs").
-work_state(w_mesh_nested_terms_share_a_hash, open).
+work_closed_by(w_mesh_nested_terms_share_a_hash, "rust/rofl/tests/nesting.rs").
 work(w_rust_error_of_a_handed_function,
   "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").
 work_state(w_rust_error_of_a_handed_function, done).
@@ -5469,6 +5469,16 @@ work(w_unknown_in_an_aggregate_takes_no_delta,
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
+work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
+work(w_a_term_deep_overflows_the_stack,
+  "A FINITE TERM NESTED SOME 50 000 DEEP ABORTS THE ENGINE WHERE IT IS PRINTED (2026-12-27). `p(M, nm(T)) :- p(N, T), N < 60000, M is N + 1` and a question that shows the last term: `thread main has overflowed its stack`, exit 134; at 40 000 it prints. The nesting wall (mesh/eval.rs, NEST_MOST 10 000) stops such a world first, so what is left is a term made deep in few rounds: a rule that wraps it hundreds of levels at a time, one nested a level a tick (`@next` under --ticks), a term deep in the source text or in a volume read. Next: Dict::show, canon and term.rs's walks without recursion.").
+work_state(w_a_term_deep_overflows_the_stack, open).
+work(w_a_state_of_deep_terms_is_quadratic,
+  "A QUESTION OF THE LEDGERS OVER A WORLD OF DEEP TERMS TAKES MINUTES (2026-12-27). 10 000 facts `p(nm(nm(..)))`, each a level deeper than the last: `rofl ask` of p answers in 0.3 s, but `ask 'hole(X, R)'`, `ask 'shrug(X, R, S)'` and `excise` take 20 s to over a minute, `rofl load` prints 200 MB: every term is written out whole, though each is the last one and a level. Next: which door writes every term as text to answer a question that names none of them.").
+work_state(w_a_state_of_deep_terms_is_quadratic, open).
+work(w_cargo_js_tests_take_minutes,
+  "SEVEN CARGO TESTS OVER THE WHOLE JS MODEL TAKE MINUTES EACH (2026-12-27). `retract_set a_js_files_facts_taken_out_are_the_fresh_world`, `random_js_steps_1..5` and `kept js_sources_edited_go_by_delta` took 78 to 219 s by the runner of CI where they passed, and met the 240 s limit of scripts/cargo_check.ts on PRs 663 and 676, the second of which adds 0.03 % of instructions to the JS model; the limit is 480 s now. Six fixture files of a few dozen lines are evaluated in them: the time is the model's, loaded and evaluated anew for each world. Next: rofl explain over that world, and the model loaded once and forked.").
+work_state(w_cargo_js_tests_take_minutes, open).
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
 work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
 work(w_cells_read_as_facts_keep_no_world_live,

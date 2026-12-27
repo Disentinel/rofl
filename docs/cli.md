@@ -422,6 +422,15 @@ base/common, 1.6 GB, answers whole under `ulimit -d 900000`), while the files it
 `-v`, where it ends with exit 5 and names the limit. macOS keeps the numbers and enforces neither; the engine holds to
 them there by its footprint. `ROFL_MEMORY=2G` says the budget outright.
 
+**A nesting without end is a wall of its own** (2026-12-27). A rule that wraps a term in itself, `p(nm(T)) :- p(T)`,
+makes a term a level deeper each round and never ends. Past 10 000 levels, in a layer that has run 256 rounds or more,
+the world stops with `hole($adhoc, nesting_exhausted)` and `spent(depth, 10001, 10000)`: a question verb answers partial
+(exit 5) and names the rule (`the world stopped at the nesting wall: ... rule R: p[main](nm(?T)) :- p[main](?T)`),
+`rofl serve` says `"stopped":"nesting"`. A question whose cone does not hold the rule is answered whole. Before, such a
+world ran until the memory went, and printing a term about 50 000 deep overflowed the stack (exit 134). What to do:
+bound the rule by a premise that counts or by the terms the world has. A number that climbs without end
+(`n(M) :- n(N), M is N + 1`) meets no such wall: `--budget` and the `growing:` line are for it. tests/nesting.rs.
+
 **The wall says whose it is.** Every place that meets the memory wall (a partial answer, the stderr line, the
 edge, a `rofl serve` request refused while the memory stays spent, a notebook cut short) says one sentence: whose
 limit it is (the container's cgroup with its path and size, which every process in it shares; the machine's; the

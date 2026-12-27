@@ -107,7 +107,7 @@
 //!                                                        its prose that asks (md `sentence_spans`)
 //!
 //!   any op on a session may carry "limit":{"ms":n,"bytes":n}: past n milliseconds, or n live bytes in this
-//!   process, its evaluation stops as at the step budget, and the answer says "stopped":"clock"|"heap"
+//!   process, its evaluation stops as at the step budget, and the answer says "stopped":"clock"|"heap"|"nesting"
 //!
 //! THE STORE, READ PIECE BY PIECE, for a host that keeps the world here and reads only what it renders
 //! (playground/rust.ts RustStore), each answer in a snapshot's own form:
@@ -1531,6 +1531,9 @@ pub fn main(files: Vec<String>) {
                 }
                 if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) {
                     v["stopped"] = json!("clock");
+                }
+                if rofl::mesh::NEST_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    v["stopped"] = json!("nesting");
                 }
                 v
             }
