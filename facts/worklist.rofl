@@ -5020,7 +5020,9 @@ work(w_js_method_names_still_lost,
 work_state(w_js_method_names_still_lost, open).
 work(w_js_method_of_a_bound_result,
   "THE OBJECT A BOUND METHOD GIVES BACK IS NOT ASKED FOR ITS OWN METHODS (2026-12-23). `const d = this.dispatch.bind(this); d(opts).wrap()` where dispatch returns `this`: the call of wrap has no name. undici writes its interceptors so (`dispatch.bind(this)` replaced in a loop). The small case: bound.js:7 of examples/checks/by-object, `bo_gap` of the world js_by_object.").
-work_state(w_js_method_of_a_bound_result, open).
+work_state(w_js_method_of_a_bound_result, done).
+work_closed_by(w_js_method_of_a_bound_result, "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
+work_closed_by(w_js_method_of_a_bound_result, "examples/checks/js-by-object-check.rofl").
 work(w_js_methods_named_by_a_list_of_the_host,
   "METHODS NAMED BY A LIST THE HOST HOLDS (2026-12-23). express and fastify put a function on an object for each name of `http.METHODS` (`methods.forEach((m) => { app[m] = function () {} })`), and `app.get('/')` finds none: 14 of the 45 calls the model still misses in express. Next: the value of `http.METHODS` as a list of strings, from the host's tables, not from a guess. DONE 2026-12-23: a table filled under names that came answers for any name it does not say itself (js-named-calls.rofl), so `app.get` is found with no list of verbs; what it may name too much, a method asked for that no verb is, is 3 calls in express. 109 -> 142 of 154, with the package that copies members (merge-descriptors) and a helper that only describes a getter.").
 work_state(w_js_methods_named_by_a_list_of_the_host, done).
@@ -5324,7 +5326,9 @@ work(w_js_what_a_copy_is_made_with,
 work_state(w_js_what_a_copy_is_made_with, open).
 work(w_js_getter_made_by_a_helper_for_a_name,
   "A GETTER LAID BY A HELPER RUNS WHAT THE HELPER WAS HANDED (2026-12-26). zod's util.ts:1231, `Object.defineProperty(proto, key, { get() { return compute(this) } })`: reading `inst._zod.optin` runs the `compute` that was handed with that key, and the model names none of the 10 that ran. Next: the pair (key, function) of the helper's call, as `new_hands[walk]` keeps the argument of `new` by its place.").
-work_state(w_js_getter_made_by_a_helper_for_a_name, open).
+work_state(w_js_getter_made_by_a_helper_for_a_name, done).
+work_closed_by(w_js_getter_made_by_a_helper_for_a_name, "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
+work_closed_by(w_js_getter_made_by_a_helper_for_a_name, "examples/checks/v8/src/laid.js").
 
 work(w_engine_lattice_check_ignores_the_book,
   "THE CHECK OF A RECURSION THROUGH A LATTICE GOES BY THE RELATION'S NAME AND FORGETS ITS BOOK (2026-12-24). `said[walk](X) :- q(X). d[b](X, 0) :- said[walk](X). d[b](Y, D) :- d[b](X, E), e(X, Y), D is E + 1. said(X) :- d[b](X, D), D = 1.` with `lattice d(F, min D)` is refused as a rule not monotone inside its recursion, though `said` and `said[walk]` are two relations and nothing goes round. Met when a relation of record/check.rofl and one of js-walk.rofl had one name; passed by with another name. Next: the check keyed by name and book.").
@@ -5360,7 +5364,7 @@ work(w_js_promise_handed_on_by_a_shared_helper,
 work_state(w_js_promise_handed_on_by_a_shared_helper, done).
 work_closed_by(w_js_promise_handed_on_by_a_shared_helper, "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 work(w_js_arguments_lose_their_order,
-  "A LIST OF ARGUMENTS CUT, POPPED OR JOINED LOSES THE ORDER (2026-12-24). async with its tests: 1096 names no test saw are left of 2100 once a branch goes by the kind of the function, and what was looked at of them starts at `args.pop()`, `args.slice(1)`, `(...args) => fn(...args, cb)`: any argument is taken for any other. Next: the place in the list kept through slice, pop, shift and a spread at a known place.").
+  "A LIST OF ARGUMENTS CUT, POPPED OR JOINED LOSES THE ORDER (2026-12-24). async with its tests: 1096 names no test saw are left of 2100 once a branch goes by the kind of the function, and what was looked at of them starts at `args.pop()`, `args.slice(1)`, `(...args) => fn(...args, cb)`: any argument is taken for any other. Next: the place in the list kept through slice, pop, shift and a spread at a known place. 2026-12-27: once `args.shift()` is called a place holds the one after it too (orShift of examples/checks/v8/src/wrapped.js); an argument put back in its place, `arguments[arguments.length - 1] = more(options)`, and a list handed on with one more behind it, `fn(...args, cb)`, are still open there (orArgs, orWrap).").
 work_state(w_js_arguments_lose_their_order, open).
 work(w_js_method_by_a_name_put_together,
   "A METHOD CALLED BY A NAME PUT TOGETHER (2026-12-24). nunjucks: `this['compile' + node.typename](node)` runs one of forty methods; today none is named. The first part of the name is written there, so what can run are the methods of `this` whose names begin so. Next: a call by such a key as a call of each member whose name begins with what is written, beside unknown.").
@@ -5662,7 +5666,9 @@ work_closed_by(w_js_closures_of_one_maker_meet, "domains/cs/software/code/js/rul
 work_closed_by(w_js_closures_of_one_maker_meet, "examples/checks/v8/src/makers.js").
 work(w_js_object_walked_by_its_own_names,
   "WHAT A FUNCTION TAKES OUT OF THE OBJECT HANDED TO IT, NAME BY NAME, IS NOT KNOWN (2026-12-27). `function auto(tasks) { Object.keys(tasks).forEach(k => { const task = tasks[k]; .. }) }` of async: 175 of the 244 calls its record still misses, `taskFn(..)` of lib/auto.js and every `callback()` of the tasks. js-walk-forms.rofl leaves out a table that is a parameter, since one `merge(o)` sees every table of options. Tried: a read under a name that comes from `Object.keys` of that very parameter, and is not put under a name again, asks a literal for all it holds (key `own`): async 3171 -> 3346 of 3415, the other thirty records as they were but yargs (+2), and 176 names more that no test saw, 147 of them because `if (task.length > 1) taskFn(results, cb); else taskFn(cb)` names every task at both calls. Next: that rule, with the calls under a test of a list's length told apart by the length of the list the function was written in.").
-work_state(w_js_object_walked_by_its_own_names, open).
+work_state(w_js_object_walked_by_its_own_names, done).
+work_closed_by(w_js_object_walked_by_its_own_names, "domains/cs/software/code/js/rules/js-walk-own-names.rofl").
+work_closed_by(w_js_object_walked_by_its_own_names, "examples/checks/v8/src/own-names.js").
 work(w_js_closure_made_of_what_the_maker_was_handed,
   "A CLOSURE MADE OF THE CALLER'S OWN PARAMETER IS STILL ONE FOR ALL (2026-12-27). `const wrap = (f) => withLast(f)`: each call of `wrap` makes a closure of another f, and the rules of `cl(X, D)` (js-named-calls.rofl) take only a function known where `withLast` is called, so what such an f is handed stays unknown. The frame is there, `inner[walk](S, C, J)` with C the call of `wrap`. Next: `closed_call` by that frame, f read from C. 2026-12-27: `wrap(f)` itself is exact (maker.js of examples/checks/v8, mk.1 and mk.2); a maker over a maker, `once(withLast(f))`, still hands each of the two what both were handed (mk.5, mk.6).").
 work_state(w_js_closure_made_of_what_the_maker_was_handed, open).
@@ -5705,7 +5711,9 @@ work_closed_by(w_an_excuse_of_the_lint_is_of_one_rule, "domains/cs/software/lint
 work_closed_by(w_an_excuse_of_the_lint_is_of_one_rule, "scripts/lint_met.ts").
 work(w_js_a_function_wrapped_and_put_back,
   "A FUNCTION TAKEN FROM A FIELD, WRAPPED AND PUT BACK IN IT (2026-12-27, 1535 of 9672 roots of lost calls). zod: `inst._zod.run = wrapped` where wrapped runs the `base` it read there before, 1131 calls; handlebars wrapHelper; undici `dispatch = interceptor(dispatch)`; async onlyOnce, reflect. The closure is of the call that made it (w_js_closure_made_of_what_the_maker_was_handed) and what it holds is what that call was handed.").
-work_state(w_js_a_function_wrapped_and_put_back, open).
+work_state(w_js_a_function_wrapped_and_put_back, done).
+work_closed_by(w_js_a_function_wrapped_and_put_back, "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
+work_closed_by(w_js_a_function_wrapped_and_put_back, "examples/checks/v8/src/wrapped.js").
 work(w_js_rules_that_read_much_for_little,
   "649 OF THE 7267 RULES OF @js READ OVER 50 ROWS FOR A NEW FACT AND TAKE 53 PER CENT OF ALL STEPS (2026-12-27, 2405 files of vscode, 2.9 G steps). The list is `by_rule` of `rofl explain --json`, dearest first: js-walk 393 M, js-dataflow 316 M, oxc-roles 147 M, js-named-calls 91 M, js-callgraph 87 M. Two kinds hold most: a rule that begins at every node of the tree and is met by a small table of kinds (ox_through, jumps_to, passes), and a word many share asked per object (`_register` 3.7 M rows, `Error`, `_logService`, `dispose`). 2026-12-27: over the whole of src/vs the walk reads a fifth less (f_the_walk_is_entered_by_its_narrowest_premise); what is dearest now is outside it, in the role layers (over_mute, ox_slot, mute, parent, ox_through) and in js-dataflow (write_between, overwrites, declared). The first kind is a choice of the planner: a rule's first pass begins at the premise with most constants, and `oxc_c(S, F, 0, X)` has one, the table of a dozen kinds none.").
 work_state(w_js_rules_that_read_much_for_little, open).
@@ -5748,6 +5756,15 @@ work_state(w_an_open_place_under_a_negation_is_answered_empty, open).
 work(w_a_kept_lint_world_never_ended_after_an_edit,
   "A KEPT WORLD OF lint_js WHOSE met.rofl HAD CHANGED WAS EVALUATED FOR OVER 16 MINUTES OF CPU AND DID NOT END; ANEW IT TAKES 5 SECONDS (seen 2026-12-27 by another thread, the process stopped and the kept world removed). It is the way of `rofl ask` over a kept world, not of `rofl serve` (f_an_edit_of_a_served_world_cost_the_world). NOT MET AGAIN over the 72 files of lint_js, release: one row of met.rofl changed, half of its rows, 101 rows out and in again, each with the live world up and after `rofl down`: 0.3 to 0.7 s live, 8 to 11 s lowered. What was not tried: rules edited beside met.rofl, a world kept by an older engine, two questions at once. Whoever meets it again keeps the world of ~/.cache/rofl/worlds and its .err before stopping the process.").
 work_state(w_a_kept_lint_world_never_ended_after_an_edit, open).
+work(w_js_called_from_code_built_as_text,
+  "CALLS THAT ONLY CODE BUILT AS TEXT MAKES (2026-12-27). zod's compile.ts writes a function as a string and runs it by `new Function`: runtimeCatch, runChild and eight helpers more are handed to it and called from there with a schema, 50 of the 205 calls zod still loses once somebody in the sources calls it (record zod-with-caller). The template engines do the same. The model names no caller and does not say so. Next: a parameter of a function handed into `new Function` is unknown, said once at the helper.").
+work_state(w_js_called_from_code_built_as_text, open).
+work(w_js_list_length_says_which_function,
+  "A CALL UNDER A TEST OF A LIST'S LENGTH MEETS THE FUNCTIONS OF LISTS OF OTHER LENGTHS (2026-12-27). async's auto: `const f = task[task.length - 1]; if (task.length > 1) f(results, cb); else f(cb)`: every task is named at both, 87 and 60 names no test saw. by_length (js-walk-literals.rofl) reads the length of the function called and not of the list it lay in. Next: the length of the literal goes with what is taken out of it.").
+work_state(w_js_list_length_says_which_function, open).
+work(w_js_made_for_a_name_is_not_found_by_it,
+  "WHAT IS MADE FOR EACH NAME OF A TABLE IS NOT FOUND UNDER THAT NAME (2026-12-27). `for (const k in t) out[k] = wrapped(t[k])`, then `out.one()`: the function wrapped is known to run, the call of `out.one` has no name (evCopied, hbOne of examples/checks/v8/src/own-names.js). Tried: what is put under a name the loop walks lies in `out` under any name: zod with its caller did not end in 120 s, since every shape is made of another so. Next: the pair (name, function) of the one table the call hands.").
+work_state(w_js_made_for_a_name_is_not_found_by_it, open).
 work(w_an_unknown_in_a_lattice_takes_no_delta,
   "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-27, scripts/mesh_hold.ts over the tree: 114 worlds of 687 decline, 69 of them for an unknown). An aggregate folds again with the members it has now; not so a lattice cell (18 worlds), a rule that reads `hole` or `shrug` (30, nearly all the checks of the aggregates), a relation answered on demand (7), a threshold, a walked closure, and a fold shared between rules or into percents. Next: the lattice, whose cell keeps the values it passed through, so an unknown that goes must bring back what it had stood over.").
 work_state(w_an_unknown_in_a_lattice_takes_no_delta, open).
