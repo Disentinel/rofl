@@ -203,10 +203,27 @@ te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once
 -- promises of several come to one await (`await Promise.all(this._pending)`), it is open as a call is
 te[walk](F, E) :- fe[walk](G, E), awaited[walk](A, G), not open_wait[walk](A), sits_out[walk](A, F).
 awaited[walk](A, G) :- born_of[walk](G, A), sits_out[walk](A, _).
-awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)).
+awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)), does_it[walk](A, _).
 promise_in[walk](T, G) :- born_of[walk](G, w(T)).
-promise_in[walk](U, G) :- promise_in[walk](T, G), w_in[walk](T, U), waits[walk](U).
-promise_in[walk](U, G) :- promise_in[walk](T, G), w_in[walk](T, wait(w(U))).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not from_pool[walk](U).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not pooled[walk](G).
+w_goes[walk](T, U) :- w_in[walk](T, U), waits[walk](U).
+w_goes[walk](T, U) :- w_in[walk](T, wait(w(U))).
+-- WHERE PROMISES OF MANY GO ROUND TOGETHER (a queue, a disposable that waits) they are kept once and not at every place they
+-- come to: the ring is known by its `pool`, the place most ways go through, `pooled(G)`: G's promise comes into it,
+-- `from_pool(T)`: what is in it comes to T. An await fed from it is open, so at least two must be in it.
+w_way[walk](T, W)     :- w_goes[walk](_, T), A is count(X : w_goes[walk](X, T)), w_goes[walk](T, _), B is count(U : w_goes[walk](T, U)), W is A * B.
+one_way[walk](W)      :- w_way[walk](_, W), N is count(T : w_way[walk](T, W)), N = 1.
+widest[walk](W)       :- W is max(V : one_way[walk](V)).
+pool[walk](T)         :- widest[walk](W), w_way[walk](T, W).
+to_pool[walk](T)      :- pool[walk](T).
+to_pool[walk](T)      :- to_pool[walk](U), w_goes[walk](T, U).
+pooled[walk](G)       :- born_of[walk](G, w(T)), to_pool[walk](T).
+many_pooled[walk](T)  :- pool[walk](T), N is count(G : pooled[walk](G)), N > 1.
+from_pool[walk](T)    :- many_pooled[walk](T).
+from_pool[walk](U)    :- from_pool[walk](T), w_goes[walk](T, U).
+waits_pool[walk](A)   :- from_pool[walk](T), w_in[walk](T, wait(A)), does_it[walk](A, _).
+open_wait[walk](A)  :- waits_pool[walk](A).
 open_wait[walk](A)  :- awaited[walk](A, _), N is count(G : awaited[walk](A, G)), N > 1.
 open_wait[walk](A)  :- x_await[walk](A, C), open_call[walk](C).
 sits_out[walk](A, F) :- x_await[walk](A, _), does_it[walk](A, F).

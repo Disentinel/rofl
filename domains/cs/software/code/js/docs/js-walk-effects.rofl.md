@@ -732,24 +732,68 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 <a id="awaited"></a>`awaited`(X, G) either:
 
 1. if [`born_of`](js-libraries.rofl.md#born_of)(G, X) and [`sits_out`](#sits_out)(X, something);
-2. if [`promise_in`](#promise_in)(T, G) and [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(A)).
+2. if all of:
+   - [`promise_in`](#promise_in)(T, G);
+   - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(A));
+   - [`does_it`](#does_it)(A, something).
 
 <a id="promise_in"></a>`promise_in`(T, G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)).
 
 `promise_in`(U, G) if all of:
   - [`promise_in`](#promise_in)(T, G);
-  - [`w_in`](js-walk-throws.rofl.md#w_in)(T, U);
-  - [`waits`](js-walk-throws.rofl.md#waits)(U).
+  - [`w_goes`](#w_goes)(T, U);
+  - unless [`from_pool`](#from_pool)(U).
 
-`promise_in`(U, G) if [`promise_in`](#promise_in)(T, G) and [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(w(U))).
+`promise_in`(U, G) if [`promise_in`](#promise_in)(T, G) and [`w_goes`](#w_goes)(T, U), unless [`pooled`](#pooled)(G).
+
+<a id="w_goes"></a>`w_goes`(T, U) either:
+
+1. if [`w_in`](js-walk-throws.rofl.md#w_in)(T, U) and [`waits`](js-walk-throws.rofl.md#waits)(U);
+2. if [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(w(U))).
+
+> WHERE PROMISES OF MANY GO ROUND TOGETHER (a queue, a disposable that waits) they are kept once and not at every place they
+> come to: the ring is known by its `pool`, the place most ways go through, `pooled(G)`: G's promise comes into it,
+> `from_pool(T)`: what is in it comes to T. An await fed from it is open, so at least two must be in it.
+
+<a id="w_way"></a>`w_way`(T, W) if all of:
+  - [`w_goes`](#w_goes)(something, T);
+  - Y is the number of X such that ([`w_goes`](#w_goes)(X, T));
+  - [`w_goes`](#w_goes)(T, something);
+  - B is the number of U such that ([`w_goes`](#w_goes)(T, U));
+  - W is Y * B.
+
+<a id="one_way"></a>`one_way`(W) if [`w_way`](#w_way)(something, W) and exactly 1 of T such that ([`w_way`](#w_way)(T, W)).
+
+<a id="widest"></a>`widest`(W) if W is the greatest V such that ([`one_way`](#one_way)(V)).
+
+<a id="pool"></a>`pool`(T) if [`widest`](#widest)(W) and [`w_way`](#w_way)(T, W).
+
+<a id="to_pool"></a>`to_pool`(T) either:
+
+1. if [`pool`](#pool)(T);
+2. if [`to_pool`](#to_pool)(U) and [`w_goes`](#w_goes)(T, U).
+
+<a id="pooled"></a>`pooled`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_pool`](#to_pool)(T).
+
+<a id="many_pooled"></a>`many_pooled`(T) if [`pool`](#pool)(T), N is the number of G such that ([`pooled`](#pooled)(G)), and N > 1.
+
+<a id="from_pool"></a>`from_pool`(T) if [`many_pooled`](#many_pooled)(T).
+
+`from_pool`(U) if [`from_pool`](#from_pool)(T) and [`w_goes`](#w_goes)(T, U).
+
+<a id="waits_pool"></a>`waits_pool`(X) if all of:
+  - [`from_pool`](#from_pool)(T);
+  - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(X));
+  - [`does_it`](#does_it)(X, something).
 
 <a id="open_wait"></a>`open_wait`(X) either:
 
-1. if all of:
+1. if [`waits_pool`](#waits_pool)(X);
+2. if all of:
    - [`awaited`](#awaited)(X, something);
    - N is the number of G such that ([`awaited`](#awaited)(X, G));
    - N > 1;
-2. if [`x_await`](js-text.rofl.md#x_await)(X, C) and [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+3. if [`x_await`](js-text.rofl.md#x_await)(X, C) and [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
 
 <a id="sits_out"></a>`sits_out`(X, F) if [`x_await`](js-text.rofl.md#x_await)(X, something) and [`does_it`](#does_it)(X, F).
 

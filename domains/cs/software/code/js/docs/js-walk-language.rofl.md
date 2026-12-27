@@ -47,13 +47,13 @@ Reads:
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [handed_out](js-surface.rofl.md#handed_out)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [ret](js-text.rofl.md#ret), [supm](js-text.rofl.md#supm), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_pdef](js-text.rofl.md#x_pdef)
-- from js-walk: [above_said](js-walk.rofl.md#above_said), [asked](js-walk.rofl.md#asked), [asks_what](js-walk.rofl.md#asks_what), [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [builds](js-walk.rofl.md#builds), [captures](js-walk.rofl.md#captures), [captures_this](js-walk.rofl.md#captures_this), [given_list](js-walk.rofl.md#given_list), [has_ctor](js-walk.rofl.md#has_ctor), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [look](js-walk.rofl.md#look), [obj_k](js-walk.rofl.md#obj_k), [open](js-walk.rofl.md#open), [out](js-walk.rofl.md#out), [ret_lit](js-walk.rofl.md#ret_lit), [super_in](js-walk.rofl.md#super_in), [via](js-walk.rofl.md#via)
+- from js-walk: [above_said](js-walk.rofl.md#above_said), [asked](js-walk.rofl.md#asked), [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [builds](js-walk.rofl.md#builds), [captures](js-walk.rofl.md#captures), [captures_this](js-walk.rofl.md#captures_this), [given_list](js-walk.rofl.md#given_list), [has_ctor](js-walk.rofl.md#has_ctor), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [look](js-walk.rofl.md#look), [obj_k](js-walk.rofl.md#obj_k), [open](js-walk.rofl.md#open), [out](js-walk.rofl.md#out), [ret_lit](js-walk.rofl.md#ret_lit), [super_in](js-walk.rofl.md#super_in), [via](js-walk.rofl.md#via)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-throws: [tok](js-walk-throws.rofl.md#tok)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
-- from js-walk-values: [asked_lit](js-walk-values.rofl.md#asked_lit), [j_what](js-walk-values.rofl.md#j_what), [lit_k](js-walk-values.rofl.md#lit_k), [lit_tok](js-walk-values.rofl.md#lit_tok)
+- from js-walk-values: [asked_lit](js-walk-values.rofl.md#asked_lit), [asks_what](js-walk-values.rofl.md#asks_what), [j_what](js-walk-values.rofl.md#j_what), [lit_k](js-walk-values.rofl.md#lit_k), [lit_tok](js-walk-values.rofl.md#lit_tok)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
@@ -2657,7 +2657,7 @@ In the walk:
 > WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold.
 > It is one value for the whole program: asked what it is and nothing else, or what one place writes into it another would read out of it
 
-Lv(`undefined`) is asked what(X) if [`not_there`](#not_there)(J) and [`asks_what`](js-walk.rofl.md#asks_what)(J, X).
+Lv(`undefined`) is asked what(X) if [`not_there`](#not_there)(J) and [`asks_what`](js-walk-values.rofl.md#asks_what)(J, X).
 
 `said`(J, N, E) either:
 
