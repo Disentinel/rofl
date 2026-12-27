@@ -68,7 +68,7 @@ terms      := (term ("," term)*)?          -- may be EMPTY: `p()` is a propositi
 term       := Var | int | string | atom | functor "(" terms ")"
 builtin    := expr OP expr                      -- OP ∈ {=, !=, <, <=, >, >=, is}
 expr       := arithmetic over +, -, *, /, mod   -- ints; / truncates toward 0
-Var        := /[A-Z_][A-Za-z0-9_]*/             -- `_` is a fresh wildcard
+Var        := /[A-Z_][A-Za-z0-9_]*/             -- `_` is a fresh wildcard, `_Foo` a variable like any
 atom/rel   := /[a-z][A-Za-z0-9_]*/
 comment    := "--" to end of line
 ```

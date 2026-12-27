@@ -165,8 +165,10 @@ pub struct Walk<'f, F: Facts> {
     negs: usize,
     /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
     top: Option<Lit>,
-    /// the question's answers left unknown, each as far as it is known, with the unknown it read
-    unknowns: Vec<(Lit, Lit)>,
+    /// the question's answers left unknown, each as far as it is known, with what left it so
+    unknowns: Vec<(Lit, Cause)>,
+    /// the rule being unfolded
+    rule: Option<Sym>,
     /// the tuples a hole left unknown that the unfolding read, each under the solution then at hand
     read: Vec<Lit>,
     /// the firings of each answer, kept where a proof is asked
@@ -191,13 +193,23 @@ struct Vols {
     only: Option<String>,
 }
 
-/// The answers of a question (`answers`): those known, those left unknown as far as each is known, each with the
-/// unknown it read, and the wall met, where one was.
+/// The answers of a question (`answers`): those known, those left unknown as far as each is known, each with
+/// what left it so, and the wall met, where one was.
 pub struct Answers {
     pub subs: Vec<Subst>,
-    pub unknown: Vec<(Lit, Lit)>,
-    pub wall: Option<&'static str>,
+    pub unknown: Vec<(Lit, Cause)>,
+    pub wall: Option<AskWall>,
 }
+
+/// What left an answer unknown: a tuple a hole left unknown that it read, or a rule whose builtin failed for an error.
+pub enum Cause {
+    Read(Lit),
+    Fault(Sym),
+}
+
+/// The wall a question met: the rows or the steps it may take, or calls past the depth wall.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AskWall { Rows, Steps, Depth }
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
@@ -331,7 +343,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
         w.done.clear();
         out = match w.find(lit, &Subst::default(), usize::MAX) {
             Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
-            Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some("budget_exhausted") }),
+            Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some(AskWall::Depth) }),
             Err(b) => return Err(b),
         };
         *counter = w.counter;
@@ -340,7 +352,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
             break;
         }
         // (a recursion whose answers do not end meets the world's wall, which the evaluator says)
-        let wall = if now > space { Some("space_exhausted") } else if now > steps { Some("budget_exhausted") } else { None };
+        let wall = if now > space { Some(AskWall::Rows) } else if now > steps { Some(AskWall::Steps) } else { None };
         if wall.is_some() {
             return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall });
         }
@@ -406,7 +418,7 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
-        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), negs: 0, top: None, unknowns: Vec::new(), rule: None, read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
     }
 
     /// The rule's body, in the order written, under each solution that concludes `lit`.
@@ -584,7 +596,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                     return Err(Beyond(DEPTH_WALL.into()));
                 }
                 // (its answers left unknown are read here as unknowns)
-                self.read.extend(got.unknown.into_iter().map(|x| x.0));
+                self.read.extend(got.unknown.into_iter().filter(|x| matches!(x.1, Cause::Read(_))).map(|x| x.0));
                 got.subs.iter().map(|s2| self.instantiate(&c, s2)).collect()
             } else if self.negs > 0 {
                 return Err(Beyond("a call met again inside its own unfolding".into()));
@@ -640,7 +652,10 @@ impl<'f, F: Facts> Walk<'f, F> {
             let Some(s0) = s0 else { continue };
             let plan = plan_body(h, &rn).0;
             let mut sols = Vec::new();
-            if let Err(b) = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols) {
+            let above = self.rule.replace(r.id);
+            let solved = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols);
+            self.rule = above;
+            if let Err(b) = solved {
                 self.calls.pop();
                 return Err(b);
             }
@@ -878,17 +893,29 @@ impl<'f, F: Facts> Walk<'f, F> {
                 if self.read_unknown(l, &s) {
                     return Ok(());
                 }
+                let noted = self.unknowns.len();
                 self.negs += 1;
                 let found = self.find(l, &s, 1);
                 self.negs -= 1;
-                if found?.1.is_empty() {
+                if !found?.1.is_empty() {
+                    // (a match decides the negation whatever is unknown beside it)
+                    self.unknowns.truncate(noted);
+                } else if self.unknowns.len() == noted {
                     prems.push(format!("not {}", self.lit_key(l, &s)));
                     self.solve(body, k + 1, s, prems, out)?;
                     prems.pop();
                 }
             }
             BodyElem::Bi { op, l, r } => {
-                for s2 in self.builtins(*op, *l, *r, &s)? {
+                let was = std::mem::take(&mut self.faulted);
+                let met = self.builtins(*op, *l, *r, &s)?;
+                // (answering, a builtin that failed for an error leaves the question's answer under `s` unknown)
+                if let (true, Some(top), Some(rule)) = (self.faulted != 0, self.top.clone(), self.rule) {
+                    let u = self.instantiate(&top, &s);
+                    self.unknowns.push((u, Cause::Fault(rule)));
+                }
+                if was != 0 { self.faulted = was; }
+                for s2 in met {
                     let h = self.f.h();
                     let (lt, rt) = (resolve(h, *l, &s2), resolve(h, *r, &s2));
                     let cv = canon_vars(h, &[lt, rt]);
@@ -933,7 +960,7 @@ impl<'f, F: Facts> Walk<'f, F> {
         let r = self.instantiate(l, s);
         if let Some(top) = self.top.clone() {
             let u = self.instantiate(&top, s);
-            self.unknowns.push((u, r.clone()));
+            self.unknowns.push((u, Cause::Read(r.clone())));
         }
         self.read.push(r);
         true

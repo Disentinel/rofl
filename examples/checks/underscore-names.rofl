@@ -1,0 +1,15 @@
+-- examples/checks/underscore-names.rofl — underscore_names: A NAME THAT BEGINS WITH AN
+-- UNDERSCORE IS A VARIABLE (docs/language.md, `Var`), as in Prolog and Datalog: two of
+-- one name in a clause are one variable, where two `_` are two. The Rust parser read an
+-- atom, so un_has was empty and nothing said why.
+edb(un_owns). edb(un_pair).
+un_owns(ann, cat). un_owns(bob, dog).
+un_pair(a, a). un_pair(a, b).
+un_has(X)  :- un_owns(X, _Pet).
+un_same(X) :- un_pair(_x, _x), X = yes(_x).
+un_none(X) :- un_owns(X, _), not un_pair(X, _any).
+
+-- expect-row: un_has[main](ann) tick drv support=1
+-- expect-row: un_same[main](yes(a)) tick drv support=1
+-- expect-no-row: un_same[main](yes(b))
+-- expect-row: un_none[main](bob) tick drv support=1

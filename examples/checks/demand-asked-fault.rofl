@@ -1,0 +1,16 @@
+-- examples/checks/demand-asked-fault.rofl — demand_asked_fault: A BUILTIN THAT FAILS
+-- BELOW A QUESTION. df_len leaves A open, so it is answered on demand, and what reads
+-- it with A open too. The world only ever asks it of a string; the question
+-- df_twice(9, B) hands it a number. It was answered `(empty)`, as if there were no
+-- such fact: the fault was met by the question alone, so no shrug row told of it. It is
+-- a shrug, from the rule whose builtin failed; below a negation (df_short, whose B no
+-- premise binds) as well, and a match found beside the fault decides it all the same.
+edb(df_v). edb(df_w).
+df_v(b, "ab").
+df_w(k, 7). df_w(m, "xyz"). df_w(n, "xy").
+df_len(A, B)   :- B is str_len(A).
+df_twice(A, B) :- df_len(A, L), B is L + L.
+df_short(A, B) :- df_w(A, W), not df_len(W, 3).
+df_use(A, B)   :- df_v(A, S), df_len(S, B).
+
+-- expect-row: df_use[main](b,2) tick drv support=1

@@ -413,7 +413,7 @@ impl<'a> Parser<'a> {
         let c = self.src[s.start];
         if c == '_' && s.start == s.end { WordKind::Wild }
         else if c == '$' || c.is_ascii_lowercase() { WordKind::Ident }
-        else if c.is_ascii_uppercase() { WordKind::Var }
+        else if c == '_' || c.is_ascii_uppercase() { WordKind::Var }
         else if c.is_ascii_digit() { WordKind::Int }
         else { WordKind::Ident }
     }

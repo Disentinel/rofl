@@ -57,7 +57,9 @@ import { checkWants } from './want.ts';
  *  rows when the space wall was reached. */
 export class Wall extends Error {
   reason: string; rule: string | null;
-  constructor(reason: string, rule: string | null = null) { super(reason); this.reason = reason; this.rule = rule; }
+  /** Met by the depth of calls answered on demand (`MAX_DEPTH`), not by steps. */
+  deep: boolean;
+  constructor(reason: string, rule: string | null = null, deep = false) { super(reason); this.reason = reason; this.rule = rule; this.deep = deep; }
 }
 /** A program rejected: the message, and a demonstration. */
 export class Rejected extends Error {
@@ -71,7 +73,7 @@ export class Narrowed extends Error {}
 /** the most descending passes narrowing makes after a widening */
 const NARROW_PASSES = 4;
 
-const MAX_DEPTH = 512;
+export const MAX_DEPTH = 512;
 const MAX_ALTERNATIONS = 256;
 const POLICY_BUDGET = 20_000_000;
 
@@ -1067,6 +1069,8 @@ export class AggEval {
   private asking = false;
   /** What a question's unfolding read that a hole left unknown. */
   private asked: Unknown[] = [];
+  /** The rules whose builtin failed for an error below the question being answered (`answering`); null where none is. */
+  private askedFaults: Set<string> | null = null;
 
   /** `f` answering a question, with what its unfoldings read that a hole left unknown. */
   /** A QUESTION RUNS UNDER ITS OWN BUDGET, counted from nothing, the world's its ceiling: steps, rows and their peak, the budget and the wall it
@@ -1079,14 +1083,15 @@ export class AggEval {
     try { return f(); } finally { [this.steps, this.rows, this.peakRows, this.budget, this.wallSpent] = saved; }
   }
 
-  answering<T>(f: () => T): [T, Unknown[], Unknown[]] {
+  answering<T>(f: () => T): [T, Unknown[], Unknown[], Term[]] {
     const was = this.asking, saved = this.renameCounter;
     this.asking = true;
     this.renameCounter = 0;
     this.asked = [];
     this.demandTrail = [];
-    try { const t = f(); return [t, this.asked, this.demandTrail]; } finally {
-      this.asking = was; this.renameCounter = saved; this.asked = []; this.demandTrail = []; this.forgetAsked();
+    const faults = this.askedFaults = new Set<string>();
+    try { const t = f(); return [t, this.asked, this.demandTrail, [...faults].map((r) => this.ruleMarker(r))]; } finally {
+      this.askedFaults = null; this.asking = was; this.renameCounter = saved; this.asked = []; this.demandTrail = []; this.forgetAsked();
     }
   }
 
@@ -3198,9 +3203,9 @@ export class AggEval {
             const faults = this.faultCount;
             const s2s = this.evalBuiltins(b.op, b.l, b.r, a.s, ruleId);
             for (const s2 of s2s) next.push({ s: s2, prems: [...a.prems, { t: 'bi', desc: '' }] });
-            if (s2s.length === 0 && this.faultCount > faults && this.firing) {
-              if (this.lattices.size > 0) this.latticeFault(ruleId, a.s, a.prems);
-              if (depth === 0) this.plainFault(ruleId, a.s, b);
+            if (s2s.length === 0 && this.faultCount > faults && (this.firing || this.askedFaults !== null)) {
+              if (this.firing && this.lattices.size > 0) this.latticeFault(ruleId, a.s, a.prems);
+              if (this.firing && depth === 0) this.plainFault(ruleId, a.s, b);
               this.demandFault(depth, a.s);
             }
           } else {
@@ -5840,12 +5845,17 @@ export class AggEval {
     for (const p of new Set([...nr.keys.values()].map((k) => k.rel))) if (reachesIn(deps, p, head)) nr.faulted.add(p);
   }
 
-  /** A FAULT BELOW A CALL ANSWERED ON DEMAND, in a firing. */
+  /** A FAULT BELOW A CALL ANSWERED ON DEMAND, in a firing or a question. */
   private demandFault(depth: number, s: Subst): void {
-    if (depth === 0 || !this.firing) return;
+    if (depth === 0 || !(this.firing || this.askedFaults !== null)) return;
     const head = this.demandHeads[this.demandHeads.length - 1];
     if (head === undefined) return;
     const u = this.litUnknown(head, s);
+    if (!this.firing) {
+      if (this.lastFaultRule !== null) this.askedFaults!.add(this.lastFaultRule);
+      this.demandTrail.push(u);
+      return;
+    }
     this.faultEdge(u);
     this.plainPending.push([u, true]);
   }
@@ -7223,7 +7233,7 @@ export class AggEval {
     this.bumpSteps();
     if (depth > MAX_DEPTH) {
       this.wallSpent = ['depth', depth, MAX_DEPTH];
-      throw new Wall(BUDGET_REASON);
+      throw new Wall(BUDGET_REASON, null, true);
     }
     const rn = this.renameClause(r.clause);
     const head = rn.head;

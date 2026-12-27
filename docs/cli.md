@@ -481,8 +481,11 @@ below may be short of the whole answer]` and its last says why and which flag
 moves it: `[partial: the world stopped at the memory wall: ...]` (the wall's
 sentence, below), `[partial: the step budget of N
 steps was spent; --budget sets it, a larger one goes further]`, `[partial: the
-row wall of N rows that --space set was met; ...]`, the disk cap, or a scan that
-failed; `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
+row wall of N rows that --space set was met; ...]`, the disk cap, a scan that
+failed, or what the question itself met: `[partial: the question went 512 calls
+deep into rules answered on demand ...]`. An answer that is not known is no
+partial one: it is a row of its own, `? L = _  twice(9, _) is a shrug: ...`, that
+names the rule it rests on, whose file, line and reason stderr says (`unknown: ...`); `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
 line says where to narrow: `narrow: the largest directories of the world by
 facts, of 272812: src/vs/base/browser/ui 32% (88592 facts), ...`, the files'
 facts summed by directory (a directory most of whose facts are one child's is
