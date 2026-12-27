@@ -128,7 +128,8 @@ unit_holder[graph](U, D) :- reexport_holder[code](M), file_of[code](M, P), unit[
 mod_member[graph](U, Key, X) :- unit_holder[graph](U, D), method_of[graph](D, Key, X).
 asks_member[graph](D, Key) :- member[value](_, O, Key), denotes[graph](O, mod(U)), unit_holder[graph](U, D).
 asks_member[graph](D, Name) :- at_root[graph](N, P), reads[graph](N, Name), unit[code](P, U), unit_holder[graph](U, D).
-found[graph](N, X, scope) :- unit_holder[graph](U, D), unit[code](P, U), at_root[graph](N, P), reads[graph](N, Name), method_of[graph](D, Name, X).
+found[graph](N, X, scope) :- mod_member[graph](U, Name, X), root_reads[graph](U, Name, N).
+root_reads[graph](U, Name, N) :- unit_holder[graph](U, _), unit[code](P, U), at_root[graph](N, P), reads[graph](N, Name).
 
 -- where a method declared outside its type (receiver[code]) reads that type's members bare (receiver_scope[code]; C++'s `void T::m()`),
 -- as one written inside it

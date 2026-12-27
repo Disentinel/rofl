@@ -4883,7 +4883,9 @@ work(w_js_walk_rules_enter_by_a_key,
 work_state(w_js_walk_rules_enter_by_a_key, open).
 work(w_graph_and_rust_rules_enter_by_a_word,
   "RULES OF @graph AND @rust THAT ENTER A JOIN BY A WORD (2026-12-23). The lint's word_first names assign, denotes, found, oc_lfound, api_obj and seeded in the shared graph, and denotes, eff_ask, eff_on, fv, path_text and val in the Rust model: each is excused as `unread` in its lint.rofl. Over the JS model the same shape hid its largest products. Next: reorder them (the premise bound by a node first), compare every relation by count and hash, take the rows out.").
-work_state(w_graph_and_rust_rules_enter_by_a_word, open).
+work_state(w_graph_and_rust_rules_enter_by_a_word, done).
+work_closed_by(w_graph_and_rust_rules_enter_by_a_word, "domains/cs/software/code/graph/graph.rofl").
+work_closed_by(w_graph_and_rust_rules_enter_by_a_word, "domains/cs/software/code/rust/types.rofl").
 work(w_explain_json_says_ok_over_a_refused_file,
   "`rofl explain --json` ANSWERS ok: true WHEN A RULE FILE WAS REFUSED (2026-12-23). The refusal is on stderr alone; the JSON profiles the world without that file, so a reader of the JSON compares two different models. It also says of every world that boot.rofl was refused ($kernel_authority comes too late), which teaches to ignore the line. Next: the refused files in the JSON and ok: false; no such line for boot.rofl.").
 work_state(w_explain_json_says_ok_over_a_refused_file, done).
@@ -5413,7 +5415,7 @@ work_state(w_rust_what_an_impl_gives_by_the_trait_s_argument, done).
 work_closed_by(w_rust_what_an_impl_gives_by_the_trait_s_argument, "domains/cs/software/code/rust/types.rofl").
 work_closed_by(w_rust_what_an_impl_gives_by_the_trait_s_argument, "examples/rust/runs/src/kin.rs").
 work(w_rust_misses_of_one_line_each,
-  "WHAT IS LEFT OF THE CALLS OF THE CRATES IS A ROW OR TWO TO A CAUSE (2026-12-27, f_rust_a_type_said_by_the_place). Closed since the 25th: a `&G` where G is a `&` itself, a closure that gives nothing (`impl ControlFlow for ()`), `<_>::zero()`, `From` told apart by its pointer and its box. Left in bitvec, 16: a write or a mask chosen by the element's type through three generic functions (`store_value`, `O::mask`, `load_be`), `into_vec` of a boxed slice given to `pipe`. In petgraph with its tests, 19: a `&G` in a field asked through a trait (isomorphism.rs:185), `Result<Control<B>, E>` of a closure (dfsvisit), an edge weight said by `IntoWeightedEdge<E>` (csr.rs), the Null of MatrixGraph (matrix_graph.rs:113). In winnow, 15: `ParserError::from_input` by the error type of the place, `Token == TokenKind` through the PartialEq of a list's element. ron: a Visitor of serde asked through a trait the crate has not.").
+  "WHAT IS LEFT OF THE CALLS OF THE CRATES IS A ROW OR TWO TO A CAUSE (2026-12-27, f_rust_a_type_said_by_where_it_lands). bitvec 7: `x.pipe(ManuallyDrop::new)` and `tap_mut` of the crate tap (boxed.rs:223), an address of the crate wyz (ptr/single.rs:1204), `AtomicU8` (vec.rs:93), a call in `assert!(matches!(..))` that the scanner keeps as raw text (ptr/tests.rs:124). petgraph with its tests 8: an edge weight f64 (bellman_ford.rs:247), `.into()` on a `NodeId: Into<NodeIndex<Ix>>` (matrix_graph.rs:697), dfsvisit.rs:112, acyclic.rs:684, undirected_adaptor.rs:236. winnow 7. ron: a Visitor of serde asked through a trait the crate has not. And `ser::Error` beside `de::Error`: two traits of one word outside the crate are one to the model (serde_json, number.rs:447).").
 work_state(w_rust_misses_of_one_line_each, open).
 work(w_js_effects_left_on_the_whole_vscode,
   "WHAT IS LEFT OF FALSE EFFECTS OVER THE WHOLE OF src/vs (6352 files, 2026-12-24). After open calls 7145 of 145 633 functions are said to start a process, and of 6315 effects said of the functions the tests ran 921 were seen. By the forecast over the exported edges the next sources are single functions, not a ring: event.ts:1411 (the leak monitor's stderr, said of all 4638 that subscribe, true but noise), fileService.ts:1091 (any provider behind one method), observableValue.ts:57. 25 to 19 recorded effects are missed with nothing said, among them ahpJsonlLogger.ts:163, a queue of closures written later.").
@@ -5527,10 +5529,14 @@ work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust
 work_closed_by(w_rs_record_on_the_engine_by_hand, "domains/cs/software/code/rust/record/built.ts").
 work(w_rust_iter_copied_is_a_trait_of_the_crate,
   "`xs.iter().copied()` IS SAID TO RUN `copied` OF A TRAIT OF THE CRATE (2026-12-27, `npm run rs:record -- rust/rofl`). arena.rs has `trait Src<T> { fn copied(&self) .. }` with an impl for `[T]` and for `Rc<A>`: `callers[rust]` of it answers 210 places of the engine, nearly all of them `Iterator::copied` of the library; the run went over 18 such lines and none went there. Eleven lines show it: the trait, `impl<T: Copy> Src<T> for [T]`, and `fn a(xs: &[u32]) -> Vec<u32> { xs.iter().copied().collect() }`. It comes by `tcall[rust]`, not by a box (boxed.rofl), it is older than #664 and stands in #669 too. Next: what `.iter()` gives is no slice, so an impl for `[T]` is none of it; and a method the library's type has of its own comes before a trait's.").
-work_state(w_rust_iter_copied_is_a_trait_of_the_crate, open).
+work_state(w_rust_iter_copied_is_a_trait_of_the_crate, done).
+work_closed_by(w_rust_iter_copied_is_a_trait_of_the_crate, "domains/cs/software/code/rust/types.rofl").
+work_closed_by(w_rust_iter_copied_is_a_trait_of_the_crate, "examples/rust/runs/src/kept.rs").
 work(w_rust_function_kept_in_a_static,
   "A FUNCTION PUT IN A STATIC AND CALLED OUT OF IT IS NOT FOLLOWED (2026-12-27, `npm run rs:record -- rust/rofl`): `ON_DISK.get().is_some_and(|f| f(p))` (engine.rs `on_disk`) runs `on_disk` of bin/rofl/seed.rs, which the binary sets there. Of 6075 calls of the engine's own tests the one the model misses. Beside it, `Drop for World` (bin/rofl/serve.rs) and that of mcp.rs at the end of a scope: 8 of 11 named. Next: what `OnceLock::set` is given is what `get` gives, as a field is.").
-work_state(w_rust_function_kept_in_a_static, open).
+work_state(w_rust_function_kept_in_a_static, done).
+work_closed_by(w_rust_function_kept_in_a_static, "domains/cs/software/code/rust/calls.rofl").
+work_closed_by(w_rust_function_kept_in_a_static, "examples/rust/runs/src/kept.rs").
 work(w_engine_exchange_of_nodes_has_no_caller,
   "THE NODES' `Exchange` STOPPED WITH THE OLD EVALUATOR, AND ITS TWO HALVES STAND DIFFERENTLY (2026-12-27). `Wire` (bin/rofl/wire.rs, tcp://) has its work done by mesh's own channels (mesh/mod.rs, `node`): dead, to be deleted. `Swap` (bin/rofl/remote.rs) let nodes meet through a directory or a bucket: nothing does that now, `ROFL_STORE=/dir ROFL_NODE=0/2/r rofl load F` is refused with `ROFL_STORE names 0`, and docs/cli.md, *One world on several engines*, and CLAUDE.md, ROFL_STORE and ROFL_NODE, still promise it. Next: the owner says whether a store is again a way to meet; then connect it, or delete Swap, the trait and the words of the two files.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, done).
