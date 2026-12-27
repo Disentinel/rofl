@@ -2,9 +2,13 @@
 -- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
 -- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
 -- handlers a router keeps and its `match` gives back,
--- functions that came in an object of options, functions kept in a list or a table that somebody else made.
+-- functions that came in an object of options, of an object a cast names, or in a row of a table, functions kept in a list or a table that
+-- somebody else made.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
+bn_ran("casts.ts", 6, "casts.ts", 12).  bn_ran("casts.ts", 7, "casts.ts", 13).  bn_ran("casts.ts", 11, "casts.ts", 13).
+bn_ran("casts.ts", 16, "casts.ts", 4).  bn_ran("casts.ts", 18, "casts.ts", 11).  bn_ran("casts.ts", 22, "casts.ts", 21).
+bn_ran("casts.ts", 31, "casts.ts", 25).  bn_ran("casts.ts", 31, "casts.ts", 27).  bn_ran("casts.ts", 35, "casts.ts", 25).
 bn_ran("chain.js", 4, "chain.js", 7).  bn_ran("chain.js", 5, "chain.js", 8).  bn_ran("chain.js", 7, "chain.js", 8).
 bn_ran("events.js", 6, "events.js", 11).  bn_ran("events.js", 6, "events.js", 16).  bn_ran("events.js", 7, "events.js", 15).
 bn_ran("events.js", 7, "events.js", 17).  bn_ran("events.js", 11, "events.js", 13).  bn_ran("events.js", 14, "events.js", 9).

@@ -1,6 +1,6 @@
 -- js-walk-options.rofl — FUNCTIONS THAT CAME IN AN OBJECT OF OPTIONS, for the walk of values (js-walk.rofl). A compiler is handed
 -- `{ lists: [...a, ...b], tables: extend({}, a, b), onError }`, keeps it far from where it was written, and runs what it holds
--- (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
+-- (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts, casts.ts).
 
 -- `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
 -- So is that of `has(T, k) ? T[k] : T.plain`, unless T is a table in sight that nothing is put on later: all it
@@ -49,3 +49,23 @@ does[walk](Y, at(each, J)) :- asked[walk](B, nth(_), J), written[walk](B, all_of
 in_the_text[walk](T)       :- filled_here[walk](T), takes[walk](T, C), merge_to_arg[flow](X, C), literal_obj[walk](X).
 walked_name[walk](D)       :- enumerates[value](_, T, _), sees_binder[code](T, D), writes_under[walk](D).
 writes_under[walk](D)      :- assign[value](_, N, _), computed_key[code](N, E), sees_binder[code](E, D).
+
+-- `(node.type as typeof Impl).run(node, tools)`: whoever handed the node in, the cast names the one object it is. Of an object written
+-- out in sight, whose functions are run there; a value that is in sight itself says what it is (`{ .. } as typeof defaults`)
+takes[walk](E, O)          :- cast_names[walk](E, O).
+cast_names[walk](E, O)     :- cast[code](E), type_at[code](E, T), unary[type](T, "typeof", Q), node_of[flow](Q, O), table_fn[walk](O, _),
+                              passes[value](E, X), not has_node[flow](X).
+
+-- `const { message } = rows[key]; message(..)`, `rows[key].message(..)`: a table in sight whose rows are objects; the member asked for is
+-- run in each row that has it, and which key came is not asked, as with a table of functions
+does[walk](V, run(C))      :- inner_run[walk](C, N), inner_says[walk](N, R, K), has[walk](R, K, V).
+inner_run[walk](C, N)      :- inner_name[walk](N), callee[walk](C, N).
+inner_run[walk](C, N)      :- inner_run[walk](C, F), takes[walk](F, N), inner_name[walk](N).
+inner_name[walk](N)        :- inner_says[walk](N, _, _).
+inner_name[walk](F)        :- inner_name[walk](N), takes[walk](F, N).
+inner_says[walk](N, R, K)  :- inner_of[walk](U, R), mem[walk](N, U, K).
+inner_of[walk](U, R)       :- elof[walk](U, X), inners_at[walk](X, O), inner_in[walk](O, R).
+inner_of[walk](Y, R)       :- inner_of[walk](U, R), takes[walk](Y, U).
+inners_at[walk](O, O)      :- inner_in[walk](O, _).
+inners_at[walk](X, O)      :- inners_at[walk](Y, O), takes[walk](X, Y).
+inner_in[walk](O, R)       :- obj_prop[code](O, _, V), node_of[flow](V, R), table_fn[walk](R, _).

@@ -1,6 +1,6 @@
 ---
 world: js-walk-options
-books: code, flow, main, value, walk
+books: code, flow, main, type, value, walk
 default: walk
 ---
 
@@ -8,7 +8,7 @@ default: walk
 
 > js-walk-options.rofl — FUNCTIONS THAT CAME IN AN OBJECT OF OPTIONS, for the walk of values (js-walk.rofl). A compiler is handed
 > `{ lists: [...a, ...b], tables: extend({}, a, b), onError }`, keeps it far from where it was written, and runs what it holds
-> (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
+> (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts, casts.ts).
 
 > `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
 > So is that of `has(T, k) ? T[k] : T.plain`, unless T is a table in sight that nothing is put on later: all it
@@ -18,8 +18,9 @@ default: walk
 Reads:
 
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
-- from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of)
+- from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [type_at](js-callgraph.rofl.md#type_at)
+- from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the flow: [has_node](js-dataflow.rofl.md#has_node), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [spread](js-jsx.rofl.md#spread)
 - from js-named-calls: [filled_here](js-named-calls.rofl.md#filled_here), [run_as](js-named-calls.rofl.md#run_as)
@@ -36,6 +37,13 @@ Reads:
   - <a id="enumerates"></a>`enumerates`
   - <a id="logical"></a>`logical`
   - <a id="spread_args"></a>`spread_args`
+  - <a id="unary"></a>`unary`
+
+## Words
+
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A node is the value of a node O if [`cast_names`](#cast_names)(it, O).
 
 `run_as`(X) if [`run_behind`](#run_behind)(X) and a node X [has the computed key](js-dataflow.rofl.md#computed_key) some node.
 
@@ -160,4 +168,55 @@ A node is asked a job N if all of:
   - [`assign`](#assign)(something, N, something);
   - a node N [has the computed key](js-dataflow.rofl.md#computed_key) E;
   - E [sees](js-dataflow.rofl.md#sees_binder) D.
+
+> `(node.type as typeof Impl).run(node, tools)`: whoever handed the node in, the cast names the one object it is. Of an object written
+> out in sight, whose functions are run there; a value that is in sight itself says what it is (`{ .. } as typeof defaults`)
+
+<a id="cast_names"></a>`cast_names`(E, O) if all of:
+  - [`cast`](js-callgraph.rofl.md#cast)(E);
+  - [`type_at`](js-callgraph.rofl.md#type_at)(E, T);
+  - [`unary`](#unary)(T, "typeof", Q) in the type;
+  - a node Q [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`table_fn`](js-walk-forms.rofl.md#table_fn)(O, something);
+  - [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
+  - unless [`has_node`](js-dataflow.rofl.md#has_node)(X).
+
+> `const { message } = rows[key]; message(..)`, `rows[key].message(..)`: a table in sight whose rows are objects; the member asked for is
+> run in each row that has it, and which key came is not asked, as with a table of functions
+
+A node is asked run(C) if all of:
+  - [`inner_run`](#inner_run)(C, N);
+  - [`inner_says`](#inner_says)(N, R, K);
+  - [`has`](js-jsx.rofl.md#has)(R, K, it).
+
+<a id="inner_run"></a>`inner_run`(C, N) either:
+
+1. if [`inner_name`](#inner_name)(N) and an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
+2. if all of:
+   - [`inner_run`](#inner_run)(C, F);
+   - a node F [is the value of](js-bundles.rofl.md#takes) a node N;
+   - [`inner_name`](#inner_name)(N).
+
+<a id="inner_name"></a>`inner_name`(N) if [`inner_says`](#inner_says)(N, something, something).
+
+`inner_name`(F) if [`inner_name`](#inner_name)(N) and a node F [is the value of](js-bundles.rofl.md#takes) a node N.
+
+<a id="inner_says"></a>`inner_says`(N, R, K) if [`inner_of`](#inner_of)(U, R) and a node N [reads the key](js-bundles.rofl.md#mem) of a node U a key K.
+
+<a id="inner_of"></a>`inner_of`(U, R) if all of:
+  - a node U [is an element of](js-text.rofl.md#elof) a node X;
+  - [`inners_at`](#inners_at)(X, O);
+  - [`inner_in`](#inner_in)(O, R).
+
+`inner_of`(Y, R) if [`inner_of`](#inner_of)(U, R) and a node Y [is the value of](js-bundles.rofl.md#takes) a node U.
+
+<a id="inners_at"></a>`inners_at`(O, N) either:
+
+1. if [`inner_in`](#inner_in)(O, something) and N is O;
+2. if [`inners_at`](#inners_at)(Y, N) and O [is the value of](js-bundles.rofl.md#takes) a node Y.
+
+<a id="inner_in"></a>`inner_in`(O, R) if all of:
+  - a node O [has the property](js-dataflow.rofl.md#obj_prop) some node holding a node V;
+  - V [holds the node](js-dataflow.rofl.md#node_of) R;
+  - [`table_fn`](js-walk-forms.rofl.md#table_fn)(R, something).
 

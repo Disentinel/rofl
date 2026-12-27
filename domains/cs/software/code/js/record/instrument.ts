@@ -80,6 +80,14 @@ export function instrument(text: string, rel: string): string {
     const enter = `const ${mine}=$R$.${gen ? 'b' : 'e'}(${i}${gen ? (slot ? ',$p' : ',null') : ''});`;
     if (n.name && ts.isComputedPropertyName(n.name)) visit(n.name);
     ps.forEach(visit);
+    // `get({ _: instance }, key)`: the pattern may run a getter, so the function is entered at the first name it reads
+    const pat = ps.map((p) => p.name).find((x): x is ts.ObjectBindingPattern => ts.isObjectBindingPattern(x) && !!x.elements.length && !x.elements[0].dotDotDotToken);
+    if (pat) {
+      const { propertyName: k, name } = pat.elements[0], early = `$R$.h(${i},`;
+      if (!k) open.push([name.getStart(sf), `[${early}${JSON.stringify((name as ts.Identifier).text)})]:`]);
+      else if (ts.isComputedPropertyName(k)) wrap(k.expression, early, () => {}, ')');
+      else wrap(k, `[${early}${ts.isIdentifier(k) ? '"' : ''}`, () => {}, `${ts.isIdentifier(k) ? '"' : ''})]`);
+    }
     if (slot) { const e = ps.length ? ps[ps.length - 1].end : -1; close.push([ps.length ? (ps.hasTrailingComma ? ps.end : e) : ps.pos, `${ps.length && !ps.hasTrailingComma ? ',' : ''}$p=$R$.g(${i})`]); }
     frame = mine;
     if (ts.isBlock(b)) {
