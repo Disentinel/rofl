@@ -685,11 +685,6 @@ impl Heap {
         }
     }
     #[inline(always)]
-    /// How many functors are named: those of the base and those above it.
-    pub fn funcs_len(&self) -> u32 {
-        self.f0 + self.top.funcs.len() as u32
-    }
-    #[inline(always)]
     fn dict_of(&self) -> &Dict {
         self.syms.dict.as_ref().expect("a term of a dictionary this heap does not read")
     }

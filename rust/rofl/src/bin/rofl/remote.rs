@@ -25,43 +25,6 @@ pub trait Store: Send + Sync {
     fn put(&self, key: &str, bytes: &[u8], cond: Option<Cond>) -> Result<bool, String>;
 }
 
-/// This run as node `i` of `n` evaluating one world with the others, `ROFL_NODE=i/n/run`, through the store.
-pub fn node() -> Option<Result<rofl::engine::dist::Dist, String>> {
-    let at = std::env::var("ROFL_NODE").ok().filter(|v| !v.is_empty())?;
-    let parse = || -> Result<rofl::engine::dist::Dist, String> {
-        let bad = || format!("ROFL_NODE={at}: say it as node/nodes/run, as 0/3/r1");
-        let mut p = at.splitn(3, '/');
-        let i: u32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(bad)?;
-        let n: u32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(bad)?;
-        let run = p.next().filter(|r| !r.is_empty() && !r.contains('/')).ok_or_else(bad)?;
-        if i >= n || n > 31 {
-            return Err(bad());
-        }
-        let at = std::env::var("ROFL_STORE").unwrap_or_default();
-        if let Some(addresses) = at.strip_prefix("tcp://") {
-            let addresses: Vec<String> = addresses.split(',').map(str::to_string).collect();
-            if addresses.len() != n as usize {
-                return Err(format!("ROFL_STORE={at}: {} addresses for {n} nodes; give each node's, node 0's first", addresses.len()));
-            }
-            return Ok(rofl::engine::dist::Dist::new(i, n, run.to_string(), std::sync::Arc::new(crate::wire::Wire::connect(i, addresses)?)));
-        }
-        let st = store().ok_or("ROFL_NODE needs ROFL_STORE: the nodes meet through it")??;
-        Ok(rofl::engine::dist::Dist::new(i, n, run.to_string(), std::sync::Arc::new(Swap(st))))
-    };
-    Some(parse())
-}
-
-struct Swap(Box<dyn Store>);
-
-impl rofl::engine::dist::Exchange for Swap {
-    fn put(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
-        self.0.put(key, bytes, None).map(|_| ())
-    }
-    fn get(&self, key: &str) -> Result<Option<Vec<u8>>, String> {
-        Ok(self.0.get(key)?.map(|(b, _)| b))
-    }
-}
-
 /// The store `ROFL_STORE` names, if any.
 pub fn store() -> Option<Result<Box<dyn Store>, String>> {
     let at = std::env::var("ROFL_STORE").ok().filter(|v| !v.is_empty())?;

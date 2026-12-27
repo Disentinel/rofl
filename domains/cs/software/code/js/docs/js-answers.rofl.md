@@ -26,7 +26,7 @@ Reads:
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [a_mem](js-walk.rofl.md#a_mem), [host_list](js-walk.rofl.md#host_list), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te)
+- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -185,11 +185,27 @@ In the effect:
 > handed or keeps, or waits for it, and G is one of the several it may be; which one, the caller knows. `heard[effect](C, G, E)`: C, on the very
 > object it is called on, runs the listener G, and G does E.
 
+`open_call` of C and G is read through its rules and never stored.
+
 <a id="open_call"></a>`open_call`(C, G) either:
+
+1. if [`open_at`](#open_at)(C, G);
+2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C) and [`pooled`](js-walk-effects.rofl.md#pooled)(G).
+
+<a id="open_at"></a>`open_at`(C, G) either:
 
 1. if [`open_call`](#open_call)(C) in the walk and [`answer`](js-walk-effects.rofl.md#answer)(C, G);
 2. if [`open_call`](#open_call)(C) in the walk and [`runs_kept`](js-walk-effects.rofl.md#runs_kept)(C, G);
 3. if [`open_wait`](js-walk-effects.rofl.md#open_wait)(C) and [`awaited`](js-walk-effects.rofl.md#awaited)(C, G).
+
+> what C may do for all it may run, once: not each of the hundreds a queue may hold, for each effect
+
+<a id="open_does"></a>`open_does`(C, E) either:
+
+1. if [`open_at`](#open_at)(C, G) and [the effect](#effect_of) of G is an effect E;
+2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C) and [`pool_does`](#pool_does)(E).
+
+<a id="pool_does"></a>`pool_does`(E) if [`pooled`](js-walk-effects.rofl.md#pooled)(G) and [the effect](#effect_of) of G is an effect E.
 
 <a id="heard"></a>`heard`(C, G, E) if [`heard`](#heard)(C, G) in the walk and [the effect](#effect_of) of G is an effect E.
 
@@ -197,24 +213,21 @@ In the effect:
 
 <a id="by_other"></a>`by_other`(F, C, E) either:
 
-1. if all of:
-   - [`open_call`](#open_call)(C, G);
-   - [the effect](#effect_of) of G is an effect E;
-   - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
+1. if [`open_does`](#open_does)(C, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
 2. if [`heard`](#heard)(C, something, E) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
 3. if all of:
    - [`from_hand`](#from_hand)(C, G);
-   - [the effect](#effect_of) of G is an effect E;
+   - [the effect](#effect_of) of G is E;
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
 4. if all of:
    - [`left_later`](#left_later)(C, G);
-   - [the effect](#effect_of) of G is an effect E;
+   - [the effect](#effect_of) of G is E;
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - unless [the effect](#effect_of) of F is E;
 5. if all of:
    - [`by_class`](#by_class)(C, something, E);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
-   - unless [the effect](#effect_of) of F is an effect E.
+   - unless [the effect](#effect_of) of F is E.
 
 > `dispatcher.close()`, a method that does E for some of its heirs: whose object it is C does not say
 
@@ -255,9 +268,11 @@ In the code:
 1. if C [comes out of](js-dataflow.rofl.md#external_value) S and C [is a call site](js-callgraph.rofl.md#call_site) in some file;
 2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and C [calls what is at](js-jsx.rofl.md#callee) some node.
 
-> THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
-> program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
-> keeps it once, `from_hub`, and a way that comes to it stops there. `ends(S, N)`: the throw at S comes to N.
+> THE WAY OF A THROW, from where it stands up to the try that takes it. Most of the calls of a program go round in one ring,
+> the waits for its promises in another, and a way that comes into a ring goes wherever the ring goes. So what is above the
+> ring is kept once, and `from`, a way of its own, stops at it. A ring is known by a place H in it, one of the half a dozen
+> most ways go through (`heart`, and only where more ways go through it than there are throws). `ends(S, N)`: the throw at S
+> comes to N.
 
 In the walk:
 
@@ -267,33 +282,48 @@ In the walk:
 
 <a id="comes_by"></a>`comes_by`(F, N) if [`up`](js-types.rofl.md#up)(F, something) in the walk and N is the number of G such that ([`up`](js-types.rofl.md#up)(F, G) in the walk).
 
-<a id="hub"></a>`hub`(F) if all of:
+<a id="hub"></a>`hub`(F, W) if all of:
   - [`ways_on`](#ways_on)(F, X);
   - [`comes_by`](#comes_by)(F, B);
   - W is X * B;
   - [`n_throws`](#n_throws)(N);
   - W > N.
 
+<a id="heart"></a>`heart`(H) if [`hub`](#hub)(H, W), N is the number of F such that ([`hub`](#hub)(F, V) and V > W), and N < 6.
+
+<a id="over_ring"></a>`over_ring`(H, N) either:
+
+1. if [`heart`](#heart)(H) and N is H;
+2. if [`over_ring`](#over_ring)(H, F) and [`up`](js-types.rofl.md#up)(N, F) in the walk.
+
+<a id="under_ring"></a>`under_ring`(H, N) either:
+
+1. if [`heart`](#heart)(H) and N is H;
+2. if [`under_ring`](#under_ring)(H, G) and [`up`](js-types.rofl.md#up)(G, N) in the walk.
+
+<a id="in_ring"></a>`in_ring`(F, H) if [`over_ring`](#over_ring)(H, F) and [`under_ring`](#under_ring)(H, F).
+
+<a id="rings"></a>`rings`(F) if [`in_ring`](#in_ring)(F, something).
+
 <a id="from"></a>`from`(X, N) either:
 
 1. if [`starts`](js-walk-throws.rofl.md#starts)(something, X) and N is X;
-2. if [`from`](#from)(X, F) and [`up`](js-types.rofl.md#up)(N, F) in the walk, unless [`hub`](#hub)(F).
+2. if all of:
+   - [`from`](#from)(X, F);
+   - [`up`](js-types.rofl.md#up)(N, F) in the walk;
+   - unless [`rings`](#rings)(F).
 
-<a id="from_hub"></a>`from_hub`(H, G) either:
-
-1. if [`hub`](#hub)(H) and [`up`](js-types.rofl.md#up)(G, H) in the walk;
-2. if [`from_hub`](#from_hub)(H, F) and [`up`](js-types.rofl.md#up)(G, F) in the walk.
+<a id="into_ring"></a>`into_ring`(S, H) if all of:
+  - [`starts`](js-walk-throws.rofl.md#starts)(S, X);
+  - [`from`](#from)(X, F);
+  - [`in_ring`](#in_ring)(F, H).
 
 `ends` of S and N is read through its rules and never stored.
 
 <a id="ends"></a>`ends`(S, N) either:
 
 1. if [`starts`](js-walk-throws.rofl.md#starts)(S, X) and [`from`](#from)(X, N);
-2. if all of:
-   - [`starts`](js-walk-throws.rofl.md#starts)(S, X);
-   - [`from`](#from)(X, H);
-   - [`hub`](#hub)(H);
-   - [`from_hub`](#from_hub)(H, N).
+2. if [`into_ring`](#into_ring)(S, H) and [`over_ring`](#over_ring)(H, N).
 
 `thrown_by` of F and V is read through its rules and never stored.
 

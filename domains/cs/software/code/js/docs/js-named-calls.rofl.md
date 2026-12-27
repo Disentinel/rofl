@@ -25,6 +25,7 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [ext_call](js-dataflow.rofl.md#ext_call), [is_param](js-dataflow.rofl.md#is_param), [key_at](js-dataflow.rofl.md#key_at), [lit_of](js-dataflow.rofl.md#lit_of), [member_at](js-dataflow.rofl.md#member_at), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
+- from js-guards, in the gate: [asks_at](js-guards.rofl.md#asks_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [one_of](js-prototypes.rofl.md#one_of), [proto](js-prototypes.rofl.md#proto), [proto_read](js-prototypes.rofl.md#proto_read), [walks_all](js-prototypes.rofl.md#walks_all)
@@ -289,7 +290,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
    - a node C [is asked](js-bundles.rofl.md#does) what(X);
    - [`for_a_call`](#for_a_call)(X).
 
-`names_a`(T) if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, something, U).
+`names_a`(T) if [`names_a`](#names_a)(U) and [`asks_at`](js-guards.rofl.md#asks_at)(T, something, U) in the walk.
 
 `names_a`(T) if [`names_a`](#names_a)(U) and a job T [hands on](#jobs) a job U.
 
@@ -299,10 +300,10 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
 <a id="names_k"></a>`names_k`(T, K) either:
 
-1. if [`names_a`](#names_a)(U) and [`asks_at`](#asks_at)(T, K, U);
+1. if [`names_a`](#names_a)(U) and [`asks_at`](js-guards.rofl.md#asks_at)(T, K, U) in the walk;
 2. if T [holds the job](js-walk.rofl.md#j_full) U and [`names_k`](#names_k)(U, K).
 
-<a id="asks_at"></a>`asks_at`(T, K, U) if a job T [hands on](#jobs) at(K, U).
+`asks_at`(T, K, U), in the walk if a job T [hands on](#jobs) at(K, U).
 
 > `kind.toLowerCase()` of a name is the name in small letters
 

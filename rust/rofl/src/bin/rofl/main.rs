@@ -39,7 +39,6 @@ mod sarif;
 mod seed;
 mod scale;
 mod serve;
-mod wire;
 
 /// `rofl --help` and `rofl VERB --help`: the section of help.txt under `== VERB`, the whole engine's under `== rofl`.
 fn help(verb: &str) -> String {

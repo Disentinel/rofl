@@ -141,3 +141,39 @@ fn several_processes_answer_as_one() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A question verb asks a world on several processes over tcp too, and a place no process can meet at is refused with
+/// the ways they can (until 2026-12-27 `rofl load` listened at the addresses twice, and the run broke).
+#[test]
+fn a_verb_asks_a_world_on_several_processes() {
+    let dir = std::env::temp_dir().join(format!("rofl-verb-cluster-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("w.rofl");
+    std::fs::write(&file, "edge(a, b). edge(b, c). edge(c, d).\npath(X, Y) :- edge(X, Y).\npath(X, Z) :- path(X, Y), edge(Y, Z).\n").unwrap();
+    let ask = |node: Option<(usize, &str)>| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        c.args(["load", "--ask", "path(X, Y)"]).arg(&file).env("ROFL_NODE_WAIT", "20").stdout(Stdio::piped()).stderr(Stdio::piped());
+        if let Some((i, store)) = node {
+            c.env("ROFL_NODE", format!("{i}/2/verb")).env("ROFL_STORE", store);
+        }
+        c.spawn().unwrap()
+    };
+    let one = ask(None).wait_with_output().unwrap();
+    let store = format!("tcp://{}", ports(2).iter().map(|p| format!("127.0.0.1:{p}")).collect::<Vec<_>>().join(","));
+    let mut kids = [ask(Some((0, &store))), ask(Some((1, &store)))];
+    let t0 = Instant::now();
+    while kids.iter_mut().any(|k| k.try_wait().unwrap().is_none()) {
+        if t0.elapsed() > LIMIT {
+            kids.iter_mut().for_each(|k| drop(k.kill()));
+            panic!("two processes: not done in {LIMIT:?}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let [a, b] = kids.map(|k| k.wait_with_output().unwrap());
+    assert!(a.status.success() && b.status.success(), "{}{}", String::from_utf8_lossy(&a.stderr), String::from_utf8_lossy(&b.stderr));
+    assert_eq!(String::from_utf8_lossy(&a.stdout), String::from_utf8_lossy(&one.stdout));
+    let refused = ask(Some((0, dir.to_str().unwrap()))).wait_with_output().unwrap();
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("ROFL_STORE=lan"), "{}", String::from_utf8_lossy(&refused.stderr));
+    std::fs::remove_dir_all(&dir).ok();
+}

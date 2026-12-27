@@ -26,7 +26,7 @@ Reads:
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [imp](js-text.rofl.md#imp), [modm](js-text.rofl.md#modm), [this_of](js-text.rofl.md#this_of)
-- from js-types, in the typed: [own_param](js-types.rofl.md#own_param)
+- from js-types, in the typed: [made_cls](js-types.rofl.md#made_cls), [own_param](js-types.rofl.md#own_param)
 - from js-walk: [above](js-walk.rofl.md#above), [look](js-walk.rofl.md#look), [socket](js-walk.rofl.md#socket)
 - from js-walk-throws: [tok](js-walk-throws.rofl.md#tok)
 - from outside these files, in the tree:
@@ -85,9 +85,9 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - X [holds the node](js-dataflow.rofl.md#node_of) M;
   - M [is a function value](js-surface.rofl.md#fn_value).
 
-<a id="made_cls"></a>`made_cls`(E) if [`initialiser`](#initialiser)(E, something, something).
+`made_cls`(E), in the walk if [`initialiser`](#initialiser)(E, something, something).
 
-<a id="made_by_fn"></a>`made_by_fn`(E, F) if [`made_cls`](#made_cls)(E) and a call E [resolves to](js-callgraph.rofl.md#resolves) F.
+<a id="made_by_fn"></a>`made_by_fn`(E, F) if [`made_cls`](js-types.rofl.md#made_cls)(E) in the walk and a call E [resolves to](js-callgraph.rofl.md#resolves) F.
 
 > (`inst ??= {}` first, and it is still the object)
 
@@ -140,19 +140,19 @@ A node is the this of the class E if [`the_new`](#the_new)(it, E).
 
 <a id="names_made"></a>`names_made`(X, B) either:
 
-1. if a node X [is the value of](js-bundles.rofl.md#takes) a node B and [`made_cls`](#made_cls)(B);
-2. if [`imp`](js-text.rofl.md#imp)(X, B) and [`made_cls`](#made_cls)(B);
+1. if a node X [is the value of](js-bundles.rofl.md#takes) a node B and [`made_cls`](js-types.rofl.md#made_cls)(B) in the walk;
+2. if [`imp`](js-text.rofl.md#imp)(X, B) and [`made_cls`](js-types.rofl.md#made_cls)(B) in the walk;
 3. if all of:
    - [`imp`](js-text.rofl.md#imp)(O, P);
    - a node X [reads the key](js-bundles.rofl.md#mem) of a node O a key K;
    - [`modm`](js-text.rofl.md#modm)(P, K, B);
-   - [`made_cls`](#made_cls)(B);
+   - [`made_cls`](js-types.rofl.md#made_cls)(B) in the walk;
 4. if all of:
    - [`imp`](js-text.rofl.md#imp)(O, P);
    - a node X [reads the key](js-bundles.rofl.md#mem) of a node O a key K;
    - [`modm`](js-text.rofl.md#modm)(P, K, V);
    - a node V [is the value of](js-bundles.rofl.md#takes) a node B;
-   - [`made_cls`](#made_cls)(B).
+   - [`made_cls`](js-types.rofl.md#made_cls)(B) in the walk.
 
 > WHAT THE INITIALISER PUTS THERE, on the object or on a part of it
 
@@ -199,7 +199,7 @@ A class holds for its objects K and F if [`laid_fn`](#laid_fn)(it, K, something,
   - [`of_maker`](#of_maker)(B);
   - [`look`](js-walk.rofl.md#look)(B, K, M).
 
-<a id="of_maker"></a>`of_maker`(E) if [`made_cls`](#made_cls)(E).
+<a id="of_maker"></a>`of_maker`(E) if [`made_cls`](js-types.rofl.md#made_cls)(E) in the walk.
 
 `of_maker`(part(E, K)) if [`has_part`](#has_part)(E, K).
 
