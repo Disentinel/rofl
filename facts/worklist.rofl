@@ -4883,7 +4883,9 @@ work(w_js_walk_rules_enter_by_a_key,
 work_state(w_js_walk_rules_enter_by_a_key, open).
 work(w_graph_and_rust_rules_enter_by_a_word,
   "RULES OF @graph AND @rust THAT ENTER A JOIN BY A WORD (2026-12-23). The lint's word_first names assign, denotes, found, oc_lfound, api_obj and seeded in the shared graph, and denotes, eff_ask, eff_on, fv, path_text and val in the Rust model: each is excused as `unread` in its lint.rofl. Over the JS model the same shape hid its largest products. Next: reorder them (the premise bound by a node first), compare every relation by count and hash, take the rows out.").
-work_state(w_graph_and_rust_rules_enter_by_a_word, open).
+work_state(w_graph_and_rust_rules_enter_by_a_word, done).
+work_closed_by(w_graph_and_rust_rules_enter_by_a_word, "domains/cs/software/code/graph/graph.rofl").
+work_closed_by(w_graph_and_rust_rules_enter_by_a_word, "domains/cs/software/code/rust/types.rofl").
 work(w_explain_json_says_ok_over_a_refused_file,
   "`rofl explain --json` ANSWERS ok: true WHEN A RULE FILE WAS REFUSED (2026-12-23). The refusal is on stderr alone; the JSON profiles the world without that file, so a reader of the JSON compares two different models. It also says of every world that boot.rofl was refused ($kernel_authority comes too late), which teaches to ignore the line. Next: the refused files in the JSON and ok: false; no such line for boot.rofl.").
 work_state(w_explain_json_says_ok_over_a_refused_file, done).

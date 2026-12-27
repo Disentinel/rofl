@@ -1128,7 +1128,8 @@ shape_impl[rust](I, K, S) :- for_every[rust](I, F), impl_key[rust](I, K), fn_sig
 -- `fn map_res<O, E, F: Fn() -> Result<O, E>>(f: F)`, and `alt(&mut [digit])` of a `P: Parser<I, O, E>` that every function of
 -- the shape is: the parameter is a part of what the function handed in gives
 deep_run[rust](C, F, P, J) :- crun[rust](C, G), gives_deep[rust](G, F, P, J).
-binds_ty[rust](C, P, X) :- deep_run[rust](C, F, P, J), binds_ty[rust](C, F, Ft), out_of[rust](Ft, T), targ[rust](T, J, X).
+binds_ty[rust](C, P, X) :- out_of[rust](Ft, T), deep_binds[rust](C, P, J, Ft), targ[rust](T, J, X).
+deep_binds[rust](C, P, J, Ft) :- deep_run[rust](C, F, P, J), binds_ty[rust](C, F, Ft).
 gives_deep[rust](G, F, P, J) :- fn_sig[rust](p(F), S), fn_param[rust](G, F), declared[type](S, R), written[rust](R, T0), targ[rust](T0, J, p(P)).
 binds_ty[rust](C, P, Y) :- binds_ty[rust](C, F, X), asks_with[rust](p(F), K, J, p(P)), arg_by[rust](X, K, J, Y).
 -- arg_by(X, K, J, Y): X answers the trait K with Y in the place J. A function by what it gives; a type of the crate by its impl,

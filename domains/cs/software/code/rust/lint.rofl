@@ -218,7 +218,6 @@ lint_no_instance(box_of, "a type written and the type of the crate in its bracke
 shape_ok(num_beside, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
 shape_ok(bound_says, cross_product, "small_side: the few names the Error of serde has, by the parameters whose Error is asked").
 shape_ok(sent, word_first, "small_side: the methods of one name that a type and a trait it answers both have, a few in a crate").
-shape_ok(binds_ty, word_first, "small_side: the arguments of a trait, a few, by their number").
 shape_ok(late, word_first, "small_side: the arguments of a trait or a type, a few, by their number").
 shape_ok(type_shape, word_first, "small_side: a table of six rows, by the two ways to lend").
 shape_ok(derefs_into, word_first, "small_side: the types of the crate with a Deref, a few, by what it gives").
