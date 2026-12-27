@@ -568,8 +568,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         };
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
-        // (nor one whose rules read the cells of its aggregates, which it can not say again)
-        let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells());
+        // (nor one whose rules read the cells of its aggregates, where it can not say them again)
+        let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells() && !i.apart);
         if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || !held() && refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));

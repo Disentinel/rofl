@@ -173,3 +173,29 @@ fn a_live_world_is_raised_with_the_cone_kept_and_widened_by_what_it_is_asked() {
     assert!(raised.contains("raised from the kept world"), "{raised}");
     assert!(last.contains("the live world took") && !last.contains("could not answer"), "{last}");
 }
+
+/// A world whose rules read the cells of its aggregates and the members of its lattices stays live too, and says of
+/// each edit what one from nothing says.
+#[test]
+fn a_world_whose_rules_read_its_cells_takes_its_edits_live() {
+    let dir = std::env::temp_dir().join(format!("rofl-world-cells-{}", std::process::id()));
+    let cache = dir.join("cache");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "meter(X, N) :- step(X), N is count(Y : of(X, Y)).\nstep(a).\nstep(b).\nseen(X, V) :- agg_cell[$kernel](C, V, H), meter(X, V).\n").unwrap();
+    let ask = |cache: &std::path::Path| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", cache).args(["ask", "seen(X, V)", "rules.rofl", "facts.rofl"]).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let mut wrong = Vec::new();
+    for (i, facts) in ["of(a, 1).", "of(a, 1). of(a, 2).", "of(a, 1). of(a, 2). of(b, 1).", "of(b, 1).", "of(a, 3). of(b, 1). of(b, 2). of(b, 3)."].iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), format!("{facts}\n")).unwrap();
+        let (got, said) = ask(&cache);
+        let (want, _) = ask(&dir.join(format!("fresh-{i}")));
+        if got != want || !want.contains("V = ") || (i > 1 && !said.contains("the live world took")) {
+            wrong.push(format!("{i} {facts}: {got:?}, from nothing {want:?}; {said}"));
+        }
+    }
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", &cache).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

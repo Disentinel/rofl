@@ -663,8 +663,11 @@ it was 100 s, 10.2 GB and 9.8 GB written). `MESH_TRACE=1` names the widest as ea
 by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a threshold, a closure, `@next` or a rule
-that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the
-cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`): they are said by an evaluation whole. A rule edited under a live world ends it, and one is raised in its place from
+that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks. A world whose rules read the
+cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`) stays live too: after an edit
+the cells are read off what the world holds then, and what moved of them is a second change (some 10 ms for each 1 000 facts
+of the world, so it grows with it). Not so where a cell rests on the cells, a lattice reads itself, a relation has a
+dominance, a rule concludes `@next`, or the world is `sealed(provenance)` or holds an unknown: there each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
 the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
 state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
@@ -2990,14 +2993,17 @@ a `watch` is told. Measured with scripts/serve_edit.ts, one fact in or out of a 
 | a fact in | 1.7 ms | 5 ms | 5900 ms |
 | a fact out | 2 ms | 11 ms | 6300 ms |
 | the first `ask`, `why`, `whynot` after it | 0.3, 0.2, 0.9 ms | 0.4, 0.3, 15 ms | 3, 15, 20 ms |
-| a rule in, a rule out | 46, 39 ms | 340, 135 ms | 6400, 7300 ms |
+| a rule in, a rule out | 34, 30 ms | 266, 90 ms | 6400, 7300 ms |
 
-The arrangements the changes are found by are made at the first edit and again every 250; a rule in or out compares the
-program and evaluates what it reaches, and reads the rows of a watched relation again. A `fork` takes a copy of the
+The arrangements the changes are found by are made at the first edit and again every 250; a rule in or out makes the
+program anew and evaluates what it reaches, and a watch is told what that moved. It costs some 28 ms whatever the world
+holds (the kernel judges the program) and about 0.3-0.5 ms more for each 1 000 facts: 30 ms at 1 000 watched rows, 82 at
+100 000. The first one after the world is evaluated costs more, for it makes the arrangements. A `fork` takes a copy of the
 world held at its first change. What is still taken on whole or from a kept state, the reason in `full` where it
 is evaluated whole: a world that is named (its file is written at each `evaluate`), says `sealed(provenance)`, holds an
 unknown, was cut by a wall, has ticks, scans of the outside or a negation in a cycle; a change of more facts than the
-world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`). `rows` of a relation that holds some,
+world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`); a rule in or out, and a `fork`, of a world whose rules
+read the cells of its aggregates. `rows` of a relation that holds some,
 `fact`, `cell`, `holding` and `excise` still fill the session with the whole world at the first call after an edit: ask
 by `ask`.
 
