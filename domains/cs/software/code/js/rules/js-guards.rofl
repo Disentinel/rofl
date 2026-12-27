@@ -67,10 +67,15 @@ site_way[gate](X, E) :- runs_now[code](X, H), fn_kept[gate](H, E), not dead_site
 fn_kept[gate](H, E) :- effect_when[gate](H, E, Kind, _, _, _), gate_kept(Kind).
 site_free[gate](X, E) :- call_effect[effect](X, E), not dead_site[code](X).
 site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, always, _, _, _), not dead_site[code](X).
-site_free[gate](X, E) :- site_asks[gate](X, E, J, K, How), arg_on[gate](X, J, K, How).
--- a condition on an argument is met at the site that gives it: joined on the parameter's number, before the call is
--- known, every site would meet every function's condition on its first parameter
-site_asks[gate](X, E, J, K, How) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), not dead_site[code](X).
+site_free[gate](X, E) :- lets[gate](X, H, J, K, How), effect_when[gate](H, E, param, J, K, How).
+-- a condition on an argument is met at the site that gives it, once for all the effects under it: the site lets the way
+-- through (`lets`), cannot say (`dim`), or hands its own caller's argument on (`carries_on`); what it shuts is not written
+lets[gate](X, H, J, K, How)      :- asks_at[gate](X, H, J, K), arg_on[gate](X, J, K, How).
+dim[gate](X, H, J, K)            :- asks_at[gate](X, H, J, K), arg_opaque[gate](X, J).
+dim[gate](X, H, J, K)            :- asks_at[gate](X, H, J, K), field_opaque[gate](X, J, K).
+carries_on[gate](X, H, J, K, I, K2) :- asks_at[gate](X, H, J, K), arg_from[gate](X, J, K, I, K2).
+-- (by the call first: joined on the parameter's number alone, every site would meet every function's condition on it)
+asks_at[gate](X, H, J, K) :- runs_now[code](X, H), fn_asks[gate](H, J, K), not dead_site[code](X).
 edb(gate_kept).
 gate_kept(env). gate_kept(open).
 way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
@@ -78,9 +83,8 @@ way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
 -- cannot read (open), or the caller's own parameter the site hands on (carried)
 way_at[gate](X, E, env, N, "", How) :- runs_now[code](X, H), effect_when[gate](H, E, env, N, _, How), not dead_site[code](X).
 way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, open, _, _, _), not dead_site[code](X).
-way_at[gate](X, E, open, 0, "", open) :- site_asks[gate](X, E, J, _, _), arg_opaque[gate](X, J).
-way_at[gate](X, E, open, 0, "", open) :- site_asks[gate](X, E, J, K, _), field_opaque[gate](X, J, K).
-way_at[gate](X, E, param, I, K2, How) :- site_asks[gate](X, E, J, K, How), arg_from[gate](X, J, K, I, K2).
+way_at[gate](X, E, open, 0, "", open) :- dim[gate](X, H, J, K), effect_when[gate](H, E, param, J, K, _).
+way_at[gate](X, E, param, I, K2, How) :- carries_on[gate](X, H, J, K, I, K2), effect_when[gate](H, E, param, J, K, How).
 
 -- WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
 -- its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
@@ -111,7 +115,7 @@ field_opaque[gate](X, J, K) :- argument_at[code](X, J, A), runs_now[code](X, _),
                                value[value](P, V), not arg_known[gate](V).
 -- a function's conditions on its arguments once each, and not once for each effect they stand over
 fn_asks[gate](H, J, K) :- effect_when[gate](H, _, param, J, K, _).
-gate_arg[gate](X, J, K) :- runs_now[code](X, H), fn_asks[gate](H, J, K).
+gate_arg[gate](X, J, K) :- asks_at[gate](X, _, J, K).
 -- the argument lets the way through: a literal of the truth the condition asks
 arg_on[gate](X, J, K, truthy) :- arg_val[gate](X, J, K, V), not falsy_value(V).
 arg_on[gate](X, J, K, falsy)  :- arg_val[gate](X, J, K, V), falsy_value(V).
@@ -125,7 +129,8 @@ effect_free_way[gate](F, E) :- effect_when[gate](F, E, open, _, _, _).
 effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_free_way[gate](F, E).
 effect_at[gate](S, E) :- effect_site[gate](S), way_at[gate](S, E, _, _, _, _).
 effect_site[gate](S)  :- runs_now[code](S, H), has_effect[gate](H).
-effect_off[gate](S, E) :- runs_now[code](S, H), effect_when[gate](H, E, _, _, _, _), not effect_at[gate](S, E), not dead_site[code](S).
+fn_may[gate](H, E) :- effect_when[gate](H, E, _, _, _, _).
+effect_off[gate](S, E) :- runs_now[code](S, H), fn_may[gate](H, E), not effect_at[gate](S, E), not dead_site[code](S).
 effect_dead[gate](C, E) :- call_effect[effect](C, E), dead_site[code](C).
 -- an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
 effect_dead_in[gate](F, E) :- effect_of[effect](F, E), not effect_when[gate](F, E, _, _, _, _).
