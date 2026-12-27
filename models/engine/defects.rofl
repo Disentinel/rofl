@@ -79,6 +79,7 @@ is(w_js_what_hono_still_loses, jsx).
 is(w_js_what_a_function_behind_a_proxy_is_handed, proxy).
 is(w_js_part_of_a_pair_is_given_back, proxy).
 is(w_js_what_vue_still_loses, options).
+is(w_js_vue_what_a_compiled_template_hands_in, outside).
 is(w_js_promise_and_its_value, later).
 is(w_js_promise_handed_on_by_a_shared_helper, later).
 is(w_js_deferred_settles_all_of_its_class, later).
