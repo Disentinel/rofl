@@ -5408,6 +5408,9 @@ work(w_rust_impl_for_a_reference_through_impl_trait,
 work_state(w_rust_impl_for_a_reference_through_impl_trait, done).
 work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "domains/cs/software/code/rust/boxed.rofl").
 work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "examples/rust/runs/src/holders.rs").
+work(w_rs_record_on_the_engine_by_hand,
+  "`npm run rs:record` DOES NOT RUN ON THE ENGINE'S OWN rust/ BY ITSELF (2026-12-27). The copy of rust/ stands alone, and build.rs reads `../../src`, boot.rofl and package.json beside it; mesh with more than one worker did not end in 8 minutes under callgrind, and with ROFL_JOBS=1 the same small test took 20 s; `objdump -l` over its 350 MB test binary did not end in 20 minutes. With the siblings linked beside the copy, one worker and no disassembly it answers: 1400 of 1400 calls of one small kept world named. Next: copy what stands beside the workspace, run one worker, ask objdump only for the functions that are judged.").
+work_state(w_rs_record_on_the_engine_by_hand, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "NOBODY CALLS `put`, `get` OR `close` OF THE NODES' `Exchange` (2026-12-26). engine/dist.rs keeps `Dist::ex`, bin/rofl/remote.rs (`Swap`) and wire.rs (`Wire`) make one, and no line of rust/ asks it since the old evaluator went (`.ex` is read nowhere); docs/cli.md, *One world on several engines*, still promises `ROFL_NODE`. Next: say whether mesh meets its nodes another way, then delete the trait with its two impls or the promise.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, open).
