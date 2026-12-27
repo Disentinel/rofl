@@ -216,7 +216,14 @@ passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[w
 made_run[walk](M, I, C) :- passes_own[walk](C, CD, K), filled_by[walk](CD, K, M, I).
 own_key_fn[walk](M, I, run(C)) :- made_run[walk](M, I, C).
 does[walk](V, run_on(Z, C)) :- made_run[walk](M, I, C), handed_new[walk](Z, M, I, V).
-handed_new[walk](made(E), M, I, V) :- new_at[walk](E), runs[walk](E, M), arg[walk](E, I, V).
+handed_new[walk](made(E), M, I, V) :- new_at[walk](E), not maker_new[walk](E), runs[walk](E, M), arg[walk](E, I, V).
+-- `const el = (tag, props) => new Drawn(tag, props)`: what each call X of `el` had made is a thing of its own, `made(X, E)`
+maker_new[walk](E) :- new_of[walk](E, _).
+new_of[walk](E, F) :- outer_arg[walk](E, _, F, _).
+handed_new[walk](made(X, E), M, I, V) :- new_of[walk](E, F), runs[walk](E, M), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, V).
+handed_new[walk](made(X, E), M, I, V) :- new_of[walk](E, F), runs[walk](E, M), arg[walk](E, I, V), not outer[walk](E, I), runs[walk](X, F).
+made_there[walk](made(X, E), o(X, W, E)) :- obj_new[walk](E, o(X, W, E)), maker_new[walk](E).
+made_there[walk](made(X, E), o(top, top, E)) :- obj_new[walk](E, o(top, top, E)), new_of[walk](E, F), runs[walk](X, F).
 fed[walk](O, M, I, T) :- into[walk](Z, M, I, T), made_there[walk](Z, O).
 made_there[walk](made(E), O) :- obj_new[walk](E, O).
 -- `this.eq(this.value, v)`: what lies in another field of the very object that keeps the function
