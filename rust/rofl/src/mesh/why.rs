@@ -2082,7 +2082,8 @@ impl<'a> Why<'a> {
     }
 
     /// Whether what the machine gives (the clock of `--budget`, the memory the process may use) stops the heights
-    /// here. What was told goes on by each fact's first derivation, and the answer says so.
+    /// here. What was told goes on by each fact's first derivation, and the answer says so. Heights a rule reads
+    /// (no question) have no answer to say it in: past the memory the evaluation spills, and they are settled whole.
     fn halted(&mut self) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         self.ranked += 1024;
@@ -2090,7 +2091,7 @@ impl<'a> Why<'a> {
             let until = crate::mesh::DEADLINE.load(Relaxed);
             if until > 0 && crate::mesh::trace_start().elapsed().as_millis() as u64 >= until {
                 self.stopped = Some("the clock wall that --budget set");
-            } else if crate::engine::MEMORY_FULL.load(Relaxed) {
+            } else if !self.query.is_empty() && crate::engine::MEMORY_FULL.load(Relaxed) {
                 self.stopped = Some("the memory the process may use");
             } else if self.ranked > RANKED && !self.query.is_empty() {
                 self.stopped = Some("a limit of 1 M facts read to rank derivations");
