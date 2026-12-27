@@ -5295,7 +5295,10 @@ work(w_explain_over_js_takes_a_minute,
 work_state(w_explain_over_js_takes_a_minute, open).
 work(w_js_claude_mem_with_its_tests,
   "claude-mem WITH ITS tests/ DOES NOT END IN 200 s (2026-12-25): 4006 files, 20.9 M facts, release build, 4 cores, 15 GB of memory; without tests/ 1676 files take 51 s. The 10 GB it may use are full at 30 s, then 85 GB go through the disk; the steps stop at 336.7 M at about 165 s, and the run was cut at 200 s with no answer. Not known: whether rules multiply over the tests or the world is only that large. Next: the steps by layer against the world without tests/ (layer 108, plain_t[walk] and jobs[walk], was still growing after 125 rounds), then `rofl explain` with a budget.").
-work_state(w_js_claude_mem_with_its_tests, open).
+work_state(w_js_claude_mem_with_its_tests, done).
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-text.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-walk.rofl").
+work_closed_by(w_js_claude_mem_with_its_tests, "rust/rofl/src/mesh/spill.rs").
 work(w_js_skips_code_in_node_modules,
   "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
 work_state(w_js_skips_code_in_node_modules, open).
@@ -5427,6 +5430,15 @@ work_closed_by(w_rust_impl_for_a_reference_through_impl_trait, "examples/rust/ru
 work(w_rs_record_on_the_engine_by_hand,
   "`npm run rs:record` DOES NOT RUN ON THE ENGINE'S OWN rust/ BY ITSELF (2026-12-27). The copy of rust/ stands alone, and build.rs reads `../../src`, boot.rofl and package.json beside it; mesh with more than one worker did not end in 8 minutes under callgrind, and with ROFL_JOBS=1 the same small test took 20 s; `objdump -l` over its 350 MB test binary did not end in 20 minutes. With the siblings linked beside the copy, one worker and no disassembly it answers: 1400 of 1400 calls of one small kept world named. Next: copy what stands beside the workspace, run one worker, ask objdump only for the functions that are judged.").
 work_state(w_rs_record_on_the_engine_by_hand, open).
+work(w_proofs_of_a_large_corpus_do_not_fit,
+  "THE FIRST QUESTION OVER claude-mem WITH ITS TESTS TAKES TWICE AS LONG FOR ITS PROOFS (2026-12-27): 4006 files, 20.9 M facts, release build, 4 cores, 13.4 GB: under `sealed(provenance)` evaluated in 143 s, answered at about 155 s, ended with the kept world at 174 s; as `rofl ask` runs by itself 197 s, answered at 297 s, ended at 359 s, 28 GB of heap with 21 GB of it on disk and a kept world of 20.7 GB (the next question 1.5 s). The wall is met after the evaluation, as the witnesses are written. Next: a proof found when it is asked, from the kept rows (as a delta finds another derivation), or the witnesses of the relations the answers stand on alone; and the answer said before the world is made ready to be kept.").
+work_state(w_proofs_of_a_large_corpus_do_not_fit, open).
+work(w_js_a_mock_reaches_every_test,
+  "A MOCK ONE TEST FILE PUTS ON THE GLOBAL OBJECT IS CALLED BY THE TESTS OF ALL (2026-12-26): 400 places of claude-mem write `globalThis.fetch`, and each of the 2163 reads of fetch is said to call each. A run of tests gives each file a global object of its own (bun, jest, vitest), so a mock is met only by what its own file leads to. It costs little since the hub `glob(Name)`; it is wrong as an answer. Next: for a global put only by test files, a read met from the file that puts it (`needs` from that file), and a run of claude-mem's tests as truth (`npm run js:record`).").
+work_state(w_js_a_mock_reaches_every_test, open).
+work(w_a_cover_depends_on_the_workers,
+  "THE COVER OF A JOIN LATTICE'S VALUE IS NOT THE SAME ON ONE WORKER AND ON SEVERAL (2026-12-27). agg_join_witness evaluated by `rofl mesh --world --state` gives one state in 12 runs of 12 on one worker (the golden's), another on two, and three different ones in 12 runs on four: ajw_m(live_out, b3, ..) has set(z) or set(x,z). Each is a cover, its header promises the canonical one. `npm test` asks on one worker and does not see it; `rofl load` and `rofl ask` take more. Not traced. Done when the state is one for 1, 2 and 4 workers.").
+work_state(w_a_cover_depends_on_the_workers, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "THE NODES' `Exchange` STOPPED WITH THE OLD EVALUATOR, AND ITS TWO HALVES STAND DIFFERENTLY (2026-12-27). `Wire` (bin/rofl/wire.rs, tcp://) has its work done by mesh's own channels (mesh/mod.rs, `node`): dead, to be deleted. `Swap` (bin/rofl/remote.rs) let nodes meet through a directory or a bucket: nothing does that now, `ROFL_STORE=/dir ROFL_NODE=0/2/r rofl load F` is refused with `ROFL_STORE names 0`, and docs/cli.md, *One world on several engines*, and CLAUDE.md, ROFL_STORE and ROFL_NODE, still promise it. Next: the owner says whether a store is again a way to meet; then connect it, or delete Swap, the trait and the words of the two files.").
 work_state(w_engine_exchange_of_nodes_has_no_caller, done).

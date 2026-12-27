@@ -342,3 +342,26 @@ fn explanations_that_do_not_fit_are_left_out_and_said() {
     assert!(code == Some(5) && out.starts_with("[partial: "), "{code:?} {out}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// The heights and proofs a rule reads (`agg_cell`, `explained`) are facts of the world, so short memory never cuts them.
+#[test]
+fn heights_and_proofs_that_rules_read_are_whole_in_short_memory() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (args, reads) in [
+        (["--world", "examples/checks/agg-rank-tuple-data.rofl", "examples/checks/agg-rank-tuple-witness-check.rofl"], "agg_cell[$kernel]"),
+        (["--explain", "examples/minimax/minimax.rofl", "examples/checks/agg-minimax-demo-check.rofl"], "explained[$explain]"),
+    ] {
+        let state = |memory: Option<&str>| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+            c.current_dir(&root).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY").env_remove("ROFL_SPILL");
+            if let Some(m) = memory {
+                c.env("ROFL_MEMORY", m);
+            }
+            let o = c.args(["mesh", "-w", "1", "--world", "--state", "boot.rofl"]).args(args).output().unwrap();
+            String::from_utf8(o.stdout).unwrap()
+        };
+        let whole = state(None);
+        assert!(whole.contains(reads), "the world reads no {reads}");
+        assert!(whole == state(Some("16M")), "{reads} was cut by the memory wall");
+    }
+}

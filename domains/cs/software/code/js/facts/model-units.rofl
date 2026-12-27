@@ -133,6 +133,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_name).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_digit).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_word).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_text).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", minus_text).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_digits).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_index).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", ast_value).
@@ -194,6 +195,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", hides_itsel
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", scoped_name).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", name_cand).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", read_under).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", declares_some).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", name_outer).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", name_scope).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", top_read).
@@ -2128,6 +2130,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_lower).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", imports).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", takes).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", yielded_to).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", put_often).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", global_read).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", global_put).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", the_global).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", imp).
@@ -2829,6 +2833,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", written).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", whole_world).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", names_world).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", on_world).
+unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", also_put).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", ret_lit).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", keeps_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", made_with).
@@ -3072,6 +3077,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", caught_wa
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", key_goes_along).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", called_here).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", to_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", from_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_fn).
@@ -3601,7 +3607,8 @@ unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_k).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", edb).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", imports).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_wrapper_kind).
-unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", unwrapped).
+unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_wrapped).
+unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_within).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_c).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_a).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_name).
@@ -3622,6 +3629,7 @@ unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_through).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", nth).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", strict).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_spread_seq).
+unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_holds_spread).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_seq_pos).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", precedes).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_scope_kind).

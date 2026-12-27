@@ -133,6 +133,8 @@ pub struct Why<'a> {
     rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
+    /// What is told becomes facts of the world (`explain_request`), so the memory wall does not cut it.
+    reflected: bool,
     /// A why of a past tick says a negation without its whynot.
     past: bool,
     joins: Option<Joins>,
@@ -416,12 +418,18 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), reflected: false, past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
     pub fn past(mut self) -> Self {
         self.past = true;
+        self
+    }
+
+    /// The same, told into the world as facts.
+    pub fn reflected(mut self) -> Self {
+        self.reflected = true;
         self
     }
 
@@ -2082,7 +2090,8 @@ impl<'a> Why<'a> {
     }
 
     /// Whether what the machine gives (the clock of `--budget`, the memory the process may use) stops the heights
-    /// here. What was told goes on by each fact's first derivation, and the answer says so.
+    /// here. What was told goes on by each fact's first derivation, and the answer says so. Heights a rule reads
+    /// (no question, or one a rule asks) have no answer to say it in: past the memory the evaluation spills, and they are settled whole.
     fn halted(&mut self) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         self.ranked += 1024;
@@ -2090,7 +2099,7 @@ impl<'a> Why<'a> {
             let until = crate::mesh::DEADLINE.load(Relaxed);
             if until > 0 && crate::mesh::trace_start().elapsed().as_millis() as u64 >= until {
                 self.stopped = Some("the clock wall that --budget set");
-            } else if crate::engine::MEMORY_FULL.load(Relaxed) {
+            } else if !self.query.is_empty() && !self.reflected && crate::engine::MEMORY_FULL.load(Relaxed) {
                 self.stopped = Some("the memory the process may use");
             } else if self.ranked > RANKED && !self.query.is_empty() {
                 self.stopped = Some("a limit of 1 M facts read to rank derivations");

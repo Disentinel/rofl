@@ -42,8 +42,14 @@ takes[walk](E, D) :- sees_decl[code](E, D), decl[value](D, class).
 takes[walk](E, D) :- sees_decl[code](E, D), ts_namespace[code](D).
 takes[walk](E, X) :- default_import[flow](E, X).
 -- `global.App = v` in one file, `App.run()` in another
-takes[walk](E, V) :- free_global[code](E, Name, _), global_put[walk](Name, V).
-takes[walk](L, V) :- the_global[walk](O), prop_name[code](L, O, Name), global_put[walk](Name, V).
+takes[walk](E, V) :- global_read[walk](E, Name), global_put[walk](Name, V), not put_often[walk](Name).
+-- a global written at several places (every test puts its own `globalThis.fetch`) is a place of its own, `glob(Name)`,
+-- between those who read it and what is written: 2 163 reads by 400 mocks were each read by each mock (claude-mem)
+takes[walk](E, glob(Name)) :- global_read[walk](E, Name), put_often[walk](Name).
+takes[walk](glob(Name), V) :- put_often[walk](Name), global_put[walk](Name, V).
+put_often[walk](Name) :- global_put[walk](Name, V), global_put[walk](Name, W), V != W.
+global_read[walk](E, Name) :- free_global[code](E, Name, _), global_put[walk](Name, _).
+global_read[walk](L, Name) :- the_global[walk](O), prop_name[code](L, O, Name), global_put[walk](Name, _).
 global_put[walk](Name, V) :- the_global[walk](O), mwrite_at[flow](O, Name, V).
 the_global[walk](O) :- free_global[code](O, G, _), global_object(G).
 the_global[walk](O) :- sees_binder[code](O, D), decl_value[flow](D, X), the_global[walk](X).
