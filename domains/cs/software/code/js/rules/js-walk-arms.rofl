@@ -88,17 +88,34 @@ in_arm[walk](E)            :- armed[walk](_, E, _).
 handed_in_order[walk](F)   :- test_of[walk](_, F, _, _, _), not one_site[walk](F).
 
 -- WHAT A CALL HANDS, where its text says it: sort[walk](A, S), S one of fn, no_fn, obj, text, number, undefined, null, true, false, "", 0
-sort[walk](A, fn)          :- fn_value[flow](A).
-sort[walk](A, fn)          :- cls[walk](A).
-sort[walk](A, obj)         :- literal_obj[walk](A).
-sort[walk](A, obj)         :- array[value](A).
-sort[walk](A, obj)         :- construct[value](A).
-sort[walk](A, text)        :- literal[value](A, V), string is type_of(V), not plain_word(V).
-sort[walk](A, number)      :- literal[value](A, V), int is type_of(V), not plain_word(V).
-sort[walk](A, V)           :- literal[value](A, V), plain_word(V).
-sort[walk](A, text)        :- template[value](A).
-sort[walk](A, undefined)   :- free_global[code](A, "undefined", _).
+kind[walk](A, fn)          :- fn_value[flow](A).
+kind[walk](A, fn)          :- cls[walk](A).
+kind[walk](A, obj)         :- literal_obj[walk](A).
+kind[walk](A, obj)         :- array[value](A).
+kind[walk](A, obj)         :- construct[value](A).
+kind[walk](A, text)        :- literal[value](A, V), string is type_of(V), not plain_word(V).
+kind[walk](A, number)      :- literal[value](A, V), int is type_of(V), not plain_word(V).
+kind[walk](A, V)           :- literal[value](A, V), plain_word(V).
+kind[walk](A, text)        :- template[value](A).
+kind[walk](A, undefined)   :- free_global[code](A, "undefined", _).
+sort[walk](A, S)           :- is_arg[walk](A), kind[walk](A, S).
+sort[walk](A, S)           :- const_read[walk](A, V), kind[walk](V, S).
 sort[walk](A, S)           :- const_read[walk](A, V), sort[walk](V, S).
+-- (`const base = createState()`, `let s; beforeEach(() => { s = createState() })`: by all that createState gives back, by all that is put there)
+sort[walk](A, S)           :- is_arg[walk](A), gives_kind[walk](A, S).
+sort[walk](A, S)           :- const_read[walk](A, V), gives_kind[walk](V, S).
+sort[walk](A, S)           :- let_read[walk](A, V), kind[walk](V, S).
+sort[walk](A, S)           :- let_read[walk](A, V), gives_kind[walk](V, S).
+gives_kind[walk](C, S)     :- makes_kind[walk](F, S), resolves[code](C, F), call[value](C).
+makes_kind[walk](F, S)     :- returns[flow](F, E), kind[walk](E, S), not gives_unsaid[walk](F), not deferred_body[code](F).
+gives_unsaid[walk](F)      :- returns[flow](F, E), not kinded[walk](E).
+kinded[walk](E)            :- kind[walk](E, _).
+let_read[walk](A, V)       :- is_arg[walk](A), sees_binder[code](A, D), let_put[walk](D, V), not put_unsaid[walk](D).
+let_put[walk](D, V)        :- bare_let[walk](D), assign_binder[code](X, D), assign[value](X, _, V).
+bare_let[walk](D)          :- lexical_binder[code](D), not let_filled[walk](D).
+let_filled[walk](D)        :- decl_value[flow](D, _).
+put_unsaid[walk](D)        :- let_put[walk](D, V), not kinded[walk](V), not call_kinded[walk](V).
+call_kinded[walk](C)       :- gives_kind[walk](C, _).
 -- (an argument that is itself a parameter read in an arm: `if (isFunction(base)) return ..; this.produce(base, recipe)`)
 sort[walk](A, fn)          :- told[walk](A, type("function"), yes).
 sort[walk](A, no_fn)       :- told[walk](A, type("function"), no).
