@@ -13,7 +13,7 @@ mt_no(X) :- mt_c(X, 3), mt_c(Y, 4), not mt_a(X, Y).
 mt_same(X, Y) :- mt_kin(X, Y).
 mt_turned(X, Y) :- mt_kin(Y, X).
 mt_ones(X) :- mt_c(X, 6).
-want_alias(mt_same). want_alias(mt_lost).
+want_alias(mt_same). want_alias(mt_idle).
 
 -- three rules one table would say, and one of another shape
 mt_kind(X, red) :- mt_c(X, 11).
@@ -24,11 +24,11 @@ mt_kind(X, Y) :- mt_c(X, 14), mt_b(X, Y).
 -- asked from outside, asked by a test, and by nobody
 mt_door(X) :- mt_same(X, _), mt_kind(X, _).
 mt_trial(X) :- mt_turned(X, _).
-mt_lost(X) :- mt_under(X).
+mt_idle(X) :- mt_under(X).
 mt_under(X) :- mt_ones(X), mt_no(X).
 named_outside(mt_door, main, use, "a").
 named_outside(mt_trial, main, test, "b").
-want_lost(mt_lost). want_lost(mt_under). want_lost(mt_ones). want_lost(mt_no).
+want_lost(mt_idle). want_lost(mt_under). want_lost(mt_ones). want_lost(mt_no).
 want_tested(mt_trial). want_tested(mt_turned).
 
 -- a rule here is known by the number in its text
@@ -37,7 +37,7 @@ rule_at(R, "f", N, N) :- mt_no_of(R, N).
 rule_at(R, "f", 0, 0) :- concludes(R, H), mt_plain(H).
 rule_at(R, "f", 1, 1) :- concludes(R, mt_kin), not mt_numbered(R).
 mt_numbered(R) :- mt_no_of(R, _).
-mt_plain(mt_same). mt_plain(mt_turned). mt_plain(mt_door). mt_plain(mt_trial). mt_plain(mt_lost). mt_plain(mt_under).
+mt_plain(mt_same). mt_plain(mt_turned). mt_plain(mt_door). mt_plain(mt_trial). mt_plain(mt_idle). mt_plain(mt_under).
 
 got_covered(N)  :- covered(S, _), rule_at(S, _, N, _).
 map_missed(covered)   :- not got_covered(1).
