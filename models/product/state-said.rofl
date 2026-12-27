@@ -7,6 +7,7 @@ for_goal(whynot, proof).     for_goal(excise, proof).  for_goal(keep, repeat).
 for_goal(edit, edit).        for_goal(sentences, explore).  for_goal(work, lean).
 -- a world asks reality and acts in it: what makes ROFL of real use (Vadim, 2026-12-27)
 for_goal(reality, useful).
+for_goal(large, scale).
 
 -- AN INTERFACE HAS TWO GOALS (agreed by Vadim, 2026-12-27): that of each feature it carries, which the ops and verbs
 -- above say, and that of reaching the one it carries them to, said here. The way of an agent by MCP is FKTS, in
