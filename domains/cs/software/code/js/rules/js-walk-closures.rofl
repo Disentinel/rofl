@@ -87,6 +87,14 @@ astray[walk](C, I, M) :- on_to[walk](_, C, M, G, _), astray[walk](C, I, G).
 covers[walk](C, I, M) :- beside[walk](C, I, M, _, _), not astray[walk](C, I, M).
 covers[walk](C, I, M) :- hangs_this[walk](C, I, M, _), not astray[walk](C, I, M).
 handed_at[walk](F, X) :- arg[walk](X, _, F), is_fn[walk](F).
+-- ...and one with a name that is only ever handed over: `const see = (x) => ..; run('a', see)`
+handed_at[walk](F, X) :- hand_only[walk](F), hand_read[walk](A, F), arg_at[flow](X, _, A).
+hand_only[walk](F) :- hand_read[walk](A, F), is_arg[walk](A), not used_else[walk](F), not given_out[walk](F).
+hand_read[walk](U, F) :- decl[value](D, const), decl_value[flow](D, F), is_fn[walk](F), sees_binder[code](U, D), ref[value](U, _).
+hand_read[walk](U, F) :- sees_decl[code](U, F), is_fn[walk](F), ref[value](U, _).
+used_else[walk](F) :- hand_read[walk](U, F), not is_arg[walk](U).
+given_out[walk](F) :- hand_read[walk](_, F), export_member[code](_, _, F).
+given_out[walk](F) :- hand_read[walk](_, F), decl_value[flow](D, F), export_member[code](_, _, D).
 one_site[walk](F) :- handed_at[walk](F, _).
 runs_any[walk](X, G) :- runs[walk](X, G).
 for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).

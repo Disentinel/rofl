@@ -126,7 +126,7 @@ word[walk](A, V)           :- literal[value](A, V).
 word[walk](A, V)           :- const_read[walk](A, X), literal[value](X, V).
 worded[walk](A)            :- word[walk](A, _).
 const_read[walk](A, V)     :- is_arg[walk](A), sees_binder[code](A, D), decl[value](D, const), decl_value[flow](D, V).
-const_read[walk](A, F)     :- is_arg[walk](A), sees_binder[code](A, F), fn_value[flow](F).
+const_read[walk](A, F)     :- is_arg[walk](A), sees_decl[code](A, F), fn_value[flow](F).
 is_arg[walk](A)            :- arg_at[flow](_, _, A).
 sorted_arg[walk](A)        :- is_arg[walk](A), sort[walk](A, _).
 
