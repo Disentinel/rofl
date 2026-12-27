@@ -397,6 +397,8 @@ pub struct Program {
     pub members: Vec<bool>,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
+    /// What a derivation of each rule keeps beside its fact (mesh/form.rs).
+    pub forms: std::sync::Arc<crate::mesh::form::Forms>,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
     pub hole: Option<usize>,
     /// `unknown[Book]` of each relation, where a rule reads it: a tuple a hole left out is noted there, unknown too.
@@ -1900,6 +1902,33 @@ impl Program {
         self.naive = vec![Vec::new(); self.strata as usize];
         (self.reads, self.unread) = (edges, hole_from..hole_to);
         Ok(())
+    }
+
+    /// The last layer that reads each store, where that is a rule's looks alone and before its relation's: the store may
+    /// go then. A relation's first store, one an aggregate folds and one a tree walks are read by more than rules.
+    pub fn store_read(&self) -> Vec<Option<u32>> {
+        let mut last: Vec<u32> = self.stores.iter().map(|s| self.rels[s.rel].stratum).collect();
+        for p in &self.plans {
+            let at = self.rules[p.rule].stratum;
+            for step in &p.steps {
+                let (arr, or) = match step {
+                    Step::Look { arr, or, .. } => (*arr, &or[..]),
+                    Step::Agg { arr, .. } => (*arr, &[][..]),
+                    _ => continue,
+                };
+                for a in std::iter::once(arr).chain(or.iter().map(|o| o.arr)) {
+                    let l = &mut last[self.arrs[a].store];
+                    *l = (*l).max(at);
+                }
+            }
+        }
+        for a in self.aggs.iter().map(|g| g.arr).chain(self.trees.iter().map(|t| t.arr)) {
+            last[self.arrs[a].store] = u32::MAX;
+        }
+        self.stores.iter().enumerate().map(|(st, s)| {
+            let r = &self.rels[s.rel];
+            (last[st] < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last[st])
+        }).collect()
     }
 
     /// The relations `kept` layered below every other, each in the order it was; the layer between, which no

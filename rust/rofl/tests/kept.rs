@@ -1029,8 +1029,10 @@ fn js_sources_edited_go_by_delta() {
     let model = "@js".to_string();
     let q = ["ask", "calls(A, B)", "--state", &model, "scan.rofl"];
     let step = |what: &str, want_delta: Option<&str>| -> Result<(), String> {
-        let got = rofl(&d, brk, &q);
-        let fresh = fresh(&d, brk, &["load", "--ask", "calls(A, B)", "--state", &model, "scan.rofl"]);
+        let (got, fresh) = std::thread::scope(|t| {
+            let anew = t.spawn(|| fresh(&d, brk, &["load", "--ask", "calls(A, B)", "--state", &model, "scan.rofl"]));
+            (rofl(&d, brk, &q), anew.join().unwrap())
+        });
         ensure(got.code == fresh.code && but_ids(&got.out) == but_ids(&fresh.out), || format!("{what}: from the kept world {} lines, fresh {} lines, exit {} and {}; {:?}", got.out.lines().count(), fresh.out.lines().count(), got.code, fresh.code, got.err))?;
         if let Some(w) = want_delta {
             ensure(got.err.contains("by delta") && got.err.contains(w), || format!("{what}: wanted a delta taking {w:?}, got {:?}", got.err))?;

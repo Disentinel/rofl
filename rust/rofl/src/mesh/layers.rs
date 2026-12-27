@@ -9,7 +9,7 @@
 //! handful of its relations. So where a layer of those evaluated again starts, the rows it reads are set against the
 //! kept ones (`Again`), and where they are the same, and its rules and facts too, its rows are the kept ones.
 
-use super::eval::{self, broken_key, fact_owner, fid, group_owner};
+use super::eval::{self, fact_owner, group_owner};
 use super::ask::Told;
 use super::image::Image;
 use super::plan::{components, Program, B};
@@ -208,15 +208,16 @@ fn read_above(prog: &Program, r: usize, from: u64) -> bool {
 fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Result<(Vec<Vec<Set>>, Vec<Held>), String> {
     img.define_labelled();
     let ws = img.state().filter(|s| !s.is_empty()).ok_or("it was kept without its derivations")?;
-    let resume::Kept { rels, rules, mut sets, mut held, .. } = resume::read(prog, ws, Some(img.state_in_place()))?;
+    let resume::Kept { rels, rules, forms, mut sets, mut held, .. } = resume::read(prog, ws, Some(img.state_in_place()))?;
     if sets.len() != workers || kept.iter().enumerate().any(|(r, &k)| k && rels.get(r).is_none_or(|x| x.0 != prog.rels[r].name || x.1 != prog.rels[r].arity)) {
         return Err("its workers or relations are placed otherwise".into());
     }
     let (rule_to, _) = resume::rules_to(prog, &rules);
+    let moves = super::form::Moves::new(prog, &forms, &rule_to);
     let lost = std::sync::atomic::AtomicBool::new(false);
     std::thread::scope(|sc| {
         for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {
-            let (rule_to, lost) = (&rule_to, &lost);
+            let (moves, lost) = (&moves, &lost);
             sc.spawn(move || {
                 let was = std::mem::take(&mut h.founded);
                 let mut old = std::mem::take(sh).into_iter();
@@ -230,27 +231,9 @@ fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Res
                     if s.dead_n > 0 {
                         s = standing(&s, fresh, lost);
                     }
-                    for i in 0..s.n {
-                        // (what a change took out names the rules of a run before: nothing reads it)
-                        let stands = !s.superseded(i);
-                        let f = if was.is_empty() { 0 } else { fid(r, if s.w == 0 { &[] } else { s.row(i) }) };
-                        let first = was.get(&f).copied();
-                        s.map_rules(i, |w| {
-                            let rule = w[0] & 0xffff_ffff;
-                            let now = if rule == eval::AXIOM || rule == eval::FOLDED || rule == eval::REMOVED { rule } else {
-                                rule_to.get(rule as usize).copied().flatten().map_or_else(|| {
-                                    lost.fetch_or(stands, std::sync::atomic::Ordering::Relaxed);
-                                    eval::REMOVED
-                                }, |x| x as u64)
-                            };
-                            if first.is_some() && first == Some(broken_key(f, w)) {
-                                let mut nw = w.to_vec();
-                                nw[0] = nw[0] & !0xffff_ffff | now;
-                                h.founded.insert(f, broken_key(f, &nw));
-                            }
-                            now
-                        });
-                    }
+                    // (what a change took out names the rules of a run before: nothing reads it)
+                    let gone = resume::rename(&mut s, r, moves, &was, &mut h.founded);
+                    lost.fetch_or(!gone.is_empty(), std::sync::atomic::Ordering::Relaxed);
                     sh.push(s);
                 }
             });
