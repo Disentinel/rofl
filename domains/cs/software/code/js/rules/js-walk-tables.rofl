@@ -4,9 +4,9 @@
 -- A TABLE WALKED BY ITS OWN NAMES: `Object.keys(tasks).forEach(k => tasks[k](cb))`, `for (k in map) map[k]`, `Object.entries(o).forEach(([k, f]) => f())`.
 -- Every name of the table is said there, so all it holds is asked for, under the one key `own`, and a table answers it with all
 -- it was written with. (Asked under a name not said, `each`, a table handed in answers nothing: one `o[k]` would open all options there are)
-own_walk[walk](U, X)       :- elof[walk](U, X), computed_key[code](U, N), named_from[walk](N, Y), one_table[walk](X, Y), not goes_under[walk](U).
-own_walk[walk](U, X)       :- of_values[walk](C, X), far_el[walk](U, C), not goes_under[walk](U).
-own_walk[walk](U, X)       :- of_entries[walk](C, X), loop_decl[walk](D, C), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U), not goes_under[walk](U).
+own_walk[walk](U, X)       :- elof[walk](U, X), computed_key[code](U, N), named_from[walk](N, Y), one_table[walk](X, Y).
+own_walk[walk](U, X)       :- of_values[walk](C, X), far_el[walk](U, C).
+own_walk[walk](U, X)       :- of_entries[walk](C, X), loop_decl[walk](D, C), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
 own_walk[walk](T, X)       :- of_entries[walk](C, X), given_el[walk](M, _, P), member_call[flow](M, C, _), pattern_elem[value](P, 1, T).
 of_values[walk](C, X)      :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
 of_entries[walk](C, X)     :- callback_site[code](C, "Object", "entries"), arg_at[flow](C, 0, X).
@@ -45,7 +45,12 @@ came_by_key[walk](A, U)    :- takes[walk](A, U), computed_key[code](U, _).
 goes_under[walk](U)        :- two_under[walk](_, U).
 two_under[walk](C, U)      :- arg_at[flow](C, I, U), computed_key[code](U, N), ident_in[code](N, Name, File), arg_at[flow](C, J, V), I != J,
                               computed_key[code](V, M), ident_in[code](M, Name, File).
-own_led[walk](U, X)        :- own_walk[walk](U, X), led[walk](U), not goes_deep[walk](U).
+own_led[walk](U, X)        :- own_walk[walk](U, X), led[walk](U), not goes_deep[walk](U), not goes_under[walk](U).
+-- (one run on the spot too is asked, wherever else it goes: `newTasks[k] = deps.concat(task)` and `wrap(task)(..args)`)
+own_led[walk](U, X)        :- own_walk[walk](U, X), run_here[walk](U), not goes_deep[walk](U).
+run_here[walk](U)          :- callee[value](_, U).
+run_here[walk](U)          :- takes[walk](V, U), run_here[walk](V).
+run_here[walk](A)          :- run_here[walk](C), resolves[code](C, F), arg_at[flow](C, I, A), param[walk](U, F, I), told_back[walk](F, U).
 asker[walk](U)             :- own_led[walk](U, _).
 does[walk](X, at(own, to(U))) :- own_led[walk](U, X), busy[walk](U).
 known[walk](own)           :- own_walk[walk](_, _).
@@ -145,3 +150,14 @@ rows_open[walk](CD, K)     :- own_mem[walk](CD, X, K), object_of[code](E, X), co
 kept[walk](A, el(rw(K, W)), V) :- first_row[walk](A, K, W, V).
 known[walk](el(rw(K, W)))  :- first_row[walk](_, K, W, _).
 first_row[walk](A, K, W, V) :- sets_this[walk](A, K, L), of_rows[walk](L), has[walk](L, W, R), elem[walk](R, V).
+
+-- `(matched ??= []).push(reducer)`, then `for (const r of matched) state = apply(state, r, action)`: a list the function makes when it has what to put
+-- there; its things are few, so one only handed on is followed too
+used_here[walk](U)         :- far_el[walk](U, X), made_late[walk](X), named_taker[walk](U).
+made_late[walk](X)         :- or_assign[walk](_, L, V), array[value](V), sees_binder[code](L, D), sees_binder[code](X, D).
+-- `this.h.s = (this.h.s || []).concat(f)`: what is joined on is a thing of the list, or a list of such things
+map_gives[walk](C, A)      :- joins_list[walk](C, A), fn_value[flow](A).
+map_gives[walk](C, A)      :- joins_list[walk](C, A), param[walk](A, _, _).
+joins_list[walk](C, A)     :- list_op[walk](C, X, "concat"), arg_at[flow](C, _, A), makes_list[walk](X).
+makes_list[walk](X)        :- array[value](X).
+makes_list[walk](X)        :- logical[value](X, _, _, R), array[value](R).
