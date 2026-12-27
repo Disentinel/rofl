@@ -9919,6 +9919,10 @@ check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-literals.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-questions.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-copies.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-options.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-values.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-language.rofl").
