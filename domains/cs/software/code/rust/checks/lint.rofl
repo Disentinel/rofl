@@ -22,3 +22,4 @@ lint_no_instance(lock_at, "the call that takes the lock and what it is taken of,
 shape_ok(switched, closure_wide_end, "small_set: the block of one `if` that asks a parameter").
 shape_ok(locks, instance_lost, "one_fact_of_the_class: a function locks a place of its own parameter; which value that is, each call says for itself (passed)").
 shape_ok(written_of, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: one that is made of what was read is enough").
+lint_given(edition, ast_rs, "the scanner rs_tree writes it").

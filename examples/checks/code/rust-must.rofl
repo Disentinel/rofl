@@ -1,3 +1,7 @@
+must(locked_twice, "e2021/lib.rs", 17).
+must(locked_twice, "e2021/lib.rs", 27).
+must(locked_twice, "e2021/lib.rs", 34).
+must(locked_twice, "e2024/lib.rs", 34).
 must(read_as_empty, "lib.rs", 9).
 must(read_as_empty, "lib.rs", 15).
 must(rights_not_set, "lib.rs", 55).
