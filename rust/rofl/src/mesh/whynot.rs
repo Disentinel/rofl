@@ -218,13 +218,12 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
             if carried_in.as_ref().is_some_and(|v| v.contains(row.as_slice())) {
                 carried.push((id, r.name.clone(), row));
             }
-            let ws = set.witnesses(i);
             // (a world below gives its facts to the evaluation, no file to the session; what the kernel says of an
             // evaluation goes with it)
-            if book != "$kernel" && ws.iter().any(|w| w[0] & 0xffff_ffff == crate::mesh::eval::AXIOM) && staged.is_empty() {
+            if book != "$kernel" && set.by(i).any(|r| r == crate::mesh::eval::AXIOM) && staged.is_empty() {
                 s.eval.store.give(id);
             }
-            if !ws.is_empty() {
+            if set.by(i).next().is_some() {
                 firings.push((id, k, rel, i));
             }
         }
