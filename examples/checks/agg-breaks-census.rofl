@@ -460,6 +460,7 @@ brk_expects("shrug_edges_off", "agg_cell_shrug_why").
 brk_expects("shrug_edges_off", "agg_sub_shrug").
 brk("left_out_unsaid"). brk_kind("left_out_unsaid", switch).
 brk_expects("left_out_unsaid", "demand_query").
+brk_expects("left_out_unsaid", "agg_widen_holes").
 brk("ts_left_out_unsaid"). brk_kind("ts_left_out_unsaid", ts).
 brk_expects("ts_left_out_unsaid", "demand_query").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).

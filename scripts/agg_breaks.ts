@@ -1517,7 +1517,8 @@ export const BREAKS: Break[] = [
   "id": "left_out_unsaid",
   "what": "a rule that left a conclusion out for reading what is not known does not say so: the reason is lost, and no fact with it",
   "expect": {
-   "demand_query": "rust: unknowns: hole support_withdrawn"
+   "demand_query": "rust: unknowns: hole support_withdrawn",
+   "agg_widen_holes": "rust: unknowns: hole support_withdrawn"
   }
  },
  {

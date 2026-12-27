@@ -342,7 +342,7 @@ golden_state("lint_web_rust", "af77296811a030ec", 1251787).
 golden_state("lib_mgmt", "84844a49a05ac892", 2747).
 golden_state("lib_control", "a82aeec26001853f", 688).
 golden_state("boot_only", "1836a405701aa54e", 664).
-golden_state("agg_breaks_census", "3164bd63d8316db9", 7669).
+golden_state("agg_breaks_census", "8ce68d842d93fda9", 7671).
 golden_state("agg_carry_budget", "731bd9c50e052aca", 767).
 golden_state("agg_carry_plain_budget", "f4207b19e38e5e19", 769).
 golden_state("agg_carry_plain_budget_ts", "4a54c40829277cfa", 769).
@@ -2529,7 +2529,7 @@ golden_cost("lint_web_rust", 1776331, 1351948).
 golden_cost("lib_mgmt", 490, 2760).
 golden_cost("lib_control", 147, 701).
 golden_cost("boot_only", 126, 586).
-golden_cost("agg_breaks_census", 1993, 4146).
+golden_cost("agg_breaks_census", 1994, 4147).
 golden_cost("agg_carry_budget", 27132, 649).
 golden_cost("agg_carry_plain_budget", 27123, 634).
 golden_cost("agg_carry_space", 27132, 649).
@@ -25879,13 +25879,13 @@ golden_rel("boot_only", "writes_to[$kernel]", 32).
 golden_rel("agg_breaks_census", "@other", 1).
 golden_rel("agg_breaks_census", "@wit", 1197).
 golden_rel("agg_breaks_census", "alarm[main]", 6).
-golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2332).
+golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2333).
 golden_rel("agg_breaks_census", "authority[main]", 5).
 golden_rel("agg_breaks_census", "boot_rank[main]", 10).
 golden_rel("agg_breaks_census", "brk[main]", 510).
-golden_rel("agg_breaks_census", "brk_expects[main]", 788).
+golden_rel("agg_breaks_census", "brk_expects[main]", 789).
 golden_rel("agg_breaks_census", "brk_kind[main]", 510).
-golden_rel("agg_breaks_census", "broken[main]", 360).
+golden_rel("agg_breaks_census", "broken[main]", 361).
 golden_rel("agg_breaks_census", "concludes[$kernel]", 41).
 golden_rel("agg_breaks_census", "conclusion_lit[$kernel]", 41).
 golden_rel("agg_breaks_census", "conclusion_tense[$kernel]", 41).
@@ -25905,7 +25905,6 @@ golden_rel("agg_breaks_census", "premise_lit[$kernel]", 71).
 golden_rel("agg_breaks_census", "premise_neg[$kernel]", 16).
 golden_rel("agg_breaks_census", "premise_pos[$kernel]", 51).
 golden_rel("agg_breaks_census", "proof_world[main]", 228).
-golden_rel("agg_breaks_census", "proof_world_unbroken[main]", 1).
 golden_rel("agg_breaks_census", "reads_from[$kernel]", 46).
 golden_rel("agg_breaks_census", "reserved[main]", 37).
 golden_rel("agg_breaks_census", "rule[$kernel]", 41).
