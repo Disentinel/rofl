@@ -35,17 +35,19 @@ Reads:
   - <a id="assign"></a>`assign`
   - <a id="enumerates"></a>`enumerates`
 
-<a id="turn_name"></a>`turn_name`(N, X) either:
+<a id="turn_name"></a>`turn_name`(N, X) if [`in_names`](#in_names)(D, X) and a node D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N.
 
-1. if all of:
-   - [`enumerates`](#enumerates)(something, T, X);
-   - [`edge`](#edge)(T, D);
-   - a node D [binds the pattern](js-dataflow.rofl.md#declarator_id) some node;
-   - D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N;
-2. if all of:
-   - [`one_of_all`](#one_of_all)(N, C);
-   - a call C [calls the static](js-globals.rofl.md#es_static_call) "keys" of "Object" from some release;
-   - C [passes](js-dataflow.rofl.md#arg_at) X at 0.
+> (apart: a rule that reads the tree is evaluated below all of the walk, with whatever its head's other rules read)
+
+<a id="in_names"></a>`in_names`(D, X) if all of:
+  - [`enumerates`](#enumerates)(something, T, X);
+  - [`edge`](#edge)(T, D);
+  - D [binds the pattern](js-dataflow.rofl.md#declarator_id) some node.
+
+`turn_name`(N, X) if all of:
+  - [`one_of_all`](#one_of_all)(N, C);
+  - a call C [calls the static](js-globals.rofl.md#es_static_call) "keys" of "Object" from some release;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
 
 > each thing of the list the host makes there and then
 

@@ -5,7 +5,9 @@
 --   turn_name[walk](N, X)  N is a name of X's own, one after another
 --   all_own[walk](U, X)    U is what X holds under such a name
 --   walked_by[walk](U, X)  ...and it is not only put under a name again (`to[k] = from[k]`), nor gone on into by the same function
-turn_name[walk](N, X)      :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _), binder_read[code](D, _, _, N).
+turn_name[walk](N, X)      :- in_names[walk](D, X), binder_read[code](D, _, _, N).
+-- (apart: a rule that reads the tree is evaluated below all of the walk, with whatever its head's other rules read)
+in_names[walk](D, X)       :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _).
 turn_name[walk](N, X)      :- one_of_all[walk](N, C), es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, X).
 -- each thing of the list the host makes there and then
 one_of_all[walk](N, C)     :- of_names[walk](C), loop_decl[walk](D, C), binder_read[code](D, _, _, N).

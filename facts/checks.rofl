@@ -9367,6 +9367,8 @@ check_file("js_record", "domains/cs/software/code/js/rules/js-walk-language.rofl
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-made.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-container.rofl").
+check_file("js_record", "domains/cs/software/code/js/rules/js-walk-own-names.rofl").
+check_file("js_record", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-paths.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-arms.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-promises.rofl").

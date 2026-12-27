@@ -3951,6 +3951,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-container.rofl", may_r
 unit_concludes("domains/cs/software/code/js/rules/js-walk-container.rofl", made_by_box).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-container.rofl", of_box).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", turn_name).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", in_names).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", one_of_all).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", of_names).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-own-names.rofl", edb).
