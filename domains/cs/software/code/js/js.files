@@ -47,5 +47,6 @@ rules/js-walk-values.rofl
 rules/js-walk-language.rofl
 rules/js-walk-proxy.rofl
 rules/js-walk-made.rofl
+rules/js-walk-container.rofl
 rules/js-answers.rofl
 oxc-roles.rofl

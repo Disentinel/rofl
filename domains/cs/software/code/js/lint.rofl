@@ -821,6 +821,8 @@ shape_ok(last_given, instances_meet, "names_the_instance: one expression and wha
 shape_ok(kind_ret, closure_wide_end, "small_set: the tests of the kind of a function are a handful in a program").
 shape_ok(by_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the walk too, and a negation may not go through those").
 shape_ok(hands_kind, twin_bodies, "alias_of_a_role: `by_kind` has the doors of the walk too, and a negation may not go through those").
+shape_ok(made_by_box, cross_product, "small_set: the one or two places of a program where a container makes everything; that each runs every constructor handed in is the answer").
+shape_ok(near_ctor, twin_bodies, "alias_of_a_derived: the nearest constructor by the text alone, read under a negation the walk stands above; builds is the same as the walk finds it").
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").

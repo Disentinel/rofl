@@ -88,6 +88,23 @@ ob_expected("nowhere.ts", 6, "Yew.hit").
 -- a container asked by a key, `accessor.get(IFox)`, gives what is held under that key and nothing else of it (services.ts)
 ob_expected("services.ts", 18, "Fox.hit"). ob_expected("services.ts", 19, "Hen.hit"). ob_expected("services.ts", 20, "Elk.hit").
 ob_expected("services.ts", 18, "Services.run"). ob_expected("services.ts", 19, "Services.run"). ob_expected("services.ts", 20, "Services.run").
+-- a container handed a class, `make(Plain, x)`: each call makes its own class with its own argument, a class with no constructor by the one
+-- above, and a parameter that asks for a key gets what is bound to it; the one `Reflect.construct` behind them all runs every constructor
+-- and hands nothing on (container.ts)
+ob_expected("container.ts", 27, "Plain.go").    ob_expected("container.ts", 27, "Factory.make").    ob_expected("container.ts", 27, "Plain.constructor").
+ob_expected("container.ts", 28, "Heir.more").   ob_expected("container.ts", 28, "Factory.make").    ob_expected("container.ts", 28, "Asks.constructor").
+ob_expected("container.ts", 15, "Fa.hit").      ob_expected("container.ts", 16, "Fb.hit").          ob_expected("container.ts", 16, "Note.add").
+ob_expected("container.ts", 10, "Plain.constructor"). ob_expected("container.ts", 10, "Asks.constructor"). ob_expected("container.ts", 10, "Note.constructor").
+ob_expected("container.ts", 10, "P1.constructor").    ob_expected("container.ts", 10, "P2.constructor").   ob_expected("container.ts", 10, "Svc.constructor").
+ob_expected("container.ts", 10, "App.constructor").
+-- ...and a class found only at run time, `make(same(Heir), x)`, `make(p.c, x)`: the constructors that run there are named, and what is made
+-- and handed over is known not to be known
+ob_expected("container.ts", 29, "Factory.make"). ob_expected("container.ts", 29, "Asks.constructor").
+ob_expected("container.ts", 32, "Factory.make"). ob_expected("container.ts", 32, "P1.constructor"). ob_expected("container.ts", 32, "P2.constructor").
+ob_unknown("container.ts", 30). ob_unknown("container.ts", 33). ob_unknown("container.ts", 34). ob_unknown("container.ts", 21). ob_unknown("container.ts", 22).
+-- (nor do the arguments listed in a binding, `bind(INote, new Bind(Note, [x]))`, come to its constructor)
+ob_unknown("container.ts", 3).
+ob_line("container.ts", 30). ob_line("container.ts", 33). ob_line("container.ts", 34). ob_line("container.ts", 21). ob_line("container.ts", 22). ob_line("container.ts", 3).
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
