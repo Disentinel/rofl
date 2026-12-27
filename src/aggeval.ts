@@ -476,6 +476,14 @@ export function planBodyAgg(c: Clause, hold = false, call?: ReadonlyMap<string, 
   return planElems(must, c.body, [], outside, hold, call);
 }
 
+/** The order of a rule's body unfolded at a call: the planner's, with the negations no premise makes ready (a variable of
+ *  theirs only the call can bind) after the rest. */
+function calledOrder(c: Clause): number[] {
+  if (!c.body.some((b) => b.t === 'neg')) return c.body.map((_, i) => i);
+  const { order } = planOrder([], c.body, [], [...c.head.args, c.head.persp].flatMap((t) => [...varsOf(t)]));
+  return [...order, ...c.body.map((_, i) => i).filter((i) => !order.includes(i))];
+}
+
 /** A RULE WHOSE FAULTS A LATTICE DECIDES runs each builtin that can fail after
  *  every premise it does not feed. */
 export function sinkBuiltins(plan: BodyElem[]): BodyElem[] {
@@ -7284,8 +7292,11 @@ export class AggEval {
     if (s3 === null) return [];
     this.demandHeads.push(head);
     this.demandRuleIds.push(r.id);
+    // a negation waits for the premise that binds its variables, wherever it is written; the premises are said as written
+    const order = calledOrder(rn);
     let sols: Sol[];
-    try { sols = this.solveBody(rn.body, s3, depth + 1, null, r.id); } finally { this.demandRuleIds.pop(); this.demandHeads.pop(); }
+    try { sols = this.solveBody(order.map((i) => rn.body[i]), s3, depth + 1, null, r.id); } finally { this.demandRuleIds.pop(); this.demandHeads.pop(); }
+    if (order.some((i, k) => i !== k)) sols = sols.map((x) => ({ s: x.s, prems: rn.body.map((_, i) => x.prems[order.indexOf(i)]) }));
     return this.demandAnswers(r, call, head, sols);
   }
 

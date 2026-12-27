@@ -1659,7 +1659,9 @@ impl<'a> Why<'a> {
                     }
                 }
                 B::Neg(a) => {
-                    let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
+                    // (it waited for the premise that binds it, which may be written after it)
+                    let (vals, set): (Vec<val::Val>, Vec<bool>) = (0..slots.len()).map(|v| if bound[v] { (slots[v], true) } else { (fin[v], fb[v]) }).unzip();
+                    let fact = neg_text(prog, a.rel, &a.args, &vals, &set);
                     me.fails(depth, &fact);
                 }
                 // a threshold that asks for none holds with no member (plan.rs writes it as a test of its need)

@@ -135,6 +135,8 @@ const ASKED: Record<string, Q[]> = {
     ...['dq_o(X,9)', 'dq_o(6,Y)', 'dq_o(4,Y)', 'dq_o(4,9)', 'dq_o(4,1)', 'dq_o(X,Y)', 'dq_r(X)', 'dq_c(X)'].map((q): Q => ({ op: 'ask', query: q })),
   ],
   demand_asked_fault: ['df_twice(9,B)', 'df_twice(9,4)', 'df_len(9,B)', 'df_twice(A,B)', 'df_twice("abc",B)', 'df_short(A,1)', 'df_short(A,B)', 'df_short(m,B)', 'df_use(A,B)'].map((q): Q => ({ op: 'ask', query: q })),
+  demand_open_negation: ['dn_long("ab",X)', 'dn_long(S,X)', 'dn_long(z,X)', 'dn_late("ab",X)', 'dn_late(S,X)', 'dn_late(X,X)', 'dn_only("ab")', 'dn_only(z)', 'dn_under("ab",X)', 'dn_under(z,X)', 'dn_long("ab",b)', 'dn_late("ab",c)']
+    .flatMap((q): Q[] => [{ op: 'ask', query: q }, ...(q.includes('S') ? [] : [{ op: 'why', query: q }, { op: 'whynot', query: q }] as Q[])]),
   underscore_names: ['un_owns(X,_Pet)', 'un_pair(_a,_a)'].map((q): Q => ({ op: 'ask', query: q })),
   demand_neg_decided: ['dz_o(0,1)', 'dz_nro(0)', 'dz_nro(2)', 'dz_ro(2)'].flatMap((q): Q[] => [{ op: 'whynot', query: q }, { op: 'why', query: q }]),
   // a relation a file of the world's index concludes and the world does not load, and one no file concludes

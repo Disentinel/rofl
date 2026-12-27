@@ -63,6 +63,7 @@ check[checks]("rust/rofl/tests/demand_query.rs", "a_question_leaves_the_world_it
 check[checks]("rust/rofl/tests/demand_query.rs", "a_fault_only_the_question_meets_is_named", test).
 check[checks]("rust/rofl/tests/demand_query.rs", "a_question_too_deep_names_no_budget", test).
 check[checks]("rust/rofl/tests/demand_query.rs", "a_name_of_an_underscore_is_a_variable", test).
+check[checks]("rust/rofl/tests/demand_query.rs", "a_negation_only_the_question_binds_is_asked", test).
 check[checks]("rust/rofl/tests/demand_scale.rs", "a_recursion_through_a_closed_demand_relation_is_linear", test).
 check[checks]("rust/rofl/tests/disk.rs", "a_round_that_cannot_write_names_its_file", test).
 check[checks]("rust/rofl/tests/disk.rs", "a_round_that_cannot_read_what_it_is_given_is_not_a_round_given_nothing", test).
@@ -1184,6 +1185,7 @@ check[checks]("facts/goldens.rofl", "demand_neg_retract_after", world).
 check[checks]("facts/goldens.rofl", "demand_neg_retract_closed", world).
 check[checks]("facts/goldens.rofl", "demand_neg_round", world).
 check[checks]("facts/goldens.rofl", "demand_neg_round_closed", world).
+check[checks]("facts/goldens.rofl", "demand_open_negation", world).
 check[checks]("facts/goldens.rofl", "demand_pos_hole", world).
 check[checks]("facts/goldens.rofl", "demand_query", world).
 check[checks]("facts/goldens.rofl", "demand_question_budget", world).
