@@ -855,8 +855,10 @@ foreign_method[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), writt
 foreign_method[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), written[rust](Tn, T), word_of[rust](T, W), impl_key[rust](I, Tr),
                                     in_trait_fn[rust](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
 -- a list is lent as a slice: `impl Fill for [T]` asked of a Vec that has no such method of its own
-tmay[rust](C, G) :- method_at[rust](C, N, Name), foreign_method[rust]("[]", Name, G), not std_first[rust]("[]", Name, G), at_ty[rust](N, T), std_kind[rust](T, seq), word_of[rust](T, W),
+tmay[rust](C, G) :- method_at[rust](C, N, Name), foreign_method[rust]("[]", Name, G), not std_first[rust]("[]", Name, G), at_ty[rust](N, T), word_of[rust](T, W), rs_as_slice(W),
                     not word_method[rust](W, Name).
+edb(rs_as_slice).      -- and what `xs.iter()` gives is no slice: `xs.iter().copied()` is none of an `impl Src for [T]`
+rs_as_slice("Vec"). rs_as_slice("[N]"). rs_as_slice("Coll"). rs_as_slice("SmallVec"). rs_as_slice("ArrayVec"). rs_as_slice("TinyVec"). rs_as_slice("ThinVec").
 -- `impl<R: BufRead> Source<&mut Vec<u8>> for R` beside `impl Source<()> for &[u8]`: which of them, the arguments say
 tmay[rust](C, G) :- method_at[rust](C, N, Name), rival[rust](S, _, Name, G), at_ty[rust](N, T), sort_ty[rust](T, S).
 rival[rust](S, K, Name, G) :- said_for[rust](I, S), impl_key[rust](I, K), by_args[rust](I), for_every[rust](Ie, _), impl_key[rust](Ie, K), by_args[rust](Ie),

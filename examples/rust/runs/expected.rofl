@@ -222,6 +222,11 @@ saw_fine("owned_as").
 saw_fine("loaded").
 saw_fine("a_name_walked_by_itself").
 saw_fine("a_type_from_a_macro").
+saw_fine("by_a_hook").
+saw_fine("by_a_boxed_hook").
+saw_fine("by_a_table").
+saw_fine("of_an_iterator").
+saw_fine("of_a_slice").
 saw_fine("borrowed_in_a_closure").
 saw_fine("borrowed_of_a_field").
 saw_fine("locks_a_macro_opened").
@@ -496,10 +501,15 @@ saw_call("borrowed_of_a_field", "Notes::labelled").
 saw_call("bound_in_a_let_else", "Shown::names").
 saw_call("bound_in_a_let_else", "shown").
 saw_call("by_a_bare_pointer", "woken").
+saw_call("by_a_boxed_hook", "boxed_set").
+saw_call("by_a_boxed_hook", "fourfold").
 saw_call("by_a_feature", "quick_way").
 saw_call("by_a_function_pointer", "put_to").
 saw_call("by_a_glob", "wide::room").
+saw_call("by_a_hook", "hook_set").
+saw_call("by_a_hook", "odd").
 saw_call("by_a_macro", "step").
+saw_call("by_a_table", "thrice").
 saw_call("by_an_address", "woken_late").
 saw_call("by_an_argument", "measure").
 saw_call("by_an_associated_type", "first_area").
@@ -628,6 +638,8 @@ saw_call("not_seen_from_here", "Text::text").
 saw_call("nothing_there", "first_of").
 saw_call("number", "Bad::from").
 saw_call("of_a_list", "from slice").
+saw_call("of_a_slice", "Src::copied").
+saw_call("of_a_slice", "[T]::vals").
 saw_call("of_a_slice", "slice::index").
 saw_call("of_an_alias", "City::name").
 saw_call("of_an_alias", "Pair::left").
