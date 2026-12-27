@@ -90,7 +90,7 @@ lint_given(call_effect, effect, "the effects of the standard library, said by @r
 shape_owed(re3b4e6b8, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), s
 shape_owed(re7a6cf6e, instance_lost, w_js_every_caller_hands_one_set).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv
 shape_owed(rc00fe3cf, instance_lost, w_lint_a_fact_of_the_whole_function).  -- want_run[rust](G, Ob) :- ran[rust](C, G), argval[rust](C, self, Ob), i
-shape_owed(r73b665a6, instance_lost, w_lint_a_fact_of_the_whole_function).  -- comes[rust](G, p(P), F, X) :- of_op_ref[rust](G, P), implicit[rust](N,
+shape_owed(r46dddc83, instance_lost, w_lint_a_fact_of_the_whole_function).  -- comes[rust](G, p(P), F, X) :- of_right[rust](G, P), implicit[rust](N,
 shape_owed(r19c6a784, instances_meet, w_lint_both_sides_of_one_instance).  -- comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), ask
 shape_owed(r39fba901, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
 shape_owed(r57a5ff64, instances_meet, w_lint_both_sides_of_one_instance).  -- fits[rust](G, far, T0, Y) :- bound_open[rust](P, K, J, T0), stands[rus

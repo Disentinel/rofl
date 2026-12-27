@@ -119,6 +119,11 @@ is(w_js_search_comments, apart).
 is(w_checks_flag_handed_on, apart).
 is(w_rust_an_argument_three_deep, generic).
 is(w_rust_misses_of_one_line_each, generic).
+is(w_rust_a_reference_is_a_type, generic).
+is(w_rust_types_through_serde, generic).
+is(w_rust_what_a_package_writes, outside).
+is(w_rust_the_last_single_misses, apart).
+is(w_rust_record_a_line_of_the_compiler, tool).
 is(w_rust_iter_copied_is_a_trait_of_the_crate, generic).
 is(w_rust_function_kept_in_a_static, generic).
 is(w_a_cover_depends_on_the_workers, door).
