@@ -99,7 +99,7 @@ impl State {
 }
 
 /// How a relation is held beside its rows: the order of a lattice, the tree a closure is walked over.
-fn kind(prog: &Program, r: &super::plan::Rel) -> String {
+pub fn kind(prog: &Program, r: &super::plan::Rel) -> String {
     // (a derivation through a walked closure names the tree by its place)
     r.tree.map_or_else(|| r.lat.clone().unwrap_or_default(), |t| format!("tree {t} {}", prog.rels[prog.trees[t].of].name))
 }
@@ -650,7 +650,23 @@ pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<us
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
 /// relations and rules place them where these are not the ones it was kept by.
 pub fn decode(prog: &Program, workers: usize, ws: &[u64], mapped: Option<&'static [u64]>) -> Result<State, String> {
-    let Kept { rels, rules, forms, base, sets, held } = read(prog, ws, mapped)?;
+    fit(prog, workers, read(prog, ws, mapped)?)
+}
+
+/// The world `kinds` and `kept` say, held in this process and not written (mesh/warm.rs), as this program takes it on.
+pub fn go_on(prog: &Program, workers: usize, kinds: &[String], kept: Kept) -> Result<State, String> {
+    if let Some((r, _)) = kept.rels.iter().zip(kinds).find(|(r, held)| prog.rel_ix.get(*r).is_some_and(|&k| kind(prog, &prog.rels[k]) != **held)) {
+        return Err(otherwise(&r.0));
+    }
+    fit(prog, workers, kept)
+}
+
+fn otherwise(name: &str) -> String {
+    format!("{name} is held otherwise now: a lattice or a walked closure, of another order or tree, or none")
+}
+
+fn fit(prog: &Program, workers: usize, kept: Kept) -> Result<State, String> {
+    let Kept { rels, rules, forms, base, sets, held } = kept;
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
     if same && forms.starts_with(&prog.forms) && !worn(&sets) {
         return Ok(State { base, sets, held, rules: (0, 0), unknown: Vec::new() });
@@ -684,7 +700,7 @@ pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Resul
         let r = (name(&mut next)?, next()? as usize);
         let held = name(&mut next)?;
         if prog.rel_ix.get(&r).is_some_and(|&k| kind(prog, &prog.rels[k]) != held) {
-            return Err(format!("{} is held otherwise now: a lattice or a walked closure, of another order or tree, or none", r.0));
+            return Err(otherwise(&r.0));
         }
         rels.push(r);
     }
@@ -760,7 +776,7 @@ pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Resul
 }
 
 /// Whether the rows taken out are more than half as many as those that stand.
-fn worn(sets: &[Vec<Set>]) -> bool {
+pub fn worn(sets: &[Vec<Set>]) -> bool {
     let (n, dead) = sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
     dead * 2 > n - dead
 }

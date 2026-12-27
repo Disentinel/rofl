@@ -2,6 +2,7 @@
 //! of `examples/checks` with statements taken out and put back at random: after each edit the kept world is asked, and
 //! what it says is set beside a world evaluated from nothing over the files as they are. The edits follow from the
 //! seed alone, so a red is made again by the same test; the files of its last step are left where it says.
+use serde_json::json;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -252,6 +253,175 @@ fn worlds_that_seal_their_derivations() {
 #[test]
 fn worlds_that_hold_an_unknown() {
     made(Of::Unknown, 5000, 30);
+}
+
+/// One `rofl serve`, asked line by line.
+struct Serve {
+    child: std::process::Child,
+    out: std::io::BufReader<std::process::ChildStdout>,
+}
+
+impl Serve {
+    fn new() -> Serve {
+        use std::process::Stdio;
+        let mut child = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        Serve { child, out }
+    }
+    fn ask(&mut self, r: serde_json::Value) -> serde_json::Value {
+        use std::io::{BufRead, Write};
+        writeln!(self.child.stdin.as_mut().unwrap(), "{r}").unwrap();
+        let mut line = String::new();
+        self.out.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap_or_else(|e| panic!("{r} answered {line:?}: {e}"))
+    }
+    /// A world of its own given `text` and evaluated, or why it is refused.
+    fn world(&mut self, text: &str) -> Result<u64, String> {
+        let id = self.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+        for r in [json!({ "op": "load", "session": id, "rofl": text }), json!({ "op": "evaluate", "session": id })] {
+            let a = self.ask(r);
+            if a["ok"] != json!(true) {
+                self.ask(json!({ "op": "close", "session": id }));
+                return Err(a["error"].to_string());
+            }
+        }
+        Ok(id)
+    }
+    /// The rows of `rel`, or what is said instead.
+    fn rows(&mut self, id: u64, rel: &str) -> (std::collections::BTreeSet<String>, String) {
+        let a = self.ask(json!({ "op": "ask", "session": id, "query": format!("{rel}(X, Y)") }));
+        (a["rows"].as_array().into_iter().flatten().map(|r| r.to_string()).collect(), format!("{}{}", a["error"], a["partial"]))
+    }
+}
+
+impl Drop for Serve {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+const SERVED: [&str; 13] = ["g", "p0", "p1", "p2", "p3", "p4", "p5", "q1", "q3", "fn", "best", "open", "e"];
+
+/// A WORLD SERVED AND EDITED ANSWERS AS ONE SERVED ANEW: facts and rules come and go at random, and after each edit every
+/// relation, a few proofs and refusals and what the watcher was told are set beside a world given the same statements.
+fn served(of: Of, seed: u64, worlds: u64) {
+    let mut bad = Vec::new();
+    let (mut edits, mut by_delta) = (0, 0);
+    let mut serve = Serve::new();
+    'worlds: for s in seed..seed + worlds {
+        let r = &mut Rng(s);
+        let mut facts: std::collections::BTreeSet<String> = (0..4 + r.below(10)).map(|_| fact(r)).collect();
+        let mut rules: std::collections::BTreeSet<String> = (0..3 + r.below(6)).map(|_| rule(r, of)).collect();
+        let head = match of {
+            Of::Lattice => "edb(e).\nedb(n).\nedb(w).\nlattice best(A, min C).\n",
+            Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
+            Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
+            Of::Plain | Of::Unknown => "edb(e).\nedb(n).\nedb(w).\n",
+        };
+        let text = |facts: &std::collections::BTreeSet<String>, rules: &std::collections::BTreeSet<String>| head.to_string() + &rules.iter().chain(facts).cloned().collect::<Vec<_>>().join("\n") + "\n";
+        let Ok(id) = serve.world(&text(&facts, &rules)) else { continue };
+        let rels: Vec<_> = SERVED.iter().map(|x| json!({ "rel": x })).collect();
+        serve.ask(json!({ "op": "watch", "session": id, "rels": rels }));
+        let mut before: Vec<_> = SERVED.iter().map(|x| serve.rows(id, x).0).collect();
+        for step in 1..16 {
+            let (mut out, mut come) = (Vec::new(), Vec::new());
+            let of_rules = r.chance(15);
+            for _ in 0..1 + r.below(3) {
+                let (all, new) = if of_rules { (&mut rules, rule(r, of)) } else { (&mut facts, if r.chance(8) { format!("g({}, {}).", r.of(&NAMES), r.of(&NAMES)) } else { fact(r) }) };
+                if all.len() > 1 && r.chance(50) {
+                    let x = all.iter().nth(r.below(all.len())).unwrap().clone();
+                    all.remove(&x);
+                    if come.contains(&x) { come.retain(|y| *y != x) } else { out.push(x) }
+                } else if !out.contains(&new) && all.insert(new.clone()) {
+                    come.push(new);
+                }
+            }
+            let named: Vec<&str> = out.iter().map(|x| if of_rules { x.as_str() } else { x.trim_end_matches('.') }).collect();
+            let edit = |id: u64| json!({ "op": "edit", "session": id, "out": named, "rofl": come.join("\n") });
+            // (a fork takes the edit first, as one tries it there)
+            let fork = r.chance(25).then(|| serve.ask(json!({ "op": "fork", "session": id }))["session"].as_u64().unwrap());
+            if let Some(f) = fork {
+                serve.ask(edit(f));
+            }
+            let a = serve.ask(edit(id));
+            let all = text(&facts, &rules);
+            let mut red = |what: String| bad.push(format!("seed {s}, step {step}, out {out:?}, in {come:?}: {what}\n{all}"));
+            let fresh = match (serve.world(&all), a["ok"] == json!(true)) {
+                (Ok(f), true) => f,
+                (Err(_), false) => continue 'worlds,
+                (f, _) => {
+                    red(format!("the edit answered {a}, the world anew {f:?}"));
+                    continue 'worlds;
+                }
+            };
+            if !of_rules {
+                edits += 1;
+                by_delta += usize::from(a["full"].is_null());
+            }
+            let mut told: std::collections::BTreeMap<String, [std::collections::BTreeSet<String>; 2]> = Default::default();
+            for c in a["changes"].as_array().into_iter().flatten() {
+                for (k, x) in ["added", "removed"].iter().enumerate() {
+                    told.entry(c["rel"].as_str().unwrap().to_string()).or_default()[k].extend(c[x].as_array().unwrap().iter().map(|r| r.to_string()));
+                }
+            }
+            for (i, rel) in SERVED.iter().enumerate() {
+                let (here, there) = (serve.rows(id, rel), serve.rows(fresh, rel));
+                if let Some(tried) = fork.map(|f| serve.rows(f, rel)).filter(|x| *x != there) {
+                    red(format!("{rel} of a fork: {tried:?}\n  anew: {there:?}"));
+                    continue 'worlds;
+                }
+                if here != there {
+                    red(format!("{rel}: {here:?}\n  anew: {there:?}"));
+                    continue 'worlds;
+                }
+                let moved = [here.0.difference(&before[i]).count(), before[i].difference(&here.0).count()];
+                let said = told.get(*rel).map_or([0, 0], |t| [t[0].len(), t[1].len()]);
+                // (a relation left open holds no rows to tell of)
+                if moved != said && *rel != "open" {
+                    red(format!("{rel}: the watcher was told {said:?} of {moved:?}: {}", a["changes"]));
+                    continue 'worlds;
+                }
+                before[i] = here.0;
+                let at = |r: &mut Rng| [r.of(&NAMES), r.of(&["a", "b", "c", "d", "1", "2", "3"])].map(|x| x.to_string());
+                let row = before[i].iter().nth(r.below(before[i].len().max(1))).map(|x| serde_json::from_str::<Vec<String>>(x).unwrap());
+                for (op, args) in row.map(|x| ("why", x)).into_iter().chain(r.chance(30).then(|| ("whynot", at(r).to_vec()))) {
+                    let q = format!("{rel}({})", args.join(", "));
+                    let [x, y] = [id, fresh].map(|w| serve.ask(json!({ "op": op, "session": w, "query": q })));
+                    if x != y {
+                        red(format!("{op} {q}: {x}\n  anew: {y}"));
+                        continue 'worlds;
+                    }
+                }
+            }
+            for f in [fork, Some(fresh)].into_iter().flatten() {
+                serve.ask(json!({ "op": "close", "session": f }));
+            }
+        }
+        serve.ask(json!({ "op": "close", "session": id }));
+    }
+    assert!(bad.is_empty(), "{} of {worlds} worlds:\n{}", bad.len(), bad.join("\n"));
+    assert!(2 * by_delta > edits, "{by_delta} of {edits} edits of facts by delta");
+}
+
+#[test]
+fn served_worlds_of_plain_rules() {
+    served(Of::Plain, 7000, 20);
+}
+
+#[test]
+fn served_worlds_with_a_lattice() {
+    served(Of::Lattice, 7100, 20);
+}
+
+#[test]
+fn served_worlds_with_a_tree() {
+    served(Of::Tree, 7200, 20);
+}
+
+#[test]
+fn served_worlds_that_seal_their_derivations() {
+    served(Of::Sealed, 7300, 20);
 }
 
 /// Facts as a file says them, in text or in the column form.

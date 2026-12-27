@@ -409,6 +409,11 @@ impl Session {
     /// ids, and nothing it does is visible to the core or to a sibling.
     pub fn fork(&mut self) -> Session {
         self.eval.settle_provenance();
+        self.fork_noted()
+    }
+
+    /// `fork`, what is noted of the facts and not written yet left so on both sides.
+    pub fn fork_noted(&mut self) -> Session {
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
         Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone(), retold: self.retold }

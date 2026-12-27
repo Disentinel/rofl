@@ -20,6 +20,7 @@ mod plan;
 mod resume;
 pub mod checkpoint;
 pub mod prof;
+mod pump;
 mod shrug;
 mod sought;
 pub(crate) mod series;
@@ -30,6 +31,7 @@ pub use store::Words;
 mod survey;
 mod tree;
 pub(crate) mod val;
+pub mod warm;
 mod wfs;
 pub(crate) mod why;
 pub use why::UNGROUND;
@@ -39,7 +41,7 @@ mod world;
 pub use world::LEDGERS;
 
 use store::Shard;
-use eval::{epoch_of, round_of, stratum_of, time, Msg, Worker};
+use eval::{epoch_of, stratum_of, time, Msg, Worker};
 use plan::{Piece, Program};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -114,6 +116,12 @@ static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(Non
 pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// With `HOLD`: the world held takes its changes itself where it can (mesh/warm.rs), its workers' state kept in memory
+/// and not written.
+pub static WARM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// A world held (`HELD`) that this run takes on where `--resume` names it `ON_HELD`.
+pub const ON_HELD: &str = "$held";
+pub static GOES_ON: std::sync::Mutex<Option<warm::Left>> = std::sync::Mutex::new(None);
 /// The world is evaluated again to say a why of a world that keeps no derivations (`sealed(provenance)`): this run keeps them.
 pub static WITNESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
@@ -208,6 +216,7 @@ struct Scope {
     tags: std::collections::BTreeMap<String, String>,
     labels: bool,
     hold: bool,
+    warm: bool,
     held: Option<held::Held>,
 }
 
@@ -231,6 +240,7 @@ impl Scope {
             std::mem::swap(&mut *RULE_HOLED.lock().unwrap(), &mut x.rule_holed);
             std::mem::swap(&mut *CARRIED_BY.lock().unwrap(), &mut x.carried_by);
             x.hold = HOLD.swap(x.hold, Relaxed);
+            x.warm = WARM.swap(x.warm, Relaxed);
             std::mem::swap(&mut *HELD.lock().unwrap(), &mut x.held);
             std::mem::swap(&mut *WHY_AT.lock().unwrap(), &mut x.why_at);
             std::mem::swap(&mut *why::TAGS.lock().unwrap(), &mut x.tags);
@@ -995,7 +1005,9 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
     let Some(f) = front else { return evaluate(args) };
     let on = On::of(&f.eval);
     // (a session opened from a world kept holds its conclusions: they are not given)
-    let mut given = f.fork().eval;
+    // (a world held goes on from what it was told: who gave its facts it reads only where it was told that)
+    let noted = GOES_ON.lock().unwrap().as_ref().is_some_and(|l| !l.asserted());
+    let mut given = if noted { f.fork_noted() } else { f.fork() }.eval;
     given.leave_given();
     *world::GIVEN.lock().unwrap() = Some(given);
     let r = evaluate(on.args().into_iter().chain(args).collect());
@@ -2023,16 +2035,21 @@ pub fn main(args: Vec<String>) {
     // (or a walk over a world that keeps none: mesh/sought.rs)
     let sought = in_place_tried && resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
+    let mut goes_on = GOES_ON.lock().unwrap().take_if(|_| resume_from.as_deref() == Some(ON_HELD));
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some());
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
     let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok()).map(Arc::new);
     let built = build(&named).and_then(|p| {
-        let Some(img) = &kept_img else { return Ok(p) };
-        if img.names().zip(&p.rels).all(|(x, r)| x == (r.name.as_str(), r.arity)) && img.names().count() <= p.rels.len() {
+        let names: Vec<(&str, usize)> = match (&goes_on, &kept_img) {
+            (Some(h), _) => h.kept.rels.iter().map(|r| (r.0.as_str(), r.1)).collect(),
+            (_, Some(img)) => img.names().collect(),
+            _ => return Ok(p),
+        };
+        if names.iter().zip(&p.rels).all(|(x, r)| *x == (r.name.as_str(), r.arity)) && names.len() <= p.rels.len() {
             return Ok(p);
         }
-        let was: Vec<(String, usize)> = img.names().enumerate().map(|(i, (n, a))| (if p.rel_ix.contains_key(&(n.to_string(), a)) { n.to_string() } else { format!("$was{i}") }, a)).collect();
+        let was: Vec<(String, usize)> = names.into_iter().enumerate().map(|(i, (n, a))| (if p.rel_ix.contains_key(&(n.to_string(), a)) { n.to_string() } else { format!("$was{i}") }, a)).collect();
         build(&[was, named.clone()].concat())
     });
     let prog = match built {
@@ -2348,19 +2365,24 @@ pub fn main(args: Vec<String>) {
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
                 return Err("the world says what it does not know".into());
             }
+            let mut st = if let Some(h) = goes_on.take() {
+                aged = h.aged;
+                resume::go_on(&prog, workers, &h.kinds, h.kept)?
+            } else {
             let img = image::read(f)?;
             aged = img.aged;
             img.define_labelled();
             // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
-            let mut st = std::thread::scope(|sc| {
+            std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
                 let st = if resume::is_rows(ws) && prog.wit { Err("it keeps no derivations, and a question asks them".to_string()) } else if resume::is_rows(ws) { resume::of_rows(&prog, workers, &img) } else { resume::decode(&prog, workers, ws, Some(img.state_in_place())) };
                 if !whole.join().unwrap_or(false) {
                     return Err("the state kept is damaged: its bytes are not the ones written".to_string());
                 }
                 st
-            })?;
+            })?
+            };
             st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
@@ -2431,7 +2453,8 @@ pub fn main(args: Vec<String>) {
     let mut taken: Option<layers::Taken> = None;
     let asks_first = asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none();
     if let Some(img) = kept_img.as_ref().filter(|_| resumed.is_none() && !prog.sigs.is_empty()) {
-        let walks = fill || questions.iter().any(|q| prog.called.contains(q.split(['(', '[']).next().unwrap_or("").trim())) || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
+        // (and a world held is walked by whatever is asked of it next)
+        let walks = HOLD.load(std::sync::atomic::Ordering::Relaxed) || fill || questions.iter().any(|q| prog.called.contains(q.split(['(', '[']).next().unwrap_or("").trim())) || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
         let r = if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || std::env::var_os("ROFL_NODE").is_some() {
             Err("the run has a budget, ticks or several processes".to_string())
         } else if asks_first {
@@ -2922,7 +2945,7 @@ pub fn main(args: Vec<String>) {
                         resid.acts.lock().unwrap().push(sc.worker().sync_activator_for(info.address.to_vec()));
                     }
                     let mut parked = false;
-                    let mut wk = Worker::new(me, peers, prog, shards);
+                    let mut wk = pump::Pump::new(Worker::new(me, peers, prog, shards));
                     wk.cx.threads = threads;
                     wk.cx.again = still_same;
                     wk.hold_unknown(&unknown);
@@ -2948,115 +2971,17 @@ pub fn main(args: Vec<String>) {
                             c.downgrade(&time(resume_at, 0, 0));
                         }
                     }
-                    let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
-                    // a round's inserts that came from others: held until this worker has put them in
-                    let mut seal_caps: BTreeMap<u64, Capability<u64>> = BTreeMap::new();
-                    // a round with new facts here: at hop 0 until put in, then at hop 1 until it starts
-                    let mut news_caps: BTreeMap<u64, Capability<u64>> = BTreeMap::new();
                     move |(input, frontier), output| {
                         // a change is in every worker's inbox before any is woken: what the others send of it finds the sets back
                         if parked && wk.cx.sets.is_empty() && !resid.inbox[me].lock().unwrap().is_empty() {
                             wk.cx.sets = std::mem::take(&mut kept_sets.lock().unwrap()[me]);
                         }
-                        input.for_each(|cap, data| {
-                            let Some(&t) = cap.least() else { return };
-                            for m in data.drain(..) {
-                                if Worker::is_told(&m.data) {
-                                    val::dict().define_from(&m.data[1..], Worker::told_by(&m.data));
-                                    continue;
-                                }
-                                if Worker::is_inserts(&m.data) {
-                                    wk.take_inserts(t, m.data);
-                                    seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
-                                } else {
-                                    // what waits for its round is held as a column: past the wall, on disk
-                                    let data = if m.data.len() >= 1 << 13 && crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { crate::arena::appended(|| m.data.to_vec()) } else { m.data };
-                                    held.entry(t).or_insert_with(|| (cap.retain_least(0).unwrap(), Default::default())).1.push_back((data, 0));
-                                }
-                            }
-                        });
-                        let flush = |wk: &mut Worker, cap: &Capability<u64>, news_caps: &mut BTreeMap<u64, Capability<u64>>, output: &mut timely::dataflow::operators::generic::OutputBuilderSession<'_, u64, CapacityContainerBuilder<Vec<Msg>>>| {
-                            let t = *cap.time();
-                            {
-                                let mut s = output.session(cap);
-                                for o in 0..wk.cx.out_hop.len() {
-                                    if !wk.cx.out_hop[o].is_empty() {
-                                        if let Some(d) = wk.told(o) {
-                                            s.give(Msg { to: o as u32, data: d });
-                                        }
-                                        s.give(Msg { to: o as u32, data: std::mem::take(&mut wk.cx.out_hop[o]) });
-                                    }
-                                }
-                            }
-                            let nr = round_of(t) + 256;
-                            // a layer of the data runs its rounds below the next one's cells
-                            if wk.prog.ds_at(stratum_of(t)) && epoch_of(t) == 0 && wk.cx.news.keys().any(|r| stratum_of(*r) == stratum_of(t) && (*r >> 8 & 0xffff_ffff) >> eval::DS_BITS != (t >> 8 & 0xffff_ffff) >> eval::DS_BITS) {
-                                quit(70, format!("a layer of the data ran past {} rounds", 1u64 << eval::DS_BITS));
-                            }
-                            if wk.cx.out_round.iter().any(|b| !b.is_empty()) {
-                                let c = cap.delayed(&(nr - 1));
-                                let mut s = output.session(&c);
-                                for o in 0..wk.cx.out_round.len() {
-                                    if !wk.cx.out_round[o].is_empty() {
-                                        if let Some(d) = wk.told(o) {
-                                            s.give(Msg { to: o as u32, data: d });
-                                        }
-                                        s.give(Msg { to: o as u32, data: std::mem::take(&mut wk.cx.out_round[o]) });
-                                    }
-                                }
-                            }
-                            for &r in wk.cx.news.keys() {
-                                if r >= nr && !news_caps.contains_key(&r) {
-                                    news_caps.insert(r, cap.delayed(&r));
-                                }
-                            }
-                        };
+                        input.for_each(|cap, data| wk.came(cap, data));
                         loop {
-                            // messages are taken as they come: a partial solution or a fact is sent only after
-                            // its round started everywhere
-                            if let Some((&t, _)) = held.first_key_value() {
-                                let e = held.get_mut(&t).unwrap();
-                                let (m, at) = e.1.front_mut().unwrap();
-                                *at = wk.take(t, m, *at);
-                                let more = *at < m.len();
-                                if !more {
-                                    e.1.pop_front();
-                                }
-                                let c = if e.1.is_empty() { held.remove(&t).unwrap().0 } else { e.0.clone() };
-                                flush(&mut wk, &c, &mut news_caps, output);
-                                if more {
-                                    act.activate();
-                                    break;
-                                }
-                                continue;
-                            }
                             let f = frontier.frontier().first().copied().unwrap_or(u64::MAX);
-                            // a round's rows are put in when every worker is past its hop 0
-                            let next_seal = [seal_caps.keys().next(), news_caps.keys().find(|r| *r & 0xff == 0)].into_iter().flatten().min().copied();
-                            if let Some(r) = next_seal {
-                                if f > r {
-                                    wk.seal_upto(r);
-                                    seal_caps.remove(&r);
-                                    if let Some(mut c) = news_caps.remove(&r) {
-                                        c.downgrade(&(r + 1));
-                                        news_caps.insert(r + 1, c);
-                                    }
-                                    continue;
-                                }
-                            }
-                            // and starts when every worker has put them in
-                            if let Some((&r1, _)) = news_caps.first_key_value() {
-                                if r1 & 0xff == 1 && f > r1 {
-                                    let c = news_caps.remove(&r1).unwrap();
-                                    let more = wk.fire(r1 - 1);
-                                    flush(&mut wk, &c, &mut news_caps, output);
-                                    if more {
-                                        news_caps.insert(r1, c);
-                                        act.activate();
-                                        break;
-                                    }
-                                    continue;
-                                }
+                            if let pump::Went::Later = wk.rounds(f, output) {
+                                act.activate();
+                                break;
                             }
                             // a layer starts when every worker is past the one below
                             if let Some(c) = &mut layer {
@@ -3083,7 +3008,7 @@ pub fn main(args: Vec<String>) {
                                         wk.load_epoch(e, &gone);
                                         change_adds = Some(adds);
                                         let c2 = c.delayed(&(e << 56));
-                                        flush(&mut wk, &c2, &mut news_caps, output);
+                                        wk.flush(&c2, output);
                                         c.downgrade(&((e << 56) | time(1, 0, 0)));
                                         continue;
                                     }
@@ -3091,7 +3016,7 @@ pub fn main(args: Vec<String>) {
                                         let t = *c.time();
                                         let more = wk.epoch_pass(t, &mut change_adds);
                                         let c2 = c.clone();
-                                        flush(&mut wk, &c2, &mut news_caps, output);
+                                        wk.flush(&c2, output);
                                         if more {
                                             act.activate();
                                             break;
@@ -3245,7 +3170,7 @@ pub fn main(args: Vec<String>) {
                                     if let Some(fs) = facts.as_mut() {
                                         if wk.load_some(fs, &mut fed) {
                                             let c2 = c.clone();
-                                            flush(&mut wk, &c2, &mut news_caps, output);
+                                            wk.flush(&c2, output);
                                             act.activate();
                                             break;
                                         }
@@ -3256,7 +3181,7 @@ pub fn main(args: Vec<String>) {
                                     if k > 0 && epoch_of(t) == 0 {
                                         let more = wk.ds_release(s, k, t);
                                         let c2 = c.clone();
-                                        flush(&mut wk, &c2, &mut news_caps, output);
+                                        wk.flush(&c2, output);
                                         c.downgrade(&if more { time(s, (k + 1) << eval::DS_BITS, 0) } else { time(s + 1, 0, 0) });
                                         continue;
                                     }
@@ -3272,7 +3197,7 @@ pub fn main(args: Vec<String>) {
                                     }
                                     let more = wk.pass();
                                     let c2 = c.clone();
-                                    flush(&mut wk, &c2, &mut news_caps, output);
+                                    wk.flush(&c2, output);
                                     if more {
                                         act.activate();
                                         break;
@@ -3286,13 +3211,9 @@ pub fn main(args: Vec<String>) {
                         if eval::trace() {
                             let f = frontier.frontier().first().copied().unwrap_or(u64::MAX);
                             debug.lock().unwrap()[me] = format!(
-                                "w{me} f={f:x} layer={:?} held={:?} seal_caps={:x?} news_caps={:x?} news={:x?} inserts={:x?}",
+                                "w{me} f={f:x} layer={:?} {}",
                                 layer.as_ref().map(|c| format!("{:x}", c.time())),
-                                held.keys().map(|k| format!("{k:x}")).collect::<Vec<_>>(),
-                                seal_caps.keys().collect::<Vec<_>>(),
-                                news_caps.keys().collect::<Vec<_>>(),
-                                wk.cx.news.iter().map(|(k, v)| (*k, v.len())).collect::<Vec<_>>(),
-                                wk.cx.inserts.iter().map(|(k, v)| (*k, v.len())).collect::<Vec<_>>()
+                                wk.said()
                             );
                         }
                     }
@@ -4110,7 +4031,7 @@ pub fn main(args: Vec<String>) {
             let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
-                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm: None, moved: None, index: Default::default() }));
                 let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
                 s.eval.held = None;
                 HANDED_ASK.lock().unwrap().extend(told);
@@ -4179,6 +4100,30 @@ pub fn main(args: Vec<String>) {
         let deferred = VERB.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && !cut && excises.is_empty();
         let bytes = results.iter().map(|r| r.2.len() as u64 * 8).sum::<u64>() + kept_sets.lock().unwrap().iter().flatten().map(|s| s.wit_bytes() as u64).sum::<u64>() + val::dict().least_words() * 8;
         drop(results);
+        // (what the engine says of an evaluation whole, an unknown, a cell read as a fact, a scan's answer, a change would
+        // have to say again)
+        let own = session.as_ref().filter(|_| WARM.load(std::sync::atomic::Ordering::Relaxed) && keep_state).filter(|_| {
+            let why = [
+                (!known, "it holds an unknown"),
+                (cut, "a wall cut it"),
+                (!prog.wit, "it keeps no derivations"),
+                (reads_cells, "its rules read the cells of its aggregates as facts"),
+                (rules_read_shrug, "its rules read what is not known"),
+                (asks_out, "it asks the outside"),
+                (ticks > 0 || staged.is_some(), "it has ticks"),
+                (wfs.is_some(), "it negates in a cycle"),
+                (!prog.held_holes.is_empty() || !prog.moot.is_empty() || !prog.ring_faults.is_empty(), "it was evaluated again with its unknowns told"),
+                (gave.iter().any(|f| !f.2.is_empty()), "what it was given is not all it read"),
+                (prog.rels.iter().any(|r| r.name.contains("[profile]")), "it reads its own profile"),
+            ];
+            let why = why.into_iter().find(|w| w.0).map(|w| w.1).or_else(|| resume::refused(&prog));
+            if let Some(why) = why.filter(|_| eval::trace()) {
+                eprintln!("a change to it is not its own to take: {why}");
+            }
+            why.is_none()
+        });
+        let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval)));
+        let keep_state = keep_state && warm.is_none();
         let keep = {
             let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
             let unheld = session.as_ref().is_none_or(|s| s.eval.held.is_none());
@@ -4278,7 +4223,7 @@ pub fn main(args: Vec<String>) {
         let img = keep();
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm, moved: None, index: Default::default() });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }

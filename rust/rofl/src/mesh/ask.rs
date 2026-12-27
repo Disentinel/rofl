@@ -45,6 +45,33 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [super::store::Gathered]) -> Vec
     }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, rows: &[], told: Told::default() })).collect()
 }
 
+/// The rows question `q` reads of a world held in its workers' sets, `held` those of a relation and how many: its
+/// relation's in every book, the shrugs, and where the world places a value.
+pub fn gathered(prog: &Program, q: &str, held: impl Fn(usize) -> (usize, Vec<u64>)) -> Vec<super::store::Gathered> {
+    let rel = q.split('(').next().unwrap_or("").trim();
+    let mut results: Vec<super::store::Gathered> = vec![Default::default(); prog.rels.len()];
+    let fill = |results: &mut Vec<super::store::Gathered>, pick: &dyn Fn(&str) -> bool| {
+        for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
+            let (n, rows) = held(r.fin.unwrap_or(i));
+            results[r.fin.unwrap_or(i)] = (n, 0, rows.into());
+        }
+    };
+    fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+    // (the relations its sites name)
+    let d = val::dict();
+    let sites: std::collections::BTreeSet<String> = prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
+        let r = &r[r.len() - 2..];
+        let mut s = String::new();
+        d.canon(r[0], &mut s);
+        s.push('[');
+        d.canon(r[1], &mut s);
+        s.push(']');
+        s
+    }).collect::<Vec<_>>()).collect();
+    fill(&mut results, &|n| sites.contains(n));
+    results
+}
+
 /// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said.
 pub fn unheld_calls(prog: &Program) -> impl Iterator<Item = &str> {
     prog.called.iter().map(String::as_str).filter(|c| !prog.rels.iter().any(|r| r.name.split('[').next() == Some(c)))
