@@ -478,8 +478,8 @@ pub struct Program {
     /// The dominated values the rules conclude from what stands. One reached only from a value since dominated is
     /// not among them: whether it was ever met is the order the workers ran in, no answer.
     pub sub_given: std::sync::Mutex<crate::mesh::HashSet<(usize, Vec<Val>)>>,
-    /// The facts that rested only on values a front dominated: withdrawn with them.
-    pub withdrawn: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// The values a front dominated and the facts that rested only on them: none stands, though its row is kept.
+    pub withdrawn: std::sync::RwLock<crate::mesh::HashSet<u64>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,

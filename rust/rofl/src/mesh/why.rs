@@ -121,8 +121,6 @@ pub struct Why<'a> {
     sets: &'a [Shard<'a>],
     /// Each fact by its id: worker, relation, row.
     at: std::sync::Arc<At>,
-    /// The values a front dominated, and what rested on them alone: none stands, though its row is kept.
-    fell: HashSet<u64>,
     seen: HashSet<u64>,
     path: HashSet<u64>,
     out: String,
@@ -418,9 +416,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        let mut fell: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| crate::mesh::eval::fid(b.0, &b.1)).collect();
-        fell.extend(prog.withdrawn.lock().unwrap().iter());
-        Why { prog, sets, at, fell, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -1203,7 +1199,7 @@ impl<'a> Why<'a> {
 
     /// A fact a better value of its lattice took the place of.
     fn stale(&self, f: u64) -> bool {
-        self.fell.contains(&f) || self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
+        self.prog.withdrawn.read().unwrap().contains(&f) || self.at.get(f).is_some_and(|(w, rel, i)| self.sets[w as usize][rel as usize].superseded(i as usize))
     }
 
     /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
@@ -1213,7 +1209,7 @@ impl<'a> Why<'a> {
     }
 
     fn live(&self, f: u64) -> bool {
-        !self.fell.contains(&f) && self.at.get(f).is_some_and(|(w, rel, i)| {
+        !self.prog.withdrawn.read().unwrap().contains(&f) && self.at.get(f).is_some_and(|(w, rel, i)| {
             let s = &self.sets[w as usize][rel as usize];
             !s.dead(i as usize) && !s.superseded(i as usize)
         })

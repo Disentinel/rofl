@@ -4410,6 +4410,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [store
         }
     }
     let seeds: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| eval::fid(b.0, &b.1)).collect();
+    prog.withdrawn.write().unwrap().extend(&seeds);
     let mut reach: HashSet<u64> = HashSet::default();
     let mut todo: Vec<u64> = seeds.iter().copied().collect();
     while let Some(f) = todo.pop() {
@@ -4517,7 +4518,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [store
     from.extend(prog.late.lock().unwrap().iter().filter(|l| given(&l.2)).map(|l| (l.0, l.1.clone())));
     from.extend(seeds.iter().filter_map(|f| at.get(f)).filter(|&&(w, r, i)| sets[w][r].witnesses(i).into_iter().any(|wt| given(&wt))).map(|&(w, r, i)| (r, sets[w][r].row(i).to_vec())));
     drop(from);
-    let mut gone = prog.withdrawn.lock().unwrap();
+    let mut gone = prog.withdrawn.write().unwrap();
     // the rows each relation prints, and those to take out of them, met once: a long chain withdrawn is no
     // search of the printed rows per fact
     let mut printed: HashMap<usize, HashSet<Vec<u64>>> = HashMap::default();

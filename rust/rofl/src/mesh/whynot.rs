@@ -81,14 +81,12 @@ impl TextOrder {
 /// Which rows of the workers' tables are facts of the world.
 pub(crate) struct Facts<'a> {
     prog: &'a Program,
-    // a value of a subsumptive relation the front dominated is no fact
-    beaten: crate::mesh::HashSet<(usize, Vec<Val>)>,
-    withdrawn: std::sync::MutexGuard<'a, crate::mesh::HashSet<u64>>,
+    withdrawn: std::sync::RwLockReadGuard<'a, crate::mesh::HashSet<u64>>,
 }
 
 impl<'a> Facts<'a> {
     pub(crate) fn of(prog: &'a Program) -> Facts<'a> {
-        Facts { prog, beaten: prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect(), withdrawn: prog.withdrawn.lock().unwrap() }
+        Facts { prog, withdrawn: prog.withdrawn.read().unwrap() }
     }
 
     pub(crate) fn has(&self, rel: usize, set: &crate::mesh::store::Set, row: &[Val]) -> bool {
@@ -96,7 +94,7 @@ impl<'a> Facts<'a> {
         if self.prog.rels[rel].open && row.contains(&crate::mesh::eval::any()) {
             return false;
         }
-        if !self.beaten.is_empty() && (self.beaten.contains(&(rel, row.to_vec())) || self.withdrawn.contains(&crate::mesh::eval::fid(rel, row))) {
+        if !self.withdrawn.is_empty() && self.withdrawn.contains(&crate::mesh::eval::fid(rel, row)) {
             return false;
         }
         // a value off a join's carrier is its cell's hole, not a value
