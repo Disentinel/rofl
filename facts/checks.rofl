@@ -9280,6 +9280,8 @@ check_file("js_record", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-made.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-container.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-paths.rofl").
+check_file("js_record", "domains/cs/software/code/js/rules/js-walk-arms.rofl").
+check_file("js_record", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_record", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_record", "examples/checks/js-record-facts.rofl").
