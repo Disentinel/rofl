@@ -630,7 +630,7 @@ impl Set {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
             if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
-                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) {
+                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) || brk!("lattice_first_stays" => true; false) {
                     return Ins::Worse;
                 }
             }
@@ -979,7 +979,7 @@ impl Batch {
             }
             lo + bound((step - 1).min(n - lo), |i| less(lo + i))
         } else {
-            bound(n, less)
+            bound(brk!("spilled_half_sought" => n / 2; n), less)
         };
         (i < n && same(&rows[i * w..i * w + k], key)).then_some(i)
     }

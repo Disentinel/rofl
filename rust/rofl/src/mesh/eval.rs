@@ -527,41 +527,31 @@ pub struct Prof {
     pub again: Vec<u64>,
     pub fired: crate::mesh::HashSet<(usize, u64, bool)>,
     pub whole: bool,
-    /// per plan and step the keys that read the most rows there, kept by Space-Saving: a key asked N times that reads
-    /// M rows each is the N x M of a join, said with its values
-    pub hot: Vec<Vec<Vec<Hot>>>,
+    /// per plan and step the keys that read the most rows there: a key asked N times that reads M rows each is the
+    /// N x M of a join, said with its values
+    pub hot: Vec<Vec<Hot>>,
 }
 
-/// A key a step read rows at: its values (the first `HOT_VALS` of them), how often it was asked, the rows read.
+/// The keys a step read rows at, by how many values are said of each and the values: how often asked, the rows read.
 #[derive(Default, Clone)]
-pub struct Hot {
-    pub key: [Val; HOT_VALS],
-    pub n: u8,
-    pub asks: u64,
-    pub rows: u64,
-}
+pub struct Hot(pub crate::mesh::HashMap<(u8, [Val; HOT_VALS]), (u64, u64)>);
 
+/// The first values of a key said.
 pub const HOT_VALS: usize = 4;
-const HOT_KEPT: usize = 8;
+/// The keys counted at a step, all of them up to here, so that the heaviest is the same however the workers share them.
+const HOT_KEPT: usize = 1024;
 
 impl Hot {
-    /// Counts `rows` read at `key` among the `HOT_KEPT` heaviest: a new key takes the place of the lightest and its
-    /// count, so a key that reads more than a `HOT_KEPT`-th of the rows is always among them.
-    pub fn note(hot: &mut Vec<Hot>, key: &[Val], rows: u64) {
+    pub fn note(&mut self, key: &[Val], rows: u64) {
         let n = key.len().min(HOT_VALS);
-        if let Some(h) = hot.iter_mut().find(|h| h.n as usize == n && h.key[..n] == key[..n]) {
-            h.asks += 1;
-            h.rows += rows;
-            return;
-        }
-        let mut h = Hot { n: n as u8, asks: 1, rows, ..Hot::default() };
-        h.key[..n].copy_from_slice(&key[..n]);
-        if hot.len() < HOT_KEPT {
-            hot.push(h);
-        } else if let Some(min) = hot.iter_mut().min_by_key(|h| h.rows) {
-            h.rows += min.rows;
-            h.asks += min.asks;
-            *min = h;
+        let mut k = [0; HOT_VALS];
+        k[..n].copy_from_slice(&key[..n]);
+        let c = self.0.entry((n as u8, k)).or_default();
+        (c.0, c.1) = (c.0 + 1, c.1 + rows);
+        if self.0.len() > HOT_KEPT {
+            let mut by: Vec<u64> = self.0.values().map(|c| c.1).collect();
+            let half = *by.select_nth_unstable(HOT_KEPT / 2).1;
+            self.0.retain(|_, c| c.1 > half);
         }
     }
 }
@@ -583,7 +573,7 @@ impl Prof {
             conc: vec![0; prog.plans.len()],
             fresh: vec![0; prog.rules.len()],
             again: vec![0; prog.rules.len()],
-            hot: prog.plans.iter().map(|p| vec![Vec::new(); p.steps.len()]).collect(),
+            hot: prog.plans.iter().map(|p| vec![Hot::default(); p.steps.len()]).collect(),
             ..Prof::default()
         }
     }
@@ -970,7 +960,7 @@ fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize
     let Some(&st) = prog.rels[rel].stores.first() else { return false };
     let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
     let k0 = prog.stores[st].ks[0];
-    let o = owner_key(prog, st, &srow, peers).min(arrs.len() - 1);
+    let o = brk!("known_asked_of_one" => 0; owner_key(prog, st, &srow, peers).min(arrs.len() - 1));
     let mut known = false;
     arrs[o][st].look(0, &srow[..k0], Ver::All, 0, |r| known |= r == &srow[..]);
     known
@@ -1234,6 +1224,15 @@ fn ids<'a>(prog: &Program, rel: usize, rows: &'a [Val]) -> impl Iterator<Item = 
     (w == 0).then(|| fid(rel, &[])).into_iter().chain(rows.chunks(w.max(1)).filter(move |_| w > 0).map(move |r| fid(rel, r)))
 }
 
+/// Whether a row left unknown of `rel` may be of group `key`.
+fn holds_unknown(prog: &Program, sh: &[&Vec<Arrangement>], peers: usize, rel: usize, key: &[Val]) -> bool {
+    use crate::mesh::label::{admits, wild};
+    let st = ustore(prog, rel);
+    let mut held = false;
+    sh[owner_key(prog, st, &[], peers).min(sh.len() - 1)][st].look(0, &[], Ver::All, 0, |row| held |= key.iter().zip(row).all(|(k, v)| k == v || wild(*v) && admits(*v, *k)));
+    held
+}
+
 /// The rules that read group `key` of aggregate value `rel` as empty, fired: as derivations a change broke (`broken`,
 /// the group now has members) or as new ones (it has none left).
 fn fire_empty(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, rel: usize, key: &[Val], r: u64, broken: bool) {
@@ -1244,6 +1243,10 @@ fn fire_empty(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, rel: usize,
         let B::Agg(ai, _) = prog.rules[plan.rule].body[plan.src_at] else { continue };
         let Some(empty) = prog.aggs[ai].empty.filter(|_| prog.aggs[ai].read == rel && prog.rules[plan.rule].stratum == s) else { continue };
         let (_, src) = plan.src.as_ref().unwrap();
+        // (a group left without a value by what is unknown is not empty)
+        if !broken && holds_unknown(prog, sh, cx.peers, rel, key) {
+            continue;
+        }
         let row: Vec<Val> = key.iter().copied().chain([empty]).collect();
         if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
             cx.negseed = broken;
@@ -2978,7 +2981,7 @@ impl Cx {
     /// `hole[$kernel](At, Why)`: what could not be computed, and why.
     fn hole_fact(&mut self, prog: &Program, at: Val, why: &str, cur: u64) {
         if let Some(h) = prog.hole.filter(|_| self.hunt.is_none()) {
-            if !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")) {
+            if !said_again(prog, at) {
                 prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
             }
             if why != "support_withdrawn" {
@@ -3122,7 +3125,7 @@ impl Cx {
                 c[2] = c[2].max(n);
             }
             if !key.is_empty() && n > 0 {
-                Hot::note(&mut pf.hot[p][k], key, n);
+                pf.hot[p][k].note(key, n);
             }
         }
     }
@@ -3772,6 +3775,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             }
+            if holed && !says_unknown(cur) {
+                return;
+            }
             if holed && matches_unk(result, unk(), slots) {
                 // what reads a holed group rests on its cell
                 let src = match (&ag.cell, prog.edges_on) {
@@ -3832,6 +3838,17 @@ fn bound_at(prog: &Program, p: usize, k: usize) -> Vec<bool> {
         }
     }
     bound
+}
+
+/// Whether a change says a hole of `at` again: one of a rule, or of a group a change folds with what is unknown of it.
+fn said_again(prog: &Program, at: Val) -> bool {
+    let d = val::dict();
+    let Some(val::Entry::Func(f, args)) = d.get(at) else { return false };
+    match d.text(f).as_deref() {
+        Some("$rule") => true,
+        Some("$cell") => prog.aggs.iter().any(|a| a.cell.as_ref().is_some_and(|c| c.0 == args[0] && val::int(c.1) == args[1]) && prog.deep.get(a.into) == Some(&false)),
+        _ => false,
+    }
 }
 
 /// A hole of an aggregate's cell, said when its rule asks the cell: at once for the first of its rule's body.
@@ -4461,6 +4478,8 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
         let sure = row[..n].contains(&unk()) && prog.undefined.is_empty();
         if !cx.left_out.contains(&at) {
             cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+            // (its tables stay till every worker has asked them whether it is known)
+            prog.unk_rows[rule.head.rel].store(true, std::sync::atomic::Ordering::Relaxed);
             if sure {
                 cx.left_out.insert(at);
             }
@@ -4786,6 +4805,9 @@ impl Worker {
                 prog.plain.lock().unwrap().clear();
                 prog.wd_rows.lock().unwrap().clear();
                 prog.row_labels.lock().unwrap().clear();
+                prog.cell_holes.lock().unwrap().clear();
+                prog.regions_capped.lock().unwrap().clear();
+                prog.regions_decided.lock().unwrap().clear();
                 prog.wild_at.iter().for_each(|m| m.store(0, std::sync::atomic::Ordering::Relaxed));
             }
         }
@@ -4823,6 +4845,11 @@ impl Worker {
                 kill(&mut self.cx, st, o, &srow);
             }
         }
+    }
+
+    /// Whether what is unknown reaches the groups of `ag`, or did before the change: they are folded all.
+    fn folds_unknown(&self, ag: &AggDef) -> bool {
+        [ag.of, ag.into].iter().any(|&r| self.prog.unk_rows[r].load(std::sync::atomic::Ordering::Relaxed))
     }
 
     /// What a change moved of the rows left unknown below layer `s`, read under a negation there: one come (`come`) leaves
@@ -4866,6 +4893,7 @@ impl Worker {
         let prog = Arc::clone(&self.prog);
         let e = epoch_of(t);
         self.cx.said_whole.clear();
+        self.fold(s as u64, t);
         let maybe = |r: usize| prog.unk_rows.get(r).is_some_and(|f| f.load(Relaxed));
         {
             read_all!(self.shards, g, sh);
@@ -4880,6 +4908,7 @@ impl Worker {
                 let whole = |(i, b): (usize, &B)| match b {
                     B::Neg(a) => maybe(a.rel) && some(a.rel),
                     B::Pos(a) => prog.rels[a.rel].stratum < s && maybe(a.rel) && some(a.rel) && (computes || meets_unknown(&prog, rule, i)),
+                    B::Agg(ai, _) => maybe(prog.aggs[*ai].read) && some(prog.aggs[*ai].read),
                     _ => false,
                 };
                 if !faulted && !rule.body.iter().enumerate().any(whole) {
@@ -4956,6 +4985,7 @@ impl Worker {
                     let mut moved: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
                     for ag in prog.aggs.iter().filter(|ag| prog.rels[ag.into].stratum == s) {
                         let set = &self.cx.sets[ag.of];
+                        let whole = self.folds_unknown(ag) && brk!("fold_unknown_unmoved" => false; true);
                         let rows = self.cx.gone_rows.iter().filter(|&&(r, _)| r as usize == ag.of).map(|&(_, i)| i as usize).chain((self.cx.epoch_n.get(ag.of).copied().unwrap_or(0)..set.n).filter(|&i| !set.superseded(i)));
                         let st = prog.arrs[ag.arr].store;
                         for i in rows {
@@ -4969,6 +4999,36 @@ impl Worker {
                                 self.cx.out_hop[o].extend_from_slice(&row[..ag.group]);
                             }
                         }
+                        // (where what is unknown reached it, or reaches it now, every group: which it moves only the fold says)
+                        if !whole {
+                            continue;
+                        }
+                        let (was, now) = (&self.cx.uold[ag.of], &self.cx.usets[ag.of]);
+                        let open = |row: &[Val]| row[..ag.group].iter().any(|&v| crate::mesh::label::wild(v));
+                        for (of, not) in [(was, now), (now, was)] {
+                            for row in (0..of.n).map(|i| at_row(of, i)) {
+                                if open(row) {
+                                    if ag.empty.is_some() && !not.contains(row) {
+                                        crate::mesh::declined("a member of no known group comes or goes, and a group is read empty");
+                                    }
+                                    continue;
+                                }
+                                let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+                                let o = owner_key(&prog, st, &srow, self.cx.peers);
+                                if o == self.cx.me {
+                                    moved.insert((ag.into, row[..ag.group].to_vec()));
+                                } else {
+                                    self.cx.out_hop[o].push(RFD | ag.into as u64);
+                                    self.cx.out_hop[o].extend_from_slice(&row[..ag.group]);
+                                }
+                            }
+                        }
+                        let mine = self.shards[self.cx.me].read().unwrap();
+                        let (a, perm) = (&mine[st], &prog.stores[st].perm);
+                        let at: Vec<usize> = (0..ag.group).map(|c| perm.iter().position(|&x| x == c).unwrap()).collect();
+                        a.look(0, &[], Ver::All, 0, |row| {
+                            moved.insert((ag.into, at.iter().map(|&i| row[i]).collect()));
+                        });
                     }
                     for (rel, key) in moved {
                         if self.cx.refold_old(&prog, rel, key.clone(), t) {
@@ -5097,7 +5157,7 @@ impl Worker {
             }
             self.cx.hunt = Some(f);
             self.cx.negseed = false;
-            for b in &prog.back[r as usize] {
+            for b in prog.back[r as usize].iter().filter(|_| brk!("held_by_no_rule" => false; true)) {
                 if !self.cx.hunted && b.head.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
                     let p = if self.cx.threads < self.cx.peers { b.plans[0] } else { way(&prog, &sh, self.cx.peers, &slots, b.plans[0], &b.plans[1..]) };
                     if let Some((_, known)) = prog.alike.get(&p) {
@@ -5944,11 +6004,14 @@ impl Worker {
             }
         }
         for (r, rel) in prog.rels.iter().enumerate() {
-            if (rel.last_read as u64) >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
+            // (every worker asks, as it starts the layer after it, whether a row left unknown is known)
+            let asked = prog.unk_rows[r].load(std::sync::atomic::Ordering::Relaxed);
+            let last = (rel.last_read as u64).max(if asked { rel.stratum as u64 + 1 } else { 0 });
+            if last >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
             if keep[r] {
-                if indexes && rel.last_read as u64 + 1 == s {
+                if indexes && last + 1 == s {
                     let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
                     for &st in &rel.stores {
                         mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
@@ -5978,9 +6041,15 @@ impl Worker {
     }
 
     /// The aggregates whose value is of layer `s`: each worker folds the groups its share of the members holds.
+    /// In a change the groups it moved, their values where what is known settles and what is left unknown of them apart, as
+    /// the layer says it.
     fn fold(&mut self, s: u64, t: u64) {
         let prog = Arc::clone(&self.prog);
-        let refold = (epoch_of(t) > 0).then(|| std::mem::take(&mut self.cx.refold));
+        let apart = epoch_of(t) > 0 && says_unknown(t);
+        if apart && !prog.aggs.iter().any(|ag| prog.rels[ag.into].stratum as u64 == s && self.folds_unknown(ag)) {
+            return;
+        }
+        let refold = (epoch_of(t) > 0 && !apart).then(|| std::mem::take(&mut self.cx.refold));
         // a dominance body's premises are done below the relation it compares: read whole as its layer starts
         for &(l, b) in &prog.dom_reads {
             if prog.rels[l].stratum as u64 != s {
@@ -6043,9 +6112,9 @@ impl Worker {
             if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
                 let c0 = prog.stores[st].perm.iter().position(|&c| c == 0).unwrap_or(0);
                 for sh in &sh_h {
-                    for b in sh[st].batches() {
-                        named.extend(b.rows.chunks_exact(2).map(|r| r[c0]));
-                    }
+                    sh[st].look(0, &[], Ver::All, 0, |r| {
+                        named.insert(r[c0]);
+                    });
                 }
             }
         }
@@ -6053,7 +6122,7 @@ impl Worker {
             read_all!(self.shards, g_all, sh_all);
             let mine = self.shards[self.cx.me].read().unwrap();
             for (ai, ag) in prog.aggs.iter().enumerate() {
-                if prog.rels[ag.into].stratum as u64 != s || self.cx.took[ag.into] {
+                if prog.rels[ag.into].stratum as u64 != s || self.cx.took[ag.into] || apart && !self.folds_unknown(ag) {
                     continue;
                 }
                 let store = &prog.stores[prog.arrs[ag.arr].store];
@@ -6151,6 +6220,7 @@ impl Worker {
                         }
                     };
                     match &refold {
+                        None if apart => a.look(0, &[], Ver::All, 0, &mut member),
                         None => {
                             for b in a.batches() {
                                 for row in b.rows.chunks_exact(w.max(1)) {
@@ -6387,14 +6457,12 @@ impl Worker {
                 if !newg.is_empty() {
                     let mut sealed: Vec<Vec<Val>> = Vec::new();
                     for sh in &sh_all {
-                        for b in sh[sti].batches() {
-                            for r in b.rows.chunks_exact(w.max(1)) {
-                                let key: Vec<Val> = at.iter().take(g).map(|&i| r[i]).collect();
-                                if !sealed.contains(&key) {
-                                    sealed.push(key);
-                                }
+                        sh[sti].look(0, &[], Ver::All, 0, |r| {
+                            let key: Vec<Val> = at.iter().take(g).map(|&i| r[i]).collect();
+                            if !sealed.contains(&key) {
+                                sealed.push(key);
                             }
-                        }
+                        });
                     }
                     let p0 = g + ag.params;
                     let ps: Vec<(crate::mesh::label::Poss, bool)> = newg.iter().map(|r| {
@@ -6492,6 +6560,13 @@ impl Worker {
             self.cx.folded.remove(k);
         }
         let live = crate::mesh::plan::LIVE.load(std::sync::atomic::Ordering::Relaxed);
+        // (said where what is known settles)
+        out.retain(|_| !apart);
+        if !says_unknown(t) {
+            holes.iter().map(|h| h.0).chain(newrows.iter().map(|n| n.0)).for_each(|ai| prog.unk_rows[prog.aggs[ai].into].store(true, std::sync::atomic::Ordering::Relaxed));
+            holes.clear();
+            newrows.clear();
+        }
         for (rel, row) in out {
             if live {
                 self.cx.folded.insert((rel, row[..row.len() - 1].to_vec()), row.clone());

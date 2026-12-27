@@ -222,6 +222,10 @@ fn system() -> Option<Measure> {
 pub fn watch(answers: Option<bool>) {
     let Some(m) = measure() else { return };
     WATCHED.store(true, Relaxed);
+    // (a world that starts past its wall knows it from its first round)
+    if let Some((used, may, _, _)) = m() {
+        MEMORY_FULL.store(used >= may, Relaxed);
+    }
     let watcher = std::thread::Builder::new().spawn(move || {
         WATCHER.with(|w| w.set(true));
         let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);

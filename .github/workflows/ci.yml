@@ -219,6 +219,9 @@ jobs:
       - { run: npm run conform, if: '!cancelled()' }
       # the demos by their stdout: a change of what an explanation says is blessed with `npm run bless -- --hosts`
       - { run: npm run test:hosts, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+      # one world asked by every way there is to ask it: worlds made at random, then the tree's on one worker and on four
+      - { run: npm run test:doors, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+      - { run: npm run test:doors -- --tree, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
 
   # ONE NOTEBOOK, TWO READERS. Every .rofl.md read and run by the TypeScript kernel and by the Rust binary, byte for byte; the
   # guide's pages against what their notebooks answer now; a run cut short, and English said in a notebook.

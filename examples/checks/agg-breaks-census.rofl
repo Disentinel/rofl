@@ -9,7 +9,34 @@ edb(switch_site).
 edb(proof_world).
 edb(proof_world_blind).
 
+brk("kept_unknown_unread"). brk_kind("kept_unknown_unread", switch).
+brk_expects("kept_unknown_unread", "door_again").
+brk("raised_folds_nothing"). brk_kind("raised_folds_nothing", switch).
+brk_expects("raised_folds_nothing", "unknown_fold").
+brk("known_asked_of_one"). brk_kind("known_asked_of_one", switch).
+brk_expects("known_asked_of_one", "door_workers").
+brk("lattice_first_stays"). brk_kind("lattice_first_stays", switch).
+brk_expects("lattice_first_stays", "door_order").
+brk("held_by_no_rule"). brk_kind("held_by_no_rule", switch).
+brk_expects("held_by_no_rule", "door_sealed").
+brk("spilled_half_sought"). brk_kind("spilled_half_sought", switch).
+brk_expects("spilled_half_sought", "door_spilled").
+brk("called_past_the_cut"). brk_kind("called_past_the_cut", switch).
+brk_expects("called_past_the_cut", "door_walls").
+brk("asked_twice_apart"). brk_kind("asked_twice_apart", switch).
+brk_expects("asked_twice_apart", "door_asked").
+brk("volume_column_shifted"). brk_kind("volume_column_shifted", switch).
+brk_expects("volume_column_shifted", "door_volume").
+brk("checkpoint_layer_skipped"). brk_kind("checkpoint_layer_skipped", switch).
+brk_expects("checkpoint_layer_skipped", "door_stopped").
+brk("opened_forgets_the_tick"). brk_kind("opened_forgets_the_tick", switch).
+brk_expects("opened_forgets_the_tick", "door_ticks").
+brk("unknown_told_of_a_part"). brk_kind("unknown_told_of_a_part", switch).
+brk_expects("unknown_told_of_a_part", "door_processes").
+brk("fold_unknown_unmoved"). brk_kind("fold_unknown_unmoved", switch).
+brk_expects("fold_unknown_unmoved", "one_answer_fold").
 brk("rule_out_unprepared"). brk_kind("rule_out_unprepared", switch).
+brk_expects("rule_out_unprepared", "door_served").
 brk_expects("rule_out_unprepared", "rule_out_whole").
 brk("edit_last_kept"). brk_kind("edit_last_kept", switch).
 brk_expects("edit_last_kept", "edit_whole").
@@ -60,6 +87,7 @@ brk_expects("wall_unsaid", "agg_lattice_carry_cut").
 brk_expects("wall_unsaid", "agg_lattice_plain_budget").
 brk_expects("wall_unsaid", "agg_lattice_plain_space").
 brk("retract_ignored"). brk_kind("retract_ignored", switch).
+brk_expects("retract_ignored", "door_taken").
 brk_expects("retract_ignored", "agg_incr_holistic").
 brk_expects("retract_ignored", "agg_incr_join").
 brk_expects("retract_ignored", "agg_incr_lattice").
@@ -177,6 +205,7 @@ brk_expects("ts_asks_hole_asked", "asks_hole").
 brk("ts_asks_derived_ignored"). brk_kind("ts_asks_derived_ignored", ts).
 brk_expects("ts_asks_derived_ignored", "asks_derived").
 brk("max"). brk_kind("max", switch).
+brk_expects("max", "door_typescript").
 brk_expects("max", "agg_cell_eval").
 brk_expects("max", "agg_minmax_eval").
 brk_expects("max", "agg_lattice_eval").
@@ -1300,6 +1329,7 @@ brk_expects("concat_summary_leaks", "concat_value").
 brk("concat_untextable_part"). brk_kind("concat_untextable_part", file).
 brk_expects("concat_untextable_part", "concat_value").
 brk("kept_stale_files"). brk_kind("kept_stale_files", switch).
+brk_expects("kept_stale_files", "door_edited").
 brk_expects("kept_stale_files", "kept_rule").
 brk_expects("kept_stale_files", "kept_boot").
 brk_expects("kept_stale_files", "kept_md").
@@ -1345,6 +1375,7 @@ switch_site("agg_seals_early", "rust/rofl/src/mesh/plan.rs").
 switch_site("args_are_expressions", "rust/rofl/src/rofl_parse.rs").
 switch_site("arith_wraps", "rust/rofl/src/engine.rs").
 switch_site("arith_wraps", "rust/rofl/src/mesh/eval.rs").
+switch_site("asked_twice_apart", "rust/rofl/src/mesh/wn.rs").
 switch_site("asks_aggregate_cut", "rust/rofl/src/engine.rs").
 switch_site("asks_blind_reflection", "rust/rofl/src/engine.rs").
 switch_site("asks_demand_asked", "rust/rofl/src/engine.rs").
@@ -1361,6 +1392,7 @@ switch_site("below_drops_unknown", "rust/rofl/src/mesh/wfs.rs").
 switch_site("below_drops_unknown", "rust/rofl/src/session.rs").
 switch_site("bitor_and", "rust/rofl/src/mesh/join.rs").
 switch_site("book", "rust/rofl/src/reflect.rs").
+switch_site("called_past_the_cut", "rust/rofl/src/wn.rs").
 switch_site("carried_cells_unreflected", "rust/rofl/src/mesh/mod.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/eval.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/mod.rs").
@@ -1370,6 +1402,7 @@ switch_site("cell_two_reasons", "rust/rofl/src/mesh/mod.rs").
 switch_site("cells_round_unshrugged", "rust/rofl/src/mesh/mod.rs").
 switch_site("cells_unasked", "rust/rofl/src/mesh/why.rs").
 switch_site("cells_unknown_group", "rust/rofl/src/mesh/eval.rs").
+switch_site("checkpoint_layer_skipped", "rust/rofl/src/mesh/mod.rs").
 switch_site("count_carrier_open", "rust/rofl/src/cell.rs").
 switch_site("count_carrier_open", "rust/rofl/src/mesh/eval.rs").
 switch_site("count_demand_admitted", "rust/rofl/src/engine.rs").
@@ -1404,6 +1437,7 @@ switch_site("facts_agg_unwritten", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("facts_decl_as_fact", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("facts_dom_unwritten", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("first_rep", "rust/rofl/src/mesh/why.rs").
+switch_site("fold_unknown_unmoved", "rust/rofl/src/mesh/eval.rs").
 switch_site("function_arity_short", "rust/rofl/src/program.rs").
 switch_site("function_check_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("function_check_off", "rust/rofl/src/mesh/world.rs").
@@ -1411,6 +1445,7 @@ switch_site("function_check_off", "rust/rofl/src/structure.rs").
 switch_site("function_roles_unread", "rust/rofl/src/program.rs").
 switch_site("function_twice_admitted", "rust/rofl/src/structure.rs").
 switch_site("function_unread", "rust/rofl/src/rofl_parse.rs").
+switch_site("held_by_no_rule", "rust/rofl/src/mesh/eval.rs").
 switch_site("hol_door_param", "rust/rofl/src/program.rs").
 switch_site("hol_door_percent_range", "rust/rofl/src/program.rs").
 switch_site("holistic_unsorted", "rust/rofl/src/mesh/eval.rs").
@@ -1441,12 +1476,15 @@ switch_site("kept_stale_args", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_stale_engine", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stale_files", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stamp_mtime", "rust/rofl/src/bin/rofl/kept.rs").
+switch_site("kept_unknown_unread", "rust/rofl/src/mesh/image.rs").
 switch_site("kept_verbs_compute", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_write_unbounded", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("key_bound_late", "rust/rofl/src/mesh/eval.rs").
+switch_site("known_asked_of_one", "rust/rofl/src/mesh/eval.rs").
 switch_site("label_beside_unknown_unread", "rust/rofl/src/mesh/eval.rs").
 switch_site("lattice_arity_short", "rust/rofl/src/program.rs").
 switch_site("lattice_asserted", "rust/rofl/src/engine.rs").
+switch_site("lattice_first_stays", "rust/rofl/src/mesh/store.rs").
 switch_site("lattice_join_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_keep_dominated", "rust/rofl/src/mesh/store.rs").
 switch_site("lattice_max_stuck", "rust/rofl/src/mesh/store.rs").
@@ -1480,6 +1518,7 @@ switch_site("one_member", "rust/rofl/src/mesh/why.rs").
 switch_site("open_call_faults", "rust/rofl/src/mesh/eval.rs").
 switch_site("openapi_book_digest", "rust/rofl/src/openapi.rs").
 switch_site("openapi_does_get", "rust/rofl/src/openapi.rs").
+switch_site("opened_forgets_the_tick", "rust/rofl/src/engine/prov.rs").
 switch_site("order_head_unseeded", "rust/rofl/src/engine.rs").
 switch_site("order_lex_as_pareto", "rust/rofl/src/program.rs").
 switch_site("order_max_as_min", "rust/rofl/src/program.rs").
@@ -1517,6 +1556,7 @@ switch_site("plain_tuple_unspread", "rust/rofl/src/mesh/eval.rs").
 switch_site("post_resends_flying", "rust/rofl/src/adapter.rs").
 switch_site("quantile_domain", "rust/rofl/src/mesh/eval.rs").
 switch_site("quantile_floor", "rust/rofl/src/mesh/eval.rs").
+switch_site("raised_folds_nothing", "rust/rofl/src/mesh/mod.rs").
 switch_site("rank_compound_key", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_dir_ignored", "rust/rofl/src/mesh/eval.rs").
 switch_site("rank_door_key_compound", "rust/rofl/src/program.rs").
@@ -1545,6 +1585,7 @@ switch_site("shrug_meta_off", "rust/rofl/src/engine.rs").
 switch_site("shrug_meta_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("shrug_rows_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_thr_bound_off", "rust/rofl/src/mesh/eval.rs").
+switch_site("spilled_half_sought", "rust/rofl/src/mesh/store.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
 switch_site("staged_by_height", "rust/rofl/src/mesh/why.rs").
@@ -1587,8 +1628,10 @@ switch_site("trust_max", "rust/rofl/src/cell.rs").
 switch_site("trust_max", "rust/rofl/src/mesh/eval.rs").
 switch_site("unclosed", "rust/rofl/src/rofl_parse.rs").
 switch_site("union_left", "rust/rofl/src/mesh/join.rs").
+switch_site("unknown_told_of_a_part", "rust/rofl/src/mesh/mod.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/cell.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/mesh/eval.rs").
+switch_site("volume_column_shifted", "rust/rofl/src/mesh/world.rs").
 switch_site("wall_spares_folds", "rust/rofl/src/mesh/eval.rs").
 switch_site("wall_unsaid", "rust/rofl/src/mesh/mod.rs").
 switch_site("want_answer_concluded", "rust/rofl/src/engine/want.rs").

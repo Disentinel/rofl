@@ -528,7 +528,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             opened = Some(open_kept(&o, &world, k, pre.take()));
         }
     }
-    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_NODE").is_none() {
+    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose {
         state_on_mesh(&o);
     }
     // (one world on several processes, `ROFL_NODE`, is mesh's to evaluate, and is not kept)

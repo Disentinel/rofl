@@ -921,8 +921,10 @@ machines, whether they find each other and, where not, what stands in the way. N
 Every process is given the same files and the same question, and as many workers. Each loads the world and keeps its
 part of it: a value named by a file's node falls to the process that file is dealt to (the heaviest files first, each
 to the process with the least so far; a file over an eighth of a share is spread), any other by its hash. The first
-process prints the answer, the same as one process alone; the others print nothing. Nothing is kept. Refused, exit 3:
-a `why`, a `whynot`, and a world with unknowns; not yet: a live world (`rofl serve`).
+process prints the answer, the same as one process alone; the others print nothing. Nothing is kept. What needs every
+row in one place (a `why`, a `whynot`, an `excise`, a question answered on demand, a world of ticks, and one that turns
+out to hold an unknown) the first process evaluates alone, and says so on stderr: the answer is right, and the other
+machines were no help. Not yet: a live world (`rofl serve`).
 rust/rofl/tests/mesh_cluster.rs and mesh_lan.rs hold the answers of two and three processes against one, and
 examples/store/trees.sh those of two worlds with a tree.
 
@@ -2997,7 +2999,7 @@ means the rule reads or concludes a lattice relation, so a rule beside a lattice
 would be without it. Per premise
 `K` (its written position, from 1, as `premise_lit` counts it): `width[profile](R, K, N)` partial rows that reached it, `width_at[profile](R, At, K, N)` the same by the news position `At` the firing was solved from (0 the whole evaluation; an order is chosen per `At`),
 `read[profile](R, K, N)` rows read from the store there, `yield[profile](R, K, N)` rows that left it,
-`widest[profile](R, K, N)` its widest single read, `hot[profile](R, K, Asks, Rows, Key)` the key it read most rows at (`Key` a string of `column=value` pairs, columns from 0; kept among the eight heaviest by Space-Saving, so a key that read more than an eighth of the rows is always found): a join's N x M, the key asked `Asks` times, `Rows` read there in all. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
+`widest[profile](R, K, N)` its widest single read, `hot[profile](R, K, Asks, Rows, Key)` the key it read most rows at (`Key` a string of `column=value` pairs, columns from 0; the same on any number of workers; past 1024 keys at a premise the lighter half is counted anew, so there a near second may be named): a join's N x M, the key asked `Asks` times, `Rows` read there in all. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
 and `distinct[profile](Rel, Book, Pos, N)` the distinct values at argument `Pos` (from 1), the planner's own measure; a
 relation a rule reads and nothing holds is censused with 0 rows and 0 distinct, so a plan knows it is empty; a constant a rule writes in a column is censused as `selects[profile](Rel, Book, Pos, Const, N)`, the rows that hold it, since the column's average misses the skew a constant picks. A premise writing constants in two columns or more is censused as `picks[profile](R, K, N)`, the rows that hold them all, since the fewest of its columns misses their conjunction.
 **The heap** is the one part that is not: a world with a rule that reads `bytes`, `peak_bytes` or `peak_rule` there is

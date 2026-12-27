@@ -35,6 +35,9 @@ command_note("test:agg", "the ledger's mutants and controls, pooled; `-- --item 
 command_shown("test:agg:breaks", 4).
 command_note("test:agg:breaks", "every planted fault of scripts/agg_breaks.ts, switched on in one `--features breaks` build and run in parallel beside a no-break control; `-- <id>...`, `--item I`, `--world W`, `--changed[=REF]` for fewer").
 
+command_shown("test:doors", 36).
+command_note("test:doors", "one world asked by every way there is to ask it gives one answer (scripts/doors.ts): worlds made at random (scripts/doors_worlds.ts), each by every door (workers, order, sealed, typescript, spilled, walls, again, asked, taken, volume, stopped, edited, served, ticks, processes); `-- --door D`, `--worlds N`, `--from N`, `--show SEED` the world of a red and what differs; `-- --tree` the worlds of `npm test` on one worker and on four, walls and ticks too. Run it after any change of the evaluation, kept worlds, unknowns or workers").
+
 command_shown("test:hosts", 5).
 command_note("test:hosts", "every demo by its stdout, one engine; the slowest of the gates").
 

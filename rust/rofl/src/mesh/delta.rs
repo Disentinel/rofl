@@ -5,7 +5,7 @@
 //! join.
 
 use super::eval::{fid, AXIOM, NONE, PAIR};
-use super::plan::{Program, B, T};
+use super::plan::{AggDef, Program, B, T};
 use super::store::Set;
 
 /// The facts gone when `out` (relation, row) leave the base, as (relation, row); None where the delta declines.
@@ -147,12 +147,13 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
     barred
 }
 
-/// Per relation, whether a row of it left unknown is one a change can not say again: what is folded, counted, walked or
-/// ordered over it keeps no such row apart, and a rule that reads holes would have to read those of the change.
+/// Per relation, whether a row of it left unknown is one a change can not say again: what is counted, walked or ordered
+/// over it, or folded for a value its members do not bind, keeps no such row apart, and a rule that reads holes would have to read those of the change.
 pub fn deep(prog: &Program) -> Vec<bool> {
     let whole = !prog.held_holes.is_empty() || prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if matches!(prog.rels[a.rel].name.as_str(), "hole[$kernel]" | "shrug[$kernel]"))));
     let mut deep: Vec<bool> = prog.rels.iter().enumerate().map(|(i, r)| whole || r.lat.is_some() || r.fin.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || r.name.contains("@next[") || prog.meta_unk[i].is_some() || prog.doms.contains_key(&i)).collect();
-    let folds = prog.aggs.iter().flat_map(|a| [a.of, a.into, a.read]);
+    let apart = |a: &AggDef| a.share.is_none() && a.pct.is_none() && a.op != "dom" && a.read == a.into && !prog.asked_cells;
+    let folds = prog.aggs.iter().filter(|a| !apart(a)).flat_map(|a| [a.of, a.into, a.read]);
     let others = prog.thrs.iter().map(|t| t.cnt).chain(prog.trees.iter().map(|t| t.of)).chain(prog.dom_reads.iter().map(|x| x.1));
     folds.chain(others).for_each(|r| deep[r] = true);
     deep
