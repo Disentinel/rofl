@@ -40,6 +40,7 @@ Reads:
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look)
+- from js-walk-origins: [for_name](js-walk-origins.rofl.md#for_name)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [out](js-walk-sources.rofl.md#out)
 - from js-walk-values, in the flow: [node_at](js-walk-values.rofl.md#node_at)
@@ -254,10 +255,10 @@ A node is asked at(a key K, to(a node N)) if all of:
 
 > What comes under the name N reads: the trap's returns that N's name gets to, and those of the functions it hands the name on to
 
-<a id="for_name"></a>`for_name`(N, F, 1) if [`asked_by`](#asked_by)(P, N) and [`trap_of`](#trap_of)(P, F).
+`for_name`(N, F, 1) if [`asked_by`](#asked_by)(P, N) and [`trap_of`](#trap_of)(P, F).
 
 `for_name`(N, G, L) if all of:
-  - [`for_name`](#for_name)(N, F, J);
+  - [`for_name`](js-walk-origins.rofl.md#for_name)(N, F, J);
   - [`name_on`](#name_on)(F, J, E, L);
   - [`gets_to`](#gets_to)(N, E);
   - [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk.
@@ -269,7 +270,7 @@ A node is asked at(a key K, to(a node N)) if all of:
   - [`param`](js-named-calls.rofl.md#param)(X, F, J).
 
 <a id="trap_return"></a>`trap_return`(F, J, E) if all of:
-  - [`for_name`](#for_name)(something, F, J);
+  - [`for_name`](js-walk-origins.rofl.md#for_name)(something, F, J);
   - F [gives back](js-text.rofl.md#ret) a node E;
   - unless [`name_on`](#name_on)(F, J, E, something);
   - unless [`by_the_name`](#by_the_name)(E, J).
@@ -311,13 +312,13 @@ In the walk:
 <a id="gets_to"></a>`gets_to`(N, E) either:
 
 1. if all of:
-   - [`for_name`](#for_name)(N, F, J);
+   - [`for_name`](js-walk-origins.rofl.md#for_name)(N, F, J);
    - F [gives back](js-text.rofl.md#ret) a node E;
    - a node N [reads the key](js-bundles.rofl.md#mem) of some node a key K;
    - unless [`named_only`](#named_only)(E, J);
    - unless [`named_out`](#named_out)(E, J, K);
 2. if all of:
-   - [`for_name`](#for_name)(N, F, J);
+   - [`for_name`](js-walk-origins.rofl.md#for_name)(N, F, J);
    - [`name_test`](#name_test)(T, F, J);
    - [`ret_holds`](#ret_holds)(E, T, `truthy`);
    - [`names_true`](#names_true)(T, K);
@@ -410,7 +411,7 @@ In the walk:
 > for the member itself
 
 <a id="lets_by"></a>`lets_by`(F, J, R, E) if all of:
-  - [`for_name`](#for_name)(something, F, J);
+  - [`for_name`](js-walk-origins.rofl.md#for_name)(something, F, J);
   - F [gives back](js-text.rofl.md#ret) a node R;
   - [`giving`](#giving)(R, E);
   - [`under_param`](js-named-calls.rofl.md#under_param)(E, F, J).
@@ -418,7 +419,7 @@ In the walk:
 <a id="giving"></a>`giving`(R, N) either:
 
 1. if all of:
-   - [`for_name`](#for_name)(something, F, something);
+   - [`for_name`](js-walk-origins.rofl.md#for_name)(something, F, something);
    - F [gives back](js-text.rofl.md#ret) a node R;
    - N is R;
 2. if [`giving`](#giving)(R, X) and a node X [is the value of](js-bundles.rofl.md#takes) N;
@@ -452,7 +453,7 @@ A node is asked at(a key K, to(a node N)) if all of:
   - [`lets_by`](#lets_by)(F, J, R, E);
   - a node E [is an element of](js-text.rofl.md#elof) a node X;
   - X [holds the node](js-dataflow.rofl.md#node_of) it;
-  - [`for_name`](#for_name)(N, F, J);
+  - [`for_name`](js-walk-origins.rofl.md#for_name)(N, F, J);
   - [`gets_to`](#gets_to)(N, R);
   - N [reads the key](js-bundles.rofl.md#mem) of some node K;
   - [`has`](js-jsx.rofl.md#has)(it, K, something).
@@ -787,7 +788,7 @@ A node is asked run(an invocation X) if all of:
 > (`client.posts[cmd]()`: any name, so any return but those for one name)
 
 `gets_to`(N, E) if all of:
-  - [`for_name`](#for_name)(N, F, J);
+  - [`for_name`](js-walk-origins.rofl.md#for_name)(N, F, J);
   - F [gives back](js-text.rofl.md#ret) a node E;
   - [`open_key`](js-dataflow.rofl.md#open_key)(N) in the walk;
   - unless [`named_only`](#named_only)(E, J).

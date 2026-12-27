@@ -84,6 +84,10 @@ is(w_js_types_made_from_what_a_user_hands, copy).
 is(w_js_this_of_a_table_laid_by_name, copy).
 is(w_js_walk_assign_onto_an_instance, copy).
 is(w_js_calls_with_an_origin_not_read_yet, origin).
+is(w_js_list_filled_by_a_count, table).
+is(w_js_member_put_by_a_callback_of_a_package, outside).
+is(w_js_member_of_a_class_put_under_a_level, key).
+is(w_js_handlers_only_a_user_composes, unsaid).
 is(w_js_new_of_the_constructor_member_of_a_name, copy).
 is(w_js_what_a_copy_is_made_with, copy).
 is(w_js_what_hono_still_loses, jsx).
