@@ -44,7 +44,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-met-'));
 const [asked, ...costs] = await Promise.all([
   run(RUST, ['ask', '--json', 'shape_hit_head(S, R, H)', ...world.files], { cwd: ROOT, maxBuffer: 1 << 30 }),
   ...split(names.length > 0 ? names : HERE[model]?.(tmp) ?? [], 2).map(async (files) => {
-    const out: { steps: number; by_rule: [string, number, number, string, number, number][] }[] = [];
+    const out: { steps: number; by_rule: [string, number, number, number, string | null, string, number, number, number][] }[] = [];
     for (const f of files) {
       if (f.endsWith('.json')) { out.push(JSON.parse(fs.readFileSync(f, 'utf8'))); continue; }
       const { stdout } = await run(RUST, ['explain', '--json', ...(f.endsWith('world.rofl') ? [f] : [`@${model}`, f])], { cwd: ROOT, maxBuffer: 1 << 30, env: { ...process.env, ROFL_JOBS: String(Math.max(1, os.availableParallelism() >> 1)) } });
@@ -61,7 +61,7 @@ const below = new Set(world.files.filter((f) => f.endsWith('/met.rofl') && f !==
 const { rows, places } = JSON.parse(asked.stdout) as { rows: string[][]; places: Record<string, { file: string; text: string }> };
 const hits = new Map(rows.filter(([, r]) => !below.has(r) && !places[r]?.file.includes('/software/lint/')).map(([, r, h]) => [r, places[r]?.text ?? h]));
 const now = new Map<string, Met>();
-for (const w of costs.flat()) for (const [, steps, fresh, r, n, m] of w.by_rule) if (hits.has(r)) {
+for (const w of costs.flat()) for (const [, steps, fresh, , , r, n, m] of w.by_rule) if (hits.has(r)) {
   // (of a small world it says little: most of its steps are the front of any)
   now.set(r, most(now.get(r), { n, m, s: w.steps < 1e7 ? 0 : Math.round(Math.max(0, steps - 50 * fresh) / w.steps * 1e4), text: hits.get(r)! }));
 }

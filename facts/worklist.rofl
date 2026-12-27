@@ -5587,3 +5587,15 @@ work(w_an_open_negation_answers_a_bound_question,
 work_state(w_an_open_negation_answers_a_bound_question, open).
 work_state(w_who_dominates_differs_by_run, done).
 work_closed_by(w_who_dominates_differs_by_run, "rust/rofl/tests/workers_agree.rs").
+work(w_an_excuse_of_the_lint_is_of_one_rule,
+  "ONE EXCUSE OF THE LINT SILENCES EVERY RULE OF A RELATION (2026-12-27, f_an_excuse_by_name_silenced_the_walk). `shape_ok(does, instances_meet, ..)` was written on the day the walk was and covers all 233 rules that conclude does[walk], 34 alarms today, and every rule added since. Next: an excuse names one rule and holds the rows it was measured at; `rofl explain --json` (products, by_rule) over a kept record judges the 184 excuses of the JS model that say `rows not measured`; a premise past its number is red. The excuses stand beside the file of their rules, so that two changes of two files do not meet in lint.rofl. js-walk.rofl is split by its questions in the same change: 8 of the 9 last changes of the walk wrote it.").
+work_state(w_an_excuse_of_the_lint_is_of_one_rule, open).
+work(w_js_a_function_wrapped_and_put_back,
+  "A FUNCTION TAKEN FROM A FIELD, WRAPPED AND PUT BACK IN IT (2026-12-27, 1535 of 9672 roots of lost calls). zod: `inst._zod.run = wrapped` where wrapped runs the `base` it read there before, 1131 calls; handlebars wrapHelper; undici `dispatch = interceptor(dispatch)`; async onlyOnce, reflect. The closure is of the call that made it (w_js_closure_made_of_what_the_maker_was_handed) and what it holds is what that call was handed.").
+work_state(w_js_a_function_wrapped_and_put_back, open).
+work(w_js_rules_that_read_much_for_little,
+  "649 OF THE 7267 RULES OF @js READ OVER 50 ROWS FOR A NEW FACT AND TAKE 53 PER CENT OF ALL STEPS (2026-12-27, 2405 files of vscode, 2.9 G steps). The list is `by_rule` of `rofl explain --json`, dearest first: js-walk 393 M, js-dataflow 316 M, oxc-roles 147 M, js-named-calls 91 M, js-callgraph 87 M. Two kinds hold most: a rule that begins at every node of the tree and is met by a small table of kinds (ox_through, jumps_to, passes), and a word many share asked per object (`_register` 3.7 M rows, `Error`, `_logService`, `dispose`).").
+work_state(w_js_rules_that_read_much_for_little, open).
+work(w_one_harness_for_every_door,
+  "ONE WORLD BY EVERY DOOR IS ASKED BY TEN SCRIPTS OUTSIDE THE TREE (2026-12-27). 840 random worlds by load, one and four workers, serve after changes, kept worlds edited, a budget, a kill, ticks, excise: no fact differed; in 7 of 300 the holes of the two engines did, and two processes refuse a world with unknowns. The scripts are the owner's files, not the tree's; what is left open is found at scale or by a bound question over a negation, which they do not ask.").
+work_state(w_one_harness_for_every_door, open).

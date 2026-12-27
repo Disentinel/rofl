@@ -46,13 +46,13 @@ pub fn main(args: Vec<String>) {
     // the joins one key made N x M at, over every rule: a key asked N times that read M rows a time
     let mut products: Vec<(&RuleCost, &PremSaid)> = all.iter().flat_map(|c| c.prems.iter().map(move |p| (c, p))).filter(|(_, p)| p.hot.as_ref().is_some_and(|h| h.0 > 1 && h.1 > h.0)).collect();
     products.sort_by_key(|(_, p)| std::cmp::Reverse(p.hot.as_ref().map_or(0, |h| h.1)));
-    products.truncate(10);
+    if !json { products.truncate(10); }
     // the facts concluded again, over every rule: each is derived, sent and looked up to be thrown away
     let mut repeats: Vec<&RuleCost> = all.iter().filter(|c| c.conc > c.new).collect();
     repeats.sort_by_key(|c| std::cmp::Reverse(c.conc - c.new));
     let again: u64 = repeats.iter().map(|c| c.conc - c.new).sum();
     let concluded: u64 = all.iter().map(|c| c.conc).sum();
-    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).chain(repeats.iter().map(|c| c.rule)).collect();
+    let named: Vec<Sym> = all.iter().take(if json { usize::MAX } else { 5 }).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).chain(repeats.iter().map(|c| c.rule)).collect();
     let at = rofl::program::written(&mut s.eval, &sources, &named, &copies);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
@@ -62,14 +62,14 @@ pub fn main(args: Vec<String>) {
     let budget: u64 = all.iter().map(|c| c.budget).sum();
     if json {
         let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
-        // every rule's steps and new facts, by its text: what `--scale` sets a world against another with; then its id and
-        // its largest join at one key, asked N times for M rows a time (what an excuse of the lint is measured by), and
-        // the premise that was asked and never met, where the rule concluded nothing (0: none)
+        // of every rule: its text, steps, new facts, conclusions and place (`--scale` sets a world against another with them);
+        // its id and its largest join at one key, asked N times for M rows a time (what an excuse of the lint is measured
+        // by); and the premise that was asked and never met, where the rule concluded nothing (0: none)
         let by_rule: Vec<serde_json::Value> = all.iter().filter(|c| c.work > 0).map(|c| {
             let text = s.eval.rules.iter().find(|r| r.id == c.rule).map_or_else(|| s.eval.h.name(c.rule).to_string(), |r| rofl::reflect::canon_clause(&s.eval.h, &r.clause));
             let (asks, rows) = c.prems.iter().filter_map(|p| p.hot.as_ref()).map(|h| (h.0, h.1)).max_by_key(|h| h.1).unwrap_or_default();
             let unmet = c.prems.iter().filter(|p| c.conc == 0 && p.asked > 0 && p.met == 0).map(|p| p.at + 1).min().unwrap_or(0);
-            serde_json::json!([text, c.work, c.new, s.eval.h.name(c.rule), asks, rows.checked_div(asks).unwrap_or(0), unmet])
+            serde_json::json!([text, c.work, c.new, c.conc, at.get(&c.rule).map(|w| format!("{}:{}", w.file, w.line)), s.eval.h.name(c.rule), asks, rows.checked_div(asks).unwrap_or(0), unmet])
         }).collect();
         let layers: Vec<serde_json::Value> = rofl::mesh::series_layers().iter().map(|l| {
             let mut by: Vec<(&String, &usize)> = l.by.iter().collect();
