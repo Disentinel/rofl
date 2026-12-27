@@ -1363,7 +1363,7 @@ fn walked(o: &Opts) -> bool {
 /// the fact.
 static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// Every fact of the world mesh evaluated, where an excise was asked.
-static KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+static KEYS: std::sync::Mutex<Option<rofl::mesh::Keys>> = std::sync::Mutex::new(None);
 
 /// The answers of the scans the world kept at `img` asked, each as a file of its own beside it: a live world runs no
 /// scan, and takes a source edited as an edit of the answer it moved. Each scan runs again where what it read moved.
@@ -1595,11 +1595,6 @@ fn move_live(_: &Opts, _: &str, _: &str) -> bool {
 /// What an excise took away and gave, and, where a wall cut one of the two worlds compared, what it spent.
 type Went = (Vec<String>, Vec<String>, Option<String>);
 
-/// What a world spent on the wall that cut it, as its keys name it (`shrug[$kernel]($adhoc,budget,spent(..))`).
-pub fn cut_at<'a>(keys: impl IntoIterator<Item = &'a String>) -> Option<String> {
-    keys.into_iter().find_map(|k| k.strip_prefix("shrug[$kernel]($adhoc,budget,").and_then(|r| r.strip_suffix(')')).map(str::to_string))
-}
-
 /// A why as the evaluation told it, and where a call is to be proved that no row keeps, as the world it left does.
 fn why_of(s: &mut Session, l: &str, all: bool) -> Result<String, String> {
     let ask = |s: &mut Session| if all { s.why_all(l) } else { s.why(l) };
@@ -1617,7 +1612,8 @@ fn why_of(s: &mut Session, l: &str, all: bool) -> Result<String, String> {
 /// and gave.
 fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
     let mut args = MESH_ARGS.lock().unwrap().clone()?;
-    let before = KEYS.lock().unwrap().clone()?;
+    let before = KEYS.lock().unwrap();
+    let before = before.as_ref()?;
     if let Err(e) = s.excisable(l) {
         return Some(Err(e));
     }
@@ -1653,8 +1649,8 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<Went, String>> {
             Err(p) => std::panic::resume_unwind(p),
         },
     };
-    let short = cut_at(after.iter().chain(&before));
-    Some(Ok((before.difference(&after).filter(shown).cloned().collect(), after.difference(&before).filter(shown).cloned().collect(), short)))
+    let shown = |rel: &str| !hide.contains(rel);
+    Some(Ok((before.less(&after, shown), after.less(before, shown), after.cut_at().or_else(|| before.cut_at()))))
 }
 
 /// What the kernel writes only for a reader that the questions name.

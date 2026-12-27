@@ -35,6 +35,7 @@ pub mod warm;
 mod wfs;
 pub(crate) mod why;
 pub use why::UNGROUND;
+mod text_order;
 mod whynot;
 pub(crate) mod wn;
 mod world;
@@ -74,7 +75,39 @@ static HANDED: std::sync::Mutex<Option<crate::session::Session>> = std::sync::Mu
 pub static HANDED_WHYNOT: std::sync::Mutex<Vec<((String, bool), Option<(String, bool)>)>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> = std::sync::Mutex::new(Vec::new());
 /// Under `--keys`, every fact of the world handed, as `--state` prints it: what an excise compares.
-pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+pub static HANDED_KEYS: std::sync::Mutex<Option<Keys>> = std::sync::Mutex::new(None);
+/// The facts of a world by relation (`rel[book]`), a value by its number, which names it in every world of a process.
+#[derive(Default)]
+pub struct Keys(std::collections::BTreeMap<String, HashSet<Vec<u64>>>);
+
+impl Keys {
+    /// The facts held here and not in `other`, of the relations `shown` says yes of, in the order of their texts.
+    pub fn less(&self, other: &Keys, shown: impl Fn(&str) -> bool) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (name, rows) in self.0.iter().filter(|(n, _)| shown(n.split('[').next().unwrap_or(n))) {
+            let was = other.0.get(name);
+            let gone: Vec<&Vec<u64>> = rows.iter().filter(|r| !was.is_some_and(|w| w.contains(*r))).collect();
+            out.extend(texts(name, gone.iter().map(|r| r.as_slice())));
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// What the world spent on the wall that cut it (`shrug[$kernel]($adhoc,budget,spent(..))`).
+    pub fn cut_at(&self) -> Option<String> {
+        let shrugs = self.0.get("shrug[$kernel]")?;
+        let (adhoc, budget) = (val::dict().atom("$adhoc"), val::dict().atom("budget"));
+        let mut spent: Vec<String> = shrugs.iter().filter(|r| r.len() == 3 && r[0] == adhoc && r[1] == budget).map(|r| {
+            let mut s = String::new();
+            val::dict().canon(r[2], &mut s);
+            s
+        }).collect();
+        spent.sort();
+        spent.into_iter().next()
+    }
+}
+
 /// The questions asked of a world handed that mesh answered from its rows: the question, its answer and where its
 /// values are placed.
 pub type Told = (String, crate::session::Answer, Vec<(String, Vec<String>)>);
@@ -183,7 +216,7 @@ struct Scope {
     handed: Option<crate::session::Session>,
     handed_whynot: Vec<((String, bool), Option<(String, bool)>)>,
     handed_why: Vec<((String, bool), (String, bool))>,
-    handed_keys: Option<std::collections::BTreeSet<String>>,
+    handed_keys: Option<Keys>,
     handed_ask: Vec<Told>,
     handed_excise: Vec<Excised>,
     handed_rows: Option<image::Image>,
@@ -273,6 +306,32 @@ impl Scope {
     }
 }
 
+/// Each row of a relation as a fact is written.
+fn texts<'a>(name: &str, rows: impl Iterator<Item = &'a [u64]>) -> Vec<String> {
+    let d = val::dict();
+    let mut lines: Vec<String> = Vec::new();
+    // (a long term written is a part of others: the line it is in, and where)
+    let mut long: HashMap<u64, (usize, std::ops::Range<usize>)> = HashMap::default();
+    let mut here = Vec::new();
+    for row in rows {
+        let mut s = format!("{name}(");
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                s.push(',');
+            }
+            let from = s.len();
+            d.canon_from(*v, &mut s, |v| if long.is_empty() { None } else { long.get(&v).map(|(l, at)| &lines[*l][at.clone()]) });
+            if val::is_func(*v) && s.len() - from > 256 {
+                here.push((*v, (lines.len(), from..s.len())));
+            }
+        }
+        s.push(')');
+        lines.push(s);
+        long.extend(here.drain(..));
+    }
+    lines
+}
+
 /// A relation's rows as the state says them: a fact a line, sorted; none for mesh's own relations.
 fn state_lines(name: &str, arity: usize, n: usize, rows: &[u64]) -> Vec<String> {
     if name.contains('@') || name.starts_with('$') {
@@ -281,18 +340,7 @@ fn state_lines(name: &str, arity: usize, n: usize, rows: &[u64]) -> Vec<String> 
     if arity == 0 {
         return if n > 0 { vec![format!("{name}()")] } else { Vec::new() };
     }
-    let d = val::dict();
-    let mut lines: Vec<String> = rows.chunks(arity).map(|row| {
-        let mut s = format!("{name}(");
-        for (j, v) in row.iter().enumerate() {
-            if j > 0 {
-                s.push(',');
-            }
-            d.canon(*v, &mut s);
-        }
-        s.push(')');
-        s
-    }).collect();
+    let mut lines = texts(name, rows.chunks(arity));
     lines.sort();
     lines
 }
@@ -644,9 +692,10 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
 /// derivations those its rules found, the bytes the workers' tables hold.
 fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut crate::term::Heap) -> crate::structures::Census {
     let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
-    let order = whynot::TextOrder::new(prog, &Shard::of(sets));
+    let order = text_order::TextOrder::new(prog, &Shard::of(sets));
     let kept = whynot::Facts::of(prog);
     let mut facts = Vec::new();
+    let mut terms = whynot::Terms::default();
     let mut bytes = 0;
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
@@ -677,7 +726,7 @@ fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec
                 ws.sort_unstable();
                 ws.dedup();
                 let firings = ws.len();
-                let args = row.iter().map(|v| whynot::term_in(h, *v)).collect();
+                let args = row.iter().map(|v| whynot::term_of(&mut (&mut *h, &mut terms), *v)).collect();
                 facts.push(crate::structures::Fact { rel: rs, persp: ps, args, base: given.contains(&(r.name.as_str(), row)), firings });
             }
         }
@@ -762,21 +811,14 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     }
     let out: Vec<(usize, Vec<u64>)> = b0.difference(&b1).map(|(n, a, r)| prog.rel_ix.get(&(n.clone(), *a)).map(|&i| (i, r.clone()))).collect::<Option<_>>()?;
     let gone = delta::retract(prog, sets, &out)?;
-    let d = val::dict();
-    let mut removed: Vec<String> = gone.iter().filter(|(rel, _)| {
+    let mut by: BTreeMap<&str, Vec<&[u64]>> = BTreeMap::new();
+    for (rel, row) in &gone {
         let n = &prog.rels[*rel].name;
-        !(n.starts_with('$') || n.contains("$lat") || n.contains("$wfs[") || n.contains('@'))
-    }).map(|(rel, row)| {
-        let mut s = format!("{}(", prog.rels[*rel].name);
-        for (j, v) in row.iter().enumerate() {
-            if j > 0 {
-                s.push(',');
-            }
-            d.canon(*v, &mut s);
+        if !(n.starts_with('$') || n.contains("$lat") || n.contains("$wfs[") || n.contains('@')) {
+            by.entry(n).or_default().push(row);
         }
-        s.push(')');
-        s
-    }).collect();
+    }
+    let mut removed: Vec<String> = by.into_iter().flat_map(|(n, rows)| texts(n, rows.into_iter())).collect();
     removed.sort();
     removed.dedup();
     Some((removed, Vec::new()))
@@ -1134,7 +1176,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
     // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
     let (Some(mut s), true) = (s, rows.is_some() || hold) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
-    let mut args = Vec::new();
+    let (mut args, mut terms) = (Vec::new(), whynot::Terms::default());
     for r in rows.iter().flat_map(|r| r.rows()) {
         let Some((rel, book)) = r.name.split_once('[') else { continue };
         if rel.contains(['$', '@']) {
@@ -1143,7 +1185,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
         let (rel, persp) = (h.intern(rel), h.intern(book.trim_end_matches(']')));
         for row in r.rows.chunks(r.arity.max(1)).take(if r.arity == 0 { r.n.min(1) } else { usize::MAX }) {
             args.clear();
-            args.extend(row.iter().take(r.arity).map(|v| whynot::term_in(&mut h, *v)));
+            args.extend(row.iter().take(r.arity).map(|v| whynot::term_of(&mut (&mut h, &mut terms), *v)));
             s.eval.store.put(&h, rel, persp, &args, 0);
         }
     }
@@ -4043,29 +4085,17 @@ pub fn main(args: Vec<String>) {
             }
         }
         if keys {
-            let d = val::dict();
-            let mut all = std::collections::BTreeSet::new();
+            let mut all = Keys::default();
             for (i, r) in prog.rels.iter().enumerate() {
                 if r.name.starts_with("$lat") || r.name.contains("$wfs[") || r.name.contains('@') || r.name.starts_with('$') {
                     continue;
                 }
-                let rows = &results[r.fin.unwrap_or(i)].2;
+                let (n, _, rows) = &results[r.fin.unwrap_or(i)];
+                let held = all.0.entry(r.name.clone()).or_default();
                 if r.arity == 0 {
-                    if results[r.fin.unwrap_or(i)].0 > 0 {
-                        all.insert(format!("{}()", r.name));
-                    }
-                    continue;
-                }
-                for row in rows.chunks(r.arity) {
-                    let mut s = format!("{}(", r.name);
-                    for (j, v) in row.iter().enumerate() {
-                        if j > 0 {
-                            s.push(',');
-                        }
-                        d.canon(*v, &mut s);
-                    }
-                    s.push(')');
-                    all.insert(s);
+                    held.extend((*n > 0).then(Vec::new));
+                } else {
+                    held.extend(rows.chunks(r.arity).map(<[u64]>::to_vec));
                 }
             }
             *HANDED_KEYS.lock().unwrap() = Some(all);
