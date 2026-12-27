@@ -260,6 +260,9 @@ struct World {
     /// the world mesh evaluated: every fact and derivation, as the question verbs read them
     seen: Option<Session>,
     held: Option<rofl::mesh::held::Held>,
+    /// a world that seals its provenance evaluated once more with its derivations, for the whys asked of this version;
+    /// and the view its rows were kept for, where the why asks one
+    proofs: Option<((u64, Option<String>), Session, rofl::mesh::held::Held)>,
     /// how its last evaluation went, as `evaluate` answers it
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
@@ -291,7 +294,7 @@ impl Drop for World {
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None, post: None }
+        World { front, texts, seen: None, held: None, proofs: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None, post: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
@@ -379,6 +382,26 @@ impl World {
             self.version = version;
         }
         self.settle()
+    }
+
+    /// The derivations a why reads, of a world that keeps none: evaluated again from all it was given. The session
+    /// alone cannot be: a file of columns is read by mesh and never by it.
+    fn prove(&mut self, q: &str) -> Result<Option<(&mut Session, &rofl::mesh::held::Held)>, String> {
+        if self.held.as_ref().is_none_or(|h| h.proven()) {
+            return Ok(None);
+        }
+        let s = self.seen.as_mut().unwrap();
+        let view = if s.of_view(q)? { Some(s.why_lit(q)?.rel) } else { None };
+        let at = (self.version, view.map(|r| s.eval.h.name(r).to_string()));
+        if self.proofs.as_ref().is_none_or(|p| p.0 != at) {
+            let asks: Vec<String> = at.1.iter().flat_map(|v| ["--asks".to_string(), v.clone()]).collect();
+            rofl::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
+            let ran = self.run(&asks);
+            rofl::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
+            let ran = ran?;
+            self.proofs = ran.session.zip(ran.held).map(|(s, h)| (at, s, h));
+        }
+        Ok(self.proofs.as_mut().map(|(_, s, h)| (s, &*h)))
     }
 
     /// `evaluated`, taken on from the world kept before where `on`.
@@ -1357,6 +1380,12 @@ impl Server {
         };
         let w = self.world(r)?;
         w.afresh_where(|h| !h.explains(&q))?;
+        if let Some((s, h)) = w.prove(&q)? {
+            let lit = s.why_lit(&q)?;
+            if let Some(t) = s.why_by(h, &lit, &q, all) {
+                return Ok(json!({ "text": t? }));
+            }
+        }
         let s = w.seen.as_mut().unwrap();
         let view = s.of_view(&q)?;
         if let Some(h) = w.held.as_ref().filter(|_| !view) {

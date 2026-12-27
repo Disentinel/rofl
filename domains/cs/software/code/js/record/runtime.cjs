@@ -28,7 +28,7 @@ if (out && !globalThis.$R$) {
   };
   const who = (cs) => {
     const f = cs && cs.getFileName();
-    return !cs || cs.isNative() || !f || f.startsWith('node:') ? 'host' : files.has(f) ? 'direct' : 'outside';
+    return !cs || cs.isNative() || !f || f.startsWith('node:') || f === __filename ? 'host' : files.has(f) ? 'direct' : 'outside';
   };
 
   // cur: the call about to be made. act: where control is, {frame, site}; site -1 is the body of the frame itself.
@@ -36,14 +36,10 @@ if (out && !globalThis.$R$) {
   const enter = (fn, skip) => {
     tally('F ' + fn);
     const c = cur, a = c || act; cur = null;
-    let up = null, foreign = false;
-    if (a) {
-      up = a.f;
-      const k = a.s < 0 ? 'I ' + (up ? up.fn : -1) + ' ' + fn : 'P ' + a.s + ' ' + fn;
-      let how = seen.get(k);
-      if (how === undefined) { how = who(stack(skip, 2)[1]); seen.set(k, how); log.push(k + ' ' + how); }
-      foreign = how === 'outside';
-    }
+    const up = a ? a.f : null, k = a && a.s >= 0 ? 'P ' + a.s + ' ' + fn : 'I ' + (up ? up.fn : -1) + ' ' + fn;
+    let how = seen.get(k);
+    if (how === undefined) { how = who(stack(skip, 2)[1]); seen.set(k, how); log.push(k + ' ' + how); }
+    const foreign = how === 'outside';
     return { fn, up: foreign ? null : up, saved: act, eff: null, node: null };
   };
   const at = (f) => (f ? (f.node ??= { f, s: -1 }) : null);
@@ -57,6 +53,13 @@ if (out && !globalThis.$R$) {
     r(v, f) { cur = null; act = at(f); return v; },
     w(f, v) { cur = null; act = f ? f.saved : null; if (f) f.saved = null; return v; },
     u(f, v) { cur = null; act = at(f); return v; },
+    a(f, xs) {
+      const own = xs?.[Symbol.asyncIterator], it = own ? own.call(xs) : xs[Symbol.iterator]();
+      // control is in the loop's own function while the step is asked for, and leaves it when the step is given
+      const step = (k) => (...v) => { act = at(f); cur = null;
+        try { const r = it[k](...v); return own || r.done ? r : Promise.resolve(r.value).then((value) => ({ value, done: false })); } finally { act = f ? f.saved : null; if (f) f.saved = null; cur = null; } };
+      return { [Symbol.asyncIterator]: () => ({ next: step('next'), ...(it.return ? { return: step('return') } : {}) }) };
+    },
     y(f, v) { if (f) f.saved = act; cur = null; act = at(f); return v; },
     p() { return [cur, act]; },
     q(s, v) { cur = s[0]; act = s[1]; return v; },

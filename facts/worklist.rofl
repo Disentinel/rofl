@@ -4651,8 +4651,10 @@ work(w_js_search_comments,
 work_state(w_js_search_comments, open).
 
 work(w_js_callers_of_a_member_on_a_local,
-  "A BROWSER API CALLED ON A LOCAL IS NO CALLER (bench D2, 2026-12-19). In excalidraw's data/filesystem.ts:114-119 `const win = ownerWindow as Window & {...}; win.showSaveFilePicker(...)` names no caller for `callers[code](\"showSaveFilePicker\", S, C)`: callers of a global come from api_at[effect], which knows window members through the global, not through a local cast from a parameter. The agent then said the API is never called, and listed every caller of fileSave as a saver. Name such a call by its member when the receiver's declared type is Window (or the receiver is any value and the member is a known global's), measured on the question \"which functions save a file to disk\".").
-work_state(w_js_callers_of_a_member_on_a_local, open).
+  "A BROWSER API CALLED ON A LOCAL IS NO CALLER (bench D2, 2026-12-19). In excalidraw's data/filesystem.ts:114-119 `const win = ownerWindow as Window & {...}; win.showSaveFilePicker(...)` names no caller for `callers[code](\"showSaveFilePicker\", S, C)`: callers of a global come from api_at[effect], which knows window members through the global, not through a local cast from a parameter. The agent then said the API is never called, and listed every caller of fileSave as a saver. Name such a call by its member when the receiver's declared type is Window (or the receiver is any value and the member is a known global's), measured on the question \"which functions save a file to disk\". DONE 2026-12-27: `callers[code](\"showSaveFilePicker\", S, C)` names it, and its effect with it, by js-declared-host.rofl: asked of the one object of a call that runs no function of the program, followed to the declaration `Window`; an object of a class of the program under the same cast stays that class's.").
+work_state(w_js_callers_of_a_member_on_a_local, done).
+work_closed_by(w_js_callers_of_a_member_on_a_local, "domains/cs/software/code/js/rules/js-declared-host.rofl").
+work_closed_by(w_js_callers_of_a_member_on_a_local, "examples/checks/js-record-check.rofl").
 -- Owner, 2026-12-19 («Записывай всё в worklist»): what a weak model (Qwen) found on the 2.0.2 package running the same
 -- brief on the owner's Mac (thread «Подключить Qwen из neuraldeep для тестов»; ~/rofl-codex-run/20261219-144606 there)
 work(w_engine_obeys_outside_cap,
@@ -4818,8 +4820,9 @@ work(w_js_keyed_store_by_a_calls_key,
   "A MAP PUT AND GOT BY A KEY THAT IS A CALL'S ARGUMENT (2026-12-22). `put(k, v) { this.m.set(k, v) }`: which entry a call puts was told apart by the key that call hands; with the values carried between functions gone, such a map answers with every value put in it (keyed_open in rules/js-dataflow.rofl). Next: the key as an asked value of the walk (key_asked), so that a get with a known key meets only the puts of that key.").
 work_state(w_js_keyed_store_by_a_calls_key, open).
 work(w_js_external_call_through_a_container,
-  "CALLS OF AN OUTSIDE LIBRARY THE WALK LOSES (2026-12-22). Over 1018 files of vscode external_call[code] names 2818 calls against 2505 before; of the 1832 the old rules named exactly 171 are lost: a module from createRequire (sqlite), a function taken out of an array by destructuring, the executor of a Promise. And 865 calls are named with 16 packages at once, where packages meet in one parameter.").
-work_state(w_js_external_call_through_a_container, open).
+  "CALLS OF AN OUTSIDE LIBRARY THE WALK LOSES (2026-12-22). Over 1018 files of vscode external_call[code] names 2818 calls against 2505 before; of the 1832 the old rules named exactly 171 are lost: a module from createRequire (sqlite), a function taken out of an array by destructuring, the executor of a Promise. And 865 calls are named with 16 packages at once, where packages meet in one parameter. DONE 2026-12-27: all three ways the 171 were lost by (createRequire, a function taken out of an array, a Promise's executor) are named, held by the world js_record. A parameter where 16 packages meet is no loss of a call but one place asked by every caller, and stands by itself: w_js_packages_meet_in_a_parameter.").
+work_state(w_js_external_call_through_a_container, done).
+work_closed_by(w_js_external_call_through_a_container, "examples/checks/js-record-check.rofl").
 -- 2026-12-24: createRequire, also through a function that gives the require, and `??=` are followed (js-modules.rofl). Left: a parameter where 16 packages meet.
 work(w_js_taint_and_config_only_the_old_model_said,
   "WHAT ONLY THE VALUES CARRIED FORWARD ANSWERED (2026-12-22). Over 1018 files of vscode 5 of 25 taints and 135 of 576 config_use rows came only from the deleted rules; the walk adds 108 taints. A sample of the config_use rows was mostly a setting said to go where another setting goes, but they were not all read. Next: read the 5 taints and the rest of the 135, and turn each true one into a world.").
@@ -4953,9 +4956,21 @@ work_state(w_js_listener_run_by_emit, done).
 work(w_js_listeners_still_lost,
   "LISTENERS AN emit RUNS AND THE MODEL DOES NOT NAME (2026-12-26), of the kept records of js:record. mocha 32: the names are constants of a table a function makes (`defineConstants({ .. })`, Object.assign.apply over a list joined by concat). commander 14: the name is put together, `on('option:' + oname, f)` and `emit(`option:${option.name()}`)`. ws 16: `process.nextTick(emitClose, duplex)` hands the emitter through the host, and the emitter is a `new Duplex(..)` a function gave back. nunjucks 1: the emitter comes out of a list of loaders. express 1: `app.on('mount', ..)` on a function given its members by a mixin. Next: the table of mocha (one rule for a copy made by assign over a list), then a name whose known part is the same on both sides.").
 work_state(w_js_listeners_still_lost, open).
+work(w_js_packages_meet_in_a_parameter,
+  "ONE CALL IS SAID TO GO TO 16 PACKAGES (2026-12-22, set apart 2026-12-27). 865 calls of 1018 files of vscode name 16 packages at once in external_call[code]: a parameter is asked for all its callers together, and each brings its own package. True of the place, useless as an answer. Next: count them on main, and say the package by the call that handed it, as `by_call` does for functions.").
+work_state(w_js_packages_meet_in_a_parameter, open).
+work(w_js_window_under_an_alias,
+  "A WINDOW UNDER A NAMED INTERSECTION IS NO WINDOW (2026-12-27). `type CodeWindow = Window & typeof globalThis & {..}` and `(target: CodeWindow) => target.setTimeout(f)`: declared_lib[flow] reads an intersection written in place and not one an alias stands for (js-callgraph.rofl, names_lib), so js-declared-host.rofl does not name the call, and unknown_call says `param`. vscode writes its windows so. Next: the parts of the alias's body as the parts in place, and the price on whole src/vs.").
+work_state(w_js_window_under_an_alias, open).
+work(w_js_a_listener_put_by_a_setter,
+  "ws.onmessage = f IS NOT SEEN TO RUN f (2026-12-27). ws/lib/event-target.js:290 `listener.call(thisArg, event)`, 10 calls: the setter of `onmessage` hands f to addEventListener, which keeps it under a symbol. The list of defects called it a test's own; every step of it is in the sources, and outside.rofl leaves it with the model.").
+work_state(w_js_a_listener_put_by_a_setter, open).
 work(w_js_record_leaves_a_call_open,
-  "js:record COUNTS RUNS THAT NO CALL MADE (2026-12-26). Of the 322 functions undici's engine code is said to have run and @js does not name, 114 stand at a `super(..)` and 109 at a call of an async function (writeIterable, dispatchAsyncIterableBody): `super('UNDICI_REQUEST')` is said to have run onSocketClose. The recorder leaves the call open: instrument.ts closes no constructor of a class that extends (`if (!derived)`), so a `new` made by code that is not recorded never gives control back, and an `await` met after a `for await` was resumed goes back to a call long over (runtime.cjs, `w`). So `a function handed to the engine's own code` reads far too low there. Next: a small program of each shape under domains/cs/software/code/js/record/ways, the frame closed at the end of the constructor and at each step of `for await`, and the records of undici and the others taken again.").
-work_state(w_js_record_leaves_a_call_open, open).
+  "js:record COUNTS RUNS THAT NO CALL MADE (2026-12-26). Of the 322 functions undici's engine code is said to have run and @js does not name, 114 stand at a `super(..)` and 109 at a call of an async function (writeIterable, dispatchAsyncIterableBody): `super('UNDICI_REQUEST')` is said to have run onSocketClose. The recorder leaves the call open: instrument.ts closes no constructor of a class that extends (`if (!derived)`), so a `new` made by code that is not recorded never gives control back, and an `await` met after a `for await` was resumed goes back to a call long over (runtime.cjs, `w`). So `a function handed to the engine's own code` reads far too low there. Next: a small program of each shape under domains/cs/software/code/js/record/ways, the frame closed at the end of the constructor and at each step of `for await`, and the records of undici and the others taken again. DONE 2026-12-27: a constructor below another closes its frame (in TypeScript from the `super(..)` at its root on), `for await` leaves at each wait and comes back at each turn, and a function entered where nothing recorded runs says who entered it. undici, got, winston and commander taken again: functions of the engine's own code named by none 356 to 88, 180 to 115, 18 to 5, and no call lost but two the old recorder had made up.").
+work_state(w_js_record_leaves_a_call_open, done).
+work_closed_by(w_js_record_leaves_a_call_open, "domains/cs/software/code/js/record/instrument.ts").
+work_closed_by(w_js_record_leaves_a_call_open, "domains/cs/software/code/js/record/runtime.cjs").
+work_closed_by(w_js_record_leaves_a_call_open, "examples/checks/record/src/left-open.js").
 work(w_js_new_of_the_constructor_member_of_a_name,
   "new x.constructor() OF A NAME IS READ AS THE CONSTRUCTOR METHOD (2026-12-26). `const base = new Dialect(); const again = new base.constructor(); again.run(1)`, where the class writes a constructor of its own: `node_of[flow]` takes `base.constructor` for the method `constructor` and not for the class, so what is made is of no class and `run` is not named. In a function that is handed `base` it is named. Next: a member `constructor` read off an object is its class (js-dataflow.rofl).").
 work_state(w_js_new_of_the_constructor_member_of_a_name, open).
@@ -5048,8 +5063,10 @@ work(w_rule_reads_what_nobody_concludes,
 work_state(w_rule_reads_what_nobody_concludes, done).
 work_closed_by(w_rule_reads_what_nobody_concludes, "domains/cs/software/lint/names.rofl").
 work(w_js_objects_only_a_test_hands_in,
-  "CALLS WHOSE OBJECT ONLY A TEST HANDS IN ARE COUNTED AS MISSED (2026-12-23). Of some 1370 calls missed over six repositories about 260 start from a value that enters by an exported function nobody in the sources calls (a handler, a mock agent, a reducer): the code alone cannot say it. `npm run js:record` should set them apart (`call_from_outside`), so that the share it prints is of what can be known.").
-work_state(w_js_objects_only_a_test_hands_in, open).
+  "CALLS WHOSE OBJECT ONLY A TEST HANDS IN ARE COUNTED AS MISSED (2026-12-23). Of some 1370 calls missed over six repositories about 260 start from a value that enters by an exported function nobody in the sources calls (a handler, a mock agent, a reducer): the code alone cannot say it. `npm run js:record` should set them apart (`call_from_outside`), so that the share it prints is of what can be known. DONE 2026-12-27: `call_outside` (record/outside.rofl) follows the value called back by the calls that really ran; where every road ends at what unrecorded code handed in, or at a member of the host a test replaced, the call is a row of its own in js:record and check.sh and not a miss. Over the 32 kept records 250 of 10 985; the 260 of six repositories were an estimate by hand and too high: most of those roads also meet an object of the sources, or break off, and stay the model's.").
+work_state(w_js_objects_only_a_test_hands_in, done).
+work_closed_by(w_js_objects_only_a_test_hands_in, "domains/cs/software/code/js/record/outside.rofl").
+work_closed_by(w_js_objects_only_a_test_hands_in, "examples/checks/js-record-check.rofl").
 work(w_mesh_nested_terms_share_a_hash,
   "TWO DIFFERENT TERMS NESTED DEEP GET ONE HASH AND THE ENGINE PANICS (2026-12-23). A rule that wraps a term in itself without end (`jobs(nm(T), nm(U))` over its own conclusions) ran 200 000 rounds and stopped with `two values share the hash ... Func(..) and Func(..)` (mesh/val.rs, Dict::put), exit by panic. Some hundred thousand 61-bit hashes should not meet: `mix`, a rotate, a xor and one multiply per word, is likely weak on chains of one-argument terms. Next: count collisions over chains f(f(...a)) of different leaves; and an endless nesting should be refused by name, as a wall is.").
 work_state(w_mesh_nested_terms_share_a_hash, done).
@@ -5367,8 +5384,9 @@ work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rule
 work_closed_by(w_js_claude_mem_with_its_tests, "domains/cs/software/code/js/rules/js-walk.rofl").
 work_closed_by(w_js_claude_mem_with_its_tests, "rust/rofl/src/mesh/spill.rs").
 work(w_js_skips_code_in_node_modules,
-  "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks.").
-work_state(w_js_skips_code_in_node_modules, open).
+  "node-red IS SCANNED AS 10 FILES OF ITS 600 (2026-12-24): it keeps its own packages in packages/node_modules, and the scanner skips every folder of that name without a word. Next: `rofl scan` says how many files it left out and under which folder, and takes a node_modules git tracks. DONE 2026-12-27: a `node_modules` git tracks is read (node-red 506 files), and every other is named on stderr with how many packages stand in it.").
+work_state(w_js_skips_code_in_node_modules, done).
+work_closed_by(w_js_skips_code_in_node_modules, "domains/cs/software/code/js/scanner/cli.ts").
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, done).
@@ -5456,8 +5474,9 @@ work(w_js_table_of_kinds_by_a_field,
   "A TABLE OF KINDS PICKED BY A FIELD OF WHAT IS HANDED IN (2026-12-25): `getEntryTypeConfig(entry.connection.type).address(entry.connection)` (remoteAgentHostService.ts:667 and its two callers), 14 calls of vscode missed: the table is a Map or a switch in another function, the key a string of another object.").
 work_state(w_js_table_of_kinds_by_a_field, open).
 work(w_js_objects_that_came_over_a_channel,
-  "OBJECTS OF ANOTHER PROCESS (2026-12-25): `ProxyChannel.toService(channel)` answers any method by its name, `this._mainService.onDidCloseConnection(..)` (sshRemoteAgentHostServiceImpl.ts), about 20 calls of vscode missed, and `toString` on what came by JSON. The code says no class there; the honest answer is unknown with the channel named, and today it is silence.").
-work_state(w_js_objects_that_came_over_a_channel, open).
+  "OBJECTS OF ANOTHER PROCESS (2026-12-25): `ProxyChannel.toService(channel)` answers any method by its name, `this._mainService.onDidCloseConnection(..)` (sshRemoteAgentHostServiceImpl.ts), about 20 calls of vscode missed, and `toString` on what came by JSON. The code says no class there; the honest answer is unknown with the channel named, and today it is silence. DONE 2026-12-27: the silence is over: unknown_call[code] names the call and where its object was lost, `field(\"main\")` that `ProxyChannel.toService(ch)` filled, held by the world js_record. In a record such a call enters no function of the same process, so it is counted nowhere as a miss.").
+work_state(w_js_objects_that_came_over_a_channel, done).
+work_closed_by(w_js_objects_that_came_over_a_channel, "examples/checks/js-record-check.rofl").
 work(w_a_phrase_speaks_for_every_book,
   "A phrase names a relation and no book, so `lib_call[typed](C, R, P, Key)` is rendered and hovered in the words of `lib_call[code](C, P, Key, Rel)`: a wrong sentence (2026-12-24). It is the one of six such names in the JS rules, same arity in two books and one phrase, whose columns differ. Rename the relation, or let `sig` name its book.").
 work_state(w_a_phrase_speaks_for_every_book, done).
