@@ -83,6 +83,37 @@ fn a_why_after_an_edit_is_sought_too() {
     assert!(err.contains("by delta") && err.contains("in place: nothing evaluated"), "{err}");
 }
 
+/// A world that says `kept(provenance)` records its derivations as it is asked, from its first question, or, kept
+/// without them before it said so, from its first why, and its proofs are the ones sought.
+#[test]
+fn a_world_that_keeps_its_provenance_records_it() {
+    let (_, text, ask, facts) = WORLDS[0];
+    let d = Dir::new("kept");
+    let keeps = format!("{text}kept(provenance).\n");
+    let records = |cache: &str| {
+        let bytes = std::fs::read(d.kept(cache)).unwrap();
+        assert!(bytes.windows(8).any(|w| w == b"meshstt9") != bytes.windows(8).any(|w| w == b"meshrow3"), "{cache}: neither or both");
+        bytes.windows(8).any(|w| w == b"meshstt9")
+    };
+    std::fs::write(d.0.join("w.rofl"), text).unwrap();
+    let plain = d.rofl("asked", &["ask", ask]);
+    assert!(!records("asked"));
+    std::fs::write(d.0.join("w.rofl"), &keeps).unwrap();
+    for (cache, verb) in [("asked", &["why", facts[0]]), ("first", &["ask", ask])] {
+        assert_eq!(d.rofl(cache, &["ask", ask]).1, plain.1);
+        d.rofl(cache, verb);
+        assert!(records(cache), "{cache}");
+    }
+    for fact in facts {
+        let (code, told, err) = d.rofl("first", &["why", fact]);
+        assert!(code == 0 && err.contains("in place: nothing evaluated"), "{fact}: {err}");
+        std::fs::write(d.0.join("w.rofl"), text).unwrap();
+        d.rofl("sought", &["ask", ask]);
+        assert_eq!(d.rofl("sought", &["why", fact]).1, told, "{fact}");
+        std::fs::write(d.0.join("w.rofl"), &keeps).unwrap();
+    }
+}
+
 #[test]
 fn a_damaged_part_is_said_and_never_read() {
     let (_, text, ask, facts) = WORLDS[0];

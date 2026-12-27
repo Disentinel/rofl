@@ -714,7 +714,12 @@ fn without_proofs() {
 
 /// Whether the world keeps no derivation: it says `sealed(provenance)`, or they do not fit.
 fn seals(facts: &[(String, usize, Vec<u64>)]) -> bool {
-    UNPROVED.load(std::sync::atomic::Ordering::Relaxed) || facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| val::dict().text(*v).as_deref() == Some("provenance")))
+    UNPROVED.load(std::sync::atomic::Ordering::Relaxed) || says_of_provenance(facts, "sealed[main]")
+}
+
+/// Whether the world says `sealed(provenance)`, or `kept(provenance)`: its derivations are recorded, not sought.
+fn says_of_provenance(facts: &[(String, usize, Vec<u64>)], word: &str) -> bool {
+    facts.iter().any(|(n, a, rows)| n == word && *a == 1 && rows.iter().any(|v| val::dict().text(*v).as_deref() == Some("provenance")))
 }
 
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
@@ -1517,7 +1522,7 @@ pub fn main(args: Vec<String>) {
                 // (one kept so is taken on so)
                 let kept_rows = || resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
                 let ledger = |q: &String| LEDGERS.iter().any(|l| q.split(['(', '[']).next().is_some_and(|n| n.trim() == l.0));
-                let asks_none = whys.is_empty() && whynots.is_empty() && excises.is_empty() && !questions.iter().any(ledger) && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+                let asks_none = !says_of_provenance(&w.facts, "kept[main]") && whys.is_empty() && whynots.is_empty() && excises.is_empty() && !questions.iter().any(ledger) && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
                 let seeks = asks_none && seek && resume_from.is_none() && ticks == 0 && {
                     let why = sought::refused(&w.rules, &w.lattices);
                     if let Some(why) = why.as_ref().filter(|_| eval::trace()) {

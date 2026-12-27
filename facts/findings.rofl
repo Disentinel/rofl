@@ -17893,3 +17893,13 @@ finding_note(f_a_world_was_ready_for_changes_it_never_took, "A WORLD EVALUATED T
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/resume.rs").
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/store.rs").
 addressed_by(f_a_world_was_ready_for_changes_it_never_took, "rust/rofl/src/mesh/plan.rs").
+finding(f_every_row_asked_all_the_rules_whether_any_moved, defect).
+recorded(f_every_row_asked_all_the_rules_whether_any_moved, "2026-12-27").
+finding_note(f_every_row_asked_all_the_rules_whether_any_moved, "AN EDIT OF A LARGE WORLD KEPT WITH ITS PROOFS DID NOT END. claude-mem without its tests under @js, one fact added, then a why: over 200 s with 0 steps, 14 s now. A kept world's derivations are renamed where the rules moved, and `Moves::none`, whether any did, went over all the rules and forms; it was asked in the filter of a loop over the rows, twice, so 7 M rows asked two thousand rules each. The answer is one for the run and is now worked out when the moves are. It stood in main since the derivations took their rules' forms (#661). No test saw it, every world of the tests being small, and it was met only when the two ways to hold proofs were timed over the same edit: the edit is a case to time wherever a mode of keeping is compared.").
+addressed_by(f_every_row_asked_all_the_rules_whether_any_moved, "rust/rofl/src/mesh/form.rs").
+finding(f_who_asks_decides_whether_proofs_are_kept, lesson).
+recorded(f_who_asks_decides_whether_proofs_are_kept, "2026-12-27").
+finding_note(f_who_asks_decides_whether_proofs_are_kept, "WHETHER PROOFS ARE RECORDED OR SOUGHT IS THE USER'S CHOICE BY THE LOAD (owner, 2026-12-27), and it is said as a fact of the world, `kept(provenance)`, beside `sealed(provenance)`: no flag. Nothing said, rows are kept and a proof is sought. claude-mem without its tests, release: recording costs 7 s at every evaluation, 13 at an edit and three times the disk, and gives back 2 s of a why asked alone, half a second of one among many, so it pays from some four to a dozen proofs between two changes.").
+addressed_by(f_who_asks_decides_whether_proofs_are_kept, "docs/cli.md").
+addressed_by(f_who_asks_decides_whether_proofs_are_kept, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_who_asks_decides_whether_proofs_are_kept, "rust/rofl/tests/sought.rs").

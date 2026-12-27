@@ -343,6 +343,32 @@ as it is or with something added (`E is D - 1`: the value the last one came from
 for any value of a place, a world whose rules read derivations or cells as facts, one with ticks. `MESH_TRACE=1` says which
 (`its derivations are kept: ...`).
 
+**Or the world says `kept(provenance).`** and its derivations are recorded whatever is asked: the choice is the world's, by
+what it is asked (owner, 2026-12-27). One line in a file of the world (`.rofl/world.rofl`, or a file beside the
+question), and three modes by it:
+
+| the world says | it keeps | when it pays |
+|---|---|---|
+| nothing | the rows; a proof is sought when asked | questions, edits, a `why` now and then: the least to write and to hold |
+| `kept(provenance).` | the rows and every derivation | many `why` over a world that stands still: an audit, a tour, an archive |
+| `sealed(provenance).` | the rows, and no ledger of derivations | bulk analysis; a rule or a question of `derived_by` is refused |
+
+claude-mem without its tests (1354 files, 6.9 M facts, `@js`, 4 cores, release, 2026-12-27):
+
+| | sought | recorded |
+|---|---|---|
+| the first answer, and the world kept behind it | 25.0 s, 28.5 | 26.4 s, 35.7 |
+| on disk | 1.6 GB | 4.7 GB |
+| one `why` | 3.8 s | 1.8 s |
+| 20 of them in one run; 100 | 23 s; 68 | 12 s; 26 |
+| a `why` after an edit, and the world kept again | 10.0 s, 10.0 | 13.8 s, 22.6 |
+
+So recording is paid back by some four `why` asked one at a time, or a dozen in one run, before the next change, and
+costs more the nearer the world is to the memory: with the tests (21 M facts) it is 167 s to the first answer against 113.
+
+A world kept in one mode and asked in the other is evaluated once more. Where the shortest proof is too dear to rank, the
+recorded one says so (`perhaps not the shortest`); the sought one may then be shorter.
+
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
