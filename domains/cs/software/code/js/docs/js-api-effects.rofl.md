@@ -26,7 +26,7 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
-- from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_call](js-answers.rofl.md#open_call)
+- from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_call](js-answers.rofl.md#open_call), [open_does](js-answers.rofl.md#open_does)
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
@@ -36,7 +36,7 @@ Reads:
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from js-text, in the walk: [x_await](js-text.rofl.md#x_await)
-- from js-walk-effects, in the walk: [awaited](js-walk-effects.rofl.md#awaited), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [gives](js-walk-effects.rofl.md#gives), [loaned](js-walk-effects.rofl.md#loaned), [o_site](js-walk-effects.rofl.md#o_site)
+- from js-walk-effects, in the walk: [awaited](js-walk-effects.rofl.md#awaited), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [gives](js-walk-effects.rofl.md#gives), [loaned](js-walk-effects.rofl.md#loaned), [o_site](js-walk-effects.rofl.md#o_site), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the main:
@@ -450,8 +450,7 @@ In the effect:
 5. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
-   - [`open_call`](js-answers.rofl.md#open_call)(C, G);
-   - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
+   - [`open_does`](js-answers.rofl.md#open_does)(C, E);
    - N is "one of several does";
 6. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
@@ -524,7 +523,8 @@ In the effect:
   - [`loaned`](js-walk-effects.rofl.md#loaned)(X, something);
   - [`does_it`](js-walk-effects.rofl.md#does_it)(Y, F);
   - unless an invocation X [calls what is at](js-jsx.rofl.md#callee) some node;
-  - unless [`awaited`](js-walk-effects.rofl.md#awaited)(Y, something).
+  - unless [`awaited`](js-walk-effects.rofl.md#awaited)(Y, something);
+  - unless [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(Y).
 
 > how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
 > function keeps only its nearest ones and not every unknown of the program it reaches

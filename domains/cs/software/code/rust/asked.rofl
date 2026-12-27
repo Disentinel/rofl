@@ -184,6 +184,7 @@ wanted_elem[rust](R, X) :- wanted_elem[rust](C, X), method_at[rust](C, N, M), gi
 wanted_elem[rust](C, X) :- method_at[rust](C, _, "map"), nth[tree](C, 0, Cl), body[value](Cl, B), is_open[rust](B), lands[rust](C, T), targ[rust](T, 0, X), std_kind[rust](T, opt).
 wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), member[value](P, _, _), ty[rust](P, T).
 wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), ref[value](P, _), ty[rust](P, T).
+wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), member_expr[value](P, _, _), ty[rust](P, T).
 wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), unary[value](P, "*", _), ty[rust](P, T).
 wanted[rust](E, T) :- is_open[rust](E), handed_as[rust](E, T).
 wanted[rust](E, T) :- is_open[rust](E), call_arg[rust](_, G, I, E), closed_arg[rust](G, I, T).
@@ -218,6 +219,7 @@ rs_first_key(map). rs_first_key(slots).
 wanted[rust](X, T) :- wanted[rust](N, T), gives[value](N, X), is_open[rust](X).
 wanted[rust](X, T) :- wanted[rust](N, T), wrote[rust](N, X), is_open[rust](X).
 wanted[rust](X, T) :- wanted[rust](N, T), unary[value](N, "&", X), is_open[rust](X).
+wanted[rust](X, Y) :- wanted[rust](M, T), macro_word[rust](M, "vec!"), nth[tree](M, 0, X), elem_in[rust](T, Y), is_open[rust](X).
 wanted[rust](X, Y) :- wanted[rust](C, T), ctor_holds[rust](C, X, J), targ[rust](T, J, Y).
 wanted[rust](X, T) :- wanted[rust](C, T), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W), is_open[rust](X).
 wanted[rust](X, Y) :- wanted[rust](N, T), rs_k[ast_rs](N, tuple_expression), nth[tree](N, I, X), part[rust](T, I, Y), is_open[rust](X).
@@ -239,6 +241,9 @@ rs_same_value("map_err"). rs_same_value("ok"). rs_same_value("ok_or"). rs_same_v
 is_open[rust](C) :- method_at[rust](C, _, M), rs_by_wish(M).
 is_open[rust](C) :- by_place[rust](C, _, _).
 is_open[rust](C) :- by_trait[rust](C, _, _).
+is_open[rust](C) :- by_hole[rust](C, _).
+by_hole[rust](C, Name) :- path_call[rust](C, B, Name), is_hole[rust](B).      -- `<_>::zero()`
+is_open[rust](M) :- is_open[rust](X), nth[tree](M, 0, X), macro_word[rust](M, "vec!").
 is_open[rust](C) :- is_open[rust](A), wrote[rust](C, A).
 is_open[rust](A) :- is_open[rust](X), taken_out[rust](A, X).
 is_open[rust](N) :- is_open[rust](X), gives[value](N, X).

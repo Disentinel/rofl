@@ -20,7 +20,7 @@ imports(code, rust). imports(code, value). imports(code, tree). imports(code, as
 -- ===================================================================== WHAT LEAVES
 edb(diverging_macro).
 diverging_macro("panic!"). diverging_macro("unreachable!"). diverging_macro("todo!"). diverging_macro("unimplemented!").
-diverges[code](M) :- callee[value](M, N), ref[value](N, Name), diverging_macro(Name).
+diverges[code](M) :- says_panic[rust](M).
 diverges[code](W) :- ran[rust](W, F), always_throws[code](F).
 abrupt[code](X) :- exits[value](X, _).
 abrupt[code](X) :- diverges[code](X).
