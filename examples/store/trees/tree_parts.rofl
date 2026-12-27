@@ -1,5 +1,5 @@
--- A tree in three files, each file's nodes one chain: on several engines each holds its file's part of the tree.
--- examples/store/trees.sh runs it alone and on three engines and compares the answers (docs/cli.md, *One world on several engines*).
+-- A tree in three files, each file's nodes one chain.
+-- examples/store/trees.sh runs it alone and in three processes and compares the answers (docs/cli.md, *One world on several engines*).
 tree edge(P, C) closure anc.
 edge(P, C) :- link(P, C).
 top(X) :- leaf(L), anc(X, L).

@@ -128,6 +128,12 @@ use std::io::{BufRead, Write};
 const DEFAULT_BUDGET: i64 = 200_000_000;
 /// The request's `limit.ms` as the instant (ms after mesh's `trace_start`) its evaluation stops; 0, none.
 static UNTIL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Whether the request's own time (`limit`) is over.
+fn past_limit() -> bool {
+    let until = UNTIL.load(std::sync::atomic::Ordering::Relaxed);
+    until > 0 && rofl::mesh::trace_start().elapsed().as_millis() as u64 >= until
+}
 /// The request's `limit.bytes`; 0, none.
 static LIMIT_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The directories a world's texts are written to, one an evaluation.
@@ -267,6 +273,8 @@ struct World {
     /// the rows of a named world raised as it was kept, its texts unchanged since: questions its rows answer are
     /// answered from them, and anything else evaluates it (`evaluated`), by delta from what was kept
     raised: Option<(String, rofl::mesh::image::Image)>,
+    /// where its wants go once an `evaluate` said `"wait":false`, until one waits for their answers
+    post: Option<rofl::adapter::Post>,
 }
 
 /// The kept state a world leaves in the temporary directory goes with it.
@@ -280,7 +288,7 @@ impl Drop for World {
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None, post: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
@@ -300,6 +308,27 @@ impl World {
             }
         }
         t.texts.push(text.to_string());
+    }
+
+    /// How many of its wants are in flight.
+    fn flying(&self) -> usize {
+        self.post.as_ref().map_or(0, |p| p.flying())
+    }
+
+    /// What its adapters answered since, given to the world, which is evaluated with it and sends what it then wants;
+    /// `wait`, how long for a first answer while any want is in flight. How many facts came.
+    fn collect(&mut self, wait: Option<std::time::Duration>) -> Result<usize, String> {
+        self.front.post = self.post.take();
+        let got = self.front.arrived(wait);
+        self.post = self.front.post.take();
+        let text = got?;
+        if text.is_empty() {
+            return Ok(0);
+        }
+        self.front.load(&text, None).map_err(|d| format!("an adapter's answer was refused: {}", d.join("; ")))?;
+        self.given(&text);
+        self.changed()?;
+        Ok(text.lines().count())
     }
 
     /// A base fact taken out, by its query: its key noted before the front takes it out.
@@ -384,7 +413,9 @@ impl World {
                 Some(Err(e)) => Some(format!("{WHOLE}: {e}")),
                 None => Some(WHOLE.to_string()),
             };
-            if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), &named) {
+            // (a world whose wants are in flight is not kept under its name: they fly in this process alone)
+            let keep = named.as_ref().filter(|_| self.flying() == 0);
+            if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), keep) {
                 if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &[w], true)) {
                     eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
@@ -412,7 +443,7 @@ impl World {
                 "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
                 "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
             });
-            if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| p.exists()), self.sum()) {
+            if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| self.flying() == 0 && p.exists()), self.sum()) {
                 let note = format!("{sum}\n{}", self.last);
                 if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &[w], true)) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
@@ -502,6 +533,10 @@ impl World {
             }
             None => Some(&mut self.front),
         };
+        let posted = self.post.is_some();
+        if posted {
+            *rofl::adapter::POSTED.lock().unwrap() = self.post.take();
+        }
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             rofl::mesh::scoped(|| {
                 rofl::mesh::HOLD.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -517,6 +552,9 @@ impl World {
                 Ran { session, held, keys, excised, state, resumed }
             })
         }));
+        if posted {
+            self.post = Some(rofl::adapter::POSTED.lock().unwrap_or_else(|e| e.into_inner()).take().unwrap_or_default());
+        }
         let _ = std::fs::remove_dir_all(&dir);
         match run.map_err(|p| p.downcast::<rofl::mesh::Quit>()) {
             Ok(r) => Ok(r),
@@ -717,6 +755,14 @@ impl Server {
         if op != "close" && rofl::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(format!("{op} refused: {}; closing a session frees what it holds", rofl::engine::memory_said()));
         }
+        // what came back to the post since the last request is loaded before this one is answered
+        if op != "close" && op != "inbox" {
+            if let Ok(w) = self.world(r) {
+                if w.post.is_some() && w.collect(None)? > 0 {
+                    self.keys.clear();
+                }
+            }
+        }
         if !matches!(op, "rows" | "fact" | "firings" | "cell" | "books" | "holding" | "ask" | "why" | "whynot" | "state" | "facts") {
             self.keys.clear();
         }
@@ -792,17 +838,33 @@ impl Server {
                 let full = w.added()?;
                 Ok(json!({ "added": n, "full": full }))
             }
-            // the world's adapters answer within mesh's own evaluation, round by round: nothing comes back later
-            "inbox" => Ok(json!({ "loaded": 0, "flying": 0 })),
+            "inbox" => {
+                let wait = r.get("waitMs").and_then(|v| v.as_u64()).map(std::time::Duration::from_millis);
+                let w = self.world(r)?;
+                let n = w.collect(wait)?;
+                Ok(json!({ "loaded": n, "flying": w.flying() }))
+            }
             "dispatch" => {
                 let dir = str_of(r, "journal", "dispatch needs `journal`, the directory of its journal")?.to_string();
                 let n = self.get(r)?.dispatch(std::path::Path::new(&dir))?;
                 Ok(json!({ "loaded": n }))
             }
             "evaluate" => {
+                let wait = r.get("wait").and_then(|v| v.as_bool()) != Some(false);
                 let w = self.world(r)?;
+                if !wait && w.post.is_none() {
+                    w.post = Some(rofl::adapter::Post::default());
+                }
                 w.evaluated_or_raised()?;
-                Ok(w.last.clone())
+                while wait && w.flying() > 0 && !past_limit() {
+                    w.collect(Some(std::time::Duration::from_millis(50)))?;
+                }
+                if wait && w.flying() == 0 {
+                    w.post = None;
+                }
+                let mut told = w.last.clone();
+                told["flying"] = json!(w.flying());
+                Ok(told)
             }
             "resume" => {
                 let more = r.get("steps").and_then(|v| v.as_i64()).ok_or("resume needs `steps`")?;
