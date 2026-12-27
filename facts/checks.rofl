@@ -3507,6 +3507,13 @@ check_opt("ds_tree_tick_staged", together, 1).
 check_opt("ds_tree_tick_staged", ticks, 1).
 check_opt("ds_tree_tick_staged", explain, 1).
 
+-- A FACT SEVERAL RULES STAGED IS TOLD BY THE ONE THAT STAGED IT FIRST, as src/aggeval.ts keeps it (mesh/why/first.rs).
+check_world("tick_staged_first").
+check_file("tick_staged_first", "examples/checks/tick-staged-first.rofl").
+check_opt("tick_staged_first", together, 1).
+check_opt("tick_staged_first", ticks, 3).
+check_opt("tick_staged_first", explain, 1).
+
 -- THE SAME, KEEPING NO PAST TICK (`--retain 0`): the frozen derived_by rows of the closure rows a staged conclusion or a carried
 -- cell read are kept whatever their age, as a stored row's are, since `why` names the past row by them.
 check_world("ds_tree_tick_staged_retain").

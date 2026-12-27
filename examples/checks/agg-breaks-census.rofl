@@ -217,6 +217,8 @@ brk("no_agg_binds"). brk_kind("no_agg_binds", kernel).
 brk_expects("no_agg_binds", "agg_count_safety").
 brk_expects("no_agg_binds", "agg_sum_safety").
 brk_expects("no_agg_binds", "agg_minmax_safety").
+brk("staged_by_height"). brk_kind("staged_by_height", switch).
+brk_expects("staged_by_height", "tick_staged_first").
 brk("first_rep"). brk_kind("first_rep", switch).
 brk_expects("first_rep", "agg_count_witness").
 brk("one_member"). brk_kind("one_member", switch).
@@ -1504,6 +1506,7 @@ switch_site("shrug_rows_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_thr_bound_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
+switch_site("staged_by_height", "rust/rofl/src/mesh/why.rs").
 switch_site("structures_alias_subset_accepted", "rust/rofl/src/structures.rs").
 switch_site("structures_dag_cycle_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_declared_ignored", "rust/rofl/src/structures.rs").

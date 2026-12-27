@@ -4195,11 +4195,14 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let shards = Shard::of(&sets);
             let places = why::At::of_shards(&shards);
+            let mut first = why::First::of(&prog);
             for (i, r) in prog.rels.iter().enumerate().filter(|(i, r)| r.name.contains("@next[") && prog.derived_next != Some(*i)) {
-                for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
+                let none: &[u64] = &[];
+                let rows: Vec<&[u64]> = if r.arity > 0 { results[i].2.chunks(r.arity).collect() } else { (results[i].0 > 0).then_some(none).into_iter().collect() };
+                for row in rows {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
-                        let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past().ask(&t, all);
+                        let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past(&mut first).ask(&t, all);
                         if let Some((k, by, c)) = why::carried(&txt, at) {
                             whys_past.extend([d.str(&why::past_rules(&k)), d.str(&by)]);
                             whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);

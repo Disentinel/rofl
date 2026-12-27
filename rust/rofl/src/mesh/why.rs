@@ -133,8 +133,8 @@ pub struct Why<'a> {
     rounds: Option<std::collections::HashMap<String, u32>>,
     /// The fact asked, which a digest names to ask for the rest.
     query: String,
-    /// A why of a past tick says a negation without its whynot.
-    past: bool,
+    /// A why of a past tick says a negation without its whynot, and tells a staged fact by the firing that staged it first.
+    past: Option<&'a mut First>,
     joins: Option<Joins>,
     /// What the whynots of the negations told so far read the rows by.
     made: Option<super::wn::Made>,
@@ -203,7 +203,9 @@ macro_rules! call {
     }};
 }
 
+mod first;
 mod paradox;
+pub use first::First;
 
 impl<'a> Why<'a> {
     /// Tell `first` and what it waits for, each on a stack of its own on the heap, as deep as the derivation goes.
@@ -416,12 +418,12 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), past: None, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
-    pub fn past(mut self) -> Self {
-        self.past = true;
+    pub fn past(mut self, first: &'a mut First) -> Self {
+        self.past = Some(first);
         self
     }
 
@@ -574,7 +576,7 @@ impl<'a> Why<'a> {
     /// A negated premise that held, and the whynot of what it negates.
     fn fails(&mut self, depth: usize, fact: &str) {
         let (prog, sets) = (self.prog, self.sets);
-        let t = match self.session.as_deref_mut().filter(|_| !self.past && !fact.contains('?')) {
+        let t = match self.session.as_deref_mut().filter(|_| self.past.is_none() && !fact.contains('?')) {
             Some(s) => neg_demo(&mut s.eval, fact, prog, sets, &mut self.made).unwrap_or_default(),
             None => String::new(),
         };
@@ -2916,6 +2918,12 @@ impl<'a> Why<'a> {
             }).collect();
             ranked.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             wits = ranked.into_iter().map(|x| x.2).collect();
+            if depth == 0 && me.stopped.is_none() && brk!("staged_by_height" => false; true) {
+                if let Some(first) = me.past.take() {
+                    wits.sort_by_cached_key(|wt| me.first(wt, first));
+                    me.past = Some(first);
+                }
+            }
         }
         let Some(first) = wits.first() else {
             me.line(depth, &format!("{head} [no witness kept]"));
@@ -2936,7 +2944,7 @@ impl<'a> Why<'a> {
             return;
         }
         // (a premise of a tick that is over is cited by every rule that concluded it)
-        if me.past && depth > 0 && (first[0] & 0xffff_ffff) != FOLDED {
+        if me.past.is_some() && depth > 0 && (first[0] & 0xffff_ffff) != FOLDED {
             let staged = PAST.get().and_then(|m| m.get(&past_rules(&head)).cloned()).unwrap_or_default();
             let ids: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).chain(staged.split(", ")).filter(|r| !r.is_empty()).collect();
             if !ids.is_empty() {
@@ -2976,7 +2984,7 @@ impl<'a> Why<'a> {
                     return me.line(depth, &format!("{head} [above]"));
                 }
                 let mut id = me.rule_id(first).to_string();
-                if me.past {
+                if me.past.is_some() {
                     let more: std::collections::BTreeSet<&str> = wits.iter().map(|w| me.rule_id(w)).filter(|r| !r.is_empty() && *r != id).collect();
                     id = std::iter::once(id.as_str()).chain(more).collect::<Vec<_>>().join(", ");
                 }
