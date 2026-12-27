@@ -103,3 +103,15 @@ by_table[walk](F, X)       :- by_table[walk](F, R), takes[walk](R, X).
 of_tests[walk](O)          :- ident_in[code](O, Name, _), test_word(Name).
 of_tests[walk](O)          :- member[value](O, P, _), of_tests[walk](P).
 edb(test_word). test_word("it"). test_word("test"). test_word("describe"). test_word("suite"). test_word("bench").
+
+-- A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
+-- What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that
+-- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless)
+poured[walk](C, X, Y)      :- mem[walk](N, X, P), adds(P, _), callee[walk](C, N), spread_args[value](C, _, Y).
+poured[walk](C, X, Y)      :- invokes[walk](C, M, "apply"), prop_name[code](M, _, P), adds(P, _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, Y).
+puts[walk](O, el(K), among(Y)) :- poured[walk](_, X, Y), list_use[walk](X, O, K).
+arg[walk](C, I, among(Y))  :- strewn[walk](C, I, Y).
+strewn[walk](C, I, Y)      :- spread_args[value](C, I, Y), not rest[walk](Y, _, _), resolves[code](C, F), param_rest[code](F, _, _, _).
+elof[walk](among(Y), Y)    :- strewn[walk](_, _, Y).
+elof[walk](among(Y), Y)    :- poured[walk](_, X, Y), list_use[walk](X, _, _).
+used_here[walk](among(Y))  :- elof[walk](among(Y), Y).
