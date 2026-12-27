@@ -20,6 +20,22 @@ export function expandRefs(text: string, max = 400_000): string[] | string | nul
   const out: string[] = [];
   const cellSuffix = (t: string): [string, string] => { const m = /^(.*?)( \(cell \d+\))?$/.exec(t)!; return [m[1], m[2] ?? '']; };
   let err: string | null = null;
+  const trimmed = lines.map((l) => l.trimStart());
+  // (a reference is met again wherever its block is written out again)
+  const found = new Map<number, number[]>();
+  const blocksOf = (i: number, head: string, cell: string): number[] => {
+    let cands = found.get(i);
+    if (cands) return cands;
+    found.set(i, cands = []);
+    for (let j = 0; j < i; j++) {
+      const u = trimmed[j];
+      if (!u.startsWith(head) || (u.length > head.length && u[head.length] !== ' ')) continue;
+      const [ub, uc] = cellSuffix(u);
+      if (uc !== cell || [' [above]', ' [cycle]', ' [axiom]', ' [past tick]'].some((e) => ub.endsWith(e))) continue;
+      cands.push(j);
+    }
+    return cands;
+  };
   const emit = (i: number, shift: number, limit: number): boolean => {
     if (out.length > max) return false;
     const l = lines[i], t = l.trimStart();
@@ -35,19 +51,13 @@ export function expandRefs(text: string, max = 400_000): string[] | string | nul
         }
         if (d < 0) { err = `no demonstration for ${head} at line ${i}`; return true; }
         const sh = ind(l) + shift - ind(lines[d + 1]);
-        for (let j = d + 1; j < end(d); j++) if (!emit(j, sh, limit)) return false;
+        for (let j = d + 1, e = end(d); j < e; j++) if (!emit(j, sh, limit)) return false;
         return true;
       }
-      const cands: number[] = [];
-      for (let j = 0; j < i; j++) {
-        const u = lines[j].trimStart(), [ub, uc] = cellSuffix(u);
-        if (!(u === head || u.startsWith(head + ' ')) || uc !== cell) continue;
-        if (ub.endsWith(' [above]') || ub.endsWith(' [cycle]') || ub.endsWith(' [axiom]') || ub.endsWith(' [past tick]')) continue;
-        cands.push(j);
-      }
+      const cands = blocksOf(i, head, cell);
       if (cands.length !== 1) { err = `${cands.length} blocks for ${head}${cell} at line ${i}`; return true; }
       const d = cands[0], sh = ind(l) + shift - ind(lines[d]);
-      for (let j = d; j < end(d); j++) if (!emit(j, sh, limit)) return false;
+      for (let j = d, e = end(d); j < e; j++) if (!emit(j, sh, limit)) return false;
       return true;
     }
     out.push(' '.repeat(Math.max(0, ind(l) + shift)) + t);

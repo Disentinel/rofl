@@ -5125,7 +5125,9 @@ work(w_derivations_asked_of_calls_and_ticks,
 work_state(w_derivations_asked_of_calls_and_ticks, open).
 work(w_shrugs_are_not_compared,
   "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown was green. Asked of both engines over 466 small worlds, no unknown fact is missing in the Rust engine; what differs is the label a place is named by (`_` against the call), and `hole($rule(R), support_withdrawn)`, the note that a firing of R was left out: 22 worlds have it more often, four less (agg_join_shrug, agg_lattice_shrug, agg_lattice_holes, agg_tag_holes). Next: one meaning of that note for both engines, then the census of shrugs in the golden.").
-work_state(w_shrugs_are_not_compared, open).
+work_state(w_shrugs_are_not_compared, done).
+work_closed_by(w_shrugs_are_not_compared, "scripts/unknowns.ts").
+work_closed_by(w_shrugs_are_not_compared, "scripts/goldens.ts").
 work(w_a_notebook_run_failed_once_unsaid,
   "ONE RUN OF docs/rings/ring1-phrases.rofl.md UNDER THE TYPESCRIPT KERNEL ENDED WITH EXIT 2 AND 'nothing asked' IN CI (2026-12-24, job readers), among 252 run four at a time; 40 runs eight at a time and a whole nbcheck in the container were alike. The error went to stderr, which nbcheck threw away; it prints it now where the exit codes differ. Next: read it at the next such red.").
 work_state(w_a_notebook_run_failed_once_unsaid, open).
@@ -5170,7 +5172,9 @@ work_state(w_explain_goes_on_past_a_refused_file, done).
 work_closed_by(w_explain_goes_on_past_a_refused_file, "rust/rofl/src/bin/rofl/load.rs").
 work(w_engines_name_other_unknowns,
   "THE TWO ENGINES NAME AN UNKNOWN BY DIFFERENT PLACES (random worlds, 2026-12-24). Over some 2000 made worlds the rows of both engines agree on every path, and in a few of a hundred the names of what is unknown do not: a count whose member has no known group is told by mesh as `$cell(R,K,0,$cons($unknown_value,$nil))` and by TypeScript by `$nil` or not at all, and after a tick a fault left out is `support_withdrawn` in one and `fault_left_out` in the other. Nobody is told a wrong fact by it; `why` of an unknown names a cell more. Next: one name for the cell of no known group, in both.").
-work_state(w_engines_name_other_unknowns, open).
+work_state(w_engines_name_other_unknowns, done).
+work_closed_by(w_engines_name_other_unknowns, "src/aggeval.ts").
+work_closed_by(w_engines_name_other_unknowns, "rust/rofl/src/mesh/mod.rs").
 work(w_out_of_a_lattice_is_refused,
   "A LATTICE CANNOT BE SAVED AS A VOLUME BY A QUESTION, NOR A VIEW ASKED OF `rofl serve` WITHOUT THE SESSION (random worlds, 2026-12-24). `rofl ask --out V` of a lattice is refused (exit 4), and `{\"op\":\"ask\"}` of a view answers `a view mesh's rows cannot answer` where `rofl ask` answers it. Both are said aloud. Next: a volume takes the settled values of a lattice as rows, and serve unfolds the view as ask does.").
 work_state(w_out_of_a_lattice_is_refused, done).
@@ -5313,7 +5317,9 @@ work(w_checks_promise_put_in_a_field,
 work_state(w_checks_promise_put_in_a_field, open).
 work(w_rule_named_as_its_own_cause,
   "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
-work_state(w_rule_named_as_its_own_cause, open).
+work_state(w_rule_named_as_its_own_cause, done).
+work_closed_by(w_rule_named_as_its_own_cause, "rust/rofl/src/mesh/eval.rs").
+work_closed_by(w_rule_named_as_its_own_cause, "src/aggeval.ts").
 work(w_underscore_and_letter_is_an_atom,
   "`owns(X, _Foo)` MATCHES NOTHING AND SAYS NOTHING (2026-12-24): a name of an underscore and letters is an atom in both engines, where Prolog and Datalog read a variable nobody uses. A person who comes from them, or an agent, writes it and is told `(empty)`. Next: a word of the parser or of @lint where such a name stands once in a rule and no fact holds it.").
 work_state(w_underscore_and_letter_is_an_atom, open).
@@ -5445,6 +5451,19 @@ work(w_unknown_in_an_aggregate_takes_no_delta,
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
+work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
+work(w_unknowns_rest_on_other_roots,
+  "WHAT AN UNKNOWN RESTS ON IS ANOTHER SET OF ROOTS IN EACH ENGINE IN SOME TEN WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). The places and the reasons are the same. In agg_sub_holes, demand_asked_hole and demand_scc mesh names faults the place never read: where it holds no edge from the place it takes every fault the relation rests on (`rests_on`, `from_all` of mesh/shrug.rs), and a wrong cause sends a person to a rule that is no cause. In interval and agg_cell_shrug_wfs_history it leaves one out. Next: the edge written where a subsumption and a call answered on demand read what is not known, and `from_all` gone.").
+work_state(w_unknowns_rest_on_other_roots, open).
+work(w_an_unknown_is_named_wider_in_one_engine,
+  "ONE ENGINE NAMES AN UNKNOWN PLACE WIDER THAN THE OTHER (2026-12-27, unknown_owes of facts/checks.rofl): `da_d(k, $unknown_value)` against `da_d(k, k)`, the call it was asked by; `$cell(R, 1, 0, [$unknown_value])` against `[a]`. Both are true, and the narrow one tells a person more. Next: the narrow name in both.").
+work_state(w_an_unknown_is_named_wider_in_one_engine, open).
+work(w_typescript_says_more_is_unknown,
+  "src/aggeval.ts LEAVES UNKNOWN WHAT mesh DECIDES (2026-12-27, unknown_owes of facts/checks.rofl): a threshold one firing short, a tree under a declared closure, a widening that descends from its hole, `unknown(A)` of a threshold; and it notes a rule answered on demand that would conclude nothing. Next: for each, whether mesh decides rightly, and then src/aggeval.ts as mesh, or the world said to be of one engine.").
+work_state(w_typescript_says_more_is_unknown, open).
+work(w_mesh_says_more_is_unknown,
+  "mesh HOLES CELLS AND PLACES src/aggeval.ts DOES NOT IN FIVE WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). In feature_behaviour `X is sum(V ; W : evidence(P, K, Name, W), measures[snap](T, W, M, V))` stands behind cost_metric(M), and mesh sums the group M = answer too, whose values are texts: six holes agg_type_error of cells nobody asked for, and the world is told partial for them. The others: the bridge of a why over holistic aggregates and lattices, and demand_neg_flush. Next: a group no solution of the premises asks for makes no hole.").
+work_state(w_mesh_says_more_is_unknown, open).
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, done).
 work_closed_by(w_two_worlds_differ_after_a_fact_out_and_back, "rust/rofl/tests/kept_random.rs").
 work(w_cells_read_as_facts_keep_no_world_live,

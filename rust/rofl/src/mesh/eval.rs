@@ -466,6 +466,19 @@ impl Prof {
     }
 }
 
+/// A rule by its marker, and a conclusion it left out for reading what is not known.
+pub type Late = (Val, usize, Vec<Val>);
+
+/// The holes of `late` whose conclusions do not hold by `holds`, as rows of `hole`.
+pub fn late_holes(prog: &Program, late: &[Late], mut holds: impl FnMut(usize, &[Val]) -> bool) -> Vec<Val> {
+    let why = val::dict().atom("support_withdrawn");
+    let mut said = crate::mesh::HashSet::default();
+    late.iter().filter(|(a, r, row)| !holds(*r, row) && said.insert(*a)).flat_map(|(a, _, _)| {
+        prog.holed_now.lock().unwrap().insert((*a, why));
+        [*a, why]
+    }).collect()
+}
+
 pub struct Cx {
     /// Per worker, how much of the values this process made it was told of.
     pub told: Vec<usize>,
@@ -487,7 +500,7 @@ pub struct Cx {
     /// In a descent, the relations whose rules faulted: what they would have given is unknown.
     pub faulted: crate::mesh::HashSet<usize>,
     /// The conclusions for the next tick a hole left unknown, and whether a fault did.
-    pub next_holes: Vec<(usize, Vec<Val>, bool)>,
+    pub next_holes: Vec<(usize, Vec<Val>)>,
     /// Where in the rule's body, as written, the fault at hand was met.
     pub fault_at: usize,
     /// The groups each aggregate was asked for, found or not, where the cells are reflected.
@@ -601,6 +614,8 @@ pub struct Cx {
     /// Per relation, whether it is a threshold's count; and the groups whose members a change took out, counted
     /// again in their count's layer.
     is_cnt: Vec<bool>,
+    /// Per relation, whether it gathers the members of an aggregate or a threshold for the rule that asks.
+    gathers: Vec<bool>,
     thr_moved: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Each threshold group's members not known to be there.
     ucounts: crate::mesh::HashMap<(usize, Vec<Val>), i64>,
@@ -614,7 +629,9 @@ pub struct Cx {
     dom_rows: DomRows,
     /// A withdrawn support whose conclusion may yet hold another way: its hole, said once the conclusion's layer is
     /// done and it does not.
-    pub pending_wd: Vec<(Val, usize, Vec<Val>)>,
+    pub pending_wd: Vec<Late>,
+    /// The rules sure to be noted as leaving a conclusion out.
+    left_out: crate::mesh::HashSet<Val>,
     /// The subsumptive relations whose dominance bodies' rows are read; a value that comes before is held for then.
     dom_ready: crate::mesh::HashSet<usize>,
     /// The `unknown(A)` notes held until A's layer is done.
@@ -2056,6 +2073,7 @@ impl Cx {
             ulabs: Vec::new(),
             unsure: 0,
             counts: crate::mesh::HashMap::default(),
+            gathers: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.of == r) || prog.aggs.iter().any(|a| a.of == r)).collect(),
             is_cnt: (0..prog.rels.len()).map(|r| prog.thrs.iter().any(|t| t.cnt == r)).collect(),
             thr_moved: Default::default(),
             ucounts: crate::mesh::HashMap::default(),
@@ -2064,6 +2082,7 @@ impl Cx {
             dom_seen: crate::mesh::HashMap::default(),
             dom_rows: DomRows::default(),
             pending_wd: Vec::new(),
+            left_out: Default::default(),
             dom_ready: Default::default(),
             pending_meta: Vec::new(),
             pending_thr: Vec::new(),
@@ -2760,6 +2779,8 @@ impl Cx {
         if let Some(h) = prog.hole.filter(|_| self.hunt.is_none()) {
             if !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")) {
                 prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+            } else if why != "support_withdrawn" {
+                prog.faulted_rules.lock().unwrap().insert(at);
             }
             if epoch_of(cur) > 0 {
                 again_or_not(prog, None, cur);
@@ -3129,7 +3150,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         cx.stats.firings += 1;
         if cx.unk > 0 {
-            conclude_unknown(prog, arrs, cx, p, cur, &mut row, n);
+            conclude_unknown(prog, cx, p, cur, &mut row, n);
             return;
         }
         // (what is known is settled when the unknown is said)
@@ -4019,7 +4040,7 @@ pub const DEEP: &str = "an unknown reaches a lattice, an aggregate, a closure or
 /// A conclusion reached through an unknown: kept apart with what it rests on.
 #[cold]
 #[inline(never)]
-fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
+fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
     let plan = &prog.plans[p];
     let rule = &prog.rules[plan.rule];
     if cx.fault.is_some() && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
@@ -4045,7 +4066,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
         cx.faulted.insert(rule.head.rel);
     }
     if prog.rels[rule.head.rel].name.contains("@next[") {
-        cx.next_holes.push((rule.head.rel, row[..n].to_vec(), cx.fault.is_some()));
+        cx.next_holes.push((rule.head.rel, row[..n].to_vec()));
     }
     if trace() && std::env::var("MESH_UNK").is_ok() && prog.rels[rule.head.rel].name.starts_with(&std::env::var("MESH_UNK").unwrap()) {
         eprintln!("  unknown by {} unk {} wd {} np {} fault {:?} plan {p}", rule.text, cx.unk, cx.wd, cx.np, cx.fault);
@@ -4140,19 +4161,18 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
             edges.push((h, root));
         }
     }
-    // a rule that read an unknown: its support is withdrawn
-    // (or that carries one to the next tick)
-    if cx.fault.is_none() && (cx.pp == 0 && cx.wd > 0 || prog.rels[rule.head.rel].name.contains("@next[")) && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() {
-        let d = val::dict();
-        let at = d.func(d.atom("$rule"), &[rule.rid]);
-        // a conclusion that holds another way withdraws nothing: said once its layer is done
-        if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
-            cx.hole_fact(prog, at, "support_withdrawn", cur);
-        } else if known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
-        } else if phase(cur) == UNK {
-            cx.hole_fact(prog, at, "support_withdrawn", cur);
-        } else {
+    // WHAT A RULE LEFT OUT, one meaning in both engines (src/aggeval.ts `leftOut`): a firing of it read what is not
+    // known, and what it concludes there holds in no other way: judged once its layer is done. What it concludes into a
+    // lattice is that cell's hole, and what an aggregate's members leave out is its cell's
+    if cx.fault.is_none() && prog.hole.is_some() && prog.rels[rule.head.rel].lat.is_none() && !cx.gathers[rule.head.rel] {
+        let at = val::dict().func(val::dict().atom("$rule"), &[rule.rid]);
+        // (a row not known by value holds in no way: once is enough, unless an undefined atom may be all it rests on)
+        let sure = row[..n].contains(&unk()) && prog.undefined.is_empty();
+        if !cx.left_out.contains(&at) {
             cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
+            if sure {
+                cx.left_out.insert(at);
+            }
         }
         if prog.edges_on {
             edges.extend(cx.usrc.iter().map(|s| (at, *s)));
@@ -4469,6 +4489,7 @@ impl Worker {
                 prog.edges.lock().unwrap().clear();
                 prog.unk_via.lock().unwrap().clear();
                 prog.unk_own.lock().unwrap().clear();
+                prog.faulted_rules.lock().unwrap().clear();
                 prog.plain.lock().unwrap().clear();
                 prog.wd_rows.lock().unwrap().clear();
                 prog.row_labels.lock().unwrap().clear();
@@ -4476,6 +4497,7 @@ impl Worker {
             }
         }
         self.cx.pending_wd.clear();
+        self.cx.left_out.clear();
         let r = next_round(e << 56);
         let kill = |cx: &mut Cx, st: usize, o: usize, row: &[Val]| {
             let buf = if o == cx.me { cx.inserts.entry(r).or_default() } else { &mut cx.out_round[o] };
@@ -5248,29 +5270,33 @@ impl Worker {
         self.cx.resumed
     }
 
-    /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
-    /// conclusion did not hold another way. Returns the holes it could no longer say as facts.
-    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
+    /// The rules that left out what the layers below `below` conclude (all for None): each a hole where its conclusion
+    /// did not hold another way. Returns, at the end, those no layer is left to say.
+    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Late> {
         let prog = Arc::clone(&self.prog);
-        let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, _)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s));
+        // (a relation nothing reads is kept in no order to look a row up by: judged by its rows once all are in)
+        let by_rows = |r: usize, row: &[Val]| prog.rels[r].stores.is_empty() && !row.contains(&unk());
+        let (now, later): (Vec<Late>, Vec<Late>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, row)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s && !by_rows(*r, row)));
         self.cx.pending_wd = later;
-        let mut out = Vec::new();
         if now.is_empty() {
-            return out;
+            return Vec::new();
         }
-        let at: Vec<Val> = {
+        // (a rule that faulted says its fault alone)
+        let mut said = prog.faulted_rules.lock().unwrap().clone();
+        let left: Vec<Late> = {
             read_all!(self.shards, g, sh);
-            now.into_iter().filter(|(_, r, row)| !known_in(&prog, &sh, self.cx.peers, *r, row)).map(|x| x.0).collect()
+            let known = |r: usize, row: &[Val]| !row.contains(&unk()) && known_in(&prog, &sh, self.cx.peers, r, row);
+            now.into_iter().filter(|(a, r, row)| !said.contains(a) && !known(*r, row) && (by_rows(*r, row) || said.insert(*a))).collect()
         };
-        let d = val::dict();
-        for a in at {
-            if below.is_some() {
-                self.cx.hole_fact(&prog, a, "support_withdrawn", t);
-            } else {
-                out.extend([a, d.atom("support_withdrawn")]);
-            }
+        let on = crate::mesh::shrug::on_a_hole(&prog, left.iter().map(|x| x.0).collect());
+        let left = left.into_iter().filter(|x| on.contains(&x.0) && brk!("left_out_unsaid" => false; true));
+        if below.is_none() {
+            return left.collect();
         }
-        out
+        for (a, _, _) in left {
+            self.cx.hole_fact(&prog, a, "support_withdrawn", t);
+        }
+        Vec::new()
     }
 
     /// The `unknown(A)` notes of the layers below `s`: each A not concluded since.

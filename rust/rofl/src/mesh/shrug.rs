@@ -190,6 +190,44 @@ fn tarjan(edges: &[Vec<usize>]) -> Vec<usize> {
     comp
 }
 
+/// An atom as the alternating fixpoint read it by the assumption (`p$wfs`), by its own name.
+fn unwfs(x: Val) -> Option<Val> {
+    let d = val::dict();
+    match d.get(x) {
+        Some(val::Entry::Func(n, a)) => Some(d.func(d.atom(d.text(n)?.strip_suffix("$wfs")?), &a)),
+        Some(val::Entry::Atom(t)) => Some(d.atom(t.strip_suffix("$wfs")?)),
+        _ => None,
+    }
+}
+
+/// The atoms the alternating fixpoint left undefined, by the books' `unknown` rows.
+pub fn undefined_atoms(undefined: &HashSet<(String, u64)>) -> HashSet<Val> {
+    undefined.iter().map(|(book, v)| in_book(val::book_of(book).1, *v)).collect()
+}
+
+/// Those of `ats` that rest on a hole: what rests on undefined atoms alone is undecided, and nothing was left out.
+pub fn on_a_hole(prog: &Program, ats: HashSet<Val>) -> HashSet<Val> {
+    if prog.undefined.is_empty() {
+        return ats;
+    }
+    let mut by: crate::mesh::HashMap<Val, Vec<Val>> = Default::default();
+    for (a, b) in prog.edges.lock().unwrap().iter().filter(|(a, b)| a != b) {
+        by.entry(*a).or_default().push(*b);
+    }
+    let undecided = |x: Val| prog.undefined.contains(&x) || unwfs(x).is_some_and(|a| prog.undefined.contains(&a));
+    ats.into_iter().filter(|at| {
+        let (mut seen, mut todo) = (HashSet::from_iter([*at]), vec![*at]);
+        while let Some(x) = todo.pop() {
+            if undecided(x) {
+                continue;
+            }
+            let Some(next) = by.get(&x) else { return true };
+            todo.extend(next.iter().copied().filter(|y| seen.insert(*y)));
+        }
+        false
+    }).collect()
+}
+
 /// The holes of the ticks before this one: no shrug of this tick roots in them.
 pub static PAST_HOLES: crate::mesh::Slot<HashSet<(Val, Val)>> = crate::mesh::Slot::new();
 
@@ -299,13 +337,6 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             _ => None,
         }
     }).flatten().collect();
-    let unwfs = |x: Val| -> Option<Val> {
-        match d.get(x) {
-            Some(val::Entry::Func(n, a)) => Some(d.func(d.atom(d.text(n)?.strip_suffix("$wfs")?), &a)),
-            Some(val::Entry::Atom(t)) => Some(d.atom(t.strip_suffix("$wfs")?)),
-            _ => None,
-        }
-    };
     // what a walk back from a node stops at when it meets `x`: a root, an undefined atom, a node no edge leaves
     let stop = |x: Val| -> Option<Vec<Val>> {
         if roots.contains(&x) || paradox.contains(&x) {

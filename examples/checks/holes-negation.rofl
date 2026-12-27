@@ -118,11 +118,11 @@ hn_asked(hn_nw) :- hn_nw(_).
 hn_asked(hn_v)  :- hn_v(_).
 hn_asked(hn_unreach) :- hn_unreach(_, _).
 hn_asked(hn_nz3) :- hn_nz3(_).
--- quiet: a negation decided by a fact, a conclusion that holds another way,
--- and the positive readers of x, which carry what it left out silently
+-- the positive readers of x leave out what they would conclude as a negation over it does
 hn_asked(hn_y)  :- hn_y(_).
 hn_asked(hn_z)  :- hn_z(_).
-hn_quiet(hn_nw). hn_quiet(hn_v). hn_quiet(hn_y). hn_quiet(hn_z).
+-- quiet: a negation decided by a fact, a conclusion that holds another way
+hn_quiet(hn_nw). hn_quiet(hn_v).
 hn_unholed(Rel) :- hn_asked(Rel), not hn_quiet(Rel), not hn_holed(Rel).
 hn_overholed(Rel) :- hn_holed(Rel), hn_quiet(Rel).
 alarm(hn_unholed).

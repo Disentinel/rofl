@@ -458,6 +458,10 @@ brk_expects("nullary_compound_term", "agg_cell_shrug_wfs").
 brk("shrug_edges_off"). brk_kind("shrug_edges_off", switch).
 brk_expects("shrug_edges_off", "agg_cell_shrug_why").
 brk_expects("shrug_edges_off", "agg_sub_shrug").
+brk("left_out_unsaid"). brk_kind("left_out_unsaid", switch).
+brk_expects("left_out_unsaid", "demand_query").
+brk("ts_left_out_unsaid"). brk_kind("ts_left_out_unsaid", ts).
+brk_expects("ts_left_out_unsaid", "demand_query").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).
 brk_expects("shrug_given_off", "agg_cell_shrug_given").
 brk_expects("shrug_given_off", "agg_cell_shrug_given_agg").
@@ -589,8 +593,6 @@ brk("ts_descent_closes_other"). brk_kind("ts_descent_closes_other", ts).
 brk_expects("ts_descent_closes_other", "agg_narrow_eval").
 brk("ts_descent_fatal"). brk_kind("ts_descent_fatal", ts).
 brk_expects("ts_descent_fatal", "agg_narrow_eval").
-brk("ts_roots_of_cycle_off"). brk_kind("ts_roots_of_cycle_off", ts).
-brk_expects("ts_roots_of_cycle_off", "agg_widen_holes").
 brk("ts_narrow_off"). brk_kind("ts_narrow_off", ts).
 brk_expects("ts_narrow_off", "agg_interval_demo").
 brk_expects("ts_narrow_off", "agg_narrow_eval").
@@ -1419,6 +1421,7 @@ switch_site("lattice_value_dropped", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_whynot_no_path", "rust/rofl/src/mesh/wn.rs").
 switch_site("lattice_whynot_plain", "rust/rofl/src/wn.rs").
 switch_site("lattice_whynot_tuple_plain", "rust/rofl/src/wn.rs").
+switch_site("left_out_unsaid", "rust/rofl/src/mesh/eval.rs").
 switch_site("login_verifier_dropped", "rust/rofl/src/login.rs").
 switch_site("max", "rust/rofl/src/cell.rs").
 switch_site("max", "rust/rofl/src/mesh/eval.rs").

@@ -19,6 +19,7 @@ edb(check_world).
 edb(check_file).
 edb(check_opt).
 edb(whycheck_owes).
+edb(unknown_owes).
 edb(check_refuses).
 
 -- A REFUSAL IS EXPECTED ONLY WHERE IT IS DECLARED. A world that refuses a file
@@ -8947,10 +8948,43 @@ check_file("js_strings", "examples/checks/js-strings-facts.rofl").
 check_file("js_strings", "examples/checks/js-strings-check.rofl").
 check_opt("js_strings", one_engine, rust).
 
+-- WHERE THE ENGINES NAME OTHER UNKNOWNS, `unknown_owes(World, Why)`: npm test holds both to one golden of holes and shrugs
+-- (scripts/unknowns.ts), and over these worlds each to its own. One whose engines agree again is red, so the list only
+-- shrinks.
+unknown_owes("agg_cell_holes_wfs", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("agg_cell_shrug_wfs", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("agg_cell_shrug_wfs_history", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("agg_datastrat_mark", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("agg_holistic_why", "a why over the world holes cells or places the TypeScript engine does not (w_mesh_says_more_is_unknown)").
+unknown_owes("agg_holistic_witness", "a why over the world holes cells or places the TypeScript engine does not (w_mesh_says_more_is_unknown)").
+unknown_owes("agg_interval_demo", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("agg_label_oracle", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("agg_lattice_eval", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("agg_lattice_why", "a why over the world holes cells or places the TypeScript engine does not (w_mesh_says_more_is_unknown)").
+unknown_owes("agg_lattice_witness", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("agg_narrow_eval", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("agg_narrow_why", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("agg_sub_holes", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("agg_threshold_shrug", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("agg_threshold_wfs", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("agg_widen_holes", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("demand_asked_hole", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("demand_done", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("demand_neg_flush", "a why over the world holes cells or places the TypeScript engine does not (w_mesh_says_more_is_unknown)").
+unknown_owes("demand_neg_hole", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("demand_pos_hole", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
+unknown_owes("demand_scc", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("demand_scc_unknown", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("ds_tree_tick_sealed", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("ds_tree_unknown_edge", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("ds_tree_unknown_edge_sealed", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("feature_behaviour", "mesh folds groups of a sum nobody asked for and holes the ones it cannot add (w_mesh_says_more_is_unknown)").
+unknown_owes("holes_negation_wfs", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+unknown_owes("interval", "what it rests on is another set of roots in each engine (w_unknowns_rest_on_other_roots)").
+
 -- WHAT WHYCHECK STILL FINDS, `whycheck_owes(World, Count, Why)`: how many answers of the world the Rust engine words, or gives,
 -- otherwise than src/api.ts, and why: which of the two is right, or what differs that no reader is wronged by. Read by scripts/goldens.ts whycheckOwes and
 -- held by scripts/whycheck.ts: another number is red, more or fewer, so that the list only shrinks. The run prints the number to write.
-whycheck_owes("agg_cell_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_cell_holes_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
 whycheck_owes("agg_cell_shrug_ticks", 1, "`rofl serve` holds the derivations of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
 whycheck_owes("agg_count_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
@@ -8971,7 +9005,6 @@ whycheck_owes("agg_join_why", 2, "a lattice's member is told as it was when it j
 whycheck_owes("agg_label_cap", 2, "the hole is said by the cause that made it, where src/api.ts writes a later one over it").
 whycheck_owes("agg_lattice_eval", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
 whycheck_owes("agg_minmax_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
-whycheck_owes("agg_precise_holes", 2, "the excise names each shrug row whose roots moved, checked against the world evaluated without the fact, where src/api.ts leaves some out").
 whycheck_owes("agg_rank_tuple_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sub_holes", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_sub_order_why", 1, "a lattice's member is told as it was when it joined and the two engines join in other orders").
