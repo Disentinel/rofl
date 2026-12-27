@@ -133,7 +133,8 @@ ran_inside[walk](F, C, G)  :- ret[walk](F, C), resolves[code](C, G), inside[tree
 of_this_fn[walk](X, F)     :- mem[walk](X, T, _), this_of[walk](T, F).
 -- `const kinds = new Map([['ssh', ssh], ['ws', ws]])`: under its word, or any
 lands[walk](V, J)          :- asked[walk](M, each, J), row_said[walk](M, _, V).
-lands[walk](V, J)          :- asked[walk](M, nth(W), J), row_said[walk](M, K, V), lit_of[flow](K, W).
+lands[walk](V, J)          :- asked[walk](M, nth(W), J), row_under[walk](M, W, V).
+row_under[walk](M, W, V)   :- row_said[walk](M, K, V), lit_of[flow](K, W).
 row_said[walk](M, K, V)    :- made_whole[walk](M, "Map", A), elem[walk](A, P), elem_at[walk](P, 0, K), elem_at[walk](P, 1, V).
 
 -- LISTS UNDER THE WORDS OF AN OBJECT KEPT IN A FIELD: `this.listeners = { data: [], error: [] }`, `this.listeners.data.push(f)`: a list of its own
