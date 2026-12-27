@@ -32,9 +32,15 @@ answered("the world reads its own profile", right,
 answered("the world reads its derivations as facts", owed,
   "derived_by rows are written as derivations are found; a change that breaks a derivation would have to take its row out with it. A change that only adds is taken by delta.").
 answered("the world holds unknowns", owed,
-  "unknown rows, holes and withdrawn supports are settled at a layer's end against the whole layer (eval.rs settle_wd); a change would need the over, held and kill of the known rows for them too.").
+  "until 2026-12-26 every world that held one; now each layer says its unknowns anew once its knowns are settled (eval.rs say_unknown), and only one that reaches what follows is evaluated whole.").
 answered("the change made unknowns", owed, "as the world holds unknowns.").
 answered("an unknown", owed, "as the world holds unknowns: an open relation's rows stand for any value.").
+answered("an unknown reaches a lattice, an aggregate, a closure or a rule that reads holes", owed,
+  "a fold, a cell, a threshold or a walked closure over a member not known is held unknown at a layer's end against the whole layer (eval.rs settle_wd); a change would have to fold the group again with its unknown members as they are now (delta.rs deep).").
+answered("a negation reads a value not known", owed,
+  "a row left unknown that holds a value not known stands under a negation for any value the rest of the rule brings: what it holds back can not be looked for by its key.").
+answered("a recursion joins on a value not known", owed,
+  "two premises of one recursion meet at a value not known: what the rule says unknown there hangs on which of them is read first, and a change reads them in another order than a first evaluation.").
 answered("a dominance", owed,
   "a subsumptive relation keeps only what nothing dominates and drops the rest as it derives: a dominator taken out brings back rows never kept, to be derived again from the premises that name their key, as a lattice's emptied cell is (delta.rs names_key); not built for dominance.").
 answered("a lattice", owed,
