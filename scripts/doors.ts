@@ -180,9 +180,9 @@ function answers(a: Asked, rel: string, q: string[]): Rows {
   return new Set(rows.filter(fits).map((row) => `${headOf(a, rel)}(${row.join(',')})`));
 }
 
-/** The world with one fact less, evaluated anew. */
-function without(a: Asked, fact: string): Rows {
-  a.place.write('less.rofl', a.w.heads, a.w.rules, a.w.facts.filter((f) => f !== fact));
+/** The world with one fact or rule less, evaluated anew. */
+function without(a: Asked, gone: string): Rows {
+  a.place.write('less.rofl', a.w.heads, a.said.filter((x) => x !== gone));
   return loaded(a, [], {}, ['less.rofl']);
 }
 
@@ -353,6 +353,11 @@ export const DOORS: Record<string, Door> = {
         if (x.includes(':-') && a.r.chance(0.3)) { await s.says('edit', { out: [x] }); await s.says('edit', { out: [], rofl: x + '\n' }); log.push('(out and in)'); }
       }
       const out = differ(`served from ${at} statements, then ${log.join(' ')}`, a.whole, await s.state());
+      const rule = a.r.of(a.w.rules);
+      await s.says('edit', { out: [rule] });
+      out.push(...differ(`served, ${rule} taken out`, without(a, rule), await s.state()));
+      await s.says('edit', { out: [], rofl: rule + '\n' });
+      out.push(...differ(`served, ${rule} given back`, a.whole, await s.state()));
       // the verbs there, beside the command line's
       for (let i = 0; i < 3; i++) {
         const verb = a.r.of(['why', 'whynot'] as const), rel = a.r.of(concluded(a)), q = literal(a, rel, question(a, rel, verb === 'why'));

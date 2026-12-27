@@ -144,7 +144,7 @@ export const BREAKS: Break[] = [
   "id": "rule_out_unprepared",
   "what": "a rule taken out of an evaluated world is not prepared out of the program, so it fires on what comes after",
   "expect": {
-   "door_served": "served from",
+   "door_served": "taken out",
    "rule_out_whole": "from the world evaluated whole"
   }
  },
