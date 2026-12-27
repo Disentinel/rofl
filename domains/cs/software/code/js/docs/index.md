@@ -57,7 +57,7 @@
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 161 | 68 | 6 | 60 | 0 | 393 | 33 | 1 | 10 | 0 |
 | [js-walk-questions](js-walk-questions.rofl.md) | 255 | 74 | 15 | 59 | 0 | 510 | 44 | 0 | 2 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 127 | 59 | 14 | 45 | 0 | 338 | 25 | 0 | 3 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 126 | 68 | 7 | 60 | 0 | 307 | 24 | 0 | 11 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 126 | 68 | 7 | 60 | 0 | 307 | 24 | 0 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 92 | 40 | 6 | 33 | 0 | 161 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |

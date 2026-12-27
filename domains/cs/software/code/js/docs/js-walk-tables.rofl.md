@@ -18,7 +18,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
@@ -37,15 +37,14 @@ Reads:
 - from js-walk-lists: [given_el](js-walk-lists.rofl.md#given_el), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use), [made_whole](js-walk-lists.rofl.md#made_whole), [named_taker](js-walk-lists.rofl.md#named_taker), [of_rows](js-walk-lists.rofl.md#of_rows)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [length_test](js-walk-literals.rofl.md#length_test)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
+- from js-walk-own-names: [in_names](js-walk-own-names.rofl.md#in_names)
 - from outside these files, in the main:
   - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
-  - <a id="edge"></a>`edge`
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
-  - <a id="enumerates"></a>`enumerates`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
   - <a id="pattern_elem"></a>`pattern_elem`
@@ -86,11 +85,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="named_from"></a>`named_from`(N, X) either:
 
-1. if all of:
-   - [`enumerates`](#enumerates)(something, T, X);
-   - [`edge`](#edge)(T, D);
-   - a node D [binds the pattern](js-dataflow.rofl.md#declarator_id) some node;
-   - D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N;
+1. if [`in_names`](js-walk-own-names.rofl.md#in_names)(D, X) and a node D [is read by its name](js-dataflow.rofl.md#binder_read) some name in some file at a node N;
 2. if all of:
    - [`names_all`](js-walk-derived.rofl.md#names_all)(C, X);
    - [`loop_decl`](js-text.rofl.md#loop_decl)(D, C);
