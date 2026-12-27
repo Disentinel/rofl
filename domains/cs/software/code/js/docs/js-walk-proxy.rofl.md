@@ -35,10 +35,11 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [ret](js-text.rofl.md#ret)
+- from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look), [socket](js-walk-objects.rofl.md#socket)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [out](js-walk-sources.rofl.md#out)
 - from js-walk-values, in the flow: [node_at](js-walk-values.rofl.md#node_at)
@@ -690,7 +691,7 @@ A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](j
 > WHAT A FUNCTION FROM BEHIND A PROXY IS HANDED: a function is run by its body, `draft.items.find((x) => ..)`; of anything else nothing is carried
 
 A node is asked run(X) if all of:
-  - F [is asked of its argument](js-walk-objects.rofl.md#socket) at an index I run(X);
+  - F [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(X);
   - [`behind`](#behind)(C, F);
   - an invocation C [gets](js-jsx.rofl.md#arg) at I it.
 

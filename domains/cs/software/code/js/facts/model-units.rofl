@@ -2901,7 +2901,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", text_fo
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", gives_text).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", put_back).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", prim_from).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", prim_loose).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", out).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", made_loose).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-sources.rofl", hung).

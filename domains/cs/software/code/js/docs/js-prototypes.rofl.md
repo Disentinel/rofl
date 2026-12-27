@@ -25,14 +25,14 @@ Reads:
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
-- from js-walk-objects: [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [of_this](js-walk-questions.rofl.md#of_this)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [out](js-walk-sources.rofl.md#out)
 - from outside these files, in the value:
@@ -129,6 +129,33 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`key_text_of`](#key_text_of)(KN, K);
    - [`assign`](#assign)(X, L, V);
    - X [is plain](js-dataflow.rofl.md#plain_assign).
+
+> ...where the function is handed the class, the name and what goes under it, all three of one call: `register(P, 'run', f)`
+
+`fills`(F, I, J, V) if all of:
+  - [`proto_read`](#proto_read)(P, X);
+  - [`param`](js-named-calls.rofl.md#param)(X, F, I);
+  - a node L [reads a key of](js-structure.rofl.md#object_of) a node P;
+  - L [has the computed key](js-dataflow.rofl.md#computed_key) KN;
+  - [`param`](js-named-calls.rofl.md#param)(KN, F, J);
+  - [`assign`](#assign)(Y, L, V);
+  - Y [is plain](js-dataflow.rofl.md#plain_assign).
+
+<a id="filled_at"></a>`filled_at`(C, CD, K, V) if all of:
+  - [`fills`](js-named-calls.rofl.md#fills)(F, I, J, V);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node Q at an index I;
+  - Q [holds the node](js-dataflow.rofl.md#node_of) CD;
+  - CD [stands as a class](#cls);
+  - C [passes](js-dataflow.rofl.md#arg_at) a node S at an index J;
+  - S [holds the literal](js-dataflow.rofl.md#lit_of) K.
+
+`on_proto`(CD, K, V) if [`filled_at`](#filled_at)(something, CD, K, V), unless [`a_param`](js-walk-objects.rofl.md#a_param)(V).
+
+`on_proto`(CD, K, X) if all of:
+  - [`filled_at`](#filled_at)(C, CD, K, V);
+  - [`param`](js-named-calls.rofl.md#param)(V, something, M);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index M.
 
 > `A.prototype = { m() {} }`, `Object.assign(A.prototype, { m }, more)`, `Object.defineProperty(A.prototype, 'm', { value: f })`
 

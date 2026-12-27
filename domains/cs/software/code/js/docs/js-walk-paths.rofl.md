@@ -21,10 +21,11 @@ Reads:
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-jsx: [result](js-jsx.rofl.md#result)
-- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [handed_by](js-named-calls.rofl.md#handed_by), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read)
+- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [ret](js-text.rofl.md#ret)
+- from js-walk-arms: [handed_by](js-walk-arms.rofl.md#handed_by)
 - from js-walk-closures: [hangs](js-walk-closures.rofl.md#hangs)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
@@ -335,7 +336,7 @@ A job hands on rd(a job T, a key S) if all of:
 A node is asked in_p(K, as(F, J)) if all of:
   - as(F, J) [is a job of its own](js-walk-questions.rofl.md#tok);
   - [`path_val`](#path_val)(it, F, J, K);
-  - [`handed_by`](js-named-calls.rofl.md#handed_by)(F, J, it);
+  - [`handed_by`](js-walk-arms.rofl.md#handed_by)(F, J, it);
   - unless F [is kept](js-walk-objects.rofl.md#kept_fn).
 
 A job N is a door either:

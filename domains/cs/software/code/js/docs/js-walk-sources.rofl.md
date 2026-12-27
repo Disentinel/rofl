@@ -313,16 +313,20 @@ Ret(F) comes from the call E if all of:
    - Y is call(K);
 3. if all of:
    - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
-   - E [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
-   - K [is asked for](js-jsx.rofl.md#known);
-   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-   - Y is read(K);
-4. if all of:
-   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
-   - [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
-   - [`via`](#via)(G, L, Y);
-   - E [gets](js-jsx.rofl.md#arg) at an index L a node X;
-   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
+   - [`of_param_k`](#of_param_k)(E, something, K, F, I);
+   - Y is read(K).
+
+<a id="of_param_k"></a>`of_param_k`(E, X, K, F, I) if all of:
+  - a node E [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
+  - K [is asked for](js-jsx.rofl.md#known);
+  - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
+
+`via`(F, I, W) if all of:
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+  - [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
+  - [`via`](#via)(G, L, W);
+  - E [gets](js-jsx.rofl.md#arg) at an index L a node X;
+  - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
 
 > the same where the method hands `this` on: `return reader.readObservable(this)`
 
