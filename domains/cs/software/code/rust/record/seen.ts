@@ -198,7 +198,9 @@ export function seen(log: string, dir: string, tree: string) {
     if (!l) return `${f.file}:${f.from} ${f.name}`;
     return `${f.file}:${l} ${f.name}: ${source(f.file, l).slice(0, 140)}`;
   };
-  // `#![cfg(feature = "quickcheck")]` and the feature off: a file the run knows nothing of
-  const here = new Set([...compiled].map(local)), left = [...fns.keys()].filter((f) => !here.has(f) && fs.existsSync(path.join(dir, f)) && /^#!\[cfg\(/m.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  // `#![cfg(feature = "quickcheck")]` and the feature off: a file the run knows nothing of. A record whose binaries are
+  // gone says nothing of what was compiled, so no file is left out for it
+  if (!compiled.size) console.error('the binaries of this run are gone: what the compiler wrote into them is not known, and more is counted as false');
+  const here = new Set([...compiled].map(local)), left = !compiled.size ? [] : [...fns.keys()].filter((f) => !here.has(f) && fs.existsSync(path.join(dir, f)) && /^#!\[cfg\(/m.test(fs.readFileSync(path.join(dir, f), 'utf8')));
   return { facts, show, left };
 }
