@@ -45,7 +45,7 @@ given_own[walk](O, A, T) :- into[walk](O, M, I, T), hands_inside[walk](_, M, I, 
 given_own[walk](O, X, T) :- given_own[walk](O, A, T), to_own[walk](A), takes[walk](A, X).
 to_own[walk](A) :- takes[walk](A, X), of_own[walk](X).
 to_own[walk](A) :- takes[walk](A, X), to_own[walk](X).
-does[walk](A, own(O, T)) :- given_own[walk](O, A, T), not of_own[walk](A), not to_own[walk](A).
+does[walk](A, own(O, T)) :- given_own[walk](O, A, T), not of_own[walk](A), not to_own[walk](A), not of_row[walk](A).
 -- (`super.fire(this.waiting.shift())`: what waits in this very object, not in every object of the class)
 need[walk](O, K, T) :- given_own[walk](O, A, T), own_key[walk](CD, A, K), may_hold[walk](O, CD).
 into[walk](O, M, I, T) :- at_keeper[walk](M, I, own(O, T)).
@@ -251,3 +251,46 @@ hand[walk](E, I, A) :- new_at[walk](E), arg[walk](E, I, A).
 hand[walk](E, I, X) :- hand[walk](E, I, A), takes[walk](A, X).
 outer_arg[walk](E, I, F, N) :- hand[walk](E, I, A), param[walk](A, F, N).
 outer[walk](E, I) :- outer_arg[walk](E, I, _, _).
+
+-- A METHOD THE CLASSES BELOW FILL IN. `drop(k, o) { .. this.kill(k, o) .. }` where `make` and `kill` are written by each class below: what
+-- the `kill` of U is handed was made by the `make` of U. What it asks of its parameter goes up with its class, `own(any(U), as(M, I))`,
+-- and a call on `this` it comes to is of the method U has.
+--   filled_below[walk](C, K, B)  C calls `this.K(..)` in the class B, and two classes below B write K, each its own
+--   below_fills[walk](B, K, U, M)  the class U below B writes K, the method M
+own_called[walk](C, K, B)    :- callee[walk](C, N), own_mem[walk](B, N, K).
+key_called_on[walk](B, K)    :- own_called[walk](_, K, B).
+below_fills[walk](B, K, U, M) :- key_called_on[walk](B, K), field[walk](U, K, M), fn_node[code](M), above_said[walk](U, B), U != B.
+filled_often[walk](B, K)     :- below_fills[walk](B, K, U, _), below_fills[walk](B, K, V, _), U != V.
+filled_below[walk](C, K, B)  :- own_called[walk](C, K, B), filled_often[walk](B, K).
+filled_call[walk](C)         :- filled_below[walk](C, _, _).
+goes_down[walk](C, M, U)     :- filled_below[walk](C, K, B), below_fills[walk](B, K, U, M).
+goes_down_to[walk](C, M)     :- goes_down[walk](C, M, _).
+given_own[walk](any(U), A, as(M, I)) :- tok[walk](as(M, I)), goes_down[walk](C, M, U), runs_plain[walk](C, M), arg[walk](C, I, A), not framed_arg[walk](C, I).
+plain_t[walk](as(M, I))      :- tok[walk](as(M, I)), goes_down_to[walk](_, M).
+given_own[walk](any(U), A, run(X)) :- socket[walk](M, I, run(X)), goes_down[walk](C, M, U), runs_plain[walk](C, M), arg[walk](C, I, A), not framed_arg[walk](C, I).
+out[walk](F, own(O, T))      :- filled_call[walk](C), result[walk](C, own(O, T)), runs[walk](C, F), of_this_class[walk](O, C, F).
+out[walk](F, own(O, T))      :- filled_call[walk](C), inner[walk](C, _, own(O, T)), runs[walk](C, F), of_this_class[walk](O, C, F).
+of_this_class[walk](O, C, F) :- filled_below[walk](C, K, B), class_of[walk](O, U), above_said[walk](U, B), look[walk](U, K, F).
+of_this_class[walk](O, C, F) :- goes_down[walk](C, F, V), class_of[walk](O, U), above_said[walk](V, U).
+of_this_class[walk](O, C, F) :- filled_call[walk](C), class_of[walk](O, U), not on_line[walk](C, U), runs[walk](C, F).
+on_line[walk](C, U)          :- filled_below[walk](C, _, B), above_said[walk](U, B).
+asked_lit[walk](E, T)        :- does[walk](E, own(_, T)), lit_tok[walk](T), value_end[walk](E).
+-- (what comes back so to a call may be an object the function made: the question is opened at that object)
+inst[walk](o(C, W, E), J)    :- own_inst[walk](C, W, E, T), jobs_to[walk](T, J).
+own_inst[walk](C, W, E, T)   :- inst[walk](o(C, W, E), own(_, T)).
+asked_again[walk](T)         :- own_inst[walk](_, _, _, T).
+-- `r = { n: 0, o: this.make(k) }; this.m.set(k, r)`, and later `this.kill(k, r.o)`: where all that lies in the field are such rows, the
+-- part of the row is what the same class made
+--   row_part[walk](A, B, K, P)   A reads the part P of what lies in the place K of the objects of B
+given_own[walk](O, W, T)     :- given_own[walk](O, A, T), row_part[walk](A, B, K, P), may_hold[walk](O, B), row_here[walk](B, K, E), has[walk](E, P, W).
+of_row[walk](A)              :- row_part[walk](A, _, _, _).
+row_part[walk](A, B, K, P)   :- part_read[walk](A, B, K, P), not odd_row[walk](B, K, P), row_here[walk](B, K, _).
+part_read[walk](A, B, K, P)  :- filled_below[walk](C, _, _), arg[walk](C, _, A), mem[walk](A, X, P), lies_in[walk](X, B, K), key_called_on[walk](B, _).
+lies_in[walk](X, B, K)       :- own_key[walk](B, X, K).
+lies_in[walk](X, B, K)       :- takes[walk](X, Y), lies_in[walk](Y, B, K).
+row_from[walk](B, K, V)      :- part_read[walk](_, B, K, _), kept[walk](B, K, V).
+row_from[walk](B, K, Y)      :- row_from[walk](B, K, V), takes[walk](V, Y).
+row_here[walk](B, K, E)      :- row_from[walk](B, K, E), literal_obj[walk](E).
+odd_row[walk](B, K, P)       :- part_read[walk](_, B, K, P), row_here[walk](B, K, E), not row_has[walk](E, P).
+row_has[walk](E, P)          :- row_here[walk](_, _, E), has[walk](E, P, _).
+odd_row[walk](B, K, P)       :- part_read[walk](_, B, K, P), row_from[walk](B, K, V), not literal_obj[walk](V), not takes[walk](V, _), not own_key[walk](B, V, K).

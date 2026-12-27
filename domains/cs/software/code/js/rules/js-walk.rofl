@@ -201,8 +201,8 @@ out[walk](F, run_on(O, C)) :- loose[walk](F, run_on(O, C)).
 inner[walk](E, none, run(C)) :- tail[walk](F, E), out[walk](F, run(C)).
 inner[walk](E, none, run_on(O, C)) :- tail[walk](F, E), out[walk](F, run_on(O, C)).
 does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
-out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).
-out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C).
+out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
+out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
 free[walk](T) :- tok[walk](T).
 free[walk](at(K, T)) :- does[walk](_, at(K, T)).
 free[walk](at(K, T)) :- socket[walk](_, _, at(K, T)).
