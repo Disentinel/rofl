@@ -15,20 +15,20 @@ default: walk
 
 Reads:
 
-- from js-bundles: [does](js-bundles.rofl.md#does), [takes](js-bundles.rofl.md#takes)
+- from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-jsx: [result](js-jsx.rofl.md#result)
 - from js-named-calls: [asker](js-named-calls.rofl.md#asker), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read)
-- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name)
+- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text: [ret](js-text.rofl.md#ret)
+- from js-text: [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk-arms: [handed_by](js-walk-arms.rofl.md#handed_by)
 - from js-walk-closures: [hangs](js-walk-closures.rofl.md#hangs)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [ret_lit](js-walk-literals.rofl.md#ret_lit)
 - from js-walk-objects: [kept_fn](js-walk-objects.rofl.md#kept_fn)
 - from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
@@ -36,6 +36,12 @@ Reads:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
+
+## Words
+
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A key S is asked for if [`limb`](#limb)(something, S, something).
 
 <a id="cut_by_dots"></a>`cut_by_dots`(F, I) if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X "split";
@@ -375,4 +381,84 @@ In_p(K, a job T)
   - T [hands on](js-named-calls.rofl.md#jobs) of_p(Q);
   - [`path_near`](#path_near)(Q, K);
   - [`job_of`](#job_of)(Q, K, U).
+
+> A TREE FILLED BY A PATH AND READ BY ITS NAMES, `add(root, "a.b", f); root.a.b()`: the path is written at the call, so `f` stands under
+> `b` of what stands under `a`, and under no other name. `under(C, P)` is the branch the call C makes at the stem P of its path
+>   tree_val[walk](C, R, K, A)   the call C puts A into the tree R under the path K
+
+<a id="limb"></a>`limb`(N, S, E) either:
+
+1. if all of:
+   - [`tree_val`](#tree_val)(C, something, K, something);
+   - [`path_stem`](#path_stem)(K, P);
+   - [`next_part`](#next_part)(P, S, Q);
+   - [`path_stem`](#path_stem)(K, Q);
+   - Q differs from K;
+   - N is under(C, P);
+   - E is under(C, Q);
+2. if all of:
+   - [`tree_val`](#tree_val)(C, something, K, E);
+   - [`next_part`](#next_part)(P, S, K);
+   - N is under(C, P).
+
+`lands`(V, J), in the walk if [`asked`](js-walk-literals.rofl.md#asked)(B, S, J) and [`limb`](#limb)(B, S, V).
+
+`born`(B) if [`limb`](#limb)(B, something, something).
+
+`thing`(B) if [`limb`](#limb)(B, something, something).
+
+`puts`(R, P, E) either:
+
+1. if all of:
+   - [`tree_val`](#tree_val)(C, R, K, something);
+   - [`path_stem`](#path_stem)(K, P);
+   - P differs from K;
+   - N is the number of segments of P split by ".";
+   - N is 1;
+   - E is under(C, P);
+2. if [`tree_val`](#tree_val)(C, R, P, E), N is the number of segments of P split by ".", and N is 1.
+
+<a id="tree_val"></a>`tree_val`(C, R, K, X) either:
+
+1. if all of:
+   - [`fills_tree`](#fills_tree)(C, F, K, X);
+   - [`path_root`](#path_root)(F, M);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node R at an index M;
+2. if all of:
+   - [`fills_tree`](#fills_tree)(C, F, K, X);
+   - [`top_of`](#top_of)(F, R);
+   - a node R [reads a key of](js-structure.rofl.md#object_of) a node T;
+   - T [is the this of](js-text.rofl.md#this_of) some function;
+3. if all of:
+   - [`fills_tree`](#fills_tree)(C, F, K, X);
+   - [`top_of`](#top_of)(F, R);
+   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(R).
+
+<a id="fills_tree"></a>`fills_tree`(C, F, K, X) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`goes_down`](#goes_down)(F);
+  - [`path_put`](#path_put)(F, I, J);
+  - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index I;
+  - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+  - `string` is type_of(K);
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J.
+
+> the root is what the way down starts from: a parameter, a field, an object in sight
+
+<a id="goes_down"></a>`goes_down`(F) if all of:
+  - [`cut_by_dots`](#cut_by_dots)(F, something);
+  - [`inside`](#inside)(F, N);
+  - [`step_down`](#step_down)(N).
+
+<a id="top_of"></a>`top_of`(F, O) if all of:
+  - [`goes_down`](#goes_down)(F);
+  - [`is_param`](js-dataflow.rofl.md#is_param)(V, F, something) in the walk;
+  - [`assign`](#assign)(Y, L, V);
+  - Y [is plain](js-dataflow.rofl.md#plain_assign);
+  - a node L [has the computed key](js-dataflow.rofl.md#computed_key) some node;
+  - L [reads a key of](js-structure.rofl.md#object_of) a node O.
+
+`top_of`(F, X) if [`top_of`](#top_of)(F, O) and a node O [is the value of](js-bundles.rofl.md#takes) a node X.
+
+<a id="path_root"></a>`path_root`(F, M) if [`top_of`](#top_of)(F, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, M) in the walk.
 

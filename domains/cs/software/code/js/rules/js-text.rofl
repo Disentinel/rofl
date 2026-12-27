@@ -251,7 +251,8 @@ cat[walk](T, K, T2) :- host_name[walk](T2), N is str_segs(T2, "."), N > 1, I is 
                        LK is str_len(K), L is str_len(T2), A is L - LK, B is A - 1, T is str_sub(T2, 0, B).
 -- a list or a map: what puts an element in (which argument it is), what gives one out
 edb(adds). edb(gives_el).
-adds("push", 0). adds("unshift", 0). adds("add", 0). adds("set", 1).
+adds("push", 0). adds("push", 1). adds("push", 2). adds("push", 3). adds("push", 4). adds("push", 5). adds("push", 6). adds("push", 7).
+adds("unshift", 0). adds("unshift", 1). adds("unshift", 2). adds("unshift", 3). adds("add", 0). adds("set", 1).
 gives_el("shift"). gives_el("pop"). gives_el("at"). gives_el("get"). gives_el("values"). gives_el("find"). gives_el("slice").
 gives_el("filter"). gives_el("reverse").
 

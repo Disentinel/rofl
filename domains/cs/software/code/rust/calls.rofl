@@ -193,6 +193,9 @@ fnt_of[rust](fnt(N), N) :- kept_fn[rust](N, _).
 fnt_of[rust](sub(T, P, X), N) :- sub_ty[rust](T, P, X), fnt_of[rust](T, N).
 kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), names_fn[rust](V, G).
 kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), ref[value](V, _), denotes[rust](V, Q), fn_given[rust](Q, G).
+-- and out of one field into another: `Program { keep: options.keep }`
+kept_fn[rust](N, G) :- fn_moves[rust](M, N), kept_fn[rust](M, G).
+fn_moves[rust](M, N) :- put_ty[rust](V, T), fn_type_in[rust](T, N), member[value](V, _, _), ty[rust](V, T0), fn_type_in[rust](T0, M), M != N.
 put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, V), field_type[rust](S, Key, N),
                       written[rust](N, T).
 -- or in what the library keeps: `HOOK.set(on_disk)` of a `static HOOK: OnceLock<fn(u32) -> bool>`, then `HOOK.get().is_some_and(|f| f(p))`
@@ -201,11 +204,23 @@ put_ty[rust](A, X) :- kept_arg[rust](_, A, X).
 kept_arg[rust](C, A, X) :- method_at[rust](C, N, Put), rs_stored(K, Put, I, J), nth[tree](C, I, A), at_ty[rust](N, T), std_kind[rust](T, K), targ[rust](T, J, X).
 puts_by[rust](C) :- kept_arg[rust](C, _, fnt(N)), called_by[rust](N).
 puts_by[rust](A) :- kept_arg[rust](_, A, fnt(N)), called_by[rust](N), boxed_new[rust](A).
+puts_by[rust](A) :- put_ty[rust](A, T), mark[value](A, call), fn_type_in[rust](T, N), called_by[rust](N).
 called_by[rust](N) :- callee[value](_, F), ty[rust](F, fnt(N)).
+called_by[rust](M) :- fn_moves[rust](M, N), called_by[rust](N).
 edb(rs_stored).       -- the method Put of the kind K keeps its I-th argument, as the J-th of the type's
 rs_stored(once, "set", 0, 0). rs_stored(copy, "set", 0, 0). rs_stored(copy, "replace", 0, 0). rs_stored(cell, "replace", 0, 0).
 rs_stored(seq, "push", 0, 0). rs_stored(seq, "push_back", 0, 0). rs_stored(seq, "push_front", 0, 0). rs_stored(map, "insert", 1, 1).
+-- or where the type said for the place has a function in it: a field written to (`self.keep = Some(is_word)`), what a function
+-- gives back (`Some((always, false))` of a `-> Option<(fn(u32) -> bool, bool)>`)
+put_ty[rust](V, T) :- lands[rust](V, T), fn_within[rust](T).
+put_ty[rust](V, T) :- assign[value](_, B, V), member[value](B, _, _), ty[rust](B, T), fn_within[rust](T).
+fn_within[rust](T) :- fn_type_in[rust](T, _).
+fn_type_in[rust](fnt(N), N) :- written[rust](N, fnt(N)).
+fn_type_in[rust](T, N) :- fn_type_in[rust](X, N), targ[rust](T, _, X).
+fn_type_in[rust](T, N) :- fn_type_in[rust](X, N), part[rust](T, _, X).
 put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, 0), targ[rust](T0, 0, T1).
+put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, I), part[rust](T0, I, T1).
+put_ty[rust](X, T)  :- put_ty[rust](V, T), cl_in[rust](V, X, same), fn_within[rust](T).
 put_ty[rust](X, T) :- put_ty[rust](V, T), cl_in[rust](V, X, 0), boxed_new[rust](V).
 boxed_new[rust](C) :- callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W).
 -- `static ALL: [fn(u32) -> u32; 2] = [twice, thrice]`

@@ -189,7 +189,7 @@ impl<'a> Sought<'a> {
             match p[0] {
                 eval::ROW => {
                     let (rel, set) = (p[1] as usize, &self.sets[p[1] as usize]);
-                    let i = if set.w == 0 { 0 } else { (p[2] as usize - set.rows.as_ptr() as usize) / (8 * set.w) };
+                    let i = if set.w == 0 { 0 } else { set.rows.place(p[2] as usize, set.w) };
                     let f = eval::fid(rel, if set.w == 0 { &[] } else { set.row(i) });
                     self.at.meet(f, (0, rel as u32, i as u32));
                     wt.push(f);

@@ -68,6 +68,8 @@ nearest in_loop_value[rust](V, N) of parent[tree](V, N) where loop_value[rust](V
 loop_reads[rust](N, L) :- iterates[value](L, _, N).
 loop_reads[rust](N, L) :- in_loop_value[rust](V, N), iterates[value](L, _, V), near_scope[rust](L, N).
 is_read_before[rust](N) :- loop_reads[rust](N, _).
+-- and `else` outside what the condition binds: `if let Some(n) = n.first() {..} else { n.second() }`
+loop_reads[rust](E, If) :- rs_k[ast_rs](If, if_expression), rs_c[ast_rs](If, alternative, 0, E), scope[rust](E).
 
 in_scope[rust](S, N) :- near_scope[rust](S, N), not has_lets[rust](S), not is_read_before[rust](N).
 in_scope[rust](S, N) :- at_step[rust](N, Bk, I), step_scope[rust](Bk, I, S), not is_let_bound[rust](N).

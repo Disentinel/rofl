@@ -36,7 +36,7 @@ does[walk](V, run(C))      :- run_any_of[walk](O, U), table_fn[walk](O, V), far_
 table_at[walk](C, O)       :- merge_from_arg[flow](S, C), table_at[walk](S, O).
 table_at[walk](X, O)       :- spread[walk](X, S), table_at[walk](S, O).
 
--- `strats[k](to[k], from[k])` runs each function of the table; what each is handed stays unsaid (`key_goes_along`)
+-- `strats[k](to[k], from[k])` runs each function of the table; each handed what lies under its key (`key_goes_along`)
 runs[walk](C, F)           :- from_table[walk](U, V), key_goes_along[walk](C, U), node_of[flow](V, F), fn_value[flow](F).
 
 -- `exits.push(...more)`: what lies in more lies in exits
