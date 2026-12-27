@@ -237,7 +237,13 @@ fn run(mut args: Vec<String>) {
         "explain" => explain::main(args),
         #[cfg(unix)]
         "down" => kept::down(),
-        "mesh" => rofl::mesh::main(args),
+        "mesh" => {
+            // (the live world of a question verb: what the kernel's policy answered of the same rules is kept)
+            if args.iter().any(|a| a == "--socket") {
+                *rofl::engine::judged::KEPT_IN.lock().unwrap() = kept::seen().map(|d| d.join("judged"));
+            }
+            rofl::mesh::main(args)
+        }
         "checkpoint" if args.len() > 1 && args[0] == "drop" => {
             let mut refused = false;
             for f in &args[1..] {
