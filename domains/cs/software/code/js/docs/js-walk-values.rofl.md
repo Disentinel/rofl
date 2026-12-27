@@ -137,14 +137,14 @@ In the walk:
 
 `lit_tok`(rd(T, K)) if rd(T, K) [waits on a key](js-libraries.rofl.md#rd_t) and [`lit_k`](#lit_k)(T, K).
 
-<a id="lit_k"></a>`lit_k`(T, K) either:
+<a id="lit_k"></a>`lit_k`(T, K) if a job T [asks the key](js-walk-questions.rofl.md#j_at) K and X, and [`lit_job`](#lit_job)(X).
 
-1. if a job T [asks the key](js-walk-questions.rofl.md#j_at) K and X, and X [hands on](js-named-calls.rofl.md#jobs) what(something);
-2. if all of:
-   - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and X;
-   - X [hands on](js-named-calls.rofl.md#jobs) a job U;
-   - [`lit_tok`](#lit_tok)(U);
-3. if a job T [holds the job](js-walk-questions.rofl.md#j_full) U and [`lit_k`](#lit_k)(U, K).
+<a id="lit_job"></a>`lit_job`(X) either:
+
+1. if a job X [hands on](js-named-calls.rofl.md#jobs) what(something);
+2. if a job X [hands on](js-named-calls.rofl.md#jobs) a job U and [`lit_tok`](#lit_tok)(U).
+
+`lit_k`(T, K) if a job T [holds the job](js-walk-questions.rofl.md#j_full) U and [`lit_k`](#lit_k)(U, K).
 
 <a id="lit_end"></a>`lit_end`(E, R) if all of:
   - a node E [is asked](js-bundles.rofl.md#does) a job R;

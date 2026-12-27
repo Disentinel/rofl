@@ -41,8 +41,9 @@ free[walk](what(X))     :- kw[walk](X).
 j_what[walk](T, A)      :- tok_b[walk](T), jobs[walk](T, what(A)).
 lit_tok[walk](T)        :- j_what[walk](T, _).
 lit_tok[walk](rd(T, K)) :- rd_t[walk](rd(T, K)), lit_k[walk](T, K).
-lit_k[walk](T, K)       :- j_at[walk](T, K, X), jobs[walk](X, what(_)).
-lit_k[walk](T, K)       :- j_at[walk](T, K, X), jobs[walk](X, U), lit_tok[walk](U).
+lit_k[walk](T, K)       :- j_at[walk](T, K, X), lit_job[walk](X).
+lit_job[walk](X)        :- jobs[walk](X, what(_)).
+lit_job[walk](X)        :- jobs[walk](X, U), lit_tok[walk](U).
 lit_k[walk](T, K)       :- j_full[walk](T, U), lit_k[walk](U, K).
 lit_end[walk](E, R)     :- does[walk](E, R), rd_t[walk](R), lit_tok[walk](R), goes_from[walk](E).
 read_open[walk](R)         :- lit_end[walk](_, R).

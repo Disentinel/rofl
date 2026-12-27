@@ -289,9 +289,10 @@ pc_noisy_try[php](T) :- pc_try_body[php](T, B), pc_seq[php](B, _, S), not pc_qui
 pc_live_handler[php](T, H) :- pc_handler[php](T, H), pc_noisy_try[php](T).
 pc_live_handler[php](T, H) :- pc_handler[php](T, H), pc_try_body[php](T, B), pc_esc0[php](_, S, raise, C), pc_seq[php](B, _, S),
                               pc_may_catch[php](H, C).
-pc_handler_ok[php](M, T, I) :- pc_mode(M), pc_try_body[php](T, _), child[ast_ts](T, c, I, X), not pc_live_handler[php](T, X).
+pc_no_catch[php](T, I) :- pc_try_body[php](T, _), child[ast_ts](T, c, I, X), not pc_live_handler[php](T, X).
 pc_handler_ok[php](M, T, I) :- pc_live_handler[php](T, X), pc_hblock[php](X, B), pc_done[php](M, B), child[ast_ts](T, c, I, X).
 pc_try_ok[php](M, T, 0) :- pc_try_body[php](T, B), pc_done[php](M, B).
+pc_try_ok[php](M, T, I2) :- pc_try_ok[php](M, T, I), pc_no_catch[php](T, I), I2 is I + 1.
 pc_try_ok[php](M, T, I2) :- pc_try_ok[php](M, T, I), pc_handler_ok[php](M, T, I), I2 is I + 1.
 pc_done[php](M, T) :- pc_try_ok[php](M, T, N), not child[ast_ts](T, c, N, _).
 pc_done[php](M, T) :- pc_mode(M), pc_try[php](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, php, finally_clause),

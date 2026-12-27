@@ -134,8 +134,8 @@ cs_tret[csharp](G, P) :- cs_carries[csharp](res(G), arg(G, P)).
 cs_carries[csharp](C, L) :- cs_cross[csharp](A, C, G, P), cs_tret[csharp](G, P), cs_carries[csharp](A, L).
 cs_carries[csharp](C, src(S)) :- cs_carries[csharp](res(G), src(S)), cs_ret[csharp](C, G), flows[csharp](res(G), C).
 -- a parameter the callee stores into a field: the field holds what the argument does
-cs_carries[csharp](fld(K, Key), L) :- cs_carries[csharp](fld(K, Key), arg(G, P)), cs_cross[csharp](A, _, G, P),
-                                      cs_carries[csharp](A, L).
+cs_carries[csharp](fld(K, Key), L) :- cs_cross[csharp](A, _, G, P), cs_stores[csharp](G, P, K, Key), cs_carries[csharp](A, L).
+cs_stores[csharp](G, P, K, Key) :- cs_carries[csharp](fld(K, Key), arg(G, P)).
 
 -- ===================================================================== THE SINKS
 -- a path where the call names the file (`File.Delete(p)`, `new FileStream(p, ..)`), not a method of what it opened

@@ -136,7 +136,8 @@ ask_el[walk](R, ea(U))  :- el_rd[walk](R), rd_un[walk](R, U), takes_el[walk](U).
 ea_of[walk](U)          :- ask_el[walk](_, ea(U)).
 need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), ask_el[walk](R, X).
 of[walk](O, gv(F), X)   :- of[walk](O, ret(F), R), yielded[walk](F, _), ask_el[walk](R, X).
-asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, R), ask_el[walk](R, _).
+asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, R), has_el[walk](R).
+has_el[walk](R)         :- ask_el[walk](R, _).
 jobs[walk](ea(J), X)    :- el_of[walk](J, T), jobs[walk](T, X).
 el_of[walk](J, T)       :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T).
 jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, ea(U)).

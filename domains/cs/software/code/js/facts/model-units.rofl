@@ -2421,7 +2421,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", copy_made
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", laid_over).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", made_of).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", this_asks).
-unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", this_open).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", rd_t).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", own_layer).
 unit_concludes("domains/cs/software/code/js/rules/js-prototypes.rofl", said_alike).
@@ -3120,6 +3119,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", asks_el).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", el_rd).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", read_open).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", ask_el).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", has_el).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", el_of).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", direct).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-lists.rofl", own_list).
@@ -3288,6 +3288,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", class
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", class_asks).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", any_asks).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", open_h).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", lit_full).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", class_door).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", passes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-questions.rofl", in_job).
@@ -3342,6 +3343,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", is_try).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", waited).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", k_catch).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", kept_value).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", kept_tok).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", val).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", tok).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", jobs).
@@ -3356,6 +3358,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", w_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", wait_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", wait_step).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", wait_k).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", wait_job).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", wait_next).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", born).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", lands).
@@ -3667,6 +3671,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", value_en
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", j_what).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", lit_tok).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", lit_k).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", lit_job).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", lit_end).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", read_open).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-values.rofl", asked_lit).
@@ -4017,6 +4022,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", by_owner)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", call_trap).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", calls_proxy).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", traps).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", trap_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", proxy_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-proxy.rofl", proxy_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-made.rofl", makes_fn).
