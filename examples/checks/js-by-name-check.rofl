@@ -1,7 +1,8 @@
 -- js-by-name-check.rofl — whom a call runs when its method's name is not written at the call (world js_by_name), over
 -- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
 -- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
--- handlers a router keeps and its `match` gives back.
+-- handlers a router keeps and its `match` gives back,
+-- functions that came in an object of options.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("chain.js", 4, "chain.js", 7).  bn_ran("chain.js", 5, "chain.js", 8).  bn_ran("chain.js", 7, "chain.js", 8).
@@ -28,8 +29,21 @@ bn_ran("grouped.js", 45, "grouped.js", 42).
 bn_ran("handler.js", 2, "handler.js", 3).  bn_ran("handler.js", 4, "handler.js", 2).  bn_ran("handler.js", 5, "handler.js", 2).
 bn_ran("handler.js", 5, "handler.js", 4).  bn_ran("handler.js", 6, "handler.js", 5).  bn_ran("handler.js", 7, "handler.js", 5).
 bn_ran("handler.js", 7, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 7).
+bn_ran("hooks.ts", 9, "hooks.ts", 5).  bn_ran("hooks.ts", 10, "hooks.ts", 3).  bn_ran("hooks.ts", 10, "hooks.ts", 4).
+bn_ran("hooks.ts", 12, "hooks.ts", 8).  bn_ran("hooks.ts", 13, "hooks.ts", 8).  bn_ran("hooks.ts", 14, "hooks.ts", 8).
 bn_ran("method-by-name.js", 5, "method-by-name.js", 6).  bn_ran("method-by-name.js", 5, "method-by-name.js", 7).  bn_ran("method-by-name.js", 9, "method-by-name.js", 3).
 bn_ran("method-by-name.js", 9, "method-by-name.js", 4).  bn_ran("method-by-name.js", 9, "method-by-name.js", 5).
+bn_ran("options.js", 5, "options.js", 8).  bn_ran("options.js", 6, "options.js", 12).  bn_ran("options.js", 16, "options.js", 27).
+bn_ran("options.js", 16, "options.js", 45).  bn_ran("options.js", 22, "options.js", 46).  bn_ran("options.js", 22, "options.js", 47).
+bn_ran("options.js", 22, "options.js", 48).  bn_ran("options.js", 22, "options.js", 68).  bn_ran("options.js", 25, "options.js", 39).
+bn_ran("options.js", 25, "options.js", 45).  bn_ran("options.js", 31, "options.js", 37).  bn_ran("options.js", 37, "options.js", 27).
+bn_ran("options.js", 38, "options.js", 42).  bn_ran("options.js", 43, "options.js", 38).  bn_ran("options.js", 45, "options.js", 9).
+bn_ran("options.js", 46, "options.js", 9).  bn_ran("options.js", 47, "options.js", 9).  bn_ran("options.js", 48, "options.js", 9).
+bn_ran("options.js", 53, "options.js", 49).  bn_ran("options.js", 55, "options.js", 4).  bn_ran("options.js", 62, "options.js", 52).
+bn_ran("options.js", 66, "options.js", 4).  bn_ran("options.js", 68, "options.js", 9).  bn_ran("options.js", 69, "options.js", 61).
+bn_ran("options.js", 70, "options.js", 64).  bn_ran("options.js", 78, "options.js", 72).  bn_ran("options.js", 78, "options.js", 73).
+bn_ran("options.js", 81, "options.js", 75).  bn_ran("options.js", 89, "options.js", 83).  bn_ran("options.js", 89, "options.js", 92).
+bn_ran("options.js", 91, "options.js", 85).  bn_ran("options.js", 92, "options.js", 85).
 bn_ran("prototype.js", 5, "shared.js", 1).  bn_ran("prototype.js", 8, "prototype.js", 7).  bn_ran("prototype.js", 10, "prototype.js", 3).
 bn_ran("prototype.js", 10, "prototype.js", 5).  bn_ran("prototype.js", 10, "prototype.js", 6).  bn_ran("prototype.js", 10, "prototype.js", 7).
 bn_ran("prototype.js", 10, "prototype.js", 9).
