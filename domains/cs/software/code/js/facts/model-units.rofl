@@ -3484,7 +3484,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", host_gi
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", born).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", lands).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", laid_on_host).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", asks_f).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", out_host).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", in_scope).
@@ -3513,6 +3512,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", walks_w
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", glued_key).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", described).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", setter).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", laid_setter).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", laid_key).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", got_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", read_by).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", enters).

@@ -1,6 +1,6 @@
 ---
 world: js-walk-origins
-books: code, flow, main, tree, value, walk
+books: code, flow, tree, value, walk
 default: walk
 ---
 
@@ -24,14 +24,13 @@ Reads:
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-named-calls: [by_description](js-named-calls.rofl.md#by_description), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [reads_by](js-named-calls.rofl.md#reads_by), [reads_name](js-named-calls.rofl.md#reads_name)
-- from js-prototypes: [created_from](js-prototypes.rofl.md#created_from), [in_class](js-prototypes.rofl.md#in_class), [is_descriptor](js-prototypes.rofl.md#is_descriptor), [walks_all](js-prototypes.rofl.md#walks_all), [wants_name](js-prototypes.rofl.md#wants_name)
+- from js-prototypes: [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [is_descriptor](js-prototypes.rofl.md#is_descriptor), [walks_all](js-prototypes.rofl.md#walks_all), [wants_name](js-prototypes.rofl.md#wants_name)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
 - from js-text: [keyed](js-text.rofl.md#keyed), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
-- from js-walk: [binds](js-walk.rofl.md#binds), [setkey](js-walk.rofl.md#setkey)
+- from js-walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
-- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_list](js-walk-lists.rofl.md#a_list), [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
@@ -77,14 +76,8 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - a node X [is asked](js-bundles.rofl.md#does) put(K, V);
   - [`own_symbol`](js-dataflow.rofl.md#own_symbol)(something, K).
 
-> kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`)
-
-`asks_f`(E, P) if all of:
-  - [`keyed`](js-text.rofl.md#keyed)(P, something);
-  - [`from_host`](#from_host)(E);
-  - a place P [is filled from](js-walk-language.rofl.md#src) a node E.
-
-> (only what is laid and asked under such a symbol: `session.request()` may as well be a method of the program, which has its own way back)
+> kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`). Only what is
+> laid and asked under such a symbol: `session.request()` may as well be a method of the program, and its `dispose` one of any class
 
 A node E is asked a job N either:
 
@@ -99,10 +92,17 @@ A node E is asked a job N either:
    - [`own_symbol`](js-dataflow.rofl.md#own_symbol)(something, K);
    - N is at(K, J).
 
-<a id="out_host"></a>`out_host`(T, E) if all of:
-  - F [hands out](js-walk-sources.rofl.md#out) a job T;
-  - [`from_host`](#from_host)(E);
-  - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E.
+<a id="out_host"></a>`out_host`(T, E) either:
+
+1. if all of:
+   - F [hands out](js-walk-sources.rofl.md#out) a job T;
+   - [`from_host`](#from_host)(E);
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+2. if all of:
+   - [`keyed`](js-text.rofl.md#keyed)(P, something);
+   - [`from_host`](#from_host)(E);
+   - a place P [is filled from](js-walk-language.rofl.md#src) a node E;
+   - T is fd(P).
 
 > `resource.runInAsyncScope(f, o, a, b)` of Node's AsyncResource is `f.call(o, a, b)`
 
@@ -261,11 +261,12 @@ A node is asked a job J if all of:
   - it [is the this of](js-text.rofl.md#this_of) some function;
   - a node P [is asked](js-bundles.rofl.md#does) J.
 
-> `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it
+> `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it.
+> (only of `filter`: with `map` and `concat` too, every list a function gives back would hold what is put in any, and whole src/vs of vscode
+> does not end)
 
 `a_list`(C) if all of:
-  - [`list_op`](js-walk-lists.rofl.md#list_op)(C, something, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`list_op`](js-walk-lists.rofl.md#list_op)(C, something, "filter");
   - some function [gives back](js-text.rofl.md#ret) a node V;
   - V [is the value of](js-bundles.rofl.md#takes) a node C.
 
@@ -331,20 +332,25 @@ A node is asked a job J if all of:
 
 `described`(D, V) if [`has`](js-jsx.rofl.md#has)(D, "set", V) and [`is_descriptor`](js-prototypes.rofl.md#is_descriptor)(D).
 
-`setter`(F) if all of:
+`setter`(F) if [`laid_setter`](#laid_setter)(F).
+
+<a id="laid_setter"></a>`laid_setter`(F) if all of:
   - [`is_descriptor`](js-prototypes.rofl.md#is_descriptor)(D);
   - [`has`](js-jsx.rofl.md#has)(D, "set", V);
   - a node V [holds the node](js-dataflow.rofl.md#node_of) F;
   - F [is a function value](js-surface.rofl.md#fn_value).
 
-> (what is written is what the setter is handed)
+> (what is written is what such a setter is handed. Of a setter of a class, `set value(v) { this._v = v }`, it is not carried: every object of
+> the class would hold what is written to any)
 
 An invocation gets at 0 a node V if all of:
   - [`written`](js-text.rofl.md#written)(it);
   - it [reads the key](js-bundles.rofl.md#mem) of some node a key K;
-  - [`setkey`](js-walk.rofl.md#setkey)(K);
+  - [`laid_key`](#laid_key)(K);
   - [`assign`](#assign)(X, it, V);
   - X [is plain](js-dataflow.rofl.md#plain_assign).
+
+<a id="laid_key"></a>`laid_key`(K) if some class [holds for its objects](js-prototypes.rofl.md#field) K and S, and [`laid_setter`](#laid_setter)(S).
 
 > A GETTER LAID BY A DESCRIPTION, `Object.defineProperties(f, { client: { get() { .. } } })`, runs where the name is read
 

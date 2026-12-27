@@ -70,8 +70,10 @@ given_for[walk](F, K, V)   :- far_trap[walk](_, F), ret[walk](F, E), executes_if
 over_own[walk](CD, K, V)  :- far_trap[walk](P, F), given_for[walk](F, K, V), proxied[walk](P, T, _), in_class[walk](T, CD).
 does[walk](T, J)           :- far_proxy[walk](P), lets_whole[walk](P), proxied[walk](P, T, _), this_of[walk](T, _), does[walk](P, J).
 
--- `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it
-a_list[walk](C)            :- list_op[walk](C, _, G), gives_list(G), ret[walk](_, V), takes[walk](V, C).
+-- `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it.
+-- (only of `filter`: with `map` and `concat` too, every list a function gives back would hold what is put in any, and whole src/vs of vscode
+-- does not end)
+a_list[walk](C)            :- list_op[walk](C, _, "filter"), ret[walk](_, V), takes[walk](V, C).
 puts[walk](X, each, V)     :- put_in[walk](X, V), takes[walk](X, C), a_list[walk](C).
 thing[walk](C)             :- a_list[walk](C), does[walk](C, put(each, _)).
 
@@ -87,9 +89,12 @@ glued_key[walk](E, A, X, B)    :- wants_name[walk](E), template_part[value](E, 0
 glued_key[walk](E, A, X, "")   :- wants_name[walk](E), binary[value](E, "+", S, X), literal[value](S, A), string is type_of(A).
 glued_key[walk](E, "", X, B)   :- wants_name[walk](E), binary[value](E, "+", X, S), literal[value](S, B), string is type_of(B).
 described[walk](D, V)      :- has[walk](D, "set", V), is_descriptor[walk](D).
-setter[walk](F)            :- is_descriptor[walk](D), has[walk](D, "set", V), node_of[flow](V, F), fn_value[flow](F).
--- (what is written is what the setter is handed)
-arg[walk](N, 0, V)         :- written[walk](N), mem[walk](N, _, K), setkey[walk](K), assign[value](A, N, V), plain_assign[flow](A).
+setter[walk](F)            :- laid_setter[walk](F).
+laid_setter[walk](F)       :- is_descriptor[walk](D), has[walk](D, "set", V), node_of[flow](V, F), fn_value[flow](F).
+-- (what is written is what such a setter is handed. Of a setter of a class, `set value(v) { this._v = v }`, it is not carried: every object of
+-- the class would hold what is written to any)
+arg[walk](N, 0, V)         :- written[walk](N), mem[walk](N, _, K), laid_key[walk](K), assign[value](A, N, V), plain_assign[flow](A).
+laid_key[walk](K)          :- field[walk](_, K, S), laid_setter[walk](S).
 
 -- A GETTER LAID BY A DESCRIPTION, `Object.defineProperties(f, { client: { get() { .. } } })`, runs where the name is read
 got_asked[walk](G, rd(T, K)) :- by_description[walk](_, K, D), has[walk](D, "get", V), node_of[flow](V, G), does[walk](G, rd(T, K)).
