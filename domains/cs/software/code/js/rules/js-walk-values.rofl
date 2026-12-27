@@ -54,7 +54,7 @@ value_end[walk](E)      :- no_object[walk](E).
 -- what a function gives back is asked which literal it is, and only that: `get() { return this._value }`, where `_value` was once
 -- given `undefined`, would hand all that is asked of any `get()` to the field of every object
 asked_lit[walk](E, T)   :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E).
-asked_lit[walk](E, T)   :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E).
+asked_lit[walk](E, T)   :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E), not fn_by_kind[walk](E).
 said[walk](T, VK, X)    :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_kind[walk](VK).
 said[walk](T, lit, K)   :- asked_lit[walk](E, T), one_name[walk](E, K).
 value_of[walk](A, VK, X) :- said[walk](T, VK, X), asks_what[walk](T, A).

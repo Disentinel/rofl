@@ -282,8 +282,12 @@ handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), stri
 handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), own_to[walk](C, I, W, J), handed_far[walk](W, J, A).
 
 -- WHAT IS GIVEN BACK IN AN ARM: `if (xs.length === 0) return () => 'none'`. It does not come back to a call that goes the other way
-said_at[walk](E, F, I, W, Held) :- arm_says[walk](N, F, I, W, Held), ret[walk](F, E), inside[tree](N, E).
-given_in_arm[walk](F, E)   :- said_at[walk](E, F, _, _, _), ret[walk](F, E).
+said_at[walk](E, F, I, W, Held) :- arm_says[walk](N, F, I, W, Held), back_part[walk](F, E), inside[tree](N, E).
+said_at[walk](E, F, I, W, Held) :- arm_says[walk](E, F, I, W, Held), back_part[walk](F, E).
+given_in_arm[walk](F, E)   :- said_at[walk](E, F, _, _, _), back_part[walk](F, E).
+-- (`return ys.length > 1 ? 'many' : 'one'`: each side is given back by itself)
+back_part[walk](F, E)      :- ret[walk](F, E).
+back_part[walk](F, X)      :- back_part[walk](F, E), gives[value](E, X).
 seen_call[walk](C, E)      :- given_in_arm[walk](F, E), resolves[code](C, F), plain_site[walk](C).
 other_way[walk](C, E)      :- seen_call[walk](C, E), told_of[walk](E, I), arg_at[flow](C, I, A), sort[walk](A, S), clash[walk](E, I, S).
 other_way[walk](C, E)      :- seen_call[walk](C, E), not_that[walk](E, I, V), arg_at[flow](C, I, A), word[walk](A, V).

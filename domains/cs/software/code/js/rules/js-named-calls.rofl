@@ -451,9 +451,14 @@ hands_kind[walk](A, How)   :- guard[walk](A, How, async_fn).
 hands_kind[walk](A, How)   :- kind_ret[walk](F, _, I, _), resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, G), of_fn_kind[walk](G, How).
 fn_by_kind[walk](E)        :- kind_ret[walk](_, E, _, _), fn_node[code](E).
 fn_by_kind[walk](E)        :- by_call[walk](E), fn_node[code](E).
-kind_given[walk](F, E)     :- fn_by_kind[walk](E), ret[walk](F, E).
+fn_by_kind[walk](E)        :- by_call[walk](E), literal[value](E, _).
+fn_by_kind[walk](E)        :- by_call[walk](E), literal_obj[walk](E).
+-- (and an expression it is a side of says no word for it: each side says its own)
+fn_by_kind[walk](E)        :- fn_by_kind[walk](X), back_part[walk](_, E), gives[value](E, X).
+kind_given[walk](F, E)     :- fn_by_kind[walk](E), not split_back[walk](E), back_part[walk](F, E).
 does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
 does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
+split_back[walk](E)        :- back_part[walk](_, E), gives[value](E, _).
 
 -- `Object.assign(create(), { more })` is the object it copied onto
 takes[walk](C, T)          :- merge_to_arg[flow](T, C).
