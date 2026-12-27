@@ -29,7 +29,7 @@ impl Hasher for Same {
 #[derive(Default, Clone)]
 pub struct Set {
     pub w: usize,
-    pub rows: Words,
+    pub rows: Rows,
     pub n: usize,
     table: HashTable<u32>,
     /// The places of the rows read in place from a kept world's image, made when one is first looked for: a change
@@ -192,6 +192,73 @@ impl Words {
     }
 }
 
+/// A set's rows, one after the other: those read in place from a kept world's image or from the rows of the whole
+/// relation, and after them those that came since. A row that comes copies none of the others: an edit adds a few to
+/// hundreds of relations, the largest of tens of millions.
+#[derive(Default, Clone)]
+pub struct Rows {
+    lent: Words,
+    lent_n: usize,
+    own: Vec<u64>,
+}
+
+impl From<Words> for Rows {
+    fn from(ws: Words) -> Rows {
+        match ws {
+            Words::Own(own) => Rows { own, ..Default::default() },
+            lent => Rows { lent_n: lent.len(), lent, own: Vec::new() },
+        }
+    }
+}
+
+impl Rows {
+    pub fn len(&self) -> usize {
+        self.lent_n + self.own.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The first `k` words of row `i` of `w`.
+    #[inline]
+    fn key(&self, i: usize, w: usize, k: usize) -> &[u64] {
+        let a = i * w;
+        if a >= self.lent_n { &self.own[a - self.lent_n..a - self.lent_n + k] } else { &self.lent[a..a + k] }
+    }
+
+    #[inline]
+    pub fn row(&self, i: usize, w: usize) -> &[u64] {
+        self.key(i, w, w)
+    }
+
+    /// Those lent, then its own: each whole rows.
+    pub fn parts(&self) -> [&[u64]; 2] {
+        [&self.lent, &self.own]
+    }
+
+    pub fn words(&self) -> impl Iterator<Item = &u64> {
+        self.parts().into_iter().flatten()
+    }
+
+    /// The place of the row that begins at `p`.
+    pub fn place(&self, p: usize, w: usize) -> usize {
+        let at = |s: &[u64]| p.checked_sub(s.as_ptr() as usize).map(|d| d / 8).filter(|&d| d < s.len());
+        at(&self.lent).or_else(|| at(&self.own).map(|d| d + self.lent_n)).expect("a row of the set") / w
+    }
+
+    /// All of them where they lie one after the other: copied so where some are lent and some its own.
+    pub fn whole(self) -> Words {
+        if self.own.is_empty() {
+            return self.lent;
+        }
+        if self.lent_n == 0 {
+            return Words::Own(self.own);
+        }
+        Words::Own(crate::mesh::spill::copy(self.len() * 8, || self.parts().concat()))
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum Order {
     Min,
@@ -231,20 +298,18 @@ impl Set {
     /// `row` put at the end of the rows: a column, which past the memory wall grows on disk.
     #[inline]
     fn grow(&mut self, row: &[Val]) {
-        if self.rows.capacity() < self.rows.len() + row.len() {
-            crate::mesh::spill::column(|| self.rows.vec().reserve(row.len()));
+        let own = &mut self.rows.own;
+        if own.capacity() < own.len() + row.len() {
+            crate::mesh::spill::column(|| own.reserve(row.len()));
         }
-        self.rows.vec().extend_from_slice(row);
+        own.extend_from_slice(row);
     }
 
     /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`); one read in a kept
     /// world's image is there already.
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
-        for w in [&mut self.rows, &mut self.heads.words, &mut self.wits.words] {
-            if let Words::Own(v) = w {
-                f(v);
-            }
-        }
+        f(&mut self.rows.own);
+        self.spill_derivations(f);
         self.freeze();
     }
 
@@ -268,7 +333,7 @@ impl Set {
     /// A set of rows that lie in a kept world's image, all of them held.
     pub fn in_place(w: usize, rows: &'static [u64], first: Option<Vec<u16>>) -> Set {
         let n = rows.len() / w;
-        Set { w, rows: Words::Kept(rows), dead: Words::Kept(&[]), n, late: Some(Default::default()), late_n: n, first, ..Default::default() }
+        Set { w, rows: Words::Kept(rows).into(), dead: Words::Kept(&[]), n, late: Some(Default::default()), late_n: n, first, ..Default::default() }
     }
 
     /// Row `i` stands on the derivation `h` tells.
@@ -290,11 +355,11 @@ impl Set {
     fn lookup(&self, h: u64, row: &[Val]) -> Option<usize> {
         let w = self.w;
         let rows = &self.rows;
-        if let Some(&i) = self.table.find(h, |&i| same(&rows[i as usize * w..(i as usize + 1) * w], row)) {
+        if let Some(&i) = self.table.find(h, |&i| same(rows.row(i as usize, w), row)) {
             return Some(i as usize);
         }
         if let Some(late) = &self.late {
-            let of = |i: &u32| &rows[*i as usize * w..(*i as usize + 1) * w];
+            let of = |i: &u32| rows.row(*i as usize, w);
             // (the rows of the image alone: those come since are in the table)
             let t = late.get_or_init(|| {
                 let mut t = HashTable::with_capacity(self.late_n);
@@ -311,7 +376,7 @@ impl Set {
             let mut k = by_hash(run, h);
             while k < run.len() && run[k][0] == h {
                 let i = run[k][1] as usize;
-                if !bit(&self.dead, i) && same(&rows[i * w..(i + 1) * w], row) {
+                if !bit(&self.dead, i) && same(rows.row(i, w), row) {
                     return Some(i);
                 }
                 k += 1;
@@ -324,7 +389,7 @@ impl Set {
     /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
     pub fn freeze(&mut self) {
         let w = self.w;
-        let place = |&i: &u32| [crate::mesh::val::hash_row(0, &self.rows[i as usize * w..(i as usize + 1) * w]), i as u64];
+        let place = |&i: &u32| [crate::mesh::val::hash_row(0, self.rows.row(i as usize, w)), i as u64];
         if self.late.as_ref().and_then(|t| t.get()).is_some_and(|t| t.capacity() * 5 >= crate::engine::spill_min()) && self.lat.is_none() {
             let of = self.late.take().and_then(std::sync::OnceLock::into_inner).unwrap();
             let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(of.len()));
@@ -353,11 +418,15 @@ impl Set {
 
     /// Its relation is whole: the room its columns grew by is given back, and its table, made again if a row is looked for.
     pub fn settle(&mut self) {
-        for w in [&mut self.rows, &mut self.heads.words, &mut self.wits.words] {
+        let give_back = |v: &mut Vec<u64>| {
+            if v.capacity() - v.len() > v.len() / 8 {
+                crate::mesh::spill::column(|| v.shrink_to_fit());
+            }
+        };
+        give_back(&mut self.rows.own);
+        for w in [&mut self.heads.words, &mut self.wits.words] {
             if let Words::Own(v) = w {
-                if v.capacity() - v.len() > v.len() / 8 {
-                    crate::mesh::spill::column(|| v.shrink_to_fit());
-                }
+                give_back(v);
             }
         }
         if !self.table.is_empty() && self.frozen.is_empty() {
@@ -365,6 +434,19 @@ impl Set {
             self.late = Some(Default::default());
             self.late_n = self.n;
         }
+    }
+
+    /// The table of its rows in a kept world's image goes, made again if a row is looked for: nothing concludes the
+    /// relation any more. What came since keeps its own.
+    pub fn let_table_go(&mut self) {
+        if let Some(t) = &mut self.late {
+            *t = Default::default();
+        }
+    }
+
+    /// Bytes of that table.
+    pub fn late_bytes(&self) -> usize {
+        self.late.as_ref().and_then(|t| t.get()).map_or(0, |t| t.capacity() * 5)
     }
 
     /// The rows in runs on disk, in all.
@@ -391,22 +473,21 @@ impl Set {
             return false;
         }
         let w = self.w;
-        let key = &self.rows[i * w..i * w + w - 1];
+        let key = self.rows.key(i, w, w - 1);
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).is_some_and(|&j| j as usize != i)
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).is_some_and(|&j| j as usize != i)
     }
 
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
-        let rows = if let Words::Lent(..) = self.rows { self.rows.len() } else { self.rows.capacity() };
-        (rows * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
+        let rows = if let Words::Lent(..) = self.rows.lent { self.rows.lent_n } else { 0 } + self.rows.own.capacity();
+        (rows * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5 + self.late_bytes())
     }
 
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
-        let late = self.late.as_ref().and_then(|t| t.get()).map_or(0, HashTable::capacity);
-        (h(&self.rows, self.rows.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), (self.table.capacity() + late) * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
+        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), self.table.capacity() * 5 + self.late_bytes() + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
     }
 
     /// How many words `put_words` puts.
@@ -525,8 +606,8 @@ impl Set {
     pub fn key_rows(&self, i: usize) -> Vec<usize> {
         let w = self.w;
         let rows = &self.rows;
-        let key = &rows[i * w..i * w + w - 1];
-        let mut at = self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).map_or(u32::MAX, |&j| j);
+        let key = rows.key(i, w, w - 1);
+        let mut at = self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).map_or(u32::MAX, |&j| j);
         let mut out = Vec::new();
         while at != u32::MAX {
             if !bit(&self.dead, at as usize) {
@@ -541,7 +622,7 @@ impl Set {
     pub fn cell_row(&self, key: &[Val]) -> Option<usize> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
     }
 
     /// The derivations of row `i` that `keep` says still stand, asked from the last, the rest unlinked from its chain.
@@ -566,11 +647,11 @@ impl Set {
     pub fn cell(&self, key: &[Val]) -> Option<Val> {
         let w = self.w;
         let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| rows[j as usize * w + w - 1])
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| rows.row(j as usize, w)[w - 1])
     }
 
     pub fn row(&self, i: usize) -> &[Val] {
-        &self.rows[i * self.w..(i + 1) * self.w]
+        self.rows.row(i, self.w)
     }
 
     /// The place of `row`, where it is held.
@@ -582,7 +663,7 @@ impl Set {
     pub fn kill(&mut self, i: usize) {
         let w = self.w;
         let rows = &self.rows;
-        let h = crate::mesh::val::hash_row(0, &rows[i * w..(i + 1) * w]);
+        let h = crate::mesh::val::hash_row(0, rows.row(i, w));
         if let Ok(e) = self.table.find_entry(h, |&j| j as usize == i) {
             e.remove();
         }
@@ -595,8 +676,8 @@ impl Set {
 
     /// Its rows and those taken out, where both lie in a kept world's image as it was read.
     pub fn in_image(&self) -> Option<(&'static [u64], &'static [u64])> {
-        match (&self.rows, &self.dead) {
-            (Words::Kept(r), Words::Kept(d)) => Some((r, d)),
+        match (&self.rows.lent, &self.dead) {
+            (Words::Kept(r), Words::Kept(d)) if self.rows.own.is_empty() => Some((r, d)),
             _ => None,
         }
     }
@@ -633,8 +714,8 @@ impl Set {
         if let Some(order) = self.lat {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
-            if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
-                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) || brk!("lattice_first_stays" => true; false) {
+            if let Some(&j) = self.cells.find(hk, |&j| same(rows.key(j as usize, w, w - 1), key)).filter(|&&j| !bit(&self.dead, j as usize)) {
+                if !order.better(row[w - 1], rows.row(j as usize, w)[w - 1]) && brk!("lattice_keep_dominated" => false; true) || brk!("lattice_first_stays" => true; false) {
                     return Ins::Worse;
                 }
             }
@@ -649,17 +730,17 @@ impl Set {
         self.grow(row);
         self.n += 1;
         let rows = &self.rows;
-        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
+        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, rows.row(j as usize, w)));
         if let Some(hk) = cell {
-            let key = &rows[i * w..i * w + w - 1];
-            match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
+            let key = rows.key(i, w, w - 1);
+            match self.cells.find_mut(hk, |&j| same(rows.key(j as usize, w, w - 1), key)) {
                 Some(j) => {
                     let was = std::mem::replace(j, i as u32);
                     self.prev.resize(i + 1, u32::MAX);
                     self.prev[i] = was;
                 }
                 None => {
-                    self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                    self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, rows.key(j as usize, w, w - 1)));
                 }
             }
         }
@@ -724,7 +805,10 @@ impl Set {
     /// rows taken out. The tables are made again from the rows.
     /// Each piece is handed to `put` as it comes.
     pub fn put_words(&self, put: &mut dyn FnMut(&[u64])) {
-        for v in [&self.rows, &self.heads.words, &self.wits.words, &self.dead] {
+        // (each piece is summed as it is put, so the rows are put as one)
+        let rows = self.rows.parts();
+        let rows = if rows[0].is_empty() || rows[1].is_empty() { std::borrow::Cow::from(rows[rows[0].is_empty() as usize]) } else { crate::mesh::spill::copy(self.rows.len() * 8, || rows.concat()).into() };
+        for v in [&rows, &self.heads.words[..], &self.wits.words, &self.dead] {
             put(&[v.len() as u64]);
             put(v);
         }
@@ -743,7 +827,7 @@ impl Set {
         let mut out = Vec::with_capacity(13);
         let cells = row(self.cells.iter().map(|&j| j as u64).collect());
         drop(self.cells);
-        for v in [self.rows, self.heads.words, self.wits.words, self.dead] {
+        for v in [self.rows.whole(), self.heads.words, self.wits.words, self.dead] {
             out.extend([row(vec![v.len() as u64]), v]);
         }
         out.push(row(vec![self.n as u64, self.wit_n as u64, self.dead_n as u64]));
@@ -799,7 +883,7 @@ impl Set {
             *at += 1 + n;
             Some(v)
         };
-        self.rows = take(&mut at)?;
+        self.rows = take(&mut at)?.into();
         self.heads = Halves::of(take(&mut at)?);
         self.wits = Halves::of(take(&mut at)?);
         self.dead = take(&mut at)?;
@@ -816,8 +900,8 @@ impl Set {
             let rows = &self.rows;
             for &i in cells.iter() {
                 let i = i as usize;
-                let key = rows.get(i * w..i * w + w - 1)?;
-                self.cells.insert_unique(crate::mesh::val::hash_row(2, key), i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
+                let key = (i < self.n).then(|| rows.key(i, w, w - 1))?;
+                self.cells.insert_unique(crate::mesh::val::hash_row(2, key), i as u32, |&j| crate::mesh::val::hash_row(2, rows.key(j as usize, w, w - 1)));
             }
         } else if !cells.is_empty() {
             return None;
@@ -834,8 +918,8 @@ impl Set {
         let key = &row[..w - 1];
         let hk = crate::mesh::val::hash_row(2, key);
         let rows = &self.rows;
-        let at = self.cells.find(hk, |&i| same(&rows[i as usize * w..i as usize * w + w - 1], key)).copied().filter(|&i| !bit(&self.dead, i as usize));
-        let old = at.map(|i| rows[i as usize * w + w - 1]);
+        let at = self.cells.find(hk, |&i| same(rows.key(i as usize, w, w - 1), key)).copied().filter(|&i| !bit(&self.dead, i as usize));
+        let old = at.map(|i| rows.row(i as usize, w)[w - 1]);
         let v = match old {
             None => crate::mesh::join::value(j, row[w - 1]).unwrap_or(row[w - 1]),
             Some(o) => match crate::mesh::join::join(j, o, row[w - 1]) {
@@ -1102,12 +1186,14 @@ pub struct Late {
     /// Per worker's set, its rows and those of them taken out, in the image for the rest of the process.
     pub rows: Vec<(&'static [u64], &'static [u64])>,
     /// The rows of one of the sets, in the arrangement's order of columns, by the worker each is of.
-    pub cut: Box<dyn Fn(&Late, usize) -> Vec<Vec<Val>> + Send + Sync>,
+    pub cut: Arc<dyn Fn(&Late, usize) -> Vec<Vec<Val>> + Send + Sync>,
     pub parts: std::sync::OnceLock<Vec<std::sync::Mutex<Vec<Batch>>>>,
     /// Per key length, where the rows of each key lie, made when the first is asked.
     pub places: Vec<std::sync::OnceLock<Places>>,
     /// Read to seek a proof (mesh/sought.rs): never arranged.
     pub sought: bool,
+    /// The same rows with no place made, for every worker that lets its places go (`Arrangement::let_places_go`).
+    pub bare: std::sync::OnceLock<Arc<Late>>,
 }
 
 thread_local! {
@@ -1137,6 +1223,11 @@ impl Places {
 }
 
 impl Late {
+    /// Bytes of the places made: one for all the workers.
+    fn places_bytes(&self) -> usize {
+        self.places.iter().filter_map(|p| p.get()).map(|p| p.of.capacity() * 8 + p.from.capacity() * 4).sum()
+    }
+
     /// Row `i` of all the sets' rows, None where it was taken out before the world was kept.
     #[inline]
     fn row(&self, mut i: usize) -> &'static [Val] {
@@ -1344,6 +1435,23 @@ impl Arrangement {
             made.extend(self.beside.iter().cloned());
             made
         })
+    }
+
+    /// Bytes of the places its rows are found by where the image holds them, which every worker reads.
+    pub fn places_bytes(&self) -> usize {
+        self.late.as_ref().map_or(0, |l| l.0.places_bytes())
+    }
+
+    /// Its places are read no more by the change evaluated: they go once every worker has let them, and one that asks
+    /// again makes them again.
+    pub fn let_places_go(&mut self) {
+        if let Some((late, _)) = &mut self.late {
+            let bare = || Arc::new(Late {
+                name: late.name.clone(), tag: late.tag, w: late.w, ks: late.ks.clone(), perm: late.perm.clone(), rows: late.rows.clone(),
+                cut: Arc::clone(&late.cut), parts: Default::default(), places: late.ks.iter().map(|_| Default::default()).collect(), sought: late.sought, bare: Default::default(),
+            });
+            *late = Arc::clone(late.bare.get_or_init(bare));
+        }
     }
 
     /// The rows whose places are to be made for a key of the `ki`-th length, where no one has asked one yet.

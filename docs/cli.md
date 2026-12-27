@@ -647,8 +647,12 @@ kept with them, so that the next such question evaluates nothing. A relation ans
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,
 7166 files of JS and TypeScript, on 4 cores and 13 GB (`@js`, sealed, fast build): 526 s from the files, 2 s the question
-repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB, and the first
-edit spills 11 GB more. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
+repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB. The first edit
+writes nothing beside it: the kept rows are read where they lie, and the indexes an edit makes over them are let go, where
+memory runs short, once the last layer that reads them is past (7216 files, 2026-12-27: 75 s and 8.1 GB held at the most, where
+it was 100 s, 10.2 GB and 9.8 GB written). `MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
+by [1, 2] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
+columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a threshold, a closure, `@next` or a rule
 that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the
 cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`): they are said by an evaluation whole. A rule edited under a live world ends it, and one is raised in its place from
