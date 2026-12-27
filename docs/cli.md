@@ -322,17 +322,27 @@ without evaluating, and without reading it whole: the file is read in place, a
 question reads the rows of the relations it names and the values of the rows it
 answers with, and each part it reads is checked against the sum written with it
 (the callers of one function in excalidraw, 842 files, from a world of 3.9 GB:
-0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks the derivations, which the
-file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
-reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
-the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
+0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks that file in place where nothing changed:
+only the facts the answer goes through are read, the files of facts not read but what shapes the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
 excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
 vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
 answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
 under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
-(`raised from the kept world ...: nothing evaluated`); a `why` over a world kept without derivations,
-`sealed(provenance)`, evaluates it again.
+(`raised from the kept world ...: nothing evaluated`).
+
+**A proof is sought when it is asked** (mesh/sought.rs, tests/sought.rs). A world an `ask` evaluates records no
+derivation and keeps its rows alone, `sealed(provenance)` or not. A `why` over it finds the derivations of each fact the
+proof goes through by reading the rules backwards from the fact over the kept rows, and tells the proof the recorded
+ones would. claude-mem with its tests (4020 files, 21 M facts, `@js`, 4 cores, release, 2026-12-27): the first answer
+after 108 s where it took 167, a kept world of 5.2 GB where it was 17, and a `why` of it 9.5 s where it took 100. After
+an edit a `why` takes the edit as an `ask` does, keeps the rows and is sought there (1354 files of it: 20 s, where 28).
+The rows do not say every derivation, and a world whose do not records them as it is evaluated, as a world whose first
+question is a `why` does, and one kept by `--kept F`: a lattice whose recursion reads its value other than to pass it on
+as it is or with something added (`E is D - 1`: the value the last one came from is gone), a join, a relation answered
+for any value of a place, a world whose rules read derivations or cells as facts, one with ticks. `MESH_TRACE=1` says which
+(`its derivations are kept: ...`).
+
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
@@ -357,8 +367,8 @@ done. A process killed, or stopped by its clock, removes nothing; every run of
 
 **The world is written behind the answer** (on Unix; elsewhere it is kept
 before the answer). A question verb answers, and a child it leaves behind
-writes the world while the run ends: the answer does not
-wait for the volume (vscode/platform, 3085 files, wrote ~35 s of its 245). The
+makes the world ready to be kept (its rows gathered, its values told, its sums) and
+writes it while the run ends: the answer waits for neither. The
 child holds `keeping.lock` in the directory of the kept worlds until the world
 is in place, and the next question verb waits on that lock before it looks for
 its world, so it is answered from the world the last run kept. The child says
@@ -596,8 +606,8 @@ the kept file, which takes every edit since; a file come or gone where no world 
 state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
 
-**A world whose explanations fit neither the memory nor the disk is answered without them.** A world keeps its derivations
-unless it says `sealed(provenance)`; where they do not fit, the run evaluates again without them, answers whole, exit 0,
+**A world whose explanations fit neither the memory nor the disk is answered without them.** Where a world records its
+derivations (above, *A proof is sought when it is asked*) and they do not fit, the run evaluates again without them, answers whole, exit 0,
 and says so on stderr (`the explanations of this world fit neither the memory nor the disk: it is answered without them,
 and rofl why over it needs a larger machine`). A `why` or `whynot` over a world that stopped at a wall says of what it did
 not find `[partial: the world stopped before it was whole, so whether X holds is not known]`, exit 5, never that it does

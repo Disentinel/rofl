@@ -17872,3 +17872,8 @@ finding_note(f_rust_a_type_said_by_the_place, "WHERE THE VALUE DOES NOT SAY ITS 
 addressed_by(f_rust_a_type_said_by_the_place, "domains/cs/software/code/rust/types.rofl").
 addressed_by(f_rust_a_type_said_by_the_place, "domains/cs/software/code/rust/record/seen.ts").
 addressed_by(f_rust_a_type_said_by_the_place, "examples/rust/runs/src/placed.rs").
+finding(f_a_proof_is_in_the_rows_already, lesson).
+recorded(f_a_proof_is_in_the_rows_already, "2026-12-27").
+finding_note(f_a_proof_is_in_the_rows_already, "EVERY ASK PAID FOR PROOFS NOBODY ASKED FOR. claude-mem without its tests, 6.9 M facts, wrote 66 M derivations as it was evaluated; with them, 21 M facts, they were made ready for the disk before the answer was said, 17 GB of kept world, and a proof somebody asks is of a dozen facts. The rows and the rules already hold it: a fact is matched with the heads that conclude it, and their bodies are looked up in the kept rows. What the rows do not hold is history: which of two derivations came first (two bytes a fact of a recursion keep that), and the value a lattice had before the one that holds. So the worlds left recording are those whose LATTICE STEPS LOSE THEIR ORIGIN, `E is D - 1` under min, and open answers, whose instances are no rows. Three faults were found only by setting 2000 proofs of the tree's own worlds beside the recorded ones: members of a threshold told without what they stand on, a refusal that compared names with their books to names without, and open answers taken for rows. Before: 167 s to the answer, 100 s a why; after: 108 and 9.5.").
+addressed_by(f_a_proof_is_in_the_rows_already, "rust/rofl/src/mesh/sought.rs").
+addressed_by(f_a_proof_is_in_the_rows_already, "rust/rofl/tests/sought.rs").
