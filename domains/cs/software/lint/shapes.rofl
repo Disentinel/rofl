@@ -23,31 +23,13 @@
 -- fixed by firing the delta first, not by a rule, and the materialised closure
 -- itself (`ast_within`) is a model decision.
 --
--- A finding is `shape_hit(Shape, Rule)`; an ALARM is a finding with no excuse. AN EXCUSE IS OF ONE RULE, by its id, which
--- changes with its text (owner, 2026-12-27: one by the name of a relation hid the 233 rules of does[walk] and each written
--- since). There are two:
---   a measurement, `shape_met(Rule, N, M, S)` of the model's met.rofl (`npm run lint:met`): at one key the rule was asked N
+-- A finding is `shape_hit(Shape, Rule)`. NOBODY EXCUSES ONE IN WORDS (owner, 2026-12-27). It is of one rule, by its id, which
+-- changes with its text, and it is an ALARM unless
+--   it was measured small: `shape_met(Rule, N, M, S)` of the model's met.rofl (`npm run lint:met`): at one key the rule was asked N
 --   times for M rows a time, and S of 10 000 steps of its world were its steps past 50 for each new fact, the most over the
---   corpora measured. Below `lint_small` that is the excuse, and nobody writes a word;
---   words, `shape_ok(Rule, Shape, Why)` of the model's lint.rofl: for what is past it, for a model with no corpus measured,
---   and for name_twice, which costs nothing and is wrong. One for a finding that is gone is an alarm too.
-
--- The closed reasons:
---   product_is_the_output  the head IS the product of two tables, or the pair space is audited
---   one_row_per_key        the projected key is the premise's own and the rows are few
---   no_nearest_relation    the nearest is asked of a nesting no `nearest_*` relation exists for
---   owed                   it is as bad as it looks: the item of facts/worklist.rofl that mends it, `owed: w_x, why`
---   tried_no_net_gain      rewritten and measured: the cost moved to another reader
---   small_set              the set the shape is feared for is small here
---   known_loss             instance_lost: the rule does lose the call or the object, and stays until the value flow is replaced
---   names_the_instance     instance_lost: a head column stands for the call though it is not the call (its argument, its place)
---   one_fact_of_the_class  instance_lost: the head says one thing of the function, and what is joined to it later is not of one call
---   alias_of_a_derived     a second name for a derived relation, kept for what the name says (a book,
---                          a reader's vocabulary); the head's total over all its arms is given
---   both_by_design         name_twice: the column holds a text or a node on purpose, and what each is
---   node_in_a_term         name_twice: both are nodes, and the lint takes the one that came out of a term for a word
---   one_to_one             instances_meet: both values are of one instance, though the rule reads as if they were not
---   unread                 nobody has looked yet: the finding was there when the lint first ran over the model
+--   corpora measured, below `lint_small` (name_twice costs nothing and is wrong: no number answers it);
+--   or it is work: `shape_owed(Rule, Shape, Item)` of the model's lint.rofl, an open item of facts/worklist.rofl. `lint:met` is
+--   red where the item is not open and where a change owes more findings than origin/main does. One for a finding that is gone is an alarm.
 
 edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a transitive closure
 edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
@@ -56,7 +38,7 @@ edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an a
 edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl): two equal ones tie nothing, they are only carried
 edb(lint_inside).    -- lint_inside(T, At, X): the term T of a rule holds X at the place At, `lint_inside(T, "lit/1.1", X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
-edb(shape_ok).       -- shape_ok(Rule, Shape, Why): a finding someone decided to keep
+edb(shape_owed).     -- shape_owed(Rule, Shape, Item): a finding that waits for the open item of the worklist
 edb(shape_met).      -- shape_met(Rule, N, M, S): its largest join at one key, N asks by M rows, and the steps it took for nothing
 edb(lint_small).     -- lint_small(K, B, S): N and M both K or more and N x M past B is large, and so is waste past S
 lint_small(8, 1000, 20).
@@ -244,9 +226,9 @@ shape_hit(twin_bodies, R) :- hit_twin_bodies(R).
 shape_hit_head(Shape, R, H) :- shape_hit(Shape, R), concludes(R, H), not lint_kernel(H), H != lint_plant.
 shape_large(R)           :- shape_met(R, N, M, _), lint_small(K, B, _), N >= K, M >= K, X is N * M, X >= B.
 shape_large(R)           :- shape_met(R, _, _, S), lint_small(_, _, T), S >= T.
-shape_excused(R, Shape)  :- shape_ok(R, Shape, _).
+shape_excused(R, Shape)  :- shape_owed(R, Shape, _).
 shape_excused(R, Shape)  :- shape_met(R, _, _, _), shape_hit(Shape, R), Shape != name_twice, not shape_large(R).
 shape_alarm(Shape, H)    :- shape_rule(Shape, H, _).
 -- each rule of an alarm: `rofl ask 'shape_rule(S, H, R)'` says its file, its line and its text
 shape_rule(Shape, H, R)  :- shape_hit_head(Shape, R, H), not shape_excused(R, Shape).
-shape_ok_stale(R, Shape) :- shape_ok(R, Shape, _), not shape_hit(Shape, R), not lint_part(yes).
+shape_owed_stale(R, Shape) :- shape_owed(R, Shape, _), not shape_hit(Shape, R), not lint_part(yes).

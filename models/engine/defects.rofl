@@ -122,6 +122,13 @@ is(w_a_join_that_never_met, tool).
 is(w_lint_takes_a_name_inside_a_term_for_a_word, tool).
 is(w_lint_unread_rows, tool).
 is(w_js_walk_split_by_its_questions, tool).
+is(w_js_render_through_the_app_of_the_request, origin).
+is(w_js_settings_of_one_object_meet, table).
+is(w_lint_both_sides_of_one_instance, tool).
+is(w_lint_a_column_of_text_and_node, tool).
+is(w_lint_one_body_under_two_names, tool).
+is(w_lint_a_fact_of_the_whole_function, instance).
+is(w_lint_a_join_whose_size_is_the_answer, cost).
 is(w_models_rules_that_read_much_for_little, cost).
 is(w_js_every_caller_hands_one_set, instance).
 is(w_a_phrase_speaks_for_every_book, tool).
