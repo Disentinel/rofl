@@ -7,6 +7,12 @@
 dc_public("publicOnly"). dc_public("usedOnlyHere"). dc_public("viaLocal").
 dc_unused("deadHidden"). dc_unused("default"). dc_unused("deadLocal"). dc_unused("DeadClass"). dc_unused("deadConst").
 dc_unused("whisper"). dc_unused("Unseen"). dc_unused("run"). dc_unused("wholeB"). dc_unused("deadTyped"). dc_unused("onlyMainRuns").
+-- home.ts: nobody imports, and its own file uses it, outside its own declaration: the word `export` is what is dead
+dc_home("homeFn"). dc_home("homeConst"). dc_home("HomeClass"). dc_home("HomeType"). dc_home("HomeInType"). dc_home("HomeEnum").
+dc_home("homeRenamed").
+dc_unused("deadListed"). dc_unused("deadInner"). dc_unused("deadRecursive"). dc_unused("deadArrow"). dc_unused("deadShadow").
+dc_unused("DeadTree"). dc_unused("deadUses").
+dc_expected(N, at_home) :- dc_home(N).
 dc_expected(N, public) :- dc_public(N).
 dc_expected(N, unused) :- dc_unused(N).
 dc_expected("tableB", read_whole).

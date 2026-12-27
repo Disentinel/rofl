@@ -24,6 +24,7 @@ rules/js-surface.rofl
 ../graph/effects/vocabulary.rofl
 ../graph/effects/typescript.rofl
 rules/js-api-effects.rofl
+rules/js-declared-host.rofl
 rules/js-es-effects.rofl
 rules/js-taint.rofl
 rules/js-errors.rofl
@@ -42,6 +43,7 @@ rules/js-walk.rofl
 rules/js-walk-objects.rofl
 rules/js-walk-sources.rofl
 rules/js-walk-closures.rofl
+rules/js-walk-arms.rofl
 rules/js-walk-lists.rofl
 rules/js-walk-literals.rofl
 rules/js-walk-questions.rofl
@@ -53,6 +55,7 @@ rules/js-walk-effects.rofl
 rules/js-libraries.rofl
 rules/js-walk-values.rofl
 rules/js-walk-language.rofl
+rules/js-walk-promises.rofl
 rules/js-walk-proxy.rofl
 rules/js-walk-made.rofl
 rules/js-walk-container.rofl

@@ -55,4 +55,4 @@ nm_col(Q, J, S)         :- nm_of(R, Q), nm_puts(R, J, S), not nm_mixes(R, J), no
 nm_mixes(R, J)          :- nm_puts(R, J, word), nm_puts(R, J, node).
 nm_torn(Q, J)           :- nm_col(Q, J, word), nm_col(Q, J, node), not nm_col(Q, J, both).
 shape_hit(name_twice, R) :- nm_torn(Q, J), nm_of(R, Q), nm_puts(R, J, _).
-shape_reason(name_twice, "some rules of one relation put a text or a number where others put a node: a name the book already has joins what it had in silence; take another name, or say why the column holds both").
+shape_reason(name_twice, "some rules of one relation put a text or a number where others put a node: a name the book already has joins what it had in silence; take another name, or a term that says which of the two it is").

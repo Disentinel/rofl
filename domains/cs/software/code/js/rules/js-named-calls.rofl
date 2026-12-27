@@ -234,7 +234,7 @@ new[walk](E, CD)           :- new_seen[walk](E, CD).
 new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), construct[value](E).
 new[walk](E, CD)           :- new_met[walk](E, CD).
 inst[walk](m(E, CD), J)    :- new_met[walk](E, CD), made_one[walk](E, J).
-made_one[walk](E, J)       :- inst[walk](o(_, _, E), J).
+made_one[walk](E, J)       :- new_met[walk](E, _), obj_new[walk](E, O), inst[walk](O, J).
 class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
 lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
@@ -307,9 +307,10 @@ each_asked[walk](O, K, rd(T, K)) :- rows_of[walk](O, _, K, _), at_obj[walk](O, T
 rd_t[walk](rd(T, K))       :- each_asked[walk](_, K, rd(T, K)).
 each_put[walk](O, M, S)    :- does[walk](O, put(each_at(M), S)), born[walk](O).
 -- ...and `this` in such a member is whoever it is called on
-does[walk](R, at(K2, J))   :- picked[walk](F, M), this_of[walk](X, F), does[walk](X, at(K2, J)), runs[walk](C, F), member_called[walk](C, R, K), K != M.
-does[walk](R, as(G, I))    :- picked[walk](F, M), this_of[walk](X, F), does[walk](X, as(G, I)), runs[walk](C, F), member_called[walk](C, R, K), K != M.
-picked[walk](F, M)         :- each_put[walk](_, M, _), has[walk](_, M, V), node_of[flow](V, F), fn_value[flow](F).
+does[walk](R, at(K2, J))   :- laid_call[walk](R, X), does[walk](X, at(K2, J)).
+does[walk](R, as(G, I))    :- laid_call[walk](R, X), does[walk](X, as(G, I)).
+laid_call[walk](R, X)      :- this_laid[walk](X, F, M), runs[walk](C, F), member_called[walk](C, R, K), K != M.
+this_laid[walk](X, F, M)   :- each_put[walk](_, M, _), has[walk](_, M, V), node_of[flow](V, F), this_of[walk](X, F).
 member_called[walk](C, R, K)   :- callee[walk](C, N), mem[walk](N, R, K).
 -- ...or by a package that does nothing else
 copies[walk](C, T, S)      :- copying_package(P), node_of[flow](N, P), callee[value](C, N), arg_at[flow](C, 0, T), arg_at[flow](C, I, S), I > 0.
@@ -366,7 +367,7 @@ does[walk](B, gu(U))       :- bind_asks[walk](B, T), jobs_in[walk](T, gd(U)), bi
 binds_kind[walk](B, How)   :- says_args[walk](B, X, _), node_of[flow](X, F), of_fn_kind[walk](F, How).
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
-handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
+handed_far[walk](F, J, A)  :- lent[walk](X, J, A), runs_plain[walk](X, F).
 result[walk](bd(C, B), J)  :- bound_call[walk](C, B), result[walk](C, J).
 enters[walk](C, F)         :- runs[walk](bd(C, _), F).
 
@@ -444,8 +445,10 @@ other_way[walk](C, E)      :- kind_ret[walk](F, E, I, How), resolves[code](C, F)
 hands_kind[walk](A, How)   :- guard[walk](A, How, async_fn).
 hands_kind[walk](A, How)   :- kind_ret[walk](F, _, I, _), resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, G), of_fn_kind[walk](G, How).
 fn_by_kind[walk](E)        :- kind_ret[walk](_, E, _, _), fn_node[code](E).
-does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
-does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
+fn_by_kind[walk](E)        :- by_call[walk](E), fn_node[code](E).
+kind_given[walk](F, E)     :- fn_by_kind[walk](E), ret[walk](F, E).
+does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
+does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
 
 -- `Object.assign(create(), { more })` is the object it copied onto
 takes[walk](C, T)          :- merge_to_arg[flow](T, C).
@@ -519,11 +522,11 @@ put_on_self[walk](F, M)    :- assign[value](_, L, F), fn_value[flow](F), object_
 
 -- A NAME THE CALL SAYS: `set(name, v) { this.settings[name] = v }`, `get(name) { return this.settings[name] }`. What `set('view', View)`
 -- puts lies under 'view', what `get('view')` gives back is what lies there; a function that only hands its name on says it at its own calls
-stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
-                              object_of[code](L, X), not is_param[walk](X, _, _), one_table[walk](X), not walks_down[walk](F).
 -- (a table held in a field or written in sight; `const t = this.byRoot.get(root); t[name] = v` is any table that was ever kept)
-one_table[walk](X)            :- mem[walk](X, _, _).
-one_table[walk](X)            :- node_of[flow](X, _).
+stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
+                              object_of[code](L, X), not is_param[walk](X, _, _), mem[walk](X, _, _), not walks_down[walk](F).
+stores_key[walk](F, J, I, X)  :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, N), param[walk](N, F, J), param[walk](V, F, I),
+                              object_of[code](L, X), not is_param[walk](X, _, _), node_of[flow](X, _), not walks_down[walk](F).
 stores_key[walk](G, N, M, X)  :- stores_key[walk](F, J, I, X), runs[walk](C, F), arg[walk](C, J, B), is_param[walk](B, G, N), arg[walk](C, I, V), is_param[walk](V, G, M).
 -- (put there once for all the calls, `said(X)`, and told apart by their names at the table itself)
 does[walk](X, put(each, said(X))) :- put_said[walk](X, _, _).
@@ -585,9 +588,9 @@ holds_read[walk](V, N)             :- passes[value](V, X), holds_read[walk](X, N
 itself_on[walk](F, E)          :- resolves[code](C, F), arg_at[flow](C, _, E).
 of_member[walk](N, N)          :- computed_key[code](N, _).
 of_member[walk](E, N)          :- takes[walk](E, N), computed_key[code](N, _).
-at_hand[walk](N)               :- mem[walk](_, N, _).
-at_hand[walk](N)               :- ret[walk](_, N).
-at_hand[walk](N)               :- back_to[walk](_, N).
+at_hand[walk](N)               :- by_a_name[walk](N), mem[walk](_, N, _).
+at_hand[walk](N)               :- by_a_name[walk](N), ret[walk](_, N).
+at_hand[walk](N)               :- by_a_name[walk](N), back_to[walk](_, N).
 -- ...and the same of an object made by `new`: `const r = new Renderer()`, `const was = r[name]`, `r[name] = (...a) => was.apply(r, a)`
 -- (the object made in sight of the read: what a program merges by its keys, `into[k] = merge(into[k], from[k])`, holds things of any class)
 does[walk](M, run(C))         :- made_near[walk](N, CD), jobs[walk](to(N), run(C)), look[walk](CD, _, M), is_fn[walk](M).

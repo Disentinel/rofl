@@ -2,7 +2,7 @@
 //
 // The JS model set against what the code of DIR really does. A copy of DIR is made, the files GLOB names (`!GLOB` takes
 // out) are instrumented (instrument.ts), CMD runs the repository's own tests in the copy, from SUB, and what they did
-// (runtime.cjs) stands as facts beside the model over the same files (facts.ts, check.rofl). Printed: how many of the
+// (runtime.cjs) stands as facts beside the model over the same files (facts.ts, check.rofl, outside.rofl). Printed: how many of the
 // real calls, throws and effects the model names, and what it names at a place that ran and no test saw. Every pair is
 // in OUT/pairs.txt with its two lines of code. `--again` asks a record that is there, with the model as it is now;
 // `--model` is `domains/cs/software/code/js` of another tree instead of `@js`. Nothing in DIR is written.
@@ -56,7 +56,7 @@ fs.writeFileSync(at('ran.rofl'), node('facts.ts', [at('sites'), at('log'), at('t
 // a model of another tree: its files, and those of the vocabulary of roles beside it
 const listed = (d: string, f: string) => fs.readFileSync(path.join(d, f), 'utf8').trim().split('\n').map((x) => path.join(d, x));
 const files = model === '@js' ? [model] : [...new Set([...listed(path.join(model, '../roles'), 'roles.files'), ...listed(model, 'js.files')])];
-const world = spawnSync(rofl, ['mesh', '--world', '--print', 'n[seen]', ...files, at('src.rofl'), at('ran.rofl'), path.join(here, 'check.rofl')], { encoding: 'utf8', maxBuffer: 1 << 30 });
+const world = spawnSync(rofl, ['mesh', '--world', '--print', 'n[seen]', ...files, at('src.rofl'), at('ran.rofl'), path.join(here, 'check.rofl'), path.join(here, 'outside.rofl')], { encoding: 'utf8', maxBuffer: 1 << 30 });
 if (world.status) { process.stderr.write(world.stderr); process.exit(world.status); }
 
 // where each node stands, for the pairs
@@ -75,7 +75,9 @@ fs.writeFileSync(at('pairs.txt'), pairs.sort().join('\n') + '\n');
 const c = (k: string) => count.get(k) ?? 0, pc = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)} %` : '-');
 const row = (what: string, k: string) => console.log(`${what.padEnd(46)} ${String(c(k + '_found')).padStart(6)} of ${String(c(k + '_found') + c(k + '_missed')).padStart(6)}  ${pc(c(k + '_found'), c(k + '_found') + c(k + '_missed')).padStart(7)}`);
 console.log(`what the run saw, and the model names`);
-row('a call and the function it entered', 'call'); row('a function handed to the engine\'s own code', 'handed'); row('a getter or a setter', 'getter');
+row('a call and the function it entered', 'call');
+console.log(`  besides, calls whose function only the tests brought, or a package that ran them (outside.rofl): ${c('call_outside')}`);
+row('a function handed to the engine\'s own code', 'handed'); row('a getter or a setter', 'getter');
 row('a throw and the try that took it', 'throw'); row('a call of the host and its effect', 'host'); row('a function and what it does outside', 'effect');
 console.log(`effects missed only because a call on the way to them was: ${c('effect_by_a_call')} of ${c('effect_missed')}`);
 console.log(`effects missed, and said at a call of the function as another's (a listener, one of several it was handed): ${c('effect_by_other')}; an unknown call at it or below is named: ${c('effect_open')}`);

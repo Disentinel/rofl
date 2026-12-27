@@ -7,7 +7,7 @@ lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
 lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
 lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
 
--- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
-shape_ok(r56ff4bdf, cross_product, "owed: w_models_rules_that_read_much_for_little, every call of the file is read for each function that declares a throw; 229 x 1, 68 of 10 000 steps").  -- je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K)
-shape_ok(r8eb8bfcc, cross_product, "owed: w_models_rules_that_read_much_for_little, two rows of one table are set against each other by the function they meet in; 409 x 22, 35 of 10 000 steps").  -- java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), 
-shape_ok(rffd64871, cross_product, "product_is_the_output: each try for each of the two ways to end, its children filtered after; 1 x 1, 83 of 10 000 steps").  -- jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), c
+-- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
+shape_owed(r56ff4bdf, cross_product, w_models_rules_that_read_much_for_little).  -- je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K)
+shape_owed(r8eb8bfcc, cross_product, w_models_rules_that_read_much_for_little).  -- java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), 
+shape_owed(rffd64871, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), c

@@ -387,3 +387,22 @@ fn a_cell_decided_over_an_unknown_says_so() {
     let (_, t) = rofl(&["load", "--why", "tot(9)", &f]);
     assert!(t.contains("[aggregate: no member known, the same under every value of _[l(_, c, 4).0], sealed n]"), "{t}");
 }
+
+#[test]
+fn a_sealed_world_told_facts_in_columns_says_why_as_load_does() {
+    let rules = "sealed(provenance).\nedb(e).\nview v(X, Y).\nv(X, Y) :- e(X, Y).\np(X) :- v(X, _).\nq(X) :- p(X).\n";
+    let columns = "-- rofl columns 1\nT 2\na a\na b\nR e - 2 1\n0\n1\n";
+    let (r, c) = (write("sealed.rofl", rules), write("columns.rofl", columns));
+    let why = |l: &str| json!({ "op": "why", "session": 1, "query": l });
+    let asked = ["q(a)", "e(a, b)", "v(a, b)"];
+    let mut said = vec![json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": rules }), json!({ "op": "load", "session": 1, "rofl": columns })];
+    said.extend(asked.map(why));
+    // (and of the world as it stands after a change)
+    said.extend([json!({ "op": "assert", "session": 1, "rofl": "e(b, a)." }), why("q(b)"), why("q(c)")]);
+    let a = serve(&said);
+    for (q, a) in asked.iter().zip(&a[3..]) {
+        assert_eq!(a["text"].as_str().unwrap_or_default().trim(), rofl(&["load", "--why", q, &r, &c]).1.trim(), "{q}: {a}");
+    }
+    assert!(a[7]["text"].as_str().is_some_and(|t| t.contains("e[main](b,a) [axiom]")), "{}", a[7]);
+    assert!(a[8]["error"].as_str().is_some_and(|t| t.starts_with("q(c) does not hold") || t.starts_with("q[main](c) does not hold")), "{}", a[8]);
+}

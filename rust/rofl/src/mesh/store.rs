@@ -308,7 +308,7 @@ impl Set {
             }
         }
         for run in self.frozen.iter().rev() {
-            let mut k = bound(run.len(), |k| run[k][0] < h);
+            let mut k = by_hash(run, h);
             while k < run.len() && run[k][0] == h {
                 let i = run[k][1] as usize;
                 if !bit(&self.dead, i) && same(&rows[i * w..(i + 1) * w], row) {
@@ -630,7 +630,7 @@ impl Set {
             let key = &row[..w - 1];
             let hk = crate::mesh::val::hash_row(2, key);
             if let Some(&j) = self.cells.find(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)) {
-                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) {
+                if !order.better(row[w - 1], rows[j as usize * w + w - 1]) && brk!("lattice_keep_dominated" => false; true) || brk!("lattice_first_stays" => true; false) {
                     return Ins::Worse;
                 }
             }
@@ -921,6 +921,9 @@ pub struct Batch {
     /// its own, its row is looked for from where the shorter key begins.
     via: Vec<usize>,
     indexed: bool,
+    /// Every `FENCE`th row of a batch without an index, in the heap: the halving ends in the one run of rows it names
+    /// and reads no page on its way there.
+    fence: Vec<Val>,
     /// For the columns (V, U) a seek reads: the longest U - V of its rows, None unless every V and U is an integer
     /// and every V at least 0.
     span: std::sync::OnceLock<((usize, usize), Option<i64>)>,
@@ -956,7 +959,8 @@ impl Batch {
                 *h = key_hashes(&rows, w, k);
             }
         }
-        Batch { tag, rows, index, via, indexed, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
+        let fence = if indexed { Vec::new() } else { fence(&rows, w) };
+        Batch { tag, rows, index, via, indexed, fence, dead: Vec::new(), dying: Vec::new(), dying_e: 0, span: Default::default() }
     }
 
     /// The first row whose first `key.len()` columns are `key` (`h`, its hash), that length the `ki`-th of `ks`.
@@ -979,7 +983,10 @@ impl Batch {
             }
             lo + bound((step - 1).min(n - lo), |i| less(lo + i))
         } else {
-            bound(n, less)
+            let m = brk!("spilled_half_sought" => n / 2; n);
+            let f = bound(self.fence.len() / w, |i| &self.fence[i * w..i * w + k] < key);
+            let lo = (f.saturating_sub(1) * FENCE).min(m);
+            lo + bound((f * FENCE).min(m) - lo, |i| less(lo + i))
         };
         (i < n && same(&rows[i * w..i * w + k], key)).then_some(i)
     }
@@ -1347,13 +1354,13 @@ impl Arrangement {
     /// Bytes held: (rows, indexes).
     pub fn bytes(&self) -> (usize, usize) {
         let rows = self.made().iter().map(|b| b.rows.capacity() * 8).sum::<usize>() + self.pending.capacity() * 8;
-        (rows, self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+        (rows, self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.made().iter().map(|b| b.fence.capacity() * 8).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Bytes in the heap (not on disk): (batch rows, pending and indexes).
     pub fn heap(&self) -> (usize, usize) {
         let rows = self.made().iter().filter(|b| !crate::engine::on_disk(b.rows.as_ptr() as *const u8)).map(|b| b.rows.capacity() * 8).sum::<usize>();
-        (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+        (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.made().iter().map(|b| b.fence.capacity() * 8).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
     }
 
     /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie
@@ -1363,6 +1370,7 @@ impl Arrangement {
             if f(&mut b.rows) && b.indexed && self.w > 0 {
                 b.index = Vec::new();
                 b.indexed = false;
+                b.fence = fence(&b.rows, self.w);
             }
         }
     }
@@ -1623,6 +1631,31 @@ fn key_hashes(rows: &[Val], w: usize, k: usize) -> Vec<u64> {
         }
     }
     out
+}
+
+/// The first of a run sorted by hash that is `h` or more. Hashes lie evenly, so the search starts at the share of the
+/// run that `h` is of all hashes, and ends a few places from there.
+fn by_hash(run: &[[u64; 2]], h: u64) -> usize {
+    let n = run.len();
+    let at = ((h as u128 * n as u128) >> 64) as usize;
+    let (mut lo, mut hi, mut step) = (at, at, 8);
+    while lo > 0 && run[lo - 1][0] >= h {
+        hi = lo - 1;
+        lo = lo.saturating_sub(step);
+        step *= 2;
+    }
+    while hi < n && run[hi][0] < h {
+        lo = hi + 1;
+        hi = (hi + step).min(n);
+        step *= 2;
+    }
+    lo + bound(hi - lo, |k| run[lo + k][0] < h)
+}
+
+const FENCE: usize = 64;
+
+fn fence(rows: &[Val], w: usize) -> Vec<Val> {
+    if w == 0 { Vec::new() } else { rows.chunks_exact(w).step_by(FENCE).flatten().copied().collect() }
 }
 
 /// The number of leading places of `n` where `p` holds, `p` true then false.

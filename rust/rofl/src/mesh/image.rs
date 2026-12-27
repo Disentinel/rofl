@@ -543,7 +543,8 @@ pub fn read(path: &str) -> Result<Image, String> {
         let name = text(&mut take)?;
         let (arity, how, read_by, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
         let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
-        rels.push(Rel { name, arity, plain: how & 1 != 0, settled: how & 4 != 0, outside: how & 2 != 0, read_by, n, at: take(len)?, own: Default::default(), sum: Some(s), told, whole: OnceLock::new() });
+        let (at, name) = (take(len)?, crate::brk!("kept_unknown_unread" => name.replace("shrug[", "unread["); name));
+        rels.push(Rel { name, arity, plain: how & 1 != 0, settled: how & 4 != 0, outside: how & 2 != 0, read_by, n, at, own: Default::default(), sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;

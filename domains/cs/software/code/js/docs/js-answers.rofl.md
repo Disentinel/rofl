@@ -1,6 +1,6 @@
 ---
 world: js-answers
-books: code, effect, flow, tree, typed, value, walk
+books: code, effect, fixpointplan, flow, tree, typed, value, walk
 default: code
 ---
 
@@ -11,16 +11,17 @@ default: code
 
 Reads:
 
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_full](js-api-effects.rofl.md#api_full), [call_effect](js-api-effects.rofl.md#call_effect), [es_done](js-api-effects.rofl.md#es_done)
 - from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem)
 - from js-callgraph: [call_site](js-callgraph.rofl.md#call_site), [callee_of](js-callgraph.rofl.md#callee_of), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [written_arg](js-callgraph.rofl.md#written_arg)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow: [binder](js-dataflow.rofl.md#binder), [class_slot](js-dataflow.rofl.md#class_slot), [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
-- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result)
 - from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
+- from js-modules: [require_site](js-modules.rofl.md#require_site)
+- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
@@ -35,6 +36,8 @@ Reads:
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
+  - <a id="call"></a>`call`
+  - <a id="super"></a>`super`
   - <a id="throws"></a>`throws`
   - <a id="value"></a>`value`
 
@@ -127,7 +130,7 @@ In the code:
 
 <a id="given_run"></a>`given_run`(W, C) either:
 
-1. if [`given_name`](#given_name)(W, something, something) and an invocation W [is asked of its result](js-named-calls.rofl.md#result) run(C);
+1. if [`given_name`](#given_name)(W, something, something) and an invocation W [is asked of its result](js-jsx.rofl.md#result) run(C);
 2. if all of:
    - [`given_name`](#given_name)(W, something, D);
    - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
@@ -360,7 +363,26 @@ In the walk:
   - unless C [calls the library](#external_call) some module;
   - unless [`host_receiver`](#host_receiver)(R);
   - unless C [has the effect of its api](js-api-effects.rofl.md#call_effect) some effect;
+  - unless [`es_done`](js-api-effects.rofl.md#es_done)(C);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+> `f()`, `make()()`: no function came to the name itself
+
+`unknown_at`(C, N) if all of:
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - [`call`](#call)(C);
+  - [`bare_name`](#bare_name)(N);
+  - unless C [may run](#may_run) some function;
+  - unless C [calls the library](#external_call) some module;
+  - unless C [goes to the api](js-api-effects.rofl.md#api_at) some api and some key;
+  - unless C [is a require site](js-modules.rofl.md#require_site);
+  - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+<a id="bare_name"></a>`bare_name`(N) if all of:
+  - some invocation [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - unless [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
+  - unless N [refers to the free](js-dataflow.rofl.md#free_global) some name in some file;
+  - unless [`super`](#super)(N).
 
 <a id="host_receiver"></a>`host_receiver`(R) either:
 
@@ -379,9 +401,39 @@ In the walk:
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 
-> what its receiver's type allows such a call to run, said apart and never mixed in: a list to look through, not an answer
+> WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
+> model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or
+> is code of the package Why = package(S), which is not in the scan
 
 In the code:
+
+<a id="callees_unknown"></a>`callees_unknown`(Y, C, Why) either:
+
+1. if all of:
+   - [`unknown_call`](#unknown_call)(C, Why);
+   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Y);
+   - [`inside`](#inside)(X, C);
+2. if all of:
+   - C [calls the library](#external_call) S;
+   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Y);
+   - [`inside`](#inside)(X, C);
+   - Why is package(S);
+   - unless [`api_full`](js-api-effects.rofl.md#api_full)(C, something).
+
+<a id="short_by"></a>`short_by` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `callees` | `code` | "callees_unknown[code]($1, AtCall, Why)" | "calls written there of which the model cannot say what they run; Why is where it lost it, or the package that is not in the scan" |
+| `effect_of` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |
+| `transitive_effect` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |
+| `area_of` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |
+| `direct_effect` | `effect` | "blind_in[effect]($1, AtCall)" | "calls there that may do more than the rows say: what they run is not known, or is one of several" |
+| `throw_out` | `error` | "callers_unsure[code]($1, AtCall, Caller)" | "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too" |
+| `throw_caught` | `error` | "callers_unsure[code]($1, AtCall, Caller)" | "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too" |
+| `caught_by` | `error` | "callers_unsure[code]($1, AtCall, Caller)" | "calls that may run it by the type of their receiver, whose object the model does not know: the throw may go up there too" |
+
+> what its receiver's type allows such a call to run, said apart and never mixed in: a list to look through, not an answer
 
 <a id="unsure"></a>`unsure`(C, M) if [`unknown_call`](#unknown_call)(C, something) and [`dispatch`](js-types.rofl.md#dispatch)(C, M).
 

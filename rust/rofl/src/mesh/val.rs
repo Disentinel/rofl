@@ -104,6 +104,33 @@ pub enum Entry {
 
 const SHARDS: usize = 64;
 
+/// A term as a thread keeps it by it: its value, its name, how many arguments, the arguments.
+type Near = (Val, Val, usize, [Val; NEAR_ARGS]);
+const NEAR_ARGS: usize = 4;
+const NEAR: usize = 1 << 14;
+thread_local! {
+    /// THE TERMS A THREAD MADE OR TOOK APART LAST, a place for each by its hash: what a value names never changes, so
+    /// they are read here without the dictionary's lock, and without its disk.
+    static LAST: std::cell::RefCell<Vec<Near>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn near(v: Val) -> Option<Near> {
+    LAST.with_borrow(|l| l.get(fin(v) as usize >> 8 & (NEAR - 1)).copied()).filter(|e| e.0 == v)
+}
+
+fn keep_near(v: Val, name: Val, args: &[Val]) {
+    if args.len() <= NEAR_ARGS {
+        LAST.with_borrow_mut(|l| {
+            if l.is_empty() {
+                l.resize(NEAR, Near::default());
+            }
+            let e = &mut l[fin(v) as usize >> 8 & (NEAR - 1)];
+            (e.0, e.1, e.2) = (v, name, args.len());
+            e.3[..args.len()].copy_from_slice(args);
+        });
+    }
+}
+
 /// While on, each value this process comes to know is noted, for the processes of the world that may not know it:
 /// with the process it came from, or `OWN` for one made here.
 pub static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -118,13 +145,33 @@ thread_local! {
 
 pub struct Dict(Vec<Mutex<Shard>>);
 
+/// A run of the dictionary on disk and every `FENCE`th value of it in the heap, which says where in it to look.
+struct Run {
+    at: Vec<[u64; 2]>,
+    fence: Vec<Val>,
+}
+
+const FENCE: usize = 64;
+
+impl Run {
+    fn new(at: Vec<[u64; 2]>) -> Run {
+        Run { fence: at.iter().step_by(FENCE).map(|x| x[0]).collect(), at }
+    }
+
+    fn find(&self, v: Val) -> Option<usize> {
+        let f = self.fence.partition_point(|&x| x <= v).checked_sub(1)? * FENCE;
+        let near = &self.at[f..self.at.len().min(f + FENCE)];
+        near.binary_search_by_key(&v, |x| x[0]).ok().map(|k| near[k][1] as usize)
+    }
+}
+
 /// A shard of the dictionary: the values in the heap, and those the spill moved to disk (mesh/spill.rs).
 #[derive(Default)]
 pub struct Shard {
     hot: HashMap<Val, Entry>,
     /// THE DICTIONARY SPILLED: each value moved is written to `words` (a column, on disk) as `encode` writes it
     /// without the value, and found by halving runs of [value, place in `words`], sorted, merged as they grow.
-    runs: Vec<Vec<[u64; 2]>>,
+    runs: Vec<Run>,
     words: Vec<u64>,
 }
 
@@ -142,24 +189,33 @@ impl Shard {
         Some(f(&e))
     }
 
+    /// Where in `words` a value moved to disk is.
+    fn place(&self, v: Val) -> Option<usize> {
+        self.runs.iter().rev().find_map(|run| run.find(v))
+    }
+
     fn cold(&self, v: Val) -> Option<Entry> {
-        for run in self.runs.iter().rev() {
-            let k = run.partition_point(|x| x[0] < v);
-            if k < run.len() && run[k][0] == v {
-                let at = run[k][1] as usize;
-                let h = self.words[at];
-                let n = (h >> 3) as usize;
-                return Some(match h & 7 {
-                    FUNC => Entry::Func(self.words[at + 1], self.words[at + 2..at + 2 + n].to_vec()),
-                    k => {
-                        let bytes: Vec<u8> = self.words[at + 1..at + 1 + n.div_ceil(8)].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
-                        let s = String::from_utf8(bytes).expect("a text the spill wrote");
-                        if k == ATOM { Entry::Atom(s) } else { Entry::Str(s) }
-                    }
-                });
+        let at = self.place(v)?;
+        let h = self.words[at];
+        let n = (h >> 3) as usize;
+        Some(match h & 7 {
+            FUNC => Entry::Func(self.words[at + 1], self.words[at + 2..at + 2 + n].to_vec()),
+            k => {
+                let bytes: Vec<u8> = self.words[at + 1..at + 1 + n.div_ceil(8)].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+                let s = String::from_utf8(bytes).expect("a text the spill wrote");
+                if k == ATOM { Entry::Atom(s) } else { Entry::Str(s) }
             }
-        }
-        None
+        })
+    }
+
+    /// `Dict::func_into` of a value moved to disk, read there in place.
+    fn cold_func(&self, v: Val, out: &mut [Val]) -> Option<Option<(Val, usize)>> {
+        let at = self.place(v)?;
+        let (h, n) = (self.words[at], (self.words[at] >> 3) as usize);
+        Some((h & 7 == FUNC && n <= out.len()).then(|| {
+            out[..n].copy_from_slice(&self.words[at + 2..at + 2 + n]);
+            (self.words[at + 1], n)
+        }))
     }
 
     /// Its values in the heap moved to disk, where they are `min` or more.
@@ -192,14 +248,14 @@ impl Shard {
         }
         self.hot = HashMap::default();
         run.sort_unstable();
-        self.runs.push(run);
+        self.runs.push(Run::new(run));
         while self.runs.len() >= 2 {
             let n = self.runs.len();
-            if self.runs[n - 2].len() > 2 * self.runs[n - 1].len() {
+            if self.runs[n - 2].at.len() > 2 * self.runs[n - 1].at.len() {
                 break;
             }
-            let (b, a) = (self.runs.pop().unwrap(), self.runs.pop().unwrap());
-            self.runs.push(merged(&a, &b, crate::arena::appended(|| Vec::with_capacity(a.len() + b.len()))));
+            let (b, a) = (self.runs.pop().unwrap().at, self.runs.pop().unwrap().at);
+            self.runs.push(Run::new(merged(&a, &b, crate::arena::appended(|| Vec::with_capacity(a.len() + b.len())))));
         }
         moved
     }
@@ -292,7 +348,7 @@ impl Dict {
                 }
             }
             for run in &m.runs {
-                for &[v, at] in run {
+                for &[v, at] in &run.at {
                     let at = at as usize;
                     let h = m.words[at];
                     put(&[v]);
@@ -419,7 +475,7 @@ impl Dict {
     pub fn len(&self) -> (usize, usize) {
         self.0.iter().map(|m| {
             let m = m.lock().unwrap();
-            (m.hot.len(), m.runs.iter().map(Vec::len).sum::<usize>())
+            (m.hot.len(), m.runs.iter().map(|r| r.at.len()).sum::<usize>())
         }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
@@ -447,11 +503,15 @@ impl Dict {
     pub fn func(&self, name: Val, args: &[Val]) -> Val {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
         let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
-        // a term made before is found without making its entry again
-        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| matches!(e, Entry::Func(n, a) if *n == name && a[..] == *args)) == Some(true) {
+        if near(v).is_some_and(|(_, n, k, a)| n == name && a[..k] == *args) {
             return v;
         }
-        self.put(v, Entry::Func(name, args.to_vec()))
+        // a term made before is found without making its entry again
+        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| matches!(e, Entry::Func(n, a) if *n == name && a[..] == *args)) != Some(true) {
+            self.put(v, Entry::Func(name, args.to_vec()));
+        }
+        keep_near(v, name, args);
+        v
     }
 
     /// Whether one of `vs` is a term nested deeper than `most`: read a level at a time, each term once a level.
@@ -469,6 +529,9 @@ impl Dict {
 
     /// The name of term `v`, None if it is no term held.
     pub fn name_of(&self, v: Val) -> Option<Val> {
+        if let Some((_, n, ..)) = near(v) {
+            return Some(n);
+        }
         self.held(v, |e| match e {
             Entry::Func(n, _) => Some(*n),
             _ => None,
@@ -478,13 +541,27 @@ impl Dict {
     /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
     /// `v` is no term held or has more arguments than `out` holds.
     pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
-        self.held(v, |e| match e {
-            Entry::Func(n, a) if a.len() <= out.len() => {
-                out[..a.len()].copy_from_slice(a);
-                Some((*n, a.len()))
-            }
-            _ => None,
-        })?
+        if let Some((_, n, k, a)) = near(v).filter(|e| e.2 <= out.len()) {
+            out[..k].copy_from_slice(&a[..k]);
+            return Some((n, k));
+        }
+        let here = {
+            let m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
+            if m.runs.is_empty() || m.hot.contains_key(&v) { None } else { m.cold_func(v, out) }
+        };
+        let found = here.unwrap_or_else(|| {
+            self.held(v, |e| match e {
+                Entry::Func(n, a) if a.len() <= out.len() => {
+                    out[..a.len()].copy_from_slice(a);
+                    Some((*n, a.len()))
+                }
+                _ => None,
+            })?
+        });
+        if let Some((n, k)) = found {
+            keep_near(v, n, &out[..k]);
+        }
+        found
     }
 
     pub fn text(&self, v: Val) -> Option<String> {

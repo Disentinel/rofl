@@ -5,6 +5,10 @@ case_of(Src, Name) :- tainted[taint](_, Src, _), inside[tree](F, Src), case_fn(F
 owes_taint(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "tainted".
 owes_clean(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "clean".
 taint_found(Name) :- case_of(_, Name).
+-- `lost_*` hands its input where nobody sees what becomes of it, and the call that took it is named
+taint_missing(Name) :- case_fn(F, Name), P is str_pre(Name, "_"), P = "lost", not taint_told(F).
+taint_told(F) :- input_lost[taint](C, _), inside[tree](F, C).
+taint_extra(Name) :- case_fn(F, Name), taint_told(F), P is str_pre(Name, "_"), P != "lost".
 -- both must be empty
 taint_missing(Name) :- owes_taint(Name), not taint_found(Name).
 taint_extra(Name) :- owes_clean(Name), taint_found(Name).

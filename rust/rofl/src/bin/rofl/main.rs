@@ -38,6 +38,7 @@ mod render;
 mod sarif;
 mod seed;
 mod scale;
+mod unsaid;
 mod serve;
 
 /// `rofl --help` and `rofl VERB --help`: the section of help.txt under `== VERB`, the whole engine's under `== rofl`.

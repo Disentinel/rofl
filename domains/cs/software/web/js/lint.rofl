@@ -1,6 +1,4 @@
 -- domains/cs/software/web/js/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF EXPRESS AND FETCH.
-lint_no_instance(ex_fn, "a registration and the handler it is handed, both written at one place: it runs nothing yet").
-lint_no_instance(serves, "an application and the handler of a route, not a call of the handler").
 -- the lint reads a relation by its name, not its book: `runs` and `holds` of @net (a host and its program, a host and its
 -- address) are met here beside the walk's own (a call and what it runs)
 lint_inside(T, "tls/1.1", X) :- cs_part(T), T = tls(X).

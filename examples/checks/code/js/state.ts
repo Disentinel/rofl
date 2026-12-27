@@ -405,3 +405,50 @@ export async function andTold(name: string) {
     throw e;
   }
 }
+
+// a promise put where its value is read: in a field, taken apart, or handed as it is
+async function populate(doc: string): Promise<any> {
+  return { title: doc.trim(), tags: await readFile(doc, "utf8") };
+}
+
+function update({ data }: any) {
+  return data.title;
+}
+
+function spreadOut(args: any) {
+  const { data } = args;
+  return { ...data };
+}
+
+function renamed(args: any) {
+  const doc = args.data;
+  return doc.title;
+}
+
+function shown(doc: any) {
+  return doc.title;
+}
+
+async function waits(args: any) {
+  const doc = await args.data;
+  return [doc.title, args.data];
+}
+
+function asksWhich(args: any) {
+  return args.data instanceof Promise ? null : args.data.title;
+}
+
+function givenOrNot({ data }: any) {
+  return data ? [data] : [];
+}
+
+export async function populated(doc: string) {
+  update({ data: populate(doc) }); // !promise_as_value
+  spreadOut({ data: populate(doc) }); // !promise_as_value
+  renamed({ data: populate(doc) }); // !promise_as_value
+  shown(populate(doc)); // !promise_as_value
+  await waits({ data: populate(doc) });
+  asksWhich({ data: populate(doc) });
+  givenOrNot({ data: populate(doc) });
+  update({ data: await populate(doc) });
+}

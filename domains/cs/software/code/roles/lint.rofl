@@ -70,4 +70,4 @@ lint_role_book(value). lint_role_book(type). lint_role_book(tree).
 lint_given(nth, tree, "the order of the parts of a node: a language whose rules read no order has no rows of it") :- not cl_head(_, nth, tree).
 lint_given(strict, tree, "the order of the parts of a node: a language whose rules read no order has no rows of it") :- not cl_head(_, strict, tree).
 -- a tree gives a node one parent, so the row is the key
-shape_ok(r460c08b5, project_then_negate, "one_row_per_key: a node has one parent, 37721 rows over undici and 19 steps each").  -- mute[tree](N) :- edge[tree](_, N), not roled[tree](N), not nth[tree](_, _, N), not nth[tree](N, _, _), not strict[tree](N).
+shape_owed(r460c08b5, project_then_negate, w_lint_a_join_whose_size_is_the_answer).  -- mute[tree](N) :- edge[tree](_, N), not roled[tree](N), not nth[tree](_, _, N), not nth[tree](N, _, _), not strict[tree](N).

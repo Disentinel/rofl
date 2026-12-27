@@ -50,9 +50,101 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 type Break = { id: string; what: string; edits?: [string, string, string][]; expect: Record<string, string> };
 export const BREAKS: Break[] = [
  {
+  "id": "kept_unknown_unread",
+  "what": "mesh: a kept world is read without what it did not know",
+  "expect": {
+   "door_again": "of a world raised as it was"
+  }
+ },
+ {
+  "id": "raised_folds_nothing",
+  "what": "mesh: a kept world raised as it was does not fold again a group with a member unknown, and tells it as empty",
+  "expect": {
+   "unknown_fold": "assertion `left == right` failed"
+  }
+ },
+ {
+  "id": "known_asked_of_one",
+  "what": "mesh: whether a row left unknown is known is asked of the first worker's table, not of the one that holds it",
+  "expect": {
+   "door_workers": "on 1 workers"
+  }
+ },
+ {
+  "id": "lattice_first_stays",
+  "what": "mesh: a lattice's cell keeps the value that came first, not the best",
+  "expect": {
+   "door_order": "in another order"
+  }
+ },
+ {
+  "id": "held_by_no_rule",
+  "what": "mesh: in a world with no derivations kept, a fact a change may take is held only where it is given: no rule is read backwards for it",
+  "expect": {
+   "door_sealed": "no derivation kept"
+  }
+ },
+ {
+  "id": "spilled_half_sought",
+  "what": "mesh: a table on disk is searched in its first half",
+  "expect": {
+   "door_spilled": "spilled to disk"
+  }
+ },
+ {
+  "id": "called_past_the_cut",
+  "what": "a negation asked on demand over a world a wall cut concludes from what is not there",
+  "expect": {
+   "door_walls": "says what does not hold"
+  }
+ },
+ {
+  "id": "asked_twice_apart",
+  "what": "a question that names one variable twice takes rows where the two differ",
+  "expect": {
+   "door_asked": "this way alone"
+  }
+ },
+ {
+  "id": "volume_column_shifted",
+  "what": "the first column of a volume is read one row off",
+  "expect": {
+   "door_volume": "written as a volume and read back"
+  }
+ },
+ {
+  "id": "checkpoint_layer_skipped",
+  "what": "a run taken up starts a layer above the one it was stopped at",
+  "expect": {
+   "door_stopped": "taken up at layer"
+  }
+ },
+ {
+  "id": "opened_forgets_the_tick",
+  "what": "a world kept after a tick and opened stands at tick 0 again",
+  "expect": {
+   "door_ticks": "kept and opened as"
+  }
+ },
+ {
+  "id": "unknown_told_of_a_part",
+  "what": "two processes tell a world with an unknown each from its own part",
+  "expect": {
+   "door_processes": " processes: "
+  }
+ },
+ {
+  "id": "fold_unknown_unmoved",
+  "what": "mesh: a member left unknown that a change brings or takes does not fold its group again",
+  "expect": {
+   "one_answer_fold": "assertion `left == right` failed"
+  }
+ },
+ {
   "id": "rule_out_unprepared",
   "what": "a rule taken out of an evaluated world is not prepared out of the program, so it fires on what comes after",
   "expect": {
+   "door_served": "taken out",
    "rule_out_whole": "from the world evaluated whole"
   }
  },
@@ -153,6 +245,7 @@ export const BREAKS: Break[] = [
   "id": "retract_ignored",
   "what": "mesh: a fact retracted (rofl load --retract) stays in the world it is evaluated without",
   "expect": {
+   "door_taken": "--retract",
    "agg_incr_holistic": "agg-incr-holistic.rofl: the state lacks the row ah_med[main](a,4)",
    "agg_incr_join": "agg-incr-join.rofl: the state lacks the row ij_comp[main](a,set(a,b))",
    "agg_incr_lattice": "agg-incr-lattice.rofl: the state lacks the row il_dist[main](a,a,8)",
@@ -593,6 +686,7 @@ export const BREAKS: Break[] = [
   "id": "max",
   "what": "max folds as min",
   "expect": {
+   "door_typescript": "by src/api.ts",
    "agg_cell_eval": "acl_wrong",
    "agg_minmax_eval": "am_max_wrong",
    "agg_lattice_eval": "al_missing",
@@ -5769,6 +5863,7 @@ export const BREAKS: Break[] = [
   "id": "kept_stale_files",
   "what": "a kept world is answered whatever happened to the files it was computed from",
   "expect": {
+   "door_edited": "kept",
    "kept_rule": "a_rule_file_edited:",
    "kept_boot": "boot_edited:",
    "kept_md": "markdown_and_what_it_reads:",
@@ -5909,6 +6004,8 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
 /** A proof that is no world and no report: a cargo test of rust/rofl/tests (a guard on a counter or the clock, which no
  *  canonical state shows), passing with no fault and failing, with the sign in its output, with one planted. */
 export const TESTS: Record<string, string> = {
+  unknown_fold: 'unknown an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew',
+  one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
   demand_scale: 'demand_scale',
   demand_query_ask: 'demand_query',
   demand_fixpoint: 'demand_fixpoint',
@@ -6024,12 +6121,18 @@ function testBins(profile: string): Map<string, string> {
   return bins;
 }
 
-/** One test of TESTS run by its binary, with the break `id` planted ('' for none): passed, and what it said. */
+/** The proof a break names that is no world and no report: a cargo test, or `door_D`, the made worlds scripts/doors.ts asks by
+ *  its door D: one answer with no fault (over a few of them, the job `checks` asks them all), a red with one planted. */
+const testOf = (name: string): string | undefined => TESTS[name] ?? (name.startsWith('door_') ? name : undefined);
+const isDoor = (t: string): boolean => t.startsWith('door_');
+
+/** One proof of `testOf` run by its binary, with the break `id` planted ('' for none): passed, and what it said. */
 export function timedTest(exe: string, t: string, id: string): { v: [boolean, string]; ms: number } {
   const t0 = Date.now();
   const crate = path.join(ROOT, 'rust/rofl');
-  const r = spawnSync(exe, t.split(' ').slice(1), { cwd: crate, encoding: 'utf8', maxBuffer: 1 << 28,
-    env: { ...process.env, ROFL_BREAK: id, CARGO_MANIFEST_DIR: crate } });
+  const door = ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'scripts/doors.ts'), '--door', t.slice(5), '--first', '--worlds', id ? '400' : '24'];
+  const r = spawnSync(exe, isDoor(t) ? door : t.split(' ').slice(1), { cwd: crate, encoding: 'utf8', maxBuffer: 1 << 28,
+    env: { ...process.env, ROFL_BREAK: id, CARGO_MANIFEST_DIR: crate, ...(isDoor(t) ? { ROFL_JOBS: '1' } : {}) } });
   return { v: [r.status === 0, `${r.stdout}${r.stderr}${r.error ?? ''}`], ms: Date.now() - t0 };
 }
 
@@ -6038,16 +6141,16 @@ export function timedTest(exe: string, t: string, id: string): { v: [boolean, st
 function proofTests(b: Break, res: Map<string, unknown>): Verdict {
   const lines: string[] = [], bad: string[] = [];
   for (const [name, sign] of Object.entries(b.expect)) {
-    const t = TESTS[name];
+    const t = testOf(name);
     if (!t) continue;
     const [cok, ctext] = res.get(`control/test:${t}`) as [boolean, string];
-    if (!cok) { const m = `control, no break planted: cargo test ${t} fails: ${ctext.split('\n').slice(-12).join(' | ').slice(-1500)}`; if (!bad.includes(m)) bad.push(m); continue; }
+    if (!cok) { const m = `control, no break planted: ${t} fails: ${ctext.split('\n').slice(-12).join(' | ').slice(-1500)}`; if (!bad.includes(m)) bad.push(m); continue; }
     const [ok, text] = res.get(`${b.id}/${name}`) as [boolean, string];
     const killed = !ok && text.includes(sign);
     lines.push(`${killed ? 'KILLED  ' : 'SURVIVED'} ${b.id.padEnd(20)} ${name.padEnd(22)} ${sign}`);
     // (a test red otherwise than the fault's sign says what it said: the line after its panic)
     const said = () => { const ls = text.split('\n'), at = ls.findIndex((l) => l.includes('panicked at')); return (at < 0 ? ls.slice(-3).join(' | ') : `${ls[at]} ${ls[at + 1] ?? ''}`).slice(0, 600); };
-    if (!killed) bad.push(`${b.id}: cargo test ${t} ${ok ? 'passed' : `failed without ${sign}: ${said()}`}`);
+    if (!killed) bad.push(`${b.id}: ${t} ${ok ? 'passed' : `failed without ${sign}: ${said()}`}`);
   }
   return { lines, bad };
 }
@@ -6460,7 +6563,7 @@ if (isMain) {
   let all = declared();
   if ([...expected].some((n) => !all.some((w) => w.name === n)) || sel?.files.length) all = worlds();
   const bad: string[] = [];
-  for (const n of expected) if (!all.some((w) => w.name === n) && !REPORTS[n] && !TESTS[n]) bad.push(`a break expects ${n}, which is no world`);
+  for (const n of expected) if (!all.some((w) => w.name === n) && !REPORTS[n] && !testOf(n)) bad.push(`a break expects ${n}, which is no world`);
 
   let chosen = BREAKS;
   const why: string[] = [];
@@ -6511,8 +6614,8 @@ if (isMain) {
   const sh = (cmd: string): string => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
   // the cargo tests first, which build a binary of their own features in the same place, then the one the worlds run
-  const tests = [...new Set(chosen.flatMap((b) => Object.keys(b.expect).map((n) => TESTS[n]).filter(Boolean)))];
-  const bins = tests.length ? testBins('breaks') : new Map<string, string>();
+  const tests = [...new Set(chosen.flatMap((b) => Object.keys(b.expect).map(testOf).filter((t) => t !== undefined)))];
+  const bins = tests.some((t) => !isDoor(t)) ? testBins('breaks') : new Map<string, string>();
   const tb = Date.now();
   sh(`cd rust && cargo build --profile breaks ${FEATURES} -p rofl --bin rofl`);
   console.log(`built rust/target/breaks/rofl in ${((Date.now() - tb) / 1000).toFixed(1)} s`);
@@ -6538,6 +6641,7 @@ if (isMain) {
     }
     // the cargo tests: each run once with no break, then once per break that names it
     const bin = (t: string): string => {
+      if (isDoor(t)) return process.execPath;
       const exe = bins.get(t.split(' ')[0]);
       if (!exe) throw new Error(`no test binary ${t.split(' ')[0]} in rust/rofl/tests`);
       return exe;
@@ -6546,7 +6650,8 @@ if (isMain) {
     chosen.forEach((b, i) => {
       const p = plants[i];
       if (p instanceof Error) return;
-      for (const [name, t] of Object.keys(b.expect).map((n) => [n, TESTS[n]]).filter(([, t]) => t)) {
+      for (const [name, t] of Object.keys(b.expect).map((n) => [n, testOf(n)] as const)) {
+        if (!t) continue;
         jobs.push({ key: `${b.id}/${name}`, task: { mod: self, fn: 'timedTest', args: [bin(t), t, b.id] } });
       }
       for (const w of wsOf(b)) {
@@ -6569,7 +6674,7 @@ if (isMain) {
         out.push(proofReports(b, path.join(ROOT, 'rust/target/breaks/rofl'), true));
         for (const n of Object.keys(b.expect).filter((n) => REPORTS[n])) past[`${b.id}/${n}`] = Date.now() - t;
       }
-      if (Object.keys(b.expect).some((n) => TESTS[n])) out.push(proofTests(b, res));
+      if (Object.keys(b.expect).some(testOf)) out.push(proofTests(b, res));
       const vs = wsOf(b).map((w) => res.get(`${b.id}/${w.name}`) as Verdict);
       out.push({ lines: vs.flatMap((v) => v.lines), bad: vs.flatMap((v) => v.bad) });
     });

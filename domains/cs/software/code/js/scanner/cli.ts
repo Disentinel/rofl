@@ -43,11 +43,31 @@ function glob(p: string): (rel: string, name: string) => boolean {
   return p.includes('/') ? (rel) => g.test(rel) : (_, name) => g.test(name);
 }
 
-function walk(root: string, dir: string, out: string[], skip: ((rel: string, name: string) => boolean)[], manifests: string[] = []): void {
+/** The files git tracks under a `node_modules` of root: a repository's own packages kept there (node-red), none where root is no repository. */
+function ownPackages(root: string): Set<string> {
+  const ran = spawnSync('git', ['-C', root, 'ls-files', '-z', '--', ':(glob)**/node_modules/**'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  return new Set(ran.status === 0 ? ran.stdout.split('\0').filter(Boolean) : []);
+}
+
+/** How many packages stand in a `node_modules`, a scope counted by what is in it. */
+function packages(dir: string): number {
+  const there = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith('.') && !e.isFile());
+  return there.reduce((n, e) => n + (e.name.startsWith('@') ? packages(path.join(dir, e.name)) : 1), 0);
+}
+
+let tracked: Set<string> | undefined;
+const taken: string[] = [], leftOut: string[] = [];
+function walk(root: string, dir: string, out: string[], skip: ((rel: string, name: string) => boolean)[], manifests: string[] = [], own?: Set<string>): void {
+  if (own) taken.push(dir);
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
     if (skip.some((g) => g(rel, e.name))) continue;
-    if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(root, rel, out, skip, manifests); }
+    if (e.isDirectory()) {
+      if (e.name.startsWith('.')) continue;
+      if (e.name !== 'node_modules' || own) { if (!own || [...own].some((f) => f.startsWith(`${rel}/`))) walk(root, rel, out, skip, manifests, own); continue; }
+      const mine = new Set([...(tracked ??= ownPackages(root))].filter((f) => f.startsWith(`${rel}/`)));
+      if (mine.size > 0) walk(root, rel, out, skip, manifests, mine); else leftOut.push(rel);
+    } else if (own && !own.has(rel)) continue;
     else if (CODE.test(e.name) && !NOT_CODE.test(e.name)) out.push(rel);
     else if (MANIFEST.test(e.name)) manifests.push(rel);
   }
@@ -70,7 +90,7 @@ function scanner(): string {
 
 const argv = process.argv.slice(2);
 const USAGE = `usage: rofl scan DIR [FILE] [--out OUT] [--skip GLOB]...
-  the facts of the JS/TS files under DIR (node_modules, dot-directories, .d.ts and minified files left out) for @js;
+  the facts of the JS/TS files under DIR (dot-directories, .d.ts, minified files and a node_modules git does not track left out) for @js;
   then \`rofl ask 'calls[code](A, B)' @js OUT\`. FILE, a path under DIR: only it is parsed; --skip GLOB leaves the files it matches out (tests, generated code).
 usage: rofl scan DIR --out OUT @rust
   the facts of the .rs files under DIR (target/ left out) for @rust; then \`rofl ask 'callers[rust]("f", Site, Caller)' @rust OUT\`.
@@ -110,6 +130,11 @@ const listed: string[] = [], manifests: string[] = [];
 walk(root, '', listed, skips.map(glob), manifests);
 const packed = new Set(one === undefined ? listed.filter((f) => minified(path.join(root, f))) : []);
 const files = listed.filter((f) => !packed.has(f));
+if (one === undefined && taken.length > 0) console.error(`${files.filter((f) => /(^|\/)node_modules\//.test(f)).length} files read under ${taken.filter((d) => /(^|\/)node_modules$/.test(d)).join(', ')}, which git tracks`);
+if (one === undefined && leftOut.length > 0) {
+  const n = leftOut.map((d) => packages(path.join(root, d)));
+  console.error(`${n.reduce((a, b) => a + b, 0)} installed packages left out, git tracks none of them: ${leftOut.slice(0, 5).map((d, i) => `${d} (${n[i]})`).join(', ')}${leftOut.length > 5 ? ', …' : ''}`);
+}
 if (packed.size > 0) console.error(`${packed.size} files left out as minified, as .min.js is (their source is asked instead): ${[...packed].slice(0, 5).join(', ')}${packed.size > 5 ? `, … (\`rofl scan DIR FILE\` reads one)` : ''}`);
 // a directory inside a package (`rofl scan src`) is resolved by that package: the nearest manifest of each kind above it
 for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
@@ -130,7 +155,7 @@ await put(`${COLUMNS}\n`);
 // (the directory the files are named from: the engine says a place by the path from where the question is asked)
 await put(`-- root: ${fs.realpathSync(root)}\n`);
 const own = [bin, ...sources(fileURLToPath(import.meta.url))];
-await put([...own, ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
+await put([...own, ...manifests.map((m) => path.resolve(root, m)), ...taken.map((d) => path.join(fs.realpathSync(root), d))].map((f) => `-- reads: ${f}\n`).join(''));
 
 // the column form (docs/cli.md, Model libraries); a file whose facts are not those of the previous scan takes its ids
 const prev = process.env.ROFL_SCAN_PREVIOUS;
@@ -144,7 +169,7 @@ const stale = process.env.ROFL_SCAN_STALE === undefined ? undefined : new Set(pr
 const at0 = fs.realpathSync(root);
 const holds = (f: string) => told.has(f) && !stale!.has(path.join(at0, f));
 const kept = one === undefined && stale && !own.some((f) => stale.has(f)) ? files.filter(holds) : [];
-const parse = one !== undefined ? [one] : kept.length === 0 ? (packed.size === 0 ? [] : files) : files.filter((f) => !holds(f));
+const parse = one !== undefined ? [one] : kept.length === 0 ? (packed.size === 0 && taken.length === 0 ? [] : files) : files.filter((f) => !holds(f));
 // (named no file, oxc_scan parses them all)
 if (kept.length > 0 && parse.length === 0) parse.push(kept.pop()!);
 let facts = 0;

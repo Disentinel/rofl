@@ -12,10 +12,10 @@ use crate::term::{Heap, Sym, Term};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const MAGIC: &[u8; 16] = b"ROFL-VOLUME-8\n\0\0";
+const MAGIC: &[u8; 16] = b"ROFL-VOLUME-9\n\0\0";
 /// An overlay: a volume that names the volumes it is kept over, a whole one and the overlays over it in order, and
 /// writes only what the world holds that they do not.
-const OVER: &[u8; 16] = b"ROFL-OVERLAY-4\n\0";
+const OVER: &[u8; 16] = b"ROFL-OVERLAY-5\n\0";
 
 /// A volume a world was opened from or is kept over.
 #[derive(Clone, Debug, PartialEq)]

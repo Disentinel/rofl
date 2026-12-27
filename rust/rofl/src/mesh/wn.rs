@@ -462,7 +462,7 @@ pub(crate) fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
     match p {
         Pat::Is(x) => *x == v,
         Pat::Var(x) => match bound.iter().find(|b| b.0 == *x) {
-            Some(b) => b.1 == v,
+            Some(b) => crate::brk!("asked_twice_apart" => true; b.1 == v),
             None => {
                 bound.push((*x, v));
                 true
@@ -579,6 +579,10 @@ impl Facts for Rows<'_> {
 
     fn walls(&self) -> (usize, usize) {
         (usize::try_from(self.e.budget).unwrap_or(usize::MAX), usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    }
+
+    fn cut(&self) -> bool {
+        crate::mesh::cut_by_wall(self.prog)
     }
 
     fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {

@@ -86,6 +86,10 @@ pub trait Facts {
     fn walls(&self) -> (usize, usize) {
         (usize::MAX, usize::MAX)
     }
+    /// Whether a wall cut the world: a row it does not hold may be one it did not reach.
+    fn cut(&self) -> bool {
+        false
+    }
     /// The answers of a relation answered on demand that the world's own calls stored.
     fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
         Ok(Vec::new())
@@ -913,7 +917,7 @@ impl<'f, F: Facts> Walk<'f, F> {
                 if !found?.1.is_empty() {
                     // (a match decides the negation whatever is unknown beside it)
                     self.unknowns.truncate(noted);
-                } else if self.unknowns.len() == noted {
+                } else if self.unknowns.len() == noted && !(crate::brk!("called_past_the_cut" => false; true) && self.f.cut()) {
                     prems.push(format!("not {}", self.lit_key(l, &s)));
                     self.solve(body, k + 1, s, prems, out)?;
                     prems.pop();

@@ -608,7 +608,9 @@ import_attr_unread[audit](A) :- node[ast_oxc](A, import_attribute, _),
 -- file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 -- the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 --   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
---                                              `unused` nobody can, `public` only a package's entry offers it,
+--                                              `unused` nobody can, `at_home` nobody but its own file, outside its own
+--                                              declaration (take the word `export` off; `unused` is code to delete),
+--                                              `public` only a package's entry offers it,
 --                                              `read_whole` none by its name, and somebody reads the module whole, who may
 --                                              take any of them (`ns[k]`, `require`, ns handed on)
 --   read_whole[code](File, N)   the module File is read whole at N
@@ -658,8 +660,17 @@ used_by_corpus[code](F, Name) :- used_by_name[code](F, Name).
 used_by_corpus[code](F, Name) :- whole_import[code](F), export_at[code](F, Name, _).
 used_by_outside[code](F, Name) :- export_used[code](F, Name, public).
 
-unused_export[code](Name, File, At, unused) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
-                                               not used_by_outside[code](File, Name).
+unused_export[code](Name, File, At, unused) :- offered_to_none[code](Name, File, At), not used_at_home[code](At).
+unused_export[code](Name, File, At, at_home) :- offered_to_none[code](Name, File, At), used_at_home[code](At).
+offered_to_none[code](Name, File, At) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
+                                         not used_by_outside[code](File, Name).
+-- the name At is written by in its own file: `renamed` of `export { renamed as b }`, else the one it is offered by
+home_value[code](At, File, V) :- offered_to_none[code](_, File, At), value[value](At, V).
+home_name[code](At, File, V, L) :- home_value[code](At, File, V), ref[value](V, L).
+home_name[code](At, File, V, L) :- home_value[code](At, File, V), fn_name[code](V, L).
+home_name[code](At, File, V, L) :- home_value[code](At, File, V), not ref[value](V, _), key[value](At, L).
+used_at_home[code](At) :- home_name[code](At, File, V, L), top_read[code](E, L, File), ref[value](E, L), parent[tree](D, V), not inside[tree](D, E).
+used_at_home[code](At) :- offered_to_none[code](L, File, At), value[type](At, V), ref[type](E, L), at[tree](E, File, _), parent[tree](D, V), not inside[tree](D, E).
 unused_export[code](Name, File, At, public) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
                                                used_by_outside[code](File, Name).
 unused_export[code](Name, File, At, read_whole) :- whole_import[code](File), export_at[code](File, Name, At), not used_by_name[code](File, Name).

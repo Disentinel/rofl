@@ -15,7 +15,7 @@ own_place[walk](F, I) :- from_field[walk](gp(F, I), _).
 at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, nth(I), J).
 at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, each, J).
 own_part[walk](A, E) :- yielded[walk](_, A), elem_at[walk](A, _, E), of_own[walk](E).
-yields_free[walk](F, E) :- yielded[walk](F, E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
+yields_free[walk](F, E) :- yielded[walk](F, E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
 does[walk](E, ea(J)) :- yields_free[walk](F, E), out[walk](F, J), takes_el[walk](J).
 -- A WRAPPER MADE IN THE CLASS: `this.map.set(k, new Entry(k, value))`, `return this.map.get(k)?.value`. What lies in the wrapper is
 -- a place of the object itself, `in(K, K2)`: what one map was given is asked of that map, and not of every map of the class.
@@ -115,7 +115,7 @@ ea_of[walk](J)          :- does[walk](_, ea(J)).
 ea_of[walk](J)          :- jobs[walk](_, ea(J)).
 jobs[walk](ea(J), X)    :- ea_of[walk](J), jobs[walk](J, at(each, T)), jobs[walk](T, X).
 -- (`table.get(m)[0]`: by its place only where a method hands the list out; asked everywhere it doubled the walk of vscode)
-jobs[walk](ea(J), X)    :- asks_nth[walk](J, T), jobs[walk](T, X).
+jobs[walk](ea(J), X)    :- asks_nth[walk](J, T), jobs_to[walk](T, X).
 asks_nth[walk](J, T)    :- by_nth[walk](J), jobs[walk](J, at(nth(_), T)).
 by_nth[walk](J)         :- direct[walk](J), of[walk](_, ret(F), J), hands_list[walk](F).
 hands_list[walk](F)     :- ret[walk](F, E), list_use[walk](E, _, _).
@@ -197,13 +197,21 @@ el_mem[walk](U, O, el(K)) :- list_call[walk](_, "set", _, K), list_use[walk](X, 
 el_mem[walk](U, O, el(K)) :- list_call[walk](C, G, O, K), given_el[walk](C, G, U).
 -- A LIST, A MAP OR A DICTIONARY WRITTEN IN A FUNCTION (`const r = []; r.push(x); return r`, `d[key] = v`): what is put in it
 -- where it is in sight lies in it under `each`, and whoever takes an element out, there or far from there, asks it so.
-bag[walk](B)            :- host_list[walk](B), not passed_on[walk](B).
-passed_on[walk](X)      :- takes[walk](X, _).
+bag[walk](B)            :- host_list[walk](B), not takes[walk](B, _).
 bag[walk](B)            :- empty_object[walk](B).
 in_bag[walk](X, B)      :- takes[walk](X, B), bag[walk](B).
 in_bag[walk](X, B)      :- takes[walk](X, Y), in_bag[walk](Y, B).
 in_bag[walk](X, B)      :- takes[walk](X, B), literal_obj[walk](B).
-puts[walk](X, each, V)  :- in_bag[walk](X, _), put_in[walk](X, V), not part_out[walk](X, V).
+puts[walk](X, each, V)  :- in_bag[walk](X, _), put_in[walk](X, V), not part_out[walk](X, V), not put_named[walk](X, V).
+-- `m.set('add', f)`, `m.get('add')`: under its word, met by a question of that word and by one of any
+puts[walk](X, nth(W), V) :- in_bag[walk](X, _), put_word[walk](X, W, V).
+put_word[walk](X, W, V) :- keyed_by[walk](C, _, put, A), member_call[flow](C, X, _), arg_at[flow](C, 1, V), lit_of[flow](A, W), sure_key[walk](A).
+put_named[walk](X, V)   :- put_word[walk](X, _, V).
+get_word[walk](C, X, W) :- keyed_by[walk](C, _, get, A), lit_of[flow](A, W), sure_key[walk](A), far_el[walk](C, X).
+by_word[walk](C)        :- get_word[walk](C, _, _).
+does[walk](X, at(nth(W), to(C))) :- get_word[walk](C, X, W), busy[walk](C), used_here[walk](C).
+obj_key[walk](nth(W))   :- get_word[walk](_, _, W).
+lands[walk](V, J)       :- asked[walk](B, each, J), written[walk](B, nth(_), V).
 -- `const on = { open: [], close: [] }`, `on[ev].push(h)`: into the lists it holds
 puts[walk](X, each, V)  :- elof[walk](X, T), row_of[walk](T, _), put_in[walk](X, V).
 comes_to[walk](X, A)    :- put_in[walk](X, _), elof[walk](X, T), row_of[walk](T, A).
@@ -235,7 +243,7 @@ far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1,
 does[walk](X, at(each, J)) :- asked[walk](B, each, J), spread_elems[value](B, _, X).
 does[walk](X, at(each, J)) :- asked[walk](B, nth(_), J), spread_elems[value](B, _, X).
 asker[walk](U)          :- far_el[walk](U, _).
-does[walk](X, at(each, to(U))) :- far_el[walk](U, X), busy[walk](U), used_here[walk](U).
+does[walk](X, at(each, to(U))) :- far_el[walk](U, X), not by_word[walk](U), busy[walk](U), used_here[walk](U).
 -- (an element is asked for where it is used as an object: `x.hit()`, `x()`, `return x`. Where it is only handed on, `use(x)`,
 -- it is most often a string, an id, and asking every list of ids for objects made six times the links between searches:
 -- vscode, 2405 files, for 85 calls of 30 575; what `use` does to it there stays unknown)

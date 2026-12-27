@@ -1,6 +1,2 @@
 -- domains/cs/software/code/js/checks/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THESE CHECKS; the reasons: shapes.rofl there.
 -- All 64 rules take 2.7 of 457 M steps over the 1 136 files of a foreign project (gemini-cli, 2026-12-23).
-lint_no_instance(chained, "a call and the call it is chained on, both written at one place").
-lint_no_instance(taken_empty, "a read and the handler of its failure, both written at one place").
-lint_no_instance(over_empty, "a read, the handler of its failure and a write of the same file: three places, none of one call").
-lint_no_instance(mapped, "the call of `map` and the function written in it").

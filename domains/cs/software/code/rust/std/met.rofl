@@ -19,6 +19,7 @@ shape_met(ra0aaf99c, 0, 0, 0).  -- roled[tree](N) :- pattern_elem[value](N, _, _
 shape_met(ra10f622d, 0, 0, 0).  -- gives_other[error](N) :- std_ret(_, _, N, W), not is_bad_word[error](W).
 shape_met(rd6ee8bcb, 1, 25, 1).  -- bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
 shape_met(rdf62fc42, 0, 0, 0).  -- pattern_of[error](P) :- pattern_elem[value](P, _, _).
+shape_met(rdf8e9ae8, 691, 1, 0).  -- rs_step[rust](A, B) :- rs_keeps[rust](C, R), rs_lib_arg[rust](C, A), A != R, place_of[rust](R, B).
 shape_met(re47f90f0, 274, 2, 0).  -- effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[rust](F, C).
 shape_met(reb63a9e4, 0, 0, 0).  -- resolved[rust](C) :- runs[rust](C, _).
 shape_met(rf325d1f4, 0, 0, 0).  -- roled[tree](N) :- destructs[value](N, _).

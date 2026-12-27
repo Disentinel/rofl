@@ -80,12 +80,23 @@ export function instrument(text: string, rel: string): string {
     const enter = `const ${mine}=$R$.${gen ? 'b' : 'e'}(${i}${gen ? (slot ? ',$p' : ',null') : ''});`;
     if (n.name && ts.isComputedPropertyName(n.name)) visit(n.name);
     ps.forEach(visit);
+    // `get({ _: instance }, key)`: the pattern may run a getter, so the function is entered at the first name it reads
+    const pat = ps.map((p) => p.name).find((x): x is ts.ObjectBindingPattern => ts.isObjectBindingPattern(x) && !!x.elements.length && !x.elements[0].dotDotDotToken);
+    if (pat) {
+      const { propertyName: k, name } = pat.elements[0], early = `$R$.h(${i},`;
+      if (!k) open.push([name.getStart(sf), `[${early}${JSON.stringify((name as ts.Identifier).text)})]:`]);
+      else if (ts.isComputedPropertyName(k)) wrap(k.expression, early, () => {}, ')');
+      else wrap(k, `[${early}${ts.isIdentifier(k) ? '"' : ''}`, () => {}, `${ts.isIdentifier(k) ? '"' : ''})]`);
+    }
     if (slot) { const e = ps.length ? ps[ps.length - 1].end : -1; close.push([ps.length ? (ps.hasTrailingComma ? ps.end : e) : ps.pos, `${ps.length && !ps.hasTrailingComma ? ',' : ''}$p=$R$.g(${i})`]); }
     frame = mine;
     if (ts.isBlock(b)) {
-      first.push([top(b.statements, b.getStart(sf) + 1), derived ? `;${enter}` : `;${enter}try{`]);
+      // in TypeScript what a compiler puts after `super(..)` (a field, a parameter property) wants it at the root of the body
+      const above = derived && kind !== ts.ScriptKind.JSX ? b.statements.find((s) => ts.isExpressionStatement(s) && ts.isCallExpression(s.expression) && s.expression.expression.kind === K.SuperKeyword) : undefined;
+      first.push([top(b.statements, b.getStart(sf) + 1), above ? `;${enter}` : `;${enter}try{`]);
       b.statements.forEach(visit);
-      if (!derived) close.push([b.end - 1, `}finally{$R$.x(${frame})}`]);
+      if (above) close.push([above.end, ';try{']);
+      close.push([b.end - 1, `}finally{$R$.x(${frame})}`]);
     } else wrap(b, `{${enter}try{return (`, () => visit(b), ')}finally{$R$.x($f)}}');
     frame = outer;
   }
@@ -102,6 +113,15 @@ export function instrument(text: string, rel: string): string {
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) return call(n);
     if (ts.isAwaitExpression(n)) return wrap(n, `$R$.u(${frame},`, () => { wrap(n.expression, `$R$.w(${frame},`, () => visit(n.expression), ')'); }, ')');
     if (ts.isYieldExpression(n)) return wrap(n, `$R$.y(${frame},`, () => { if (n.expression) wrap(n.expression, `$R$.w(${frame},`, () => visit(n.expression!), ')'); }, ')');
+    // `for await` waits with no `await` written: `w` stands in the iterator, `u` at each turn and after the last
+    if (ts.isForOfStatement(n) && n.awaitModifier) {
+      const s = n.statement, whole = !ts.isLabeledStatement(n.parent) && !ts.isIfStatement(n.parent) && !ts.isIterationStatement(n.parent, false);
+      visit(n.initializer);
+      wrap(n.expression, `$R$.a(${frame},`, () => visit(n.expression), ')');
+      if (ts.isBlock(s)) { open.push([s.getStart(sf) + 1, `$R$.u(${frame});`]); visit(s); } else wrap(s, `{$R$.u(${frame});`, () => visit(s), '}');
+      if (whole) close.push([n.end, `;$R$.u(${frame});`]);
+      return;
+    }
     if (ts.isThrowStatement(n)) return wrap(n.expression, `$R$.t(${id('throw', rel, n.getStart(sf), 0, line(n.getStart(sf)))},`, () => visit(n.expression), ')');
     if (ts.isTryStatement(n) && n.catchClause) {
       const c = n.catchClause, v = c.variableDeclaration, i = id('try', rel, n.getStart(sf), c.getStart(sf), line(n.getStart(sf)));

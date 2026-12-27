@@ -98,7 +98,8 @@ field[walk](CD, symbol_iterator, M) :- class_method[code](CD, M), of_iterator[wa
 of_iterator[walk](M)       :- key_expr[value](M, E), symbol_ref[code](E, symbol_iterator).
 does[walk](M, back(ei(J))) :- asked[walk](O, each, J), has[walk](O, symbol_iterator, M).
 need[walk](O, symbol_iterator, back(ei(J))) :- need[walk](O, each, J), walks_itself[walk](O).
-walks_itself[walk](O)      :- obj_k[walk](O, symbol_iterator).
+walks_itself[walk](O)      :- class_of[walk](O, CD), class_k[walk](CD, symbol_iterator).
+walks_itself[walk](any(CD)) :- below_k[walk](CD, symbol_iterator).
 class_k[walk](CD, each)    :- class_k[walk](CD, symbol_iterator).
 ei_of[walk](J)             :- asked[walk](O, each, J), has[walk](O, symbol_iterator, _).
 ei_of[walk](J)             :- need[walk](O, each, J), walks_itself[walk](O).
@@ -620,8 +621,9 @@ edb(nothing). nothing(undefined). nothing(null).
 -- two things made at two places are two, and a thing is no text
 worth[walk](E, NB)         :- node_operand[walk](E, Op, 0, N), node_operand[walk](E, Op, 1, M), N != M, compares(Op, B), opposite(B, NB).
 worth[walk](E, B)          :- node_operand[walk](E, Op, 0, N), node_operand[walk](E, Op, 1, N), compares(Op, B), opposite(B, _).
-worth[walk](E, NB)         :- node_operand[walk](E, Op, 0, _), lit_operand[walk](E, Op, 1, _), strict(Op), compares(Op, B), opposite(B, NB).
-worth[walk](E, NB)         :- lit_operand[walk](E, Op, 0, _), node_operand[walk](E, Op, 1, _), strict(Op), compares(Op, B), opposite(B, NB).
+worth[walk](E, NB)         :- a_node[walk](E, Op, I), a_lit[walk](E, Op, J), I != J, strict(Op), compares(Op, B), opposite(B, NB).
+a_node[walk](E, Op, I)     :- node_operand[walk](E, Op, I, _), strict(Op).
+a_lit[walk](E, Op, I)      :- lit_operand[walk](E, Op, I, _), strict(Op).
 
 -- an error is one of its own name, of the class it stands on, and of `Error`
 worth[walk](E, true)       :- node_operand[walk](E, "instanceof", 0, N), error_kind[walk](N, Name), instance_of_global[walk](E, Name).
@@ -690,8 +692,9 @@ value_unknown[flow](A)     :- value_of[walk](A, node, N), getter[value](N, N), v
 from_outside[walk](C)      :- external_value[flow](C, _).
 from_outside[walk](C)      :- host_global_call[code](C, _, _).
 -- A PARAMETER NOBODY HANDED: undefined, for a call written with fewer arguments; unknown where no call is seen to hand it
-said[walk](as(F, I), lit, undefined) :- tok[walk](as(F, I)), lit_tok[walk](as(F, I)), runs[walk](C, F), too_short[walk](C, I), not defaulted[walk](F, I).
-too_short[walk](C, I)      :- arg_count[code](C, N), not spread_args[value](C, _, _), not hands_oddly[walk](C), place_no(I), I >= N.
+said[walk](as(F, I), lit, undefined) :- text_place[walk](F, I), runs[walk](C, F), hands_few[walk](C, N), I >= N.
+text_place[walk](F, I)     :- tok[walk](as(F, I)), lit_tok[walk](as(F, I)), place_no(I), not defaulted[walk](F, I).
+hands_few[walk](C, N)      :- arg_count[code](C, N), not spread_args[value](C, _, _), not hands_oddly[walk](C).
 hands_oddly[walk](C)       :- member_call[flow](C, _, "call").
 hands_oddly[walk](C)       :- member_call[flow](C, _, "apply").
 hands_oddly[walk](C)       :- member_call[flow](C, _, "bind").

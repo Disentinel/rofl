@@ -1,0 +1,60 @@
+-- js-walk-promises.rofl — A PROMISE IS NOT WHAT IT BRINGS. `await p` that asks a thing of the value goes on to p, and p hands it to what
+-- it is settled with (js-walk-forms.rofl). Here is what belongs to the promise itself, to the call it was handed by, and to the
+-- object that keeps it.
+--
+--   made_promise(E, C)   E is the promise made at C, by the names of one function alone
+--   own_put(C, K, V)     V is written on that promise under K
+--   kept_settler(C, CD, K)   the function that settles C is kept under K of the class CD
+
+-- WHAT IS WRITTEN ON A PROMISE IS OF THE PROMISE: `promise.cancel = () => ..; return promise`. It is found by `promise.cancel()` and by
+-- `make().cancel()`; not by `(await promise).cancel()`, which is the value's, and nothing of it lies on the value. What `Object.assign`
+-- copies onto a promise (`copied`, no name) still goes to its value too
+made_promise[walk](C, C)  :- x_exec[walk](C, _).
+made_promise[walk](C, C)  :- resolves[code](C, F), async_body[code](F).
+made_promise[walk](C, C)  :- x_comb[walk](C, _).
+made_promise[walk](M, M)  :- x_then[walk](M, X, _), made_promise[walk](X, _).
+made_promise[walk](E, C)  :- made_promise[walk](X, C), passes[value](E, X).
+made_promise[walk](E, C)  :- made_promise[walk](X, C), binder[code](D, _, X, _), not reassigned[flow](D), sees_binder[code](E, D).
+made_promise[walk](R, C)  :- resolves[code](R, F), returns[flow](F, E), made_promise[walk](E, C), not or_else[walk](F), not async_body[code](F).
+or_else[walk](F)          :- returns[flow](F, E), returns[flow](F, X), X != E.
+own_put[walk](C, K, V)    :- made_promise[walk](O, C), puts[walk](O, K, V), string is type_of(K).
+on_promise[walk](O, K)    :- made_promise[walk](O, _), puts[walk](O, K, _), string is type_of(K).
+-- (read in the same function it is that and nothing else)
+own_read[walk](N, V)      :- made_promise[walk](P, C), mwrite_at[flow](P, K, V), made_promise[walk](O, C), prop_name[code](N, O, K).
+of_promise[walk](N)       :- own_read[walk](N, _).
+takes[walk](N, V)         :- own_read[walk](N, V).
+born[walk](C)             :- own_put[walk](C, _, _).
+has_k[walk](C, K)         :- own_put[walk](C, K, _).
+known[walk](K)            :- own_put[walk](_, K, _).
+lands[walk](V, to(N))     :- own_put[walk](C, K, V), does[walk](C, at(K, to(N))), not of_value[walk](N).
+lands[walk](V, to(N))     :- own_put[walk](C, K, V), does[walk](C, at(K, R)), reader[walk](R, N), not of_value[walk](N).
+read_by[walk](R)          :- own_put[walk](C, K, _), does[walk](C, at(K, R)), rd_t[walk](R).
+of_value[walk](N)         :- own_put[walk](_, K, _), mem[walk](N, O, K), waited_out[walk](O).
+waited_out[walk](E)       :- expr_class[code](E, e_await).
+waited_out[walk](E)       :- waited_out[walk](X), passes[value](E, X).
+waited_out[walk](E)       :- waited_out[walk](X), binder[code](D, _, X, _), sees_binder[code](E, D).
+waited_out[walk](U)       :- then_value[walk](U).
+then_value[walk](U)       :- then_does[walk](_, _, F), param[walk](U, F, 0).
+-- A HELPER THAT WAITS FOR ITS CALLER: `function pass(p, done) { p.then(v => done(v)) }`, `p.then(done)`. The value of p goes to the
+-- `done` of the same call: G is given as its argument L what the call C hands as p
+settled_to[walk](F, I, J, L) :- then_does[walk](_, X, H), is_param[walk](X, F, I), param[walk](U, H, 0), arg[walk](S, L, U), callee[walk](S, N), is_param[walk](N, F, J).
+settled_to[walk](F, I, J, 0) :- x_then[walk](M, X, "then"), is_param[walk](X, F, I), arg_at[flow](M, 0, A), is_param[walk](A, F, J).
+settled_in[walk](C, I, J, L) :- settled_to[walk](F, I, J, L), runs_plain[walk](C, F).
+handed_by[walk](G, L, A)  :- settled_in[walk](C, I, J, L), arg[walk](C, I, A), arg[walk](C, J, B), node_of[flow](B, G), fn_value[flow](G).
+-- a promise made in sight is one, and may be handed on
+takes[walk](U, X)         :- then_does[walk](_, X, F), made_promise[walk](X, _), param[walk](U, F, 0).
+-- `p => p.then(v => v)`: v is what p brings, told by its own step, and no thing that stands there
+brought_by[walk](U)       :- then_value[walk](U), stands_here[walk](U).
+-- `this.last = this.last.then(() => task()); return this.last`: what this call put there, and no other call's
+takes[walk](R, M)         :- just_put[walk](R, M).
+just_put[walk](R, M)      :- x_then[walk](M, _, _), assign[value](A, L, M), plain_assign[flow](A), object_of[code](L, T), this_host[flow](_, T),
+                             nth[tree](B, I, A), J is I + 1, nth[tree](B, J, Q), returns[value](Q, R), object_of[code](R, T2), this_host[flow](_, T2),
+                             selects[flow](L, K), selects[flow](R, K).
+put_now[walk](R)          :- just_put[walk](R, _).
+
+-- A PROMISE KEPT BY AN OBJECT AND SETTLED THROUGH IT: `this.p = new Promise((c) => { this.done = c })`, `complete(v) { this.done(v) }`. What `p`
+-- of an object is worth is what that object was completed with
+kept_settler[walk](C, CD, K) :- x_exec[walk](C, E), param[walk](N, E, 0), puts[walk](T, K, N), in_class[walk](T, CD).
+by_field[walk](C, A)      :- kept_settler[walk](C, CD, K), own_mem[walk](B, N, K), above_said[walk](B, CD), callee[walk](R, N), arg[walk](R, 0, A).
+src[walk](key(CD, P), A)  :- by_field[walk](C, A), src[walk](key(CD, P), C).
+by_caller[walk](C, A)     :- by_field[walk](C, A), kept[walk](_, _, C).

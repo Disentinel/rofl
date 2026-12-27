@@ -20,12 +20,15 @@ const until = async <T>(get: () => T | undefined | Promise<T | undefined>, ms: n
 };
 
 /** The notebook in the window. While the window still opens another (the one named at launch, on a busy machine) VS Code now and then
- *  never finishes showing it, so it is asked for again. */
+ *  never finishes showing it, nor does it when asked again beside the one that hangs: every editor is closed first. */
 async function inWindow(nb: vscode.NotebookDocument): Promise<vscode.NotebookEditor> {
   for (let k = 0; k < 4; k++) {
     const editor = await Promise.race([vscode.window.showNotebookDocument(nb), new Promise<undefined>((f) => setTimeout(f, 5_000))]);
     if (editor) return editor;
-    console.log(`${nb.uri.fsPath}: not shown in 5 s, asked for again`);
+    const shown = vscode.window.visibleNotebookEditors.find((e) => e.notebook === nb);
+    if (shown) return shown;
+    console.log(`${nb.uri.fsPath}: not shown in 5 s, asked for again in an empty window`);
+    await Promise.race([vscode.commands.executeCommand('workbench.action.closeAllEditors'), new Promise((f) => setTimeout(f, 2_000))]);
   }
   throw new Error(`${nb.uri.fsPath}: the window did not show it in 20 s`);
 }

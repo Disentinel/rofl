@@ -843,7 +843,12 @@ export_type[flow](File, "default", T) :- default_declaration[code](E, X), at[tre
 export_type[flow](File, "default", D) :- default_declaration[code](E, D), at[tree](E, File, _), type_decl[code](D, _, File).
 -- a type re-exported: `export * from "./Scene"` (a package's index) and `export { type Scene as S } from "./Scene"`
 export_type[flow](File, Name, T) :- reexport_site[code](E, reexport_all), at[tree](E, File, _),
-                                          module_target[code](E, Target), export_type[flow](Target, Name, T).
+                                          module_target[code](E, Target), export_type[flow](Target, Name, T),
+                                          Name != "default", not says_export[code](File, Name).
+-- (a star carries no default, and gives way to a name the file exports itself)
+says_export[code](File, Ext) :- reexport_spec[code](E, Sp), spec_external[code](Sp, Ext), at[tree](E, File, _).
+says_export[code](File, Ext) :- export_local[code](_, Ext, File).
+says_export[code](File, Name) :- type_decl[code](T, Name, File), parent[tree](T, I), binds[type](I, Name), has[type](_, I).
 export_type[flow](File, Ext, T)  :- reexport_spec[code](E, Sp), spec_external[code](Sp, Ext),
                                           spec_internal[code](Sp, Int), module_target[code](E, Target),
                                           at[tree](E, File, _), export_type[flow](Target, Int, T).
