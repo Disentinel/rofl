@@ -53,6 +53,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 - `own_key`(CD, N, in(K, K2)), in the walk if [`own_in`](#own_in)(CD, N, K, K2).
 - <a id="tok_b"></a>Ea(J) is a door if [`ea_of`](#ea_of)(J).
 - Each(C) gets at 0 el(C) if [`mapped`](#mapped)(C, something, something).
+- Each(C) is asked of its result J if each(C) [is asked](js-bundles.rofl.md#does) J.
 
 Gv(F) is filled from a node E if [`yielded`](js-text.rofl.md#yielded)(F, E).
 
@@ -990,9 +991,10 @@ A job N hands on a job E either:
 4. if [`el_does`](#el_does)(something, hrun(M, I)), N is hrun(M, I), and E is hrun(M, I);
 5. if [`el_does`](#el_does)(something, at(K, T)), N is at(K, T), and E is at(K, T);
 6. if [`el_does`](#el_does)(something, put(K, V)), N is put(K, V), and E is put(K, V);
-7. if [`el_does`](#el_does)(something, back(T)), N is back(T), and E is back(T).
+7. if [`el_does`](#el_does)(something, back(T)), N is back(T), and E is back(T);
+8. if [`el_does`](#el_does)(something, gd(bk(C, How))), N is gd(bk(C, How)), and E is gd(bk(C, How)).
 
-An invocation N is asked of its result T either:
+`lands`(N, T), in the walk either:
 
 1. if all of:
    - [`mapped`](#mapped)(C, something, something);

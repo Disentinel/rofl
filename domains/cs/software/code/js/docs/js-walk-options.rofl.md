@@ -1,6 +1,6 @@
 ---
 world: js-walk-options
-books: code, flow, main, type, value, walk
+books: code, flow, type, value, walk
 default: walk
 ---
 
@@ -26,17 +26,16 @@ Reads:
 - from js-named-calls: [filled_here](js-named-calls.rofl.md#filled_here), [run_as](js-named-calls.rofl.md#run_as)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [in_sight_table](js-walk-forms.rofl.md#in_sight_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
 - from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
+- from js-walk-tables: [poured](js-walk-tables.rofl.md#poured)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="enumerates"></a>`enumerates`
   - <a id="logical"></a>`logical`
-  - <a id="spread_args"></a>`spread_args`
   - <a id="unary"></a>`unary`
 
 ## Words
@@ -138,12 +137,7 @@ A node S is asked a job N either:
 
 > `exits.push(...more)`: what lies in more lies in exits
 
-`puts`(X, `all_of`, Y) if all of:
-  - [`in_bag`](js-walk-lists.rofl.md#in_bag)(X, something);
-  - a node N [reads the key](js-bundles.rofl.md#mem) of a node X a key P;
-  - [`adds`](js-text.rofl.md#adds)(P, something);
-  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
-  - [`spread_args`](#spread_args)(C, something, Y).
+`puts`(X, `all_of`, Y) if [`in_bag`](js-walk-lists.rofl.md#in_bag)(X, something) and [`poured`](js-walk-tables.rofl.md#poured)(something, X, Y).
 
 A node is asked a job N if all of:
   - [`asked`](js-walk-literals.rofl.md#asked)(B, `each` or nth(something), J);
