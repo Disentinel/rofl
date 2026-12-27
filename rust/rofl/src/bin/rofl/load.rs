@@ -736,7 +736,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
     // (a world a wall cut is not kept: its record, what each scan brought, is not read for nothing)
-    let (cut, partly) = rofl::mesh::HANDED_ROWS.lock().unwrap().as_ref().map_or((on_mesh(o), false), |i| (i.cut, i.cut));
+    let (cut, partly) = rofl::mesh::HANDED_ROWS.lock().unwrap().as_ref().map_or((on_mesh(o) && rofl::mesh::keep_due().is_none(), false), |i| (i.cut, i.cut));
     if let (Some(k), true) = (&o.kept, on_mesh(o)) {
         if KEPT_AS_IS.load(std::sync::atomic::Ordering::Relaxed) { return; }
         if cut {
@@ -766,9 +766,17 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     keep_loaded(o, world, s, units, &read, slot, disk);
 }
 
-/// The world kept as mesh's rows, where this run evaluated one to keep so.
+/// The world kept as mesh's rows, where this run evaluated one to keep so: behind the answer, where no one named it.
 fn keep_image() {
     let Some((p, note, named)) = IMAGE_DUE.lock().unwrap().take() else { return };
+    match rofl::mesh::keep_due() {
+        Some(bytes) if !named => { crate::kept::behind(&p, bytes, || write_image(p.clone(), note, named)); }
+        _ => write_image(p, note, named),
+    }
+}
+
+fn write_image(p: String, note: String, named: bool) {
+    rofl::mesh::made_ready();
     let Some(mut img) = rofl::mesh::HANDED_ROWS.lock().unwrap().take().filter(|i| !(named && i.cut)) else {
         if named { eprintln!("{p} is not kept: the evaluation stopped at a wall, its answers partial"); }
         return;
@@ -1802,6 +1810,7 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> (bool, bool) {
     if let Some(how) = VOLUME_WRITTEN.lock().unwrap().take() {
         return how;
     }
+    rofl::mesh::made_ready();
     let held = rofl::mesh::HANDED_ROWS.lock().unwrap();
     let read;
     let rels = match held.as_ref() {

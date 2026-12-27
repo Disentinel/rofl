@@ -81,6 +81,25 @@ pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::
 /// keys it takes out and gives (None where the world is to be evaluated again without it).
 pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
+/// How a world evaluated for a question verb is made ready to be kept, once its questions are answered, and about how
+/// many bytes it is.
+type Keep = (u64, Box<dyn FnOnce() -> Option<image::Image> + Send>);
+static KEEP_DUE: std::sync::Mutex<Option<Keep>> = std::sync::Mutex::new(None);
+
+/// About how many bytes the world left to be made ready is; None where none is.
+pub fn keep_due() -> Option<u64> {
+    KEEP_DUE.lock().unwrap().as_ref().map(|k| k.0)
+}
+
+/// The rows of the world evaluated, made ready now where that was left for after the answer (`HANDED_ROWS`,
+/// `HANDED_RESUME`).
+pub fn made_ready() {
+    let due = KEEP_DUE.lock().unwrap().take();
+    if let Some((_, keep)) = due {
+        *HANDED_ROWS.lock().unwrap() = keep();
+    }
+}
+
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
 /// The relations a world's asks reach (by name, no book), where it asks: the session's cone.
 /// A tick a session reached: the facts the tick before staged and the cells and holes it carried, read as files.
@@ -3368,6 +3387,7 @@ pub fn main(args: Vec<String>) {
     if eval::trace() {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
+    let gathered = Arc::clone(&results);
     let mut results = results.lock().unwrap();
     if let Some(a) = same_end {
         let from = a.from();
@@ -3991,88 +4011,105 @@ pub fn main(args: Vec<String>) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
-        let wall = val::dict().atom(wall_name(&prog));
-        let holes: Vec<u64> = prog.hole.map(|h| results[h].2.to_vec()).unwrap_or_default();
-        let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !prog.holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
-        // (a rule's hole is said again by its relation, evaluated again; that of a lattice's or a count's cell is found by
-        // evaluating the world anew with the cell held)
-        let of_cells = faults.iter().any(|&at| !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")));
-        // a world a wall of the machine stopped keeps the layers it had whole, for a run of it with more
-        let whole = if cut { whole } else { u64::MAX };
-        let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
-        let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
-        // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
-        // process's end rather than freed piece by piece; files changed that change no fact are another record to keep)
-        let holds = HOLD.load(std::sync::atomic::Ordering::Relaxed);
-        let raised = raise && still && !holds;
-        if raised {
-            std::mem::forget(Arc::clone(&kept_sets));
-            std::mem::forget(std::mem::take(&mut *results));
-        }
-        if partly {
-            let sets = kept_sets.lock().unwrap();
-            for (r, e) in results.iter_mut().enumerate() {
-                if !is_whole(r) {
-                    (e.0, e.2) = (0, Default::default());
-                } else if e.2.is_empty() && prog.rels[r].arity > 0 {
-                    let of = || sets.iter().filter_map(|sh| sh.get(r));
-                    e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect::<Vec<u64>>()).into();
+        // (what the world is kept as is made once its questions are answered: over claude-mem with its tests it took 33 s)
+        let deferred = VERB.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && !cut && excises.is_empty();
+        let bytes = results.iter().map(|r| r.2.len() as u64 * 8).sum::<u64>() + kept_sets.lock().unwrap().iter().flatten().map(|s| s.wit_bytes() as u64).sum::<u64>();
+        drop(results);
+        let keep = {
+            let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
+            let unheld = session.as_ref().is_none_or(|s| s.eval.held.is_none());
+            move || {
+                let mut results = results.lock().unwrap();
+                let wall = val::dict().atom(wall_name(&prog));
+                let holes: Vec<u64> = prog.hole.map(|h| results[h].2.to_vec()).unwrap_or_default();
+                let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !prog.holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
+                // (a rule's hole is said again by its relation, evaluated again; that of a lattice's or a count's cell is found by
+                // evaluating the world anew with the cell held)
+                let of_cells = faults.iter().any(|&at| !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")));
+                // a world a wall of the machine stopped keeps the layers it had whole, for a run of it with more
+                let whole = if cut { whole } else { u64::MAX };
+                let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
+                let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
+                // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
+                // process's end rather than freed piece by piece; files changed that change no fact are another record to keep)
+                let holds = HOLD.load(std::sync::atomic::Ordering::Relaxed);
+                let raised = raise && still && !holds;
+                if raised {
+                    std::mem::forget(Arc::clone(&kept_sets));
+                    std::mem::forget(std::mem::take(&mut *results));
                 }
-            }
-        }
-        let said = by_file.as_ref().filter(|_| keep_state && !cut).map(|s| {
-            s.words(&base0, |n, a| prog.rel_ix.contains_key(&(n.to_string(), a)) && !gave.iter().any(|f| f.0 == n && f.1 == a))
-        });
-        if keep_state {
-            *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
-                (true, _) if !partly => Err("a wall cut it"),
-                _ if !partly && delta::holds_deep(&prog) => Err(eval::DEEP),
-                (_, Some(why)) => Err(why),
-                _ if raised && sealed => Err("nothing of it changed"),
-                (true, _) if sealed => Err("a wall cut it"),
-                _ => {
-                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
-                    base0.extend(gave);
-                    let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & (1 << 40 | 1 << 41) != 0).map(|x| (x.0 & !(1 << 40 | 1 << 41), x.1.clone())).collect();
-                    base0.extend(resume::unknown_facts(&prog, &unk));
-                    let held = kept_founded.lock().unwrap();
-                    if sealed {
-                        let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
-                        Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
-                    } else if holds || raised {
-                        let sets = kept_sets.lock().unwrap();
-                        let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
-                    } else {
-                        Ok(resume::give(&prog, std::mem::take(&mut base0), std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
+                if partly {
+                    let sets = kept_sets.lock().unwrap();
+                    for (r, e) in results.iter_mut().enumerate() {
+                        if !is_whole(r) {
+                            (e.0, e.2) = (0, Default::default());
+                        } else if e.2.is_empty() && prog.rels[r].arity > 0 {
+                            let of = || sets.iter().filter_map(|sh| sh.get(r));
+                            e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect::<Vec<u64>>()).into();
+                        }
                     }
                 }
+                let said = by_file.as_ref().filter(|_| keep_state && !cut).map(|s| {
+                    s.words(&base0, |n, a| prog.rel_ix.contains_key(&(n.to_string(), a)) && !gave.iter().any(|f| f.0 == n && f.1 == a))
+                });
+                if keep_state {
+                    *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
+                        (true, _) if !partly => Err("a wall cut it"),
+                        _ if !partly && delta::holds_deep(&prog) => Err(eval::DEEP),
+                        (_, Some(why)) => Err(why),
+                        _ if raised && sealed => Err("nothing of it changed"),
+                        (true, _) if sealed => Err("a wall cut it"),
+                        _ => {
+                            base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
+                            base0.extend(gave);
+                            let unk: Vec<(usize, Vec<u64>)> = unk_rows.lock().unwrap().iter().filter(|x| x.0 & (1 << 40 | 1 << 41) != 0).map(|x| (x.0 & !(1 << 40 | 1 << 41), x.1.clone())).collect();
+                            base0.extend(resume::unknown_facts(&prog, &unk));
+                            let held = kept_founded.lock().unwrap();
+                            if sealed {
+                                let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
+                                Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
+                            } else if holds || raised {
+                                let sets = kept_sets.lock().unwrap();
+                                let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                                spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
+                            } else {
+                                Ok(resume::give(&prog, std::mem::take(&mut base0), std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
+                            }
+                        }
+                    }
+                    .into();
+                }
+                // the questions are answered, and what is kept is what was gathered: the sets go before a third copy is made
+                // (whole vscode: three of 10 GB, where the disk had room for two and the third lay in the heap)
+                if !raised && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && unheld {
+                    kept_sets.lock().unwrap().clear();
+                }
+                ((!cut || partly) && !raised).then(|| {
+                    // (of a world a wall stopped only what is whole is taken by the next run: the rest, the rows that ran away
+                    // among them, is not written)
+                    if cut {
+                        results.iter_mut().enumerate().filter(|(r, _)| !is_whole(*r) && !prog.rels[*r].name.contains('$')).for_each(|(_, x)| *x = Default::default());
+                    }
+                    let bytes = results.iter().map(|r| r.2.len() * 8).sum();
+                    let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
+                    let lost = cut && !faults.is_empty() || of_cells;
+                    if eval::trace() && lost {
+                        eprintln!("no layer of it is told whole: {} holes", holes.len() / 2);
+                    }
+                    img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
+                    img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
+                    (img.cut, img.aged) = (cut, aged);
+                    img.stated(said.unwrap_or_default());
+                    img
+                })
             }
-            .into();
+        };
+        if deferred {
+            *KEEP_DUE.lock().unwrap() = Some((bytes, Box::new(keep)));
+            *HANDED.lock().unwrap() = session.take();
+            return;
         }
-        // the questions are answered, and what is kept is what was gathered: the sets go before a third copy is made
-        // (whole vscode: three of 10 GB, where the disk had room for two and the third lay in the heap)
-        if !raised && !HOLD.load(std::sync::atomic::Ordering::Relaxed) && session.as_ref().is_none_or(|s| s.eval.held.is_none()) {
-            kept_sets.lock().unwrap().clear();
-        }
-        let img = ((!cut || partly) && !raised).then(|| {
-            // (of a world a wall stopped only what is whole is taken by the next run: the rest, the rows that ran away
-            // among them, is not written)
-            if cut {
-                results.iter_mut().enumerate().filter(|(r, _)| !is_whole(*r) && !prog.rels[*r].name.contains('$')).for_each(|(_, x)| *x = Default::default());
-            }
-            let bytes = results.iter().map(|r| r.2.len() * 8).sum();
-            let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
-            let lost = cut && !faults.is_empty() || of_cells;
-            if eval::trace() && lost {
-                eprintln!("no layer of it is told whole: {} holes", holes.len() / 2);
-            }
-            img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
-            img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
-            (img.cut, img.aged) = (cut, aged);
-            img.stated(said.unwrap_or_default());
-            img
-        });
+        let img = keep();
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
             *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
