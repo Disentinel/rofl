@@ -5246,8 +5246,11 @@ work(w_many_facts_come_by_delta_dearer_than_anew,
   "TWO MILLION FACTS ADDED TO A LIVE WORLD OF A MILLION AND A HALF TOOK 68 s BY DELTA, WHERE THE WHOLE IS EVALUATED IN 26 (2026-12-24: rustix and futures-util added to a world of tokio, @rust). A change that takes out more than an eighth is evaluated anew; one that brings in more than the world holds is not. Next: the same measure for what comes. DONE the same day: more than 100 000 facts and more than a quarter of what the world holds are evaluated anew (f_many_new_facts_are_evaluated_anew).").
 work_state(w_many_facts_come_by_delta_dearer_than_anew, done).
 work(w_the_first_edit_of_a_large_world_fills_the_disk,
-  "THE FIRST EDIT OF ALL OF vscode SPILLS 11 GB BESIDE THE KEPT 8.6 (2026-12-24, f_an_edit_starts_where_the_fewest_rows_are): the world raised holds 2.5 GB, and by layer 99 of what the edit may take out it is at the 10 GB wall. The indexes over the kept rows (`placed`) are 8 bytes a row and 338 M rows, one relation of 10 M rows placed up to six ways, and none is let go when the last layer that reads it is past. Next: the bytes of each said in the census, and an index dropped once no layer left reads it.").
-work_state(w_the_first_edit_of_a_large_world_fills_the_disk, open).
+  "THE FIRST EDIT OF ALL OF vscode SPILLS 11 GB BESIDE THE KEPT 8.6 (2026-12-24, f_an_edit_starts_where_the_fewest_rows_are): the world raised holds 2.5 GB, and by layer 99 of what the edit may take out it is at the 10 GB wall. The indexes over the kept rows (`placed`) are 8 bytes a row and 338 M rows, one relation of 10 M rows placed up to six ways, and none is let go when the last layer that reads it is past. Next: the bytes of each said in the census, and an index dropped once no layer left reads it. DONE 2026-12-27 (f_a_row_come_copied_the_relation_it_came_to): the first edit writes nothing beside the kept file; of what it wrote the indexes were the smaller part.").
+work_state(w_the_first_edit_of_a_large_world_fills_the_disk, done).
+work_closed_by(w_the_first_edit_of_a_large_world_fills_the_disk, "rust/rofl/src/mesh/store.rs").
+work_closed_by(w_the_first_edit_of_a_large_world_fills_the_disk, "rust/rofl/src/mesh/eval.rs").
+work_closed_by(w_the_first_edit_of_a_large_world_fills_the_disk, "rust/rofl/tests/mesh_spill.rs").
 work(w_down_says_nothing_of_a_busy_world,
   "`rofl down` SAYS `0 live worlds lowered` WHILE A LIVE WORLD THAT IS EVALUATING HOLDS 13 GB (2026-12-24): a world busy with a change does not answer in time and is not counted, so the memory stays taken and nothing names the process. Next: a busy world is named with its process and what it is at, and lowered at its next round.").
 work_state(w_down_says_nothing_of_a_busy_world, done).

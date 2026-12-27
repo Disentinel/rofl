@@ -2031,6 +2031,28 @@ impl Program {
         }).collect()
     }
 
+    /// The last layer of a change that reads each store: any plan of it, a rule read backwards among them, reads in the
+    /// layer of its rule, and an aggregate in that of its cells.
+    pub fn change_reads(&self) -> Vec<u32> {
+        let mut last = vec![0; self.stores.len()];
+        let mut read = |arr: usize, s: u32| {
+            let l = &mut last[self.arrs[arr].store];
+            *l = (*l).max(s);
+        };
+        for p in &self.plans {
+            let s = self.rules[p.rule].stratum;
+            for step in &p.steps {
+                match step {
+                    Step::Look { arr, or, .. } => std::iter::once(*arr).chain(or.iter().map(|o| o.arr)).for_each(|a| read(a, s)),
+                    Step::Agg { arr, .. } => read(*arr, s),
+                    _ => {}
+                }
+            }
+        }
+        self.aggs.iter().for_each(|a| read(a.arr, self.rels[a.into].stratum));
+        last
+    }
+
     /// The relations `kept` layered below every other, each in the order it was; the layer between, which no
     /// relation is in: the facts of the others are given there, and the evaluation goes on from it.
     pub fn below(&mut self, kept: &[bool]) -> u64 {

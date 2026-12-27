@@ -3049,7 +3049,7 @@ pub fn main(args: Vec<String>) {
                                             let mut hs = SHARE_HOMES.lock().unwrap();
                                             hs.resize(val::HOMES, 0);
                                             for set in wk.cx.sets.iter().filter(|s| s.w > 0) {
-                                                for row in set.rows[..set.n * set.w].chunks(set.w) {
+                                                for row in (0..set.n).map(|i| set.row(i)) {
                                                     if let Some(m) = val::home(row[0]) {
                                                         hs[m as usize] += 1;
                                                     }
@@ -3093,11 +3093,11 @@ pub fn main(args: Vec<String>) {
                                         });
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
-                                            unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
+                                            unk_rows.lock().unwrap().push((i, u.rows.words().copied().collect()));
                                         }
                                         if below_child {
                                             for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0 && u.w > 0) {
-                                                unk_rows.lock().unwrap().push((i | 1 << 42, u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()));
+                                                unk_rows.lock().unwrap().push((i | 1 << 42, (0..u.n).map(|k| u.row(k)).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()));
                                             }
                                         }
                                         if all_unk || why_unk {
@@ -3106,7 +3106,7 @@ pub fn main(args: Vec<String>) {
                                                 let rows: Vec<u64> = if u.w == 0 {
                                                     if wk.cx.sets[i].n > 0 { continue } else { Vec::new() }
                                                 } else {
-                                                    u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
+                                                    (0..u.n).map(|k| u.row(k)).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
                                                 };
                                                 if u.w == 0 || !rows.is_empty() {
                                                     unk_rows.lock().unwrap().push((i | if all_unk { 1 << 40 } else { 1 << 41 }, rows));
@@ -4887,7 +4887,7 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
 /// Whether each row of `set` is a fact of its relation: none a change took out, none an answer open at a place (which a
 /// relation not open that reads one holds too).
 fn all_facts(set: &store::Set, open: bool) -> bool {
-    set.dead_n == 0 && (open || !set.rows.contains(&eval::any()))
+    set.dead_n == 0 && (open || !set.rows.words().any(|&v| v == eval::any()))
 }
 
 /// The facts of relation `r` one worker holds, put with those of the workers before it.
@@ -4895,9 +4895,11 @@ fn gather_rows(prog: &plan::Program, r: usize, set: &store::Set, gather: bool, e
     let open = prog.rels[r].open;
     if all_facts(set, open) {
         e.0 += set.n;
-        e.1 = hashed(&set.rows, set.w, e.1);
-        if gather || open {
-            e.2.vec().extend_from_slice(&set.rows);
+        for rows in set.rows.parts() {
+            e.1 = hashed(rows, set.w, e.1);
+            if gather || open {
+                e.2.vec().extend_from_slice(rows);
+            }
         }
         return;
     }
@@ -4936,12 +4938,12 @@ fn lend_rows(prog: &plan::Program, sets: &mut [Vec<store::Set>], left: &[(usize,
         let mut all = spill::copy(len * 8, || Vec::with_capacity(len));
         for &w in &of {
             let rows = std::mem::take(&mut sets[w][r].rows);
-            all.extend_from_slice(&rows);
+            rows.parts().iter().for_each(|p| all.extend_from_slice(p));
         }
         (e.0, e.1) = (len / prog.rels[r].arity, hashed(&all, prog.rels[r].arity, 0));
         let all = Arc::new(all);
         for (k, &w) in of.iter().enumerate() {
-            sets[w][r].rows = store::Words::Lent(Arc::clone(&all), if k == 0 { 0 } else { ends[k - 1] }..ends[k]);
+            sets[w][r].rows = store::Words::Lent(Arc::clone(&all), if k == 0 { 0 } else { ends[k - 1] }..ends[k]).into();
         }
         e.2 = store::Words::Lent(all, 0..len);
     }

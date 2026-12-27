@@ -2838,7 +2838,7 @@ impl<'a> Why<'a> {
         if self.sites.is_none() {
             let rows = |name: &str, arity: usize| -> Vec<val::Val> {
                 let Some(r) = self.prog.rels.iter().position(|r| r.name == name && r.arity == arity) else { return Vec::new() };
-                self.sets.iter().flat_map(|w| w[r].rows[..w[r].n * w[r].w].to_vec()).collect()
+                self.sets.iter().flat_map(|w| w[r].rows.words().copied()).collect()
             };
             // (the texts are made of the value asked alone: a kept world's values are defined as they are shown)
             let mut at: HashMap<val::Val, (val::Val, val::Val)> = HashMap::default();

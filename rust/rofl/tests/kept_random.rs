@@ -34,6 +34,8 @@ impl Rng {
 /// One world in a directory of its own: asked over its kept worlds, and from nothing.
 struct Asked {
     dir: PathBuf,
+    /// The kept world has far less memory than it takes, so an edit lets go of its indexes layer by layer.
+    short: bool,
 }
 
 impl Asked {
@@ -41,12 +43,16 @@ impl Asked {
         let dir = std::env::temp_dir().join(format!("rofl-kept-random-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Asked { dir }
+        Asked { dir, short: false }
     }
     fn run(&self, cache: &str, args: &[&str], ends: Duration) -> (Option<i32>, String, String) {
         // (to files: a world raised to stay live holds what it was started with)
         let (o, e) = (self.dir.join("said.out"), self.dir.join("said.err"));
-        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&self.dir).env("XDG_CACHE_HOME", self.dir.join(cache)).stdout(File::create(&o).unwrap()).stderr(File::create(&e).unwrap()).spawn().unwrap();
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        if self.short && cache == "kept" {
+            c.envs([("ROFL_MEMORY", "1M"), ("ROFL_SPILL_RESERVE", "0"), ("ROFL_WATCH_MS", "1")]);
+        }
+        let mut c = c.args(args).current_dir(&self.dir).env("XDG_CACHE_HOME", self.dir.join(cache)).stdout(File::create(&o).unwrap()).stderr(File::create(&e).unwrap()).spawn().unwrap();
         let t0 = Instant::now();
         let code = loop {
             match c.try_wait().unwrap() {
@@ -176,10 +182,15 @@ fn question(r: &mut Rng) -> Vec<String> {
 }
 
 fn made(of: Of, seed: u64, worlds: u64) {
+    made_in(of, seed, worlds, false);
+}
+
+fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
     let mut bad = Vec::new();
     for s in seed..seed + worlds {
         let r = &mut Rng(s);
-        let w = Asked::new(&format!("made-{s}"));
+        let mut w = Asked::new(&format!("made-{s}"));
+        w.short = short;
         let mut facts: Vec<Vec<String>> = (0..2).map(|_| (0..2 + r.below(7)).map(|_| fact(r)).collect()).collect();
         let mut rules: Vec<String> = (0..3 + r.below(6)).map(|_| rule(r, of)).collect();
         let mut parent = [None; NAMES.len()];
@@ -253,6 +264,13 @@ fn worlds_that_seal_their_derivations() {
 #[test]
 fn worlds_that_hold_an_unknown() {
     made(Of::Unknown, 5000, 30);
+}
+
+#[test]
+fn worlds_edited_in_short_memory() {
+    for (of, seed) in [(Of::Plain, 6000), (Of::Lattice, 6100), (Of::Tree, 6200), (Of::Sealed, 6300)] {
+        made_in(of, seed, 10, true);
+    }
 }
 
 /// One `rofl serve`, asked line by line.
