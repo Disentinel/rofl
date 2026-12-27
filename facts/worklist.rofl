@@ -5140,7 +5140,8 @@ work_closed_by(w_rust_cfg_twins, "domains/cs/software/code/rust/cfg.rofl").
 
 work(w_cells_are_asked_with_other_heights,
   "agg_sealed ASKED LEAVES OUT FOUR CELLS (2026-12-24). The tables of the kernel (agg_cell, agg_sealed, agg_member, hole, shrug, unknown) were asked of both engines over the 466 small worlds of facts/checks.rofl. A cell a hole holds whose group nobody asked for was missing and is told now; of agg_precise_holes four are missing still (rules r8c09006d and r972d00cf over g3 and g7). Elsewhere the engine names more cells than src/api.ts, which leaves out those over the kernel's own relations. Next: which path of the aggregate holes those four without noting the group.").
-work_state(w_cells_are_asked_with_other_heights, open).
+work_state(w_cells_are_asked_with_other_heights, done).
+work_closed_by(w_cells_are_asked_with_other_heights, "examples/checks/agg-cells-named.rofl").
 work(w_derivations_asked_of_calls_and_ticks,
   "derived_by ASKED OF rofl serve AFTER TICKS IS OF THE LAST TICK ONLY (2026-12-24). `rofl load --ticks` tells the derivations of every tick; a session told to tick keeps those of a past tick only where derived_by was asked before it, and marks the answer partial otherwise. 7 worlds, owed in facts/checks.rofl. Next: a session of a world with derivations asked for keeps each tick's, or the answer names the ticks it is missing.").
 work_state(w_derivations_asked_of_calls_and_ticks, open).

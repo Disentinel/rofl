@@ -1420,6 +1420,9 @@ fn typed_unk(t: &T, slots: &[Val]) -> bool {
 }
 
 fn fault(t: &T, slots: &[Val]) -> &'static str {
+    if let Some(o) = opened(t) {
+        return fault(&o, slots);
+    }
     let d = val::dict();
     match t {
         T::Func(name, args) => {
@@ -2921,7 +2924,8 @@ impl Cx {
         if let Some(h) = prog.hole.filter(|_| self.hunt.is_none()) {
             if !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")) {
                 prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
-            } else if why != "support_withdrawn" {
+            }
+            if why != "support_withdrawn" {
                 prog.faulted_rules.lock().unwrap().insert(at);
             }
             if epoch_of(cur) > 0 {
@@ -2932,6 +2936,18 @@ impl Cx {
                 prog.holed_now.lock().unwrap().insert((at, why));
             }
             self.emit(prog, h, &[at, why], cur, &[AXIOM]);
+        }
+    }
+
+    /// The hole of a lattice's cell an unknown contribution withdrew, said once its layer is done: a cell a fault holed
+    /// says the fault alone.
+    fn withdrawn_cell(&mut self, prog: &Program, rel: usize, key: &[Val], cell: Val, cur: u64) {
+        if self.hunt.is_some() || brk!("cell_two_reasons" => true; false) {
+            return self.hole_fact(prog, cell, "support_withdrawn", cur);
+        }
+        prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+        if self.left_out.insert(cell) {
+            self.pending_wd.push((cell, rel, key.iter().copied().chain([unk()]).collect()));
         }
     }
 
@@ -3789,13 +3805,9 @@ pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     d.func(d.atom("$lattice"), &[d.atom(name), d.atom(book), val::int(tick()), list])
 }
 
-/// The end of a cell's key past its group, by rule: a counting tag's book.
-pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
-
 pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
-    let tail = CELL_TAILS.lock().unwrap().get(rid).copied().unwrap_or_else(|| d.atom("$nil"));
-    let list = key.iter().rev().fold(tail, |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
+    let list = key.iter().rev().fold(d.atom("$nil"), |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
     d.func(d.atom("$cell"), &[*rid, val::int(*at), val::int(tick()), list])
 }
 
@@ -3822,20 +3834,6 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
         cx.unk -= 1;
         return;
     }
-    // an overflow over a value since improved on is no fault: the firing fails
-    if why == "arith_overflow" && !prog.moot.is_empty() {
-        let rule = &prog.rules[prog.plans[p].rule];
-        if let Some(own) = prog.rels[rule.head.rel].own.filter(|_| prog.rels[rule.head.rel].lat.is_some()) {
-            let key: Option<Vec<Val>> = rule.head.args[..own].iter().map(|a| {
-                let mut vs = Vec::new();
-                a.vars(&mut vs);
-                vs.iter().all(|v| before[*v as usize]).then(|| build(a, slots))
-            }).collect();
-            if key.is_some_and(|key| prog.moot.contains(&(rule.head.rel, key))) {
-                return;
-            }
-        }
-    }
     // a change says every fault anew once what is known is settled: here only that the rule met one
     if cx.unk == 0 && phase(cur) >= ADD {
         if let Some(at) = prog.faulted_at.get(prog.plans[p].rule) {
@@ -3848,10 +3846,20 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     label_fault(prog, p, k, &before, slots, &mut s2, why);
     let head = &prog.rules[prog.plans[p].rule].head;
     let whole = prog.rels[head.rel].own.filter(|_| prog.rels[head.rel].lat.is_some()).is_some_and(|own| {
+        // (what the body names before the fault binds it, though the plan joins it later)
+        let mut named = Vec::new();
+        for b in prog.rules[prog.plans[p].rule].body.iter().take(step_at(&prog.plans[p].steps[k])).filter(|_| brk!("key_bound_late" => false; true)) {
+            match b {
+                B::Pos(a) => a.args.iter().for_each(|t| t.vars(&mut named)),
+                B::Op(_, l, _) => l.vars(&mut named),
+                B::Agg(_, args) => args.iter().for_each(|t| t.vars(&mut named)),
+                B::Neg(_) => {}
+            }
+        }
         head.args[..own].iter().any(|a| {
             let mut vs = Vec::new();
             a.vars(&mut vs);
-            vs.iter().any(|v| !before[*v as usize])
+            vs.iter().any(|v| !before[*v as usize] && !named.contains(v))
         })
     });
     let was_whole = std::mem::replace(&mut cx.fault_whole, whole);
@@ -4219,6 +4227,10 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
     let rule = &prog.rules[plan.rule];
     // a lattice's cell whose key is not known may be any: every cell is
     if let (Some(_), Some(k)) = (&prog.rels[rule.head.rel].lat, prog.rels[rule.head.rel].own) {
+        // an overflow over a value since improved on is no fault: the firing fails
+        if cx.fault == Some("arith_overflow") && !cx.fault_whole && !prog.moot.is_empty() && prog.moot.contains(&(rule.head.rel, row[..k].to_vec())) {
+            return;
+        }
         if cx.fault_whole && cx.fault.is_some() || row[..k].iter().any(|&v| v == unk() || crate::mesh::label::wild(v)) {
             row[..n].fill(unk());
         }
@@ -4389,7 +4401,7 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
             }
         } else if k < n && !prog.frozen.contains_key(&(rule.head.rel, row[..k].to_vec())) {
             let cell = lattice_term(&r.name, &row[..k]);
-            cx.hole_fact(prog, cell, "support_withdrawn", cur);
+            cx.withdrawn_cell(prog, rule.head.rel, &row[..k], cell, cur);
             if !cx.ulat.is_empty() {
                 let mut reached = prog.reached.lock().unwrap();
                 reached.extend(cx.ulat.iter().map(|(l, key)| (rule.head.rel, row[..k].to_vec(), *l, key.clone(), rule.rid)));
@@ -5511,7 +5523,7 @@ impl Worker {
         if now.is_empty() {
             return Vec::new();
         }
-        // (a rule that faulted says its fault alone)
+        // (a rule that faulted says its fault alone, and so does a lattice's cell)
         let mut said = prog.faulted_rules.lock().unwrap().clone();
         let left: Vec<Late> = {
             read_all!(self.shards, g, sh);
@@ -5519,7 +5531,7 @@ impl Worker {
             now.into_iter().filter(|(a, r, row)| !said.contains(a) && !known(*r, row) && (by_rows(*r, row) || said.insert(*a))).collect()
         };
         let on = crate::mesh::shrug::on_a_hole(&prog, left.iter().map(|x| x.0).collect());
-        let left = left.into_iter().filter(|x| on.contains(&x.0) && brk!("left_out_unsaid" => false; true));
+        let left = left.into_iter().filter(|x| (on.contains(&x.0) || prog.rels[x.1].lat.is_some()) && brk!("left_out_unsaid" => false; true));
         if below.is_none() {
             return left.collect();
         }
@@ -5929,6 +5941,8 @@ impl Worker {
         let mut hole_val: crate::mesh::HashMap<(usize, Vec<Val>), Val> = crate::mesh::HashMap::default();
         let mut capped: Vec<(usize, Vec<Val>, i64)> = Vec::new();
         let mut newrows: Vec<(usize, Vec<Val>, Val, bool)> = Vec::new();
+        // where the cells are told: a group its fold finds, which no premise of the rule asks by its key
+        let found = |ai: usize, k: &[Val]| prog.asked_cells && prog.aggs[ai].share.is_none() && !prog.looks_up(ai) && !k.iter().any(|&v| crate::mesh::label::wild(v) || v == unk());
         {
             read_all!(self.shards, g_h, sh_h);
             if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
@@ -6128,6 +6142,10 @@ impl Worker {
                         }
                         return;
                     }
+                    // (a member that could make no value of its group is no less a member of it)
+                    if !makes && !open && found(ai, uk) && brk!("cells_unknown_group" => false; true) {
+                        self.cx.asked.insert((ai, uk.to_vec(), true));
+                    }
                     if (open || !any) && makes && (self.cx.me == 0 || !open) && (ag.desc.is_empty() || open || rank_moved(&ag.desc, None, &row[g..])) {
                         if open {
                             holes.push((ai, uk.to_vec(), "support_withdrawn"));
@@ -6265,6 +6283,9 @@ impl Worker {
                             prog.regions_capped.lock().unwrap().insert(cell_term(c, k), n);
                         }
                         holes.push((ai, k.clone(), if capped_at.is_some() { "regions_capped" } else { "support_withdrawn" }));
+                    } else if found(ai, k) && brk!("cells_unknown_group" => false; true) {
+                        // (a group of no known member, its value none for certain, is sealed all the same)
+                        self.cx.asked.insert((ai, k.clone(), true));
                     }
                 }
                 // the group each member open at a labeled place makes
@@ -6405,8 +6426,8 @@ impl Worker {
                 let cell = lattice_term(&prog.rels[ag.of].name, &row);
                 self.cx.hole_fact(&prog, cell, why, t);
             }
-            // a group a hole holds is a cell with no value, asked or found
-            if prog.asked_cells && ag.share.is_none() && !row.iter().any(|&v| crate::mesh::label::wild(v) || v == unk()) {
+            // a group a hole holds is a cell with no value
+            if found(ai, &row) {
                 self.cx.asked.insert((ai, row.clone(), true));
             }
             let np = np_keys.contains(&(ai, row.clone()));

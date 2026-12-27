@@ -316,6 +316,26 @@ pub struct Dom {
     pub nvars: usize,
 }
 
+/// Whether `to` is read from `from`, at any remove, by `deps`.
+pub fn reach(deps: &[Vec<usize>], from: usize, to: usize) -> bool {
+    let mut seen = vec![false; deps.len()];
+    let mut todo = vec![from];
+    while let Some(x) = todo.pop() {
+        for &y in deps.get(x).into_iter().flatten() {
+            if y == to {
+                return true;
+            }
+            if !std::mem::replace(&mut seen[y], true) {
+                todo.push(y);
+            }
+        }
+    }
+    false
+}
+
+/// A fault of a lattice's contribution: its cell, the rule, the reason, the lattice values it read, the cell by its key.
+pub type LatFault = (Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>));
+
 #[derive(Default)]
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
@@ -428,6 +448,8 @@ pub struct Program {
     /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
     /// engine withdraws a holed cell's value from every reader.
     pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// The rows of `hole` of the faults an evaluation before this one met round a recursion it now holds.
+    pub ring_faults: Vec<Val>,
     /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
     pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
     /// Of each relation, whether a rule of it met a hole or an unknown, whatever came of it.
@@ -461,7 +483,7 @@ pub struct Program {
     pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
-    /// The rules a fault of their own was met in, by their marker.
+    /// The rules a fault of their own was met in, by their marker, and the cells a fault holed.
     pub faulted_rules: std::sync::Mutex<crate::mesh::HashSet<Val>>,
     /// The atoms the alternating fixpoint left undefined, as a shrug names them.
     pub undefined: crate::mesh::HashSet<Val>,
@@ -476,7 +498,7 @@ pub struct Program {
     pub wd_rows: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
     /// fault on a value since improved on leaves no hole.
-    pub lat_faults: std::sync::Mutex<Vec<(Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>))>>,
+    pub lat_faults: std::sync::Mutex<Vec<LatFault>>,
     /// The lattice cells whose overflows an evaluation before found over values since improved on: such a firing
     /// fails here.
     pub moot: crate::mesh::HashSet<(usize, Vec<Val>)>,
@@ -536,6 +558,20 @@ pub struct RRule {
     pub added: usize,
 }
 
+impl RRule {
+    /// Whether a premise of the rule, an aggregate's members among them, reads a relation `is` takes.
+    pub fn reads(&self, is: &dyn Fn(&str) -> bool) -> bool {
+        fn any(b: &RB, is: &dyn Fn(&str) -> bool) -> bool {
+            match b {
+                RB::Pos(l) | RB::Neg(l) => is(&l.rel),
+                RB::Agg(a) => brk!("ledger_unread_in_aggregate" => false; a.body.iter().any(|b| any(b, is))),
+                _ => false,
+            }
+        }
+        self.body.iter().any(|b| any(b, is))
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum RB {
     Pos(RawLit),
@@ -551,6 +587,21 @@ pub struct RAgg {
     pub vals: Vec<T>,
     pub keys: Vec<T>,
     pub body: Vec<RB>,
+    /// Its members in more books than one, each book of a variable only the aggregate names: what each writes, with
+    /// where its part of `body` ends. Empty: the one the aggregate writes.
+    pub parts: Vec<(Vec<T>, Vec<T>, usize)>,
+    /// The books the rule's copy fixes, each a shared variable of the aggregate: its place among them.
+    pub books: Vec<(usize, Val)>,
+}
+
+impl RAgg {
+    pub fn each(&self) -> Vec<RAgg> {
+        if self.parts.is_empty() {
+            return vec![self.clone()];
+        }
+        let from = std::iter::once(0).chain(self.parts.iter().map(|p| p.2));
+        self.parts.iter().zip(from).map(|((vals, keys, to), from)| RAgg { vals: vals.clone(), keys: keys.clone(), body: self.body[from..*to].to_vec(), parts: Vec::new(), ..self.clone() }).collect()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -869,13 +920,9 @@ impl Program {
         v
     }
 
-    /// The widenings: each hull's N, its thresholds and the rules that count toward it.
-    pub fn set_widen(&mut self, widens: &[(String, u64)]) {
-        if widens.is_empty() {
-            return;
-        }
-        let n = self.rels.len();
-        let mut deps: Vec<Vec<usize>> = vec![Vec::new(); n];
+    /// Per relation, those its rules read.
+    pub fn deps(&self) -> Vec<Vec<usize>> {
+        let mut deps: Vec<Vec<usize>> = vec![Vec::new(); self.rels.len()];
         for r in &self.rules {
             for b in &r.body {
                 match b {
@@ -888,6 +935,16 @@ impl Program {
         for a in &self.aggs {
             deps[a.into].push(a.of);
         }
+        deps
+    }
+
+    /// The widenings: each hull's N, its thresholds and the rules that count toward it.
+    pub fn set_widen(&mut self, widens: &[(String, u64)]) {
+        if widens.is_empty() {
+            return;
+        }
+        let n = self.rels.len();
+        let deps = self.deps();
         let reach = |from: usize| {
             let mut seen = vec![false; n];
             let mut todo = vec![from];
@@ -935,19 +992,7 @@ impl Program {
 
     /// Whether `from`'s rules read `to`, at any remove.
     pub fn reaches(&self, from: usize, to: usize) -> bool {
-        let mut seen = vec![false; self.rels.len()];
-        let mut todo = vec![from];
-        while let Some(x) = todo.pop() {
-            for &y in self.wdeps.get(x).into_iter().flatten() {
-                if y == to {
-                    return true;
-                }
-                if !std::mem::replace(&mut seen[y], true) {
-                    todo.push(y);
-                }
-            }
-        }
-        false
+        reach(&self.wdeps, from, to)
     }
 
     pub fn rel(&mut self, name: &str, arity: usize) -> usize {
@@ -1046,7 +1091,7 @@ impl Program {
     /// A rule with its aggregates taken out into relations of their own.
     /// The members of the aggregate `a`, premise `k` of `r`, as a relation concluded by a rule of its own; and how many
     /// premises of `r` that rule reads before the aggregate's.
-    fn members(&mut self, r: &RRule, k: usize, a: &RAgg, corr: &[u16], name: String, args: Vec<T>) -> Result<(usize, usize), String> {
+    fn members(&mut self, r: &RRule, k: usize, a: &RAgg, corr: &[u16], name: String, args: &dyn Fn(&RAgg) -> Vec<T>) -> Result<(usize, usize), String> {
         // a correlation the members do not bind themselves (`?AX is ?X + ?DX`) comes from the premises before; where the
         // holes are read, so does every one: a group nothing asks leaves none
         let mut own = Vec::new();
@@ -1056,10 +1101,11 @@ impl Program {
             body.extend(bound_prefix(&r.body[..k]));
         }
         let skip = body.len();
-        body.extend(a.body.iter().cloned());
-        let rule = RRule { text: format!("{name} of {}", r.text), head: RawLit { rel: name.clone(), args }, body, nvars: r.nvars, names: r.names.clone(), added: 0 };
-        self.add_rule(&rule)?;
-        Ok((self.rel_ix[&(name, rule.head.args.len())], skip))
+        for part in a.each() {
+            let body = body.iter().chain(&part.body).cloned().collect();
+            self.add_rule(&RRule { text: format!("{name} of {}", r.text), head: RawLit { rel: name.clone(), args: args(&part) }, body, nvars: r.nvars, names: r.names.clone(), added: 0 })?;
+        }
+        Ok((self.rel_ix[&(name, args(a).len())], skip))
     }
 
     fn add_rule(&mut self, r: &RRule) -> Result<(), String> {
@@ -1137,22 +1183,26 @@ impl Program {
                     if let Some(v) = share {
                         corr.retain(|x| *x != v);
                     }
-                    let by: Vec<T> = corr.iter().chain(group.iter()).map(|v| T::Var(*v)).collect();
+                    // (a book the rule's copy fixes is in the group as in its cell's name: the cells of two books are two)
+                    let books = brk!("cell_book_unnamed" => &[][..]; &a.books[..]);
+                    let by: Vec<T> = corr.iter().chain(group.iter()).map(|v| T::Var(*v)).chain(books.iter().map(|b| T::Const(b.1))).collect();
+                    let with_books = |mut key: Vec<usize>| {
+                        books.iter().enumerate().for_each(|(i, b)| key.insert(b.0.min(key.len()), named.len() + i));
+                        key
+                    };
                     if a.op == "atleast" {
                         // a threshold: its members by group, each group's count raised by each new one, read as
                         // `count >= N`; monotone, so it may recurse
                         let tk = self.fold_name("$thr", r, k);
                         let of_name = format!("$thr{tk}");
-                        let mut of_args = by.clone();
-                        of_args.extend(a.vals.iter().cloned());
-                        let (of, skip) = self.members(r, k, a, &corr, of_name, of_args)?;
+                        let (of, skip) = self.members(r, k, a, &corr, of_name, &|a| [by.clone(), a.vals.clone()].concat())?;
                         let cnt = self.rel(&format!("$thrc{tk}"), by.len() + 1);
                         self.rels[of].own = Some(by.len());
                         self.rels[of].thr = Some(cnt);
                         let mut shared = Vec::new();
                         a.vals.iter().for_each(|t| t.vars(&mut shared));
                         a.body.iter().for_each(|x| rb_vars(x, &mut shared));
-                        let key = places(&shared, &named);
+                        let key = with_books(places(&shared, &named));
                         self.thrs.push(ThrDef { cnt, of, group: by.len(), text: agg_text(&r.text, "at_least", 0), cell: (rule_id(&r.text), k as i64 + 1, key), skip, by: by.clone(), need: a.result.clone() });
                         let mut args = by;
                         args.push(a.result.clone());
@@ -1163,27 +1213,25 @@ impl Program {
                     let ak = self.fold_name("$agg|", r, k);
                     let of_name = format!("$agg|{ak}");
                     let into_name = format!("$aggv|{ak}");
-                    let mut of_args = by.clone();
-                    match a.op.as_str() {
-                        "count" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
-                        "sum" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
-                        "min" | "max" | "or" | "and" => of_args.extend(a.vals.iter().cloned()),
-                        "median" | "quantile" | "rank" if share.is_some() => of_args.extend(a.vals[1..].iter().chain(a.keys.iter()).cloned()),
-                        "median" | "quantile" => of_args.extend(a.vals.iter().chain(a.keys.iter()).cloned()),
-                        "rank" if a.keys.is_empty() && a.vals.len() == 2 => of_args.extend(a.vals.iter().cloned()),
-                        "rank" if a.keys.len() == a.vals.len() => {
-                            of_args.extend(a.vals.iter().cloned());
-                            of_args.extend(a.keys.iter().map(|k| key_dir(k).1));
-                        }
-                        "rank" if !a.keys.is_empty() => {
-                            let id = r.text.split(' ').next().unwrap_or_default();
-                            return Err(format!("program rejected: rule {id}: a rank over a tuple takes a key for every subject: rank(S1, S2 ; K1, desc(K2) : body)"));
-                        }
-                        op => return Err(format!("not built yet, the aggregate {op}: {}", r.text)),
+                    let id = r.text.split(' ').next().unwrap_or_default();
+                    if a.op == "rank" && !a.keys.is_empty() && a.keys.len() != a.vals.len() {
+                        return Err(format!("program rejected: rule {id}: a rank over a tuple takes a key for every subject: rank(S1, S2 ; K1, desc(K2) : body)"));
                     }
+                    if a.op == "rank" && a.keys.is_empty() && a.vals.len() != 2 {
+                        return Err(format!("not built yet, the aggregate {}: {}", a.op, r.text));
+                    }
+                    let of_args = |a: &RAgg| -> Vec<T> {
+                        let vals = a.vals[share.is_some() as usize..].iter().cloned();
+                        let keys: Vec<T> = match a.op.as_str() {
+                            "min" | "max" | "or" | "and" => Vec::new(),
+                            "rank" if share.is_none() => a.keys.iter().map(|k| key_dir(k).1).collect(),
+                            _ => a.keys.clone(),
+                        };
+                        by.iter().cloned().chain(vals).chain(keys).collect()
+                    };
                     let mut hv = Vec::new();
-                    of_args.iter().for_each(|t| t.vars(&mut hv));
-                    let (of, skip) = self.members(r, k, a, &corr, of_name, of_args)?;
+                    of_args(a).iter().for_each(|t| t.vars(&mut hv));
+                    let (of, skip) = self.members(r, k, a, &corr, of_name, &of_args)?;
                     let into = self.rel(&into_name, by.len() + 1);
                     let arr = self.arr(of, (0..by.len()).collect());
                     let empty = (group.is_empty() && (a.op == "count" || a.op == "sum") && brk!("empty_none" => false; true)).then_some(val::int(0));
@@ -1192,16 +1240,8 @@ impl Program {
                     let mut shared = Vec::new();
                     a.vals.iter().chain(a.keys.iter()).for_each(|t| t.vars(&mut shared));
                     a.body.iter().for_each(|x| rb_vars(x, &mut shared));
-                    let key = places(&shared, &named);
+                    let key = with_books(places(&shared, &named));
                     let cell = Some((rule_id(&r.text), k as i64 + 1, key));
-                    // a counting tag's cell is keyed by the book too, as the engine's rule of the tag reads it
-                    if let (Some(c), Some((_, b))) = (&cell, r.head.rel.split_once('[')) {
-                        if r.text.split(' ').next().is_some_and(|id| id.ends_with("@count")) {
-                            let d = crate::mesh::val::dict();
-                            let tail = d.func(d.atom("$cons"), &[d.atom(b.trim_end_matches(']')), d.atom("$nil")]);
-                            crate::mesh::eval::CELL_TAILS.lock().unwrap().insert(c.0, tail);
-                        }
-                    }
                     let pct = (a.op == "quantile").then(|| a.vals[0].clone());
                     let mut reads = Vec::new();
                     rb_rels(&a.body, &mut reads);
@@ -1220,6 +1260,11 @@ impl Program {
         }
         self.rules.push(Rule { head, body, nvars, names: r.names.clone(), added: r.added, stratum: 0, text: r.text.clone(), rid: rule_id(&r.text) });
         Ok(())
+    }
+
+    /// Whether the rule of aggregate `ai` looks its cell up by a group bound before it, rather than reading every group.
+    pub fn looks_up(&self, ai: usize) -> bool {
+        self.plans.iter().any(|p| p.steps.iter().any(|s| matches!(s, Step::Agg { agg, .. } if *agg == ai)))
     }
 
     /// The rules a question about `ask` needs, and nothing else.
@@ -1421,8 +1466,8 @@ impl Program {
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
     /// `reads_holes`: a rule the front end's cone left out reads `hole`, as the whole world's do.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool) -> Result<Program, String> {
-        let mut p = Program::default();
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool, asked_cells: bool) -> Result<Program, String> {
+        let mut p = Program { asked_cells, ..Program::default() };
         for (name, ar) in facts {
             p.rel(name, *ar);
         }
@@ -1435,7 +1480,7 @@ impl Program {
         let hole = rel_name("hole", "$kernel");
         // a fault is a hole whether or not a rule reads it
         p.rel(&hole, 2);
-        p.reads_holes = reads_holes || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
+        p.reads_holes = reads_holes || rules.iter().any(|r| r.reads(&|n| n == hole));
         let mut refused = Vec::new();
         for r in rules {
             if let Err(e) = p.add_rule(r) {
@@ -2514,6 +2559,8 @@ impl Program {
                         let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
                         steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None, or: Vec::new() });
                     }
+                    // (where the cells are told, a cell is asked only past every premise written before it)
+                    B::Agg(..) if self.asked_cells && left.iter().any(|&x| x < j && matches!(body[x], B::Pos(_))) => continue,
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) && self.aggs[*i].share.as_ref().is_none_or(|(t, _)| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
                         // (a cell given a layer of the data at a time is given empty where it is: absent, it is not yet)

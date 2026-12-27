@@ -256,6 +256,8 @@ struct Conv<'a> {
     vars: Vec<u32>,
     fixed: Vec<(u32, Val)>,
     books: Vec<(u32, String)>,
+    /// The books of each variable only an aggregate names.
+    within: &'a [(u32, Vec<String>)],
 }
 
 impl Conv<'_> {
@@ -282,17 +284,47 @@ impl Conv<'_> {
                 BodyElem::Pos(l) => RB::Pos(self.lit(l)?),
                 BodyElem::Neg(l) => RB::Neg(self.lit(l)?),
                 BodyElem::Bi { op, l, r } => RB::Op(self.h.name(*op).to_string(), self.t(*l), self.t(*r)),
-                BodyElem::Agg(a) => RB::Agg(RAgg {
-                    op: format!("{:?}", a.op).to_lowercase(),
-                    result: self.t(a.result),
-                    vals: a.vals.iter().map(|x| self.t(*x)).collect(),
-                    keys: a.keys.iter().map(|x| self.t(*x)).collect(),
-                    body: self.body(&a.body)?,
-                }),
+                BodyElem::Agg(a) => RB::Agg(self.agg(a)?),
             });
         }
         Ok(out)
     }
+
+    /// An aggregate, its members read in each book of a variable it alone names.
+    fn agg(&mut self, a: &crate::reflect::Agg) -> Result<RAgg, String> {
+        let books: Vec<(usize, Val)> = a.shared.iter().enumerate().filter_map(|(i, v)| Some((i, self.fixed.iter().find(|x| x.0 == *v)?.1))).collect();
+        let mut out = RAgg { op: format!("{:?}", a.op).to_lowercase(), result: self.t(a.result), vals: Vec::new(), keys: Vec::new(), body: Vec::new(), parts: Vec::new(), books };
+        let mut ways: Vec<Vec<(u32, String)>> = vec![Vec::new()];
+        for v in own_books(a) {
+            let bs = self.within.iter().find(|x| x.0 == v).map(|x| x.1.clone()).unwrap_or_default();
+            ways = ways.into_iter().flat_map(|w| bs.iter().map(move |b| [w.clone(), vec![(v, b.clone())]].concat())).collect();
+        }
+        for w in &ways {
+            let (books, fixed) = (self.books.len(), self.fixed.len());
+            self.fixed.extend(w.iter().map(|(v, b)| (*v, val::dict().atom(b))));
+            self.books.extend(w.iter().cloned());
+            let (vals, keys): (Vec<T>, Vec<T>) = (a.vals.iter().map(|x| self.t(*x)).collect(), a.keys.iter().map(|x| self.t(*x)).collect());
+            out.body.extend(self.body(&a.body)?);
+            self.books.truncate(books);
+            self.fixed.truncate(fixed);
+            (out.vals, out.keys) = (vals.clone(), keys.clone());
+            if ways.len() > 1 {
+                out.parts.push((vals, keys, out.body.len()));
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The variables of an aggregate that name a book of a premise of its own and occur nowhere else in the rule.
+fn own_books(a: &crate::reflect::Agg) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    for b in &a.body {
+        if let Some(v) = (if let BodyElem::Pos(l) = b { book_var(l) } else { None }).filter(|v| brk!("agg_book_split" => false; true) && !a.shared.contains(v) && !out.contains(v)) {
+            out.push(v);
+        }
+    }
+    out
 }
 
 /// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
@@ -900,7 +932,7 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
     let mut doms = Vec::new();
     for dr in &dom_rules {
         for b in books.get(h.name(dr.rel)).into_iter().flatten() {
-            let mut cv = Conv { h, vars: Vec::new(), fixed: Vec::new(), books: Vec::new() };
+            let mut cv = Conv { h, vars: Vec::new(), fixed: Vec::new(), books: Vec::new(), within: &[] };
             let (lo, hi) = (cv.lit(&dr.lo), cv.lit(&dr.hi));
             let body = cv.body(&dr.body);
             match (lo, hi, body) {
@@ -977,8 +1009,17 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
             Some((v, bs, _)) => bs.into_iter().map(|b| vec![(v, b)]).collect(),
             None => vec![Vec::new()],
         };
+        // (one only an aggregate names ranges inside it: the members of every book are of one cell)
+        let within: Vec<(u32, Vec<String>)> = c.body.iter().filter_map(|b| if let BodyElem::Agg(a) = b { Some(a) } else { None }).flat_map(|a| own_books(a).into_iter().map(|v| {
+            let set = a.body.iter().filter_map(|b| if let BodyElem::Pos(l) = b { Some(l) } else { None }).filter(|l| book_var(l) == Some(v)).map(|l| books.get(h.name(l.rel)).cloned().unwrap_or_default()).min_by_key(|s| s.len()).unwrap_or_default();
+            let mut bs: Vec<String> = set.into_iter().filter(|b| !b.starts_with('$')).collect();
+            if bs.is_empty() {
+                bs.push("main".into());
+            }
+            (v, bs)
+        })).collect();
         for l in ls.iter().copied() {
-            let Some(v) = book_var(l) else { continue };
+            let Some(v) = book_var(l).filter(|v| !within.iter().any(|w| w.0 == *v)) else { continue };
             if choices.is_empty() {
                 break;
             }
@@ -995,7 +1036,7 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
         if let Some(v) = guard {
             let others: Vec<(u32, String)> = choices.first().map(|c| c.iter().filter(|x| x.0 != v).cloned().collect()).unwrap_or_default();
             let fixed = others.iter().map(|(x, b)| (*x, val::dict().atom(b))).collect();
-            let mut cv = Conv { h, vars: Vec::new(), fixed, books: others };
+            let mut cv = Conv { h, vars: Vec::new(), fixed, books: others, within: &within };
             if let Ok(mut body) = cv.body(&c.body) {
                 if let Some(i) = cv.vars.iter().position(|x| *x == v) {
                     body.extend(declared.iter().map(|b| RB::Op("!=".into(), T::Var(i as u16), T::Const(val::dict().atom(b)))));
@@ -1006,7 +1047,7 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
         }
         for books_of in choices {
             let fixed = books_of.iter().map(|(v, b)| (*v, val::dict().atom(b))).collect();
-            let mut cv = Conv { h, vars: Vec::new(), fixed, books: books_of };
+            let mut cv = Conv { h, vars: Vec::new(), fixed, books: books_of, within: &within };
             let text = format!("{} {}", h.name(r.id), r.canon);
             let rule = (|| -> Result<RRule, String> {
                 // a conclusion of the next tick goes to a relation of its own, staged for it
@@ -1093,7 +1134,7 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
     });
     let lemmas = s.eval.cut_stage().map_or_else(BTreeSet::new, |st| st.heads.iter().map(|r| s.eval.h.name(*r).to_string()).collect());
     // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
-    let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
+    let reads_shrug = rules.iter().any(|r| r.reads(&|n| n.starts_with("shrug[")));
     let reads_unknown = rules.iter().any(|r| r.body.iter().any(|b| rb_reads(b, "unknown[")));
     if reads_unknown {
         let row = vec![val::dict().atom("unknown")];
@@ -1178,7 +1219,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) {
         use crate::mesh::plan::pos_binds;
         for (k, b) in body.iter().enumerate() {
             if let RB::Agg(a) = b {
-                walk(&a.body, bound.clone(), before.clone(), r, on_demand, needed, call_name, out);
+                a.each().iter().for_each(|p| walk(&p.body, bound.clone(), before.clone(), r, on_demand, needed, call_name, out));
             }
             if let RB::Pos(l) | RB::Neg(l) = b {
                 if on_demand.contains(&l.rel) {

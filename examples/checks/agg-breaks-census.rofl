@@ -465,6 +465,26 @@ brk_expects("label_beside_unknown_unread", "unknown_past_unknown").
 brk("left_out_unsaid"). brk_kind("left_out_unsaid", switch).
 brk_expects("left_out_unsaid", "demand_query").
 brk_expects("left_out_unsaid", "agg_widen_holes").
+brk("cells_round_unshrugged"). brk_kind("cells_round_unshrugged", switch).
+brk_expects("cells_round_unshrugged", "agg_cells_named").
+brk("cells_unasked"). brk_kind("cells_unasked", switch).
+brk_expects("cells_unasked", "agg_cells_named").
+brk("cells_unknown_group"). brk_kind("cells_unknown_group", switch).
+brk_expects("cells_unknown_group", "agg_cells_named").
+brk("cell_book_unnamed"). brk_kind("cell_book_unnamed", switch).
+brk_expects("cell_book_unnamed", "agg_cells_named").
+brk("agg_book_split"). brk_kind("agg_book_split", switch).
+brk_expects("agg_book_split", "agg_cells_named").
+brk("ledger_unread_in_aggregate"). brk_kind("ledger_unread_in_aggregate", switch).
+brk_expects("ledger_unread_in_aggregate", "agg_cells_named").
+brk("cell_two_reasons"). brk_kind("cell_two_reasons", switch).
+brk_expects("cell_two_reasons", "agg_ring_faults").
+brk("key_bound_late"). brk_kind("key_bound_late", switch).
+brk_expects("key_bound_late", "agg_ring_faults").
+brk("ring_fault_lost"). brk_kind("ring_fault_lost", switch).
+brk_expects("ring_fault_lost", "agg_ring_faults").
+brk("round_without_below"). brk_kind("round_without_below", switch).
+brk_expects("round_without_below", "agg_cells_below").
 brk("ts_left_out_unsaid"). brk_kind("ts_left_out_unsaid", ts).
 brk_expects("ts_left_out_unsaid", "demand_query").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).
@@ -1315,6 +1335,7 @@ brk_expects("scan_inherited_answers_fresh", "kept_rename").
 
 switch_site("adapter_lost_answered", "rust/rofl/src/adapter.rs").
 switch_site("adapter_one_call_per_want", "rust/rofl/src/adapter.rs").
+switch_site("agg_book_split", "rust/rofl/src/mesh/world.rs").
 switch_site("agg_reach_bound_any", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_reach_sum_zero", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_recursion_admitted", "rust/rofl/src/mesh/plan.rs").
@@ -1341,6 +1362,12 @@ switch_site("book", "rust/rofl/src/reflect.rs").
 switch_site("carried_cells_unreflected", "rust/rofl/src/mesh/mod.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/eval.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/mod.rs").
+switch_site("cell_book_unnamed", "rust/rofl/src/mesh/plan.rs").
+switch_site("cell_two_reasons", "rust/rofl/src/mesh/eval.rs").
+switch_site("cell_two_reasons", "rust/rofl/src/mesh/mod.rs").
+switch_site("cells_round_unshrugged", "rust/rofl/src/mesh/mod.rs").
+switch_site("cells_unasked", "rust/rofl/src/mesh/why.rs").
+switch_site("cells_unknown_group", "rust/rofl/src/mesh/eval.rs").
 switch_site("count_carrier_open", "rust/rofl/src/cell.rs").
 switch_site("count_carrier_open", "rust/rofl/src/mesh/eval.rs").
 switch_site("count_demand_admitted", "rust/rofl/src/engine.rs").
@@ -1414,6 +1441,7 @@ switch_site("kept_stale_files", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_stamp_mtime", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_verbs_compute", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_write_unbounded", "rust/rofl/src/bin/rofl/kept.rs").
+switch_site("key_bound_late", "rust/rofl/src/mesh/eval.rs").
 switch_site("label_beside_unknown_unread", "rust/rofl/src/mesh/eval.rs").
 switch_site("lattice_arity_short", "rust/rofl/src/program.rs").
 switch_site("lattice_asserted", "rust/rofl/src/engine.rs").
@@ -1427,6 +1455,7 @@ switch_site("lattice_value_dropped", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_whynot_no_path", "rust/rofl/src/mesh/wn.rs").
 switch_site("lattice_whynot_plain", "rust/rofl/src/wn.rs").
 switch_site("lattice_whynot_tuple_plain", "rust/rofl/src/wn.rs").
+switch_site("ledger_unread_in_aggregate", "rust/rofl/src/mesh/plan.rs").
 switch_site("left_out_unsaid", "rust/rofl/src/mesh/eval.rs").
 switch_site("login_verifier_dropped", "rust/rofl/src/login.rs").
 switch_site("max", "rust/rofl/src/cell.rs").
@@ -1496,6 +1525,8 @@ switch_site("rank_tuple_insertion", "rust/rofl/src/mesh/eval.rs").
 switch_site("refl_neg", "rust/rofl/src/reflect.rs").
 switch_site("retract_ignored", "rust/rofl/src/mesh/world.rs").
 switch_site("retract_keeps_edb", "rust/rofl/src/session.rs").
+switch_site("ring_fault_lost", "rust/rofl/src/mesh/mod.rs").
+switch_site("round_without_below", "rust/rofl/src/mesh/wfs.rs").
 switch_site("rounds_budget_each", "rust/rofl/src/session.rs").
 switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
 switch_site("rule_out_unprepared", "rust/rofl/src/bin/rofl/serve.rs").

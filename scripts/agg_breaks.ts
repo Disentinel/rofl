@@ -1536,6 +1536,76 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "cells_round_unshrugged",
+  "what": "the round that tells the cells is given no shrugs, so a count over what is not known says a cell of none",
+  "expect": {
+   "agg_cells_named": "lacks the row cn_cell[main]($cell(r17bef96a,1,0,$nil),12)"
+  }
+ },
+ {
+  "id": "cells_unasked",
+  "what": "a group no premise asked is told as a cell of the world",
+  "expect": {
+   "agg_cells_named": "holds the row cn_cell[main]($cell(rbb17d610,2,0,$cons(c,$nil))"
+  }
+ },
+ {
+  "id": "cells_unknown_group",
+  "what": "a group whose only member is not known, or makes no value, is not told sealed",
+  "expect": {
+   "agg_cells_named": "lacks the row cn_sealed[main]($cell(rbd7ec09c,1,0,$cons(g2,$nil)),cn_m)"
+  }
+ },
+ {
+  "id": "cell_book_unnamed",
+  "what": "the cell of an aggregate that shares a book variable with its rule does not name the book",
+  "expect": {
+   "agg_cells_named": "lacks the row cn_cell[main]($cell(r558a6bfb,1,0,$cons(a,$cons(q,$nil))),3)"
+  }
+ },
+ {
+  "id": "agg_book_split",
+  "what": "a book variable only an aggregate names copies the rule per book: a count for each, none of them the count",
+  "expect": {
+   "agg_cells_named": "cn_all"
+  }
+ },
+ {
+  "id": "ledger_unread_in_aggregate",
+  "what": "a kernel relation read only inside an aggregate is not known to be read, and is not written in time",
+  "expect": {
+   "agg_cells_named": "leaves without an answer"
+  }
+ },
+ {
+  "id": "cell_two_reasons",
+  "what": "a lattice's cell a fault holed says to a rule that its support was withdrawn as well",
+  "expect": {
+   "agg_ring_faults": "holds the row rf_why[main](rf_one,$cons(a,$nil),support_withdrawn)"
+  }
+ },
+ {
+  "id": "key_bound_late",
+  "what": "a fault before the premise that binds the lattice's key, in the order of the plan and not of the rule, holes every cell",
+  "expect": {
+   "agg_ring_faults": "rf_why"
+  }
+ },
+ {
+  "id": "ring_fault_lost",
+  "what": "a fault met round a lattice's own recursion is forgotten once the cell is held unknown",
+  "expect": {
+   "agg_ring_faults": "rf_why"
+  }
+ },
+ {
+  "id": "round_without_below",
+  "what": "the round that tells the cells, or the shrugs, of a world that stands on another evaluates it without the one below",
+  "expect": {
+   "agg_cells_below": "cb_cell[main]("
+  }
+ },
+ {
   "id": "ts_left_out_unsaid",
   "what": "the same note lost in the TypeScript evaluator",
   "edits": [

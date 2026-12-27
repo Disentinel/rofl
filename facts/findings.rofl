@@ -17979,3 +17979,12 @@ finding_note(f_a_join_of_two_unknowns_said_no, "THE LAST THIRTY WORLDS WHERE THE
 addressed_by(f_a_join_of_two_unknowns_said_no, "examples/checks/unknown-past-unknown.rofl").
 addressed_by(f_a_join_of_two_unknowns_said_no, "rust/rofl/src/mesh/eval.rs").
 addressed_by(f_a_join_of_two_unknowns_said_no, "src/aggeval.ts").
+
+finding(f_a_count_over_every_book_was_told_per_book, defect).
+recorded(f_a_count_over_every_book_was_told_per_book, "2026-12-27").
+finding_note(f_a_count_over_every_book_was_told_per_book, "ASKING THE ENGINES FOR THEIR CELLS FOUND WRONG NUMBERS. `N is count(V : v[P](X, V))`, with P named only inside the aggregate, was answered by mesh with one count for each book and never the count over them, silently: a rule with a book variable is copied per book, and the aggregate went with it. No world of the tree asked it. Found because agg_cell and agg_sealed of 547 worlds were asked of both engines instead of the one world a note named: 48 differed, for a handful of causes, and every one was mesh's. The cells were told by a round given no shrugs, so a count over shrugs read as a cell of 0; a group nobody asked was told; a group of unknowns alone was not; the cells of a rule in several books had one name. Beside them: a relation of the kernel read only inside an aggregate was not known to be read (a count of shrugs was refused); an overflow met round a lattice's own recursion lost its name once the cell was held, or holed every cell where the plan joined the key after it; `1 / 0` written in numbers was a type error. The first whole run of whycheck with the question in it found one more: the round that tells the cells, and the one that tells the shrugs, evaluated a world that stands on another (`-- below:`) without the one below, so eight worlds showed counts of nothing as their cells while the counts themselves were right. whycheck asks the three tables of every world with aggregates now. A table no golden compares is a place where an answer may be wrong for months: ask it of both engines over all worlds once, and keep the question.").
+addressed_by(f_a_count_over_every_book_was_told_per_book, "examples/checks/agg-cells-named.rofl").
+addressed_by(f_a_count_over_every_book_was_told_per_book, "examples/checks/agg-ring-faults.rofl").
+addressed_by(f_a_count_over_every_book_was_told_per_book, "examples/checks/agg-cells-below.rofl").
+addressed_by(f_a_count_over_every_book_was_told_per_book, "scripts/whycheck.ts").
+addressed_by(f_a_count_over_every_book_was_told_per_book, "rust/rofl/src/mesh/world.rs").

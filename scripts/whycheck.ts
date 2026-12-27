@@ -196,6 +196,11 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
   for (const k of new Set(spread([...new Set(inner)], 2))) qs.push({ op: 'ask', query: k });
   // what is written of an evaluation only where a rule or a question reads it (LEDGERS, rust/rofl/src/mesh/world.rs)
   if (facts.length < 400 && !agg) qs.push({ op: 'ask', query: 'derived_by(A,B,C)' });
+  // the cells of the aggregates, each by its name, and what is not known (a fact a tick staged is named by the reference with its label)
+  if (facts.length < 4000 && agg) {
+    qs.push({ op: 'ask', query: 'agg_cell(Cell,Size,Round)' }, { op: 'ask', query: 'agg_sealed(Cell,Of,Round)' });
+    if (!r.store.relAll('hole').some((f) => canonTerm(f.args[0]!).startsWith('$next('))) qs.push({ op: 'ask', query: 'hole(At,Why)' });
+  }
   for (const k of digested) qs.push({ op: 'whyall', query: k });
   for (const k of shrugs) qs.push({ op: 'why', query: k }, { op: 'whynot', query: k });
   if (failing) {
@@ -375,6 +380,8 @@ const rulesUnnamed = (t: string): string => {
 const namesRule = (t: string): boolean => /(^|, )\w+ = r[0-9a-f]{8}(, |$)/m.test(t);
 /** The reference names the wall of an evaluation inside a load `$load(N)`; rofl load evaluates once, at the end, as
  *  `$adhoc` (the `budget_wall` contract, scripts/whycheck-worlds/demand-wall-agg.rofl). */
+/** The round a cell closed in is each engine's own. */
+const unrounded = (q: Q, t: string): string => q.op === 'ask' && q.query.startsWith('agg_') ? t.replace(/, Round = \d+/g, '') : t;
 const asLoadSays = (t: string): string => t.replace(/\$load\(\d+\)/g, '$adhoc');
 
 /** A refusal by the reference's parser: compared by kind, not by text. */
@@ -616,7 +623,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (parseRefusal(a)) return b.ok ? `the reference refuses it (${a.text}) and this answered` : null;
         if (a.ok !== b.ok) return `the reference ${a.ok ? 'answers' : 'refuses'} and this ${b.ok ? 'answers' : 'refuses'}: ${firstDiff(a.text, b.text)}`;
         if (a.ok && a.holds !== undefined && b.holds !== undefined && a.holds !== b.holds) return `the reference says holds=${a.holds} and this holds=${b.holds}`;
-        if (a.text !== b.text && !(q.op === 'ask' && asLoadSays(a.text) === b.text)) return firstDiff(a.text, b.text);
+        if (unrounded(q, a.text) !== unrounded(q, b.text) && !(q.op === 'ask' && asLoadSays(a.text) === b.text)) return firstDiff(a.text, b.text);
         return a.ok && a.files !== undefined && b.files !== undefined && a.files !== b.files ? `by file: ${firstDiff(a.files, b.files)}` : null;
       };
       if (servable(w)) {
@@ -635,7 +642,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (parseRefusal(want[i])) return;
         if (q.op === 'excise' && texts[i]!.includes('[partial: a world stopped at its budget')) return;
         const text = q.op === 'ask' && want[i].ok ? want[i].repl! : q.op === 'ask' ? `error: ${want[i].text}` : want[i].text;
-        const said = loadAskSaid(texts[i]!), due = asLoadSays(text);
+        const said = unrounded(q, loadAskSaid(texts[i]!)), due = unrounded(q, asLoadSays(text));
         if (texts[i] !== text && said !== due && !(q.op === 'ask' && namesRule(due) && rulesUnnamed(said) === rulesUnnamed(due))) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);
       });
       // exit 4 exactly when some question in the run was refused; a run of a
