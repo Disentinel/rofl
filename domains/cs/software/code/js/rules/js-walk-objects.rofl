@@ -274,11 +274,20 @@ filled_often[walk](B, K)     :- below_fills[walk](B, K, U, _), below_fills[walk]
 filled_below[walk](C, K, B)  :- own_called[walk](C, K, B), filled_often[walk](B, K).
 filled_call[walk](C)         :- filled_below[walk](C, _, _).
 goes_down[walk](C, M, U)     :- filled_below[walk](C, K, B), below_fills[walk](B, K, U, M).
-goes_down_to[walk](C, M)     :- goes_down[walk](C, M, _).
-given_own[walk](any(U), A, as(M, I)) :- asked_down[walk](M, I), goes_down[walk](C, M, U), runs_plain[walk](C, M), arg[walk](C, I, A), not framed_arg[walk](C, I).
+--   down_arg[walk](C, I, A)  what C hands as its argument I is of the class itself: a field of `this`, what such a method gave back, a part
+--     of a row of such (below). `this.run(accessor, editor)` of what came from elsewhere is asked as any other argument is
+by_class[walk](C, M, I)      :- goes_down[walk](C, M, _), down_arg[walk](C, I, _).
+down_arg[walk](C, I, A)      :- filled_call[walk](C), arg[walk](C, I, A), not framed_arg[walk](C, I), not from_afar[walk](A).
+down_from[walk](A, A)        :- filled_call[walk](C), arg[walk](C, _, A).
+down_from[walk](A, Y)        :- down_from[walk](A, X), takes[walk](X, Y).
+from_afar[walk](A)           :- down_from[walk](A, X), not takes[walk](X, _), not of_class[walk](X).
+of_class[walk](X)            :- filled_call[walk](X).
+of_class[walk](X)            :- of_row[walk](X).
+of_class[walk](X)            :- own_key[walk](_, X, _).
+given_own[walk](any(U), A, as(M, I)) :- asked_down[walk](M, I), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
 plain_t[walk](as(M, I))      :- asked_down[walk](M, I).
-asked_down[walk](M, I)       :- tok[walk](as(M, I)), goes_down_to[walk](_, M).
-given_own[walk](any(U), A, run(X)) :- socket[walk](M, I, run(X)), goes_down[walk](C, M, U), runs_plain[walk](C, M), arg[walk](C, I, A), not framed_arg[walk](C, I).
+asked_down[walk](M, I)       :- tok[walk](as(M, I)), by_class[walk](_, M, I).
+given_own[walk](any(U), A, run(X)) :- socket[walk](M, I, run(X)), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
 own_asked[walk](C, O, T)     :- filled_call[walk](C), result[walk](C, own(O, T)).
 own_asked[walk](C, O, T)     :- filled_call[walk](C), inner[walk](C, _, own(O, T)).
 own_from[walk](C, O, U)      :- own_asked[walk](C, O, _), class_of[walk](O, U).
