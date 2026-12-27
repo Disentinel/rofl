@@ -2,6 +2,9 @@
 -- instance_lost: which relation ties a call to the function it runs, and an object to its class
 lint_instance(resolves, 1, 2).
 lint_instance(made_of, 1, 2).
+-- said of the function whichever call showed it (shapes.rofl, lint_of_code)
+lint_of_code(eff_latent, flow). lint_of_code(eff_module, flow). lint_of_code(class_define_eff, flow).
+lint_of_code(class_construct_eff, flow). lint_of_code(unpassed_deref_at, flow).
 lint_selector(arg_at, 2).
 lint_selector(input_param, 3).
 lint_selector(param_of, 2).
@@ -193,11 +196,6 @@ lint_given(seek, search, "a question, written by who asks: the words to find a f
 shape_owed(r1f2cbb85, closure_wide_end, w_lint_a_join_whose_size_is_the_answer).  -- ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), 
 shape_owed(raab40e30, closure_wide_end, w_lint_a_join_whose_size_is_the_answer).  -- named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, Fil
 shape_owed(rfa3a98f9, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- after_return[gate](S, T, falsy) :- seq_at[code](B, I, S1), executes_if
-shape_owed(r046429ce, instance_lost, w_lint_a_fact_of_the_whole_function).  -- class_define_eff[flow](CD, L, H) :- eff_define_part[flow](CD, P), eff_
-shape_owed(r1906c840, instance_lost, w_lint_a_fact_of_the_whole_function).  -- eff_latent[flow](F, L, H) :- eff_latent[flow](G, L, H), runs_here[code
-shape_owed(r6d3eb1da, instance_lost, w_lint_a_fact_of_the_whole_function).  -- eff_module[flow](F, L, H) :- runs_here[code](C, G), not in_fn[code](C)
-shape_owed(rede93788, instance_lost, w_lint_a_fact_of_the_whole_function).  -- class_construct_eff[flow](CD, L, H) :- eff_construct_part[flow](CD, P)
-shape_owed(rc2ea526b, instance_lost, w_lint_a_fact_of_the_whole_function).  -- unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- may_run
 shape_owed(r1bd038a5, instance_lost, w_js_every_caller_hands_one_set).  -- lands[walk](A, T) :- rest[walk](U, F, _), does[walk](U, at(each, T)), 
 shape_owed(r276aa3d6, instance_lost, w_js_every_caller_hands_one_set).  -- does[walk](E, made(K, V)) :- does[walk](C, made(K, V)), runs[walk](C, 
 shape_owed(r9fffdbc0, instance_lost, w_js_every_caller_hands_one_set).  -- handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, 

@@ -1,5 +1,7 @@
 -- domains/cs/software/code/rust/checks/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THESE CHECKS; the reasons: shapes.rofl there.
 -- All 157 rules take 27.8 of 383 M steps over rust/rofl/src (2026-12-23).
+-- said of the function whichever call showed it (lint/shapes.rofl, lint_of_code)
+lint_of_code(written_of, check).
 lint_inside(T, "g/1.1", X) :- cs_part(T), T = g(X).
 lint_inside(T, "at/1.1", X) :- cs_part(T), T = at(X).
 lint_inside(T, "k/2.1", X) :- cs_part(T), T = k(X, _).
@@ -7,6 +9,3 @@ lint_inside(T, "k/2.2", X) :- cs_part(T), T = k(_, X).
 lint_given(edition, ast_rs, "the scanner rs_tree writes it").
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
-shape_owed(r70d94fed, instance_lost, w_lint_a_fact_of_the_whole_function).  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), 
-shape_owed(r7d1eacfd, instance_lost, w_lint_a_fact_of_the_whole_function).  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), 
-shape_owed(raaa39a44, instance_lost, w_lint_a_fact_of_the_whole_function).  -- written_of[check](W, E) :- written_of[check](W, X), ran[rust](X, F), g
