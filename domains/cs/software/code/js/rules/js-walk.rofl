@@ -527,7 +527,7 @@ own_m[walk](CD, K) :- field[walk](CD, K, _).
 look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
 member_or_fn[walk](M) :- field[walk](_, _, M), is_fn[walk](M).
 -- (`o.k` with a `set k` of the class is no read of the function that sets it: only a write of `o.k` runs that)
-runs_plain[walk](C, M) :- met[walk](M, T), jobs_in[walk](T, run(C)), not getter[walk](M), not setter[walk](M).
+runs_plain[walk](C, M) :- met[walk](M, T), jobs_in[walk](T, run(C)), not getter[walk](M), not setter[walk](M), not in_box[walk](C, M).
 met[walk](M, T) :- meets[walk](_, M, T).
 gives[walk](O, M, J) :- meets[walk](O, M, J), getter[walk](M).
 gives[walk](O, M, T) :- meets[walk](O, M, back(T)), not getter[walk](M), not setter[walk](M).
@@ -726,7 +726,7 @@ no_ctor[walk](CD) :- cls[walk](CD), not has_ctor[walk](CD).
 has_ctor[walk](CD) :- ctor[walk](CD, _).
 builds[walk](CD, M) :- ctor[walk](CD, M).
 builds[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), builds[walk](S, M).
-runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M).
+runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M), not box_at[walk](E).
 -- A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 -- The job travels as one and is opened only where a value is born, and there only the keys the value
 -- has are taken: so the askers of a function are not multiplied by the places on the way.

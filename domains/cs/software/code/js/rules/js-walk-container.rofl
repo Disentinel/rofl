@@ -1,0 +1,55 @@
+-- js-walk-container.rofl — WHAT A CONTAINER MAKES OF THE CLASS IT IS HANDED: `box.createInstance(Foo, a)`, `register(IFoo, Foo)`, where the
+-- class goes through functions of the container to one `Reflect.construct(ctor, args)` that makes everything. A caller meets its own class
+-- and no other: the object is made at the call that hands the class in, and nothing is followed through the place they all share. The
+-- keys, the bindings and the calls whose class stands in the text are js-text.rofl, A CONTAINER BY KEY.
+--
+--   makes_of(F, I)       the function F makes an object of the class it is handed in its place I
+--   box_call(S, I, A)    the call S hands A, in the place I, to a method that has the name of such a function
+--   box_open(S, A)       ...and which class A is only the walk can say: `createInstance(desc.ctor, x)`, `createInstance(pick(Foo))`
+
+box_site[walk](R, X)       :- callback_site[code](R, "Reflect", "construct"), arg_at[flow](R, 0, X).
+makes_of[walk](F, I)       :- box_site[walk](_, X), param[walk](X, F, I).
+makes_of[walk](G, J)       :- makes_of[walk](F, I), field[walk](CD, K, F), own_mem[walk](CD, N, K), callee[value](C, N), arg_at[flow](C, I, A), param[walk](A, G, J).
+box_name[walk](K, I)       :- makes_of[walk](F, I), field[walk](_, K, F).
+-- (not on `this`, and not of what itself came in: inside, the container hands on what was asked of it, `this._parent.make(ctor, args)`)
+box_call[walk](S, I, A)    :- box_name[walk](K, I), mem[walk](N, X, K), not this_of[walk](X, _), callee[value](S, N), arg_at[flow](S, I, A), not box_in[walk](A).
+box_in[walk](A)            :- makes_of[walk](F, I), param[walk](A, F, I).
+-- Two run at S, the function of the box and the constructor, and what S hands over is for the constructor, counted from behind the class:
+-- the function of the box runs with nothing in its hands
+in_box[walk](S, F)         :- box_call[walk](S, _, _), makes_of[walk](F, _).
+runs[walk](S, F)           :- met[walk](F, T), jobs_in[walk](T, run(S)), in_box[walk](S, F).
+box_said[walk](S)          :- box_call[walk](S, _, _), di_create[walk](S, _).
+box_said[walk](S)          :- box_class[walk](S, _).
+box_open[walk](S, A)       :- box_call[walk](S, _, A), not di_create[walk](S, _), not box_class[walk](S, _).
+box_class[walk](S, C)      :- box_call[walk](S, _, A), cref[walk](A, C), not di_create[walk](S, _).
+new_seen[walk](S, C)       :- box_class[walk](S, C).
+new_at[walk](S)            :- box_class[walk](S, _).
+runs_plain[walk](S, M)     :- box_class[walk](S, C), near_ctor[walk](C, M).
+arg[walk](S, J, A)         :- box_call[walk](S, I, _), box_class[walk](S, _), arg_at[flow](S, N, A), N > I, J is N - I - 1.
+-- A CLASS KNOWN ONLY AT RUN TIME, `createInstance(desc.ctor, this.editor)`: whose constructors run there is said, and no more. What is made
+-- is no object of the walk, and the constructor is handed nothing: one such call makes all 86 contributions of vscode's editor, and through
+-- the editor each asked for all the settings, whose keys are not known, and the whole did not end. A call on what it gave is said unknown
+-- (w_js_object_made_from_a_descriptor)
+box_at[walk](S)            :- box_open[walk](S, _).
+does[walk](A, run(S))      :- box_open[walk](S, A), runs[walk](S, F), makes_of[walk](F, _).
+box_meets[walk](S, CD)     :- box_at[walk](S), does[walk](CD, run(S)), cls[walk](CD).
+box_meets[walk](S, CD)     :- class_met[walk](CD, T), jobs_in[walk](T, run(S)), box_at[walk](S).
+runs[walk](S, M)           :- box_meets[walk](S, CD), builds[walk](CD, M).
+
+-- `box.createInstance(Foo)` runs a function of the box AND the constructor of Foo: two that both run and no choice between them. Of
+-- several classes, `createInstance(desc.ctor)`, one is made, and which is not said here
+box_calls[walk](S)         :- box_call[walk](S, _, _).
+box_makes[walk](S, CD)     :- box_calls[walk](S), new[walk](S, CD).
+box_makes[walk](S, CD)     :- box_meets[walk](S, CD).
+box_builds[walk](S, A)     :- box_makes[walk](S, CD), above[walk](CD, A).
+box_builds[walk](S, M)     :- box_makes[walk](S, CD), builds[walk](CD, M).
+open_call[walk](S)         :- box_calls[walk](S), N is count(CD : box_makes[walk](S, CD)), N > 1.
+
+-- THE PLACE ITSELF: it runs the constructor of every class the program hands in or binds to a key. That it runs is known; what each
+-- constructor is handed and gives back is said at the call that asked for it, as one place answers for every class
+runs_now[code](R, M)       :- made_by_box[walk](R, M).
+may_run[code](R, M)        :- made_by_box[walk](R, M).
+made_by_box[walk](R, M)    :- box_site[walk](R, X), param[walk](X, _, _), of_box[walk](CD), builds[walk](CD, M).
+of_box[walk](CD)           :- di_made[walk](_, CD).
+of_box[walk](CD)           :- box_class[walk](_, CD).
+of_box[walk](CD)           :- box_meets[walk](_, CD).

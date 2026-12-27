@@ -73,7 +73,7 @@ param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not e
 param[walk](R, F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
 rest[walk](U, F, J)  :- param_rest[code](F, J, _, Name), param_use[flow](F, Name, U).
 rest[walk](U, F, 0)  :- name_scope[code](U, "arguments", _, F).
-arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A), not packs[walk](C).
+arg[walk](C, I, A)   :- arg_at[flow](C, I, A), not invokes[walk](C, _, _), not own_again[walk](C, A), not packs[walk](C), not box_said[walk](C).
 arg[walk](N, 0, V)   :- assign[value](A, N, V), plain_assign[flow](A), mem[walk](N, _, K), set_name[walk](K).
 set_name[walk](K)    :- setter[value](M, _), key_name[code](M, K).
 callee[walk](C, N)   :- call[value](C), callee[value](C, N).
@@ -270,7 +270,10 @@ run_named[walk](K, F) :- callee[value](K, N), imp[walk](N, F), is_fn[walk](F).
 kref[walk](K, K) :- di_key[walk](K).
 kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
 pkey[walk](F, I, K) :- dec_param[walk](F, I, E), kref[walk](E, K).
-keyed[walk](CD) :- ctor[walk](CD, F), pkey[walk](F, _, _).
+-- (the constructor may be the one of the class above)
+keyed[walk](CD) :- near_ctor[walk](CD, F), pkey[walk](F, _, _).
+near_ctor[walk](CD, F) :- ctor[walk](CD, F).
+near_ctor[walk](CD, F) :- cls[walk](CD), not has_ctor[walk](CD), super_of[flow](CD, B), near_ctor[walk](B, F).
 cref[walk](E, CD) :- given_expr[walk](E), node_of[flow](E, CD), class_like[flow](CD).
 given_expr[walk](E) :- arg_at[flow](_, _, E).
 given_expr[walk](E) :- array_elem[flow](_, 1, E).
@@ -287,9 +290,9 @@ di_made[walk](S, C) :- di_create[walk](S, C).
 di_create[walk](S, C) :- arg_at[flow](S, 0, A), cref[walk](A, C), keyed[walk](C), call[value](S).
 new_seen[walk](S, C) :- di_made[walk](S, C).
 new_at[walk](S) :- di_made[walk](S, _).
-arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
+arg[walk](S, I, V) :- di_made[walk](S, C), near_ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
 arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.
 -- the function it runs gives back whatever it is asked for: the call asks its own key and not the function
 takes[walk](S, V) :- under_key[walk](S, V).
 under_key[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
-runs_plain[walk](S, M) :- di_made[walk](S, C), ctor[walk](C, M).
+runs_plain[walk](S, M) :- di_made[walk](S, C), near_ctor[walk](C, M).

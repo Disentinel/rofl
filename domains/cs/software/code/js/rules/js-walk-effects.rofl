@@ -28,7 +28,7 @@ te[walk](M, E) :- fe[walk](CD, E), ctor[walk](CD, M).
 open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(G : answer[walk](C, G)), N > 1.
 -- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
-answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G).
+answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G), not box_builds[walk](C, G).
 answer[walk](C, G)  :- cb_loaned[walk](C, I), hruns[walk](C, I, G).
 loaned_call[walk](C)  :- mem[walk](N, X, _), loaned[walk](X, _), callee[walk](C, N).
 loaned_call[walk](N)  :- mem[walk](N, X, _), loaned[walk](X, _), a_mem[walk](N), not callee[walk](_, N).
