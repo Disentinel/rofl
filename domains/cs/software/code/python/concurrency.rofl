@@ -231,8 +231,8 @@ conc_carried(A, L) :- conc_loop_await(A, L, _), conc_loop_under(A, N), ref[value
 loop_wait[task](A, L) :- conc_loop_await(A, L, _), not conc_carried(A, L), not conc_leaves(L).
 
 -- `x = await f()` and the next step awaits too, reading none of the names the first bound
-conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py](_, _, S), child[ast_ts](S, c, 0, W),
-                         ts_k[ast_ts](W, python, assignment), child[ast_ts](W, right, 0, A).
+conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), child[ast_ts](W, right, 0, A), ts_k[ast_ts](W, python, assignment),
+                         child[ast_ts](S, c, 0, W), py_seq[py](_, _, S).
 conc_gives(S, Name) :- conc_kept_await(S, _), child[ast_ts](S, c, 0, W), child[ast_ts](W, left, 0, T), binds[value](T, Name).
 conc_next_await(S, T, B) :- conc_kept_await(S, _), py_seq[py](Q, I, S), J is I + 1, py_seq[py](Q, J, T), conc_await(B, _, _),
                             py_within[py](T, B).

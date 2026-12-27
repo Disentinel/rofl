@@ -743,14 +743,17 @@ An object N asks of the object E either:
    - a node O [is asked](js-bundles.rofl.md#does) a job T;
    - T [holds work](js-named-calls.rofl.md#full);
    - [`modm`](js-text.rofl.md#modm)(O, something, something);
-2. if all of:
-   - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O);
-   - a node X [is asked](js-bundles.rofl.md#does) a job T;
-   - T [holds work](js-named-calls.rofl.md#full);
-3. if all of:
-   - [`of_this`](#of_this)(X, T);
-   - a job T [holds work](js-named-calls.rofl.md#full);
-   - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O).
+2. if [`lit_full`](#lit_full)(O, T).
+
+<a id="lit_full"></a>`lit_full`(O, T) if all of:
+  - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O);
+  - a node X [is asked](js-bundles.rofl.md#does) a job T;
+  - T [holds work](js-named-calls.rofl.md#full).
+
+`open_h`(O, T) if all of:
+  - [`of_this`](#of_this)(X, T);
+  - a job T [holds work](js-named-calls.rofl.md#full);
+  - [`in_literal`](js-walk-literals.rofl.md#in_literal)(X, O).
 
 `holds`(O, at(K, R)) if all of:
   - [`open_h`](#open_h)(O, T);

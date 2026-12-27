@@ -89,7 +89,6 @@ lint_given(P, ast_rs, "the scanner rs_tree writes it") :- rs_told(P).
 lint_given(call_effect, effect, "the effects of the standard library, said by @rust_std where it is loaded") :- not cl_head(_, call_effect, effect).
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
-shape_owed(re3b4e6b8, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), s
 shape_owed(re7a6cf6e, instance_lost, w_js_every_caller_hands_one_set).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv
 shape_owed(r19c6a784, instances_meet, w_lint_both_sides_of_one_instance).  -- comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), ask
 shape_owed(r39fba901, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
@@ -99,8 +98,6 @@ shape_owed(r64956bd3, instances_meet, w_lint_both_sides_of_one_instance).  -- bi
 shape_owed(rb0de0be0, instances_meet, w_lint_both_sides_of_one_instance).  -- recv[rust](W, G, Ob) :- ran[rust](W, G), argval[rust](W, self, inf(F, 
 shape_owed(rc4ae6d36, instances_meet, w_lint_both_sides_of_one_instance).  -- called_on[rust](C, G, X) :- sent[rust](C, G), asked_of[rust](C, X, K, 
 shape_owed(r088ae8c6, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
-shape_owed(r210cf42e, word_first, w_lint_a_join_whose_size_is_the_answer).  -- ty[rust](N, X) :- member[value](N, O, Key), rs_far_field(_, Key, _), t
-shape_owed(r50576a48, word_first, w_lint_a_join_whose_size_is_the_answer).  -- coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Nam
 shape_owed(r1705e2e9, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, res(Cl)) :- rs_reach[rust](F, In, X), rs_edge[ru
 shape_owed(r426dccf8, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
 shape_owed(r7a071729, instances_meet, w_lint_both_sides_of_one_instance).  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_

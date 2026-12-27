@@ -191,7 +191,8 @@ behind[walk](C, F)          :- calls_proxy[walk](C, P, K), proxied[walk](P, T, H
 traps[walk](X, K)           :- call_trap(K), has[walk](X, K, _).
 traps[walk](X, K)           :- takes[walk](X, Y), traps[walk](Y, K).
 -- (`apply(t, self, args) { return t(..args) }`: the target, run by the trap)
-trap_has[walk](F, 0, V)     :- runs[walk](tr(P, _), F), proxied[walk](P, T, _), node_at[flow](T, V).
+trap_has[walk](F, 0, V)     :- trap_fn[walk](P, F), proxied[walk](P, T, _), node_at[flow](T, V).
+trap_fn[walk](P, F)         :- runs[walk](tr(P, _), F).
 value_asked[flow](T)        :- calls_proxy[walk](_, P, _), proxied[walk](P, T, _).
 does[walk](V, run(X))       :- trap_has[walk](F, I, V), param[walk](N, F, I), callee[walk](X, N), is_fn[walk](V).
 proxy_at[walk](N, P)        :- comes_of[walk](N, P), proxied[walk](P, _, _).

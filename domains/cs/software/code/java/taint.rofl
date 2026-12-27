@@ -113,8 +113,8 @@ java_ret[java](G, P) :- java_carries[java](res(G), arg(G, P)).
 java_carries[java](C, L) :- java_cross[java](A, C, G, P), java_ret[java](G, P), java_carries[java](A, L).
 java_carries[java](C, src(S)) :- java_carries[java](res(G), src(S)), java_runs[java](C, G), flows[java](res(G), C).
 -- a parameter the callee stores into a field: the field holds what the argument does
-java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), arg(G, P)), java_cross[java](A, _, G, P),
-                                      java_carries[java](A, L).
+java_carries[java](fld(K, Key), L) :- java_cross[java](A, _, G, P), java_stores[java](G, P, K, Key), java_carries[java](A, L).
+java_stores[java](G, P, K, Key) :- java_carries[java](fld(K, Key), arg(G, P)).
 
 -- ===================================================================== THE SINKS
 -- a path where the call names the file (`Files.delete(p)`, `new FileWriter(p)`), not a method of what it opened

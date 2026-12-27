@@ -740,9 +740,11 @@ Declared as facts:
 > (`apply(t, self, args) { return t(..args) }`: the target, run by the trap)
 
 `trap_has`(F, 0, V) if all of:
-  - [`runs`](js-callgraph.rofl.md#runs)(tr(P, something), F) in the walk;
+  - [`trap_fn`](#trap_fn)(P, F);
   - [`proxied`](#proxied)(P, T, something);
   - a node T [is found to point to](js-walk-values.rofl.md#node_at) a node V.
+
+<a id="trap_fn"></a>`trap_fn`(P, F) if [`runs`](js-callgraph.rofl.md#runs)(tr(P, something), F) in the walk.
 
 In the flow:
 

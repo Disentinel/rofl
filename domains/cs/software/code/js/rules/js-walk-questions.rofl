@@ -247,7 +247,8 @@ any_asks[walk](CD, K, R) :- inst[walk](any(CD), T), full[walk](T), below_k[walk]
 inst[walk](any(CD), at(K, R)) :- any_asks[walk](CD, K, R).
 inst[walk](O, put(K, V)) :- inst[walk](O, T), full[walk](T), puts_in[walk](T, K, V).
 open_h[walk](O, T) :- does[walk](O, T), full[walk](T), modm[walk](O, _, _).
-open_h[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
+open_h[walk](O, T) :- lit_full[walk](O, T).
+lit_full[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
 open_h[walk](O, T) :- of_this[walk](X, T), full[walk](T), in_literal[walk](X, O).
 holds[walk](O, at(K, R)) :- open_h[walk](O, T), has_k[walk](O, K), asks_by[walk](T, K, R).
 -- which doors, the class says too

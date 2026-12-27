@@ -3,11 +3,3 @@
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
 -- said of the function whichever call showed it (lint/shapes.rofl, lint_of_code)
 lint_of_code(rerun, react). lint_of_code(calls_far, react). lint_of_code(reaches, react).
-shape_owed(r292f0ac6, closure_wide_end, w_models_rules_that_read_much_for_little).  -- dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, 
-shape_owed(r2bf49d7a, closure_wide_end, w_models_rules_that_read_much_for_little).  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G
-shape_owed(r739e8322, closure_wide_end, w_models_rules_that_read_much_for_little).  -- captures[react](Fn, F) :- render_fn[react](F, Fn, _, _), inside[tree](
-shape_owed(rc277b65a, closure_wide_end, w_models_rules_that_read_much_for_little).  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G
-shape_owed(r676e1b81, cross_product, w_models_rules_that_read_much_for_little).  -- sets_new[react](X, P) :- state_setter[react](V, N, P), callee_of[code]
-shape_owed(rb6787374, cross_product, w_models_rules_that_read_much_for_little).  -- set_call[react](X, P) :- state_setter[react](V, N, P), callee_of[code]
-shape_owed(re915a538, cross_product, w_models_rules_that_read_much_for_little).  -- reaches[react](H, G2) :- reaches[react](H, G), fn_node[code](G2), pare
-shape_owed(r38df74d7, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v

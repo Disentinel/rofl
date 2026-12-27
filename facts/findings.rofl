@@ -18342,3 +18342,16 @@ finding(f_what_stands_after_new_is_not_always_put_over, lesson).
 recorded(f_what_stands_after_new_is_not_always_put_over, "2026-12-27").
 finding_note(f_what_stands_after_new_is_not_always_put_over, "THREE REAL CALLS LOST THAT ONLY THE WHOLE OF src/vs SHOWED, over 6352 files: 33 places left without an answer, 16 of them real, where 31 records and 2405 files of vscode showed none. `el.children = kids` right after `new El()` was read as written over the class's own `children`, where the class says `set children(v)`; a method handed to a method the classes below fill in (`this.request(this.process)`) was not run; `let servers;` filled on one way only was taken for always filled, so the branch `!servers` was closed. The other 17 were names a comparator got from classes that never come there. A slice of the facts by folder (467 files, 15 s) held the last of them for the search. after-new.js of examples/checks/v8 holds all three.").
 addressed_by(f_what_stands_after_new_is_not_always_put_over, "examples/checks/v8/src/after-new.js").
+finding(f_a_view_asked_by_half_of_a_term_scans, lesson).
+recorded(f_a_view_asked_by_half_of_a_term_scans, "2026-12-27").
+finding_note(f_a_view_asked_by_half_of_a_term_scans, "A VIEW READ BY A RULE THAT KNOWS ONLY PART OF A TERM READS THE WHOLE RELATION. `view asked_outside(C, K, J)` over `does(C, at(K, J))`, read with C and K known, looked up C alone and went through all it asks: 33 M rows of the 507 M that vue read. A view saves a table only where its reader binds the terms of its body whole; else keep the relation.").
+addressed_by(f_a_view_asked_by_half_of_a_term_scans, "domains/cs/software/code/js/rules/js-prototypes.rofl").
+finding(f_a_first_pass_begins_where_there_is_nothing_yet, engine).
+recorded(f_a_first_pass_begins_where_there_is_nothing_yet, "2026-12-27").
+finding_note(f_a_first_pass_begins_where_there_is_nothing_yet, "THE FIRST PASS OF A RULE IN A RING BEGINS AT WHAT THE RING ITSELF CONCLUDES. It began at the premise with most constants, however large, though a relation of the rule's own layer is next to empty then and joins to nothing. Whole src/vs: 1685 -> 1535 M rows read together with one rule of proxies, every answer the same (mesh/plan.rs, plan_rule).").
+addressed_by(f_a_first_pass_begins_where_there_is_nothing_yet, "rust/rofl/src/mesh/plan.rs").
+finding(f_say_that_there_is_one_before_you_join, lesson).
+recorded(f_say_that_there_is_one_before_you_join, "2026-12-27").
+finding_note(f_say_that_there_is_one_before_you_join, "A PREMISE THAT ONLY ASKS WHETHER THERE IS ONE IS A RELATION OF ITS OWN. `wait_k(T, K) :- j_at(T, K, X), jobs(X, U), waits(U)` met every U of X at every (T, K): 27 M steps of vue for 2 thousand facts; with `wait_job(X)` said once the rows read fall 474 -> 421 M over four such rules, no answer moved. `rofl explain --json`, by_rule: many steps, few new facts, and a variable of the body that is not in the head.").
+addressed_by(f_say_that_there_is_one_before_you_join, "domains/cs/software/code/js/rules/js-walk-throws.rofl").
+addressed_by(f_say_that_there_is_one_before_you_join, "domains/cs/software/code/js/rules/js-walk-values.rofl").

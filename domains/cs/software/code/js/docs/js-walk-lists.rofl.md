@@ -502,7 +502,9 @@ An object is asked of the object gv(F) and X if all of:
 `asks_el`(J) if all of:
   - [`direct`](js-walk-language.rofl.md#direct)(J);
   - a job J [hands on](js-named-calls.rofl.md#jobs) a job R;
-  - [`ask_el`](#ask_el)(R, something).
+  - [`has_el`](#has_el)(R).
+
+<a id="has_el"></a>`has_el`(R) if [`ask_el`](#ask_el)(R, something).
 
 Ea(J) hands on a job X if [`el_of`](#el_of)(J, T) and a job T [hands on](js-named-calls.rofl.md#jobs) X.
 

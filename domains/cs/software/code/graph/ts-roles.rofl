@@ -206,7 +206,8 @@ ts_cast_call[ast_ts](C) :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts
 mark[value](C, call)  :- ts_call(L, K, _), ts_k[ast_ts](C, L, K), not ts_cast_call[ast_ts](C).
 callee[value](C, F)   :- ts_call(L, K, Fd), ts_k[ast_ts](C, L, K), ts_c[ast_ts](C, Fd, 0, F), not ts_cast_call[ast_ts](C).
 mark[value](C, call)  :- ts_call_on(L, K, _, _), ts_k[ast_ts](C, L, K).
-callee[value](C, N)   :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+callee[value](C, N)   :- ts_called_on[ast_ts](C, N).
+ts_called_on[ast_ts](C, N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
 member[value](N, O, Key) :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), ts_c[ast_ts](C, OF, 0, O),
                             ts_text[ast_ts](N, Key).
 ref[value](N, Key)    :- ts_call_on(L, K, OF, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N), not child[ast_ts](C, OF, _, _),
@@ -242,7 +243,7 @@ implements[value](C, B) :- ts_base[ast_ts](C, implements, B).
 -- a name leaf reads its name unless it stands where a name is written, not read
 ts_place[ast_ts](N) :- ts_named[ast_ts](_, _, N, _).
 ts_place[ast_ts](N) :- ts_bound[ast_ts](N).
-ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K), child[ast_ts](C, NF, 0, N).
+ts_place[ast_ts](N) :- ts_called_on[ast_ts](_, N).
 ts_place[ast_ts](N) :- ts_member(L, K, _, KF), ts_k[ast_ts](M, L, K), child[ast_ts](M, KF, 0, N).
 ts_place[ast_ts](N) :- ts_label(L, K, F), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, F, _, X), ts_leaf[ast_ts](X, N).
 ts_place[ast_ts](N) :- mark[value](N, this).

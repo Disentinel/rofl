@@ -169,7 +169,8 @@ edb(je_call_kind). je_call_kind(method_invocation). je_call_kind(object_creation
 je_call_kind(explicit_constructor_invocation).
 je_followed[java](X) :- je_jdk_at[java](X, _, _, _).
 je_followed[java](X) :- java_runs[java](X, _).
-je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K), je_call_kind(K), java_fn_at[java](F, X), not je_followed[java](X).
+je_blind[java](F) :- je_declares[java](F, _), je_open_in[java](F).
+je_open_in[java](F) :- ts_k[ast_ts](X, java, K), je_call_kind(K), not je_followed[java](X), java_fn_at[java](F, X).
 je_override[java](F) :- je_declares[java](F, _), child[ast_ts](F, c, _, Ms), ts_k[ast_ts](Ms, java, modifiers), child[ast_ts](Ms, c, _, A),
                         ts_k[ast_ts](A, java, marker_annotation), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, "Override").
 je_loud[java](F, C) :- je_declares[java](F, C), raises[error](F, R), je_anc[java](R, C).

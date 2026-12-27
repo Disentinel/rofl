@@ -8,12 +8,5 @@ lint_plant(F, A) :- open_mod_call[effect](C, F), nth[tree](C, _, A).
 lint_inside(T, "inst/1.1", X) :- cs_part(T), T = inst(X).
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
-shape_owed(r4bb2cf36, cross_product, w_models_rules_that_read_much_for_little).  -- ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[va
-shape_owed(r65e3232a, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C
-shape_owed(r8821b2e6, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C,
-shape_owed(re0859f49, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
-shape_owed(rec9ed48c, cross_product, w_models_rules_that_read_much_for_little).  -- lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C,
-shape_owed(r2e79c051, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[as
-shape_owed(r88ae11e3, twin_bodies, w_models_rules_that_read_much_for_little).  -- callee[value](C, N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
-shape_owed(rbe2a0719, twin_bodies, w_models_rules_that_read_much_for_little).  -- ts_place[ast_ts](N) :- ts_call_on(L, K, _, NF), ts_k[ast_ts](C, L, K),
+shape_owed(r2e79c051, cross_product, w_models_rules_that_read_much_for_little).  -- cs_global_in[ast_ts](P, S) :- cs_global[ast_ts](D, S), D = "", file[as
 
