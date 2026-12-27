@@ -10,7 +10,7 @@ use super::val;
 
 const MAGIC: u64 = u64::from_le_bytes(*b"meshstt9");
 /// The state of a world that keeps no derivations: its rows are the image's, and here is only what they do not say.
-const ROWS: u64 = u64::from_le_bytes(*b"meshrow2");
+const ROWS: u64 = u64::from_le_bytes(*b"meshrow3");
 
 /// The forms the derivations of `sets` are told by: this program's, and after them those of rules gone (form::Moves).
 fn forms<'a>(prog: &'a Program, sets: impl Iterator<Item = &'a Set>) -> &'a super::form::Forms {
@@ -51,6 +51,51 @@ pub struct State {
     pub held: Vec<Held>,
     /// The rules come and gone since the world was kept.
     pub rules: (usize, usize),
+    /// Of each relation, the rows a hole left unknown.
+    pub unknown: Facts,
+}
+
+/// What a world holds unknown, kept beside the facts given under names no relation has: each relation's rows with `?` before
+/// its name, and the rules that met a fault, which a change runs again.
+pub fn unknown_facts(prog: &Program, unk: &[(usize, Vec<u64>)]) -> Facts {
+    use std::sync::atomic::Ordering::Relaxed;
+    let last = *prog.said_anew.lock().unwrap();
+    let mut out: Facts = unk.iter().map(|(r, rows)| (format!("?{}", prog.rels[*r].name), prog.rels[*r].arity, rows.clone())).collect();
+    let faulted: Vec<u64> = prog.rules.iter().zip(&prog.faulted_at).filter(|(_, at)| at.load(Relaxed) > last).map(|(r, _)| val::dict().atom(&instance(prog, r))).collect();
+    if !faulted.is_empty() {
+        out.push((FAULTED.into(), 1, faulted));
+    }
+    if super::delta::holds_deep(prog) {
+        out.push((UNSAID.into(), 1, Vec::new()));
+    }
+    out
+}
+const FAULTED: &str = "?$faulted";
+const UNSAID: &str = "?$unsaid";
+
+impl State {
+    /// The unknowns kept among the facts given, taken from them: why a change can not say them again, where it can not.
+    pub fn tell_unknown(&mut self, prog: &Program) -> Result<(), String> {
+        let (unknown, base): (Facts, Facts) = std::mem::take(&mut self.base).into_iter().partition(|f| f.0.starts_with('?'));
+        self.base = base;
+        let d = val::dict();
+        for (name, a, rows) in unknown {
+            let deep = name == UNSAID || prog.rel_ix.get(&(name[1..].to_string(), a)).is_some_and(|&r| prog.deep[r]);
+            if deep {
+                return Err(super::eval::DEEP.into());
+            }
+            if name == FAULTED {
+                let texts: std::collections::HashSet<String> = rows.iter().filter_map(|v| d.text(*v)).collect();
+                for (_, at) in prog.rules.iter().zip(&prog.faulted_at).filter(|(r, _)| texts.contains(&instance(prog, r))) {
+                    at.store(1, std::sync::atomic::Ordering::Relaxed);
+                }
+                continue;
+            }
+            super::label::read_back(&rows);
+            self.unknown.push((name[1..].to_string(), a, rows));
+        }
+        Ok(())
+    }
 }
 
 /// How a relation is held beside its rows: the order of a lattice, the tree a closure is walked over.
@@ -175,6 +220,11 @@ pub fn rows_state(prog: &Program, base: &Facts, sets: &[Vec<Set>], order: &[usiz
         out.extend([*a as u64, rows.len() as u64]);
         out.extend(rows);
     }
+    // (the image tells the values its rows name: these are named by none)
+    let mut vals = Vec::new();
+    name_values(base.iter().filter(|f| f.0.starts_with('?')).flat_map(|f| f.2.iter()), &mut vals);
+    out.push(vals.len() as u64);
+    out.extend(vals);
     out
 }
 
@@ -230,6 +280,9 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
         let rows = c.take(len)?;
         base.push((n, a, c.0[rows].to_vec()));
     }
+    let vals = c.word()? as usize;
+    let vals = c.take(vals)?;
+    val::dict().define(&c.0[vals]);
     // (what a rule of a lattice's own recursion read of the values it held on the way is not told by its rows)
     if prog.rules.iter().any(|x| x.body.iter().any(|b| matches!(b, super::plan::B::Pos(a) if a.rel != x.head.rel && prog.rels[a.rel].lat.is_some() && prog.rels[a.rel].stratum == x.stratum))) {
         return Err("a rule reads a lattice of its own recursion".into());
@@ -273,7 +326,7 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
             super::eval::give(prog, r, rows);
         }
     }
-    Ok(State { base, sets, held, rules: (moved.come.len(), moved.to.iter().filter(|r| r.is_none()).count()) })
+    Ok(State { base, sets, held, rules: (moved.come.len(), moved.to.iter().filter(|r| r.is_none()).count()), unknown: Vec::new() })
 }
 
 /// Whether `ws` is the state of a world kept without its derivations.
@@ -322,13 +375,20 @@ pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values
 }
 
 fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
-    let d = val::dict();
-    let mut seen: crate::mesh::HashSet<u64> = Default::default();
     let mut vals = Vec::new();
-    let mut todo = Vec::new();
     let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.rows.iter()));
     let groups = held.iter().flat_map(|h| h.folded.iter().flat_map(|((_, k), v)| k.iter().chain(v)).chain(h.counts.keys().flat_map(|(_, k)| k)));
-    for &v in named.chain(groups) {
+    name_values(named.chain(groups), &mut vals);
+    out(&[vals.len() as u64]);
+    out(&vals);
+}
+
+/// What says every value of `named`, and those it is made of, each once.
+fn name_values<'a>(named: impl Iterator<Item = &'a u64>, vals: &mut Vec<u64>) {
+    let d = val::dict();
+    let mut seen: crate::mesh::HashSet<u64> = Default::default();
+    let mut todo = Vec::new();
+    for &v in named {
         if val::as_int(v).is_some() || !seen.insert(v) {
             continue;
         }
@@ -337,11 +397,9 @@ fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut
             if let Some(val::Entry::Func(n, args)) = d.get(v) {
                 todo.extend([n].into_iter().chain(args).filter(|&a| val::as_int(a).is_none() && seen.insert(a)));
             }
-            d.encode(v, &mut vals);
+            d.encode(v, vals);
         }
     }
-    out(&[vals.len() as u64]);
-    out(&vals);
 }
 
 fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64]), n: &std::cell::Cell<usize>, places: &mut Vec<std::ops::Range<usize>>) {
@@ -465,10 +523,10 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64], mapped: Option<&'stati
     let Kept { rels, rules, forms, base, sets, held } = read(prog, ws, mapped)?;
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
     if same && forms.starts_with(&prog.forms) && !worn(&sets) {
-        return Ok(State { base, sets, held, rules: (0, 0) });
+        return Ok(State { base, sets, held, rules: (0, 0), unknown: Vec::new() });
     }
     let (sets, held, moved) = place(prog, workers, &rels, (&rules, &forms), sets, held)?;
-    Ok(State { base, sets, held, rules: moved })
+    Ok(State { base, sets, held, rules: moved, unknown: Vec::new() })
 }
 
 /// The state in `ws`, its values defined again. `mapped`: the same words where they stay for the rest of the
@@ -869,7 +927,7 @@ pub fn given(ws: &'static [u64]) -> Result<Vec<(String, usize)>, String> {
         let (name, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
         c.take(len)?;
         Ok((name, a))
-    }).collect()
+    }).filter(|f| f.as_ref().is_ok_and(|f| !f.0.starts_with('?')) || f.is_err()).collect()
 }
 
 /// The state `ws` kept by this program, to be walked in place; an error where it was kept by another program or

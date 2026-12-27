@@ -276,15 +276,19 @@ pub fn stratum_of(t: u64) -> u64 {
 pub fn epoch_of(t: u64) -> u64 {
     t >> 56
 }
-/// A change goes each layer four times: what may go (OVER), what of it is held after all (HELD), what goes leaves
-/// (KILL), what comes (ADD). Before the first change every time is ADD.
+/// A change goes each layer five times: what may go (OVER), what of it is held after all (HELD), what goes leaves
+/// (KILL), what comes (ADD), and what a hole leaves unknown, said anew over what is known then (UNK). Before the first
+/// change every time is ADD.
 pub const OVER: u64 = 0;
 pub const HELD: u64 = 1;
 pub const KILL: u64 = 2;
 pub const ADD: u64 = 3;
+pub const UNK: u64 = 4;
+/// How often a change goes each layer.
+pub const PHASES: u64 = 5;
 pub fn phase(t: u64) -> u64 {
     if epoch_of(t) > 0 {
-        stratum_of(t) % 4
+        stratum_of(t) % PHASES
     } else {
         ADD
     }
@@ -292,10 +296,14 @@ pub fn phase(t: u64) -> u64 {
 /// The layer of rules time `t` is in.
 pub fn rule_layer(t: u64) -> u64 {
     if epoch_of(t) > 0 {
-        stratum_of(t) / 4
+        stratum_of(t) / PHASES
     } else {
         stratum_of(t)
     }
+}
+/// Whether what is unknown is said at `t`: in a change only once what is known of the layer is settled.
+fn says_unknown(t: u64) -> bool {
+    epoch_of(t) == 0 || phase(t) == UNK
 }
 /// A derivation of fact `f` a negation broke, by the fact and the derivation.
 pub fn broken_key(f: u64, w: &[u64]) -> u64 {
@@ -563,6 +571,10 @@ pub struct Cx {
     wbuf: Vec<u64>,
     /// Per relation the tuples a hole left unknown, each once; how deep the solution at hand reads one.
     pub usets: Vec<Set>,
+    /// The same as the change now evaluated found them.
+    uold: Vec<Set>,
+    /// The rules of the layer at hand a change ran whole for what they leave unknown.
+    said_whole: crate::mesh::HashSet<usize>,
     unk: u32,
     /// How many undecided negations the solution at hand passed: its conclusion's support is withdrawn.
     wd: u32,
@@ -727,6 +739,85 @@ fn lat_of(prog: &Program, rel: usize) -> Option<(usize, usize)> {
     prog.rels[r].lat.as_ref().and(prog.rels[r].own).map(|k| (r, k))
 }
 
+/// Plan `p` started at `row` of its source, a row left unknown.
+fn start_unknown(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, row: &[Val], slots: &mut [Val], t: u64) {
+    let plan = &prog.plans[p];
+    let Some((rel, src)) = plan.src.as_ref().map(|(r, x)| (*r, x)) else { return };
+    if !src.iter().zip(row).all(|(m, v)| matches_unk(m, *v, slots)) {
+        return;
+    }
+    cx.unk = 1;
+    cx.wd = withdraws(prog, rel, row, t);
+    cx.wdp = cx.wd;
+    cx.np = !plain(prog, rel, row, t) as u32;
+    cx.pp = 1 - cx.np.max(cx.wd);
+    cx.ulat.clear();
+    cx.uread.clear();
+    cx.uread.push((rel, row.to_vec()));
+    let (sure, labs) = row_labels(prog, rel, row);
+    cx.ulabs = labs;
+    cx.unsure = (!sure || src_cond(src, row)) as u32;
+    if let Some((l, k)) = lat_of(prog, rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
+        cx.ulat.push((l, row[..k].to_vec()));
+    }
+    cx.prem[plan.src_at] = Prem::None;
+    if prog.edges_on {
+        cx.usrc.push(crate::mesh::shrug::node(prog, rel, row));
+    }
+    exec(prog, sh, cx, p, 0, slots, t);
+    cx.usrc.clear();
+    cx.unk = 0;
+    cx.wd = 0;
+    cx.wdp = 0;
+    cx.np = 0;
+    cx.pp = 0;
+    cx.ulat.clear();
+    cx.uread.clear();
+    cx.ulabs.clear();
+    cx.unsure = 0;
+}
+
+/// Whether what a rule says unknown hangs on which of its premises is read first: a value not known that two places of its
+/// body meet at is the one read before the other.
+fn meets_unknown(prog: &Program, rule: &crate::mesh::plan::Rule, at: usize) -> bool {
+    let B::Pos(a) = &rule.body[at] else { return false };
+    let mask = prog.wild_at[a.rel].load(std::sync::atomic::Ordering::Relaxed);
+    let mut all = Vec::new();
+    rule.body.iter().for_each(|b| if let B::Pos(a) = b { a.args.iter().for_each(|t| t.vars(&mut all)) });
+    a.args.iter().enumerate().filter(|(i, _)| mask >> (i % 64) & 1 == 1).any(|(_, t)| {
+        let mut vs = Vec::new();
+        t.vars(&mut vs);
+        vs.iter().any(|v| all.iter().filter(|x| *x == v).count() > 1)
+    })
+}
+
+/// The columns of `row` that hold a value not known, among those of the rows of `rel` left unknown.
+fn note_wild(prog: &Program, rel: usize, row: &[Val]) {
+    let mask = row.iter().enumerate().filter(|(_, v)| crate::mesh::label::holds(**v)).fold(0u64, |m, (i, _)| m | 1 << (i % 64));
+    if mask != 0 {
+        prog.wild_at[rel].fetch_or(mask, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Whether variable `v` is named once in the rule: any value stands for it.
+fn alone(rule: &crate::mesh::plan::Rule, v: u16) -> bool {
+    let mut vs = Vec::new();
+    rule.head.args.iter().for_each(|t| t.vars(&mut vs));
+    for b in &rule.body {
+        match b {
+            B::Pos(a) | B::Neg(a) => a.args.iter().for_each(|t| t.vars(&mut vs)),
+            B::Op(_, l, r) => [l, r].into_iter().for_each(|t| t.vars(&mut vs)),
+            B::Agg(_, args) => args.iter().for_each(|t| t.vars(&mut vs)),
+        }
+    }
+    vs.into_iter().filter(|x| *x == v).count() == 1
+}
+
+/// Row `i` of `set`, one of no column too.
+fn at_row(set: &Set, i: usize) -> &[Val] {
+    if set.w == 0 { &[] } else { set.row(i) }
+}
+
 /// Whether every worker's arrangements hold `row` of `rel`.
 fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize, row: &[Val]) -> bool {
     let Some(&st) = prog.rels[rel].stores.first() else { return false };
@@ -816,6 +907,17 @@ pub fn fresh_sets(prog: &Program) -> Vec<Set> {
 /// The arrangements of one process made again from the rows its workers' sets hold (a world kept and taken on,
 /// mesh/resume.rs): each row in every store of its relation, at the worker its key is kept by, sealed as the
 /// fixpoint's.
+/// What a kept world left unknown, in the stores its readers find it by.
+pub fn rebuild_unknown(prog: &Program, unknown: &[(usize, Vec<Val>)], shards: &Shards, tag: u64) {
+    for (rel, rows) in unknown {
+        let st = ustore(prog, *rel);
+        let mut sh = shards[owner_key(prog, st, &[], shards.len())].write().unwrap();
+        sh[st].pending.extend_from_slice(if prog.rels[*rel].arity == 0 { &[0] } else { rows });
+        sh[st].seal(tag);
+        prog.unk_rows[*rel].store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gone: &[bool]) {
     let peers = shards.len();
     let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
@@ -1943,6 +2045,8 @@ impl Cx {
             row: Vec::new(),
             wbuf: Vec::new(),
             usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            uold: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
+            said_whole: Default::default(),
             unk: 0,
             wd: 0,
             np: 0,
@@ -2561,7 +2665,11 @@ impl Cx {
         if self.sets[rel].contains(row) {
             return;
         }
+        if epoch_of(cur) > 0 {
+            again_or_not(prog, Some(rel), cur);
+        }
         let Ins::New(i) = self.usets[rel].insert(row) else { return };
+        note_wild(prog, rel, row);
         // what a hole left out is noted `unknown(A)`, itself unknown; where it is read above, once its layer is done
         // and only if nothing concluded it since
         if brk!("shrug_meta_off" => true; false) {
@@ -2683,6 +2791,12 @@ impl Cx {
     /// `hole[$kernel](At, Why)`: what could not be computed, and why.
     fn hole_fact(&mut self, prog: &Program, at: Val, why: &str, cur: u64) {
         if let Some(h) = prog.hole.filter(|_| self.hunt.is_none()) {
+            if !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")) {
+                prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            if epoch_of(cur) > 0 {
+                again_or_not(prog, None, cur);
+            }
             let why = val::dict().atom(why);
             if tick() > 0 {
                 prog.holed_now.lock().unwrap().insert((at, why));
@@ -3051,6 +3165,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             conclude_unknown(prog, arrs, cx, p, cur, &mut row, n);
             return;
         }
+        // (what is known is settled when the unknown is said)
+        if phase(cur) == UNK {
+            return;
+        }
         let one = if cx.hunts.is_empty() { None } else { Some(fid(rule.head.rel, &row[..n])) };
         if one.is_some_and(|f| !cx.hunts.contains(&f)) {
             return;
@@ -3100,7 +3218,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let side = *neg || open || {
                 let (u, an) = (unk(), any());
                 kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
-            } || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
+            } || says_unknown(cur) && prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
                 let us = ustore(prog, rel);
                 !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches().is_empty()
             };
@@ -3114,7 +3232,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             // it: a pair of it is found from the premise the rule names first, which binds the rest, so a source
             // read late does not walk all of it once per row. And what may go: a derivation that read several facts
             // gone is found from the first of them, a premise before it read as what the change left
-            let (ver, vc) = if phase(cur) < ADD {
+            let (ver, vc) = if phase(cur) == UNK {
+                (Ver::All, 0)
+            } else if phase(cur) < ADD {
                 (if matches!(ver, Ver::New) && !*neg { Ver::Kept } else { Ver::Before }, cur & !((1 << 56) - 1))
             } else {
                 match ver {
@@ -3576,6 +3696,15 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
             }
         }
     }
+    // a change says every fault anew once what is known is settled: here only that the rule met one
+    if cx.unk == 0 && phase(cur) >= ADD {
+        if let Some(at) = prog.faulted_at.get(prog.plans[p].rule) {
+            at.fetch_max(epoch_of(cur) + says_unknown(cur) as u64, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+    if !says_unknown(cur) {
+        return;
+    }
     label_fault(prog, p, k, &before, slots, &mut s2, why);
     let head = &prog.rules[prog.plans[p].rule].head;
     let whole = prog.rels[head.rel].own.filter(|_| prog.rels[head.rel].lat.is_some()).is_some_and(|own| {
@@ -3639,6 +3768,7 @@ fn label_fault(prog: &Program, p: usize, k: usize, before: &[bool], slots: &[Val
 fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: usize, slots: &mut [Val], cur: u64, look: (&[T], &[M], Ver, bool, usize), kb: &[Val; 32], st: usize, ki: usize, a: &Arrangement, rel: usize) -> bool {
     let rel = rel as u32;
     let (key, acts, ver, neg, at) = look;
+    let ver = if phase(cur) == UNK { Ver::All } else { ver };
     let n = key.len();
     let neg = &neg;
     let at = &at;
@@ -3672,7 +3802,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             let mut from = Vec::new();
             // (each is a way to what the rule concludes; past a few they are told by those)
             let mut read: Vec<(usize, Vec<Val>)> = Vec::new();
-            us.look(0, &[], Ver::All, 0, |row| {
+            us.look(0, &[], vv, vc, |row| {
                 if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
                     maybe = true;
                     if read.len() < 64 {
@@ -3685,6 +3815,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             });
             if brk!("plain_neg_decides" => true; false) {
                 maybe = false;
+            }
+            if maybe && !says_unknown(cur) {
+                return true;
             }
             let depth = cx.usrc.len();
             cx.usrc.extend(from);
@@ -3702,7 +3835,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
         }
         return true;
     }
-    if !us.batches().is_empty() && brk!("plain_tuple_unspread" => false; true) {
+    if says_unknown(cur) && !us.batches().is_empty() && brk!("plain_tuple_unspread" => false; true) {
         us.look(0, &[], ver, cur, |row| {
             if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
                 return;
@@ -3903,6 +4036,18 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
     false
 }
 
+/// What a change leaves unknown of `rel` (or a hole it says) where the next change could not say it again: the world is
+/// evaluated anew.
+#[cold]
+fn again_or_not(prog: &Program, rel: Option<usize>, cur: u64) {
+    if rel.is_some_and(|r| prog.deep.get(r) == Some(&true)) || prog.deep_met.load(std::sync::atomic::Ordering::Relaxed) || !says_unknown(cur) {
+        crate::mesh::declined(DEEP);
+    }
+}
+
+/// Why a change is not taken by delta where an unknown reaches what does not say it again.
+pub const DEEP: &str = "an unknown reaches a lattice, an aggregate, a closure or a rule that reads holes";
+
 /// A conclusion reached through an unknown: kept apart with what it rests on.
 #[cold]
 #[inline(never)]
@@ -4035,7 +4180,10 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
         // a conclusion that holds another way withdraws nothing: said once its layer is done
         if row[..n].contains(&unk()) || prog.rels[rule.head.rel].stores.is_empty() {
             cx.hole_fact(prog, at, "support_withdrawn", cur);
-        } else if !known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
+        } else if known_in(prog, arrs, cx.peers, rule.head.rel, &row[..n]) {
+        } else if phase(cur) == UNK {
+            cx.hole_fact(prog, at, "support_withdrawn", cur);
+        } else {
             cx.pending_wd.push((at, rule.head.rel, row[..n].to_vec()));
         }
         if prog.edges_on {
@@ -4272,6 +4420,29 @@ impl Worker {
         }
     }
 
+    /// What this worker holds unknown now: a row since concluded holds.
+    pub fn unknown_now(&self) -> Vec<(usize, Vec<Val>)> {
+        let of = |(r, u): (usize, &Set)| {
+            let rows: Vec<&[Val]> = (0..u.n).map(|i| at_row(u, i)).filter(|x| !self.cx.sets[r].contains(x)).collect();
+            (!rows.is_empty()).then(|| (r, rows.concat()))
+        };
+        self.cx.usets.iter().enumerate().filter_map(of).collect()
+    }
+
+    /// What a kept world left unknown, this worker's share.
+    pub fn hold_unknown(&mut self, unknown: &[(usize, Vec<Val>)]) {
+        for (rel, rows) in unknown {
+            let r = &self.prog.rels[*rel];
+            let none: [&[Val]; 1] = [&[]];
+            for row in rows.chunks(r.arity.max(1)).filter(|_| r.arity > 0).chain(none.into_iter().filter(|_| r.arity == 0)) {
+                if fact_owner(&self.prog, *rel, row, self.cx.peers) == self.cx.me {
+                    note_wild(&self.prog, *rel, row);
+                    self.cx.usets[*rel].insert(row);
+                }
+            }
+        }
+    }
+
     /// The facts given after the fixpoint, as change `e`: fired in its layer 0 as a world's first facts are.
     pub fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
         let prog = Arc::clone(&self.prog);
@@ -4315,7 +4486,149 @@ impl Worker {
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
             self.cx.empty_gone.clear();
             self.cx.empty_come.clear();
+            self.unsay(e);
         }
+    }
+
+    /// As change `e` begins what was unknown is unsaid: its rows are kept aside for what a negation read of them, and each
+    /// layer says anew what is unknown of it now (`say_unknown`).
+    fn unsay(&mut self, e: u64) {
+        let prog = Arc::clone(&self.prog);
+        {
+            let mut at = prog.said_anew.lock().unwrap();
+            if *at < e {
+                *at = e;
+                prog.edges.lock().unwrap().clear();
+                prog.unk_via.lock().unwrap().clear();
+                prog.unk_own.lock().unwrap().clear();
+                prog.plain.lock().unwrap().clear();
+                prog.wd_rows.lock().unwrap().clear();
+                prog.row_labels.lock().unwrap().clear();
+                prog.wild_at.iter().for_each(|m| m.store(0, std::sync::atomic::Ordering::Relaxed));
+            }
+        }
+        self.cx.pending_wd.clear();
+        let r = next_round(e << 56);
+        let kill = |cx: &mut Cx, st: usize, o: usize, row: &[Val]| {
+            let buf = if o == cx.me { cx.inserts.entry(r).or_default() } else { &mut cx.out_round[o] };
+            buf.push(KIL | st as u64);
+            buf.extend_from_slice(row);
+        };
+        for rel in 0..prog.rels.len() {
+            self.cx.uold[rel] = Set::new(prog.rels[rel].arity);
+            if self.cx.usets[rel].n == 0 {
+                continue;
+            }
+            let was = std::mem::replace(&mut self.cx.usets[rel], Set::new(prog.rels[rel].arity));
+            let st = ustore(&prog, rel);
+            let o = owner_key(&prog, st, &[], self.cx.peers);
+            for i in 0..was.n {
+                kill(&mut self.cx, st, o, at_row(&was, i));
+            }
+            self.cx.uold[rel] = was;
+        }
+        let Some(h) = prog.hole else { return };
+        for i in 0..self.cx.sets[h].n {
+            let row = [self.cx.sets[h].row(i)[0], self.cx.sets[h].row(i)[1]];
+            if self.cx.sets[h].dead(i) || prog.holes_given.contains(&row) {
+                continue;
+            }
+            self.cx.sets[h].kill(i);
+            for &st in &prog.rels[h].stores {
+                let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+                let o = owner_key(&prog, st, &srow, self.cx.peers);
+                kill(&mut self.cx, st, o, &srow);
+            }
+        }
+    }
+
+    /// What a change moved of the rows left unknown below layer `s`, read under a negation there: one come (`come`) leaves
+    /// undecided what stood on its absence, which may go; one gone no longer does, and what it held back comes.
+    fn unknown_negs(&mut self, s: u32, t: u64, come: bool) {
+        let prog = Arc::clone(&self.prog);
+        read_all!(self.shards, g, sh);
+        let mut slots = vec![0u64; 64];
+        for (r, rel) in prog.rels.iter().enumerate().filter(|(_, x)| x.stratum < s) {
+            let plans: Vec<usize> = rel.negs.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
+            let (now, was) = (&self.cx.usets[r], &self.cx.uold[r]);
+            let (of, not) = if come { (now, was) } else { (was, now) };
+            if plans.is_empty() || of.n == 0 {
+                continue;
+            }
+            let rows: Vec<Vec<Val>> = (0..of.n).map(|i| at_row(of, i)).filter(|x| !not.contains(x)).map(<[Val]>::to_vec).collect();
+            for row in rows {
+                for &p in &plans {
+                    let plan = &prog.plans[p];
+                    let (_, src) = plan.src.as_ref().unwrap();
+                    // (a value not known that the rest of the rule reads stands for any it may meet there)
+                    if src.iter().zip(&row).any(|(m, &v)| (v == any() || crate::mesh::label::holds(v)) && !matches!(m, M::Bind(x) if alone(&prog.rules[plan.rule], *x))) {
+                        crate::mesh::declined("a negation reads a value not known");
+                    }
+                    if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
+                        self.cx.negseed = true;
+                        self.cx.prem[plan.src_at] = Prem::None;
+                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                        self.cx.negseed = false;
+                    }
+                }
+            }
+        }
+    }
+
+    /// What is unknown of layer `s` said anew, all that is known of it settled: every rule that met a fault, that negates
+    /// what may be, or that says otherwise by which premise it reads first, run whole as the layer's first pass runs it; by
+    /// any other every row left unknown below read as new.
+    fn say_unknown(&mut self, s: u32, t: u64) -> Vec<(u32, u32)> {
+        use std::sync::atomic::Ordering::Relaxed;
+        let prog = Arc::clone(&self.prog);
+        let e = epoch_of(t);
+        self.cx.said_whole.clear();
+        let maybe = |r: usize| prog.unk_rows.get(r).is_some_and(|f| f.load(Relaxed));
+        {
+            read_all!(self.shards, g, sh);
+            let mut slots = vec![0u64; 64];
+            let peers = self.cx.peers;
+            let some = |r: usize| !sh[owner_key(&prog, ustore(&prog, r), &[], peers).min(sh.len() - 1)][ustore(&prog, r)].batches().is_empty();
+            for &p in &prog.naive[s as usize] {
+                let plan = &prog.plans[p];
+                let rule = &prog.rules[plan.rule];
+                let faulted = prog.faulted_at.get(plan.rule).is_some_and(|x| x.load(Relaxed) >= e);
+                let computes = rule.body.iter().any(|b| matches!(b, B::Agg(..)) || matches!(b, B::Op(op, ..) if !matches!(op.as_str(), "=" | "!=")));
+                let whole = |(i, b): (usize, &B)| match b {
+                    B::Neg(a) => maybe(a.rel) && some(a.rel),
+                    B::Pos(a) => prog.rels[a.rel].stratum < s && maybe(a.rel) && some(a.rel) && (computes || meets_unknown(&prog, rule, i)),
+                    _ => false,
+                };
+                if !faulted && !rule.body.iter().enumerate().any(whole) {
+                    continue;
+                }
+                self.cx.said_whole.insert(plan.rule);
+                let Some((rel, src)) = &plan.src else {
+                    if self.cx.me == 0 {
+                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    }
+                    continue;
+                };
+                let mut row = Vec::new();
+                for i in 0..self.cx.sets[*rel].n {
+                    if self.cx.sets[*rel].superseded(i) {
+                        continue;
+                    }
+                    row.clear();
+                    row.extend_from_slice(at_row(&self.cx.sets[*rel], i));
+                    if bind(src, &row, &mut slots) {
+                        self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
+                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    }
+                }
+                for i in (0..self.cx.usets[*rel].n).filter(|_| prog.rels[*rel].stratum < s) {
+                    let row = at_row(&self.cx.usets[*rel], i).to_vec();
+                    start_unknown(&prog, &sh, &mut self.cx, p, &row, &mut slots, t);
+                }
+            }
+        }
+        let fires = |r: usize| prog.rels[r].deltas.iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
+        (0..prog.rels.len()).filter(|&r| self.cx.usets[r].n > 0 && prog.rels[r].stratum < s && fires(r)).flat_map(|r| (0..self.cx.usets[r].n).map(move |i| (r as u32 | UNEWS, i as u32))).collect()
     }
 
     /// Layer `t` of a change starts: every row the change brought to the layers below, and given to this one, runs
@@ -4355,6 +4668,7 @@ impl Worker {
             let mut news = Vec::new();
             match phase(t) {
                 OVER => {
+                    self.unknown_negs(s, t, true);
                     // the groups of this layer's aggregates whose members came or went: told to the worker that folds them
                     let mut moved: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
                     for ag in prog.aggs.iter().filter(|ag| prog.rels[ag.into].stratum == s) {
@@ -4421,7 +4735,9 @@ impl Worker {
                     }
                     return false;
                 }
+                UNK => news = self.say_unknown(s, t),
                 _ => {
+                    self.unknown_negs(s, t, false);
                     // what comes: the facts given, the rows a rule come reads, then what came below, and what a
                     // negation no longer blocks
                     let fresh: Vec<usize> = self.cx.fresh_plans.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
@@ -4890,6 +5206,15 @@ impl Worker {
                 if !unknown && !reseed && prog.rels[rel].stratum < prog.rules[plan.rule].stratum && self.cx.fresh_plans.iter().any(|&f| prog.plans[f].rule == plan.rule) {
                     continue;
                 }
+                if unknown && phase(r) == UNK {
+                    if prog.rels[rel].stratum < s {
+                        if self.cx.said_whole.contains(&plan.rule) {
+                            continue;
+                        }
+                    } else if meets_unknown(&prog, &prog.rules[plan.rule], plan.src_at) {
+                        crate::mesh::declined("a recursion joins on a value not known");
+                    }
+                }
                 if reseed && prog.rels[prog.rules[plan.rule].head.rel].lat.is_none() {
                     continue;
                 }
@@ -5199,37 +5524,7 @@ impl Worker {
                 if prog.rels[rel].stratum as u64 != c.s && self.cx.sets[rel].contains(&row) {
                     continue;
                 }
-                if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
-                    self.cx.unk = 1;
-                    self.cx.wd = withdraws(&prog, rel, &row, t);
-                    self.cx.wdp = self.cx.wd;
-                    self.cx.np = !plain(&prog, rel, &row, t) as u32;
-                    self.cx.pp = 1 - self.cx.np.max(self.cx.wd);
-                    self.cx.ulat.clear();
-                    self.cx.uread.clear();
-                    self.cx.uread.push((rel, row.clone()));
-                    let (sure, labs) = row_labels(&prog, rel, &row);
-                    self.cx.ulabs = labs;
-                    self.cx.unsure = (!sure || src_cond(src, &row)) as u32;
-                    if let Some((l, k)) = lat_of(&prog, rel).filter(|&(_, k)| k <= row.len() && !row[..k].contains(&unk())) {
-                        self.cx.ulat.push((l, row[..k].to_vec()));
-                    }
-                    self.cx.prem[plan.src_at] = Prem::None;
-                    if prog.edges_on {
-                        self.cx.usrc.push(crate::mesh::shrug::node(&prog, rel, &row));
-                    }
-                    exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    self.cx.usrc.clear();
-                    self.cx.unk = 0;
-                    self.cx.wd = 0;
-                    self.cx.wdp = 0;
-                    self.cx.np = 0;
-                    self.cx.pp = 0;
-                    self.cx.ulat.clear();
-                    self.cx.uread.clear();
-                    self.cx.ulabs.clear();
-                    self.cx.unsure = 0;
-                }
+                start_unknown(&prog, &sh, &mut self.cx, p, &row, &mut slots, t);
                 continue;
             }
             c.at += 1;

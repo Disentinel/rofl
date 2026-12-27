@@ -530,8 +530,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
-        // (nor one that holds an unknown, which it would evaluate whole and then decline)
-        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| rofl::mesh::ask::unknowns(&i.rows_for(&[])));
+        // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
+        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
         if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             s.eval.scans = kept_scans(&image_path(p));
@@ -877,8 +877,7 @@ static WIDENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A world whose columns mesh put on disk at the memory wall, said on stderr.
-/// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown, and a world that holds
-/// an unknown takes no edit by delta.
+/// The rules a builtin or an arithmetic failed in: what they would conclude there is unknown.
 fn said_unknown(o: &Opts, s: &mut Session) {
     let holed = rofl::mesh::RULE_HOLED.lock().unwrap().clone();
     if o.qs.is_empty() || holed.is_empty() { return; }
@@ -887,7 +886,7 @@ fn said_unknown(o: &Opts, s: &mut Session) {
     let at = rofl::program::written(&mut s.eval, &texts, &ids, &Default::default());
     for ((r, why), id) in holed.iter().zip(&ids) {
         let place = at.get(id).map_or_else(|| format!("rule {r}"), |w| format!("{}:{}", w.file, w.line));
-        eprintln!("unknown: {place}: {}; what the rule concludes there is not known, and no edit of this world is taken by delta until it is mended", rofl::shrug::cause_text(why).unwrap_or(why));
+        eprintln!("unknown: {place}: {}; what the rule concludes there is not known", rofl::shrug::cause_text(why).unwrap_or(why));
     }
     if holed.len() > ids.len() { eprintln!("unknown: and {} rules more (`rofl explain` names them)", holed.len() - ids.len()); }
 }
