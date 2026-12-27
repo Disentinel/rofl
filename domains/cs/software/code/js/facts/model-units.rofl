@@ -3106,6 +3106,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", key_goes_along).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", called_here).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", to_table).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", in_sight_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", from_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-forms.rofl", table_fn).
@@ -3133,7 +3134,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", far_tab
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", far_read).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", to_far).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", far_run).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", in_sight_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", kept_as).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", names_table).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-options.rofl", run_any_of).

@@ -26,7 +26,7 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
 - from js-walk: [asked](js-walk.rofl.md#asked), [in_bag](js-walk.rofl.md#in_bag)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
-- from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
+- from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [in_sight_table](js-walk-forms.rofl.md#in_sight_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="enumerates"></a>`enumerates`
@@ -58,7 +58,7 @@ A node is asked put(`run_any`, U) if [`far_table`](#far_table)(U, it).
   - a node U [is an element of](js-text.rofl.md#elof) a node X;
   - [`kept_as`](#kept_as)(X, K);
   - [`names_table`](#names_table)(K);
-  - unless [`in_sight_table`](#in_sight_table)(U).
+  - unless [`in_sight_table`](js-walk-forms.rofl.md#in_sight_table)(U).
 
 <a id="to_far"></a>`to_far`(U) if [`far_read`](#far_read)(U, something).
 
@@ -71,8 +71,6 @@ A node is asked put(`run_any`, U) if [`far_table`](#far_table)(U, it).
    - [`far_run`](#far_run)(C, F);
    - a node F [is the value of](js-bundles.rofl.md#takes) a node U;
    - [`to_far`](#to_far)(U).
-
-<a id="in_sight_table"></a>`in_sight_table`(U) if [`from_table`](js-walk-forms.rofl.md#from_table)(U, something).
 
 <a id="kept_as"></a>`kept_as`(X, K) either:
 

@@ -5243,7 +5243,7 @@ c l p i a x 10 11 z w 14 17 18 16 13 4 1k 1n 1i 1z 21 1u 24 25 23 27 28 26 1s 1e
 R file ast_oxc 2 1
 0
 2
-T 58
+T 17
 s .
 s src
 s chain.js
@@ -5261,63 +5261,9 @@ s routers.js
 s shared.js
 s symbol-key.js
 s symbols.js
-s @grafema/rofl
-s 
-i 0
-s ../../../dist/src/api.d.ts
-i 1
-s ../../../src/api.js
-s /port
-i 2
-s ../../../dist/runtime/port.d.ts
-i 3
-s ../../../runtime/port.js
-s /boot.rofl
-i 4
-s ../../../boot.rofl
-s /package.json
-i 5
-s ../../../package.json
-s /inquiry/*
-i 6
-s ../../../rules/inquiry/*
-s /policies/*
-i 7
-s ../../../rules/policies/*
-s /decisions/*
-i 8
-s ../../../rules/decisions/*
-s src/chain.js
-s src/events.js
-s src/facade.js
-s src/grouped.js
-s src/handler.js
-s src/hooks.ts
-s src/method-by-name.js
-s src/names.js
-s src/options.js
-s src/prototype.js
-s src/res.js
-s src/routers.js
-s src/shared.js
-s src/symbol-key.js
-s src/symbols.js
 R has_dir fs 2 1
 0
 1
 R has_file fs 2 15
 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
 2 3 4 5 6 7 8 9 a b c d e f g
-R pkg_name fs 2 1
-0
-h
-R pkg_target fs 4 9
-0 0 0 0 0 0 0 0 0
-i i n n s v y 11 14
-j l o q t w z 12 15
-k m p r u x 10 13 16
-R ts_config fs 1 1
-0
-R ts_scope fs 2 15
-17 18 19 1a 1b 1c 1d 1e 1f 1g 1h 1i 1j 1k 1l
-0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

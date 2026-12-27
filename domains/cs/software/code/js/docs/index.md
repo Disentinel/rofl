@@ -39,10 +39,10 @@
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 216 | 95 | 5 | 90 | 0 | 515 | 44 | 0 | 3 | 0 |
-| [js-walk-forms](js-walk-forms.rofl.md) | 67 | 33 | 7 | 25 | 0 | 150 | 11 | 0 | 8 | 0 |
+| [js-walk-forms](js-walk-forms.rofl.md) | 68 | 34 | 7 | 26 | 0 | 151 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 736 | 229 | 19 | 181 | 5 | 1338 | 102 | 8 | 38 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
-| [js-walk-options](js-walk-options.rofl.md) | 29 | 18 | 2 | 16 | 0 | 59 | 6 | 0 | 4 | 0 |
+| [js-walk-options](js-walk-options.rofl.md) | 28 | 17 | 2 | 15 | 0 | 58 | 6 | 0 | 4 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |

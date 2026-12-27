@@ -150,7 +150,9 @@ A node is asked run(C) if all of:
    - a node F [is the value of](js-bundles.rofl.md#takes) a node U;
    - [`to_table`](#to_table)(U).
 
-<a id="to_table"></a>`to_table`(U) if [`from_table`](#from_table)(U, something).
+<a id="to_table"></a>`to_table`(U) if [`in_sight_table`](#in_sight_table)(U).
+
+<a id="in_sight_table"></a>`in_sight_table`(U) if [`from_table`](#from_table)(U, something).
 
 `to_table`(F) if [`to_table`](#to_table)(U) and a node F [is the value of](js-bundles.rofl.md#takes) a node U.
 
