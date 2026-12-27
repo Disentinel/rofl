@@ -5533,7 +5533,6 @@ work(w_unknown_in_an_aggregate_takes_no_delta,
 work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
-work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
 work(w_a_term_deep_overflows_the_stack,
   "A FINITE TERM NESTED SOME 50 000 DEEP ABORTS THE ENGINE WHERE IT IS PRINTED (2026-12-27). `p(M, nm(T)) :- p(N, T), N < 60000, M is N + 1` and a question that shows the last term: `thread main has overflowed its stack`, exit 134; at 40 000 it prints. The nesting wall (mesh/eval.rs, NEST_MOST 10 000) stops such a world first, so what is left is a term made deep in few rounds: a rule that wraps it hundreds of levels at a time, one nested a level a tick (`@next` under --ticks), a term deep in the source text or in a volume read. Next: Dict::show, canon and term.rs's walks without recursion.").
 work_state(w_a_term_deep_overflows_the_stack, open).
