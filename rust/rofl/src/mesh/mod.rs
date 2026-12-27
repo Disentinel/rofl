@@ -2231,7 +2231,6 @@ pub fn main(args: Vec<String>) {
     // what the engine gave beside the facts read, before the evaluation (the shrugs a rule reads, the cells): given to
     // the world kept too, for a change after which it gives others
     let mut gave = if keep_state { engine_gave(&base0, &facts) } else { Vec::new() };
-    let aside = spill::Aside::put(&mut base0);
     // whether what is explained through a lattice's history would differ from the world evaluated afresh (delta.rs)
     let mut aged = false;
     let mut first_change: Option<(resume::Facts, resume::Facts)> = None;
@@ -2354,6 +2353,7 @@ pub fn main(args: Vec<String>) {
             Err(e) => Err(e),
         });
     }
+    let aside = spill::Aside::put(&mut base0);
     // a promise the facts given break alone refuses the world before it is evaluated, wall or none
     if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
         quit(2, format!("refused: {e}"));
