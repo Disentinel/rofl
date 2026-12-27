@@ -5869,7 +5869,6 @@ work_state(w_js_a_hook_keeps_what_every_component_put, open).
 work(w_js_new_is_said_to_run_what_a_field_calls,
   "new X() IS SAID TO CALL WHAT THE INITIALISER OF A FIELD OF X CALLS (2026-12-27). `class Node { #children = createNullObject() }`: the call in the initialiser has its name, and `new Node()` is said to run createNullObject too (runs[code] by eff_constructs, js-effects.rofl), so that callers and errors come through the constructor. A run shows it from the field alone: 70 names in hono, 7 in undici. Next: one relation for what is called here and one for what comes of it, and `callers` reads the first.").
 work_state(w_js_new_is_said_to_run_what_a_field_calls, open).
-work_state(w_a_rule_edit_of_a_served_world_grows_with_it, open).
 work(w_js_a_route_kept_in_a_row,
   "THE HANDLER OF ONE ROUTE IS SAID TO RUN FOR EVERY APP (2026-12-27). hono: `this.routes.push({ path, method, handler })` of a private method called from an arrow the constructor makes, `clone.routes = this.routes`, and later `r.handler(c, next)`: 1681 of the 5869 names no test saw stand at hono-base.ts:239 and :373 and compose.ts:54. TRIED: a private method called within a method of the same object asked with the object: nothing moved in hono, immer, joi, undici, for the arrow of the constructor and the copied list come first. Next: the list of a field of one object, `own(o(C, W, E), el(routes))`, where the object is made in sight.").
 work_state(w_js_a_route_kept_in_a_row, open).
