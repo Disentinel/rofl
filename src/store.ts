@@ -136,7 +136,11 @@ export function derivationHeights(src: DerivationSource, roots: string[], memo: 
  *  fact is higher than a direct one, so the first is acyclic whenever an acyclic derivation exists, and the shortest. A premise whose
  *  height never became final is the top. */
 export function rankFirings(src: DerivationSource, key: string, memo: Map<string, number>): Witness[] {
-  const ws = src.firings(key);
+  return rankWitnesses(src, src.firings(key), memo);
+}
+
+/** The same of any derivations, each with its signature. */
+export function rankWitnesses(src: DerivationSource, ws: [string, Witness][], memo: Map<string, number>): Witness[] {
   if (ws.length < 2) return ws.map(([, w]) => w);
   derivationHeights(src, ws.flatMap(([, w]) => w.prems.flatMap((p) => (p.t === 'fact' ? [p.key] : []))), memo);
   const height = (w: Witness): number => {
@@ -443,6 +447,10 @@ export interface FactStore {
   witnessOf(key: string, memo?: Map<string, number>): Witness | undefined;
   /** Every firing of a fact in the order `witnessOf` ranks them. */
   firingsRanked(key: string, memo?: Map<string, number>): Witness[];
+  /** Any derivations, each with its signature, in that order. */
+  ranked(ws: [string, Witness][], memo: Map<string, number>): Witness[];
+  /** The other firings that staged a fact at the tick before. */
+  stagedMore: Map<string, Witness[]>;
   allWitnesses(): Map<string, Witness>;
 }
 
@@ -457,6 +465,8 @@ export class Store implements FactStore {
   bump(): void { this.version = ++VERSION; }
   facts = new Map<string, FactRec>();
   firings = new Map<string, Map<string, Witness>>(); // fact key -> firing signature -> witness
+  /** The other firings that staged a fact at the tick before: `why all` lists them after the one the fact is kept by. */
+  stagedMore = new Map<string, Witness[]>();
   tickLog: string[] = [];
   /** The relations whose facts are lattice cells (set by the engine's `prepare`). */
   latRegs: LatReg[] = [];
@@ -558,6 +568,7 @@ export class Store implements FactStore {
     if (this.keepDead) this.dead.set(key, rec);
     this.facts.delete(key);
     this.firings.delete(key);
+    this.stagedMore.delete(key);
     this.bump();
     const run = this.idx.get(rec.rel)?.get(rec.persp);
     if (run) {
@@ -629,7 +640,7 @@ export class Store implements FactStore {
   gcCells(): void {
     if (this.cells.size === 0) return;
     const live = new Set<string>();
-    for (const sigs of this.firings.values()) for (const w of sigs.values()) for (const p of w.prems) if (p.t === 'cell') live.add(p.key);
+    for (const ws of [...this.firings.values(), ...this.stagedMore.values()]) for (const w of ws.values()) for (const p of w.prems) if (p.t === 'cell') live.add(p.key);
     for (const k of [...this.cells.keys()]) if (!live.has(k)) this.cells.delete(k);
   }
 
@@ -646,6 +657,7 @@ export class Store implements FactStore {
       if (this.keepDead) this.dead.set(key, rec);
       this.facts.delete(key);
       this.firings.delete(key);
+      this.stagedMore.delete(key);
       this.bump();
       gone.add(key);
       let ps = touched.get(rec.rel);
@@ -953,6 +965,7 @@ export class Store implements FactStore {
   advanceTick(staged: { rel: string; persp: string; args: Term[] }[],
               keepFrozen?: (rec: FactRec) => boolean): void {
     this.evalHoles = [];
+    this.stagedMore.clear();
     // a superseded lattice value's history ends with its tick
     for (const k of this.ghosts.keys()) this.firings.delete(k);
     this.ghosts.clear();
@@ -1018,6 +1031,8 @@ export class Store implements FactStore {
   firingsRanked(key: string, memo: Map<string, number> = new Map()): Witness[] {
     return rankFirings(this.source, key, memo);
   }
+
+  ranked(ws: [string, Witness][], memo: Map<string, number>): Witness[] { return rankWitnesses(this.source, ws, memo); }
 
   /** A detached copy of the whole witness table. A copy rather than the map
    *  itself, because the caller keeps it across a `clearDerived` that empties
@@ -1225,6 +1240,7 @@ export class Store implements FactStore {
     s.tagRules = this.tagRules;
     s.evalHoles = [...this.evalHoles];
     for (const [k, sigs] of this.firings) s.firings.set(k, new Map(sigs));
+    s.stagedMore = new Map(this.stagedMore);
     for (const [t, e] of this.evalLog) s.evalLog.set(t, { ...e });
     for (const [k, c] of this.cells) s.cells.set(k, { ...c });
     for (const [k, r] of this.ghosts) s.ghosts.set(k, { ...r });
