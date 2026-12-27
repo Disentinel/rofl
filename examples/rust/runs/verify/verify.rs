@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, library, macros, parsers, picks, placed, places, rec, said, shapes, traits, ways};
+use runs::{asked, asked_far, borne, builds, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, library, macros, parsers, picks, placed, places, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -109,6 +109,7 @@ fn main() {
         kin::the_first_and_the_rest(), kin::a_closure_called_at_once(), kin::lent_to_be_written(), kin::owned_as(),
         kin::loaded(), kin::a_name_walked_by_itself(), kin::a_type_from_a_macro());
     all!(kept::by_a_hook(), kept::by_a_boxed_hook(), kept::by_a_table(), kept::of_an_iterator(&[1, 2]), kept::of_a_slice(&[1, 2]));
+    all!(borne::three_deep(), borne::a_lent_name_lent_again(1), borne::of_any_lifetime());
     all!(landed::by_what_the_holder_holds(), landed::by_self_of_the_impl(), landed::by_the_variant_it_is_put_in(),
         landed::by_the_argument_of_the_receiver(), landed::by_the_output_of_the_index(), landed::by_the_result_it_ends(),
         landed::by_a_reference_in_a_field());

@@ -116,7 +116,8 @@ export function seen(log: string, dir: string, tree: string) {
         // what a derive wrote for a type declared in a function stands at that function's lines and is code of no source
         const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
-        const some = all.filter((x) => x.name === name);
+        // `forward!(bool map)` writes every function from one line of the macro on, and to the compiler each ends where its own arguments do
+        const same = all.filter((x) => x.name === name), some = same.length || !f ? same : (fns.get(f) ?? []).filter((x) => x.name === name && all.some((y) => y.from === x.from));
         which.set(key, some.length > 1 ? named(some, path) : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
       }
       return which.get(key);
@@ -164,7 +165,7 @@ export function seen(log: string, dir: string, tree: string) {
       // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
       if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
-      if (f === g && l === f.from) continue;                    // the shim `#[test]` starts its function by
+      if (f.id === g.id && (l === f.from || l === g.from)) continue;                    // the shim `#[test]` starts its function by
       const k = `"${f.id}", ${l}, "${g.id}"`;
       pairs.set(k, (pairs.get(k) ?? 0) + n);
     }
@@ -190,7 +191,7 @@ export function seen(log: string, dir: string, tree: string) {
         if (m && at) calls.push([inner(at, l, sym) ?? f!, plain.get(m[2]) ?? m[2], l, m[1]]);
       } else { const m = /^0*([0-9a-f]+) <(.+)>:$/.exec(s); if (m) { at0 = m[1]; sym = plain.get(m[2]) ?? m[2]; fresh = true; f = undefined; } }
     }
-    for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
+    for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f.id === g.id && (l === f.from || l === g.from))) built.add(`"${f.id}", ${l}, "${g.id}"`); }
   }
   const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...through].map((k) => `through[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
   const show = (id: string, l?: number) => {
