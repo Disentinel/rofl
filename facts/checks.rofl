@@ -3504,6 +3504,10 @@ check_opt("ds_tree_unknown_edge_sealed", together, 1).
 check_world("unknown_past_unknown").
 check_file("unknown_past_unknown", "examples/checks/unknown-past-unknown.rofl").
 
+-- A LATTICE'S CELL OFF ITS CARRIER names its fault, met over its own value too.
+check_world("lattice_off_carrier_ring").
+check_file("lattice_off_carrier_ring", "examples/checks/lattice-off-carrier-ring.rofl").
+
 -- THE CELLS OF THE AGGREGATES are one list by one name in both engines: a book variable, a group of unknowns, a group nobody asks.
 check_world("agg_cells_named").
 check_file("agg_cells_named", "examples/checks/agg-cells-named.rofl").

@@ -5256,7 +5256,8 @@ work_state(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, done).
 work_closed_by(w_a_staged_value_of_a_faulted_cell_is_a_row_in_serve, "rust/rofl/src/engine.rs").
 work(w_unknowns_over_several_processes,
   "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Looked at again 2026-12-24: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process, so each needs an exchange of its own every round. Over 180 random worlds two processes answered as one or refused aloud. Next: the unknown rows travel as the known ones do.").
-work_state(w_unknowns_over_several_processes, open).
+work_state(w_unknowns_over_several_processes, done).
+work_closed_by(w_unknowns_over_several_processes, "scripts/doors.ts").
 work(w_js_promise_and_its_value,
   "THE WALK TAKES A PROMISE FOR WHAT IT BRINGS (2026-12-24): `await p` that finds no value of p is p itself, so a method put on the promise is run on the value. got: `promise[method] = function ..` for `on`, `once`, `off` is named at 28 calls `response.once(..)` that never run it (`npm run js:record`, `strange`). A promise and its value need two tokens.").
 work_state(w_js_promise_and_its_value, open).
@@ -5596,7 +5597,8 @@ work(w_goals_do_not_reach_the_code,
 work_state(w_goals_do_not_reach_the_code, open).
 work(w_unknown_in_an_aggregate_takes_no_delta,
   "AN EDIT OF A WORLD WHERE AN UNKNOWN REACHES A FOLD IS STILL EVALUATED WHOLE (2026-12-26). An edit says the unknowns anew (f_a_change_says_the_unknowns_anew), but not where one is a member of an aggregate, a lattice cell, a threshold or a walked closure, or where a rule reads `hole` or `shrug`: 71 worlds of the tree, nearly all of them the checks of the aggregates. Next: fold a group again with the unknown members it has now (mesh/delta.rs `deep`, eval.rs settle_wd). Beside it: an edit says anew ALL that is unknown and runs whole every rule that met a fault, whatever it touched; to unsay only what the change reaches is Gate::reach over the relations it moves.").
-work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
+work_state(w_unknown_in_an_aggregate_takes_no_delta, done).
+work_closed_by(w_unknown_in_an_aggregate_takes_no_delta, "rust/rofl/tests/one_answer.rs").
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
 work(w_a_term_deep_overflows_the_stack,
@@ -5615,7 +5617,8 @@ work_state(w_the_members_of_a_cell_differ_by_workers, done).
 work_closed_by(w_the_members_of_a_cell_differ_by_workers, "rust/rofl/tests/workers_agree.rs").
 work(w_the_heaviest_key_of_a_profile_differs_by_workers,
   "`hot[profile]` NAMES ANOTHER KEY AS THE HEAVIEST FROM RUN TO RUN ON TWO WORKERS (2026-12-27, scripts/mesh_hold.ts --workers 4 --only profile profile_model join_through_constants): a rule's lookups are counted per worker and by what each looked up first. A profile is of a run, not of the world, so no answer of a program is at fault, but a rule over `hot` then says otherwise by run. Next: count a key over all the workers before the heaviest is taken, or say in docs/cli.md that `hot` is of one run.").
-work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, open).
+work_state(w_the_heaviest_key_of_a_profile_differs_by_workers, done).
+work_closed_by(w_the_heaviest_key_of_a_profile_differs_by_workers, "scripts/doors.ts").
 work(w_unknowns_rest_on_other_roots,
   "WHAT AN UNKNOWN RESTS ON IS ANOTHER SET OF ROOTS IN EACH ENGINE IN SOME TEN WORLDS (2026-12-27, unknown_owes of facts/checks.rofl). The places and the reasons are the same. In agg_sub_holes, demand_asked_hole and demand_scc mesh names faults the place never read: where it holds no edge from the place it takes every fault the relation rests on (`rests_on`, `from_all` of mesh/shrug.rs), and a wrong cause sends a person to a rule that is no cause. In interval and agg_cell_shrug_wfs_history it leaves one out. Next: the edge written where a subsumption and a call answered on demand read what is not known, and `from_all` gone.").
 work_state(w_unknowns_rest_on_other_roots, done).
@@ -5675,7 +5678,8 @@ work(w_js_rules_that_read_much_for_little,
 work_state(w_js_rules_that_read_much_for_little, open).
 work(w_one_harness_for_every_door,
   "ONE WORLD BY EVERY DOOR IS ASKED BY TEN SCRIPTS OUTSIDE THE TREE (2026-12-27). 840 random worlds by load, one and four workers, serve after changes, kept worlds edited, a budget, a kill, ticks, excise: no fact differed; in 7 of 300 the holes of the two engines did, and two processes refuse a world with unknowns. The scripts are the owner's files, not the tree's; what is left open is found at scale or by a bound question over a negation, which they do not ask.").
-work_state(w_one_harness_for_every_door, open).
+work_state(w_one_harness_for_every_door, done).
+work_closed_by(w_one_harness_for_every_door, "scripts/doors.ts").
 work(w_js_every_caller_hands_one_set,
   "A PARAMETER, A LISTENER AND A RESULT ARE OF EVERY CALL AT ONCE (2026-12-27, met when the lint's excuses by name were taken off). 14 rules of @js join what one call hands with what another asks through the shared function: `does(A, run(C))` by `handed_by` (241 asks by 271 rows at one parameter), `heard` (387 by 814), `loose` (171 by 926), `out` of `result` (95 by 153), `te`, `handed_in`, `lands` of a rest list. The answers are true of the function and too many for a call: the material of w_js_words_asked_of_every_place_of_a_value and of the closures by their call. Each stands in js/lint.rofl with its number, `owed` to this item. Next: the call beside the value where the kept records show functions named that no test ran.").
 work_state(w_js_every_caller_hands_one_set, open).
@@ -5708,3 +5712,12 @@ work_closed_by(w_an_open_negation_answers_a_bound_question, "examples/checks/dem
 work(w_an_open_place_under_a_negation_is_answered_empty,
   "A QUESTION THAT LEAVES OPEN A PLACE ONLY A NEGATION READS IS ANSWERED `(empty)` THOUGH INSTANCES EXIST (2026-12-27, both engines). `long(S, X) :- v(X, _), not t(S).` with t(\"ab\"): `long(z, X)` answers, `long(S, X)` is empty, because one t(..) fails the negation for an open S; and a negation over such a call, `not long(S, X)` with S open, holds. whynot of it differs besides: the reference says it holds by a row a rule's call stored, Rust that no premise fails. No list of S is possible, so the honest answer says which argument must be given and why, as the load says it of a rule nothing binds. Next: the question's walk notes a negation met with an open variable that is read elsewhere in the rule, and the answer carries it as its `short` (session.rs `Short`, api.ts).").
 work_state(w_an_open_place_under_a_negation_is_answered_empty, open).
+work(w_an_unknown_in_a_lattice_takes_no_delta,
+  "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-27, scripts/mesh_hold.ts over the tree: 114 worlds of 687 decline, 69 of them for an unknown). An aggregate folds again with the members it has now; not so a lattice cell (18 worlds), a rule that reads `hole` or `shrug` (30, nearly all the checks of the aggregates), a relation answered on demand (7), a threshold, a walked closure, and a fold shared between rules or into percents. Next: the lattice, whose cell keeps the values it passed through, so an unknown that goes must bring back what it had stood over.").
+work_state(w_an_unknown_in_a_lattice_takes_no_delta, open).
+work(w_an_unknown_brings_several_processes_to_one,
+  "A WORLD WITH AN UNKNOWN IS EVALUATED TWICE ON SEVERAL PROCESSES (2026-12-27). Two processes answer as one now: where the world they evaluated together holds an unknown the first evaluates it again alone, says so on stderr, and the others end. Right, and no help for a world larger than one machine: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process. Next: the unknown rows travel as the known ones do.").
+work_state(w_an_unknown_brings_several_processes_to_one, open).
+work(w_made_worlds_differ_in_what_is_unknown,
+  "IN 15 OF 160 MADE WORLDS THE TWO ENGINES NAME OTHER UNKNOWNS (2026-12-27, scripts/doors.ts, door `typescript`, which holds them only to: what one holds the other holds or says it does not know). No fact is held by one and denied in silence by the other. Rust names a fault of a cell no rule goes on from (worlds 6, 26, 36, 66: `--show 26`), TypeScript a rule whose support went (55, 87, 109, 114, 138), and over ticks each its own (50, 104, 121, 157); in world 2 Rust withdraws a cell TypeScript answers. Next: bring them to one, then let the door compare the states whole.").
+work_state(w_made_worlds_differ_in_what_is_unknown, open).

@@ -1,7 +1,5 @@
-//! EVERY WAY TO ONE ANSWER GIVES THAT ANSWER. Worlds made at random, with faults and unknowns in them: evaluated by one
-//! worker and by several, with their statements in another order and another file, asked relation by relation over the
-//! world kept for the question before, and made step by step in `rofl serve`. Then the worlds this found, each a place
-//! where the engine said less than it knew, said it without a word, or never ended.
+//! EVERY WAY TO ONE ANSWER GIVES THAT ANSWER. The worlds a search over worlds made at random found (scripts/doors.ts),
+//! each a place where the engine said less than it knew, said it without a word, or never ended.
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -11,25 +9,6 @@ use std::time::Duration;
 
 /// How long a run of a world this small may take before it counts as one that never ends.
 const ENDS: Duration = Duration::from_secs(20);
-
-struct Rng(u64);
-
-impl Rng {
-    fn below(&mut self, n: usize) -> usize {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let z = (self.0 ^ (self.0 >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        ((z ^ (z >> 31)) % n as u64) as usize
-    }
-    fn of<'a>(&mut self, xs: &[&'a str]) -> &'a str {
-        xs[self.below(xs.len())]
-    }
-    fn shuffle<T>(&mut self, xs: &mut [T]) {
-        for i in (1..xs.len()).rev() {
-            xs.swap(i, self.below(i + 1));
-        }
-    }
-}
 
 struct Dir(PathBuf);
 
@@ -135,125 +114,6 @@ impl Drop for Serve {
         let _ = self.0.kill();
         let _ = self.0.wait();
     }
-}
-
-fn fact(r: &mut Rng) -> String {
-    let v = ["a", "b", "c", "d", "0", "2", "k(a, b)", "\"a\""];
-    match r.below(4) {
-        0 | 1 => format!("e({}, {}).", r.of(&v[..4]), r.of(&v[..4])),
-        2 => format!("t({}, {}).", r.of(&v), r.of(&v)),
-        _ => format!("w({}, {}).", r.of(&v[..4]), r.of(&["0", "1", "2", "3", "c"])),
-    }
-}
-
-/// A rule of `p0`..`p3` or of `best`: a negation and a fold read what is below, so that every world has its strata.
-/// Arithmetic over an atom, a division by 0 and a fold over mixed values leave holes.
-fn rule(r: &mut Rng) -> String {
-    let h = r.below(4);
-    let mut upto = |n: usize| match r.below(n + 3) { 0 => "e".to_string(), 1 => "t".to_string(), 2 => "w".to_string(), i => format!("p{}", i - 3) };
-    let (b, c, low) = (upto(h + 1), upto(h + 1), upto(h));
-    match r.below(13) {
-        0 => format!("p{h}(X, Z) :- {b}(X, Y), {c}(Y, Z)."),
-        1 => format!("p{h}(X, Y) :- {b}(Y, X), not {low}(X, Y)."),
-        2 => format!("p{h}(X, N) :- {b}(X, Y), N is Y * 0."),
-        3 => format!("p{h}(X, N) :- {b}(X, Y), N is 6 / Y."),
-        4 => format!("p{h}(X, M) :- e(X, _), M is max(C : {low}(X, C))."),
-        5 => format!("p{h}(X, N) :- e(X, _), N is count(C : {low}(C, X))."),
-        6 => format!("p{h}(X, X) :- {b}(X, _), at_least(2, C : {low}(X, C))."),
-        7 => format!("p{h}(b, X) :- {b}(X, b)."),
-        8 => format!("p{h}(X, Z) :- {b}(X, X), {c}(Z, X)."),
-        9 => format!("p{h}(X, T) :- {low}(X, Y), T = k(Y, X)."),
-        10 => "best(X, C) :- w(X, C).".into(),
-        11 => format!("p{h}(X, C) :- best(X, C)."),
-        _ => "best(Y, C) :- e(X, Y), w(X, C), not t(X, Y).".to_string(),
-    }
-}
-
-const HEAD: &str = "edb(e).\nedb(t).\nedb(w).\nlattice best(A, max C).\n";
-
-fn worlds(from: u64, to: u64) {
-    for seed in from..to {
-        let r = &mut Rng(seed);
-        let d = Dir::new(&format!("made-{seed}"));
-        let mut said: Vec<String> = (0..4 + r.below(5)).map(|_| rule(r)).collect();
-        let rules = said.len();
-        said.extend((0..6 + r.below(8)).map(|_| fact(r)));
-        said.sort();
-        said.dedup();
-        said.sort_by_key(|s| !s.contains(":-"));
-        d.write("w.rofl", &format!("{HEAD}{}\n", said.join("\n")));
-        let whole = d.state(4, &["w.rofl"]);
-        let same = |what: &str, other: &BTreeSet<String>| {
-            let only = |a: &BTreeSet<String>, b: &BTreeSet<String>| a.difference(b).take(4).cloned().collect::<Vec<_>>().join(" | ");
-            assert!(whole == *other, "{} {what}\n  the world whole alone: {}\n  this way alone: {}", d.0.display(), only(&whole, other), only(other, &whole));
-        };
-        same("on one worker", &d.state(1, &["w.rofl"]));
-        // cut by a wall, it holds nothing the whole one does not, and says it is cut (a lattice left open says that)
-        for (wall, n) in [("--space", 40 + r.below(120)), ("--budget", 1 + r.below(60))] {
-            let (code, out, err) = d.rofl(&["load", wall, &n.to_string(), "w.rofl"]);
-            assert_eq!(code, 0, "{} {wall} {n}: {err}", d.0.display());
-            let cut = own(&out);
-            let rows = |x: &BTreeSet<String>| x.iter().filter(|l| !l.starts_with("hole[") && !l.starts_with("shrug[") && !l.starts_with("best[")).cloned().collect::<BTreeSet<_>>();
-            let more: Vec<String> = rows(&cut).difference(&rows(&whole)).cloned().collect();
-            assert!(more.is_empty(), "{} {wall} {n}: does not hold: {more:?}", d.0.display());
-            assert!(rows(&cut) == rows(&whole) || out.contains("_exhausted"), "{} {wall} {n}: short and silent", d.0.display());
-        }
-        let mut moved = said.clone();
-        r.shuffle(&mut moved);
-        let cut = r.below(moved.len());
-        d.write("a.rofl", &format!("{HEAD}{}\n", moved[..cut].join("\n"))).write("b.rofl", &format!("{}\n", moved[cut..].join("\n")));
-        same("in another order", &d.state(3, &["a.rofl", "b.rofl"]));
-        // each relation asked over the world kept for the one before, some with an argument given
-        let mut rels = ["p0", "p1", "p2", "p3", "best", "e", "t", "w"].map(String::from).to_vec();
-        r.shuffle(&mut rels);
-        for rel in rels.iter().filter(|rel| said.iter().any(|s| s.starts_with(&format!("{rel}(")))).take(4) {
-            let of = |head: &str| whole.iter().filter(|l| l.starts_with(head)).cloned().collect::<BTreeSet<_>>();
-            assert_eq!(d.keys(&format!("{rel}(A, B)"), "w.rofl"), of(&format!("{rel}[main](")), "{}: {rel} asked", d.0.display());
-            assert_eq!(d.keys(&format!("{rel}(b, B)"), "w.rofl"), of(&format!("{rel}[main](b,")), "{}: {rel} asked at b", d.0.display());
-        }
-        // a part of the world served, the rest come a statement at a time, one of them out and in again
-        let part = r.below(moved.len());
-        d.write("p.rofl", &format!("{HEAD}{}\n", moved[..part].join("\n")));
-        let mut s = Serve::over(&d, "p.rofl");
-        for (i, x) in moved[part..].iter().enumerate() {
-            s.says(serde_json::json!({ "op": "load", "rofl": format!("{x}\n") }));
-            if i % 3 == 0 && !x.contains(":-") {
-                s.says(serde_json::json!({ "op": "retract", "query": x.trim_end_matches('.') }));
-                s.says(serde_json::json!({ "op": "assert", "rofl": format!("{x}\n") }));
-            }
-        }
-        s.says(serde_json::json!({ "op": "evaluate" }));
-        // (which unknown a shrug names first may be told by another way there)
-        let holes = |x: &BTreeSet<String>| x.iter().filter(|l| !l.starts_with("shrug[")).cloned().collect::<BTreeSet<_>>();
-        assert_eq!(holes(&s.state()), holes(&whole), "{}: served from {part} of {rules} rules and {} facts", d.0.display(), said.len() - rules);
-    }
-}
-
-#[test]
-fn made_worlds_1_of_4() {
-    worlds(0, 25);
-}
-
-#[test]
-fn made_worlds_2_of_4() {
-    worlds(25, 50);
-}
-
-#[test]
-fn made_worlds_3_of_4() {
-    worlds(50, 75);
-}
-
-#[test]
-fn made_worlds_4_of_4() {
-    worlds(75, 100);
-}
-
-/// A search over many more, for a change of how a world is kept or an unknown told.
-#[test]
-#[ignore]
-fn many_made_worlds() {
-    std::thread::scope(|s| (0..4).for_each(|k| { s.spawn(move || worlds(1000 + k * 250, 1250 + k * 250)); }));
 }
 
 fn set(xs: &[&str]) -> BTreeSet<String> {
@@ -469,6 +329,25 @@ fn a_served_world_takes_a_change_that_makes_an_unknown() {
     s.says(serde_json::json!({ "op": "assert", "rofl": "t(k(d, d), a).\n" }));
     let said = s.state();
     assert!(said.iter().any(|l| l.starts_with("hole[") && l.ends_with("arith_type_error)")) && said.contains("p4[main](d,1)"), "{said:?}");
+}
+
+/// A member left unknown comes to a group an edit moves in nothing else, and goes again: its value goes and comes back.
+#[test]
+fn a_group_loses_its_value_to_a_member_unknown_and_has_it_back() {
+    let d = Dir::new("fold");
+    d.write("w.rofl", "x(G, K, Y) :- v(G, K, X), Y is X + 1.\ns(G, N) :- n(G), N is sum(Y ; K : x(G, K, Y)).\nn(a).\nn(b).\nv(a, 1, 1).\nv(b, 1, 1).\n");
+    let mut s = Serve::over(&d, "w.rofl");
+    let mut sums = |op: &str, fact: &str| {
+        s.says(if op == "assert" { serde_json::json!({ "op": op, "rofl": format!("{fact}.\n") }) } else { serde_json::json!({ "op": op, "query": fact }) });
+        s.state().into_iter().filter(|l| l.starts_with("s[main]")).collect::<BTreeSet<_>>()
+    };
+    let both = set(&["s[main](a,2)", "s[main](b,2)"]);
+    assert_eq!(sums("assert", "n(c)"), set(&["s[main](a,2)", "s[main](b,2)", "s[main](c,0)"]));
+    assert_eq!(sums("retract", "n(c)"), both);
+    assert_eq!(sums("assert", "v(b, 2, oops)"), set(&["s[main](a,2)"]));
+    assert_eq!(sums("assert", "v(a, 2, 4)"), set(&["s[main](a,7)"]));
+    assert_eq!(sums("retract", "v(a, 2, 4)"), set(&["s[main](a,2)"]));
+    assert_eq!(sums("retract", "v(b, 2, oops)"), both);
 }
 
 /// A view asked in `rofl serve` is answered and explained as any relation, and goes on being so after a change.

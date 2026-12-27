@@ -1,7 +1,7 @@
 //! ONE UNKNOWN IN A WORLD costs only what reads it (mesh/ask.rs, `shrugs`): a question is answered from the rows, with
 //! the unknowns that name its relation, the rule that made it is said by its place, and an edit is taken by delta: what
 //! is unknown is said anew, and the answers are those of the files evaluated from nothing.
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const RULES: &str = "edb(name).\nedb(e).\nfirst(X, C) :- name(X), C is str_char(X, 0).\nplain(X) :- e(X).\nrests(X) :- first(X, _).\nall(X, C) :- first(X, C), rests(X), plain(_).\nno(X) :- e(X), not rests(X).\n";
 
@@ -40,15 +40,31 @@ fn an_unknown_is_said_where_it_is_and_costs_no_other_question() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// An unknown a lattice or an aggregate reads is not said again by a change: such an edit is evaluated anew, and said so.
+/// A group with a member unknown is folded again by a change, and by a world raised as it was; an unknown a lattice reads is
+/// not said again by one: such an edit is evaluated anew, and said so.
 #[test]
-fn an_unknown_in_an_aggregate_is_evaluated_anew() {
+fn an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew() {
     let dir = std::env::temp_dir().join(format!("rofl-unknown-agg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let f = dir.join("w.rofl");
-    std::fs::write(&f, "edb(w).\nw(a, 0). w(b, 2). w(c, 5).\nt(X, V) :- w(X, W), V is 10 / W.\nn(N) :- N is count(X : t(X, _)).\n").unwrap();
     let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
-    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state", "--hold", "2", boot]).arg(&f).output().unwrap();
-    assert!(String::from_utf8_lossy(&o.stderr).contains("not by delta: an unknown reaches"), "{}", String::from_utf8_lossy(&o.stderr));
+    let said = |rules: &str| {
+        let f = dir.join("w.rofl");
+        std::fs::write(&f, format!("edb(w).\nw(a, 0). w(b, 2). w(c, 5).\nt(X, V) :- w(X, W), V is 10 / W.\n{rules}\n")).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state", "--hold", "2", boot]).arg(&f).output().unwrap();
+        String::from_utf8_lossy(&o.stderr).into_owned()
+    };
+    let (fold, cell) = (said("n(N) :- N is count(X : t(X, _))."), said("lattice best(A, max V).\nbest(X, V) :- t(X, V)."));
+    assert!(!fold.contains("not by delta"), "{fold}");
+    assert!(cell.contains("not by delta: an unknown reaches"), "{cell}");
+    // the kept world, raised with no edit, explains its group as it did
+    let [data, check] = ["data", "check"].map(|f| format!("{}/../../examples/checks/agg-label-sound-{f}.rofl", env!("CARGO_MANIFEST_DIR")));
+    let why = || {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["why", "ls_tot(3)", &data, &check]).env("XDG_CACHE_HOME", dir.join("cache")).stdin(Stdio::null()).stderr(Stdio::null()).output().unwrap();
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    let first = why();
+    assert!(first.contains("no member known"), "{first}");
+    assert_eq!(first, why());
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("down").env("XDG_CACHE_HOME", dir.join("cache")).status();
     let _ = std::fs::remove_dir_all(&dir);
 }
