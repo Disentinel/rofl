@@ -5243,7 +5243,18 @@ work(w_js_object_behind_a_proxy,
 work_state(w_js_object_behind_a_proxy, done).
 work(w_js_objects_built_by_initialisers,
   "OBJECTS A LIBRARY BUILDS BY RUNNING LISTS OF INITIALISERS OVER THEM (2026-12-24). zod v4, 1141 of 4144 missed calls on the first look and after the round: `$constructor(name, (inst, def) => { inst._zod.parse = .. })` makes every class of the library by one function, 706 of the losses are `X._zod.run(..)`. Of these many are schemas only a test makes. Next: measure zod together with its tests first, then say which part is the maker's.").
-work_state(w_js_objects_built_by_initialisers, open).
+work_state(w_js_objects_built_by_initialisers, done).
+work_closed_by(w_js_objects_built_by_initialisers, "domains/cs/software/code/js/rules/js-walk-made.rofl").
+work_closed_by(w_js_objects_built_by_initialisers, "examples/checks/v8/src/made.js").
+work(w_js_zod_with_its_tests_does_not_end,
+  "zod v4 TOGETHER WITH ITS TESTS DOES NOT END UNDER @js (2026-12-26). 336 files, 2.08 M facts: no answer in 150 s, the news of layer 106 still growing at round 70 (does, host_at, asked_in_place, rd_at of [walk]), on main and with js-walk-made.rofl alike; the library alone takes 3 s. Its tests are 1500 blocks that chain one shared `z` through every method. Next: `npm run engine:layers` over it names the rule that runs away.").
+work_state(w_js_zod_with_its_tests_does_not_end, open).
+work(w_js_what_a_copy_is_made_with,
+  "WHAT `new inst._zod.constr(def)` HANDS IS NOT TOLD TO THE INITIALISERS (2026-12-26). `clone(inst, def)` makes another object of the class of inst: js-walk-made.rofl says so of the object and leaves out def, since the one `clone` of zod is given the definitions of every class: handing them to all named 120 real calls more and 347 no test saw. Next: def told by the class of the inst it came with, at the call of `clone`.").
+work_state(w_js_what_a_copy_is_made_with, open).
+work(w_js_getter_made_by_a_helper_for_a_name,
+  "A GETTER LAID BY A HELPER RUNS WHAT THE HELPER WAS HANDED (2026-12-26). zod's util.ts:1231, `Object.defineProperty(proto, key, { get() { return compute(this) } })`: reading `inst._zod.optin` runs the `compute` that was handed with that key, and the model names none of the 10 that ran. Next: the pair (key, function) of the helper's call, as `new_hands[walk]` keeps the argument of `new` by its place.").
+work_state(w_js_getter_made_by_a_helper_for_a_name, open).
 
 work(w_engine_lattice_check_ignores_the_book,
   "THE CHECK OF A RECURSION THROUGH A LATTICE GOES BY THE RELATION'S NAME AND FORGETS ITS BOOK (2026-12-24). `said[walk](X) :- q(X). d[b](X, 0) :- said[walk](X). d[b](Y, D) :- d[b](X, E), e(X, Y), D is E + 1. said(X) :- d[b](X, D), D = 1.` with `lattice d(F, min D)` is refused as a rule not monotone inside its recursion, though `said` and `said[walk]` are two relations and nothing goes round. Met when a relation of record/check.rofl and one of js-walk.rofl had one name; passed by with another name. Next: the check keyed by name and book.").
