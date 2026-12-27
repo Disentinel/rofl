@@ -5268,7 +5268,8 @@ work_state(w_unknowns_over_several_processes, done).
 work_closed_by(w_unknowns_over_several_processes, "scripts/doors.ts").
 work(w_js_promise_and_its_value,
   "THE WALK TAKES A PROMISE FOR WHAT IT BRINGS (2026-12-24): `await p` that finds no value of p is p itself, so a method put on the promise is run on the value. got: `promise[method] = function ..` for `on`, `once`, `off` is named at 28 calls `response.once(..)` that never run it (`npm run js:record`, `strange`). A promise and its value need two tokens.").
-work_state(w_js_promise_and_its_value, open).
+work_state(w_js_promise_and_its_value, done).
+work_closed_by(w_js_promise_and_its_value, "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 work(w_js_v8_says_unknown,
   "WHERE @js SAYS IT DOES NOT KNOW AND COULD (2026-12-24): 225 of 721 tags of the 18 programs of examples/checks/v8/src (`npm run js:v8`, `v8_open`). Most are numbers and text the kernel has no builtin for (bits, powers, floats, upper case, regular expressions, JSON); no call hangs on them. What a call can hang on: a class that extends Map or Array (`this.get(k)`), a key joined of parts (`{ [`${k}Key`]: f }`), a method bound to another object (`new A().say.bind(o)`), entries mapped and made an object again, a counter a loop changes, a rejection by a function that wraps Promise.reject.").
 work_state(w_js_v8_says_unknown, open).
@@ -5282,7 +5283,8 @@ work(w_js_pair_pushed_to_a_list_is_not_walked_by_place,
 work_state(w_js_pair_pushed_to_a_list_is_not_walked_by_place, open).
 work(w_js_deferred_settles_all_of_its_class,
   "A PROMISE SETTLED THROUGH A FIELD IS SETTLED FOR THE WHOLE CLASS (2026-12-25). `this.p = new Promise(c => { this.done = c })` and `complete(v) { this.done(v) }` (DeferredPromise of vscode, a Throttler that keeps its running promise): whoever waits for one object's `p` is given the values of every object of the class. The object is known at both ends (d.complete(v), d.p); by_caller[walk] does the same for a promise a function gives back. Two objects of a class and one line each show it.").
-work_state(w_js_deferred_settles_all_of_its_class, open).
+work_state(w_js_deferred_settles_all_of_its_class, done).
+work_closed_by(w_js_deferred_settles_all_of_its_class, "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 work(w_rust_calls_through_a_guard,
   "CALLS @rust DOES NOT NAME, FOUND BY ASKING `unused_fn[code]` OF THE ENGINE AND READING EACH (2026-12-24): a function said to be called by nobody is called (1) on what a RefCell of the crate's own type gives, `nodes.borrow_mut().labelled(..)` of md/nb.rs; (2) on an element of a guard a macro opened, `a[st].changed(e)` under `read_all!` in mesh/eval.rs; (3) `s.read_kept(at)` of mesh/resume.rs and `img.names().zip(..)` of mesh/mod.rs, the receiver bound in a `let ... else` or a closure; (4) as an impl of a trait called through `dyn` (bin/rofl/remote.rs, wire.rs) or named only inside the body of a macro (`$crate::breaks::active()`). Next: a case of each in examples/rust/runs.").
 work_state(w_rust_calls_through_a_guard, done).
@@ -5353,7 +5355,8 @@ work(w_js_function_of_a_key_handed_what_lies_under_it,
 work_state(w_js_function_of_a_key_handed_what_lies_under_it, open).
 work(w_js_promise_handed_on_by_a_shared_helper,
   "WHAT A PROMISE OF NO KNOWN TYPE COMES TO, HANDED ON BY A HELPER (2026-12-24). `p.then(v => done(v))` where nothing says p is a promise, and a queue, `this.last = this.last.then(() => task())`: not followed (js-walk-forms.rofl, stands_here, queued). Followed by the text, they join every promise that goes through one helper, and whole src/vs of vscode (6352 files) had not ended at 1320 million firings, where without them it ends at 637. To do: the value goes by the call of the helper, as an argument handed back does (by_call).").
-work_state(w_js_promise_handed_on_by_a_shared_helper, open).
+work_state(w_js_promise_handed_on_by_a_shared_helper, done).
+work_closed_by(w_js_promise_handed_on_by_a_shared_helper, "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 work(w_js_arguments_lose_their_order,
   "A LIST OF ARGUMENTS CUT, POPPED OR JOINED LOSES THE ORDER (2026-12-24). async with its tests: 1096 names no test saw are left of 2100 once a branch goes by the kind of the function, and what was looked at of them starts at `args.pop()`, `args.slice(1)`, `(...args) => fn(...args, cb)`: any argument is taken for any other. Next: the place in the list kept through slice, pop, shift and a spread at a known place.").
 work_state(w_js_arguments_lose_their_order, open).
@@ -5419,7 +5422,8 @@ work(w_js_field_of_one_class_reaches_all,
 work_state(w_js_field_of_one_class_reaches_all, open).
 work(w_checks_promise_put_in_a_field,
   "A PROMISE PUT WHERE A VALUE IS READ IS NOT NAMED (2026-12-24): `update({ data: populate(doc) })` with an async populate, mended three times in payload. promise_as_value sees a promise asked in the function that has it, not one handed on in an object. Next: the field's declared type is not a Promise, or its reader asks it.").
-work_state(w_checks_promise_put_in_a_field, open).
+work_state(w_checks_promise_put_in_a_field, done).
+work_closed_by(w_checks_promise_put_in_a_field, "domains/cs/software/code/js/checks/checks.rofl").
 work(w_rule_named_as_its_own_cause,
   "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
 work_state(w_rule_named_as_its_own_cause, done).
@@ -5739,3 +5743,9 @@ work_state(w_an_unknown_brings_several_processes_to_one, open).
 work(w_made_worlds_differ_in_what_is_unknown,
   "IN 15 OF 160 MADE WORLDS THE TWO ENGINES NAME OTHER UNKNOWNS (2026-12-27, scripts/doors.ts, door `typescript`, which holds them only to: what one holds the other holds or says it does not know). No fact is held by one and denied in silence by the other. Rust names a fault of a cell no rule goes on from (worlds 6, 26, 36, 66: `--show 26`), TypeScript a rule whose support went (55, 87, 109, 114, 138), and over ticks each its own (50, 104, 121, 157); in world 2 Rust withdraws a cell TypeScript answers. Next: bring them to one, then let the door compare the states whole.").
 work_state(w_made_worlds_differ_in_what_is_unknown, open).
+work(w_js_copied_onto_a_promise_goes_to_its_value,
+  "WHAT Object.assign COPIES ONTO A PROMISE IS STILL FOUND ON ITS VALUE (2026-12-27). `return Object.assign(promise, { abort, unwrap() {} })` (createAsyncThunk of redux-toolkit): js-walk-promises.rofl keeps with the promise what is written under a name, and a copy of an object goes on as before, to `(await p).unwrap` too. Kept with the promise as the names are, it lost 2 real calls of `thunkResult.unwrap()`, since the keys of what is copied are not known at the promise. Next: the names of the copied literal as own_put[walk] of the promise.").
+work_state(w_js_copied_onto_a_promise_goes_to_its_value, open).
+work(w_checks_promise_handed_two_calls_deep,
+  "A PROMISE HANDED ON BY THE FUNCTION IT WAS HANDED TO IS NOT NAMED (2026-12-27). promise_as_value names `update({ data: populate(d) })` where `update` itself reads `data.title`; where it gives `data` to another function that reads it, or only tests `if (data)`, nothing is said. Over 30 libraries and 2405 files of vscode the new part names nothing, true or false. Next: a project where the mistake was mended (payload), and how many of its mends the second step would name.").
+work_state(w_checks_promise_handed_two_calls_deep, open).
