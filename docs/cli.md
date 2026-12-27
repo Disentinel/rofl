@@ -837,16 +837,19 @@ Python, moto, behind toxiproxy; the fast build on a busy machine; answers equal 
 
 examples/store/ holds a docker-compose of MinIO, toxiproxy and three engines, and bench.sh, which times the same
 steps at each latency. Not yet: an evaluation reading its pages from the store as a rule step needs them (the whole
-world is fetched before it is opened); a world evaluated in parts by several engines.
+world is fetched before it is opened).
 
 ## One world on several engines
 
-**`ROFL_NODE=i/n/run` makes the run engine `i` of `n` that evaluate one world together** (2026-11-29), meeting
-through the store `ROFL_STORE` names (a directory or an S3 bucket, as above), or over Timely's channels with
-`ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...` (2026-12-01): engine `i` listens at the i-th address, the engines push
-their pages and words to one another instead of polling a store, and a run waits until every engine has connected
-(src/bin/rofl/wire.rs). Name ports the system does not give to
-connections (on Linux below 32768): an engine that calls one before its owner listens may be given it to call from, and all wait. **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
+**`ROFL_NODE=i/n/run` makes the run process `i` of `n` that evaluate one world together**, for `rofl load`, `rofl ask`
+and `rofl mesh`. They meet over Timely's channels (rust/rofl/src/mesh/mod.rs, `node`), in one of two ways: with
+`ROFL_STORE=tcp://HOST:PORT,HOST:PORT,...`, an address to each, process `i` listening at the i-th; or with
+`ROFL_STORE=lan`. The first process also listens at the port after its own, for what the others concluded: leave it
+free. Name ports the system does not give to connections (on Linux below 32768): a process that calls one before its
+owner listens may be given it to call from, and all wait. A process the others do not reach in `ROFL_NODE_WAIT`
+seconds (60) is refused, exit 3; a `ROFL_NODE` not said so, or a `ROFL_STORE` that names no meeting place, exit 2.
+
+**With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
 src/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
 (Ed25519, made at the first run and kept in `~/.config/rofl/node.key`) listens at a free port, signed, and answers
 each broadcast of its run straight to the node that said it, so a node that takes no broadcasts in (a phone with its
@@ -858,111 +861,20 @@ another), `ROFL_STORE=lan:HOST,...` says the same also straight to those hosts; 
 other side and is answered back through it. On Windows a WSL2 node is seen in the network only with `networkingMode=mirrored` in
 `.wslconfig`; a firewall must let `rofl` take UDP 21066 and TCP in. models/process/mesh-lan.rofl says, of a set of
 machines, whether they find each other and, where not, what stands in the way. Not yet: nodes outside one network
-(a rendezvous at enox.dev, w_mesh_rendezvous). Every engine is given the same files
-and the same question. **Each loads the core alike and only its own files** (2026-11-30): the files' texts are cut
-as a volume's are (a fact of one file's nodes is that file's, the rest is the core), the files go to the engines
-largest first by bytes, each to the one with the fewest so far, and an engine loads the core, then its files; it
-evaluates the lower stage of the plan's cut (`cut[fixpointplan]`, the roles of each file) by itself over them, as a
-file's lemmas are its own, and when the pass above begins each engine gives the given facts and lemmas of its files
-to the engines that hold them, before the rounds are peeled. A world the plan does not cut is loaded whole by every
-engine (its rounds are peeled over what each holds). The names and terms of the core must be numbered alike on every
-engine (a digest says so in every page, or the run fails); a name of a file travels by its content. **Each engine holds its part of
-the facts, not the world.** A value falls to one engine: a node's name by its file (`n<16 hex>_...`, the file a volume
-names; the files go to the engines largest first, each to the one with the fewest names so far), any other name made
-before the pass by the block of numbers it is in, a term by such a name inside it (one of a file first, else the last
-made), else by its content. A fact is held by the engines its values fall to at the arguments the rules ask it by
-(`rofl` reads them off the rules' orders, most asked first), and by every engine where a rule reads it with nothing to
-ask by; an order begun at given facts as they come (what no rule concludes) does not count, and where it reads a
-relation by an argument the relation is not held by, the firing goes to every engine and each reads the part it holds
-(2026-12-01). A relation no rule concludes is held whole by every engine as each loaded it, unless a file has facts of
-it, then by its keys; engine 0 also holds the
-question's relations and those the plan's sites name. **A closure of a tree is held in parts** where every rule asks
-it by an end: an edge by its child, a nearest's condition by its node, and each engine answers from the trees of the
-edges it holds; a reader goes where its key is held. Where an edge joins nodes of two engines, the next meeting says
-so, every engine gives the others the edges it holds, the trees are held whole from then on and their readers fire
-again over them (examples/store/trees.sh checks both against one engine). A graph's closure, an aliased edge, a
-closure whose witnesses are read or which the question reads is held whole. A firing whose next
-step reads a page held elsewhere, by a value bound so far, **goes on at the engine that holds it**: the slots bound
-so far go to that engine, which goes on from that step. Once an engine has sent on as many firings to read one page
-as the page has facts, the engine that holds it **gives it the page** (2026-12-01): every fact under it, and from then
-on the giver sends it each new one, so the firings that read that page go on where they began. A fact of a page given
-goes, before its last holder meets it as news, through every engine given that page, each once. At a closure and at
-an aggregate the firing goes on where what it reads is held. A rule fired from news begins where it would alone, at its
-narrowest premise, on every engine over what each holds, and comes back to the engine that met the news to read
-them; where the firings that came back for an engine's news outnumbered them, counted over the rounds before, news
-for news, the news go with the request and each engine reads them where it is, by the key it asks them by; where they do not,
-the keys of the news go with it (each a hash every engine gives alike, by the arguments its news step asks them by),
-and a firing whose key no news has ends where it is instead of coming back. A firing
-that begins at the news reads them first. An engine does not wait for the others between rounds:
-what a round concluded goes out as a page to each engine that holds it (`run/<run>/<from>/<to>/<seq>`, the facts
-and the firings sent on, its terms born during the pass by their content), and the facts reach their last holder
-only after every other holder, and every engine that asked for a page of them, filed them. Before a component with a rule that asks that what it reads be whole (a
-negation, an aggregate, a closure answered from its tree), where a closure opens, and at the end of the pass, the
-engines meet: each, with nothing left, writes how many pages it gave to and took from each other
-(`run/<run>/m/<phase>/<engine>`), and the phase is over when every page given was taken and two readings agree.
-Engine 0 answers the question, the same answer as one engine alone; the others print nothing; each says on stderr
-`node i of n: R rounds, met the others M times; ...`, the facts it held, gave, took and kept, the firings it
-sent on and took, and the firings that waited for pages, the pages it asked for and answered and the facts that came
-with the answers. The kernel's ledgers of a firing (`derived_by`) stay with the engine that fired, as its witnesses
-do. Nothing is kept. Not yet: a world of cells (lattices), a pass a wall stopped (refused, exit 70); each engine
-still reads every file's text to cut it.
+(a rendezvous at enox.dev, w_mesh_rendezvous).
 
-Measured, the fast build, 2026-12-01, a firing asking for the page against going on where it is held (e991dd2), one
-core to each engine, answers equal (axios on 2, 3 and 4 engines, eslint/lib, hono/src): hono three engines 40.0 s
-against 37.7 s, an engine sending on 0.23-0.28 M firings against 6.1-13.0 M and 0.41-0.48 GB of pages against
-1.5-2.0 GB; eslint three engines 10.6-11.3 s against 14.3 s alone. Fewer firings and bytes, not less time: the
-engines together read 1.5 times the rows one engine alone does, and the busiest reads 63% of them
-(f_a_firing_asks_for_the_page).
+Every process is given the same files and the same question, and as many workers. Each loads the world and keeps its
+part of it: a value named by a file's node falls to the process that file is dealt to (the heaviest files first, each
+to the process with the least so far; a file over an eighth of a share is spread), any other by its hash. The first
+process prints the answer, the same as one process alone; the others print nothing. Nothing is kept. Refused, exit 3:
+a `why`, a `whynot`, and a world with unknowns; not yet: a live world (`rofl serve`).
+rust/rofl/tests/mesh_cluster.rs and mesh_lan.rs hold the answers of two and three processes against one, and
+examples/store/trees.sh those of two worlds with a tree.
 
-Measured, the release build, 2026-11-30, each engine loading its own files against each loading every file (4c417e3),
-run alternately, answers equal, one core to each engine: eslint/lib three engines 11.3-12.2 s and 562-625 MB against
-13.9-15.2 s and 629-721 MB; six sharing the 4 cores 13.9-14.9 s, processor time 8.5-9.5 s and 473-586 MB each,
-against 16.8-17.3 s, 9.9-11.3 s and 549-638 MB; hono/src three engines 59.2-60.5 s and 1.16-1.71 GB against
-58.1-59.3 s and 1.35-2.0 GB (that hour; its lower stage takes 3.0-3.5 s on each against 6.9 s, the stage above
-does not divide: f_three_ways_to_carry_less_that_did_not_pay).
-
-Measured on eslint/lib, the release build, 2026-11-29, nodes by their files and trees held in parts against the
-commit before (dacc7c0), run alternately, answers equal: three engines on one core each 12.5-13.2 s and 613-683 MB
-against 14.0-15.6 s and 654-737 MB (each holds 1.48-1.56 M facts against 1.75-2.0 M); six sharing the 4 cores 16.0-16.1 s,
-processor time 9.4-10.4 s and 550-636 MB each, against 18.6-20.2 s, 10.5-13.0 s and 603-682 MB. On hono/src
-(2026-11-30), three engines on one core each 50.0-50.9 s and 1.3-2.0 GB, one engine on one core 54-64 s and 2.4 GB:
-there the engines meet five times the rounds one alone does, and gain little (facts/findings.rofl,
-f_firings_carried_outgrow_what_they_make). Before:
-
-Measured on eslint/lib, the release build, 2026-11-29, each engine holding its part against each engine holding
-the world (the commit before, 6d6bc07), run alternately, answers equal everywhere. One core to each engine
-(taskset, 4 cores in all):
-
-| | the world on each | its part on each |
-|---|---|---|
-| one engine | 21.8-25.0 s, 920 MB | 20.6-22.3 s, 945 MB |
-| three, a directory | 15.2-15.8 s, 770-810 MB | 14.8-15.2 s, 672-714 MB |
-
-Six engines sharing the 4 cores, the processor time of each: 15.8-16.6 s and 816-897 MB holding the world,
-12.1-13.9 s and 626-669 MB holding its part. Each of three holding its part sends on 2.1-2.7 M firings; a
-relation no rule concludes is loaded and read whole by each (held by its value, a table of the model sent every
-node of the tree on to read it: 17.0 s before).
-
-Before, holding the world, the release build after orders from news began at them and the others' facts nothing
-reads were left out:
-
-| | time |
-|---|---|
-| one engine | 19.4-20.4 s |
-| three, a directory | 14.1-14.2 s |
-
-Before those two, the fast build:
-
-| | time | meetings | waiting for pages | putting the others' facts |
-|---|---|---|---|---|
-| one engine | 31.3 s | | | |
-| three, a directory | 21.6 s | 21 | 0.5-1.3 s | 4.5-4.8 s |
-| three, S3 at 0 ms | 25.5 s | 21 | 0.7 s | 4.7-5.9 s |
-| three, S3 at 30 ms | 26.8 s | 21 | 4.1-5.2 s | 4.4-4.8 s |
-
-(S3: a small object server in memory behind toxiproxy; meeting after every round instead, 178 times, cost 2 to 3
-round trips each: 34.9 s at 30 ms.) examples/store/pods.sh runs the same over compose.yml: a alone, then a, b and c
-together, at each latency.
+**The processes do not meet through a folder or a bucket.** The engine before mesh did (up to 1.9); a `ROFL_STORE`
+that names one keeps worlds (above), and beside `ROFL_NODE` it is refused. How that engine divided a world and what it
+measured is in facts/findings.rofl (`f_each_engine_holds_its_part`, `f_a_firing_asks_for_the_page`) and
+docs/releases/1.9.md.
 
 ## Why a world is slow: `rofl explain`
 
@@ -2408,6 +2320,14 @@ They are libraries of their own, so a world that does not name them pays nothing
 model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
+### What a function that nothing runs is: `sh scripts/code_state.sh`
+
+`sh scripts/code_state.sh [REF]...`, in this repository only, says of each function of the engine what it is for and
+where it stands: it works for a goal, works for a feature no goal names (`aimless`), waits for a work item, was lost
+(it ran in an earlier version and nobody took its work over), or is dead, with the rest of the states in
+models/product/state.rofl. The versions named are read before the tree as it stands (by default 1.9, 2.0 and 2.1),
+about half a minute each and kept after that. What only a person knows is said in models/product/state-said.rofl.
+
 ### Code written twice: `@twins`
 
 Two questions over Rust and JS/TS that need no model of the language, only the scanners' `--twins` (built with `cargo build --release` in
@@ -2898,7 +2818,7 @@ every harness above uses. Besides the question verbs: `open` (a seed, a kept
 image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, `edit` (below),
 `evaluate` and `resume`, `keep` (an image or, with `volume`, a volume), `rows`, `fact`,
 `firings`, `cell`, `books`, `holding` (the store read piece by piece),
-`inbox` and `dispatch` (adapters, docs/intents.md), `watch` and `unwatch`
+`evaluate` with `"wait":false` and `inbox` (the answers of adapters as they come, docs/intents.md, D3), `dispatch`, `watch` and `unwatch`
 (below), `tick`, `state`, `facts`,
 `close`, and `spans` (no session: `{"op":"spans","text":MD}` answers `{"spans":[[a,b],...]}`,
 the lines [a,b) of a `.rofl.md` the reader reads as sentences, and each prose

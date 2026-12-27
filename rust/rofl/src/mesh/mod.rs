@@ -3737,7 +3737,9 @@ pub fn main(args: Vec<String>) {
             }
             s.captured = Some(String::new());
             crate::session::CAPTURE_ONLY.store(true, std::sync::atomic::Ordering::Relaxed);
+            s.post = crate::adapter::POSTED.lock().unwrap().take();
             let asked = s.requests_round();
+            *crate::adapter::POSTED.lock().unwrap() = s.post.take();
             crate::session::CAPTURE_ONLY.store(false, std::sync::atomic::Ordering::Relaxed);
             match asked {
                 Ok(n) if n > 0 => {
@@ -4675,14 +4677,15 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
     if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
         return None;
     }
-    let n = std::env::var("ROFL_NODE").ok()?;
+    let n = std::env::var("ROFL_NODE").ok().filter(|n| !n.is_empty())?;
+    let bad = || -> ! { quit(2, format!("refused: ROFL_NODE={n}: say it as node/nodes/run, as 0/3/r1")) };
     let mut it = n.split('/');
-    let i = it.next()?;
-    let k: usize = it.next()?.parse().ok()?;
+    let i = it.next().unwrap_or_default();
+    let k: usize = it.next().and_then(|k| k.parse().ok()).unwrap_or_else(|| bad());
     let store = std::env::var("ROFL_STORE").unwrap_or_default();
     if store == "lan" || store.starts_with("lan:") {
         let seeds: Vec<String> = store.strip_prefix("lan:").unwrap_or("").split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
-        let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k)?) };
+        let me = if i == "*" { None } else { Some(i.parse::<usize>().ok().filter(|&i| i < k).unwrap_or_else(|| bad())) };
         #[cfg(feature = "net")]
         return match crate::lan::find(me, k, threads, it.next().filter(|r| !r.is_empty()).unwrap_or("rofl"), &seeds, node_wait()) {
             Ok(found) => Some(found),
@@ -4696,10 +4699,10 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
             quit(2, "refused: ROFL_STORE=lan needs the engine built with its `net` feature".into());
         }
     }
-    let i: usize = i.parse().ok()?;
+    let i: usize = i.parse().unwrap_or_else(|_| bad());
     let addresses: Vec<String> = store.strip_prefix("tcp://").unwrap_or("").split(',').filter(|a| !a.is_empty()).map(str::to_string).collect();
     if addresses.len() != k || i >= k {
-        quit(2, format!("refused: ROFL_NODE {n} asks {k} processes, and ROFL_STORE names {}", addresses.len()));
+        quit(2, format!("refused: ROFL_NODE={n} asks {k} processes, and ROFL_STORE={store} names {}: they meet at tcp://HOST:PORT,..., an address each, or by themselves with ROFL_STORE=lan", addresses.len()));
     }
     Some((i, addresses))
 }
