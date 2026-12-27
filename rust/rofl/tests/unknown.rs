@@ -1,9 +1,9 @@
 //! ONE UNKNOWN IN A WORLD costs only what reads it (mesh/ask.rs, `shrugs`): a question is answered from the rows, with
-//! the unknowns that name its relation, the rule that made it is said by its place, and no world is raised live for an
-//! edit it would decline.
+//! the unknowns that name its relation, the rule that made it is said by its place, and an edit is taken by delta: what
+//! is unknown is said anew, and the answers are those of the files evaluated from nothing.
 use std::process::Command;
 
-const RULES: &str = "edb(name).\nedb(e).\nfirst(X, C) :- name(X), C is str_char(X, 0).\nplain(X) :- e(X).\nrests(X) :- first(X, _).\nall(X, C) :- first(X, C), rests(X), plain(_).\n";
+const RULES: &str = "edb(name).\nedb(e).\nfirst(X, C) :- name(X), C is str_char(X, 0).\nplain(X) :- e(X).\nrests(X) :- first(X, _).\nall(X, C) :- first(X, C), rests(X), plain(_).\nno(X) :- e(X), not rests(X).\n";
 
 #[test]
 fn an_unknown_is_said_where_it_is_and_costs_no_other_question() {
@@ -26,10 +26,29 @@ fn an_unknown_is_said_where_it_is_and_costs_no_other_question() {
         assert!(got.contains(says) && got.contains("shrug") == (q != "plain(X)"), "{q}: {got}");
         assert!(q != "all(X, C)" || how.contains("nothing evaluated"), "{q}: {how}");
     }
-    // an edit is evaluated once, by the run itself
-    std::fs::write(dir.join("f.rofl"), "name(\"abc\"). name(7).\ne(a). e(b).\n").unwrap();
-    let (all, how) = ask("rests(X)");
-    assert!(all.contains("? X = 7") && !how.contains("raised to stay live"), "{all}{how}");
+    // an edit raises the world, and each next one is taken by it: one that leaves the unknown be, one that brings a
+    // second, one that mends both, one that brings one back
+    for (i, f) in ["name(\"abc\"). name(7).\ne(a). e(b).", "name(\"abc\"). name(7). name(8).\ne(b).", "name(\"abc\").\ne(b). e(7).", "name(\"xyz\"). name(9).\ne(9). e(c)."].iter().enumerate() {
+        std::fs::write(dir.join("f.rofl"), f).unwrap();
+        for (k, q) in ["all(X, C)", "no(X)", "rests(X)", "plain(X)"].iter().enumerate() {
+            let (got, how) = ask(q);
+            assert_eq!(got, rofl(&format!("fresh{i}"), &["ask", q, "r.rofl", "f.rofl"]).0, "edit {i}: {q}\n{how}");
+            assert!(i == 0 || k > 0 || how.contains("the live world took [\"f.rofl\"] by delta"), "edit {i}: {q}\n{how}");
+        }
+    }
     rofl("cache", &["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An unknown a lattice or an aggregate reads is not said again by a change: such an edit is evaluated anew, and said so.
+#[test]
+fn an_unknown_in_an_aggregate_is_evaluated_anew() {
+    let dir = std::env::temp_dir().join(format!("rofl-unknown-agg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("w.rofl");
+    std::fs::write(&f, "edb(w).\nw(a, 0). w(b, 2). w(c, 5).\nt(X, V) :- w(X, W), V is 10 / W.\nn(N) :- N is count(X : t(X, _)).\n").unwrap();
+    let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state", "--hold", "2", boot]).arg(&f).output().unwrap();
+    assert!(String::from_utf8_lossy(&o.stderr).contains("not by delta: an unknown reaches"), "{}", String::from_utf8_lossy(&o.stderr));
     let _ = std::fs::remove_dir_all(&dir);
 }

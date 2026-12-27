@@ -53,6 +53,16 @@ pub fn is_label(v: Val) -> bool {
     ON.load(Ordering::Relaxed) && val::is_func(v) && val::maybe_label(v) && val::dict().name_of(v).is_some_and(|n| n == atoms()[0] || n == atoms()[1])
 }
 
+/// Rows of unknowns read back from a kept world: labels are told apart from here on where one of them holds one.
+pub fn read_back(rows: &[Val]) {
+    fn labeled(v: Val) -> bool {
+        func(v).is_some_and(|(n, a)| n == atoms()[0] || n == atoms()[1] || a.iter().any(|x| labeled(*x)))
+    }
+    if rows.iter().any(|&v| labeled(v)) {
+        ON.store(true, Ordering::Relaxed);
+    }
+}
+
 /// A value not known: the anonymous unknown or a labeled one.
 pub fn wild(v: Val) -> bool {
     v == unk() || is_label(v)

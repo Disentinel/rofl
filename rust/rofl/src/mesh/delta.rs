@@ -147,6 +147,23 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
     barred
 }
 
+/// Per relation, whether a row of it left unknown is one a change can not say again: what is folded, counted, walked or
+/// ordered over it keeps no such row apart, and a rule that reads holes would have to read those of the change.
+pub fn deep(prog: &Program) -> Vec<bool> {
+    let whole = !prog.held_holes.is_empty() || prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if matches!(prog.rels[a.rel].name.as_str(), "hole[$kernel]" | "shrug[$kernel]"))));
+    let mut deep: Vec<bool> = prog.rels.iter().enumerate().map(|(i, r)| whole || r.lat.is_some() || r.fin.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || r.name.contains("@next[") || prog.meta_unk[i].is_some() || prog.doms.contains_key(&i)).collect();
+    let folds = prog.aggs.iter().flat_map(|a| [a.of, a.into, a.read]);
+    let others = prog.thrs.iter().map(|t| t.cnt).chain(prog.trees.iter().map(|t| t.of)).chain(prog.dom_reads.iter().map(|x| x.1));
+    folds.chain(others).for_each(|r| deep[r] = true);
+    deep
+}
+
+/// Whether what the world holds unknown can not be said again by a change.
+pub fn holds_deep(prog: &Program) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    prog.deep_met.load(Relaxed) || prog.unk_rows.iter().zip(&prog.deep).any(|(u, d)| *d && u.load(Relaxed))
+}
+
 /// What a change may reach and what bars it there, read once from the program.
 pub struct Gate {
     bars: [Vec<Option<&'static str>>; 2],
