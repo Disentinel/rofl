@@ -46,6 +46,10 @@ lint_instance(hands_run, 1, 2).
 lint_no_instance(handed_as, "a call and what its argument is written as, not what it runs").
 lint_instance(may_resolve, 1, 2).
 lint_no_instance(handler_at, "a try and its own handler, both written at one place").
+lint_no_instance(filled_at, "a call and the class it fills, read only by the rules that lay the key").
+lint_no_instance(keyed_by, "a type and the kind of its keys").
+lint_no_instance(test_of, "a test and the function it is written in").
+lint_no_instance(test_about, "a test and the function it is written in").
 lint_no_instance(kept_value, "a `.catch` and the promise it was called on, of one call").
 lint_no_instance(typed_same, "`f.withTypes()` and f, both written at one place").
 lint_no_instance(bound_with_args, "`f.bind(..)` makes a function of f, it runs nothing").
@@ -296,13 +300,13 @@ shape_ok(raf7d7148, instances_meet, "owed: w_js_every_caller_hands_one_set, a me
 shape_ok(r7e85395b, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not k
 shape_ok(rf7b71bfd, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn
 shape_ok(rf8328c53, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter takes what every caller hands it; 241 x 271").  -- does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk]
-shape_ok(r2edca8fb, instances_meet, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 171 x 926").  -- loose[walk](F, J) :- does[walk](F, back(T)), is_fn[walk](F), jobs[walk
-shape_ok(r1c65df8c, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 49 x 1, 29 of 10 000 steps").  -- elem_value[flow](A, VK, V) :- indexed[flow](A), elem_somewhere[flow](A
-shape_ok(r43ab9a05, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 716 x 1, 31 of 10 000 steps").  -- entry_copy[flow](O, Src) :- entry_write[code](L, A), object_of[code](L
-shape_ok(r9678678a, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 0 x 0, 28 of 10 000 steps").  -- key_of[flow](I, Key, VK, X) :- key_at[flow](I, Key, V), may_be[flow](V
-shape_ok(rc568abd0, instances_meet, "owed: w_js_rules_that_read_much_for_little, asked of each element or key, met by the few that hold a value; 217 x 1, 28 of 10 000 steps").  -- any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), 
+shape_ok(redf37a29, instances_meet, "owed: w_js_every_caller_hands_one_set, what is asked of the result of one call is asked of the function, for all its calls; 479 x 258, 10 of 10 000 steps").  -- loose[walk](F, J) :- run_for[walk](F, T), jobs[walk](T, J).
+shape_ok(rbfaa8caa, instances_meet, "owed: w_js_every_caller_hands_one_set, a parameter read in an arm takes what every caller of that arm hands it; 149 x 230, 1 of 10 000 steps").  -- does[walk](A, J) :- passes[walk](F, ar(E), J), handed_by[walk](F, ar(E), A).
+shape_ok(r0a648a28, instances_meet, "owed: w_js_rules_that_read_much_for_little, what is laid on an object is laid on each object its question comes to; 200 x 14, 6 of 10 000 steps").  -- inst[walk](O, put(K, V)) :- inst[walk](O, T), full[walk](T), puts_in[walk](T, K, V).
+shape_ok(r31dacc38, instances_meet, "owed: w_js_rules_that_read_much_for_little, an object past a guard is asked all that was asked behind it; 658 x 83, 3 of 10 000 steps").  -- holds[walk](O, at(each, J)) :- at_obj[walk](O, gu(U)), literal_obj[walk](O), guarded[walk](U), does[walk](U, at(each, J)).
+shape_ok(re8133b55, instances_meet, "owed: w_js_rules_that_read_much_for_little, a key asked by name is asked of each place the value goes on to; 14 x 80, 1 of 10 000 steps").  -- goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, X), hands_rd[walk](X, U).
+shape_ok(rcb0dbc7d, instances_meet, "owed: w_js_rules_that_read_much_for_little, each question of an object is tried against the few calls of a method laid on every key; 71 x 1, 21 of 10 000 steps").  -- does[walk](R, at(K2, J)) :- laid_call[walk](R, X), does[walk](X, at(K2, J)).
 shape_ok(r075c48e5, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 346 x 114, 27 of 10 000 steps").  -- runs_in[walk](T, J) :- wants_run[walk](T), j_tok[walk](T, U), not shut
-shape_ok(r1cb95943, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 603 x 73, 39 of 10 000 steps").  -- jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R
 shape_ok(r2db4588e, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 164 x 270, 26 of 10 000 steps").  -- runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, U), runs_in[
 shape_ok(r7970d729, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 120 x 703, 42 of 10 000 steps").  -- reads_in[walk](T, N) :- opened[walk](T), j_tok[walk](T, U), reads_in[w
 shape_ok(r978b987b, instances_meet, "owed: w_js_rules_that_read_much_for_little, one answer is copied along a chain of readers; 33 x 23, 23 of 10 000 steps").  -- rd_in[walk](rd(T, named), J) :- by_name[walk](T, X), jobs[walk](X, J).

@@ -314,16 +314,20 @@ Ret(F) comes from the call E if all of:
    - Y is call(K);
 3. if all of:
    - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
-   - E [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
-   - K [is asked for](js-jsx.rofl.md#known);
-   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-   - Y is read(K);
-4. if all of:
-   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
-   - [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
-   - [`via`](#via)(G, L, Y);
-   - E [gets](js-jsx.rofl.md#arg) at an index L a node X;
-   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
+   - [`of_param_k`](#of_param_k)(E, something, K, F, I);
+   - Y is read(K).
+
+<a id="of_param_k"></a>`of_param_k`(E, X, K, F, I) if all of:
+  - a node E [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
+  - K [is asked for](js-jsx.rofl.md#known);
+  - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
+
+`via`(F, I, W) if all of:
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+  - [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
+  - [`via`](#via)(G, L, W);
+  - E [gets](js-jsx.rofl.md#arg) at an index L a node X;
+  - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
 
 > the same where the method hands `this` on: `return reader.readObservable(this)`
 
@@ -496,11 +500,12 @@ A job N hands on a job J either:
    - N is rt(F);
    - unless F [is a plain value](js-walk.rofl.md#prim_at);
 4. if all of:
-   - a node F [is a plain value](js-walk.rofl.md#prim_at);
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) T;
+   - [`prim_loose`](#prim_loose)(F, T);
    - [`asks_what`](js-walk-values.rofl.md#asks_what)(T, X);
    - N is rt(F);
    - J is what(X).
+
+<a id="prim_loose"></a>`prim_loose`(F, T) if a node F [is asked with no call at hand](js-walk-closures.rofl.md#loose) T and F [is a plain value](js-walk.rofl.md#prim_at).
 
 <a id="out"></a>F hands out rt(F) if rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
 

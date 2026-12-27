@@ -123,6 +123,9 @@ is(w_lint_unread_rows, tool).
 is(w_js_walk_split_by_its_questions, tool).
 is(w_models_rules_that_read_much_for_little, cost).
 is(w_js_every_caller_hands_one_set, instance).
+is(w_js_named_callback_beside_its_value, instance).
+is(w_js_answer_by_the_arm, instance).
+is(w_js_one_wrapper_for_every_test, instance).
 is(w_a_phrase_speaks_for_every_book, tool).
 is(w_checks_two_orders_read_on_foreign_code, tool).
 
@@ -165,7 +168,7 @@ edits(orders, "js/rules/js-callgraph.rofl"). edits(orders, "js/rules/js-guards.r
 edits(generics, "software/code/rust/").
 edits(doors, "rust/rofl/src/mesh/").
 edits(record, "js/record/"). edits(record, "js/scanner/").
-edits(instances, "js/rules/js-walk-objects.rofl"). edits(instances, "js/rules/js-walk-questions.rofl"). edits(instances, "js/rules/js-walk-sources.rofl"). edits(instances, "js/rules/js-named-calls.rofl").
+edits(instances, "js/rules/js-walk-objects.rofl"). edits(instances, "js/rules/js-walk-arms.rofl"). edits(instances, "js/rules/js-walk-questions.rofl"). edits(instances, "js/rules/js-walk-sources.rofl"). edits(instances, "js/rules/js-named-calls.rofl").
 edits(unknowns, "js/rules/js-answers.rofl"). edits(unknowns, "checks/").
 edits(jsx, "js/rules/js-jsx.rofl").
 edits(proxies, "js/rules/js-walk-proxy.rofl").

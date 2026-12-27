@@ -36,6 +36,7 @@ Reads:
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [says_symbol](js-text.rofl.md#says_symbol), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk: [kind_test](js-walk.rofl.md#kind_test), [tested_at](js-walk.rofl.md#tested_at)
+- from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call)
 - from js-walk-closures: [inner_call](js-walk-closures.rofl.md#inner_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
@@ -1144,27 +1145,25 @@ Rd(T, K) waits on a key if [`each_asked`](#each_asked)(something, K, rd(T, K)).
 A node R is asked a job N either:
 
 1. if all of:
-   - [`picked`](#picked)(F, M);
-   - a node X [is the this of](js-text.rofl.md#this_of) F;
-   - X [is asked](js-bundles.rofl.md#does) at(K2, J);
-   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`member_called`](#member_called)(C, R, K);
-   - K differs from M;
+   - [`laid_call`](#laid_call)(R, X);
+   - a node X [is asked](js-bundles.rofl.md#does) at(K2, J);
    - N is at(K2, J);
 2. if all of:
-   - [`picked`](#picked)(F, M);
-   - a node X [is the this of](js-text.rofl.md#this_of) F;
-   - X [is asked](js-bundles.rofl.md#does) as(G, I);
-   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`member_called`](#member_called)(C, R, K);
-   - K differs from M;
+   - [`laid_call`](#laid_call)(R, X);
+   - a node X [is asked](js-bundles.rofl.md#does) as(G, I);
    - N is as(G, I).
 
-`picked`(F, M) if all of:
+<a id="laid_call"></a>`laid_call`(R, X) if all of:
+  - [`this_laid`](#this_laid)(X, F, M);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - [`member_called`](#member_called)(C, R, K);
+  - K differs from M.
+
+<a id="this_laid"></a>`this_laid`(X, F, M) if all of:
   - [`each_put`](#each_put)(something, M, something);
   - [`has`](js-jsx.rofl.md#has)(something, M, V);
   - a node V [holds the node](js-dataflow.rofl.md#node_of) F;
-  - F [is a function value](js-surface.rofl.md#fn_value).
+  - a node X [is the this of](js-text.rofl.md#this_of) F.
 
 <a id="member_called"></a>`member_called`(C, R, K) if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and N [reads the key](js-bundles.rofl.md#mem) of a node R a key K.
 
@@ -1337,7 +1336,7 @@ A node B is asked a job N either:
    - J is S + I;
    - N is bd(C, B).
 
-<a id="handed_by"></a>`handed_by`(F, J, Y) if [`lent`](#lent)(X, J, Y) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(X, F).
+<a id="handed_far"></a>`handed_far`(F, J, Y) if [`lent`](#lent)(X, J, Y) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(X, F).
 
 <a id="result"></a>Bd(an invocation C, B) is asked of its result J if [`bound_call`](#bound_call)(C, B) and C [is asked of its result](#result) J.
 
@@ -1598,21 +1597,24 @@ A node is asked run(cl(C, D)) if [`closed_call`](#closed_call)(C, S) and [`close
    - X [holds the node](js-dataflow.rofl.md#node_of) G;
    - [`of_fn_kind`](js-walk-questions.rofl.md#of_fn_kind)(G, How).
 
-<a id="fn_by_kind"></a>`fn_by_kind`(a [function](js-callgraph.rofl.md#fn_node) E) if [`kind_ret`](#kind_ret)(something, E, something, something).
+<a id="fn_by_kind"></a>`fn_by_kind`(E) either:
+
+1. if [`kind_ret`](#kind_ret)(something, E, something, something) and E is a [function](js-callgraph.rofl.md#fn_node);
+2. if [`by_call`](js-walk-arms.rofl.md#by_call)(E) and E is a [function](js-callgraph.rofl.md#fn_node).
+
+<a id="kind_given"></a>`kind_given`(F, E) if [`fn_by_kind`](#fn_by_kind)(E) and F [gives back](js-text.rofl.md#ret) a node E.
 
 A node E is asked a job J either:
 
 1. if all of:
    - an invocation C [is asked of its result](#result) J;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`kind_ret`](#kind_ret)(F, E, something, something);
-   - [`fn_by_kind`](#fn_by_kind)(E);
+   - [`kind_given`](#kind_given)(F, E);
    - unless [`other_way`](#other_way)(C, E);
 2. if all of:
    - a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and J;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`kind_ret`](#kind_ret)(F, E, something, something);
-   - [`fn_by_kind`](#fn_by_kind)(E);
+   - [`kind_given`](#kind_given)(F, E);
    - unless [`other_way`](#other_way)(C, E).
 
 > `Object.assign(create(), { more })` is the object it copied onto

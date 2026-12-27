@@ -27,7 +27,8 @@ Reads:
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [imp](js-text.rofl.md#imp), [modm](js-text.rofl.md#modm), [this_of](js-text.rofl.md#this_of)
 - from js-types, in the typed: [made_cls](js-types.rofl.md#made_cls), [own_param](js-types.rofl.md#own_param)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look), [socket](js-walk-objects.rofl.md#socket)
+- from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look)
 - from js-walk-questions: [tok](js-walk-questions.rofl.md#tok)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -312,7 +313,7 @@ A node Y is asked a job X either:
    - N [gets](js-jsx.rofl.md#arg) at an index K Y;
    - X is as(M, I);
 2. if all of:
-   - M [is asked of its argument](js-walk-objects.rofl.md#socket) at an index I run(C);
+   - M [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(C);
    - [`initialiser`](#initialiser)(E, M, something);
    - [`made_by_fn`](#made_by_fn)(E, F);
    - [`new_hands`](#new_hands)(F, I, K);

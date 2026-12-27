@@ -13,7 +13,7 @@
 imports(walk, value). imports(walk, code). imports(walk, flow). imports(walk, tree). imports(walk, main).
 imports(walk, effect). imports(walk, taint). imports(taint, walk). imports(walk, execution). imports(code, walk). imports(effect, walk). imports(error, walk). imports(flow, walk).
 
-takes[walk](E, I) :- binder[code](D, N, I, File), binder_read[code](D, N, File, E), not write_misses[flow](D, E).
+takes[walk](E, I) :- init_read[flow](E, I).
 takes[walk](E, S) :- assign_binder[code](A, D), assigned[code](A, _, N, S, File), binder_read[code](D, N, File, E), not write_misses[flow](A, E).
 takes[walk](U, S) :- assign_param[flow](A, F), assigned[code](A, _, N, S, _), param_use[flow](F, N, U), not write_misses[flow](A, U).
 takes[walk](E, S) :- assign_reaches_unscoped[flow](E, S).

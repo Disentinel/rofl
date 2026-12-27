@@ -1893,20 +1893,40 @@ In the flow:
 
 > a type re-exported: `export * from "./Scene"` (a package's index) and `export { type Scene as S } from "./Scene"`
 
-`export_type`(File, Name, T) either:
+`export_type`(File, Name, T) if all of:
+  - a node E [is a reexport site](js-modules.rofl.md#reexport_site) of `reexport_all`;
+  - [`at`](#at)(E, File, something);
+  - E [means the file](js-modules.rofl.md#module_target) Target;
+  - [`export_type`](#export_type)(Target, Name, T);
+  - Name differs from "default";
+  - unless [`says_export`](#says_export)(File, Name).
+
+> (a star carries no default, and gives way to a name the file exports itself)
+
+In the code:
+
+<a id="says_export"></a>`says_export`(File, Ext) either:
 
 1. if all of:
-   - a node E [is a reexport site](js-modules.rofl.md#reexport_site) of `reexport_all`;
-   - [`at`](#at)(E, File, something);
-   - E [means the file](js-modules.rofl.md#module_target) Target;
-   - [`export_type`](#export_type)(Target, Name, T);
-2. if all of:
    - a node E [has the reexport specifier](js-modules.rofl.md#reexport_spec) Sp;
-   - Sp [exports as](js-modules.rofl.md#spec_external) Name;
-   - Sp [exports the local](js-modules.rofl.md#spec_internal) Int;
-   - E [means the file](js-modules.rofl.md#module_target) Target;
+   - Sp [exports as](js-modules.rofl.md#spec_external) Ext;
    - [`at`](#at)(E, File, something);
-   - [`export_type`](#export_type)(Target, Int, T).
+2. if some node [is exported locally as](js-dataflow.rofl.md#export_local) Ext from File;
+3. if all of:
+   - a node T [declares the type](#type_decl) Ext in File;
+   - [`parent`](#parent)(T, I);
+   - [`binds`](js-walk.rofl.md#binds)(I, Ext) in the type;
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the type.
+
+In the flow:
+
+`export_type`(File, Ext, T) if all of:
+  - a node E [has the reexport specifier](js-modules.rofl.md#reexport_spec) Sp;
+  - Sp [exports as](js-modules.rofl.md#spec_external) Ext;
+  - Sp [exports the local](js-modules.rofl.md#spec_internal) Int;
+  - E [means the file](js-modules.rofl.md#module_target) Target;
+  - [`at`](#at)(E, File, something);
+  - [`export_type`](#export_type)(Target, Int, T).
 
 <a id="names_type"></a>A node X names the type T either:
 

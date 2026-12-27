@@ -14,3 +14,9 @@ ts_called(L) :- member_call[flow](C, _, "mutateElement"), at[tree](C, "src/calls
 -- both must be empty
 ts_missing(L) :- ts_expected(L), not ts_called(L).
 ts_extra(L)   :- ts_called(L), not ts_expected(L).
+-- a barrel that says a name itself beside `export *` from a file with the same name gives its own (src/star-default, src/star-named)
+re_expected("src/star-default/call.ts", "hit", "src/star-default/b.ts"). re_expected("src/star-named/call.ts", "hit", "src/star-named/b.ts").
+re_expected("src/star-named/call.ts", "hot", "src/star-named/a.ts").
+re_called(At, K, Of)  :- member_call[flow](C, _, K), re_expected(At, K, _), at[tree](C, At, _), said_of(C, M), at[tree](M, Of, _).
+re_missing(At, K, Of) :- re_expected(At, K, Of), not re_called(At, K, Of).
+re_extra(At, K, Of)   :- re_called(At, K, Of), not re_expected(At, K, Of).
