@@ -233,7 +233,7 @@ impl Texts {
 struct Ran {
     session: Option<Session>,
     held: Option<rofl::mesh::held::Held>,
-    keys: Option<BTreeSet<String>>,
+    keys: Option<rofl::mesh::Keys>,
     excised: Vec<rofl::mesh::Excised>,
     /// the workers' state, for the next run to take a change on by delta
     state: Option<Vec<u64>>,
@@ -393,13 +393,13 @@ impl World {
             (self.seen, self.before, self.shaped) = (None, self.held.take(), Some(HashSet::new()));
             let version = self.version;
             self.evaluated()?;
-            self.version = version;
+            (self.version, self.moved) = (version, None);
         }
         if self.held.as_ref().is_some_and(|h| h.aged() && reads(h)) {
             (self.seen, self.held) = (None, None);
             let version = self.version;
             self.evaluated_from(false)?;
-            self.version = version;
+            (self.version, self.moved) = (version, None);
         }
         // (an explanation is walked over the rows mesh holds: the session is filled where they do not tell it)
         match self.held.as_ref().filter(|h| h.warm() && !self.filled) {
@@ -499,6 +499,8 @@ impl World {
             };
             self.filled = ran.held.is_none();
             self.held = ran.held.map(Arc::new);
+            // (a world taken on tells what the rules moved, as one that took a change itself)
+            self.moved = self.held.as_ref().filter(|h| h.moves().is_some()).map(|_| self.version + 1);
             let space = self.front.eval.space;
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0, "peakRows": s.eval.store.fact_count(),
@@ -506,7 +508,8 @@ impl World {
                 "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
                 "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
             });
-            if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| self.flying() == 0 && p.exists()), self.sum()) {
+            let kept = self.named().filter(|p| self.flying() == 0 && p.exists());
+            if let (Some(h), Some((p, sum))) = (&self.held, kept.and_then(|p| Some((p, self.sum()?)))) {
                 let note = format!("{sum}\n{}", self.last);
                 if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
@@ -779,7 +782,11 @@ impl World {
         let mut out = BTreeMap::new();
         for (rel, book) in sel {
             if self.only_given(rel, book.as_deref()) && !self.held.as_ref().is_some_and(|h| h.outside(rel)) {
-                continue;
+                // (a run that took other rules on holds no news of a relation it does not name)
+                if self.held.as_ref().is_some_and(|h| h.moves() == Some(true)) {
+                    continue;
+                }
+                return None;
             }
             let (held, s) = (self.held.as_ref()?, self.seen.as_mut()?);
             let h = &mut s.eval.h;
@@ -1619,7 +1626,7 @@ impl Server {
         let s = w.settle()?;
         s.excisable(&q)?;
         let hide = s.ledgers();
-        let shown = |k: &String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
+        let shown = |rel: &str| !hide.contains(rel);
         // what the kernel gives, it gives again
         let k: String = q.chars().filter(|c| !c.is_whitespace()).collect();
         if matches!(k.as_str(), "edb(shrug)" | "edb[main](shrug)" | "edb(unknown)" | "edb[main](unknown)") {
@@ -1629,19 +1636,20 @@ impl Server {
         let ran = w.run(&["--keys".into(), "--excise".into(), q.clone()])?;
         let mut partial = false;
         let (removed, added) = match ran.excised.into_iter().find(|(l, _)| *l == q).and_then(|(_, d)| d) {
-            Some(d) => d,
+            Some((removed, added)) => {
+                let of = |ks: Vec<String>| ks.into_iter().filter(|k| shown(k.split(['[', '(']).next().unwrap_or(""))).collect::<Vec<_>>();
+                (of(removed), of(added))
+            }
             None => {
                 let before = ran.keys.ok_or("mesh kept no keys of the world")?;
                 let mut without = World::of(w.front.fork(), w.texts.clone());
                 // (a fact a tick staged is a rule's conclusion, not one the world was given)
                 without.fact_out(&q).map_err(|e| e.strip_prefix("no such fact: ").map(|k| format!("{k} is not a base fact")).unwrap_or(e))?;
                 let after = without.run(&["--keys".into()])?.keys.ok_or("mesh kept no keys of the world")?;
-                partial = crate::load::cut_at(after.iter().chain(&before)).is_some();
-                (before.difference(&after).cloned().collect(), after.difference(&before).cloned().collect())
+                partial = after.cut_at().or_else(|| before.cut_at()).is_some();
+                (before.less(&after, shown), after.less(&before, shown))
             }
         };
-        let removed: Vec<String> = removed.into_iter().filter(shown).collect();
-        let added: Vec<String> = added.into_iter().filter(shown).collect();
         Ok(json!({ "removed": removed, "added": added, "partial": partial }))
     }
 

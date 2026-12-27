@@ -61,6 +61,8 @@ pub struct Image {
     pub coned: bool,
     /// A change taken by delta made a history of a lattice (delta.rs, `ages`): nothing is explained through it.
     pub aged: bool,
+    /// Its rules read the cells of its aggregates, and a world live says them of what it holds (warm::cells_apart).
+    pub apart: bool,
     /// A wall stopped the world: only the relations told by a hash are whole, and it answers nothing.
     pub cut: bool,
     words: Arc<Words>,
@@ -86,7 +88,7 @@ impl Image {
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, settled: plain[i].1, outside: plain[i].2, read_by: plain[i].3, n, at: 0..0, own, sum: None, told: plain[i].4, whole: OnceLock::new() }
         }).collect();
         rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, at: 0..0, own: Default::default(), sum: None, told: Told::default(), whole: OnceLock::new() }));
-        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), files: Default::default(), vals: None }
+        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, apart: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), files: Default::default(), vals: None }
     }
 
     /// Its relations by name and arity, in the order the world held them.
@@ -296,7 +298,7 @@ impl Image {
 /// starts, its rows, the workers' state where it was kept, and what its files state; each part with its sum, and one of
 /// all that says where they lie and what they are.
 pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
-    let mut out = parts(note, coned, aged, rels);
+    let mut out = parts(note, coned as u64 | (aged as u64) << 1, rels);
     let (told, files) = ([state.len() as u64, sum(state)], [0, sum(&[])]);
     out.extend([&told[..], state, &files[..]].map(std::borrow::Cow::Borrowed));
     out.concat()
@@ -309,7 +311,7 @@ pub fn write(path: &str, img: &Image, state: super::resume::Given) -> std::io::R
     use std::io::Seek;
     let mut f = create(path)?;
     let mut at = 0;
-    for p in parts(&img.note, img.coned, img.aged, &img.rows()) {
+    for p in parts(&img.note, img.coned as u64 | (img.aged as u64) << 1 | (img.apart as u64) << 2, &img.rows()) {
         put(&mut f, &p)?;
         at += p.len() as u64 * 8;
     }
@@ -332,12 +334,12 @@ pub fn write(path: &str, img: &Image, state: super::resume::Given) -> std::io::R
 }
 
 /// The words of `encode` before the state's in pieces, the rows lent where they lie.
-fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+fn parts<'a>(note: &str, how: u64, rels: &[Rows<'a>]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC, 0];
     super::resume::text(&mut head, note);
     head[1] = sum(&head[2..]);
-    head.push(coned as u64 | (aged as u64) << 1);
+    head.push(how);
     // every value the rows name, and every value those name, once: the rows shared among the threads, each block's
     // values kept only where no block before it named them (whole vscode: 6 GB of them, block by block)
     let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
@@ -606,5 +608,5 @@ fn parsed(words: &Arc<Words>) -> Result<Option<Image>, String> {
         let len = if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) };
         all.get(s..s + len).map(<[u64]>::to_vec)
     }));
-    Ok(Some(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, cut: false, words: words.clone(), rels, state: (state, Some(ss)), files: (Vec::new(), stated, sf), vals: Some(vals) }))
+    Ok(Some(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, apart: how & 4 != 0, cut: false, words: words.clone(), rels, state: (state, Some(ss)), files: (Vec::new(), stated, sf), vals: Some(vals) }))
 }

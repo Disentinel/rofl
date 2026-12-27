@@ -520,7 +520,7 @@ fn head(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values: b
 
 fn values_of(base: &Facts, sets: &[&[Set]], held: &[&Held]) -> Vec<u64> {
     let mut vals = Vec::new();
-    let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.rows.iter()));
+    let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.rows.words()));
     let groups = held.iter().flat_map(|h| h.folded.iter().flat_map(|((_, k), v)| k.iter().chain(v)).chain(h.counts.keys().flat_map(|(_, k)| k)));
     name_values(named.chain(groups), &mut vals);
     vals

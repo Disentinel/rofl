@@ -55,16 +55,19 @@ looked[walk](R)            :- grouped[walk](C, _), given_back[walk](C, at(_, R))
 grouped_by[walk](C, L, By) :- grouped[walk](C, L), arg_at[flow](C, 1, B), lit_of[flow](B, By).
 grouped_freely[walk](C, L) :- grouped[walk](C, L), not grouped_by[walk](C, L, _).
 does[walk](E, J)           :- sorted[walk](E, K, By, T), kind_is[walk](E, By, K), jobs[walk](T, J).
-does[walk](E, J)           :- sorted[walk](E, _, By, T), has[walk](E, By, V), not lit_of[flow](V, _), jobs[walk](T, J).
-sorted[walk](E, K, By, T)  :- does[walk](E, kept(K, By, T)), has[walk](E, By, _).
-sorted[walk](E, K, By, T)  :- open[walk](E, U), j_kept[walk](U, K, By, T), has[walk](E, By, _).
+does[walk](E, J)           :- sorted[walk](E, _, By, T), has_kind[walk](E, By, V), not lit_of[flow](V, _), jobs[walk](T, J).
+sorted[walk](E, K, By, T)  :- does[walk](E, kept(K, By, T)), has_kind[walk](E, By, _).
+sorted[walk](E, K, By, T)  :- open[walk](E, U), j_kept[walk](U, K, By, T), has_kind[walk](E, By, _).
 free[walk](kept(K, By, T)) :- does[walk](_, els(kt(K, By, T))).
-sorted[walk](E, K, By, X)  :- has[walk](E, By, _), at_obj[walk](E, T), kept_in[walk](T, K, By, X).
+sorted[walk](E, K, By, X)  :- has_kind[walk](E, By, _), at_obj[walk](E, T), kept_in[walk](T, K, By, X).
 kept_in[walk](T, K, By, X) :- j_kept[walk](T, K, By, X).
 kept_in[walk](T, K, By, X) :- j_full[walk](T, U), kept_in[walk](U, K, By, X).
 j_kept[walk](U, K, By, T)  :- jobs[walk](U, kept(K, By, T)), tok_b[walk](U).
 full[walk](U)              :- j_kept[walk](U, _, _, _).
-kind_is[walk](E, By, K)    :- has[walk](E, By, V), lit_of[flow](V, K).
+kind_is[walk](E, By, K)    :- has_kind[walk](E, By, V), lit_of[flow](V, K).
+-- written in the object, or a field of the class it was made of, `Object.assign(Join.prototype, { grouping: "join" })`
+has_kind[walk](E, By, V)   :- grouped_by[walk](_, _, By), has[walk](E, By, V).
+has_kind[walk](E, By, V)   :- grouped_by[walk](_, _, By), field[walk](CD, By, V), new[walk](E, CD).
 grouped[walk](C, L)        :- call[value](C), groups_a_list[walk](C), arg_at[flow](C, 0, L).
 groups_a_list[walk](C)     :- callee[value](C, F), ref[value](F, "groupBy").
 groups_a_list[walk](C)     :- callee[value](C, F), prop_name[code](F, _, "groupBy").
@@ -591,6 +594,7 @@ by_a_name[walk](N)             :- computed_key[code](N, P), not says_symbol[walk
 -- (`xs[xs.length - 1]`, `xs[i + 1]` are places, no names)
 reckoned[walk](P)              :- computed_key[code](_, P), binary[value](P, Op, _, _), number_op(Op).
 reckoned[walk](P)              :- computed_key[code](_, P), binary[value](P, "+", _, X), literal[value](X, I), int is type_of(I).
+reckoned[walk](P)              :- computed_key[code](_, P), callback_site[code](P, "Math", _).
 edb(number_op).
 number_op("-"). number_op("*"). number_op("/"). number_op("%").
 -- (no table: `equals(a[k], b[k])` inside equals, `at = at[part]` in a loop, which go into any object whatever)

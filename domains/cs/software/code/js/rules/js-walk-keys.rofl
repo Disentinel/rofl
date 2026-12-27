@@ -1,0 +1,62 @@
+-- js-walk-keys.rofl — A MEMBER UNDER A NAME THAT IS PUT TOGETHER (a part of the walk, js-walk.rofl).
+-- `this['compile' + node.kind](node)` runs a member of `this` whose name begins with what is written; `` o[`on${ev}`]() ``,
+-- `this[kind + 'Task']()`, `const f = this['on' + ev]; f.call(this)` the same.
+--   glues[walk](KN, C)       the key KN is the text C puts together      shape[walk](C, S, E)  C begins with S and ends with E
+--   could_be[walk](C, K)     K, a name some member has, is of that shape
+glues[walk](KN, KN)      :- computed_key[code](_, KN), text_made[walk](KN).
+glues[walk](KN, C)       :- computed_key[code](_, KN), fixed_read[code](KN, C), text_made[walk](C).
+text_made[walk](C)       :- joins[walk](C, _, _).
+text_made[walk](C)       :- interpolated[code](C).
+key_came[walk](N, K)     :- key_open[walk](N, KN), glues[walk](KN, C), could_be[walk](C, K).
+view joins(C, L, R).
+joins[walk](C, L, R)     :- plus_site[code](C, L, R).
+
+-- ITS PIECES, counted from the end, `bit(C, 0, X)` the last; a piece may be known too, `not ? 'Not' : ''`
+bit[walk](C, 0, R)       :- glues[walk](_, C), joins[walk](C, _, R).
+left_of[walk](C, 0, L)   :- glues[walk](_, C), joins[walk](C, L, _).
+bit[walk](C, J, R)       :- left_of[walk](C, I, X), joins[walk](X, _, R), J is I + 1.
+left_of[walk](C, J, L)   :- left_of[walk](C, I, X), joins[walk](X, L, _), J is I + 1.
+bit[walk](C, J, X)       :- left_of[walk](C, I, X), not joins[walk](X, _, _), J is I + 1.
+bit[walk](C, J, X)       :- glues[walk](_, C), interpolated[code](C), last_part[walk](C, M), template_part[value](C, I, X), J is M - I.
+last_part[walk](C, M)    :- interpolated[code](C), M is max(I : template_part[value](C, I, _)).
+bits[walk](C, M)         :- bit[walk](C, 0, _), M is max(I : bit[walk](C, I, _)).
+-- the piece itself, a constant of that value, an arm of a choice
+piece[walk](X, X)        :- bit[walk](_, _, X).
+piece[walk](X, Y)        :- piece[walk](X, Z), bit_from[walk](Z, Y).
+bit_from[walk](Z, Y)     :- piece[walk](_, Z), fixed_read[code](Z, Y).
+bit_from[walk](Z, Y)     :- piece[walk](_, Z), gives[value](Z, Y).
+bit_from[walk](Z, Y)     :- piece[walk](_, Z), passes[value](Z, Y).
+bit_open[walk](X)        :- piece[walk](X, Y), not bit_from[walk](Y, _), not a_word[walk](Y, _).
+a_word[walk](Y, T)       :- piece[walk](_, Y), literal[value](Y, T), string is type_of(T).
+piece_text[walk](X, T)   :- piece[walk](X, Y), a_word[walk](Y, T), not bit_open[walk](X).
+bit_text[walk](C, I, T)  :- bit[walk](C, I, X), piece_text[walk](X, T).
+silent[walk](C, I)       :- bit[walk](C, I, _), not bit_text[walk](C, I, _).
+-- what is known from the end back, and from the start on, up to the first piece that is not: three pieces at most
+end1[walk](C, T)         :- bit_text[walk](C, 0, T).
+end2[walk](C, T)         :- end1[walk](C, B), bit_text[walk](C, 1, A), T is concat(A, B).
+end3[walk](C, T)         :- end2[walk](C, B), bit_text[walk](C, 2, A), T is concat(A, B).
+start1[walk](C, T)       :- bits[walk](C, M), bit_text[walk](C, M, T).
+start2[walk](C, T)       :- start1[walk](C, A), bits[walk](C, M), I is M - 1, bit_text[walk](C, I, B), T is concat(A, B).
+start3[walk](C, T)       :- start2[walk](C, A), bits[walk](C, M), I is M - 2, bit_text[walk](C, I, B), T is concat(A, B).
+end_of[walk](C, "")      :- silent[walk](C, 0).
+end_of[walk](C, T)       :- end1[walk](C, T), not end2[walk](C, _).
+end_of[walk](C, T)       :- end2[walk](C, T), not end3[walk](C, _).
+end_of[walk](C, T)       :- end3[walk](C, T).
+start_of[walk](C, "")    :- bits[walk](C, M), silent[walk](C, M).
+start_of[walk](C, T)     :- start1[walk](C, T), not start2[walk](C, _).
+start_of[walk](C, T)     :- start2[walk](C, T), not start3[walk](C, _).
+start_of[walk](C, T)     :- start3[walk](C, T).
+shape[walk](C, S, E)     :- start_of[walk](C, S), end_of[walk](C, E), not all_said[walk](C).
+all_said[walk](C)        :- bit[walk](C, 0, _), not silent[walk](C, _).
+-- every piece known: the names are known whole
+could_be[walk](C, T)     :- bits[walk](C, 1), end2[walk](C, T).
+could_be[walk](C, T)     :- bits[walk](C, 2), end3[walk](C, T).
+
+-- a member's name by its first letter, or by its last where only the end is known
+first_of[walk](S, A)     :- shape[walk](_, S, _), S != "", A is str_char(S, 0).
+last_of[walk](E, A)      :- shape[walk](_, "", E), E != "", N is str_len(E), I is N - 1, A is str_char(E, I).
+opens_with[walk](A, K)   :- known[walk](K), string is type_of(K), K != "", A is str_char(K, 0), first_of[walk](_, A).
+shuts_with[walk](A, K)   :- known[walk](K), string is type_of(K), K != "", N is str_len(K), I is N - 1, A is str_char(K, I), last_of[walk](_, A).
+could_be[walk](C, K)     :- shape[walk](C, S, E), first_of[walk](S, A), opens_with[walk](A, K), N is str_len(K), L is str_len(S), M is str_len(E), N >= L + M,
+                            S is str_sub(K, 0, L), I is N - M, E is str_sub(K, I, M).
+could_be[walk](C, K)     :- shape[walk](C, "", E), last_of[walk](E, A), shuts_with[walk](A, K), N is str_len(K), M is str_len(E), N >= M, I is N - M, E is str_sub(K, I, M).

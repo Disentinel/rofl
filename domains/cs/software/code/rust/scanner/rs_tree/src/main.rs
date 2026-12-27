@@ -791,6 +791,16 @@ impl Scan<'_> {
                     if let Some(tree) = self.parse(t) {
                         self.give(tree.root_node(), t, at + a as isize, id, i);
                         any = true;
+                    } else {
+                        // a branch that ends in its value: `{ let s = read()?; Ok(s) }`
+                        const BODY: &str = "fn f(){";
+                        let wrapped = format!("{BODY}{t}}}");
+                        if let Some(tree) = self.parse(&wrapped) {
+                            if let Some(body) = find(tree.root_node(), "block") {
+                                self.give(body, &wrapped, at + a as isize - BODY.len() as isize, id, i);
+                                any = true;
+                            }
+                        }
                     }
                 }
             }
@@ -801,7 +811,15 @@ impl Scan<'_> {
         if whole {
             return false;
         }
-        let pieces = pieces(inner);
+        let mut pieces = pieces(inner);
+        if pat {
+            // `matches!(Span::<_, u8>::new(x), Err(_))`: the first comma after which an expression is whole
+            let whole = (0..pieces.len().saturating_sub(1)).find(|&k| self.parse(&format!("{HEAD}{});}}", &inner[..pieces[k].1])).is_some());
+            if let Some(k) = whole.filter(|&k| k > 0) {
+                let end = pieces[k].1;
+                pieces.splice(..=k, [(0, end)]);
+            }
+        }
         if pieces.len() == 1 && !pat {
             let (a, b) = pieces[0];
             let t = inner[a..b].trim();
@@ -875,18 +893,27 @@ fn find<'t>(root: Node<'t>, kind: &str) -> Option<Node<'t>> {
     None
 }
 
+/// where the string or the character begun at `i` ends; `i` itself at a lifetime
+fn text_end(s: &str, i: usize) -> usize {
+    let b = s.as_bytes();
+    let mut j = i + 1;
+    if b[i] == b'\'' && b.get(j) != Some(&b'\\') {
+        j += s[j..].chars().next().map_or(0, char::len_utf8);
+        return if b.get(j) == Some(&b'\'') { j } else { i };
+    }
+    while j < b.len() && b[j] != b[i] {
+        j += if b[j] == b'\\' { 2 } else { 1 };
+    }
+    j
+}
+
 /// the insides of the top `{ }` groups of `s`, strings kept whole
 fn groups(s: &str) -> Vec<(usize, usize)> {
     let b = s.as_bytes();
     let (mut out, mut depth, mut from, mut i) = (Vec::new(), 0i32, 0, 0);
     while i < b.len() {
         match b[i] {
-            b'"' => {
-                i += 1;
-                while i < b.len() && b[i] != b'"' {
-                    i += if b[i] == b'\\' { 2 } else { 1 };
-                }
-            }
+            b'"' | b'\'' => i = text_end(s, i),
             b'{' => {
                 if depth == 0 {
                     from = i + 1;
@@ -914,12 +941,7 @@ fn pieces(s: &str) -> Vec<(usize, usize)> {
     let (mut out, mut depth, mut from, mut i) = (Vec::new(), 0i32, 0, 0);
     while i < b.len() {
         match b[i] {
-            b'"' => {
-                i += 1;
-                while i < b.len() && b[i] != b'"' {
-                    i += if b[i] == b'\\' { 2 } else { 1 };
-                }
-            }
+            b'"' | b'\'' => i = text_end(s, i),
             b'(' | b'[' | b'{' => depth += 1,
             b')' | b']' | b'}' => depth -= 1,
             b',' | b';' if depth == 0 => {

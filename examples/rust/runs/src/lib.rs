@@ -25,4 +25,5 @@ pub mod placed;
 pub mod places;
 pub mod said;
 pub mod shapes;
+pub mod spelled;
 pub mod ways;
