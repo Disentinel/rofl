@@ -397,6 +397,56 @@ does[walk](A, run(wr(C)))   :- wrapped_call[walk](C, S), wraps_fn[walk](S, A), n
 does[walk](A, run(wr(C)))   :- does[walk](S, run(wr(C))), wraps_fn[walk](S, A), not within_wrapper[walk](A).
 lent[walk](wr(C), J, A)     :- wrapped_call[walk](C, _), arg_at[flow](C, J, A).
 
+-- A CLOSURE IS OF THE CALL THAT MADE IT. `withLast(fn)` gives back `(...args) => { const cb = args.pop(); return
+-- fn.call(this, args, cb) }`: each `fn` is handed what the closure made of it was called with, and not what every closure of `withLast`
+-- was. A call X of the closure runs that `fn` as the call `cl(X, D)`, D the call written in the closure, whose arguments are those of X:
+-- a parameter of the closure, the last of its list (`args.pop()`), or the list itself, `al(X, D)`.
+
+-- F gives back G, and in G the call D runs F's own parameter I
+closes_over[walk](F, I, G, D) :- gives_fn[walk](F, G), inner_call[walk](D, F, I), inside[tree](G, D), not wrapper[walk](F, I), of_frame[walk](D, G).
+of_frame[walk](D, G)       :- from_frame[walk](D, _, G, _).
+from_frame[walk](D, J, G, at(K))   :- arg[walk](D, J, A), param[walk](A, G, K).
+from_frame[walk](D, J, G, last)    :- arg[walk](D, J, A), last_given[walk](A, G).
+from_frame[walk](D, J, G, all(P))  :- arg[walk](D, J, A), rest[walk](A, G, P).
+last_given[walk](E, G)     :- pops_rest[walk](E, G), not popped_twice[walk](G).
+last_given[walk](E, G)     :- takes[walk](E, X), last_given[walk](X, G).
+pops_rest[walk](E, G)      :- list_op[walk](E, A, "pop"), rest[walk](A, G, _).
+popped_twice[walk](G)      :- pops_rest[walk](E, G), pops_rest[walk](X, G), X != E.
+-- S made a closure of A
+closed[walk](S, A, D, G)   :- closes_over[walk](F, I, G, D), resolves[code](S, F), arg_at[flow](S, I, A), not a_param[walk](A).
+closing[walk](S)           :- closed[walk](S, _, _, _).
+closed_call[walk](C, S)    :- does[walk](S, run(C)), closing[walk](S), callee[walk](C, _).
+closed_call[walk](C, S)    :- inner[walk](S, _, run(C)), closing[walk](S), callee[walk](C, _).
+closed_call[walk](C, S)    :- closed_asks[walk](S, T), jobs_in[walk](T, run(C)), callee[walk](C, _).
+closed_asks[walk](S, T)    :- does[walk](S, T), closing[walk](S), tok[walk](T).
+closed_asks[walk](S, T)    :- inner[walk](S, _, T), closing[walk](S), tok[walk](T).
+looked[walk](T)            :- closed_asks[walk](_, T).
+does[walk](A, run(cl(C, D))) :- closed_call[walk](C, S), closed[walk](S, A, D, _).
+by_closure[walk](C, D, G)  :- closed_call[walk](C, S), closed[walk](S, _, D, G).
+lent[walk](cl(C, D), J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, at(K)), arg_at[flow](C, K, A).
+lent[walk](cl(C, D), J, A) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, last), last_arg[flow](C, A).
+lent[walk](cl(C, D), J, al(C, P)) :- by_closure[walk](C, D, G), from_frame[walk](D, J, G, all(P)).
+-- the list a closure hands on: what X was called with, from the place P on
+list_given[walk](al(C, P), C, P) :- lent[walk](_, _, al(C, P)).
+born[walk](U)              :- list_given[walk](U, _, _).
+thing[walk](U)             :- list_given[walk](U, _, _).
+has_k[walk](U, each)       :- list_given[walk](U, _, _).
+lands[walk](A, T)          :- asked[walk](U, each, T), list_given[walk](U, C, P), arg_at[flow](C, I, A), I >= P.
+lands[walk](A, T)          :- asked[walk](U, nth(K), T), list_given[walk](U, C, P), I is P + K, arg_at[flow](C, I, A).
+-- (so what D hands is not said again for all closures of the maker together)
+by_maker[walk](D, J, H)    :- closed[walk](_, A, D, G), node_of[flow](A, H), from_frame[walk](D, J, G, _).
+
+-- `function asyncify(f) { if (isAsync(f)) return (...a) => ..; return withLast(..) }`: what is given back past the test on the kind of f
+-- does not come back to a call that hands the other kind, `isAsync(f) ? asyncify(f) : f`
+kind_arm[walk](N, F, I, How) :- kind_test[walk](G, O, async_fn), param[walk](O, F, I), tested_at[walk](N, G, How).
+kind_ret[walk](F, E, I, How) :- kind_arm[walk](N, F, I, How), inside[tree](N, E), ret[walk](F, E).
+other_way[walk](C, E)      :- kind_ret[walk](F, E, I, How), resolves[code](C, F), arg_at[flow](C, I, A), hands_kind[walk](A, H), H != How.
+hands_kind[walk](A, How)   :- guard[walk](A, How, async_fn).
+hands_kind[walk](A, How)   :- kind_ret[walk](F, _, I, _), resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, G), of_fn_kind[walk](G, How).
+fn_by_kind[walk](E)        :- kind_ret[walk](_, E, _, _), fn_node[code](E).
+does[walk](E, J)           :- result[walk](C, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
+does[walk](E, J)           :- inner[walk](C, _, J), runs[walk](C, F), kind_ret[walk](F, E, _, _), fn_by_kind[walk](E), not other_way[walk](C, E).
+
 -- `Object.assign(create(), { more })` is the object it copied onto
 takes[walk](C, T)          :- merge_to_arg[flow](T, C).
 -- `this` in a method written in an object that is copied is what it was copied onto: `Object.assign(o, { m() { this.x } })`

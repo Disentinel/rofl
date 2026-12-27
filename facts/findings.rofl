@@ -17809,6 +17809,15 @@ finding_note(f_a_change_says_the_unknowns_anew, "ONE UNKNOWN IN A WORLD MADE EVE
 addressed_by(f_a_change_says_the_unknowns_anew, "rust/rofl/tests/unknown.rs").
 addressed_by(f_a_change_says_the_unknowns_anew, "rust/rofl/tests/kept_random.rs").
 
+finding(f_a_closure_is_of_the_call_that_made_it, insight).
+recorded(f_a_closure_is_of_the_call_that_made_it, "2026-12-27").
+finding_note(f_a_closure_is_of_the_call_that_made_it, "WHAT THE CLOSURE OF A MAKER IS HANDED GOES TO THE FUNCTION IT WAS MADE OF. async's `initialParams(fn)` gives back `(...args) => { const callback = args.pop(); return fn.call(this, args, callback) }`; the walk knew one closure for every use, so what `fn` is handed was unknown, and passed on it would be the callbacks of all uses. Now a call X of the closure runs its own `fn` as `cl(X, D)`, whose arguments are X's: a parameter, the last of the list, the list itself. async with its tests: 3144 -> 3171 of 3415 calls, 1096 -> 1094 no test saw; the other thirty records name the same calls. The worklist had put 200 of async's losses to this; counted by the place of the call it was 29, and 175 are of `async.auto` (w_js_object_walked_by_its_own_names).").
+addressed_by(f_a_closure_is_of_the_call_that_made_it, "domains/cs/software/code/js/rules/js-named-calls.rofl").
+addressed_by(f_a_closure_is_of_the_call_that_made_it, "examples/checks/v8/src/makers.js").
+finding(f_a_real_call_named_by_a_false_road, lesson).
+recorded(f_a_real_call_named_by_a_false_road, "2026-12-27").
+finding_note(f_a_real_call_named_by_a_false_road, "A REAL CALL MAY BE NAMED BY A ROAD THAT IS NOT THERE. `isAsync(f) ? asyncify(f) : f`, where asyncify gives back one closure for an async f and another for the rest: the walk went into both, and four calls of async's own library were counted as found through the one no async f can reach. Told apart, async alone names 630 of 644 for 634, and 39 names no test saw for 76.").
+addressed_by(f_a_real_call_named_by_a_false_road, "domains/cs/software/code/js/rules/js-named-calls.rofl").
 finding(f_a_feature_lost_in_a_move_leaves_its_words, defect).
 recorded(f_a_feature_lost_in_a_move_leaves_its_words, "2026-12-27").
 finding_note(f_a_feature_lost_in_a_move_leaves_its_words, "A FEATURE THAT STOPPED IN A MOVE STAYS IN THE DOCS, AND ITS LEFTOVER BREAKS THE ONE THAT REPLACED IT. When mesh became the only engine (2026-12-10, #367) two things stopped with nobody told: `rofl serve` answered `inbox` with a constant, loaded 0 and flying 0, and an evaluate with `wait` false waited all the same; and `Wire`, with which the nodes of a world had met, went on taking the addresses of ROFL_STORE=tcp:// though mesh opened its own channels there, so `rofl load` over tcp panicked 4 runs of 4 while its test, by `rofl mesh`, was green. Both were found by asking which code nothing runs and when it last ran (models/product/state.rofl), not by a test. Now a session of `rofl serve` has a post again, its wants said by their texts, so an answer finds its want after the world was evaluated anew; the old meeting is gone with its folder and bucket, tcp and lan are what is left, and both are tested by the verb a user calls.").

@@ -36,6 +36,12 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("makers.js", "addCb").
+ran[v8]("makers.js", "cutCb").
+ran[v8]("makers.js", "keptCb").
+ran[v8]("makers.js", "oneF").
+ran[v8]("makers.js", "overCb").
+ran[v8]("makers.js", "twoF").
 ran[v8]("proxy.js", "bagPut").
 ran[v8]("proxy.js", "changing").
 ran[v8]("proxy.js", "direct").
@@ -348,6 +354,19 @@ saw[v8]("lists.js", "splice", "s1").
 saw[v8]("lists.js", "spread", "z").
 saw[v8]("lists.js", "toSorted", "ts").
 saw[v8]("lists.js", "with", "w2").
+saw[v8]("makers.js", "addArg", "a1").
+saw[v8]("makers.js", "addWord", "add").
+saw[v8]("makers.js", "cutArg", "c2").
+saw[v8]("makers.js", "cutWord", "cut").
+saw[v8]("makers.js", "flipF", "xf").
+saw[v8]("makers.js", "flipG", "xg").
+saw[v8]("makers.js", "keptArg", "tt").
+saw[v8]("makers.js", "oneS", "one").
+saw[v8]("makers.js", "overE", "in").
+saw[v8]("makers.js", "overV", "ov").
+saw[v8]("makers.js", "ranF", "yf").
+saw[v8]("makers.js", "ranG", "yg").
+saw[v8]("makers.js", "twoS", "two").
 saw[v8]("maps.js", "assign", "oc").
 saw[v8]("maps.js", "assignFirst", "oa").
 saw[v8]("maps.js", "chainSet", "cv").

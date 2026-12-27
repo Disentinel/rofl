@@ -5215,7 +5215,7 @@ work(w_unused_files_left,
 work_state(w_unused_files_left, open).
 work(w_js_closures_of_one_maker_meet,
   "WHAT A MAKER'S CLOSURE IS HANDED MEETS WHAT ITS OTHER CLOSURES ARE (2026-12-24). async with its tests, about 200 of 274 missed calls: `initialParams(fn)` gives back `(...args) => { const callback = args.pop(); return fn.call(this, args, callback) }`, and `fn` is another function at every use, so to say what `fn` is handed the walk would have to keep which maker's call this closure is of. Passing it without that gives each use the callbacks of all (tried, the names no test saw grew by thousands), so today it is unknown. Next: the closure as a thing of its own call, as `wr(C)` is for a function wrapped whole (js-named-calls.rofl).").
-work_state(w_js_closures_of_one_maker_meet, open).
+work_state(w_js_closures_of_one_maker_meet, done).
 work(w_js_object_behind_a_proxy,
   "A CALL ON A PROXY IS NOT THE CALL OF ITS TRAP (2026-12-24). immer with its tests, most of 659 missed calls of 3739: `draft.items.push(x)` goes through the `get` trap of `new Proxy(target, traps)`, which gives back a method of its own; `draft.set(k, v)` runs the Map the library builds in its place. Next: a member asked of `new Proxy(t, h)` is asked of what `h.get` gives back, and of `t` where the trap may let it through.").
 work_state(w_js_object_behind_a_proxy, done).
@@ -5434,3 +5434,11 @@ work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
+work_closed_by(w_js_closures_of_one_maker_meet, "domains/cs/software/code/js/rules/js-named-calls.rofl").
+work_closed_by(w_js_closures_of_one_maker_meet, "examples/checks/v8/src/makers.js").
+work(w_js_object_walked_by_its_own_names,
+  "WHAT A FUNCTION TAKES OUT OF THE OBJECT HANDED TO IT, NAME BY NAME, IS NOT KNOWN (2026-12-27). `function auto(tasks) { Object.keys(tasks).forEach(k => { const task = tasks[k]; .. }) }` of async: 175 of the 244 calls its record still misses, `taskFn(..)` of lib/auto.js and every `callback()` of the tasks. js-walk-forms.rofl leaves out a table that is a parameter, since one `merge(o)` sees every table of options. Tried: a read under a name that comes from `Object.keys` of that very parameter, and is not put under a name again, asks a literal for all it holds (key `own`): async 3171 -> 3346 of 3415, the other thirty records as they were but yargs (+2), and 176 names more that no test saw, 147 of them because `if (task.length > 1) taskFn(results, cb); else taskFn(cb)` names every task at both calls. Next: that rule, with the calls under a test of a list's length told apart by the length of the list the function was written in.").
+work_state(w_js_object_walked_by_its_own_names, open).
+work(w_js_closure_made_of_what_the_maker_was_handed,
+  "A CLOSURE MADE OF THE CALLER'S OWN PARAMETER IS STILL ONE FOR ALL (2026-12-27). `const wrap = (f) => withLast(f)`: each call of `wrap` makes a closure of another f, and the rules of `cl(X, D)` (js-named-calls.rofl) take only a function known where `withLast` is called, so what such an f is handed stays unknown. The frame is there, `inner[walk](S, C, J)` with C the call of `wrap`. Next: `closed_call` by that frame, f read from C.").
+work_state(w_js_closure_made_of_what_the_maker_was_handed, open).

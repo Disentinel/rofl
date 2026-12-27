@@ -30,7 +30,7 @@ Reads:
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [bound](js-named-calls.rofl.md#bound), [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_key](js-named-calls.rofl.md#by_key), [class_k](js-named-calls.rofl.md#class_k), [class_of](js-named-calls.rofl.md#class_of), [copies](js-named-calls.rofl.md#copies), [describes](js-named-calls.rofl.md#describes), [fed](js-named-calls.rofl.md#fed), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [handed_by](js-named-calls.rofl.md#handed_by), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [kept_in](js-named-calls.rofl.md#kept_in), [made_as_this](js-named-calls.rofl.md#made_as_this), [made_bare](js-named-calls.rofl.md#made_bare), [need](js-named-calls.rofl.md#need), [new_seen](js-named-calls.rofl.md#new_seen), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [rd_in](js-named-calls.rofl.md#rd_in), [result](js-named-calls.rofl.md#result), [th](js-named-calls.rofl.md#th), [thing](js-named-calls.rofl.md#thing), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [bound](js-named-calls.rofl.md#bound), [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_key](js-named-calls.rofl.md#by_key), [by_maker](js-named-calls.rofl.md#by_maker), [class_k](js-named-calls.rofl.md#class_k), [class_of](js-named-calls.rofl.md#class_of), [copies](js-named-calls.rofl.md#copies), [describes](js-named-calls.rofl.md#describes), [fed](js-named-calls.rofl.md#fed), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [handed_by](js-named-calls.rofl.md#handed_by), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [kept_in](js-named-calls.rofl.md#kept_in), [made_as_this](js-named-calls.rofl.md#made_as_this), [made_bare](js-named-calls.rofl.md#made_bare), [need](js-named-calls.rofl.md#need), [new_seen](js-named-calls.rofl.md#new_seen), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [rd_in](js-named-calls.rofl.md#rd_in), [result](js-named-calls.rofl.md#result), [th](js-named-calls.rofl.md#th), [thing](js-named-calls.rofl.md#thing), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [counted](js-prototypes.rofl.md#counted), [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [new_said](js-prototypes.rofl.md#new_said), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -1352,7 +1352,10 @@ A job N hands on a job J either:
 
 <a id="out"></a>F hands out rt(F) if rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
 
-A node is asked a job J if F [hands out](#out) J and [`from_else`](#from_else)(ret(F), it).
+A node is asked a job J if all of:
+  - F [hands out](#out) J;
+  - [`from_else`](#from_else)(ret(F), it);
+  - unless [`fn_by_kind`](js-named-calls.rofl.md#fn_by_kind)(it).
 
 > a method run on an object may make a new one: `createView() { return new View() }`
 > it keeps one job, `lo(F)`: what is asked of whatever F gives back with no call at hand
@@ -1426,11 +1429,13 @@ Lo(F) is a door if some node [is made with no call at hand by](#made_loose) F.
    - ret(F) [comes from the call](#from_call) E;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - C [is asked of its result](js-named-calls.rofl.md#result) J;
+   - unless [`other_way`](js-named-calls.rofl.md#other_way)(C, E);
 2. if all of:
    - [`framy`](#framy)(E);
    - ret(F) [comes from the call](#from_call) E;
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - C [is asked within](#inner) some frame and J.
+   - C [is asked within](#inner) some frame and J;
+   - unless [`other_way`](js-named-calls.rofl.md#other_way)(C, E).
 
 <a id="tail"></a>`tail`(F, E) if ret(F) [comes from the call](#from_call) E, unless [`framy`](#framy)(E).
 
@@ -3691,7 +3696,8 @@ A node is asked a job T if all of:
   - [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F);
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
   - unless [`framed_arg`](#framed_arg)(C, I);
-  - unless [`bound_so`](js-named-calls.rofl.md#bound_so)(F, I).
+  - unless [`bound_so`](js-named-calls.rofl.md#bound_so)(F, I);
+  - unless [`by_maker`](js-named-calls.rofl.md#by_maker)(C, I, F).
 
 > `task(...args, done)`, `args.push(done); task.apply(this, args)`: handed over after a list of unknown length, done is what
 > task has last

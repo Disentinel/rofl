@@ -359,7 +359,7 @@ jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), result[walk](C
 jobs[walk](rt(F), J) :- loose[walk](F, J), free[walk](J), not prim_at[walk](F).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), loose[walk](F, T), asks_what[walk](T, A).
 out[walk](F, rt(F)) :- jobs[walk](rt(F), _).
-does[walk](E, J) :- out[walk](F, J), from_else[walk](ret(F), E).
+does[walk](E, J) :- out[walk](F, J), from_else[walk](ret(F), E), not fn_by_kind[walk](E).
 -- a method run on an object may make a new one: `createView() { return new View() }`
 -- it keeps one job, `lo(F)`: what is asked of whatever F gives back with no call at hand
 made_loose[walk](E, F) :- from_new[walk](ret(F), E), loose[walk](F, _).
@@ -380,8 +380,8 @@ free[walk](els(T)) :- made_loose[walk](_, F), loose[walk](F, els(T)).
 -- a call whose result a function gives back, and the call that function was run by: the frame
 -- the frame matters only to a function handed on by that call: it may take things from the function around it
 framy[walk](E) :- arg[walk](E, _, B), is_fn[walk](B).
-inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), result[walk](C, J).
-inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), inner[walk](C, _, J).
+inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), result[walk](C, J), not other_way[walk](C, E).
+inner[walk](E, C, J) :- framy[walk](E), from_call[walk](ret(F), E), runs[walk](C, F), inner[walk](C, _, J), not other_way[walk](C, E).
 tail[walk](F, E) :- from_call[walk](ret(F), E), not framy[walk](E).
 handed[walk](F, rt(F)) :- tail[walk](F, _), jobs[walk](rt(F), _).
 inner[walk](E, none, J) :- handed[walk](F, J), tail[walk](F, E).
@@ -1072,7 +1072,7 @@ handed_at[walk](F, X) :- arg[walk](X, _, F), is_fn[walk](F).
 one_site[walk](F) :- handed_at[walk](F, _).
 runs_any[walk](X, G) :- runs[walk](X, G).
 for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs_plain[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I, F).
 -- `task(...args, done)`, `args.push(done); task.apply(this, args)`: handed over after a list of unknown length, done is what
 -- task has last
 handed_by[walk](F, I, A) :- after_list[walk](C, A), runs_plain[walk](C, F), last_param[walk](F, I).
