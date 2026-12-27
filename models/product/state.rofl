@@ -1,0 +1,88 @@
+-- models/product/state.rofl — WHERE A PIECE OF CODE STANDS IN ITS LIFE, AND WHAT IT IS FOR. A draft (Vadim, 2026-12-27:
+-- code that exists for a goal is not dead, code planned to be connected waits). "Nobody calls it" is one fact about
+-- one moment; a state is that fact beside what the code was for, what it did before and what is planned of it.
+--
+--   works      it runs, and a goal is reached through it: goal, feature, entry, function
+--   aimless    it runs, and no goal is said for what it runs for: a hole in the goals, not in the code
+--   checks     only tests run it, and it never did anything else: it stands for a promise
+--   waits      nothing runs it, and an open item of the work says it will connect it
+--   lost       it ran in an earlier version, stopped, and nobody decided that: a feature may be broken
+--   unplugged  it never ran in any version read, and nothing is planned of it
+--   kept       nothing runs it, and it is said what it is there for
+--   unseen     the model says nothing runs it and is known to be wrong there
+--   dead       nothing runs it and its work is said to be done by something else, or its goal given up. SAID, never
+--              guessed: the one state that lets code be deleted
+--
+-- Read of the engine at several commits by scripts/code_state.sh; the upper half of the tree (feature, entry) is
+-- models/product/rofl.rofl, the work facts/worklist.rofl, the hand-said part models/product/state-said.rofl.
+edb(snapshot).    -- (commit or tag, its number in time)
+edb(fn_at).       -- (snapshot, function)
+edb(idle_at).     -- (snapshot, function, nobody | tests | another_build): unused_fn[code] there
+edb(entry_runs).  -- (kind, word, function): the entry's code reaches it, in the last snapshot
+edb(ran_for).     -- (snapshot, kind, word, function): the same of an earlier one, of functions idle in the last
+edb(fn_lines).    -- (function, file, line, lines)
+edb(for_goal).    -- (feature, intent of models/process/mgmt/intents.rofl)
+edb(will_run).    -- (work item, function): the item connects it
+edb(gone_to).     -- (function, what does its work now, how that is known)
+edb(kept_for).    -- (function, why it stands though nothing runs it)
+edb(misread).     -- (function, the work item that mends the model)
+
+later(S) :- snapshot(S, N), snapshot(_, M), M > N.
+now(S)   :- snapshot(S, _), not later(S).
+idle(Q)  :- now(S), idle_at(S, Q, _).
+runs(Q)  :- now(S), fn_at(S, Q), not idle(Q).
+idle_in(S, Q) :- idle_at(S, Q, _).
+ran(Q, S) :- fn_at(S, Q), later(S), not idle_in(S, Q).
+ran_once(Q) :- ran(Q, _).
+
+-- ===================================================================== FROM A GOAL DOWN TO A LINE
+serves_feature(Q, F) :- entry_runs(K, W, Q), offers(_, K, W, F).
+serves_goal(Q, G)    :- serves_feature(Q, F), for_goal(F, G).
+has_goal(Q)          :- serves_goal(Q, _).
+goal_lines(G, Fns, L) :- for_goal(_, G), Fns is count(Q : serves_goal(Q, G)), L is sum(N ; P : serves_goal(P, G), fn_lines(P, _, _, N)).
+-- what only one goal needs: what falls with it
+two_goals(Q) :- serves_goal(Q, G), serves_goal(Q, H), G != H.
+only_for(G, L) :- for_goal(_, G), L is sum(N ; Q : serves_goal(Q, G), fn_lines(Q, _, _, N), not two_goals(Q)).
+
+-- ===================================================================== THE STATES
+planned(Q, W) :- will_run(W, Q), work_state(W, open).
+planned(Q, W) :- will_run(W, Q), work_state(W, taken).
+is_planned(Q) :- planned(Q, _).
+is_gone(Q)    :- gone_to(Q, _, _).
+is_kept(Q)    :- kept_for(Q, _).
+is_misread(Q) :- misread(Q, _).
+by_tests(Q)   :- now(S), idle_at(S, Q, tests).
+
+said(Q) :- is_misread(Q).
+said(Q) :- is_planned(Q).
+said(Q) :- is_gone(Q).
+said(Q) :- is_kept(Q).
+state(Q, works)     :- runs(Q), has_goal(Q).
+state(Q, aimless)   :- runs(Q), not has_goal(Q).
+state(Q, unseen)    :- idle(Q), is_misread(Q).
+state(Q, waits)     :- idle(Q), is_planned(Q), not is_misread(Q).
+state(Q, dead)      :- idle(Q), is_gone(Q), not is_planned(Q), not is_misread(Q).
+state(Q, kept)      :- idle(Q), is_kept(Q), not is_gone(Q), not is_planned(Q), not is_misread(Q).
+state(Q, lost)      :- idle(Q), not said(Q), ran_once(Q).
+state(Q, checks)    :- idle(Q), not said(Q), not ran_once(Q), by_tests(Q).
+state(Q, unplugged) :- idle(Q), not said(Q), not ran_once(Q), not by_tests(Q).
+
+in_state(S, Fns, L) :- state(_, S), Fns is count(Q : state(Q, S)), L is sum(N ; P : state(P, S), fn_lines(P, _, _, N)).
+
+-- when it stopped, and what it ran for till then
+ran_after(Q, S) :- ran(Q, S), ran(Q, T), snapshot(S, N), snapshot(T, M), M > N.
+last_ran(Q, S)  :- ran(Q, S), not ran_after(Q, S).
+stopped(Q, S)   :- idle(Q), last_ran(Q, S).
+was_for(Q, K, W) :- stopped(Q, S), ran_for(S, K, W, Q).
+
+-- ===================================================================== WHAT IS TO BE DECIDED
+-- a function stopped and nobody said so; one with no past, no plan and no reason; a plan that is over and connected nothing
+decide(Q, lost)      :- state(Q, lost).
+decide(Q, unplugged) :- state(Q, unplugged).
+decide(Q, plan_over(W)) :- will_run(W, Q), work_state(W, done), idle(Q).
+-- a feature no goal asks for; an entry no feature holds that runs code nothing else needs
+no_goal(F) :- feature(F, _), not goal_said(F).
+goal_said(F) :- for_goal(F, _).
+aimless_entry(K, W, N) :- entry_runs(K, W, _), N is count(Q : entry_runs(K, W, Q), state(Q, aimless)), N > 0.
+-- said of a function the last snapshot runs, or does not have: the hand-said part grown stale
+stale_said[audit](Q) :- said(Q), not idle(Q).
