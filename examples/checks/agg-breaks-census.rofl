@@ -483,6 +483,8 @@ brk("key_bound_late"). brk_kind("key_bound_late", switch).
 brk_expects("key_bound_late", "agg_ring_faults").
 brk("ring_fault_lost"). brk_kind("ring_fault_lost", switch).
 brk_expects("ring_fault_lost", "agg_ring_faults").
+brk("open_call_faults"). brk_kind("open_call_faults", switch).
+brk_expects("open_call_faults", "demand_asked_fault").
 brk("round_without_below"). brk_kind("round_without_below", switch).
 brk_expects("round_without_below", "agg_cells_below").
 brk("ts_left_out_unsaid"). brk_kind("ts_left_out_unsaid", ts).
@@ -1475,6 +1477,7 @@ switch_site("no_agg_edge", "rust/rofl/src/mesh/plan.rs").
 switch_site("no_seal", "rust/rofl/src/mesh/why.rs").
 switch_site("nullary_compound_term", "rust/rofl/src/rofl_parse.rs").
 switch_site("one_member", "rust/rofl/src/mesh/why.rs").
+switch_site("open_call_faults", "rust/rofl/src/mesh/eval.rs").
 switch_site("openapi_book_digest", "rust/rofl/src/openapi.rs").
 switch_site("openapi_does_get", "rust/rofl/src/openapi.rs").
 switch_site("order_head_unseeded", "rust/rofl/src/engine.rs").

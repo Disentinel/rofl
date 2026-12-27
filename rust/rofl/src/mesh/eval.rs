@@ -3818,6 +3818,17 @@ fn hole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k: us
     if cx.hunt.is_some() {
         return;
     }
+    // a call with a place open gives a builtin nothing to compute: what is asked with a value computes, or faults, there
+    if let Step::Let { e: x, .. } | Step::Test { r: x, .. } = &prog.plans[p].steps[k] {
+        let mut vs = Vec::new();
+        x.vars(&mut vs);
+        if let Step::Test { l, .. } = &prog.plans[p].steps[k] {
+            l.vars(&mut vs);
+        }
+        if vs.iter().any(|v| slots[*v as usize] == any()) && brk!("open_call_faults" => false; true) {
+            return;
+        }
+    }
     // what the step would have bound is unknown; the rest of the body still has to hold and binds as it reads, and
     // what it concludes is unknown, the hole said there
     let (before, after) = (bound_at(prog, p, k), bound_at(prog, p, k + 1));

@@ -1599,6 +1599,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "open_call_faults",
+  "what": "a rule answered on demand and asked with a place open runs its builtin over no value, and the fault is a hole of the world",
+  "expect": {
+   "demand_asked_fault": "hole[$kernel]($rule("
+  }
+ },
+ {
   "id": "round_without_below",
   "what": "the round that tells the cells, or the shrugs, of a world that stands on another evaluates it without the one below",
   "expect": {
