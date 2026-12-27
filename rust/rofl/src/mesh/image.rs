@@ -38,7 +38,7 @@ struct Rel {
     n: usize,
     at: Range<usize>,
     /// Its rows, where the world was evaluated and not read from a file.
-    own: Vec<u64>,
+    own: super::store::Words,
     sum: Option<u64>,
     told: Told,
     whole: OnceLock<bool>,
@@ -72,16 +72,16 @@ pub struct Image {
 
 impl Image {
     /// The rows mesh derived, taken.
-    pub fn of(prog: &super::plan::Program, mut results: Vec<(usize, u64, Vec<u64>)>) -> Image {
+    pub fn of(prog: &super::plan::Program, mut results: Vec<super::store::Gathered>) -> Image {
         let plain: Vec<(bool, bool, bool, u64, Told)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.settled, r.outside, r.read_by, r.told)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
-        let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
+        let mut copied: Vec<Option<super::store::Words>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
         let mut rels: Vec<Rel> = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let own = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, settled: plain[i].1, outside: plain[i].2, read_by: plain[i].3, n, at: 0..0, own, sum: None, told: plain[i].4, whole: OnceLock::new() }
         }).collect();
-        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, at: 0..0, own: Vec::new(), sum: None, told: Told::default(), whole: OnceLock::new() }));
+        rels.extend(super::ask::unheld_calls(prog).map(|n| Rel { name: n.to_string(), arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, at: 0..0, own: Default::default(), sum: None, told: Told::default(), whole: OnceLock::new() }));
         Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::None), rels, state: (0..0, None), files: Default::default(), vals: None }
     }
 
@@ -477,7 +477,7 @@ pub fn read(path: &str) -> Result<Image, String> {
         let name = text(&mut take)?;
         let (arity, how, read_by, n, len, s) = (word(take(1)?) as usize, word(take(1)?), word(take(1)?), word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
         let told = Told { all: word(take(1)?), own: word(take(1)?), sum: word(take(1)?), unk: word(take(1)?) };
-        rels.push(Rel { name, arity, plain: how & 1 != 0, settled: how & 4 != 0, outside: how & 2 != 0, read_by, n, at: take(len)?, own: Vec::new(), sum: Some(s), told, whole: OnceLock::new() });
+        rels.push(Rel { name, arity, plain: how & 1 != 0, settled: how & 4 != 0, outside: how & 2 != 0, read_by, n, at: take(len)?, own: Default::default(), sum: Some(s), told, whole: OnceLock::new() });
     }
     let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
     let state = take(ns)?;

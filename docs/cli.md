@@ -2800,7 +2800,7 @@ or change time moved since the world last held its text.
 other: a file of facts alone whose text is the one read then is taken from the kept file, unread, and the change is told
 from the files read again (mesh/files.rs). The live world holds the same, so it takes the next edit at once and reads no
 file alone to be ready for it. At vscode 250 (1.7 M base facts, `@js`, release, 4 cores): the question repeated 0.11 s,
-the first edit 4.1 s, the next 0.6 s, where a run from the files takes 27 s; before, 13.4 s and 18.3 s. What is left of
+the first edit 2.9 s, the next 0.5 s, where a run from the files takes 26 s; before, 13.4 s and 18.3 s. What is left of
 the first edit is the raising: the model's rules read, the state placed, and the indexes the change looks through built.
 
 **Files come and gone go to the live world too.** `{"op":"files","files":[...],"socket":S}` names the world's files

@@ -2,6 +2,8 @@
 //! facts whose key hashes to it, as batches sorted by the key and merged as they grow.
 
 use crate::mesh::HashMap;
+use crate::mesh::eval::{AXIOM, FOLDED};
+use crate::mesh::form::{Forms, Moves, BRIEF};
 use crate::mesh::plan::Ver;
 use crate::mesh::val::Val;
 use hashbrown::HashTable;
@@ -38,10 +40,14 @@ pub struct Set {
     /// [hash, place] sorted, merged as they grow; the table keeps only the rows come since. A row is looked for in
     /// the table, then by halving each run.
     frozen: Vec<Vec<[u64; 2]>>,
-    /// Per row, where its last derivation is in `wits` (1 more than the place; 0 for none).
-    heads: Words,
-    /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
-    wits: Words,
+    /// Per row, its last derivation: 0 for none, `GIVEN` or `FOLD` for one that is said by that alone, else its place in
+    /// `wits` and `SAID` more.
+    heads: Halves,
+    /// The derivations, in half words: the rule's form or the rule, whether it is `WHOLE` and whether one came `BEFORE`
+    /// it; that one, as `heads` says it; then what the form keeps (mesh/form.rs), or where it is whole how many premise
+    /// words follow and they.
+    wits: Halves,
+    pub forms: Arc<Forms>,
     /// How many derivations `wits` holds.
     wit_n: usize,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
@@ -56,11 +62,90 @@ pub struct Set {
     pub first: Option<Vec<u16>>,
 }
 
-/// A set's words: its own, or read in place from a kept world's image, its own from the first change.
+/// A fact given, an aggregate's fold: a derivation with nothing else to say.
+const GIVEN: u32 = 1;
+const FOLD: u32 = 2;
+const SAID: u32 = 3;
+const BEFORE: u32 = 1 << 31;
+const WHOLE: u32 = 1 << 30;
+/// The rules of the kernel (`AXIOM`, `FOLDED`, `REMOVED`), counted down from here.
+const KERNEL: u32 = WHOLE - 1;
+
+fn code_of(rule: u64) -> u32 {
+    if rule > KERNEL as u64 { KERNEL - (AXIOM - rule) as u32 } else { rule as u32 }
+}
+
+fn rule_of(code: u32) -> u64 {
+    if code > KERNEL - 3 { AXIOM - (KERNEL - code) as u64 } else { code as u64 }
+}
+
+/// Half words, two to a word.
+#[derive(Default)]
+struct Halves {
+    words: Words,
+    n: usize,
+}
+
+impl Halves {
+    fn of(words: Words) -> Halves {
+        Halves { n: words.len() * 2, words }
+    }
+
+    #[inline]
+    fn get(&self, i: usize) -> u32 {
+        (self.words[i / 2] >> (i % 2 * 32)) as u32
+    }
+
+    fn set(&mut self, i: usize, x: u32) {
+        let w = &mut self.words[i / 2];
+        *w = *w & !(0xffff_ffff << (i % 2 * 32)) | (x as u64) << (i % 2 * 32);
+    }
+
+    /// Room for `more` half words.
+    fn room(&mut self, more: usize) {
+        let more = more / 2 + 1;
+        if self.words.capacity() < self.words.len() + more {
+            crate::mesh::spill::column(|| self.words.vec().reserve(more));
+        }
+    }
+
+    #[inline]
+    fn push(&mut self, x: u32) {
+        if self.n.is_multiple_of(2) {
+            self.words.vec().push(x as u64);
+        } else {
+            *self.words.vec().last_mut().unwrap() |= (x as u64) << 32;
+        }
+        self.n += 1;
+    }
+
+    /// The word whose halves are at `i` and after it.
+    fn word(&self, i: usize) -> u64 {
+        self.get(i) as u64 | (self.get(i + 1) as u64) << 32
+    }
+
+    fn push_word(&mut self, x: u64) {
+        self.push(x as u32);
+        self.push((x >> 32) as u32);
+    }
+}
+
+/// A set's words: its own, or read in place from a kept world's image or from the rows of the whole relation, its own
+/// from the first change.
 #[derive(Clone)]
 pub enum Words {
     Own(Vec<u64>),
     Kept(&'static [u64]),
+    Lent(Arc<Vec<u64>>, std::ops::Range<usize>),
+}
+
+/// Of a relation of the world evaluated: how many rows it holds, their hash in no order, and the rows themselves.
+pub type Gathered = (usize, u64, Words);
+
+impl From<Vec<u64>> for Words {
+    fn from(v: Vec<u64>) -> Self {
+        Words::Own(v)
+    }
 }
 
 impl Default for Words {
@@ -76,6 +161,7 @@ impl std::ops::Deref for Words {
         match self {
             Words::Own(v) => v,
             Words::Kept(s) => s,
+            Words::Lent(v, r) => &v[r.clone()],
         }
     }
 }
@@ -87,21 +173,21 @@ impl std::ops::DerefMut for Words {
 }
 
 impl Words {
-    /// Its own words, copied from the image the first time.
+    /// Its own words, copied the first time from where they are read.
     pub fn vec(&mut self) -> &mut Vec<u64> {
-        if let Words::Kept(s) = *self {
-            *self = Words::Own(crate::mesh::spill::copy(s.len() * 8, || s.to_vec()));
+        if !matches!(self, Words::Own(_)) {
+            *self = Words::Own(crate::mesh::spill::copy(self.len() * 8, || self.to_vec()));
         }
         match self {
             Words::Own(v) => v,
-            Words::Kept(_) => unreachable!(),
+            _ => unreachable!(),
         }
     }
 
     pub fn capacity(&self) -> usize {
         match self {
             Words::Own(v) => v.capacity(),
-            Words::Kept(_) => 0,
+            _ => 0,
         }
     }
 }
@@ -154,7 +240,7 @@ impl Set {
     /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`); one read in a kept
     /// world's image is there already.
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
-        for w in [&mut self.rows, &mut self.heads, &mut self.wits] {
+        for w in [&mut self.rows, &mut self.heads.words, &mut self.wits.words] {
             if let Words::Own(v) = w {
                 f(v);
             }
@@ -256,6 +342,22 @@ impl Set {
         }
     }
 
+    /// Its relation is whole: the room its columns grew by is given back, and its table, made again if a row is looked for.
+    pub fn settle(&mut self) {
+        for w in [&mut self.rows, &mut self.heads.words, &mut self.wits.words] {
+            if let Words::Own(v) = w {
+                if v.capacity() - v.len() > v.len() / 8 {
+                    crate::mesh::spill::column(|| v.shrink_to_fit());
+                }
+            }
+        }
+        if !self.table.is_empty() && self.frozen.is_empty() {
+            self.table = HashTable::new();
+            self.late = Some(Default::default());
+            self.late_n = self.n;
+        }
+    }
+
     /// The rows in runs on disk, in all.
     pub fn frozen_n(&self) -> usize {
         self.frozen.iter().map(Vec::len).sum()
@@ -283,23 +385,24 @@ impl Set {
 
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
-        (self.rows.capacity() * 8 + self.heads.capacity() * 8 + self.wits.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
+        let rows = if let Words::Lent(..) = self.rows { self.rows.len() } else { self.rows.capacity() };
+        (rows * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5)
     }
 
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
         let late = self.late.as_ref().and_then(|t| t.get()).map_or(0, HashTable::capacity);
-        (h(&self.rows, self.rows.capacity()) + h(&self.heads, self.heads.capacity()) + h(&self.wits, self.wits.capacity()), (self.table.capacity() + late) * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
+        (h(&self.rows, self.rows.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), (self.table.capacity() + late) * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
     }
 
     /// How many words `put_words` puts, or a few more.
     pub fn words(&self) -> usize {
-        self.rows.len() + self.heads.len() + self.wits.len() + self.dead.len() + 64
+        self.rows.len() + self.heads.words.len() + self.wits.words.len() + self.dead.len() + 64
     }
 
     pub fn wit_bytes(&self) -> usize {
-        (self.heads.capacity() + self.wits.capacity()) * 8
+        (self.heads.words.capacity() + self.wits.words.capacity()) * 8
     }
 
     /// How many derivations are kept.
@@ -307,47 +410,100 @@ impl Set {
         self.wit_n
     }
 
-    /// Row `i` was derived so (`w`: the rule and premise ids). Each derivation is found once: a layer's first
-    /// pass reads only what no round of it brings as new.
+    /// Row `i` was derived so (`w`: the rule, and its premises' ids or what its form keeps of them). Each derivation is
+    /// found once: a layer's first pass reads only what no round of it brings as new.
     pub fn witness(&mut self, i: usize, w: &[u64]) {
         self.wit_n += 1;
-        if self.heads.len() <= i {
-            crate::mesh::spill::column(|| self.heads.vec().resize(i + 1, 0));
+        if self.heads.n <= i {
+            self.heads.room(i + 1 - self.heads.n);
+            (self.heads.n..=i).for_each(|_| self.heads.push(0));
         }
-        let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
-        if self.wits.capacity() < self.wits.len() + 1 + w.len() {
-            crate::mesh::spill::column(|| self.wits.vec().reserve(1 + w.len()));
+        let (rule, before) = (w[0] & 0xffff_ffff, self.heads.get(i));
+        let brief = w[0] & BRIEF != 0;
+        if before == 0 && w.len() == 1 && (rule == AXIOM || rule == FOLDED) {
+            return self.heads.set(i, if rule == AXIOM { GIVEN } else { FOLD });
         }
-        let wits = self.wits.vec();
-        wits.push(next);
-        wits.extend_from_slice(w);
+        // (a relation of one worker of 16 GB of derivations: more workers cut it)
+        let at = u32::try_from(self.wits.n).ok().and_then(|n| n.checked_add(SAID)).unwrap_or_else(|| panic!("a worker holds more derivations of one relation than it can number: give the world more workers"));
+        self.wits.room(3 + 2 * w.len());
+        self.wits.push(code_of(rule) | if brief { 0 } else { WHOLE } | if before > 0 { BEFORE } else { 0 });
+        if before > 0 {
+            self.wits.push(before);
+        }
+        if !brief {
+            self.wits.push(w.len() as u32 - 1);
+        }
+        w[1..].iter().for_each(|&x| self.wits.push_word(x));
+        self.heads.set(i, at);
     }
 
-    /// Each derivation of row `i` given its rule anew by `to` (its rule and premise words as kept; the rule it is now).
-    pub fn map_rules(&mut self, i: usize, mut to: impl FnMut(&[u64]) -> u64) {
-        let mut at = self.heads.get(i).copied().unwrap_or(0);
-        while at > 0 {
-            let a = at as usize - 1;
-            let n = (self.wits[a + 1] >> 32) as usize;
-            let r = to(&self.wits[a + 1..a + 2 + n]);
-            let now = self.wits[a + 1] & !0xffff_ffff | r;
-            if now != self.wits[a + 1] {
-                self.wits[a + 1] = now;
-            }
-            at = self.wits[a];
+    /// The derivation `at` (as `heads` says it) of row `i`, whole: its rule and the ids of its premises.
+    fn told(&self, i: usize, at: u32) -> Vec<u64> {
+        if at < SAID {
+            return vec![if at == GIVEN { AXIOM } else { FOLDED }];
         }
+        let a = (at - SAID) as usize;
+        let h = self.wits.get(a);
+        let (code, from) = (h & !(WHOLE | BEFORE), a + 1 + (h & BEFORE != 0) as usize);
+        let words = |from: usize, n: usize| (0..n).map(move |k| self.wits.word(from + 2 * k));
+        if h & WHOLE == 0 {
+            let form = self.forms[code as usize].as_ref().expect("a derivation told by its rule's form");
+            let row = if self.w == 0 { &[][..] } else { self.row(i) };
+            return form.whole(row, words(from, form.len()));
+        }
+        let n = self.wits.get(from) as usize;
+        std::iter::once(rule_of(code) | (n as u64) << 32).chain(words(from + 1, n)).collect()
+    }
+
+    /// The derivation found before `at` of the same row.
+    fn before(&self, at: u32) -> u32 {
+        let a = at.saturating_sub(SAID) as usize;
+        if at >= SAID && self.wits.get(a) & BEFORE != 0 { self.wits.get(a + 1) } else { 0 }
+    }
+
+    /// Where the derivations of row `i` are, the last first.
+    fn places(&self, i: usize) -> impl Iterator<Item = u32> + '_ {
+        let last = if i < self.heads.n { self.heads.get(i) } else { 0 };
+        std::iter::successors((last > 0).then_some(last), |&at| Some(self.before(at)).filter(|&b| b > 0))
+    }
+
+    /// The rule of each derivation of row `i`.
+    pub fn by(&self, i: usize) -> impl Iterator<Item = u64> + '_ {
+        self.places(i).map(|at| {
+            if at < SAID {
+                return if at == GIVEN { AXIOM } else { FOLDED };
+            }
+            let h = self.wits.get((at - SAID) as usize);
+            let code = h & !(WHOLE | BEFORE);
+            if h & WHOLE == 0 { self.forms[code as usize].as_ref().expect("a derivation told by its rule's form").rule() } else { rule_of(code) }
+        })
+    }
+
+    /// The derivations of every row named as `moves` says: its forms are the set's from here.
+    pub fn move_rules(&mut self, moves: &Moves) {
+        for i in (0..self.n).filter(|_| !moves.none()) {
+            let mut at = self.places(i).next().unwrap_or(0);
+            while at >= SAID {
+                let a = (at - SAID) as usize;
+                let h = self.wits.get(a);
+                let code = h & !(WHOLE | BEFORE);
+                let now = if h & WHOLE == 0 {
+                    moves.code(code)
+                } else {
+                    code_of(moves.rule(rule_of(code)))
+                };
+                if now != code {
+                    self.wits.set(a, h & (WHOLE | BEFORE) | now);
+                }
+                at = self.before(at);
+            }
+        }
+        self.forms = Arc::clone(&moves.forms);
     }
 
     /// Each derivation of row `i`: the rule and premise ids.
-    pub fn witnesses(&self, i: usize) -> Vec<&[u64]> {
-        let mut out = Vec::new();
-        let mut at = self.heads.get(i).copied().unwrap_or(0);
-        while at > 0 {
-            let a = at as usize - 1;
-            let n = (self.wits[a + 1] >> 32) as usize;
-            out.push(&self.wits[a + 1..a + 2 + n]);
-            at = self.wits[a];
-        }
+    pub fn witnesses(&self, i: usize) -> Vec<Vec<u64>> {
+        let mut out: Vec<_> = self.places(i).map(|at| self.told(i, at)).collect();
         out.reverse();
         out
     }
@@ -375,30 +531,21 @@ impl Set {
         self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)).filter(|&&j| !bit(&self.dead, j as usize)).map(|&j| j as usize)
     }
 
-    /// The derivations of row `i` that `keep` says still stand, the rest unlinked from its chain.
-    pub fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut(&[u64]) -> bool) {
-        let mut places = Vec::new();
-        let mut at = self.heads.get(i).copied().unwrap_or(0);
-        while at > 0 {
-            places.push(at);
-            at = self.wits[at as usize - 1];
-        }
-        let kept: Vec<u64> = places
-            .iter()
-            .copied()
-            .filter(|&p| {
-                let a = p as usize - 1;
-                let n = (self.wits[a + 1] >> 32) as usize;
-                keep(&self.wits[a + 1..a + 2 + n])
-            })
-            .collect();
+    /// The derivations of row `i` that `keep` says still stand, asked from the last, the rest unlinked from its chain.
+    pub fn retain_witnesses(&mut self, i: usize, mut keep: impl FnMut() -> bool) {
+        let places: Vec<u32> = self.places(i).collect();
+        let kept: Vec<u32> = places.iter().copied().filter(|_| keep()).collect();
         if kept.len() == places.len() {
             return;
         }
         self.wit_n -= places.len() - kept.len();
-        self.heads[i] = kept.first().copied().unwrap_or(0);
-        for (k, &p) in kept.iter().enumerate() {
-            self.wits[p as usize - 1] = kept.get(k + 1).copied().unwrap_or(0);
+        self.heads.set(i, kept.first().copied().unwrap_or(0));
+        for (k, &p) in kept.iter().enumerate().filter(|x| *x.1 >= SAID) {
+            let a = (p - SAID) as usize;
+            // (one that came first has no place to say another before it, and none is)
+            if self.wits.get(a) & BEFORE != 0 {
+                self.wits.set(a + 1, kept.get(k + 1).copied().unwrap_or(0));
+            }
         }
     }
 
@@ -426,8 +573,8 @@ impl Set {
         if let Ok(e) = self.table.find_entry(h, |&j| j as usize == i) {
             e.remove();
         }
-        if let Some(x) = self.heads.get_mut(i) {
-            *x = 0;
+        if i < self.heads.n {
+            self.heads.set(i, 0);
         }
         set_bit(self.dead.vec(), i);
         self.dead_n += 1;
@@ -552,7 +699,7 @@ impl Set {
     /// rows taken out. The tables are made again from the rows.
     /// Each piece is handed to `put` as it comes.
     pub fn put_words(&self, put: &mut dyn FnMut(&[u64])) {
-        for v in [&self.rows, &self.heads, &self.wits, &self.dead] {
+        for v in [&self.rows, &self.heads.words, &self.wits.words, &self.dead] {
             put(&[v.len() as u64]);
             put(v);
         }
@@ -571,7 +718,7 @@ impl Set {
         let mut out = Vec::with_capacity(13);
         let cells = row(self.cells.iter().map(|&j| j as u64).collect());
         drop(self.cells);
-        for v in [self.rows, self.heads, self.wits, self.dead] {
+        for v in [self.rows, self.heads.words, self.wits.words, self.dead] {
             out.extend([row(vec![v.len() as u64]), v]);
         }
         out.push(row(vec![self.n as u64, self.wit_n as u64, self.dead_n as u64]));
@@ -628,8 +775,8 @@ impl Set {
             Some(v)
         };
         self.rows = take(&mut at)?;
-        self.heads = take(&mut at)?;
-        self.wits = take(&mut at)?;
+        self.heads = Halves::of(take(&mut at)?);
+        self.wits = Halves::of(take(&mut at)?);
         self.dead = take(&mut at)?;
         let [n, wit_n, dead_n] = [*ws.get(at)?, *ws.get(at + 1)?, *ws.get(at + 2)?];
         (self.n, self.wit_n, self.dead_n) = (n as usize, wit_n as usize, dead_n as usize);
