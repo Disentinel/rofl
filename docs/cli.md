@@ -586,7 +586,8 @@ derivations takes an edit so too: what rested on a row gone is found by reading 
 repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB, and the first
 edit spills 11 GB more. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a threshold, a closure, `@next` or a rule
-that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
+that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the
+cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`): they are said by an evaluation whole. A rule edited under a live world ends it, and one is raised in its place from
 the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
 state, the world read and written whole again. Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
