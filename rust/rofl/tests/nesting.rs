@@ -1,5 +1,6 @@
 //! THE NESTING WALL: a rule that wraps a term in itself without end stops the world by name (`nesting_exhausted`, the
-//! rule said, exit 5), whatever the workers; a nesting that ends, and a recursion of many rounds, are answered whole.
+//! rule said, exit 5), whatever the workers; a nesting that ends, and a recursion of many rounds, are answered whole. A term
+//! deeper than a thread's stack is printed, read and asked for as any other; a rule may not write one, and is told so.
 use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -32,6 +33,83 @@ fn an_endless_nesting_is_stopped_by_name() {
 fn a_nesting_that_ends_is_whole() {
     let world = "p(0, a).\np(M, nm(T)) :- p(N, T), N < 9000, M is N + 1.\np(M, a) :- p(N, T), N >= 9000, N < 30000, M is N + 1.\ntop(N) :- p(N, a), N > 29999.\n";
     assert_eq!(ask("ends", world, "top(X)", "4"), (Some(0), "X = 30000\n\n".into()));
+}
+
+const DEEP: usize = 60_000;
+
+/// A term `DEEP` levels deep made by rules in few rounds, one written, and what reads them.
+fn deep() -> (String, String) {
+    let nested = |n: usize, t: &str| format!("{}{t}{}", "nm(".repeat(n), ")".repeat(n));
+    let term = nested(DEEP, "b");
+    let rules = format!("p(0, b).\np(M, {}) :- p(N, T), N < 240, M is N + 1.\nlast(T) :- p(240, T).\nsame(X) :- last(X), text(X).\nout(X) :- text(nm(X)), not last(X).\nn(N) :- N is count(X : last(X)).\n", nested(DEEP / 240, "T"));
+    (format!("{rules}text({term}).\n"), term)
+}
+
+fn run(dir: &std::path::Path, args: &[&str]) -> (Option<i32>, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("ROFL_JOBS", "4").env("XDG_CACHE_HOME", dir).output().unwrap();
+    (o.status.code(), String::from_utf8(o.stdout).unwrap(), String::from_utf8_lossy(&o.stderr).chars().take(400).collect())
+}
+
+#[test]
+fn a_term_deeper_than_a_stack_is_printed_at_every_door() {
+    let dir = std::env::temp_dir().join(format!("rofl-deep-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (world, term) = deep();
+    std::fs::write(dir.join("w.rofl"), world).unwrap();
+    for (args, holds) in [
+        (vec!["ask", "last(X)"], &term[..]),
+        (vec!["ask", "--json", "same(X)"], &term),
+        (vec!["ask", "out(X)"], &term[3..term.len() - 1]),
+        (vec!["ask", "n(X)"], "X = 1"),
+        (vec!["whynot", "last(nm(c))"], "failed premise: p[main](240,nm(c))"),
+        (vec!["excise", "p(0, b)"], &term),
+        (vec!["load"], &term),
+        (vec!["load", "--ticks", "2"], "writes_to[$kernel]("),
+        (vec!["render"], &term[..3 * DEEP]),
+        (vec!["render", "--facts"], "text"),
+    ] {
+        let (code, said, err) = run(&dir, &[&args[..], &["w.rofl"]].concat());
+        assert!(code == Some(0) && said.contains(holds), "{args:?}: {code:?} {err}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_rule_that_writes_a_term_too_deep_is_refused_in_words() {
+    let dir = std::env::temp_dir().join(format!("rofl-deep-rule-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (n, want) in [(900, 0), (8_000, 2), (DEEP, 2)] {
+        std::fs::write(dir.join("w.rofl"), format!("p(a).\nq({}X{}) :- p(X).\n", "nm(".repeat(n), ")".repeat(n))).unwrap();
+        let (code, _, err) = run(&dir, &["load", "w.rofl"]);
+        assert!(code == Some(want) && err.contains("nested over 1000 deep") == (want == 2), "{n}: {code:?} {err}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The rows of a server held a list of 64 at most: its JSON is nested deeper than its own reader went.
+#[test]
+fn a_server_answers_with_deep_terms_and_long_lists() {
+    let (world, term) = deep();
+    let list = format!("{}nil{}", "c(1, ".repeat(200), ")".repeat(200));
+    let ops = [
+        json!({ "op": "fresh" }),
+        json!({ "op": "load", "session": 1, "rofl": format!("{world}list({list}).\n") }),
+        json!({ "op": "evaluate", "session": 1 }),
+        json!({ "op": "rows", "session": 1, "rel": "list" }),
+        json!({ "op": "rows", "session": 1, "rel": "last" }),
+        json!({ "op": "why", "session": 1, "query": format!("same({term})") }),
+    ];
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut inp = child.stdin.take().unwrap();
+    let asks = std::thread::spawn(move || ops.iter().for_each(|r| writeln!(inp, "{r}").unwrap()));
+    let out = child.wait_with_output().unwrap();
+    asks.join().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let said: Vec<&str> = text.lines().collect();
+    assert!(out.status.success() && said.len() == 6, "{:?}: {} answers", out.status, said.len());
+    assert_eq!(said[3].matches(r#""name":"c""#).count(), 200, "{}", said[3]);
+    assert!(said[4].contains(&format!(r#"{{"k":"deep","v":"{term}"}}"#)));
+    assert!(said[5].contains(r#""ok":true"#) && said[5].contains(&term));
 }
 
 #[test]

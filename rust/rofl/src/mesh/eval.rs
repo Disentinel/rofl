@@ -139,12 +139,20 @@ fn has_unk(t: &T, slots: &[Val]) -> bool {
 
 /// A term with an unknown somewhere in it.
 fn unk_in(v: Val) -> bool {
-    crate::mesh::label::wild(v) || val::is_func(v) && matches!(val::dict().get(v), Some(val::Entry::Func(_, a)) if a.iter().any(|x| unk_in(*x)))
+    crate::walk::any(v, |v, todo| {
+        todo.extend(val::dict().args_of(v));
+        crate::mesh::label::wild(v)
+    })
 }
 
 /// An unknown no label tells from another: any number of values. A labeled one is one value, whichever it is.
 fn any_number(v: Val) -> bool {
-    v == unk() || !crate::mesh::label::is_label(v) && val::is_func(v) && matches!(val::dict().get(v), Some(val::Entry::Func(_, a)) if a.iter().any(|x| any_number(*x)))
+    crate::walk::any(v, |v, todo| {
+        if !crate::mesh::label::is_label(v) {
+            todo.extend(val::dict().args_of(v));
+        }
+        v == unk()
+    })
 }
 
 fn reads_unk(t: &T, slots: &[Val]) -> bool {
@@ -158,11 +166,19 @@ fn reads_unk(t: &T, slots: &[Val]) -> bool {
 /// Whether an unknown row's value `r` could be what a premise asks, `k`: equal, or either not known, a labeled one
 /// unless it is known not to be the other.
 fn meets(r: Val, k: Val) -> bool {
-    r == k || r == unk() || k == unk() || crate::mesh::label::is_label(k) || crate::mesh::label::is_label(r) && crate::mesh::label::admits(r, k)
-        || val::is_func(r) && val::is_func(k) && match (val::dict().get(r), val::dict().get(k)) {
-            (Some(val::Entry::Func(f, xs)), Some(val::Entry::Func(g, ys))) => f == g && xs.len() == ys.len() && xs.iter().zip(ys.iter()).all(|(x, y)| meets(*x, *y)),
-            _ => false,
-        }
+    use crate::mesh::label::{admits, is_label};
+    !crate::walk::any((r, k), |(r, k), todo| {
+        let may = r == k || r == unk() || k == unk() || is_label(k) || is_label(r) && admits(r, k)
+            || val::is_func(r) && val::is_func(k) && match (val::dict().get(r), val::dict().get(k)) {
+                (Some(val::Entry::Func(f, xs)), Some(val::Entry::Func(g, ys))) => {
+                    let same = f == g && xs.len() == ys.len();
+                    todo.extend(xs.into_iter().zip(ys));
+                    same
+                }
+                _ => false,
+            };
+        !may
+    })
 }
 
 /// `pattern` over a value with unknowns in it: one matches anything there, and what it would bind is unknown.
@@ -219,8 +235,8 @@ pub static DEADLINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 pub static CLOCK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static CLOCK_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// THE NESTING WALL: a rule that wraps a term in itself without end (`p(f(T)) :- p(T)`) makes a term a level deeper
-/// each round. One nested deeper than `NEST_MOST` stops the world as at the step budget, its hole `nesting_exhausted`,
-/// before it is deeper than a thread's stack can print; what is said of it names the rule. News are looked at each
+/// each round. One nested deeper than `NEST_MOST` stops the world as at the step budget, its hole `nesting_exhausted`;
+/// what is said of it names the rule. News are looked at each
 /// `NEST_EACH` rounds, `NEST_NEWS` of them: a layer of fewer rounds, as nearly every one is, pays nothing.
 pub static NEST_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The nesting wall was met since the caller last took this (rofl serve says `"stopped":"nesting"`), and by which rule.

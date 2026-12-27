@@ -24,6 +24,7 @@ use rofl::brk;
 use rofl::md::reader::{LATTICE_WORD, VALUE};
 use rofl::md::vocab::NOUN_WORDS;
 use rofl::rofl_parse::{parse, AggSrc, Book, Clause, Elem, Lit, Tense};
+use rofl::walk::{any, fold, Node};
 use rofl::term::{json_string, Heap, Sym, Term, TermK};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
@@ -294,14 +295,18 @@ fn pad(s: &mut String, raw: &str, text: &str) {
 fn apart_map(h: &Heap, c: &Clause, (first_at, copy_at): (usize, usize), copy: &[Term], first: &[Term], bodies: Option<(&[Elem], &[Elem])>) -> Option<HashMap<Sym, Sym>> {
     fn wild(h: &Heap, v: Sym) -> bool { h.name(v).starts_with("_$") }
     fn t(h: &Heap, to: &mut HashMap<Sym, Sym>, x: Term, y: Term) -> bool {
-        match (x.kind(), y.kind()) {
+        !any((x, y), |(x, y), todo| !match (x.kind(), y.kind()) {
             // a wildcard is its own variable in each copy
             (TermK::Var(u), TermK::Var(v)) if wild(h, u) && wild(h, v) => true,
             (TermK::Var(u), TermK::Var(v)) if !wild(h, u) && !wild(h, v) => *to.entry(u).or_insert(v) == v,
             (TermK::Var(_), _) | (_, TermK::Var(_)) => false,
-            (TermK::Func(i), TermK::Func(j)) => h.fname(i) == h.fname(j) && ts(h, to, h.fargs(i), h.fargs(j)),
+            (TermK::Func(i), TermK::Func(j)) => {
+                let (xs, ys) = (h.fargs(i), h.fargs(j));
+                todo.extend(xs.iter().copied().zip(ys.iter().copied()).rev());
+                h.fname(i) == h.fname(j) && xs.len() == ys.len()
+            }
             _ => x == y,
-        }
+        })
     }
     fn ts(h: &Heap, to: &mut HashMap<Sym, Sym>, xs: &[Term], ys: &[Term]) -> bool {
         xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| t(h, to, *x, *y))
@@ -461,26 +466,31 @@ impl<'a> R<'a> {
             TermK::Atom(a) => format!("`{}`", self.h.name(a)),
             TermK::Str(s) => format!("\"{}\"", escape(self.h.name(s))),
             TermK::Int(i) => i.to_string(),
-            TermK::Func(i) => {
-                let f = self.h.fname(i);
-                let name = self.h.name(f).to_string();
-                let args: Vec<Term> = self.h.fargs(i).to_vec();
-                if let Some(p) = self.fun_phrases.get(&f).cloned() {
-                    let mut s = String::new();
+            TermK::Func(_) => fold(ctx, t, |ctx, t| {
+                let TermK::Func(i) = t.kind() else { return Node::Is(self.term(t, None, ctx)) };
+                let (f, args) = (self.h.fname(i), self.h.fargs(i));
+                match self.fun_phrases.get(&f) {
+                    Some(p) => Node::In((f, Some(p)), p.parts.iter().filter_map(|x| match x { Part::Hole(k, _) => Some(args[*k]), _ => None }).collect()),
+                    None => Node::In((f, None), args.to_vec()),
+                }
+            }, |_, (f, phrase), said| {
+                let name = self.h.name(f);
+                if let Some(p) = phrase {
+                    let (mut s, mut said) = (String::new(), said.into_iter());
                     for part in &p.parts {
                         match part {
                             Part::Text(t, _) => pad(&mut s, t, t),
-                            Part::Hole(k, _) => { let x = self.term(args[*k], None, ctx); if !s.ends_with(' ') { s.push(' '); } s.push_str(&x); }
+                            Part::Hole(..) => { if !s.ends_with(' ') { s.push(' '); } s.extend(said.next()); }
                             Part::Fixed(..) => {}
                         }
                     }
                     squash(&s)
-                } else if args.len() == 2 && !name.chars().any(|c| c.is_alphanumeric()) {
-                    format!("{} {name} {}", self.term(args[0], None, ctx), self.term(args[1], None, ctx))
+                } else if said.len() == 2 && !name.chars().any(|c| c.is_alphanumeric()) {
+                    format!("{} {name} {}", said[0], said[1])
                 } else {
-                    format!("{name}({})", args.iter().map(|a| self.term(*a, None, ctx)).collect::<Vec<_>>().join(", "))
+                    format!("{name}({})", said.join(", "))
                 }
-            }
+            }),
         }
     }
     fn term_or(&self, t: Term, i: usize, hole: Option<&str>, before: &str, ctx: &mut Ctx) -> String {

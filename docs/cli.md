@@ -457,7 +457,9 @@ whole. Nothing to turn on or off.
 process holds, `ulimit -v` against what it has mapped. Before, the engine did not know of them, and an allocation past one
 aborted it (exit 134, no word). `-d` is the one to set: the engine meets it by spilling (vscode's base/node and
 base/common, 1.6 GB, answers whole under `ulimit -d 900000`), while the files it spills to are mapped and so count under
-`-v`, where it ends with exit 5 and names the limit. macOS keeps the numbers and enforces neither; the engine holds to
+`-v`, where it ends with exit 5 and names the limit. A thread's stack is mapped too, so under a low `-v` the system may
+refuse a thread: that is said and is exit 5 as well (`the system refused the process one more thread`), and fewer workers
+take less (`ROFL_JOBS=1`). macOS keeps the numbers and enforces neither; the engine holds to
 them there by its footprint. `ROFL_MEMORY=2G` says the budget outright.
 
 **A nesting without end is a wall of its own** (2026-12-27). A rule that wraps a term in itself, `p(nm(T)) :- p(T)`,
@@ -465,9 +467,16 @@ makes a term a level deeper each round and never ends. Past 10 000 levels, in a 
 the world stops with `hole($adhoc, nesting_exhausted)` and `spent(depth, 10001, 10000)`: a question verb answers partial
 (exit 5) and names the rule (`the world stopped at the nesting wall: ... rule R: p[main](nm(?T)) :- p[main](?T)`),
 `rofl serve` says `"stopped":"nesting"`. A question whose cone does not hold the rule is answered whole. Before, such a
-world ran until the memory went, and printing a term about 50 000 deep overflowed the stack (exit 134). What to do:
+world ran until the memory went. What to do:
 bound the rule by a premise that counts or by the terms the world has. A number that climbs without end
 (`n(M) :- n(N), M is N + 1`) meets no such wall: `--budget` and the `growing:` line are for it. tests/nesting.rs.
+
+**A term is as deep as its facts make it, a rule's text is not** (2026-12-27). A fact written, read or made in few rounds
+may be nested without a bound (a list of 60 000 elements is a term 60 000 deep): every verb prints it, compares it and
+asks for it. A rule, or a literal of a question with a variable, may write 1000 levels: deeper it is refused in words
+(`a term is nested over 1000 deep`, exit 2 for a file, 4 for a question), and arithmetic over such a value is a value that is not a number. The JSON
+of `rofl serve` gives a term over 1000 deep as its text, `{"k":"deep","v":"nm(nm(..."}`. Before, a term some 30 000 deep
+ended the process (exit 134), and `rows` of a list of 64 elements the server (exit 70).
 
 **The wall says whose it is.** Every place that meets the memory wall (a partial answer, the stderr line, the
 edge, a `rofl serve` request refused while the memory stays spent, a notebook cut short) says one sentence: whose
@@ -651,7 +660,7 @@ repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited;
 writes nothing beside it: the kept rows are read where they lie, and the indexes an edit makes over them are let go, where
 memory runs short, once the last layer that reads them is past (7216 files, 2026-12-27: 75 s and 8.1 GB held at the most, where
 it was 100 s, 10.2 GB and 9.8 GB written). `MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
-by [1, 2] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
+by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a threshold, a closure, `@next` or a rule
 that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the

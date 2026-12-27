@@ -7,6 +7,7 @@ use crate::mesh::HashMap;
 use crate::engine::{ERule, Eval};
 use crate::reflect::{Clause, Lit, Temporal, Vocab};
 use crate::term::*;
+use crate::walk::{any, Node};
 use crate::wn::{Beyond, Facts};
 use std::sync::Arc;
 
@@ -477,16 +478,13 @@ pub(crate) fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
 /// A ground term as a value of the workers, made where it is not held yet.
 pub(crate) fn val_of(h: &Heap, t: Term) -> Val {
     let d = val::dict();
-    match t.kind() {
+    crate::walk::fold(&mut (), t, |_, t| Node::Is(match t.kind() {
         TermK::Int(n) => val::int(n),
         TermK::Atom(s) => d.atom(h.name(s)),
         TermK::Str(s) => d.str(h.name(s)),
-        TermK::Func(i) => {
-            let args: Vec<Val> = h.fargs(i).iter().map(|a| val_of(h, *a)).collect();
-            d.func(d.atom(h.name(h.fname(i))), &args)
-        }
-        _ => d.atom("?"),
-    }
+        TermK::Func(i) => return Node::In(d.atom(h.name(h.fname(i))), h.fargs(i).to_vec()),
+        TermK::Var(_) => d.atom("?"),
+    }), |_, n, args| d.func(n, &args))
 }
 
 impl Facts for Rows<'_> {
@@ -870,21 +868,28 @@ fn rel_in(rels: &HashMap<String, Vec<usize>>, prog: &Program, name: &str, arity:
 
 /// Whether a value a hole left partly unknown may be `a`: equal, unknown, or the same term with each argument so.
 pub(crate) fn may_be(a: Val, v: Val) -> bool {
-    if a == v {
-        return true;
-    }
     let d = val::dict();
-    match (d.get(a), d.get(v)) {
-        (_, Some(val::Entry::Atom(s))) => s == "$unknown_value",
-        (_, Some(val::Entry::Func(n, ys))) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => match d.text(n).as_deref() {
-            // one known to differ from some values, and one that is among the values it depends on
-            Some("$unk") if ys.len() == 3 && !unknown_in(a) => !crate::mesh::why::list_of(ys[1]).contains(&a),
-            Some("$by") if ys.len() == 4 && !unknown_in(a) => crate::mesh::why::cases_of(ys[2]).into_iter().any(|(_, x)| may_be(a, x)) || may_be(a, ys[1]),
-            _ => true,
-        },
-        (Some(val::Entry::Func(m, xs)), Some(val::Entry::Func(n, ys))) => m == n && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(x, y)| may_be(*x, *y)),
-        _ => false,
-    }
+    !any((a, v), |(a, v), todo| {
+        if a == v {
+            return false;
+        }
+        let may = match (d.get(a), d.get(v)) {
+            (_, Some(val::Entry::Atom(s))) => s == "$unknown_value",
+            (_, Some(val::Entry::Func(n, ys))) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => match d.text(n).as_deref() {
+                // one known to differ from some values, and one that is among the values it depends on
+                Some("$unk") if ys.len() == 3 && !unknown_in(a) => !crate::mesh::why::list_of(ys[1]).contains(&a),
+                Some("$by") if ys.len() == 4 && !unknown_in(a) => crate::mesh::why::cases_of(ys[2]).into_iter().any(|(_, x)| may_be(a, x)) || may_be(a, ys[1]),
+                _ => true,
+            },
+            (Some(val::Entry::Func(m, xs)), Some(val::Entry::Func(n, ys))) => {
+                let same = m == n && xs.len() == ys.len();
+                todo.extend(xs.into_iter().zip(ys));
+                same
+            }
+            _ => false,
+        };
+        !may
+    })
 }
 
 /// Whether a tuple's value, one a hole may have left not known, may be what the question has in its place: a variable
@@ -926,20 +931,22 @@ pub(crate) fn asked_val(h: &Heap, t: Term, bound: &crate::mesh::HashMap<crate::t
 /// A value with every value not known in it as `$unknown_value`, whichever unknown it is.
 pub(crate) fn unlabelled(v: Val) -> Val {
     let d = val::dict();
-    match d.get(v) {
-        Some(val::Entry::Func(n, _)) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => d.atom("$unknown_value"),
-        Some(val::Entry::Func(n, a)) => d.func(n, &a.iter().map(|x| unlabelled(*x)).collect::<Vec<_>>()),
-        _ => v,
-    }
+    crate::walk::fold(&mut (), v, |_, v| match d.parts(v) {
+        Node::In(n, _) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => Node::Is(d.atom("$unknown_value")),
+        at => at,
+    }, |_, n, args| d.func(n, &args))
 }
 
 /// Whether a value is one a hole left unknown, or holds one: a shrug's target there names every value.
 pub fn unknown_in(v: Val) -> bool {
     let d = val::dict();
-    match d.get(v) {
+    any(v, |v, todo| match d.get(v) {
         Some(val::Entry::Atom(s)) => s == "$unknown_value",
-        Some(val::Entry::Func(n, a)) => matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) || a.iter().any(|x| unknown_in(*x)),
+        Some(val::Entry::Func(n, a)) => {
+            todo.extend(a);
+            matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by"))
+        }
         _ => false,
-    }
+    })
 }
 

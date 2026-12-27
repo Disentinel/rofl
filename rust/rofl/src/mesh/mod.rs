@@ -3220,7 +3220,7 @@ pub fn main(args: Vec<String>) {
             w.step_or_park(Some(std::time::Duration::from_millis(50)));
         }
     })
-    .unwrap();
+    .unwrap_or_else(|e| panic!("no thread for the workers: {e}"));
     // a cell that reads itself in the data: the program's own refusal, and the cycle
     let ds_cycle = || {
         if let Some(c) = prog.ds_layers.lock().unwrap().values().filter_map(|l| (**l).as_ref().err()).min() {

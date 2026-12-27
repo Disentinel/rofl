@@ -8,6 +8,7 @@
 use crate::mesh::val::{self, Val};
 use crate::rofl_parse::{Book, Clause, Elem, Tense};
 use crate::term::{Heap, TermK};
+use crate::walk::Node;
 use std::collections::BTreeMap;
 use crate::mesh::HashMap;
 
@@ -685,32 +686,28 @@ fn lit_name(h: &Heap, rel: u32, book: &Book) -> Result<String, String> {
 /// A term of the heap; `vars` numbers the variables met, `fixed` gives some of them a value.
 pub fn term(h: &Heap, t: crate::term::Term, vars: &mut Vec<u32>, fixed: &[(u32, Val)]) -> T {
     let d = val::dict();
-    match t.kind() {
+    crate::walk::fold(vars, t, |vars, t| Node::Is(match t.kind() {
         TermK::Int(i) => T::Const(val::int(i)),
         TermK::Atom(s) => T::Const(d.atom(h.name(s))),
         TermK::Str(s) => T::Const(d.str(h.name(s))),
-        TermK::Var(s) => {
-            if let Some((_, v)) = fixed.iter().find(|(f, _)| *f == s) {
-                return T::Const(*v);
-            }
-            let i = vars.iter().position(|v| *v == s).unwrap_or_else(|| {
+        TermK::Var(s) => match fixed.iter().find(|(f, _)| *f == s) {
+            Some((_, v)) => T::Const(*v),
+            None => T::Var(vars.iter().position(|v| *v == s).unwrap_or_else(|| {
                 vars.push(s);
                 vars.len() - 1
-            });
-            T::Var(i as u16)
+            }) as u16),
+        },
+        TermK::Func(f) => return Node::In(f, h.fargs(f).to_vec()),
+    }), |_, f, args| {
+        let name = d.atom(h.name(h.fname(f)));
+        if args.iter().all(|a| matches!(a, T::Const(_))) {
+            let vs: Vec<Val> = args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }).collect();
+            // a ground set has one spelling wherever it is written
+            T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::mesh::join::set(vs) } else { d.func(name, &vs) })
+        } else {
+            T::Func(name, args)
         }
-        TermK::Func(f) => {
-            let name = d.atom(h.name(h.fname(f)));
-            let args: Vec<T> = h.fargs(f).iter().map(|a| term(h, *a, vars, fixed)).collect();
-            if args.iter().all(|a| matches!(a, T::Const(_))) {
-                let vs: Vec<Val> = args.iter().map(|a| if let T::Const(v) = a { *v } else { unreachable!() }).collect();
-                // a ground set has one spelling wherever it is written
-                T::Const(if h.name(h.fname(f)) == "set" && !vs.is_empty() { crate::mesh::join::set(vs) } else { d.func(name, &vs) })
-            } else {
-                T::Func(name, args)
-            }
-        }
-    }
+    })
 }
 
 /// One parsed piece of text into rules and fact rows.
@@ -819,16 +816,11 @@ pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
 }
 
 fn const_ints(c: Val, out: &mut std::collections::BTreeSet<i64>) {
-    match val::as_int(c) {
-        Some(i) => {
-            out.insert(i);
-        }
-        None => {
-            if let Some(val::Entry::Func(_, a)) = val::dict().get(c) {
-                a.into_iter().for_each(|x| const_ints(x, out));
-            }
-        }
-    }
+    crate::walk::any(c, |c, todo| {
+        out.extend(val::as_int(c));
+        todo.extend(val::dict().args_of(c));
+        false
+    });
 }
 
 fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
