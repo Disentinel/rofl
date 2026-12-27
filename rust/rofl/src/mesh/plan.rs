@@ -1960,10 +1960,14 @@ impl Program {
     /// The last layer that reads each store, where that is a rule's looks alone and before its relation's: the store may
     /// go then. A relation's first store, one an aggregate folds and one a tree walks are read by more than rules.
     pub fn store_read(&self) -> Vec<Option<u32>> {
+        // (a relation's first store is read whole by what these are of)
+        let whole = |rel: usize| !self.ds.is_empty() || !self.doms.is_empty() || self.hole == Some(rel);
         self.stores.iter().enumerate().zip(self.last_reads()).map(|((st, s), last)| {
             let r = &self.rels[s.rel];
-            let last = last.unwrap_or(0).max(r.stratum);
-            (last < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last)
+            let first = r.stores.first() == Some(&st);
+            // (and a conclusion withdrawn is looked for in it as the layer after its own starts)
+            let last = last.unwrap_or(0).max(r.stratum + first as u32);
+            (last < r.last_read && !r.open && !(first && whole(s.rel))).then_some(last)
         }).collect()
     }
 

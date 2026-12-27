@@ -2396,6 +2396,7 @@ pub fn main(args: Vec<String>) {
             Err(e) => Err(e),
         });
     }
+    let aside = spill::Aside::put(&mut base0);
     // a promise the facts given break alone refuses the world before it is evaluated, wall or none
     if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
         quit(2, format!("refused: {e}"));
@@ -3956,6 +3957,7 @@ pub fn main(args: Vec<String>) {
             whynot::marks(s, &prog);
         }
     }
+    aside.back(&mut base0).unwrap_or_else(|e| quit(70, format!("the facts given cannot be read back: {e}")));
     // (the delta follows what holds: a world with an unknown, whose reasons change too, is evaluated again without the fact)
     let known = unk_rows.lock().unwrap().iter().all(|x| x.1.is_empty()) && prog.hole.is_none_or(|h| results[prog.rels[h].fin.unwrap_or(h)].0 == 0);
     if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut && known && below.is_empty() {
