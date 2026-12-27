@@ -2319,6 +2319,14 @@ They are libraries of their own, so a world that does not name them pays nothing
 model below them (bat, 40.0 M steps for 36.2 M); the first three of JS took 0.6 %, the ten of today are not measured. A crate or package scanned alone does not see what another one does. `why 'check[check](..)'` is the proof. Checked by
 `npm test` as `checks_js` and `checks_rust` against lines marked in `examples/checks/code` (`npm run checks:fixture` writes their facts anew).
 
+### What a function that nothing runs is: `sh scripts/code_state.sh`
+
+`sh scripts/code_state.sh [REF]...`, in this repository only, says of each function of the engine what it is for and
+where it stands: it works for a goal, works for a feature no goal names (`aimless`), waits for a work item, was lost
+(it ran in an earlier version and nobody took its work over), or is dead, with the rest of the states in
+models/product/state.rofl. The versions named are read before the tree as it stands (by default 1.9, 2.0 and 2.1),
+about half a minute each and kept after that. What only a person knows is said in models/product/state-said.rofl.
+
 ### Code written twice: `@twins`
 
 Two questions over Rust and JS/TS that need no model of the language, only the scanners' `--twins` (built with `cargo build --release` in
