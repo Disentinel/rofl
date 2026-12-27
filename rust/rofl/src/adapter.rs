@@ -297,8 +297,8 @@ impl Session {
         }
         let mut settled: HashSet<Term> = [("answered", 1), ("failed", 2), ("outcome_unknown", 1), ("want_held", 2)]
             .into_iter().flat_map(|(r, n)| rows(self, r, n)).map(|a| a[0]).collect();
-        if let Some(p) = self.post.as_ref().filter(|_| crate::brk!("post_resends_flying" => false; true)) {
-            settled.extend(p.keys.iter().copied());
+        if let Some(p) = self.post.as_ref().filter(|p| !p.keys.is_empty() && crate::brk!("post_resends_flying" => false; true)) {
+            settled.extend(wants.iter().map(|w| w[0]).filter(|k| p.keys.contains(&self.src(*k))));
         }
         let permitted: HashSet<Term> = rows(self, "permit", 1).into_iter().map(|a| a[0]).collect();
         let mut book = journal.map(Journal::open).transpose()?;
@@ -322,7 +322,7 @@ impl Session {
                 Some(Ok(t)) => t.join().unwrap_or_else(|_| Err("the adapter's thread failed".into())),
                 Some(Err(id)) => {
                     let p = self.post.as_mut().expect("posted");
-                    p.keys.extend(b.wants.iter().map(|w| w.1));
+                    p.keys.extend(b.wants.iter().map(|w| w.0.clone()));
                     p.flying.insert(id, b);
                     continue;
                 }
@@ -468,7 +468,8 @@ impl Session {
                 let (id, tx) = (p.next, p.tx.clone());
                 p.next += 1;
                 std::thread::spawn(move || {
-                    let _ = tx.send((id, run()));
+                    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or_else(|_| Err("the adapter's thread failed".into()));
+                    let _ = tx.send((id, ran));
                 });
                 Err(id)
             }
@@ -479,21 +480,7 @@ impl Session {
     /// What has come back to the post since: each answer loaded by delta, as an evaluation would have loaded it, and
     /// what the world then wants sent. With `wait`, the first answer is waited for that long while any is in flight.
     pub fn collect(&mut self, wait: Option<std::time::Duration>) -> Result<usize, String> {
-        let Some(p) = self.post.as_mut() else { return Ok(0) };
-        let mut got = Vec::new();
-        if let Some(w) = wait.filter(|_| !p.flying.is_empty()) {
-            got.extend(p.rx.recv_timeout(w).ok());
-        }
-        got.extend(p.rx.try_iter());
-        let mut src = String::new();
-        for (id, ran) in got {
-            let p = self.post.as_mut().expect("a post");
-            let Some(b) = p.flying.remove(&id) else { continue };
-            for w in &b.wants {
-                p.keys.remove(&w.1);
-            }
-            src.push_str(&self.answer(&b, ran));
-        }
+        let src = self.arrived(wait)?;
         if src.is_empty() {
             return Ok(0);
         }
@@ -509,6 +496,28 @@ impl Session {
             }
         }
         Ok(n)
+    }
+
+    /// What has come back to the post since, as the facts it brings; `wait` as `collect` has it.
+    pub fn arrived(&mut self, wait: Option<std::time::Duration>) -> Result<String, String> {
+        let Some(p) = self.post.as_mut() else { return Ok(String::new()) };
+        let mut got = Vec::new();
+        if let Some(w) = wait.filter(|_| !p.flying.is_empty()) {
+            got.extend(p.rx.recv_timeout(w).ok());
+        }
+        got.extend(p.rx.try_iter());
+        let mut src = String::new();
+        for (id, ran) in got {
+            let p = self.post.as_mut().expect("a post");
+            let Some(mut b) = p.flying.remove(&id) else { continue };
+            // (a want is known by its text: the session that sent it may be another evaluation's)
+            for w in &mut b.wants {
+                p.keys.remove(&w.0);
+                w.1 = rofl_parse::parse(&mut self.eval.h, &format!("want({}).", w.0))?[0].head.args[0];
+            }
+            src.push_str(&self.answer(&b, ran));
+        }
+        Ok(src)
     }
 
     /// D6: what grants permission is protected from rules and facts added to a running world (an agent's, through
@@ -786,8 +795,13 @@ pub struct Post {
     rx: std::sync::mpsc::Receiver<(u64, Result<String, String>)>,
     next: u64,
     flying: HashMap<u64, Batch>,
-    keys: HashSet<Term>,
+    /// the wants in flight, by their text
+    keys: HashSet<String>,
 }
+
+/// The post of the world mesh evaluates now, whose rounds send by it and do not wait (`rofl serve`, `"wait":false`):
+/// set by the caller of the run and taken back after it.
+pub static POSTED: std::sync::Mutex<Option<Post>> = std::sync::Mutex::new(None);
 
 impl Default for Post {
     fn default() -> Self {

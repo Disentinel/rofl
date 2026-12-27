@@ -5408,10 +5408,14 @@ work(w_rust_impl_for_a_reference_through_impl_trait,
 work_state(w_rust_impl_for_a_reference_through_impl_trait, open).
 work(w_engine_exchange_of_nodes_has_no_caller,
   "THE NODES' `Exchange` STOPPED WITH THE OLD EVALUATOR, AND ITS TWO HALVES STAND DIFFERENTLY (2026-12-27). `Wire` (bin/rofl/wire.rs, tcp://) has its work done by mesh's own channels (mesh/mod.rs, `node`): dead, to be deleted. `Swap` (bin/rofl/remote.rs) let nodes meet through a directory or a bucket: nothing does that now, `ROFL_STORE=/dir ROFL_NODE=0/2/r rofl load F` is refused with `ROFL_STORE names 0`, and docs/cli.md, *One world on several engines*, and CLAUDE.md, ROFL_STORE and ROFL_NODE, still promise it. Next: the owner says whether a store is again a way to meet; then connect it, or delete Swap, the trait and the words of the two files.").
-work_state(w_engine_exchange_of_nodes_has_no_caller, open).
+work_state(w_engine_exchange_of_nodes_has_no_caller, done).
+work_closed_by(w_engine_exchange_of_nodes_has_no_caller, "rust/rofl/src/mesh/mod.rs").
+work_closed_by(w_engine_exchange_of_nodes_has_no_caller, "rust/rofl/tests/mesh_cluster.rs").
 work(w_serve_inbox_answers_nothing,
   "`rofl serve` ANSWERS `inbox` WITH A CONSTANT (2026-12-27, found by the state `lost` of models/product/state.rofl). Until 1.9 every session had a post: `evaluate` with `wait:false` answered at once, and `inbox` loaded what the adapters answered since. Since #367 the op is `{loaded: 0, flying: 0}` whatever is in flight (bin/rofl/serve.rs), no session has a post, and `Session::collect` and `Post::flying` run in tests/post.rs alone; docs/intents.md, *The post, as built*, docs/cli.md and the head of serve.rs still promise it, and nothing recorded a decision to drop it. Next: the owner says whether a world must answer without waiting for its adapters; then connect the post to mesh's sessions with a check through serve, or refuse the op and take the promise back.").
-work_state(w_serve_inbox_answers_nothing, open).
+work_state(w_serve_inbox_answers_nothing, done).
+work_closed_by(w_serve_inbox_answers_nothing, "rust/rofl/src/bin/rofl/serve.rs").
+work_closed_by(w_serve_inbox_answers_nothing, "rust/rofl/tests/post.rs").
 work(w_goals_do_not_reach_the_code,
   "FROM THE GOALS TO THE LINES, WHAT IS NOT SAID (2026-12-27, sh scripts/code_state.sh, models/product/state.rofl). for_goal (a feature of models/product/rofl.rofl to an intent of models/process/mgmt/intents.rofl) is an agent's draft; the entries adapter, mcp, openapi, login, dispatch, watch, explain and others offer no feature, so what only they run is `aimless`; a knob of the environment (ROFL_NODE) is no entry in models/engine/features.rofl, so what it chooses is taken for what the verb around it does; a feature reaches nearly the whole engine, as the calls are followed and not the branches. Next: the owner strikes and names; then the environment as entries, and the states held in npm test.").
 work_state(w_goals_do_not_reach_the_code, open).

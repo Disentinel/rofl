@@ -6,13 +6,6 @@ for_goal(model, proof).      for_goal(ask, proof).     for_goal(why, proof).
 for_goal(whynot, proof).     for_goal(excise, proof).  for_goal(keep, repeat).
 for_goal(edit, edit).        for_goal(sentences, explore).  for_goal(work, lean).
 
--- its work is done by something else: over tcp:// and lan the nodes of a world meet in mesh/mod.rs (`node`, `gather`)
-gone_to("bin::rofl::wire::Wire::put", "rofl::mesh::node", "mesh opens its own channels, 2026-12-10, #367").
-gone_to("bin::rofl::wire::Wire::get", "rofl::mesh::node", "mesh opens its own channels, 2026-12-10, #367").
-gone_to("bin::rofl::wire::Wire::close", "rofl::mesh::node", "mesh opens its own channels, 2026-12-10, #367").
-gone_to("bin::rofl::wire::parse", "rofl::mesh::node", "read the names of the pages Wire gave").
-gone_to("rofl::engine::dist::Exchange::close", "rofl::mesh::node", "closed the channels Wire opened").
-
 kept_for("rofl::arena::Region::is_empty", "clippy, len_without_is_empty").
 kept_for("rofl::engine::volumes::FileText::is_empty", "clippy, len_without_is_empty").
 kept_for("rofl::store::Tuples::is_empty", "clippy, len_without_is_empty").
