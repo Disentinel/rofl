@@ -22,3 +22,4 @@ owes_word("unhandled", unhandled). owes_word("ends", ends).
 error_seen(Name, How, Line) :- escapes[error](F, How), case_fn(F, Name), at[tree](F, _, Line).
 error_seen(Name, How, Line) :- unhandled[error](X, How), in_case(X, Name), at[tree](X, _, Line).
 error_seen(Name, How, Line) :- rethrown[error](_, S, How), in_case(S, Name), at[tree](S, _, Line).
+alarm(errors_missing).  alarm(errors_extra).

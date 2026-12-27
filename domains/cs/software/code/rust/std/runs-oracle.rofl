@@ -41,3 +41,4 @@ ro_miss(panic(A, F, L)) :- panic_missed(A, F, L).
 ro_extra(call(A, B))    :- call_extra(A, B).
 ro_extra(fail(A, W))    :- fail_extra(A, W).
 runs_score(H, M, X) :- N is count(E : ro_all(E)), M is count(E2 : ro_miss(E2)), H is N - M, X is count(E3 : ro_extra(E3)).
+alarm(call_missed).  alarm(gave_missed).  alarm(panic_missed).

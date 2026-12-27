@@ -49,3 +49,5 @@ kind_owed("race_conf", done_twice).
 kind_said(Name, K) :- race_kind[task](W, _, K), in_case(W, Name).
 kind_missing(Name, K) :- kind_owed(Name, K), not kind_said(Name, K).
 kind_extra(Name, K) :- kind_said(Name, K), not kind_owed(Name, K).
+alarm(conc_missing).  alarm(conc_extra).  alarm(oracle_missing).  alarm(oracle_extra).  alarm(kind_missing).
+alarm(kind_extra).

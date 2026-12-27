@@ -49,3 +49,4 @@ ts_impl(56, "Cache.get").
 -- both must be empty
 types_missing(L, M) :- ts_impl(L, M), not said(L, M).
 types_extra(L, M) :- said(L, M), not ts_impl(L, M).
+alarm(types_missing).  alarm(types_extra).

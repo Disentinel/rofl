@@ -53,3 +53,4 @@ types_extra(L, M) :- said(L, M), not ts_impl(L, M), not oracle_short(L, M, _).
 types_unknown_missing(L) :- ts_none(L), any_line(L), not unknown_said(L).
 types_unknown_extra(L) :- unknown_said(L), ts_impl(L, _).
 any_line(115).
+alarm(types_missing).  alarm(types_extra).  alarm(types_unknown_missing).  alarm(types_unknown_extra).

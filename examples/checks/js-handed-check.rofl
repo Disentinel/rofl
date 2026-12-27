@@ -7,3 +7,4 @@ hd_missing(N)    :- hd_said(_, N, "ran"), not hd_ran(N).
 hd_extra(N)      :- hd_said(_, N, "idle"), hd_ran(N).
 hd_met(T)        :- throw_caught[error]("Throws", T, _).
 hd_out(X)        :- throw_out[error]("Throws", _, G), fn_name[code](G, X).
+alarm(hd_missing).  alarm(hd_extra).  alarm(hd_met).

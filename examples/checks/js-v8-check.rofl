@@ -59,3 +59,4 @@ runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), ente
 runs_in[v8](F, T)       :- told[v8](C, "hit", F, T), nearest_v[flow](G, C), hruns[walk](_, _, G).
 v8_unrun(F, T)          :- ran[v8](F, T), not runs_in[v8](F, T).
 v8_idle(F, T)           :- runs_in[v8](F, T), not ran[v8](F, T).
+alarm(v8_missed).  alarm(v8_unrun).

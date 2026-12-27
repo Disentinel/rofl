@@ -9801,3 +9801,8 @@ whycheck_owes("mgmt_workers", 2, "two proofs of one fact, or two premises of one
 whycheck_owes("prov_lazy_retain", 1, "the derivations of a tick past `retain` are told, where src/api.ts has dropped them").
 whycheck_owes("agg_incr_staged", 2, "`rofl serve` holds the cells of the tick it stands at and says `partial`, src/api.ts of every tick (w_derivations_asked_of_calls_and_ticks)").
 whycheck_owes("visual_blocks-release", 2, "a variable nobody names is written by its own name, not `?0`").
+
+-- which count of missing answers no alarm hears: the rules scripts/alarms.ts asks of the declared worlds, over a planted few
+check_world("alarms_unheard").
+check_file("alarms_unheard", "models/engine/alarms.rofl").
+check_file("alarms_unheard", "examples/checks/alarms-unheard.rofl").

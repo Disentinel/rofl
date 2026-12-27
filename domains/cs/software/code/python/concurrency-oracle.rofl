@@ -43,3 +43,4 @@ conc_missed(K, X) :- conc_seen(K, X), not conc_said(K, X).
 conc_wrong(K, X) :- conc_said(K, X), not conc_seen(K, X).
 conc_score(K, H, M, W, N) :- conc_kind(K), H is count(X : conc_hit(K, X)), M is count(X2 : conc_missed(K, X2)),
                              W is count(X3 : conc_wrong(K, X3)), N is count(X4 : conc_seen(K, X4)).
+alarm(conc_missed).  alarm(conc_wrong).

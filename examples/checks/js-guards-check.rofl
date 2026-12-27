@@ -44,3 +44,4 @@ guards_missing(Name, E) :- lib_has(Name, E), not lib_seen(Name, E).
 guards_extra(Name, E) :- lib_lacks(Name, E), lib_seen(Name, E).
 owes(Name, "lib") :- lib_has(Name, _).
 found(Name, "lib") :- lib_has(Name, _).
+alarm(guards_missing).  alarm(guards_extra).

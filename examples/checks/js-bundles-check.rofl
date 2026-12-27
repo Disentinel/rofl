@@ -27,3 +27,4 @@ bu_effect(L, E) :- effect_of[effect](F, E), at[tree](F, File, L), bu_file(File, 
 bu_owes(32, disk_read). bu_owes(46, disk_read). bu_owes(46, disk_write). bu_owes(46, disk_delete).
 bu_effect_missing(L, E) :- bu_owes(L, E), not bu_effect(L, E).
 bu_effect_extra(L, E) :- bu_effect(L, E), not bu_owes(L, E).
+alarm(bu_missing).  alarm(bu_extra).  alarm(bu_wrong).  alarm(bu_effect_missing).  alarm(bu_effect_extra).

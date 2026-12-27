@@ -10,3 +10,4 @@ ws_external(S) :- external_module[code](S).
 -- both must be empty
 ws_missing(Name) :- ws_expected(Name), not ws_called(Name).
 ws_extra(Name)   :- ws_called(Name), not ws_expected(Name).
+alarm(ws_missing).  alarm(ws_extra).

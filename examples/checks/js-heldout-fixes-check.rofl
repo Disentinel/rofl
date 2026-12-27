@@ -15,3 +15,4 @@ hf_got(net, "ws.send", F, L) :- call_effect[effect](C, net_request), at[tree](C,
 -- both must be empty
 hf_missing(K, N, F, L) :- hf_want(K, N, F, L), not hf_got(K, N, F, L).
 hf_extra(K, N, F, L)   :- hf_got(K, N, F, L), not hf_want(K, N, F, L).
+alarm(hf_missing).  alarm(hf_extra).

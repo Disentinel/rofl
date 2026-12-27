@@ -71,3 +71,4 @@ bc_says(F, L, G, M) :- bc_call(C), may_run[code](C, X), at[tree](C, F, L), at[tr
 -- both must be empty: a run the model does not name, a name no run explains
 bc_missing(F, L, G, M) :- bc_ran(F, L, G, M), not bc_says(F, L, G, M).
 bc_extra(F, L, G, M)   :- bc_says(F, L, G, M), not bc_ran(F, L, G, M).
+alarm(bc_missing).  alarm(bc_extra).

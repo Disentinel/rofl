@@ -35,3 +35,4 @@ ao_expect(lit("p", 98, "k.txt")).
 
 ao_missing[audit](A) :- ao_expect(A), not ao_answer[audit](A).
 ao_extra[audit](A)   :- ao_answer[audit](A), not ao_expect(A).
+alarm(ao_missing).  alarm(ao_extra).

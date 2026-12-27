@@ -34,3 +34,4 @@ ue_found(N) :- unused_export[code](N, F, _, _), at_file_suffix(F).
 at_file_suffix(F) :- export_at[code](F, "realPath", _).
 ue_missing(N) :- ue_expected(N), not ue_found(N).
 ue_extra(N)   :- ue_found(N), not ue_expected(N).
+alarm(to_missing).  alarm(to_extra).  alarm(cfg_missing).  alarm(cfg_extra).  alarm(ue_missing).  alarm(ue_extra).

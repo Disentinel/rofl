@@ -29,3 +29,5 @@ fld_send_missing(N, L, P, VL) :- fld_send(N, L, P, VL), not fld_send_at(N, L, P,
 fld_send_extra(N, L, P, VL)   :- fld_send_at(N, L, P, VL), not fld_send(N, L, P, VL).
 fld_write_missing(V, L) :- fld_write(V, L), not fld_write_at(V, L).
 fld_write_extra(V, L)   :- fld_write_at(V, L), not fld_write(V, L).
+alarm(fld_pass_missing).  alarm(fld_pass_extra).  alarm(fld_send_missing).  alarm(fld_send_extra).
+alarm(fld_write_missing).  alarm(fld_write_extra).

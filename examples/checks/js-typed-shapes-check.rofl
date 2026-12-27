@@ -20,3 +20,4 @@ re_expected("src/star-named/call.ts", "hot", "src/star-named/a.ts").
 re_called(At, K, Of)  :- member_call[flow](C, _, K), re_expected(At, K, _), at[tree](C, At, _), said_of(C, M), at[tree](M, Of, _).
 re_missing(At, K, Of) :- re_expected(At, K, Of), not re_called(At, K, Of).
 re_extra(At, K, Of)   :- re_called(At, K, Of), not re_expected(At, K, Of).
+alarm(ts_missing).  alarm(ts_extra).  alarm(re_missing).  alarm(re_extra).

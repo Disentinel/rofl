@@ -11,3 +11,4 @@ jy_missing(N) :- jy_makes(N), fn_label[flow](_, N), not jy_made(N).
 jy_makes("create").
 jy_made(N)    :- jy_makes(N), fn_label[flow](F, N), nearest_v[flow](F, C), runs_now[code](C, _).
 alarm(jy_missing).  alarm(jy_extra).
+alarm(jy_unknown).

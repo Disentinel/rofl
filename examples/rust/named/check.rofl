@@ -19,3 +19,4 @@ named_extra(R, Q, F) :- seen(R, Q, F), not says(R, Q, F).
 -- where each stands: the file and line its text opens at, its body and its end
 seen_at(Q, File, Line, End) :- defined[rust](Q, D), asked(Q), span[tree](D, File, Line, _, End).
 seen_at("Held", File, Line, End) :- defined[rust]("Held", D), span[tree](D, File, Line, _, End).
+alarm(named_missing).  alarm(named_extra).
