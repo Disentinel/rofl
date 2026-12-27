@@ -700,6 +700,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "staged_by_height",
+  "what": "why tells a staged fact by its lowest derivation, not by the firing that staged it first",
+  "expect": {
+   "tick_staged_first": "told_otherwise"
+  }
+ },
+ {
   "id": "first_rep",
   "what": "a member is represented by the first solution, not the least signature",
   "expect": {
