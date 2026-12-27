@@ -12,3 +12,4 @@ lb_thrown(Fn) :- throw_fn[error](_, _, Fn).
 lb_caught(Fn) :- throw_caught[error](Fn, _, _).
 lb_missing(Fn, caught) :- lb_thrown(Fn), not lb_caught(Fn).
 lb_seen(N, E) :- lb_owes(F, _), effect_of[effect](F, E), fn_name[code](F, N).
+alarm(lb_missing).  alarm(lb_extra).  alarm(lb_wrong).

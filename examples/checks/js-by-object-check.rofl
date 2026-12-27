@@ -60,3 +60,4 @@ bo_missing(F, L, G, M) :- bo_ran(F, L, G, M), not bo_says(F, L, G, M).
 bo_extra(F, L, G, M)   :- bo_says(F, L, G, M), not bo_ran(F, L, G, M), not bo_may(F, L, G, M), not bo_gap(F, L, G, M).
 bo_closed(F, L, G, M)  :- bo_gap(F, L, G, M), bo_says(F, L, G, M).
 alarm(bo_missing).  alarm(bo_extra).
+alarm(bo_closed).

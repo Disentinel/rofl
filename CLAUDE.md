@@ -270,6 +270,11 @@ are of one call or one object. `npm test` lints every language model for it, the
 concludes (with the living name spelled nearest) and a name taken twice, with no list to add to (worlds `lint_NAME`; `-- --world lint_python`); an alarm is a rule to rewrite, to measure (`npm run lint:met`), or an open item of the worklist (`shape_owed` in the
 model's `lint.rofl`), never an excuse in words (docs/optimising-a-world.md, *The lint*).
 
+**A count of missing answers says its alarm.** A relation of a check that counts what is lost or too much (a word of its
+name `missing`, `missed`, `lost`, `wrong`, `extra`) has `alarm(R).` beside its rule, or feeds one that has; else a bless
+takes a lost answer for a moved number. `npm test` refuses one no alarm hears (models/engine/alarms.rofl, asked by
+scripts/alarms.ts). A miss known today is named by its row (`oracle_known`), never by leaving the alarm out.
+
 ## Testing has a hard limit
 
 **No single run longer than two minutes. No more than three turns in a row on

@@ -12,3 +12,4 @@ taint_wrong(C, K, S) :- taint_seen(C, K, S), not reached(C, K, S).
 taint_hit(C, K, S) :- reached(C, K, S), taint_seen(C, K, S).
 taint_score(H, M, W, N) :- H is count(C, K, S : taint_hit(C, K, S)), M is count(C2, K2, S2 : taint_missed(C2, K2, S2)),
                            W is count(C3, K3, S3 : taint_wrong(C3, K3, S3)), N is count(C4, K4, S4 : reached(C4, K4, S4)).
+alarm(taint_missed).  alarm(taint_wrong).

@@ -33,3 +33,4 @@ err_wrong(K, X) :- err_said(K, X), not err_seen(K, X).
 err_score(K, H, M, W, N) :- err_kind(K), H is count(X : err_hit(K, X)), M is count(X2 : err_missed(K, X2)),
                             W is count(X3 : err_wrong(K, X3)), N is count(X4 : err_seen(K, X4)).
 err_class_off(Case, C) :- err_says_esc(Case, C), C != any, escaped(Case, _), not escaped(Case, C).
+alarm(err_missed).  alarm(err_wrong).

@@ -20,3 +20,4 @@ dc_found(N, H) :- unused_export[code](N, _, _, H).
 -- both must be empty
 deadcode_missing(N, H) :- dc_expected(N, H), not dc_found(N, H).
 deadcode_extra(N, H)   :- dc_found(N, H), not dc_expected(N, H).
+alarm(deadcode_missing).  alarm(deadcode_extra).

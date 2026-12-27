@@ -77,3 +77,4 @@ bn_says(F, L, G, M) :- bn_call(C), may_run[code](C, X), at[tree](C, P, L), at[tr
 -- both must be empty
 bn_missing(F, L, G, M) :- bn_ran(F, L, G, M), not bn_says(F, L, G, M).
 bn_extra(F, L, G, M)   :- bn_says(F, L, G, M), not bn_ran(F, L, G, M), not bn_may(F, L, G, M).
+alarm(bn_missing).  alarm(bn_extra).

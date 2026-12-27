@@ -25,3 +25,4 @@ sum_score(H, M, W, N) :- H is count(F, I, O : sum_hit(F, I, O)), M is count(F2, 
 open_seen(M) :- summary_open[php](F, _, _), sum_qn(F, M).
 open_missed(M) :- opens(M), not open_seen(M).
 open_extra(M) :- open_seen(M), not opens(M).
+alarm(sum_missed).  alarm(sum_wrong).  alarm(open_missed).  alarm(open_extra).

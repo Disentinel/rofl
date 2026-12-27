@@ -20,3 +20,20 @@ oracle_pass(Fn)  :- oracle_fn(Fn), not oracle_fails(Fn).
 oracle_unknown(Fn) :- oracle_open(Fn), not oracle_wrong(Fn).
 oracle_score(P, U, W, N) :- P is count(F : oracle_pass(F)), U is count(F2 : oracle_unknown(F2)), W is count(F3 : oracle_wrong(F3)),
                             N is count(G : oracle_fn(G)).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+oracle_known(missed("sys.sh:run_all", proc_spawn)).  oracle_known(missed("text.sh:first_field", stdout)).
+oracle_known(wrong("sys.sh:ask")).  oracle_known(wrong("sys.sh:backup")).  oracle_known(wrong("sys.sh:clean")).
+oracle_known(wrong("sys.sh:edit_conf")).  oracle_known(wrong("sys.sh:go_to")).  oracle_known(wrong("sys.sh:kill_it")).
+oracle_known(wrong("sys.sh:list_files")).  oracle_known(wrong("sys.sh:listing")).
+oracle_known(wrong("sys.sh:load_env")).  oracle_known(wrong("sys.sh:mkout")).  oracle_known(wrong("sys.sh:move")).
+oracle_known(wrong("sys.sh:remove")).  oracle_known(wrong("sys.sh:run_all")).  oracle_known(wrong("sys.sh:show_conf")).
+oracle_known(wrong("sys.sh:squash")).  oracle_known(wrong("sys.sh:squash_keep")).  oracle_known(wrong("sys.sh:stamp")).
+oracle_known(wrong("sys.sh:touch_it")).  oracle_known(wrong("sys.sh:utc_stamp")).
+oracle_known(wrong("text.sh:count_words")).  oracle_known(wrong("text.sh:first_field")).
+oracle_known(wrong("text.sh:matches")).  oracle_known(wrong("text.sh:sorted_lines")).
+oracle_known(wrong("text.sh:unique_count")).
+oracle_off(missed(X, Y)) :- oracle_missed(X, Y).
+oracle_off(wrong(X)) :- oracle_wrong(X).
+oracle_new(What) :- oracle_off(What), not oracle_known(What).
+oracle_mended(What) :- oracle_known(What), not oracle_off(What).
+alarm(oracle_new).  alarm(oracle_mended).

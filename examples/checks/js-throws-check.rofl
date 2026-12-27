@@ -18,3 +18,4 @@ throw_seen(Fn, caught, Line) :- throw_caught[error](Fn, _, T), at[tree](T, _, Li
 throw_seen(Fn, out, Line)    :- throw_out[error](Fn, _, G), at[tree](G, _, Line).
 -- a handler that hands what it caught to `reject` passes it on, as `throw e` would
 throw_relayed(L) :- rethrown[error](_, S, same), reject_call[flow](_, S), at[tree](S, _, L).
+alarm(throws_missing).  alarm(throws_extra).

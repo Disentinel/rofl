@@ -31,3 +31,4 @@ rec_says(left_open, F, L)  :- by_itself[ran](G, X, outside), G != top, at[tree](
 -- both must be empty
 rec_missing(W, F, L) :- rec_want(W, F, L), not rec_says(W, F, L).
 rec_extra(W, F, L)   :- rec_says(W, F, L), not rec_want(W, F, L).
+alarm(rec_missing).  alarm(rec_extra).

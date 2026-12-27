@@ -21,3 +21,4 @@ sum_extra(F, I, O) :- sum_seen(F, I, O), not sums(F, I, O), not never(F, I, O).
 sum_hit(F, I, O) :- sums(F, I, O), sum_seen(F, I, O).
 sum_score(H, M, W, N) :- H is count(F, I, O : sum_hit(F, I, O)), M is count(F2, I2, O2 : sum_missed(F2, I2, O2)),
                          W is count(F3, I3, O3 : sum_wrong(F3, I3, O3)), N is count(F4, I4, O4 : sums(F4, I4, O4)).
+alarm(sum_missed).  alarm(sum_wrong).

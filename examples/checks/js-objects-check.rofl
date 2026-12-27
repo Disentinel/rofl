@@ -119,3 +119,5 @@ ob_unknown_extra(F, L)   :- ob_said_unknown(F, L), ob_expected(F, L, _).
 ob_shared(J) :- does[walk](lv(undefined), J), not ob_what(J).
 ob_what(what(A)) :- does[walk](lv(undefined), what(A)).
 ob_listed(E) :- array[value](E), does[walk](E, at("hit", _)).
+alarm(ob_missing).  alarm(ob_extra).  alarm(ob_unknown_missing).  alarm(ob_unknown_extra).  alarm(ob_shared).
+alarm(ob_listed).

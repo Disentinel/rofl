@@ -347,7 +347,7 @@ export function declared(text?: string): World[] {
 }
 
 /** The files a world is declared to refuse, as `world\tfile`. */
-function expectedRefusals(): Set<string> {
+export function expectedRefusals(): Set<string> {
   const r = pack('facts/checks.rofl');
   return new Set(r ? col(r, 'check_refuses(N, F)', 'N', 'F').map(([n, f]) => `${n}\t${f}`) : []);
 }
@@ -1417,6 +1417,8 @@ if (isMain) {
   const docsCheck = plain && !sel ? beside('scripts/render_docs.ts') : null;
   // and the key the answers are kept under, which must move with each thing an answer reads (scripts/keep_check.ts)
   const keepCheck = plain && !sel ? beside('scripts/keep_check.ts') : null;
+  // and every count of missing answers, which an alarm must hear (models/engine/alarms.rofl)
+  const alarmCheck = plain && !sel ? beside('scripts/alarms.ts') : null;
   const early = plain && !sel ? new Map([SPEC_PACK, BREAKS_PACK, PROSE_PACK].map((f) => [f, packCheck(f)])) : null;
   // A GENERATED PACK IS REGENERATED AND COMPARED WHENEVER A WORLD THAT READS IT
   // IS CHECKED, a selection included: a selective run that read the pack only
@@ -1548,6 +1550,7 @@ if (isMain) {
     const docs = await docsCheck!;
     failed(docs, /STALE|BROKEN|DANGLING/, 'scripts/render_docs.ts --check');
     failed(await keepCheck!, /BROKEN/, 'scripts/keep_check.ts');
+    failed(await alarmCheck!, /UNHEARD|Error/, 'scripts/alarms.ts');
     for (const l of docs.out.split('\n').filter((l) => /UNVERIFIABLE/.test(l))) console.log(`!! ${l.trim()}`);
   }
   // AND THE [checks] BOOK, for the same reason and by the same means. The

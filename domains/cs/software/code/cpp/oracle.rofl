@@ -20,3 +20,13 @@ oracle_pass(Fn)  :- oracle_fn(Fn), not oracle_fails(Fn).
 oracle_unknown(Fn) :- oracle_open(Fn), not oracle_wrong(Fn).
 oracle_score(P, U, W, N) :- P is count(F : oracle_pass(F)), U is count(F2 : oracle_unknown(F2)), W is count(F3 : oracle_wrong(F3)),
                             N is count(G : oracle_fn(G)).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+oracle_known(missed("SysUtil.cpp:SysUtil.exists", disk_meta)).
+oracle_known(missed("SysUtil.cpp:SysUtil.localeName", os_info)).  oracle_known(wrong("SysUtil.cpp:SysUtil.chdirTo")).
+oracle_known(wrong("SysUtil.cpp:SysUtil.exists")).  oracle_known(wrong("SysUtil.cpp:SysUtil.localeName")).
+oracle_known(wrong("SysUtil.cpp:SysUtil.token")).
+oracle_off(missed(X, Y)) :- oracle_missed(X, Y).
+oracle_off(wrong(X)) :- oracle_wrong(X).
+oracle_new(What) :- oracle_off(What), not oracle_known(What).
+oracle_mended(What) :- oracle_known(What), not oracle_off(What).
+alarm(oracle_new).  alarm(oracle_mended).

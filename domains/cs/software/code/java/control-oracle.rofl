@@ -36,3 +36,10 @@ fn_missed(N, K) :- fn_expect(N, K), not fn_said(N, K).
 fn_wrong(N, K) :- fn_said(N, K), not fn_expect(N, K).
 fn_score(H, M, W, N) :- H is count(F, K : fn_hit(F, K)), M is count(F2, K2 : fn_missed(F2, K2)), W is count(F3, K3 : fn_wrong(F3, K3)),
                         N is count(F4, K4 : fn_expect(F4, K4)).
+alarm(cf_wrong).  alarm(fn_wrong).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+fn_known(missed("App.Bag.Builder.add", reached)).  fn_known(missed("App.uncaught", never_returns)).
+fn_off(missed(X, Y)) :- fn_missed(X, Y).
+fn_new(What) :- fn_off(What), not fn_known(What).
+fn_mended(What) :- fn_known(What), not fn_off(What).
+alarm(fn_new).  alarm(fn_mended).

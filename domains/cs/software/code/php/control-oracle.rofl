@@ -48,3 +48,10 @@ run_refutes(T, always) :- always(T), run(R), not seen(R, T).
 run_refutes(T, never) :- never(T), seen(_, T).
 run_refutes(N, reached) :- reached(N), cf_probe_fn(_, N), run(R), not cf_ran(R, N).
 run_refutes(N, unreached) :- unreached(N), cf_ran(_, N).
+alarm(cf_wrong).  alarm(fn_wrong).
+-- what the model is known to miss or to get wrong here, row by row: one not named is an alarm, and so is one named that holds no more
+fn_known(missed("Holder.byString", reached)).
+fn_off(missed(X, Y)) :- fn_missed(X, Y).
+fn_new(What) :- fn_off(What), not fn_known(What).
+fn_mended(What) :- fn_known(What), not fn_off(What).
+alarm(fn_new).  alarm(fn_mended).
