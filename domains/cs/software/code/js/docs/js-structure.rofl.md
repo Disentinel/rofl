@@ -128,6 +128,8 @@ What this file calls a node, and what each word stands for:
 > the step (the statement around an expression, the label around a statement), whatever the sequence is: a block,
 > the arguments of a call, the operands of an operator. B runs its steps in the order of I.
 
+`seq_at` of B, I and S is read through its rules and never stored.
+
 <a id="seq_at"></a>A node B runs in order at an index I a step S either:
 
 1. if all of:

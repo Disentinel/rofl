@@ -344,6 +344,7 @@ write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D,
 write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D, inside[tree](W, E), not loop_holds[flow](W, E).
 loop_holds[flow](W, E)   :- own_read[flow](D, E), own_write[flow](D, W), inside[tree](L, E), repeats[value](L, _),
                             inside[tree](L, W), same_home[flow](L, E).
+view same_home(L, E).
 same_home[flow](L, E)    :- repeats[value](L, _), home_of[flow](L, F), home_of[flow](E, F).
 same_home[flow](L, E)    :- repeats[value](L, _), inside[tree](L, E), not home_of[flow](L, _), not home_of[flow](E, _).
 
@@ -1499,7 +1500,7 @@ keyed_runs_m[code](F, M) :- keyed_past_hub[code](F, M).
 keyed_runs_out[code](F) :- runs_outside[code](F).
 keyed_runs_out[code](F) :- eff_calls[code](F, G), keyed_runs_out[code](G).
 view keyed_calls_out(F).
-keyed_calls_out[code](F) :- eff_calls[code](F, G), at[tree](F, File, _), not at[tree](G, File, _).
+keyed_calls_out[code](F) :- eff_calls[code](F, G), at[tree](F, File, _), not fn_file[code](G, File).
 keyed_crosses[code](F) :- keyed_calls_out[code](F).
 keyed_crosses[code](F) :- eff_calls[code](F, G), keyed_crosses[code](G).
 -- the functions any of them is reached from, asked once and not once for each it reaches
@@ -1746,7 +1747,7 @@ keyed_outside_at[code](C, J) :- keyed_pbetween[code](C, J, Q), may_run[code](Q, 
 keyed_lost[code](C, J) :- keyed_outside_at[code](C, J), keyed_read_site[code](C, H, _, _), keyed_made[code](H, X),
                           keyed_handed[code](X).
 keyed_leaves[code](C, J) :- keyed_pbetween[code](C, J, Q), may_run[code](Q, G), at[tree](C, File, _),
-                            not at[tree](G, File, _).
+                            not fn_file[code](G, File).
 keyed_leaves[code](C, J) :- keyed_pbetween[code](C, J, Q), may_run[code](Q, G), at[tree](C, File, _),
                             at[tree](G, File, _), keyed_crosses[code](G).
 keyed_lost[code](C, J) :- keyed_leaves[code](C, J), keyed_read_site[code](C, H, _, _), keyed_made[code](H, X),
@@ -3078,6 +3079,7 @@ may_be[flow](R, lit, L) :- pat_src[flow](R, X), may_be[flow](X, lit, L).
 may_be[flow](T, open, open) :- pattern_elem[value](P, _, T), pat_in[code](_, P, T), may_be[flow](P, open, _).
 may_be[flow](T, open, open) :- pattern_elem[value](P, _, T), pat_in[code](_, P, T), opaque[flow](P).
 -- a for-of over what the model does not keep the elements of walks values it does not name
+view has_open(X).
 has_open[flow](X) :- may_be[flow](X, open, _).
 walks_unknown[flow](D) :- walks_over[flow](D, X), opaque[flow](X).
 walks_unknown[flow](D) :- walks_over[flow](D, X), has_open[flow](X).

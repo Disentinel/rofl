@@ -90,6 +90,8 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 > who does it: the function the call stands in, or the file, for code at its top
 
+`does_it` of C and F is read through its rules and never stored.
+
 <a id="does_it"></a>`does_it`(C, F) either:
 
 1. if [`x_fn`](js-text.rofl.md#x_fn)(C, F);
@@ -174,10 +176,12 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
   - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
   - X [reads the key](js-bundles.rofl.md#mem) of some node a key Q.
 
+<a id="field_name"></a>`field_name`(Q) if [`of_field`](#of_field)(something, Q).
+
 <a id="put_under"></a>`put_under`(Q, V) either:
 
-1. if [`of_field`](#of_field)(something, Q) and [`puts`](js-bundles.rofl.md#puts)(something, Q, V);
-2. if [`of_field`](#of_field)(something, Q), and some class [keeps](js-walk-language.rofl.md#kept) Q and V.
+1. if [`field_name`](#field_name)(Q) and [`puts`](js-bundles.rofl.md#puts)(something, Q, V);
+2. if [`field_name`](#field_name)(Q), and some class [keeps](js-walk-language.rofl.md#kept) Q and V.
 
 <a id="lent_under"></a>`lent_under`(Q) if [`put_under`](#put_under)(Q, V) and [`loaned`](#loaned)(V, something).
 

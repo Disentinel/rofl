@@ -5,6 +5,9 @@
 imports(audit, ast_oxc). imports(audit, main).
 edb(no_role).
 o_kind_seen[ast_oxc](K)   :- node[ast_oxc](_, K, _).
+-- (the order of a node's parts is a role too)
+roled[tree](N) :- nth[tree](N, _, _).
+roled[tree](N) :- strict[tree](N).
 o_kind_roled[ast_oxc](K)  :- roled[value](N), node[ast_oxc](N, K, _).
 o_kind_roled[ast_oxc](K)  :- roled[type](N), node[ast_oxc](N, K, _).
 o_kind_roled[ast_oxc](K)  :- roled[tree](N), node[ast_oxc](N, K, _).

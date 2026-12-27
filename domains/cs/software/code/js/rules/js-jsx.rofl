@@ -34,7 +34,7 @@ jsx_value[walk](X, X)      :- oxc_k[ast_oxc](X, jsxfragment).
 jsx_value[walk](X, X)      :- jsx_attr[walk](_, _, A), oxc_c[ast_oxc](A, value, 0, X), oxc_k[ast_oxc](X, string_literal).
 -- `<input disabled/>`: true
 jsx_said[walk](A, A)       :- jsx_bare[walk](A).
-jsx_bare[walk](A)          :- jsx_attr[walk](_, _, A), not oxc_c[ast_oxc](A, value, 0, _).
+jsx_bare[walk](A)          :- jsx_attr[walk](_, _, A), not child[ast_oxc](A, value, 0, _).
 may_be[flow](A, lit, true) :- jsx_bare[walk](A).
 jsx_spread[walk](P, X)     :- props_of[walk](_, P), oxc_c[ast_oxc](P, attributes, _, A), oxc_c[ast_oxc](A, argument, 0, X).
 spread[walk](P, X)         :- jsx_spread[walk](P, X).

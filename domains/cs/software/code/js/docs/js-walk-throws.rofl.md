@@ -22,8 +22,9 @@ Reads:
 - from js-named-calls: [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-text: [dropped](js-text.rofl.md#dropped), [is_fn](js-text.rofl.md#is_fn), [keyed_set](js-text.rofl.md#keyed_set), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [stored_at](js-text.rofl.md#stored_at), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_iter](js-text.rofl.md#x_iter), [x_nargs](js-text.rofl.md#x_nargs), [x_refuse](js-text.rofl.md#x_refuse), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [above_said](js-walk.rofl.md#above_said), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [tok_b](js-walk.rofl.md#tok_b)
+- from js-walk: [above_said](js-walk.rofl.md#above_said), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
+- from js-walk-paths: [tok_b](js-walk-paths.rofl.md#tok_b)
 
 ## Words
 
@@ -404,10 +405,10 @@ A node X is asked a job Y either:
 
 <a id="waits"></a>`waits`(T) if [`w_in`](#w_in)(T, something).
 
-<a id="w_in"></a>`w_in`(T, wait(A)) if a job T [is a door](js-walk.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) wait(A).
+<a id="w_in"></a>`w_in`(T, wait(A)) if a job T [is a door](js-walk-paths.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) wait(A).
 
 `w_in`(T, U) if all of:
-  - a job T [is a door](js-walk.rofl.md#tok_b);
+  - a job T [is a door](js-walk-paths.rofl.md#tok_b);
   - T [hands on](js-named-calls.rofl.md#jobs) a job U;
   - [`waits`](#waits)(U).
 

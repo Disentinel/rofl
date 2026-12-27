@@ -5,6 +5,9 @@
 imports(audit, ast_rs). imports(audit, main).
 edb(no_role).
 r_kind_seen[ast_rs](K)  :- node[ast_rs](_, K, _).
+-- (the order of a node's parts is a role too)
+roled[tree](N) :- nth[tree](N, _, _).
+roled[tree](N) :- strict[tree](N).
 r_kind_roled[ast_rs](K) :- roled[value](N), node[ast_rs](N, K, _).
 r_kind_roled[ast_rs](K) :- roled[type](N), node[ast_rs](N, K, _).
 r_kind_roled[ast_rs](K) :- roled[tree](N), node[ast_rs](N, K, _).

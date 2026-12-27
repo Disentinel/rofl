@@ -1245,7 +1245,7 @@ Declared as facts:
    - unless [`goes`](#goes)(Op, `even`).
 
 <a id="two_ints"></a>`two_ints`(E, Op, X, B) if all of:
-  - [`of_two_ints`](#of_two_ints)(Op);
+  - [`goes`](#goes)(Op, something);
   - [`int_operand`](#int_operand)(E, Op, 0, X);
   - [`int_operand`](#int_operand)(E, Op, 1, B).
 
@@ -2934,8 +2934,19 @@ Declared as facts:
 
 <a id="small_two"></a>`small_two`(E, Op, X, B) either:
 
-1. if [`two_ints`](#two_ints)(E, Op, X, B) and [`written_side`](#written_side)(E);
-2. if [`two_ints`](#two_ints)(E, Op, X, B), X < 50, X > -50, B < 50, and B > -50.
+1. if all of:
+   - [`written_side`](#written_side)(E);
+   - [`int_operand`](#int_operand)(E, Op, 0, X);
+   - [`int_operand`](#int_operand)(E, Op, 1, B);
+   - [`reckons`](#reckons)(Op);
+2. if [`small_int`](#small_int)(E, Op, 0, X) and [`small_int`](#small_int)(E, Op, 1, B).
+
+<a id="small_int"></a>`small_int`(E, Op, I, V) if [`reckons`](#reckons)(Op), [`int_operand`](#int_operand)(E, Op, I, V), V < 50, and V > -50.
+
+<a id="big_int"></a>`big_int`(E) either:
+
+1. if [`reckons`](#reckons)(Op), [`int_operand`](#int_operand)(E, Op, something, V), and V >= 50;
+2. if [`reckons`](#reckons)(Op), [`int_operand`](#int_operand)(E, Op, something, V), and V <= -50.
 
 <a id="written_side"></a>`written_side`(E) if all of:
   - [`operates`](#operates)(E, Op, something, X);
@@ -2973,19 +2984,25 @@ Declared as facts:
 `stops`(E) either:
 
 1. if all of:
-   - [`two_ints`](#two_ints)(E, Op, X, B);
-   - [`reckons`](#reckons)(Op);
+   - [`small_two`](#small_two)(E, something, X, B);
    - unless [`came_out`](#came_out)(E, X, B);
    - unless [`num`](#num)(E, something, something);
    - unless [`composed`](js-concat.rofl.md#composed)(E);
 2. if all of:
+   - [`big_int`](#big_int)(E);
+   - [`int_operand`](#int_operand)(E, something, 0, something);
+   - [`int_operand`](#int_operand)(E, something, 1, something);
+   - unless [`written_side`](#written_side)(E);
+   - unless [`num`](#num)(E, something, something);
+   - unless [`composed`](js-concat.rofl.md#composed)(E);
+3. if all of:
    - [`lit_operand`](#lit_operand)(E, Op, something, V);
    - [`reckons`](#reckons)(Op);
    - T is type_of(V);
    - T differs from `int`;
    - unless [`num`](#num)(E, something, something);
    - unless [`composed`](js-concat.rofl.md#composed)(E);
-3. if all of:
+4. if all of:
    - [`node_operand`](#node_operand)(E, Op, something, N);
    - [`reckons`](#reckons)(Op);
    - unless [`glued`](#glued)(N).

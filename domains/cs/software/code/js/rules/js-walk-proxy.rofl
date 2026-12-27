@@ -81,8 +81,8 @@ thing_of[walk](made(E, CD), CD) :- new[walk](E, CD).
 thing_of[walk](E, CD)       :- new[walk](E, CD).
 behind[walk](C, V)          :- comes_of[walk](N, V), is_fn[walk](V), callee[walk](C, N).
 asked_by[walk](V, M)        :- comes_of[walk](N, V), proxied[walk](V, _, _), reads_of[walk](N, M).
-behind[walk](C, F)          :- comes_of[walk](N, V), reads_of[walk](N, M), callee[walk](C, M), method_at[walk](V, M, F).
-method_at[walk](V, M, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F), mem[walk](M, _, K), callee[walk](_, M).
+behind[walk](C, F)          :- comes_of[walk](N, V), reads_of[walk](N, M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, F).
+method_of[walk](V, K, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F).
 trap_gave[walk](V)          :- comes_of[walk](_, V).
 trap_gave[walk](V)          :- part_is[walk](_, V).
 -- WHERE THE TRAP LETS THE READ THROUGH, `return t[k]`, `return Reflect.get(t, k)`, `return own[k]`: the target, or that table, is asked
@@ -133,7 +133,7 @@ part_given[walk](F, E)      :- src[walk](ret(F), E), takes[walk](E, E), pattern_
 value_asked[flow](E)        :- part_given[walk](F, E), out[walk](F, _).
 part_is[walk](F, V)         :- part_given[walk](F, E), value_of[walk](E, node, V), acts[walk](V).
 asked_by[walk](V, M)        :- part_is[walk](F, V), proxied[walk](V, _, _), reads_in[walk](rt(F), M).
-behind[walk](C, G)          :- part_is[walk](F, V), reads_in[walk](rt(F), M), callee[walk](C, M), method_at[walk](V, M, G).
+behind[walk](C, G)          :- part_is[walk](F, V), reads_in[walk](rt(F), M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, G).
 -- which members are read by a job that holds others
 opened[walk](rt(F))         :- part_is[walk](F, _).
 opened[walk](U)             :- opened[walk](T), j_tok[walk](T, U).

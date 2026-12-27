@@ -326,7 +326,7 @@ ordered[walk](Op, A, A, true)  :- two_ints[walk](_, Op, A, A), goes(Op, even).
 ordered[walk](Op, A, C, false) :- two_ints[walk](_, Op, A, C), A < C, goes(Op, more).
 ordered[walk](Op, A, C, false) :- two_ints[walk](_, Op, A, C), A > C, goes(Op, less).
 ordered[walk](Op, A, A, false) :- two_ints[walk](_, Op, A, A), goes(Op, _), not goes(Op, even).
-two_ints[walk](E, Op, A, B) :- of_two_ints(Op), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B).
+two_ints[walk](E, Op, A, B) :- goes(Op, _), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B).
 int_operand[walk](E, Op, I, V) :- of_two_ints(Op), lit_operand[walk](E, Op, I, V), int is type_of(V).
 of_two_ints(Op)            :- goes(Op, _).
 of_two_ints(Op)            :- reckons(Op).
@@ -762,8 +762,11 @@ operates[walk](E, Op, 0, L) :- bin_op[code](E, Op, L, _), reckons(Op).
 operates[walk](E, Op, 1, R) :- bin_op[code](E, Op, _, R), reckons(Op).
 edb(reckons). reckons("+"). reckons("-"). reckons("*"). reckons("/"). reckons("%").
 -- (two numbers that both come from elsewhere are reckoned while they are small: at a hundred places of vscode every number met every other)
-small_two[walk](E, Op, A, B) :- two_ints[walk](E, Op, A, B), written_side[walk](E).
-small_two[walk](E, Op, A, B) :- two_ints[walk](E, Op, A, B), A < 50, A > -50, B < 50, B > -50.
+small_two[walk](E, Op, A, B) :- written_side[walk](E), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B), reckons(Op).
+small_two[walk](E, Op, A, B) :- small_int[walk](E, Op, 0, A), small_int[walk](E, Op, 1, B).
+small_int[walk](E, Op, I, V) :- reckons(Op), int_operand[walk](E, Op, I, V), V < 50, V > -50.
+big_int[walk](E)           :- reckons(Op), int_operand[walk](E, Op, _, V), V >= 50.
+big_int[walk](E)           :- reckons(Op), int_operand[walk](E, Op, _, V), V <= -50.
 written_side[walk](E)      :- operates[walk](E, Op, _, X), reckons(Op), one_text[walk](X).
 sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "+", V is A + B, V < 200, V > -200.
 sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "-", V is A - B, V < 200, V > -200.
@@ -773,7 +776,8 @@ sum_is[walk](E, Op, A, B, V) :- small_two[walk](E, Op, A, B), Op = "%", B > 0, A
 worth[walk](E, V)          :- sum_is[walk](E, _, _, _, V).
 came_out[walk](E, A, B)    :- sum_is[walk](E, _, A, B, _).
 -- (a text joined to a text is js-concat.rofl's: a rule that joins may not read what it made)
-stops[walk](E)             :- two_ints[walk](E, Op, A, B), reckons(Op), not came_out[walk](E, A, B), not num[walk](E, _, _), not composed[flow](E).
+stops[walk](E)             :- small_two[walk](E, _, A, B), not came_out[walk](E, A, B), not num[walk](E, _, _), not composed[flow](E).
+stops[walk](E)             :- big_int[walk](E), int_operand[walk](E, _, 0, _), int_operand[walk](E, _, 1, _), not written_side[walk](E), not num[walk](E, _, _), not composed[flow](E).
 stops[walk](E)             :- lit_operand[walk](E, Op, _, V), reckons(Op), T is type_of(V), T != int, not num[walk](E, _, _), not composed[flow](E).
 stops[walk](E)             :- node_operand[walk](E, Op, _, N), reckons(Op), not glued[walk](N).
 -- `String(s)` of a text is that text
