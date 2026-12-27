@@ -45,6 +45,7 @@ Reads:
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
+  - <a id="parent"></a>`parent`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
@@ -80,12 +81,11 @@ Reads:
 
 <a id="test_in"></a>`test_in`(S, F, O) if [`of_test`](#of_test)(S, F, O) and [`arm_param`](#arm_param)(O, F, something).
 
-<a id="of_test"></a>`of_test`(S, F, G) if all of:
-  - [`stands_in`](#stands_in)(F, something, S);
-  - [`oxc_k`](#oxc_k)(S, `if_statement`);
-  - [`oxc_c`](#oxc_c)(S, `test`, 0, G).
+<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](#if_test)(S, G).
 
-`of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`oxc_c`](#oxc_c)(G, something, something, X).
+`of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`parent`](#parent)(G, X).
+
+<a id="if_test"></a>`if_test`(S, G) if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
 
 <a id="stands_in"></a>`stands_in`(F, K, S) if all of:
   - [`body`](#body)(F, B);
@@ -270,8 +270,7 @@ Reads:
   - [`arm_param`](#arm_param)(E, F, J).
 
 <a id="set_anew"></a>`set_anew`(S, F, J, I, W, Held) if all of:
-  - [`oxc_k`](#oxc_k)(S, `if_statement`);
-  - [`oxc_c`](#oxc_c)(S, `test`, 0, G);
+  - [`if_test`](#if_test)(S, G);
   - [`left_so`](#left_so)(G, F, I, W, Held);
   - [`executes_if`](#executes_if)(N, G, `truthy`);
   - [`nth`](#nth)(N, something, X);

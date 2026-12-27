@@ -2940,6 +2940,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", arm_param)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", only_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", test_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", of_test).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", if_test).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", stands_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", writes_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-arms.rofl", set_by_then).
