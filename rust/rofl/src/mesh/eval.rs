@@ -350,7 +350,7 @@ fn stand(prog: &Program, rule: usize, slots: &[Val]) -> u16 {
     (h >> 48).max(2) as u16
 }
 /// What a fact given, or a group folded, stands on.
-const GIVEN: u16 = 1;
+pub const GIVEN: u16 = 1;
 
 /// Whether a solution found at `cur` says the facts it was made of: where derivations are kept, and where a change
 /// asks whether one still stands.
@@ -617,6 +617,10 @@ pub struct Cx {
     pub hunted: bool,
     /// Or those one of which each is looked for, `hunt` then none of them.
     pub hunts: crate::mesh::HashSet<u64>,
+    /// Where every derivation of `hunt` is looked for (mesh/sought.rs), those found: what tells each (`stand`), then its rule
+    /// and three words a premise. And where in the image the row of each premise at hand lies.
+    pub sought: Option<Vec<(u16, Vec<u64>)>>,
+    places: [usize; 64],
     /// In a world kept live, the value each group this worker folded was given, by the relation and the group.
     pub folded: crate::mesh::HashMap<(usize, Vec<Val>), Vec<Val>>,
     /// A world kept and taken on by other rules: the rows a derivation of which a rule gone made, and a plan of
@@ -779,6 +783,8 @@ pub const REMOVED: u64 = u32::MAX as u64 - 2;
 pub const PAIR: u64 = 1 << 63;
 /// In a witness, a premise of no fact: an aggregate's empty group.
 pub const NONE: u64 = PAIR | 0xffff_ffff;
+/// In a derivation sought (mesh/sought.rs), a premise that is a row.
+pub const ROW: u64 = NONE - 1;
 
 /// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
 fn folded(prog: &Program, rel: usize) -> bool {
@@ -1032,7 +1038,7 @@ pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gon
             }
             out
         };
-        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Box::new(cut), parts: Default::default() });
+        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Box::new(cut), parts: Default::default(), sought: prog.wit && !prog.back.is_empty() });
         parts[st].take()?.into_iter().enumerate().for_each(|(me, a)| a.later(Arc::clone(&late), me));
         Some(())
     };
@@ -1132,6 +1138,16 @@ impl Starts {
 
 pub fn shards(prog: &Program, peers: usize) -> Shards {
     Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).chain(prog.rels.iter().map(|r| Arrangement::new(r.arity, vec![0]))).collect())).collect())
+}
+
+/// Every derivation of the fact `row`, `cx.hunt`, by `rules` read backwards from it, into `cx.sought`.
+pub fn seek(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, rules: &[crate::mesh::plan::Back], row: &[Val], slots: &mut [Val]) {
+    for b in rules {
+        if b.head.iter().zip(row).all(|(m, v)| matches_known(m, *v, slots)) {
+            let p = way(prog, arrs, 1, slots, b.plans[0], &b.plans[1..]);
+            exec(prog, arrs, cx, p, 0, slots, time(prog.strata as u64, 1, 0));
+        }
+    }
 }
 
 macro_rules! read_all {
@@ -2106,6 +2122,8 @@ impl Cx {
             hunt: None,
             hunted: false,
             hunts: Default::default(),
+            sought: None,
+            places: [0; 64],
             folded: Default::default(),
             removed: Vec::new(),
             fresh_plans: Vec::new(),
@@ -2233,6 +2251,20 @@ impl Cx {
             }
         }
         out[0] |= ((out.len() - 1) as u64) << 32;
+    }
+
+    /// The derivation at hand, each premise three words: a row by its relation and where the image holds it, a pair of a
+    /// closure, or none.
+    fn places_of(&self, prog: &Program, rule: usize) -> Vec<u64> {
+        let mut out = vec![rule as u64];
+        for (i, _) in prog.rules[rule].body.iter().enumerate().filter(|(_, b)| matches!(b, B::Pos(_) | B::Agg(..))) {
+            match self.prem[i] {
+                Prem::Row(_, _, rel) => out.extend([ROW, rel as u64, self.places[i] as u64]),
+                Prem::Pair(t, a, b) => out.extend([PAIR | t as u64, a, b]),
+                Prem::None | Prem::Fid(_) => out.extend([NONE; 3]),
+            }
+        }
+        out
     }
 
     /// How the solution at hand derived `fact`: what its rule's form keeps (mesh/form.rs). In a change it is whole.
@@ -3223,6 +3255,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             };
         }
         cx.stats.firings += 1;
+        if cx.sought.is_some() {
+            let d = (cx.hunt == Some(fid(rule.head.rel, &row[..n]))).then(|| (stand(prog, plan.rule, slots), cx.places_of(prog, plan.rule)));
+            if let Some(s) = &mut cx.sought { s.extend(d) }
+            return;
+        }
         if cx.unk > 0 {
             conclude_unknown(prog, cx, p, cur, &mut row, n);
             return;
@@ -3308,7 +3345,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 }
             };
             let perm = &prog.stores[st].perm;
-            let sk = seek.as_ref().and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
+            let sk = seek.as_ref().filter(|_| cx.sought.is_none()).and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
             let mut each = |row: &[Val]| {
                 cx.stats.reads += 1;
                 if let Some(c) = cx.stats.by_plan.get_mut(p) {
@@ -3327,6 +3364,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                 }
                 cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel as u32);
+                if cx.sought.is_some() {
+                    cx.places[*at] = crate::mesh::store::LIES.take();
+                }
                 exec(prog, arrs, cx, p, k + 1, slots, cur);
             };
             match sk {
@@ -3563,8 +3603,13 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut found = None;
             let (ver, vc) = view(cur);
             // (the row outlives the look)
-            arrs[o][st].batches();
-            arrs[o][st].look(ki, &kb[..n], ver, vc, |row| found = Some((row[n], row.as_ptr())));
+            if cx.sought.is_none() {
+                arrs[o][st].batches();
+            }
+            arrs[o][st].look(ki, &kb[..n], ver, vc, |row| {
+                cx.places[*at] = crate::mesh::store::LIES.take();
+                found = Some((row[n], row.as_ptr()));
+            });
             cx.prem[*at] = match found {
                 Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
                 None => Prem::None,

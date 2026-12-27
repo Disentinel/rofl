@@ -308,7 +308,8 @@ fn a_killed_spill_leaves_no_file() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// A question over a world whose explanations fit neither the memory nor the disk, no file of its own kept elsewhere.
+/// A question over a world whose explanations fit neither the memory nor the disk, no file of its own kept elsewhere
+/// (it reads a join, so they are recorded and not sought).
 fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Output {
     let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
     c.args([verb, "q(n1)"]).arg(file).env("XDG_CACHE_HOME", dir).env("ROFL_WATCH_MS", "1").env_remove("ROFL_MEMORY");
@@ -322,7 +323,7 @@ fn asked(verb: &str, file: &Path, dir: &Path, small: bool) -> std::process::Outp
 fn explanations_that_do_not_fit_are_left_out_and_said() {
     let d = dir("unproved");
     let file = d.join("w.rofl");
-    let mut text = String::from("edb(e).\nr(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\nq(X) :- r(X, X).\n");
+    let mut text = String::from("edb(e).\nr(X, Y) :- e(X, Y).\nr(X, Z) :- r(X, Y), e(Y, Z).\nq(X) :- r(X, X), all(all, _).\nlattice all(K, union S).\nall(all, set(X)) :- e(X, n0).\n");
     for i in 0..1300 {
         (1..4).for_each(|k| text += &format!("e(n{i}, n{}).\n", (i + k * 7) % 1300));
     }

@@ -340,6 +340,10 @@ check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fai
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "a_rule_unfolded_through_views_is_named_once_with_its_copies", test).
+check[checks]("rust/rofl/tests/sought.rs", "a_proof_sought_is_the_proof_recorded", test).
+check[checks]("rust/rofl/tests/sought.rs", "a_why_after_an_edit_is_sought_too", test).
+check[checks]("rust/rofl/tests/sought.rs", "a_world_that_keeps_its_provenance_records_it", test).
+check[checks]("rust/rofl/tests/sought.rs", "a_damaged_part_is_said_and_never_read", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_question_loads_only_the_rows_it_reaches", test).
 check[checks]("rust/rofl/tests/sql.rs", "an_argument_is_bound_never_written_into_the_query", test).
 check[checks]("rust/rofl/tests/sql.rs", "a_template_a_rule_builds_is_refused", test).
@@ -1467,6 +1471,7 @@ test_file[checks]("rust/rofl/tests/scan.rs").
 test_file[checks]("rust/rofl/tests/serve_limit.rs").
 test_file[checks]("rust/rofl/tests/served.rs").
 test_file[checks]("rust/rofl/tests/slow_rule.rs").
+test_file[checks]("rust/rofl/tests/sought.rs").
 test_file[checks]("rust/rofl/tests/sql.rs").
 test_file[checks]("rust/rofl/tests/stages.rs").
 test_file[checks]("rust/rofl/tests/structure.rs").

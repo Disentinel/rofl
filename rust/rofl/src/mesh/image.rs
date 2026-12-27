@@ -197,6 +197,12 @@ impl Image {
         }
     }
 
+    /// Whether the rows of the relations `rs` are the ones written.
+    pub fn whole_at(&self, rs: &[usize]) -> bool {
+        let all = self.words.all();
+        threads(rs.len(), |i| self.rels.get(rs[i]).is_none_or(|r| r.sum.is_none_or(|s| *r.whole.get_or_init(|| sum(r.rows(all)) == s)))).into_iter().all(|x| x)
+    }
+
     /// The rows a question over the relations `qs` name reads: theirs in every book, what says the world was cut
     /// (`shrug`), and where values were placed (`site[fixpointplan]` and the relations it names), for its places.
     pub fn rows_for(&self, qs: &[&str]) -> Vec<Rows<'_>> {
@@ -229,6 +235,11 @@ impl Image {
     /// reading it.
     pub fn state_unchecked(&self) -> (&[u64], Option<u64>) {
         (&self.words.all()[self.state.0.clone()], self.state.1)
+    }
+
+    /// Whether it keeps its rows and no derivation.
+    pub fn rows_alone(&self) -> bool {
+        super::resume::is_rows(self.state_in_place())
     }
 
     /// The workers' state as the file holds it, read in place for the rest of the process and not checked whole:
@@ -283,7 +294,7 @@ pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64])
     out.concat()
 }
 
-/// The words of `encode` written at `path`, synced, the rows lent where they lie and the state handed over: a world
+/// The words of `encode` written at `path`, synced, the rows lent where they lie and the state handed over, then what each file states: a world
 /// larger than the heap is written as it is held, never copied whole. The state goes as it is written, so its length
 /// and its sum, which come before it, are put in their place last. The bytes written.
 pub fn write(path: &str, img: &Image, state: super::resume::Given) -> std::io::Result<u64> {

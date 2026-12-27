@@ -65,14 +65,27 @@ impl Settled {
     const CLOSED: u32 = u32::MAX;
 
     fn of(mut self, n: usize) -> Settled {
-        if self.order.len() != n {
+        if self.order.is_empty() {
             self = Settled { order: vec![0; n], h: vec![0; n] };
+        } else if self.order.len() < n {
+            self.order.resize(n, 0);
+            self.h.resize(n, 0);
         }
         self
     }
 
     fn get(&self, v: u32) -> Option<u32> {
         self.h.get(v as usize)?.checked_sub(1)
+    }
+
+    /// The order `v` was met in; a fact met since the columns were made has its place in them now.
+    fn order(&mut self, v: u32) -> &mut u32 {
+        if self.order.len() <= v as usize {
+            let n = (v as usize + 1).next_power_of_two();
+            self.order.resize(n, 0);
+            self.h.resize(n, 0);
+        }
+        &mut self.order[v as usize]
     }
 
     fn set(&mut self, v: u32, h: u32) {
@@ -147,8 +160,8 @@ pub struct Why<'a> {
     /// The fact the next body told concludes: what its head binds.
     head: Option<u64>,
     /// An aggregate's or a threshold's members by their group: (relation, group width) to the group's hash and a
-    /// member's id, sorted.
-    groups: HashMap<(usize, usize), Vec<(u64, u64)>>,
+    /// member's id and place, sorted.
+    groups: HashMap<(usize, usize), Vec<(u64, u64, (u32, u32))>>,
     /// The heights settled: of what was asked and all it stands on.
     settled: Settled,
     /// The facts settled so far in a world with join lattices, where each cover is chosen again over all of them.
@@ -517,7 +530,7 @@ impl<'a> Why<'a> {
             }
             row.push(super::wn::val_of(&h, *a));
         }
-        let f = crate::mesh::eval::fid(rel, &row);
+        let f = self.at.meet_row(self.sets, rel, &row);
         let Some((w, r, i)) = self.at.get(f) else {
             // an instance of an open answer holds by the answer
             let any = crate::mesh::eval::any();
@@ -548,7 +561,7 @@ impl<'a> Why<'a> {
     fn prem_rules(&self, wt: &[u64]) -> Vec<String> {
         Self::prems(wt).into_iter().map(|p| {
             let Some((pw, pr, pi)) = self.at.get(p) else { return String::new() };
-            self.sets[pw as usize][pr as usize].witnesses(pi as usize).first().map(|x| self.rule_id(x).to_string()).unwrap_or_default()
+            self.sets[pw as usize].wits(pr as usize, pi as usize).first().map(|x| self.rule_id(x).to_string()).unwrap_or_default()
         }).collect()
     }
 
@@ -633,7 +646,7 @@ impl<'a> Why<'a> {
                     continue;
                 }
                 let (mw, mr, mi) = me.at.get(f).unwrap();
-                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize].wits(mr as usize, mi as usize);
                 for (wi, wt) in wits.iter().enumerate() {
                     if wits[..wi].contains(wt) {
                         continue;
@@ -648,7 +661,7 @@ impl<'a> Why<'a> {
                 .into_iter()
                 .map(|(m, f)| {
                     let (mw, mr, mi) = me.at.get(f).unwrap();
-                    let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
+                    let wits: Vec<Vec<u64>> = me.sets[mw as usize].wits(mr as usize, mi as usize);
                     let h = wits.iter().map(|wt| me.member_height(wt, ag.skip)).min().unwrap_or(0);
                     (h, m, f, 0)
                 })
@@ -659,7 +672,7 @@ impl<'a> Why<'a> {
         if !extreme_of(&ag.op) {
             for x in members.iter_mut() {
                 let Some((mw, mr, mi)) = me.at.get(x.2) else { continue };
-                let wits: Vec<Vec<u64>> = me.sets[mw as usize][mr as usize].witnesses(mi as usize);
+                let wits: Vec<Vec<u64>> = me.sets[mw as usize].wits(mr as usize, mi as usize);
                 // (derivations that read the same are told once: what tells them apart is not shown)
                 let mut ranked: Vec<(u32, Vec<String>, usize)> = Vec::new();
                 let mut read = HashSet::default();
@@ -693,7 +706,7 @@ impl<'a> Why<'a> {
             .map(|m| {
                 let mut t = me.show(m.2);
                 if let Some((mw, mr, mi)) = me.at.get(m.2) {
-                    let wt = me.sets[mw as usize][mr as usize].witnesses(mi as usize).get(m.3).map(|x| x.to_vec()).unwrap_or_default();
+                    let wt = me.sets[mw as usize].wits(mr as usize, mi as usize).get(m.3).map(|x| x.to_vec()).unwrap_or_default();
                     if !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED {
                         for p in Self::prems(&wt) {
                             t.push('|');
@@ -746,14 +759,14 @@ impl<'a> Why<'a> {
             }
             me.line(depth + 1, &format!("#{} {m} h={}", k + 1, said(h)));
             let Some((mw, mr, mi)) = me.at.get(f) else { continue };
-            let wit = me.sets[mw as usize][mr as usize].witnesses(mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
+            let wit = me.sets[mw as usize].wits(mr as usize, mi as usize).get(wi).map(|x| x.to_vec()).unwrap_or_default();
             if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                 call!(me, wp, Why::body(wp, ag.skip, wit.to_vec(), depth + 2, all));
             }
             if all {
                 for (j, wi) in alts.get(&f).cloned().unwrap_or_default().into_iter().enumerate() {
                     me.line(depth + 1, &format!("#{}.{} {m} [another derivation]", k + 1, j + 2));
-                    let wit = me.sets[mw as usize][mr as usize].witnesses(mi as usize)[wi].to_vec();
+                    let wit = me.sets[mw as usize].wits(mr as usize, mi as usize)[wi].to_vec();
                     call!(me, wp, Why::body(wp, ag.skip, wit.to_vec(), depth + 2, all));
                 }
             }
@@ -874,7 +887,7 @@ impl<'a> Why<'a> {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
                             let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                            let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize);
+                            let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
                             for (wi, wt) in wits.iter().enumerate() {
                                 // the same derivation found twice is one
                                 if wits[..wi].contains(wt) {
@@ -910,7 +923,7 @@ impl<'a> Why<'a> {
                         let list = d.list(&proj);
                         out[2].extend([c, n, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize);
+                        let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
                         // one derivation of a member stands for it: the one reached, or the least by its premises' keys
                         let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
                         let sig = |ps: &Vec<val::Val>| {
@@ -986,7 +999,7 @@ impl<'a> Why<'a> {
                         let list = d.list(&proj);
                         out[2].extend([c, k, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().next().unwrap_or_default();
+                        let wit = self.sets[mw as usize].wits(mr as usize, mi as usize).into_iter().next().unwrap_or_default();
                         if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                             for p in self.prem_terms(def.skip, &wit) {
                                 out[3].extend([c, k, p]);
@@ -1712,7 +1725,7 @@ impl<'a> Why<'a> {
         let def = &self.prog.thrs[t];
         let (of, n) = (def.of, def.group);
         let mut ms = Vec::new();
-        for sh in self.sets {
+        for (w, sh) in self.sets.iter().enumerate() {
             let set = &sh[of];
             for j in 0..set.n {
                 if set.dead(j) {
@@ -1720,7 +1733,9 @@ impl<'a> Why<'a> {
                 }
                 let row = set.row(j);
                 if &row[..n] == g {
-                    ms.push((0, row[n..].to_vec(), crate::mesh::eval::fid(of, row)));
+                    let f = crate::mesh::eval::fid(of, row);
+                    self.at.meet(f, (w as u32, of as u32, j as u32));
+                    ms.push((0, row[n..].to_vec(), f));
                 }
             }
         }
@@ -1765,7 +1780,7 @@ impl<'a> Why<'a> {
             me.line(depth + 1, &format!("#{} {s} h={}", k + 1, said(h)));
             if let Some((w, rel, i)) = me.at.get(f) {
                 // (the member's lowest derivation, by what it reads: whichever came first is the world's history)
-                let wits: Vec<Vec<u64>> = me.sets[w as usize][rel as usize].witnesses(i as usize);
+                let wits: Vec<Vec<u64>> = me.sets[w as usize].wits(rel as usize, i as usize);
                 let wit = match wits.iter().all(|wt| !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED) {
                     true => {
                         let keys: Vec<(u32, Vec<String>)> = wits.iter().map(|wt| {
@@ -1787,7 +1802,7 @@ impl<'a> Why<'a> {
     /// Every fact's height at once: a fact is settled by its first derivation whose premises all are, so a recursion
     /// through a fact still open never stands for it.
     fn settle_heights(&mut self) {
-        let n = self.at.pairs().len();
+        let n = self.at.len();
         self.build_joins();
         let all = 0..(n + self.joins.as_ref().unwrap().ids.len()) as u32;
         self.whole = self.settle_over(all.collect());
@@ -1797,7 +1812,7 @@ impl<'a> Why<'a> {
     /// where a wall stopped it, what was settled by then kept.
     fn settle_over(&mut self, roots: Vec<u32>) -> bool {
         self.build_joins();
-        let n = self.at.pairs().len();
+        let n = self.at.len();
         let mut joins = self.joins.take().unwrap();
         joins.cover = HashMap::default();
         let whole = if joins.ids.is_empty() {
@@ -1827,7 +1842,7 @@ impl<'a> Why<'a> {
     /// A fact's or a contribution's place in the columns the heights are kept in.
     fn node(&self, joins: Option<&Joins>, f: u64) -> Option<u32> {
         if let Some(&k) = joins.and_then(|j| j.node.get(&f)) {
-            return Some(self.at.pairs().len() as u32 + k);
+            return Some(self.at.len() as u32 + k);
         }
         self.at.pos(f).map(|p| p as u32)
     }
@@ -1836,12 +1851,12 @@ impl<'a> Why<'a> {
     fn group(&mut self, of: usize, n: usize, g: &[val::Val]) -> Vec<u64> {
         let sets = self.sets;
         let by = self.groups.entry((of, n)).or_insert_with(|| {
-            let mut by: Vec<(u64, u64)> = Vec::new();
-            for sh in sets {
+            let mut by: Vec<(u64, u64, (u32, u32))> = Vec::new();
+            for (w, sh) in sets.iter().enumerate() {
                 let s = &sh[of];
                 for j in (0..s.n).filter(|&j| !s.dead(j)) {
                     let r = if s.w == 0 { &[][..] } else { s.row(j) };
-                    by.push((val::hash_row(0, &r[..n]), crate::mesh::eval::fid(of, r)));
+                    by.push((val::hash_row(0, &r[..n]), crate::mesh::eval::fid(of, r), (w as u32, j as u32)));
                 }
             }
             // (stable: a group's members stay in the order the workers hold them)
@@ -1850,7 +1865,10 @@ impl<'a> Why<'a> {
         });
         let h = val::hash_row(0, g);
         let from = by.partition_point(|x| x.0 < h);
-        by[from..].iter().take_while(|x| x.0 == h).map(|x| x.1).collect()
+        by[from..].iter().take_while(|x| x.0 == h).map(|&(_, f, (w, j))| {
+            self.at.meet(f, (w, of as u32, j));
+            f
+        }).collect()
     }
 
     /// What `node` stands on: each derivation with how it folds its premises, the height it has before them and its
@@ -1859,7 +1877,7 @@ impl<'a> Why<'a> {
     fn stands_on(&mut self, joins: &Joins, first: Option<&Settled>, node: u32) -> Vec<Der> {
         let prog = self.prog;
         let at = self.at.clone();
-        let n = at.pairs().len();
+        let n = if joins.ids.is_empty() { usize::MAX } else { at.len() };
         let of = |k: Fold, ps: Vec<(u64, u32)>| -> Option<Der> {
             let mut on: Vec<(u32, u32)> = Vec::with_capacity(ps.len());
             for (p, up) in ps {
@@ -1926,7 +1944,7 @@ impl<'a> Why<'a> {
         }
         // a lattice's closed value is its cell
         if let Some(l) = prog.rels.iter().position(|r| r.fin == Some(rel)) {
-            return of(Fold::Max, vec![(crate::mesh::eval::fid(l, set.row(i)), 0)]).into_iter().collect();
+            return of(Fold::Max, vec![(at.meet_row(sets, l, set.row(i)), 0)]).into_iter().collect();
         }
         let mut wits = self.wits(f);
         let mut out = Vec::new();
@@ -1958,7 +1976,7 @@ impl<'a> Why<'a> {
         let mut order = 0u32;
         let mut n = 0usize;
         for &r in roots {
-            if s.order[r as usize] != 0 {
+            if *s.order(r) != 0 {
                 continue;
             }
             let mut enter = Some(r);
@@ -1969,14 +1987,14 @@ impl<'a> Why<'a> {
                         return false;
                     }
                     order += 1;
-                    s.order[v as usize] = order;
+                    *s.order(v) = order;
                     open.push(v);
                     if let Some(m) = met.as_deref_mut() {
                         m.push(v);
                         // (every contribution of a value held is there to be chosen for its cover)
-                        if (v as usize) < self.at.pairs().len() {
+                        if (v as usize) < self.at.len() {
                             let more = joins.of_live.get(&self.at.entry(v as usize).0).into_iter().flatten();
-                            let more: Vec<(u32, u32)> = more.filter_map(|c| joins.node.get(c)).map(|c| (self.at.pairs().len() as u32 + c, 0)).collect();
+                            let more: Vec<(u32, u32)> = more.filter_map(|c| joins.node.get(c)).map(|c| (self.at.len() as u32 + c, 0)).collect();
                             let mut ders = self.stands_on(joins, first, v);
                             ders.push(Der { k: Fold::None, on: more });
                             path.push(Frame { v, low: order, ders, at: (0, 0) });
@@ -1993,7 +2011,7 @@ impl<'a> Why<'a> {
                         continue;
                     };
                     top.at.1 += 1;
-                    match s.order[p as usize] {
+                    match *s.order(p) {
                         0 => {
                             enter = Some(p);
                             break;
@@ -2009,7 +2027,7 @@ impl<'a> Why<'a> {
                 if let Some(up) = path.last_mut() {
                     up.low = up.low.min(done.low);
                 }
-                if done.low != s.order[done.v as usize] {
+                if done.low != *s.order(done.v) {
                     continue;
                 }
                 let from = open.iter().rposition(|&x| x == done.v).unwrap();
@@ -2028,7 +2046,7 @@ impl<'a> Why<'a> {
                     }
                 }
                 for v in part {
-                    s.order[v as usize] = Settled::CLOSED;
+                    *s.order(v) = Settled::CLOSED;
                 }
             }
         }
@@ -2284,7 +2302,7 @@ impl<'a> Why<'a> {
         let mut wits: Vec<Vec<u64>> = Vec::new();
         // (the same derivation found twice is one: a change that took it out and found it again keeps both)
         let mut once: HashSet<Vec<u64>> = HashSet::default();
-        wits.extend(self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().filter(|wt| once.insert(wt.clone())));
+        wits.extend(self.sets[w as usize].wits(rel as usize, i as usize).into_iter().filter(|wt| once.insert(wt.clone())));
         if self.prog.rels[rel as usize].open && wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) {
             let row = self.row(f).unwrap_or_default();
             let any = crate::mesh::eval::any();
@@ -2365,7 +2383,7 @@ impl<'a> Why<'a> {
         let mut out = Vec::new();
         let def = &self.prog.trees[t];
         while let Some(q) = self.prog.closure(t, self.sets).parent(d) {
-            out.push(crate::mesh::eval::fid(def.of, &[q, d]));
+            out.push(self.at.meet_row(self.sets, def.of, &[q, d]));
             if q == p {
                 break;
             }
@@ -2475,7 +2493,7 @@ impl<'a> Why<'a> {
                 continue;
             }
             let Some((w, rel, i)) = self.at.get(x) else { continue };
-            let ws: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(&wt) }).collect();
+            let ws: Vec<Vec<u64>> = self.sets[w as usize].wits(rel as usize, i as usize).into_iter().map(|wt| if (wt[0] & 0xffff_ffff) >= FOLDED { Vec::new() } else { Self::prems(&wt) }).collect();
             for wt in &ws {
                 todo.extend(wt.iter().copied());
             }
@@ -2601,7 +2619,7 @@ impl<'a> Why<'a> {
                 if r.len() > g.len() && r[..g.len()] == *g {
                     // the member is the fact of `p@count` its projection was read from
                     let m = crate::mesh::eval::fid(ag.of, r);
-                    let m = set.witnesses(j).first().and_then(|w| Self::prems(w).first().copied()).unwrap_or(m);
+                    let m = sh.wits(ag.of, j).first().and_then(|w| Self::prems(w).first().copied()).unwrap_or(m);
                     ms.push((0, r[g.len()..].iter().map(|x| term_key(*x)).collect(), m));
                 }
             }
@@ -2799,7 +2817,7 @@ impl<'a> Why<'a> {
             me.line(depth, &format!("{head}  <= {} @tick 0", def.step));
             call!(me, wp, Why::pair(wp, t, p, q, depth + 1, all));
         }
-        call!(me, wp, Why::tell(wp, crate::mesh::eval::fid(def.of, &[q, d]), depth + 1, all));
+        call!(me, wp, Why::tell(wp, me.at.meet_row(me.sets, def.of, &[q, d]), depth + 1, all));
     }
 
     async fn tell(wp: Wp<'a>, f: u64, depth: usize, all: bool) {
@@ -2825,11 +2843,11 @@ impl<'a> Why<'a> {
         // a lattice's closed value is its cell
         if let Some(l) = me.prog.rels.iter().position(|r| r.fin == Some(rel as usize)) {
             let row = me.row(f).unwrap_or_default();
-            return call!(me, wp, Why::tell(wp, crate::mesh::eval::fid(l, &row), depth, all));
+            return call!(me, wp, Why::tell(wp, me.at.meet_row(me.sets, l, &row), depth, all));
         }
         // a cell the data stratified is read as given; it is the aggregate's own
         if let Some(&(into, _)) = me.prog.ds.iter().find(|x| x.1 == rel as usize) {
-            let into = crate::mesh::eval::fid(into, &me.row(f).unwrap_or_default());
+            let into = me.at.meet_row(me.sets, into, &me.row(f).unwrap_or_default());
             if me.at.get(into).is_some() {
                 return call!(me, wp, Why::tell(wp, into, depth, all));
             }
@@ -3336,7 +3354,7 @@ fn in_bound(prog: &Program, w: &Why, wit: &[u64]) -> Vec<Vec<val::Val>> {
                 let holds = rule.body[k + 1..].iter().all(|x| match x {
                     B::Neg(a) => {
                         let row: Vec<val::Val> = a.args.iter().map(|t| crate::mesh::eval::build(t, &s2)).collect();
-                        w.at.get(crate::mesh::eval::fid(a.rel, &row)).is_none()
+                        w.at.get(w.at.meet_row(w.sets, a.rel, &row)).is_none()
                     }
                     B::Op(o, l, rr) if o != "is" && o != "in" => crate::mesh::eval::test(o, l, rr, &s2),
                     _ => true,
@@ -3410,6 +3428,14 @@ fn extreme_of(op: &str) -> bool {
 pub struct At {
     own: Vec<[u64; 2]>,
     kept: Option<(&'static [[u64; 2]], &'static [u64], Vec<std::sync::OnceLock<bool>>)>,
+    /// Of a world kept without derivations, the facts a walk met, in the order it did (mesh/sought.rs).
+    met: Option<std::sync::Mutex<Met>>,
+}
+
+#[derive(Default)]
+struct Met {
+    at: HashMap<u64, u32>,
+    facts: Vec<(u64, (u32, u32, u32))>,
 }
 
 /// The place of `f` in a column sorted by ids, which are hashes and so lie evenly: looked for about where its value puts
@@ -3452,14 +3478,50 @@ impl At {
         }
         v.sort_unstable();
         v.dedup_by_key(|x| x[0] >> 1);
-        std::sync::Arc::new(At { own: v, kept: None })
+        std::sync::Arc::new(At { own: v, kept: None, met: None })
     }
 
     /// The index kept in a file: its pairs and the sums of its parts.
     pub fn of_map(pairs: &'static [u64], sums: &'static [u64]) -> std::sync::Arc<At> {
         // SAFETY: two words make a pair, laid out as the words are and aligned as they are
         let pairs = unsafe { std::slice::from_raw_parts(pairs.as_ptr().cast::<[u64; 2]>(), pairs.len() / 2) };
-        std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())) })
+        std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())), met: None })
+    }
+
+    /// An index of no fact yet, each put in as a walk meets it.
+    pub fn found() -> std::sync::Arc<At> {
+        std::sync::Arc::new(At { own: Vec::new(), kept: None, met: Some(Default::default()) })
+    }
+
+    fn met(&self) -> Option<std::sync::MutexGuard<'_, Met>> {
+        self.met.as_ref().map(|m| m.lock().unwrap())
+    }
+
+    /// Fact `f`, at `place`, met by a walk.
+    pub fn meet(&self, f: u64, place: (u32, u32, u32)) {
+        if let Some(mut m) = self.met() {
+            let Met { at, facts } = &mut *m;
+            at.entry(f).or_insert_with(|| {
+                facts.push((f, place));
+                facts.len() as u32 - 1
+            });
+        }
+    }
+
+    /// The fact `row` of `rel`, met now where a walk meets the facts one by one.
+    pub fn meet_row(&self, sets: &[Shard], rel: usize, row: &[val::Val]) -> u64 {
+        let f = crate::mesh::eval::fid(rel, row);
+        if self.met.is_some() {
+            if let Some((w, i)) = sets.iter().enumerate().find_map(|(w, sh)| Some((w, sh[rel].find(row)?))) {
+                self.meet(f, (w as u32, rel as u32, i as u32));
+            }
+        }
+        f
+    }
+
+    /// How many facts it holds: of one that grows, any more a walk may meet.
+    pub fn len(&self) -> usize {
+        self.met().map_or(self.pairs().len(), |m| m.facts.len())
     }
 
     pub fn pairs(&self) -> &[[u64; 2]] {
@@ -3477,11 +3539,14 @@ impl At {
     }
 
     pub fn get(&self, f: u64) -> Option<(u32, u32, u32)> {
-        self.pos(f).map(|i| At::place(self.pairs()[i][1]))
+        self.pos(f).map(|i| self.entry(i).1)
     }
 
     /// A fact's place in the column.
     pub fn pos(&self, f: u64) -> Option<usize> {
+        if let Some(m) = self.met() {
+            return m.at.get(&f).map(|&i| i as usize);
+        }
         let pairs = self.pairs();
         if let Some((p, sums, checked)) = &self.kept {
             let b = (f >> 55) as usize;
@@ -3500,6 +3565,9 @@ impl At {
 
     /// The fact at place `i`: its id, and its worker, relation and row.
     pub fn entry(&self, i: usize) -> (u64, (u32, u32, u32)) {
+        if let Some(m) = self.met() {
+            return m.facts[i];
+        }
         let x = self.pairs()[i];
         (x[0] >> 1, At::place(x[1]))
     }
