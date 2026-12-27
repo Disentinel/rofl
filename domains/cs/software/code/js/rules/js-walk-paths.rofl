@@ -15,8 +15,8 @@ path_put[walk](F, I, J)    :- cut_by_dots[walk](F, I), is_param[walk](V, F, J), 
 -- One named so that keeps no tree loses nothing: `of_p(K)` is opened there as any job is
 path_get[walk](F, I)       :- gets_as[walk](W, J), member_call[flow](C, _, W), arg_at[flow](C, J, A), is_param[walk](A, F, I), ret_lit[walk](F, C).
 path_get[walk](F, I)       :- path_get[walk](G, J), resolves[code](C, G), arg_at[flow](C, J, A), is_param[walk](A, F, I), ret_lit[walk](F, C).
-path_put[walk](F, I, J)    :- puts_as[walk](W, K, M), member_call[flow](C, _, W), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
-path_put[walk](F, I, J)    :- path_put[walk](G, K, M), resolves[code](C, G), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
+path_put[walk](F, I, J)    :- member_call[flow](C, _, W), puts_as[walk](W, K, M), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
+path_put[walk](F, I, J)    :- resolves[code](C, G), path_put[walk](G, K, M), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_param[walk](V, F, J).
 gets_as[walk](W, I)        :- get_by[walk](W, _, I).
 puts_as[walk](W, I, J)     :- put_by[walk](W, _, I, J).
 get_by[walk](W, F, I)      :- path_get[walk](F, I), named_so[walk](F, W).
