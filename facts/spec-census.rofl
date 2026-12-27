@@ -208,6 +208,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_lattice", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_edited_in_short_memory", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_of_plain_rules", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_lattice", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_tree", test).
@@ -271,6 +272,7 @@ check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_killed_spill_leaves_no_file", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "explanations_that_do_not_fit_are_left_out_and_said", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "heights_and_proofs_that_rules_read_are_whole_in_short_memory", test).
+check[checks]("rust/rofl/tests/mesh_spill.rs", "an_edit_lets_go_of_the_indexes_no_layer_reads_any_more", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/nesting.rs", "an_endless_nesting_is_stopped_by_name", test).
