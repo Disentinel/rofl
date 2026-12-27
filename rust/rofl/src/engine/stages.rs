@@ -19,11 +19,6 @@ pub struct Stage {
 }
 
 impl Eval {
-    /// Whether the plan cuts a book (`cut[fixpointplan](B)`): the world is evaluated in two stages.
-    pub fn staged(&mut self) -> bool {
-        !self.cut_books().is_empty()
-    }
-
     /// The books the plan cuts: `cut[fixpointplan](B)`.
     fn cut_books(&mut self) -> Vec<Sym> {
         let (rel, book) = (self.h.intern("cut"), self.h.intern("fixpointplan"));

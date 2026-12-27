@@ -1,5 +1,5 @@
--- The same chain across three files: two edges join nodes of two files, so the engines hold the tree whole.
--- examples/store/trees.sh runs it alone and on three engines and compares the answers (docs/cli.md, *One world on several engines*).
+-- The same chain across three files: two edges join nodes of two files.
+-- examples/store/trees.sh runs it alone and in three processes and compares the answers (docs/cli.md, *One world on several engines*).
 tree edge(P, C) closure anc.
 edge(P, C) :- link(P, C).
 top(X) :- leaf(L), anc(X, L).
