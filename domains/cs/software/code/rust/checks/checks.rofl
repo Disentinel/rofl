@@ -445,8 +445,14 @@ made_in[check](k(D, P), R) :- lock_named[check](D, P, k(D, P)), assign[value](L,
 alone[check](R, K1, K2) :- order[check](K1, _, K2, _, _, R), made_in[check](K1, R).
 alone[check](R, K1, K2) :- order[check](K1, _, K2, _, _, R), made_in[check](K2, R).
 crossed[check](W, W2, R, R2, K1, K2) :- order[check](K1, H1, K2, H2, W, R), order[check](K2, G2, K1, G1, W2, R2), clash(H1, G1), clash(H2, G2).
-two_orders[check](W, W2) :- crossed[check](W, W2, R, R2, _, _), R != R2.
-two_orders[check](W, W2) :- crossed[check](W, W2, R, R, K1, K2), not alone[check](R, K1, K2).
+waits_both[check](K1, K2, W, W2) :- crossed[check](W, W2, R, R2, K1, K2), R != R2.
+waits_both[check](K1, K2, W, W2) :- crossed[check](W, W2, R, R, K1, K2), not alone[check](R, K1, K2).
+-- two locks are told once for each of the two orders, at the first line that takes them so, however many places do
+order_line[check](K1, K2, L) :- waits_both[check](K1, K2, W, _), at[tree](W, _, L).
+first_line[check](K1, K2, L) :- order_line[check](K1, K2, _), L is min(M : order_line[check](K1, K2, M)).
+told[check](W, K1, K2) :- first_line[check](K1, K2, L), waits_both[check](K1, K2, W, _), at[tree](W, _, L).
+other_line[check](W, L) :- told[check](W, K1, K2), waits_both[check](K1, K2, W, W2), at[tree](W2, _, L).
+two_orders[check](W, W2) :- told[check](W, K1, K2), waits_both[check](K1, K2, W, W2), at[tree](W2, _, L), L is min(M : other_line[check](W, M)).
 
 -- 7. WRITTEN AND NOT FLUSHED: a file of tokio takes the bytes and writes them on another thread; dropped with no flush, the last
 -- write may come after who reads the file next, and its failure is told to nobody

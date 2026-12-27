@@ -54,7 +54,7 @@ edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one obje
 edb(lint_in).        -- lint_in(Rel, B): that is said of the relation in the book B, another model has one of the same name
 edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
 edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl): two equal ones tie nothing, they are only carried
-edb(lint_inside).    -- lint_inside(T, X): the term T of a rule holds X, `lint_inside(T, X) :- cs_part(T), T = lit(X).`
+edb(lint_inside).    -- lint_inside(T, At, X): the term T of a rule holds X at the place At, `lint_inside(T, "lit/1.1", X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
 edb(shape_ok).       -- shape_ok(Rule, Shape, Why): a finding someone decided to keep
 edb(shape_met).      -- shape_met(Rule, N, M, S): its largest join at one key, N asks by M rows, and the steps it took for nothing
@@ -203,9 +203,9 @@ copy_across(A, B)     :- cs_twin(A, B), not cs_hdiffers(A, B), not cs_hdiffers(B
 
 cs_part(A)            :- cs_term(A), term is type_of(A).
 cs_part(A)            :- cs_hslot(_, _, A), term is type_of(A).
-cs_part(X)            :- lint_inside(_, X), term is type_of(X).
+cs_part(X)            :- lint_inside(_, _, X), term is type_of(X).
 cs_holds(A, A)        :- cs_part(A).
-cs_holds(A, X)        :- cs_holds(A, Y), lint_inside(Y, X).
+cs_holds(A, X)        :- cs_holds(A, Y), lint_inside(Y, _, X).
 cs_holds_var(A, V)    :- cs_holds(A, $var(V)), string is type_of(V), 1 is str_segs(V, "_$").
 cs_ties(R, K, V)      :- cs_pos(R, K, Rel), cs_slot(R, K, J, A), cs_holds_var(A, V), not lint_selector(Rel, J).
 cs_kept(R, V)         :- cs_hslot(R, _, A), cs_holds_var(A, V).
@@ -226,7 +226,7 @@ hit_instance_lost(R)  :- cs_side(R, K, code, A), cs_kept(R, A), not cs_side(R, K
                          cs_side(R, K, instance, B), cs_kept(R, B), not cs_side(R, K, code, B).
 
 cs_opened($var(V))    :- cs_part($var(V)).
-cs_opened(A)          :- lint_inside(A, _).
+cs_opened(A)          :- lint_inside(A, _, _).
 cs_shut(A, X)         :- cs_holds(A, X), term is type_of(X), not cs_opened(X).
 lint_unopened(H, X)   :- cs_asks_inst(R), cs_slot(R, _, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).
 lint_unopened(H, X)   :- cs_asks_inst(R), cs_hslot(R, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).

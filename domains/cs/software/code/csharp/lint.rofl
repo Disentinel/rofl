@@ -1,10 +1,13 @@
 -- domains/cs/software/code/csharp/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
 
 -- what the terms of the model hold
-lint_inside(T, X) :- cs_part(T), T = elem(X).
-lint_inside(T, X) :- cs_part(T), T = fld(X, _).
-lint_inside(T, X) :- cs_part(T), T = fld(_, X).
-lint_inside(T, X) :- cs_part(T), T = res(X).
-lint_inside(T, X) :- cs_part(T), T = src(X).
-lint_inside(T, X) :- cs_part(T), T = var(X, _).
-lint_inside(T, X) :- cs_part(T), T = var(_, X).
+lint_inside(T, "elem/1.1", X) :- cs_part(T), T = elem(X).
+lint_inside(T, "fld/2.1", X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
+lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
+lint_inside(T, "var/2.1", X) :- cs_part(T), T = var(X, _).
+lint_inside(T, "var/2.2", X) :- cs_part(T), T = var(_, X).
+
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(r850bab68, cross_product, "owed: w_models_rules_that_read_much_for_little, two rows of one table are set against each other by the function they meet in; 1423 x 8").  -- cs_carries[csharp](fld(K, Key), L) :- cs_carries[csharp](fld(K, Key), 

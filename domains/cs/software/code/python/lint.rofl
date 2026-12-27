@@ -1,14 +1,18 @@
 -- domains/cs/software/code/python/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
 
 -- what the terms of the model hold
-lint_inside(T, X) :- cs_part(T), T = src(X).
-lint_inside(T, X) :- cs_part(T), T = arg(X, _).
-lint_inside(T, X) :- cs_part(T), T = arg(_, X).
-lint_inside(T, X) :- cs_part(T), T = lab(X, _).
-lint_inside(T, X) :- cs_part(T), T = lab(_, X).
-lint_inside(T, X) :- cs_part(T), T = eff(X, _).
-lint_inside(T, X) :- cs_part(T), T = eff(_, X).
-lint_inside(T, X) :- cs_part(T), T = elem(X).
-lint_inside(T, X) :- cs_part(T), T = fld(X, _).
-lint_inside(T, X) :- cs_part(T), T = fld(_, X).
-lint_inside(T, X) :- cs_part(T), T = res(X).
+lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
+lint_inside(T, "arg/2.1", X) :- cs_part(T), T = arg(X, _).
+lint_inside(T, "arg/2.2", X) :- cs_part(T), T = arg(_, X).
+lint_inside(T, "lab/2.1", X) :- cs_part(T), T = lab(X, _).
+lint_inside(T, "lab/2.2", X) :- cs_part(T), T = lab(_, X).
+lint_inside(T, "eff/2.1", X) :- cs_part(T), T = eff(X, _).
+lint_inside(T, "eff/2.2", X) :- cs_part(T), T = eff(_, X).
+lint_inside(T, "elem/1.1", X) :- cs_part(T), T = elem(X).
+lint_inside(T, "fld/2.1", X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
+
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(rf491bb07, cross_product, "owed: w_models_rules_that_read_much_for_little, every statement of a sequence is read for each await; 285 x 1, 22 of 10 000 steps").  -- conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py
+shape_ok(r57fbc8e2, cross_product, "product_is_the_output: each try for each of the two ways to end, its children filtered after; 10 x 1, 43 of 10 000 steps").  -- py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child

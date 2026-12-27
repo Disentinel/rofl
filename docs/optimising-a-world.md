@@ -449,13 +449,26 @@ An alarm names the relation; `rofl ask 'shape_rule(S, H, R)'` over the same file
 
 Two of the detectors are written for the JS model: `lint_closure(Rel)` names
 the closures of *your* world (the file ships `lint_closure(ast_within)`), and
-`scoped_descent` looks for `nearest_v` by name. A hit you decide to keep goes in a
-register row `shape_ok(Head, Shape, "reason: measurement")` with one of the closed
-reasons (`product_is_the_output`, `one_row_per_key`, `no_nearest_relation`,
-`tried_no_net_gain`, `small_set`, `alias_of_a_derived`, `alias_of_a_role`, and for `instance_lost`
-`known_loss`, `names_the_instance`, `one_fact_of_the_class`, `one_to_one`, and for `name_twice` `both_by_design`, `node_in_a_term`; `unread` is a finding nobody has looked at yet); a row whose finding is gone
-is an alarm (`shape_ok_stale`). A model's register is its `lint.rofl`; a library
-in the folder of another reads that one's too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
+`scoped_descent` looks for `nearest_v` by name.
+
+**An excuse is of one rule, and holds a number** (owner, 2026-12-27, `f_an_excuse_of_the_lint_is_of_one_rule`). The id of a
+rule changes with its text, so a rule rewritten or added is asked anew. There are two:
+
+- a measurement, `shape_met(Rule, N, M, S)` in the model's `met.rofl`, written by `npm run lint:met -- js [WORLD ...] --write`
+  (22 s over the JS of this tree, 50 s over the engine's own Rust; a `X.world.rofl`, a file of facts or the answer of
+  `rofl explain --json` for any other code): at one key the rule was asked N times for M rows a time, and S of 10 000 steps of
+  the world were its steps past 50 for each new fact, the most over the worlds measured. It excuses the rule while it is
+  small: `lint_small(8, 1000, 20)`, N and M both under 8, or their product under 1000, and S under 20;
+- words, `shape_ok(Rule, Shape, "reason: why; N x M")` in the model's `lint.rofl`, for a rule past that, and for
+  `name_twice`, which costs nothing and is wrong. The closed reasons are listed at the head of `shapes.rofl`;
+  `owed: w_x, why` names the open item of `facts/worklist.rofl` that mends it.
+
+After a rule of `@js` or `@rust` is written or changed: `npm run lint:met -- js --write`. Without `--write` (job `checks` of CI) it is red
+on a named rule with no number, on a join grown to twice its number and past the limit, and on an excuse `owed` to no open
+item; and it names each rule new against `origin/main` (`--since=REF`) whose two sides never shared a value in any world
+measured. An excuse in words for a finding that is gone is an alarm (`shape_ok_stale`); a number of a rule that is gone drops
+out at the next `--write`. A library in the folder of another reads that one's files too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
+
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
 every rule the rewrites changed; over the rewritten model, 59 findings, all
 excused. **Not detected:** delta behind a prefix (the engine's), the materialised
@@ -486,7 +499,7 @@ What a column holds decides what ties: two equal words tie nothing. `sorts.rofl`
 five sorts (`word`, `place`, `fn`, `run`, `thing`) from the roles, whose table is
 `domains/cs/software/code/roles/lint.rofl`, to every column of a model:
 `rofl ask 'column(P, B, J, S)'`; a model adds what the roles do not settle (`sig`). What
-stands inside a term is named by the model, `lint_inside(T, X) :- cs_part(T), T = lit(X).`,
+stands inside a term holds what the rules that make such a term put there (`in_term`), and is named by the model, `lint_inside(T, "lit/1.1", X) :- cs_part(T), T = lit(X).`,
 one line an argument, and so a call kept in the head as `via(C, _)` is kept.
 
 **`word_first`: a join entered by a word where a place was at hand** (`order.rofl`, 2026-12-23,

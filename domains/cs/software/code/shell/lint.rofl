@@ -1,7 +1,7 @@
 -- domains/cs/software/code/shell/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
 
 -- what the terms of the model hold
-lint_inside(T, X) :- cs_part(T), T = fwd(X).
-lint_inside(T, X) :- cs_part(T), T = pos(X, _).
-lint_inside(T, X) :- cs_part(T), T = pos(_, X).
-lint_inside(T, X) :- cs_part(T), T = res(X).
+lint_inside(T, "fwd/1.1", X) :- cs_part(T), T = fwd(X).
+lint_inside(T, "pos/2.1", X) :- cs_part(T), T = pos(X, _).
+lint_inside(T, "pos/2.2", X) :- cs_part(T), T = pos(_, X).
+lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).

@@ -1992,7 +1992,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", reads_field).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", param_named).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", in_type).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", arg_of).
-unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_call).
+unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_proto_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_proto_callback).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_proto_same).

@@ -35,7 +35,7 @@
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
 | [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
-| [js-types](js-types.rofl.md) | 166 | 77 | 6 | 70 | 5 | 406 | 33 | 1 | 25 | 0 |
+| [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 216 | 95 | 5 | 90 | 0 | 515 | 44 | 0 | 3 | 0 |
@@ -48,7 +48,7 @@
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
 | [js-walk](js-walk.rofl.md) | 1248 | 425 | 46 | 373 | 2 | 2706 | 231 | 0 | 24 | 0 |
 
-2268 heads without a phrase across these files.
+2269 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2139,7 +2139,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
-- `lib_call` in the code and in the typed
 - `part_at` in the walk and in the typed
 - `written_in` in the error and in the typed
 - `unknown_call` in the code and in the typed

@@ -1,8 +1,13 @@
 -- domains/cs/software/code/rust/checks/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THESE CHECKS; the reasons: shapes.rofl there.
 -- All 157 rules take 27.8 of 383 M steps over rust/rofl/src (2026-12-23).
-lint_inside(T, X) :- cs_part(T), T = g(X).
-lint_inside(T, X) :- cs_part(T), T = at(X).
-lint_inside(T, X) :- cs_part(T), T = k(X, _).
-lint_inside(T, X) :- cs_part(T), T = k(_, X).
+lint_inside(T, "g/1.1", X) :- cs_part(T), T = g(X).
+lint_inside(T, "at/1.1", X) :- cs_part(T), T = at(X).
+lint_inside(T, "k/2.1", X) :- cs_part(T), T = k(X, _).
+lint_inside(T, "k/2.2", X) :- cs_part(T), T = k(_, X).
 lint_no_instance(lock_at, "the call that takes the lock and what it is taken of, both written at one place").
 lint_given(edition, ast_rs, "the scanner rs_tree writes it").
+
+-- read one by one (2026-12-27): N asks x M rows at one key where it was the most, and what it read for nothing (`npm run lint:met`)
+shape_ok(r70d94fed, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: over the lock check all are asked; 1723 x 21, 30 of 10 000 steps").  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), 
+shape_ok(r7d1eacfd, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: over the lock check all are asked; 2224 x 3, 37 of 10 000 steps").  -- written_of[check](W, A) :- written_of[check](W, X), ref[value](X, _), 
+shape_ok(raaa39a44, instance_lost, "one_fact_of_the_class: what a file may be written from, by any call of the function: over the lock check all are asked; 4247 x 3, 22 of 10 000 steps").  -- written_of[check](W, E) :- written_of[check](W, X), ran[rust](X, F), g

@@ -1,10 +1,13 @@
-// npm run lint:met -- [MODEL] [FACTS.rofl | X.world.rofl | EXPLAINED.json ...] [--write]: what the rules the lint names (domains/cs/software/lint)
-// cost over real code. Each world is evaluated once by `rofl explain --json` (or its kept answer read); of a rule is kept its largest join at one key, N asks
-// by M rows, and what it read for nothing, its steps past 50 for each new fact, in 10 000 of the world's:
-// `shape_met(Rule, N, M, S)` in the model's met.rofl, which excuses it while both are small (shapes.rofl, `lint_small`). With no world named, those of this tree (HERE). The most over what was
-// measured before and now is kept, so records of foreign code can be added by whoever has them.
-//   red (exit 1): a rule the lint names with no number, one whose join came to twice its number or more, one that joined
-//   nothing in any world while another tree's rules did not have it (`--since REF`), an excuse owed to no open work.
+// npm run lint:met -- [MODEL] [FACTS.rofl | X.world.rofl | EXPLAINED.json ...] [--write]: what the rules the lint names
+// (domains/cs/software/lint) cost over real code. Each world is evaluated once by `rofl explain --json` (or the answer of one, kept in a
+// file, is read). Of a rule is kept its largest join at one key, N asks by M rows, and what it read for nothing, its
+// steps past 50 for each new fact, in 10 000 of the world's: `shape_met(Rule, N, M, S)` in the model's met.rofl, which excuses it
+// while both are small (shapes.rofl, `lint_small`). The most over what was measured before and now is kept, so records of
+// foreign code are added by whoever has them. With no world named, those of this tree (HERE).
+// It also names each rule that is new or changed against origin/main (or `--since REF`) and whose two sides never shared a
+// value in any of them: a case of examples/checks shows it, or it is stale.
+//   red (exit 1): a rule the lint names with no number; one whose join came to twice its number and past lint_small; an
+//   excuse owed to no open work.
 import { execFile, execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -41,8 +44,9 @@ function most(a: Met | undefined, b: Met): Met {
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-met-'));
-const [asked, ...costs] = await Promise.all([
+const [asked, written, ...costs] = await Promise.all([
   run(RUST, ['ask', '--json', 'shape_hit_head(S, R, H)', ...world.files], { cwd: ROOT, maxBuffer: 1 << 30 }),
+  run(RUST, ['ask', '--json', 'premise_lit(R, 1, _)', ...world.files], { cwd: ROOT, maxBuffer: 1 << 30 }),
   ...split(names.length > 0 ? names : HERE[model]?.(tmp) ?? [], 2).map(async (files) => {
     const out: { steps: number; by_rule: [string, number, number, number, string | null, string, number, number, number][] }[] = [];
     for (const f of files) {
@@ -72,7 +76,8 @@ for (const [r, h] of hits) {
   if (!a) red.push(`${r} ${h}: no number yet`);
   else if (b && b.n >= 8 && b.m >= 8 && b.n * b.m >= 1000 && b.n * b.m >= 2 * a.n * a.m) red.push(`${r} ${h}: ${b.n} asks by ${b.m} rows at one key, ${a.n} by ${a.m} when it was measured`);
 }
-const text = (f: string): string => fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '', work = text('facts/worklist.rofl');
+function text(f: string): string { return fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : ''; }
+const work = text('facts/worklist.rofl');
 for (const [, r, w] of text(path.join(own, 'lint.rofl')).matchAll(/^shape_ok\((\w+), \w+, "owed: (w_\w+)/gm))
   if (!work.includes(`work_state(${w}, open)`)) red.push(`${r}: owed to ${w}, which is no open item of facts/worklist.rofl`);
 if (write) {
@@ -80,6 +85,24 @@ if (write) {
     + '-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.\n'
     + [...met].sort(([a], [b]) => (a < b ? -1 : 1)).map(([r, x]) => `shape_met(${r}, ${x.n}, ${x.m}, ${x.s}).  -- ${x.text.slice(0, 150)}\n`).join(''));
 }
+
+// a rule on a line of the change, with a premise that was asked and never met
+const since = argv.find((a) => a.startsWith('--since='))?.slice(8) ?? 'origin/main', fresh = new Set<string>();
+try {
+  let f = '';
+  for (const l of execFileSync('git', ['diff', '-U0', '--no-prefix', since, '--', own], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n')) {
+    if (l.startsWith('+++ ')) f = l.slice(4);
+    const at = /^@@ \S+ \+(\d+)(?:,(\d+))? @@/.exec(l);
+    for (let i = 0; at && i < +(at[2] ?? 1); i++) fresh.add(`${f}:${+at[1] + i}`);
+  }
+} catch { console.log(`no ${since} here: which rules are new is not said`); }
+const ran = costs.flat().flatMap((w) => w.by_rule), concluded = new Set(ran.filter((r) => r[3] > 0).map((r) => r[5]));
+const unmet = new Map(ran.filter((r) => r[8] > 0 && !concluded.has(r[5])).map((r) => [r[5], r]));
+for (const [r, [text, , , , at, , , , k]] of unmet) {
+  const where = path.relative(ROOT, path.resolve(ROOT, at ?? '-'));
+  if (fresh.has(where)) console.log(`never met: premise ${k} of ${text.slice(0, 160)}  (${r}, ${where})`);
+}
+
 const left = write ? red.filter((l) => l.includes('no open item')) : red;
 console.log(`${hits.size} rules of ${model} named by the lint, ${now.size} of them ran over ${costs.flat().length} worlds${write ? `; written to ${path.relative(ROOT, file)}` : ''}`);
 for (const l of left) console.log(`  ${l}`);

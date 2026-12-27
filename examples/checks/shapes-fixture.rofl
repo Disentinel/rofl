@@ -81,3 +81,11 @@ fx_un(P, V)       :- fx_ran2(C, F), fx_par[data](P, I, F), fx_arg[data](C, I, V)
 -- is written first; below, the calls are.
 fx_wf(V)    :- fx_wf(P), fx_par[data](P, I, F), fx_arg[data](C, I, V), fx_runs[data](C, F).
 fx_wf_ok(V) :- fx_wf_ok(P), fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, V).
+
+-- one shape at five measures (shapes-check.rofl says which)
+fx_met_large(X, Y)  :- fx_big[data](X), fx_big2[data](Y), fx_big[data](Y).
+fx_met_waste(X, Y)  :- fx_big[data](X), fx_big2[data](Y), fx_big2[data](X).
+fx_met_small(X, Y)  :- fx_big2[data](X), fx_big[data](Y), fx_big2[data](Y).
+fx_met_narrow(X, Y) :- fx_big2[data](X), fx_big[data](Y), fx_big[data](X).
+fx_met_words(X, Y)  :- fx_big[data](X), fx_big2[data](Y), fx_big[data](X), fx_big2[data](Y).
+fx_met_words(X, Y)  :- fx_big2[data](X), fx_big[data](Y), fx_big2[data](X), fx_big[data](Y).

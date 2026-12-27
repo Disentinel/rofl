@@ -35,7 +35,7 @@ lint_given_stale(P, B)     :- lint_given(P, B, _), not nm_reads(_, _, P, B), not
 
 -- what each rule puts in a column of its head; a name that came out of a term, or out of a column such a name went into, is
 -- a word only because no column says otherwise (sorts.rofl): nothing is said of it here
-nm_inner(R, V)          :- cs_pos(R, K, _), cs_slot(R, K, _, A), cs_holds_var(A, V), not cl_bound(R, V).
+nm_inner(R, V)          :- cs_pos(R, K, _), cs_slot(R, K, _, A), cs_holds_var(A, V), not cl_bound(R, V), not cl_placed(R, V).
 nm_soft(R, V)           :- nm_inner(R, V).
 nm_soft(R, V)           :- cl_at(R, K, J, V), cl_prem(R, K, P, B), nm_soft_col(P, B, J).
 -- (the table of the roles is by name: `has[walk](O, K, V)` is no role `has[value](O, M)`)
