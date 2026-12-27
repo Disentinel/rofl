@@ -2815,7 +2815,8 @@ The live world holds 3.1 GB at vscode 250 and 4.7 GB at 500, where a run that ev
 operations and their fields is the header of
 `rust/rofl/src/bin/rofl/serve.rs`; `runtime/port.ts` is the TypeScript client
 every harness above uses. Besides the question verbs: `open` (a seed, a kept
-image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, `edit` (below),
+image or a volume), `fresh`, `fork`, `load` (`paths` loads many files at once, the program prepared
+once) and `assert` (by delta), `retract`, `edit` (below),
 `evaluate` and `resume`, `keep` (an image or, with `volume`, a volume), `rows`, `fact`,
 `firings`, `cell`, `books`, `holding` (the store read piece by piece),
 `evaluate` with `"wait":false` and `inbox` (the answers of adapters as they come, docs/intents.md, D3), `dispatch`, `watch` and `unwatch`

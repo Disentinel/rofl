@@ -16,7 +16,7 @@ const LIMIT_S = 240;
 const KNOWN: Record<string, string[]> = {};
 
 // a sweep over every world, run in parts by a variable its test reads
-const PARTS: Record<string, [string, number]> = { 'asks_cone every_derived_relation_asked_answers_as_the_whole_world_or_refuses': ['ASKS_SHARD', 3] };
+const PARTS: Record<string, [string, number]> = { 'asks_cone every_derived_relation_asked_answers_as_the_whole_world_or_refuses': ['ASKS_SHARD', 8] };
 
 const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 const only = arg('--only') && new RegExp(arg('--only')!);

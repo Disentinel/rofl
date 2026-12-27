@@ -219,18 +219,17 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
 /** The questions of a Rust-only world, taken from the Rust state alone (the reference is not run on it): a few
  *  derived facts spread over the store, each asked why and whynot, the same with its last argument changed, one base
  *  fact excised. There is no oracle, so the answers are compared rofl serve against rofl load only. */
-function rustQuestions(w: World, trees = false): { qs: Q[]; big: boolean; stopped: boolean } {
-  const p = spawnSync(LOAD, ['load', ...loadOpts(w), BOOT, ...w.files],
-    { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+function rustQuestions(w: World, trees = false): { qs: Q[]; big: boolean; stopped: boolean; state: string } {
+  const state = stateOf(w, {});
   // the state is a fact a line (2.0): a relation given facts, `edb[main](R)`, is base, any other derived
-  const given = new Set([...p.stdout.matchAll(/^edb\[main\]\((\w+)\)$/gm)].map((m) => m[1]));
-  const keys = (kind: string): string[] => p.stdout.split('\n').flatMap((l) => {
+  const given = new Set([...state.matchAll(/^edb\[main\]\((\w+)\)$/gm)].map((m) => m[1]));
+  const keys = (kind: string): string[] => state.split('\n').flatMap((l) => {
     const m = /^([a-z]\w*)(?:\[(\w+)\])?(\(.*\))$/.exec(l);
     const k = m && m[1] + (m[2] && m[2] !== 'main' ? `[${m[2]}]` : '') + m[3];
     return m && (given.has(m[1]) ? 'base' : 'drv') === kind && askable(k!) ? [k!] : [];
   }).sort();
   const derived = keys('drv'), base = keys('base');
-  const big = derived.length > BIG || p.stdout.split('\n').length > BIG_ROWS, rich = trees && !big;
+  const big = derived.length > BIG || state.split('\n').length > BIG_ROWS, rich = trees && !big;
   const n = Math.min(rich ? 12 : 4, derived.length);
   const spread = Array.from({ length: n }, (_, i) => derived[Math.floor((i * derived.length) / n)]);
   const qs: Q[] = [];
@@ -248,7 +247,7 @@ function rustQuestions(w: World, trees = false): { qs: Q[]; big: boolean; stoppe
     const mine = base.filter((k) => edges.some((e) => k.startsWith(`${e}(`) || k.startsWith(`${e}[`)));
     for (const k of new Set([base[0], base[base.length - 1], mine[0], mine[Math.floor(mine.length / 2)], mine[mine.length - 1]].filter(Boolean))) qs.push({ op: 'excise', query: k });
   }
-  return { qs, big, stopped: WALL_HOLE.test(p.stdout) };
+  return { qs, big, stopped: WALL_HOLE.test(state), state };
 }
 
 /** AN ASK, as one text both engines can be held to: the rows as `V = x` (variables in name order) and the shrugs with their
@@ -386,10 +385,15 @@ const walls = (w: World): Walls => ({ ...(w.space ? { space: w.space } : {}), ..
  *  world is asked of rofl load alone. */
 const servable = (w: World): boolean => !w.explain && belowFiles(w.files).length === 0;
 
+/** A world of no more files than this is given to rofl serve a file at a time, a larger one at once: both ways of `load` are asked. */
+const ONE_BY_ONE = 8;
+
 async function served(port: RoflPort, w: World, qs: Q[]): Promise<A[]> {
   const s = await port.fresh(w.budget, walls(w));
   try {
-    for (const f of [BOOT, ...w.files]) await s.loadFile(f);
+    // (a language model is many files: one by one, the whole program is prepared again after each, most of the world's time)
+    if (w.files.length > ONE_BY_ONE) await s.loadFiles([BOOT, ...w.files]);
+    else for (const f of [BOOT, ...w.files]) await s.loadFile(f);
     if (!w.ticks || w.retract?.length) { await s.evaluate(); for (const f of w.retract ?? []) await s.retract(f); }
     for (let i = 0; i < (w.ticks ?? 0); i++) await s.tick();
     const out: A[] = [];
@@ -465,7 +469,7 @@ function firstDiff(a: string, b: string): string {
  *  not a case of the engine: it is asked fewer questions that evaluate it again (an excise, its closure stored), which the small worlds of the same structure are asked in full. */
 const BIG = 20_000, BIG_ROWS = 100_000;
 
-type Report = { asked: number; bad: string[]; loadOnly: string[]; walled: string[]; cut: string[] };
+type Report = { asked: number; bad: string[]; loadOnly: string[]; walled: string[]; cut: string[]; rest?: string };
 const NOTHING: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
 /** How long one world may take: the longest took half of it on 4 cores when this was written. */
 const WORLD_LIMIT_S = 240;
@@ -488,8 +492,8 @@ const declared = (w: World): boolean => treeDeclared(placed(w).files);
  *  (ROFL_NO_VCLOSURE): its canonical state, and each question (twelve derived facts spread over the store, why, why all and whynot
  *  of each and of a fact that does not hold, and the excise of the edges of each declared tree), byte for byte. A world that keeps
  *  its witnesses is asked against the reference besides. */
-function storedOracle(rep: Report, kept: World, qs: Q[], texts: (string | undefined)[]): void {
-  const a = stateOf(kept, {}), b = stateOf(kept, { ROFL_NO_VCLOSURE: '1' });
+function storedOracle(rep: Report, kept: World, qs: Q[], texts: (string | undefined)[], a: string): void {
+  const b = stateOf(kept, { ROFL_NO_VCLOSURE: '1' });
   const v = closureVerdict(a, b);
   if (v !== null) { rep.bad.push(`${kept.name}: ${v}`); return; }
   if (storedIsCut(b)) { rep.walled.push(kept.name); return; }
@@ -517,6 +521,30 @@ function asksSaid(r: Rofl, w: World): string | null {
   return rust.join('\n') === ts.join('\n') ? null : `asks says ${JSON.stringify(ts)} in the reference and ${JSON.stringify(rust)} in rofl load`;
 }
 
+/** A Rust-only world's questions put to rofl load, against what rofl serve answered; then the world with its closure stored
+ *  (a big one by its state alone: that evaluates it, a question does it again). */
+function askedOfLoad(rep: Report, w0: World, kept: World, qs: Q[], got: A[] | null, state: string, big: boolean): void {
+  const { texts, problems } = cli(kept, qs, qs.map(() => ({ ok: true, text: '' })));
+  for (const pr of problems) rep.bad.push(`${kept.name} load: ${pr}`);
+  qs.forEach((q, i) => {
+    if (got && texts[i] !== undefined && texts[i] !== got[i].text) rep.bad.push(`${kept.name} serve vs load ${q.op} ${JSON.stringify(q.query)}: ${firstDiff(got[i].text, texts[i]!)}`);
+  });
+  if (declared(w0)) storedOracle(rep, kept, big ? [] : qs, texts, state);
+}
+
+/** What `check` left of a big world, a part of the run of its own: each evaluation of it is a good part of the limit. */
+function checkRest(w0: World, dir: string): Report {
+  const rep: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
+  const { qs, got } = JSON.parse(fs.readFileSync(path.join(dir, 'asked'), 'utf8')) as { qs: Q[]; got: A[] | null };
+  const state = fs.readFileSync(path.join(dir, 'state'), 'utf8');
+  fs.rmSync(dir, { recursive: true });
+  askedOfLoad(rep, w0, readable(w0), qs, got, state, true);
+  return rep;
+}
+
+/** The world without the files both engines refuse. */
+const readable = (w0: World): World => { const p = placed(w0); return { ...p, files: p.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) }; };
+
 async function check(ws: World[], firstName: string): Promise<Report> {
   const port = await RoflPort.start();
   const rep: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
@@ -524,8 +552,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
     for (const w0 of ws) {
       if (process.env.WHYCHECK_TRACE) process.stderr.write(`whycheck: ${w0.name}\n`);
       const rustOnly = w0.oneEngine === 'rust' || fromTree(w0);
-      const p = placed(w0);
-      const read = { ...p, files: p.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) };
+      const read = readable(w0);
       let cut = !rustOnly && cutInRust(read);
       let built: ReturnType<typeof reference> | null = null;
       if (!rustOnly && !cut) try { built = reference(w0); } catch (e) { rep.bad.push(`${w0.name}: ${(e as Error).message}`); continue; }
@@ -534,7 +561,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
       if (rustOnly || cut) {
         // the reference is not run on a Rust-only world; rofl serve and rofl load must still agree
         const kept = read;
-        const { qs: all, big, stopped } = rustQuestions(kept, declared(w0));
+        const { qs: all, big, stopped, state } = rustQuestions(kept, declared(w0));
         if (stopped && !cut) rep.cut.push(w0.name);
         // (an excise compares two worlds: each is cut where it got to, and a big one is evaluated twice for it)
         const qs = all.filter((q) => q.op !== 'excise' || !(big || cut || stopped));
@@ -542,13 +569,13 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         let got: A[] | null = null;
         if (servable(kept) && !/\[profile\]\(/.test(filesText(kept.files))) try { got = await served(port, kept, qs); } catch (e) { rep.bad.push(`${kept.name} serve does not evaluate it: ${(e as Error).message}`); continue; }
         if (!got) rep.loadOnly.push(kept.name);
-        const { texts, problems } = cli(kept, qs, qs.map(() => ({ ok: true, text: '' })));
-        for (const pr of problems) rep.bad.push(`${kept.name} load: ${pr}`);
-        qs.forEach((q, i) => {
-          if (got && texts[i] !== undefined && texts[i] !== got[i].text) rep.bad.push(`${kept.name} serve vs load ${q.op} ${JSON.stringify(q.query)}: ${firstDiff(got[i].text, texts[i]!)}`);
-        });
-        if (declared(w0)) storedOracle(rep, kept, big ? [] : qs, texts);
         rep.asked += qs.length;
+        if (big) {
+          rep.rest = fs.mkdtempSync(path.join(os.tmpdir(), 'whycheck-rest-'));
+          fs.writeFileSync(path.join(rep.rest, 'asked'), JSON.stringify({ qs, got }));
+          fs.writeFileSync(path.join(rep.rest, 'state'), state);
+        }
+        else askedOfLoad(rep, w0, kept, qs, got, state, false);
         continue;
       }
       const { r, w } = built!;
@@ -608,7 +635,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         // the reference stores the closure; the same world on Rust with it stored is asked the questions of a tree besides
         const kept = { ...w, files: w.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) };
         const t = rustQuestions(kept, true), tq = t.big ? [] : t.qs;
-        storedOracle(rep, kept, tq, cli(kept, tq, tq.map(() => ({ ok: true, text: '' }))).texts);
+        storedOracle(rep, kept, tq, cli(kept, tq, tq.map(() => ({ ok: true, text: '' }))).texts, t.state);
         rep.asked += tq.length;
       }
     }
@@ -618,6 +645,8 @@ async function check(ws: World[], firstName: string): Promise<Report> {
 
 const argv = process.argv.slice(2);
 const WORKER = '--worker';
+/** What a process is asked at once, held to the limit: a world, or the rest of a big one. */
+type Item = { name: string; rest?: string };
 const [part, parts] = (argv[argv.indexOf('--shard') + 1 || argv.length] ?? '1/1').split('/').map(Number);
 const only = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--shard');
 const every = [...worlds(), ...OWN.map((o) => o.w)];
@@ -632,7 +661,7 @@ const asked = all.filter((w) => w.oneEngine !== 'ts');
 
 if (argv.includes(WORKER)) {
   const byName = new Map(asked.map((w) => [w.name, w]));
-  process.on('message', async (name: string) => { process.send!(await check([byName.get(name)!], firstName)); });
+  process.on('message', async ({ name, rest }: Item) => { process.send!(rest ? checkRest(byName.get(name)!, rest) : await check([byName.get(name)!], firstName)); });
   process.on('disconnect', () => process.exit(0));
   process.send!('ready');
   await new Promise(() => {});
@@ -642,7 +671,7 @@ const t0 = Date.now();
 const jobs = Math.max(1, Math.min(asked.length, Number(process.env.ROFL_JOBS) || Math.min(8, os.availableParallelism())));
 const took = new Map<string, number>();
 const reps = new Map<string, Report>();
-const queue = asked.map((w) => w.name);
+const queue: Item[] = asked.map((w) => ({ name: w.name }));
 
 /** A process that asks one world after another off the queue; one that dies, or is past the limit, is a red of the world it was
  *  at, and another takes its place. */
@@ -650,7 +679,13 @@ const worker = (): Promise<void> => new Promise((done) => {
   const c = fork(new URL(import.meta.url).pathname, [WORKER, ...only], { execArgv: ['--experimental-strip-types'], stdio: ['ignore', 'ignore', process.env.WHYCHECK_TRACE ? 'inherit' : 'ignore', 'ipc'], detached: true,
     // (one worker in each engine: which derivation of a fact is found first is then the same on every run, and what a world owes a number)
     env: { ...process.env, ROFL_JOBS: '1' } });
-  let at: string | undefined, since = 0, timer: NodeJS.Timeout | undefined, over = false;
+  let at: Item | undefined, since = 0, timer: NodeJS.Timeout | undefined, over = false;
+  const ended = (rep: Report): void => {
+    const { name, rest } = at!, was = reps.get(name);
+    took.set(rest ? `${name} (the rest)` : name, (Date.now() - since) / 1000);
+    reps.set(name, was ? { ...was, bad: [...was.bad, ...rep.bad], walled: [...was.walled, ...rep.walled] } : rep);
+    if (rep.rest) queue.unshift({ name, rest: rep.rest });
+  };
   const next = (): void => {
     at = queue.shift();
     if (at === undefined) { c.disconnect(); return; }
@@ -659,14 +694,13 @@ const worker = (): Promise<void> => new Promise((done) => {
     timer = setTimeout(() => { over = true; process.kill(-c.pid!, 'SIGKILL'); }, WORLD_LIMIT_S * 1000);
   };
   c.on('message', (m) => {
-    if (m !== 'ready') { clearTimeout(timer); took.set(at!, (Date.now() - since) / 1000); reps.set(at!, m as Report); }
+    if (m !== 'ready') { clearTimeout(timer); ended(m as Report); }
     next();
   });
   c.on('exit', (code) => {
     clearTimeout(timer);
     if (at === undefined) { done(); return; }
-    took.set(at, (Date.now() - since) / 1000);
-    reps.set(at, { ...NOTHING, bad: [`${at}: ${over ? `not answered in ${WORLD_LIMIT_S} s` : `the process asking it died (exit ${code}); WHYCHECK_TRACE=1 names its questions`}`] });
+    ended({ ...NOTHING, bad: [`${at.name}: ${over ? `not answered in ${WORLD_LIMIT_S} s` : `the process asking it died (exit ${code}); WHYCHECK_TRACE=1 names its questions`}`] });
     worker().then(done);
   });
 });
