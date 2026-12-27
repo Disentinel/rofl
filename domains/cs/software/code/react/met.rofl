@@ -2,10 +2,8 @@
 -- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
 shape_met(r0bd1d554, 343, 3, 3).  -- item_node[react](E, G) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), comp[react](El, Fc), prop_val[react](El, P, X), callback_of[react](X, G).
 shape_met(r196c7134, 101, 4, 0).  -- want[react](E, A) :- dep_read[react](C, M, _), dep_list[react](C, L), item[react](L, E), on_path[react](M, A).
-shape_met(r24bddc4d, 145, 46, 4).  -- rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_run[code](Z, X), fn_node[code](X).
 shape_met(r292f0ac6, 24, 406, 17).  -- dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, R), written[react](R), binder_of[react](R, D, N, O), in_render[react](F, G, O).
 shape_met(r2bf49d7a, 667, 1, 84).  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _), binder_of[react](R, D, N, O), i
-shape_met(r344391ca, 94, 31, 1).  -- calls_far[react](G, H2) :- calls_far[react](G, H), nearest_v[flow](H, Y), calls_fn[react](Y, H2).
 shape_met(r37032520, 0, 0, 0).  -- item_node[react](E, N) :- via_node[flow](E, N).
 shape_met(r38df74d7, 145, 46, 5).  -- rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v[flow](Y, E).
 shape_met(r45b6ef11, 34, 1, 0).  -- runs_in_render[react](F) :- api_call[effect](C, "react", _), nearest_v[flow](F, C).
@@ -25,5 +23,4 @@ shape_met(rb6787374, 2196, 1, 25).  -- set_call[react](X, P) :- state_setter[rea
 shape_met(rc277b65a, 667, 1, 84).  -- dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _), binder_of[react](R, D, N, F), n
 shape_met(rc6508d8d, 0, 0, 0).  -- item_node[react](E, N) :- node_at[flow](E, N).
 shape_met(re915a538, 321, 50, 24).  -- reaches[react](H, G2) :- reaches[react](H, G), fn_node[code](G2), parent[tree](P, G2), nearest_v[flow](G, P).
-shape_met(rf95f0958, 321, 50, 10).  -- reaches[react](H, G2) :- reaches[react](H, G), nearest_v[flow](G, Y), calls_fn[react](Y, G2).
 shape_met(rf9744a67, 0, 0, 0).  -- host_global_only_in[code](E, H, Name) :- host_global_ref[code](E, H, Name), host(G), G != H, not host_global(G, Name).

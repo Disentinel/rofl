@@ -34,9 +34,9 @@ Reads:
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [of_this](js-walk-questions.rofl.md#of_this)
-- from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [out](js-walk-sources.rofl.md#out)
+- from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
@@ -576,7 +576,7 @@ G is a member of a class if all of:
 > ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 > call gave back, and on no other thing `create` makes
 
-A node is asked a job J if [`grown`](#grown)(it, F) and F [hands out](js-walk-sources.rofl.md#out) J.
+A node is asked a job J if [`grown`](#grown)(it, F) and F [hands out](js-walk-objects.rofl.md#out) J.
 
 <a id="grown"></a>`grown`(C, F) if all of:
   - [`filled_with`](js-walk-literals.rofl.md#filled_with)(C, something, something);
@@ -632,7 +632,7 @@ A node C is asked a job J either:
 1. if all of:
    - [`created_from`](#created_from)(C, something);
    - ret(F) [comes from the call](js-walk-sources.rofl.md#from_call) C;
-   - F [hands out](js-walk-sources.rofl.md#out) J;
+   - F [hands out](js-walk-objects.rofl.md#out) J;
 2. if all of:
    - [`created_from`](#created_from)(C, something);
    - C [is asked of its result](js-jsx.rofl.md#result) J;
