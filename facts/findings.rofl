@@ -18166,3 +18166,12 @@ finding(f_a_table_times_a_table_is_not_an_index, insight).
 recorded(f_a_table_times_a_table_is_not_an_index, "2026-12-27").
 finding_note(f_a_table_times_a_table_is_not_an_index, "THE WORDS OF A PROGRAM TIMES THE TESTS OF A PROGRAM IS MILLIONS OF ROWS. The first rules of branches said for each word whether each test lets it through: 5 M rows on one record. What a test asks is a kind out of a dozen (a function, an object, a text, null, 0 ..); the table of a kind against a test is a few hundred rows, and the word itself is compared only at the call that hands it. The same move three times that day: keep the few in a table, join the many at the instance.").
 addressed_by(f_a_table_times_a_table_is_not_an_index, "domains/cs/software/code/js/rules/js-walk-arms.rofl").
+finding(f_js_record_a_getter_before_the_body, defect).
+recorded(f_js_record_a_getter_before_the_body, "2026-12-27").
+finding_note(f_js_record_a_getter_before_the_body, "THE RECORDER BLAMED THE CALL AROUND FOR A GETTER THE PARAMETERS RUN. `get({ _: instance }, key)` reads `_` before the first statement of the body, where the recorder enters the function, so where `_` is a getter the getter was the first thing seen and was written down as what the outer call entered: 36 of vue's missed calls were `get: () => instance` at places that call no such thing. The function is now entered at the first name its pattern reads. Seen by asking of each group of missed calls what one line of code they share.").
+addressed_by(f_js_record_a_getter_before_the_body, "domains/cs/software/code/js/record/instrument.ts").
+addressed_by(f_js_record_a_getter_before_the_body, "domains/cs/software/code/js/record/runtime.cjs").
+finding(f_js_a_cast_names_the_object, insight).
+recorded(f_js_a_cast_names_the_object, "2026-12-27").
+finding_note(f_js_a_cast_names_the_object, "TWO ENTRIES NOBODY WALKED THROUGH HID SOME HUNDRED CALLS. The list of defects read the losses of vue at Teleport and Suspense as keys lost in a big object of settings, by the line each call stands on. The keys were read well; the functions holding those lines were never entered, because the object is handed in by a user of the library and the sources name it only in a cast, `(type as typeof TeleportImpl)`. One rule for the cast, and all that is handed on from there was found by the rules that were there. Before mending what a missed call shows, ask whether the function it stands in is entered at all.").
+addressed_by(f_js_a_cast_names_the_object, "domains/cs/software/code/js/rules/js-walk-options.rofl").
