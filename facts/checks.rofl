@@ -9133,6 +9133,7 @@ unknown_owes("agg_sub_holes", "what it rests on is another set of roots in each 
 unknown_owes("agg_threshold_shrug", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
 unknown_owes("agg_threshold_wfs", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
 unknown_owes("agg_widen_holes", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
+unknown_owes("demand_asked_fault", "mesh asks df_len of no value in particular, which no premise of the world does, and holes the builtin that fails there (w_mesh_says_more_is_unknown)").
 unknown_owes("demand_asked_hole", "one engine names the place wider than the other, `_` against the value or the call (w_an_unknown_is_named_wider_in_one_engine)").
 unknown_owes("demand_done", "src/aggeval.ts leaves unknown what mesh decides, or notes a rule that would conclude nothing (w_typescript_says_more_is_unknown)").
 unknown_owes("demand_neg_flush", "a why over the world holes cells or places the TypeScript engine does not (w_mesh_says_more_is_unknown)").
