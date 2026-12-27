@@ -529,7 +529,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // one taken on from the kept state reads and writes the whole world again; files come or gone, or a world live
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
-        let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
+        let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_))) && std::env::var_os("ROFL_MESH_ROWS").is_none();
         // (a relation the kept world holds is one the files name: an empty answer says after it why it is)
         let held = || {
             let from = RESUME_FROM.lock().unwrap().as_ref().map(|r| r.0.clone());
@@ -550,6 +550,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             say_near(&o);
             return;
         }
+        rows_first(&o, &args, p);
     } else {
         refuse_unknown(&o);
     }
@@ -1142,6 +1143,28 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     let size = std::fs::metadata(&p).map_or(String::new(), |m| format!(", {:.1} MB", m.len() as f64 / 1e6));
     eprintln!("answered from the kept world {p}{size}: nothing evaluated");
     true
+}
+
+/// A why over a kept world of rows alone whose files changed since: a run of its own takes the world on as an ask does,
+/// keeping its rows, and the proof is then sought over them in place (evaluated for the why, the world would keep every
+/// derivation, and could take nothing of the one kept without them).
+fn rows_first(o: &Opts, args: &[String], slot: &str) {
+    let Some((from, took)) = RESUME_FROM.lock().unwrap().clone() else { return };
+    let rows = || rofl::mesh::image::read(&from).is_ok_and(|i| i.rows_alone());
+    if took.is_empty() || o.state || o.out.is_some() || o.qs.iter().all(|q| matches!(q, Q::Ask(_))) || image_cut(&from) || !rows() {
+        return;
+    }
+    let mut asks: Vec<&str> = args.iter().map(String::as_str).filter(|a| *a != "--summary").map(|a| if a.starts_with("--why") { "--ask" } else { a }).collect();
+    let Some(first) = asks.iter().position(|a| *a == "--ask") else { return };
+    asks[..=first + 1].rotate_right(2);
+    asks[0] = "ask";
+    let mut c = rofl::mesh::this_binary();
+    c.args(asks).env("ROFL_MESH_ROWS", "1").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null());
+    if c.status().is_ok() {
+        crate::kept::wait(slot);
+        RESUME_FROM.lock().unwrap().take();
+        from_image(o, slot);
+    }
 }
 
 /// The world kept as mesh's rows beside a slot that holds none: one kept with the same walls from files a few of

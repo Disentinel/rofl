@@ -527,7 +527,7 @@ pub(crate) fn put(f: impl AsRef<std::path::Path>, text: impl AsRef<[u8]>) {
 }
 
 /// This binary, to be run again: its clock goes on from this run's, so that a `--budget 90s` is given once.
-fn this_binary() -> std::process::Command {
+pub fn this_binary() -> std::process::Command {
     let mut c = std::process::Command::new(std::env::current_exe().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e)));
     c.env("ROFL_MESH_SINCE", eval::elapsed_ms().to_string());
     c

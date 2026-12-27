@@ -41,39 +41,44 @@ pub fn refused(rules: &[RRule], lattices: &[(String, usize, String)]) -> Option<
     if let Some(l) = lattices.iter().find(|l| super::join::Join::of(&l.2).is_some()) {
         return Some(format!("the value of {}, a join, is told by its history", l.0));
     }
-    let mut reads: crate::mesh::HashMap<&str, Vec<String>> = Default::default();
-    for r in rules {
-        let mut of = Vec::new();
-        super::plan::rb_rels(&r.body, &mut of);
-        reads.entry(r.head.rel.as_str()).or_default().extend(of);
-    }
+    let mut reads: crate::mesh::HashMap<&str, Vec<&str>> = Default::default();
+    rules.iter().for_each(|r| read_by(&r.body, reads.entry(&r.head.rel).or_default()));
     let of: crate::mesh::HashMap<&str, &str> = lattices.iter().map(|l| (l.0.as_str(), l.2.as_str())).collect();
     for l in lattices {
         let mut under: crate::mesh::HashSet<&str> = Default::default();
         let mut todo = vec![l.0.as_str()];
         while let Some(x) = todo.pop() {
-            todo.extend(reads.get(x).into_iter().flatten().map(String::as_str).filter(|y| under.insert(y)));
+            todo.extend(reads.get(x).into_iter().flatten().copied().filter(|y| under.insert(y)));
         }
         for r in rules.iter().filter(|r| under.contains(r.head.rel.as_str())) {
-            if !r.body.iter().all(|b| !names(b, &l.0) || matches!(b, RB::Pos(a) if of.get(r.head.rel.as_str()) == Some(&l.2.as_str()) && moves_with(r, a))) {
+            let reads = |b: &RB| {
+                let mut of = Vec::new();
+                read_by(std::slice::from_ref(b), &mut of);
+                of.contains(&l.0.as_str())
+            };
+            if !r.body.iter().all(|b| !reads(b) || matches!(b, RB::Pos(a) if of.get(r.head.rel.as_str()) == Some(&l.2.as_str()) && moves_with(r, a))) {
                 return Some(format!("the lattice {} is read as it stood inside its own recursion: {}", l.0, r.text));
             }
         }
     }
-    None
+    // (an instance of an open answer is no row of its own)
+    let open = |r: &&RRule| r.body.iter().any(|b| matches!(b, RB::Op(o, _, T::Const(c)) if o == "=" && *c == eval::any()));
+    rules.iter().find(open).map(|r| format!("{} is answered for any value of a place", r.head.rel))
 }
 
-/// Whether `b` reads the relation `rel`.
-fn names(b: &RB, rel: &str) -> bool {
-    match b {
-        RB::Pos(a) | RB::Neg(a) => a.rel == rel,
-        RB::Agg(a) => a.body.iter().any(|b| names(b, rel)),
-        RB::Op(..) => false,
+/// The relations `body` reads, each with its book.
+fn read_by<'a>(body: &'a [RB], out: &mut Vec<&'a str>) {
+    for b in body {
+        match b {
+            RB::Pos(a) | RB::Neg(a) => out.push(&a.rel),
+            RB::Agg(a) => read_by(&a.body, out),
+            RB::Op(..) => {}
+        }
     }
 }
 
 /// Whether the value rule `r` gives a lattice moves with the one its premise `a` read, which nothing else of the rule
-/// reads: carried as it is or with something added. A value since improved on then gave one since improved on too, so
+/// reads: carried as it is or with something added, or asked only to be there. A value since improved on then gave one since improved on too, so
 /// what holds at the end follows from what does.
 fn moves_with(r: &RRule, a: &RawLit) -> bool {
     let vars = |t: &T| {
@@ -95,8 +100,12 @@ fn moves_with(r: &RRule, a: &RawLit) -> bool {
     });
     let mut all: Vec<u16> = r.head.args.iter().flat_map(vars).collect();
     r.body.iter().for_each(|b| super::plan::rb_vars(b, &mut all));
-    // (read by the premise and given, no more)
-    carried(made.unwrap_or(given), v) && all.iter().filter(|&&x| x == v).count() == 2
+    // (read by the premise and given, no more; or read by it alone, whatever it is)
+    match all.iter().filter(|&&x| x == v).count() {
+        1 => true,
+        2 => carried(made.unwrap_or(given), v),
+        _ => false,
+    }
 }
 
 impl<'a> Sought<'a> {

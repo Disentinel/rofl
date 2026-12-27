@@ -237,6 +237,11 @@ impl Image {
         (&self.words.all()[self.state.0.clone()], self.state.1)
     }
 
+    /// Whether it keeps its rows and no derivation.
+    pub fn rows_alone(&self) -> bool {
+        super::resume::is_rows(self.state_in_place())
+    }
+
     /// The workers' state as the file holds it, read in place for the rest of the process and not checked whole:
     /// its parts carry their own sums (mesh/resume.rs `View`).
     pub fn state_in_place(&self) -> &'static [u64] {
