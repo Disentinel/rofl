@@ -25,7 +25,7 @@ impl de::Error for Bad {
     }
 }
 
-pub struct Out(Vec<String>);
+pub struct Out(pub(crate) Vec<String>);
 impl Out {
     fn put(&mut self, word: &str) {
         let _on = on("Out::put");
