@@ -143,10 +143,10 @@ fn a_world_goes_on_with_the_values_its_cells_folded() {
     }
 }
 
-/// What `derived_by` tells of the world's own relations: `rel(args) rule tick`, sorted, and whether it says it is short.
+/// What `derived_by` tells of the world's own relations: `rel arg tick`, sorted, and whether it says it is short.
 fn derivations(s: &mut Serve, tick: &str) -> (Vec<String>, serde_json::Value) {
     let a = s.say(serde_json::json!({ "op": "ask", "query": format!("derived_by($fact(R, main, $cons(X, $nil)), _, {tick})") }));
-    let mut rows: Vec<String> = a["rows"].as_array().unwrap_or_else(|| panic!("{a}")).iter().map(|r| r.as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect::<Vec<_>>().join(" ")).filter(|r| r.starts_with("d_")).collect();
+    let mut rows: Vec<String> = a["rows"].as_array().unwrap_or_else(|| panic!("{a}")).iter().map(|r| r.as_array().unwrap().iter().enumerate().filter(|(i, _)| *i != 2).map(|(_, x)| x.as_str().unwrap()).collect::<Vec<_>>().join(" ")).filter(|r| r.starts_with("d_")).collect();
     rows.sort();
     assert_eq!(a["partial"], !a["short"].is_null(), "{a}");
     (rows, a["short"].clone())
