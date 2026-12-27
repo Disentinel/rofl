@@ -34,18 +34,19 @@
 | [js-structure](js-structure.rofl.md) | 96 | 26 | 11 | 12 | 2 | 45 | 17 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 261 | 119 | 15 | 97 | 2 | 401 | 38 | 2 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 263 | 120 | 15 | 98 | 2 | 407 | 39 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 163 | 74 | 6 | 67 | 5 | 402 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 202 | 85 | 5 | 80 | 0 | 486 | 42 | 0 | 3 | 0 |
+| [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 202 | 85 | 5 | 80 | 0 | 487 | 42 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 65 | 32 | 7 | 24 | 0 | 145 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 737 | 229 | 19 | 181 | 5 | 1341 | 102 | 8 | 39 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 81 | 39 | 6 | 32 | 0 | 139 | 18 | 0 | 7 | 0 |
-| [js-walk](js-walk.rofl.md) | 1207 | 407 | 46 | 355 | 2 | 2587 | 230 | 0 | 23 | 0 |
+| [js-walk](js-walk.rofl.md) | 1207 | 407 | 46 | 355 | 2 | 2589 | 230 | 0 | 23 | 0 |
 
-2147 heads without a phrase across these files.
+2164 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2141,6 +2142,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `runs` in the code and in the walk
 - `open_call` in the effect and in the walk
 - `given_run` in the code and in the walk
 - `part` in the typed and in the walk
@@ -2151,7 +2153,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unsure` in the code and in the walk
 - `type_word` in the code and in the main
 - `is_param` in the flow and in the walk
-- `runs` in the code and in the walk
 - `pat_default` in the code and in the walk
 - `handed_out` in the flow and in the walk
 - `acts` in the flow and in the walk

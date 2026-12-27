@@ -39,6 +39,7 @@ Reads:
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [gives_el](js-text.rofl.md#gives_el), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [hands](js-text.rofl.md#hands), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [modm](js-text.rofl.md#modm), [of_primitive](js-text.rofl.md#of_primitive), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key), [written](js-text.rofl.md#written), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then), [yielded](js-text.rofl.md#yielded)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
+- from js-walk-container: [box_at](js-walk-container.rofl.md#box_at), [in_box](js-walk-container.rofl.md#in_box)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives), [gives_out](js-walk-effects.rofl.md#gives_out), [handed_at](js-walk-effects.rofl.md#handed_at), [is_host](js-walk-effects.rofl.md#is_host), [made_with](js-walk-effects.rofl.md#made_with), [pkg](js-walk-effects.rofl.md#pkg)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
@@ -1989,7 +1990,8 @@ A node is asked run(an invocation C) if all of:
   - [`met`](#met)(M, T);
   - [`jobs_in`](#jobs_in)(T, run(C));
   - unless M [is a getter](js-named-calls.rofl.md#getter);
-  - unless [`setter`](js-text.rofl.md#setter)(M).
+  - unless [`setter`](js-text.rofl.md#setter)(M);
+  - unless [`in_box`](js-walk-container.rofl.md#in_box)(C, M).
 
 <a id="met"></a>`met`(M, T) if [`meets`](#meets)(something, M, T).
 
@@ -2659,7 +2661,8 @@ Declared as facts:
 `runs_plain`(E, M) if all of:
   - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
   - [`builds`](#builds)(CD, M);
-  - unless [`made_bare`](js-named-calls.rofl.md#made_bare)(E, something).
+  - unless [`made_bare`](js-named-calls.rofl.md#made_bare)(E, something);
+  - unless [`box_at`](js-walk-container.rofl.md#box_at)(E).
 
 > A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 > The job travels as one and is opened only where a value is born, and there only the keys the value

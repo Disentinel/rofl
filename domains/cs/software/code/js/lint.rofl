@@ -786,6 +786,8 @@ shape_ok(for_a_run, twin_bodies, "alias_of_a_derived: the members a call is made
 shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
 shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
 shape_ok(runs_now, twin_bodies, "alias_of_a_derived: what came from behind a proxy both runs and may run; the two books are read apart").
+shape_ok(made_by_box, cross_product, "small_set: the one or two places of a program where a container makes everything; that each runs every constructor handed in is the answer").
+shape_ok(near_ctor, twin_bodies, "alias_of_a_derived: the nearest constructor by the text alone, read under a negation the walk stands above; builds is the same as the walk finds it").
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").

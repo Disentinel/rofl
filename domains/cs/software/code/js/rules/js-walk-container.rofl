@@ -16,11 +16,10 @@ box_call[walk](S, I, A)    :- box_name[walk](K, I), mem[walk](N, X, K), not this
 box_in[walk](A)            :- makes_of[walk](F, I), param[walk](A, F, I).
 -- Two run at S, the function of the box and the constructor, and what S hands over is for the constructor, counted from behind the class:
 -- the function of the box runs with nothing in its hands
-in_box[walk](S, F)         :- box_call[walk](S, _, _), makes_of[walk](F, _).
+in_box[walk](S, F)         :- box_call[walk](S, _, _), callee[value](S, N), mem[walk](N, _, K), field[walk](_, K, F), makes_of[walk](F, _).
 runs[walk](S, F)           :- met[walk](F, T), jobs_in[walk](T, run(S)), in_box[walk](S, F).
-box_said[walk](S)          :- box_call[walk](S, _, _), di_create[walk](S, _).
-box_said[walk](S)          :- box_class[walk](S, _).
-box_open[walk](S, A)       :- box_call[walk](S, _, A), not di_create[walk](S, _), not box_class[walk](S, _).
+box_said[walk](S)          :- box_call[walk](S, _, A), cref[walk](A, _).
+box_open[walk](S, A)       :- box_call[walk](S, _, A), not box_said[walk](S).
 box_class[walk](S, C)      :- box_call[walk](S, _, A), cref[walk](A, C), not di_create[walk](S, _).
 new_seen[walk](S, C)       :- box_class[walk](S, C).
 new_at[walk](S)            :- box_class[walk](S, _).
