@@ -18104,3 +18104,13 @@ finding_note(f_a_world_is_told_of_by_a_thread_that_does_not_wait, "`rofl down` S
 addressed_by(f_a_world_is_told_of_by_a_thread_that_does_not_wait, "rust/rofl/src/mesh/live.rs").
 addressed_by(f_a_world_is_told_of_by_a_thread_that_does_not_wait, "rust/rofl/src/phase.rs").
 addressed_by(f_a_world_is_told_of_by_a_thread_that_does_not_wait, "rust/rofl/tests/live_one.rs").
+finding(f_a_walk_of_terms_has_a_stack_of_its_own, defect).
+recorded(f_a_walk_of_terms_has_a_stack_of_its_own, "2026-12-27").
+finding_note(f_a_walk_of_terms_has_a_stack_of_its_own, "A TERM IS AS DEEP AS THE FACTS MAKE IT, AND 45 WALKS OF IT CALLED THEMSELVES. A fact 30 000 levels deep, written or made in few rounds, ended the process (exit 134) at nearly every verb, a rule 8000 deep on a worker's stack of 2 MB. The walks were found by asking the model of the engine's own code (@rust) for functions that reach themselves and take a term, where the note of the defect named three places. NOW what reads a term of facts goes through rust/rofl/src/walk.rs (`any`, `fold`, `write`, `say`), and what walks a rule's own text may still call itself, for the reader refuses one over 1000 deep (rofl_parse RULE_DEEP). A term 60 000 deep is answered at some 45 forms of question. Beside it: `rofl serve` ended (exit 70) on `rows` of a list of 64 elements, past its own JSON reader's 128 levels, and no test had a list so long. The price, callgrind over one worker: 0.9 % more instructions over the ledger, 3.9 % over a small world of 134 KB, the same bytes out.").
+addressed_by(f_a_walk_of_terms_has_a_stack_of_its_own, "rust/rofl/src/walk.rs").
+addressed_by(f_a_walk_of_terms_has_a_stack_of_its_own, "rust/rofl/tests/nesting.rs").
+finding(f_a_thread_refused_is_memory_refused, defect).
+recorded(f_a_thread_refused_is_memory_refused, "2026-12-27").
+finding_note(f_a_thread_refused_is_memory_refused, "UNDER A LIMIT OF THE SHELL THE ENGINE STILL ENDED WITHOUT WORDS, BY A THREAD AND NOT BY AN ALLOCATION. A failed allocation has said its limit and exit 5 since 2026-12-25; a sweep of some 180 limits found the rest: `ulimit -v` at 100 000, 303 000 and 573 000 KB ended with exit 101 or 70, for a thread's stack is mapped, the system refused it and std panics. NOW that panic, and the one of a worker whose peer was never made, ends the process as a refused allocation does (bin/rofl/memory.rs `thread_refused`). A test of three limits had passed for days beside it: the places are narrow, so sweep the limit and do not pick it.").
+addressed_by(f_a_thread_refused_is_memory_refused, "rust/rofl/src/bin/rofl/memory.rs").
+addressed_by(f_a_thread_refused_is_memory_refused, "rust/rofl/tests/world_file.rs").

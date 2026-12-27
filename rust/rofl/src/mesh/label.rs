@@ -5,6 +5,7 @@
 
 use crate::mesh::eval::unk;
 use crate::mesh::val::{self, Val};
+use crate::walk::any;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Whether any label was born: until then nothing is one, and no value is looked up.
@@ -56,7 +57,10 @@ pub fn is_label(v: Val) -> bool {
 /// Rows of unknowns read back from a kept world: labels are told apart from here on where one of them holds one.
 pub fn read_back(rows: &[Val]) {
     fn labeled(v: Val) -> bool {
-        func(v).is_some_and(|(n, a)| n == atoms()[0] || n == atoms()[1] || a.iter().any(|x| labeled(*x)))
+        any(v, |v, todo| func(v).is_some_and(|(n, a)| {
+            todo.extend(a);
+            n == atoms()[0] || n == atoms()[1]
+        }))
     }
     if rows.iter().any(|&v| labeled(v)) {
         ON.store(true, Ordering::Relaxed);
@@ -70,7 +74,10 @@ pub fn wild(v: Val) -> bool {
 
 /// A term that holds a value not known anywhere in it.
 pub fn holds(v: Val) -> bool {
-    wild(v) || ON.load(Ordering::Relaxed) && func(v).is_some_and(|(_, a)| a.iter().any(|x| holds(*x)))
+    wild(v) || ON.load(Ordering::Relaxed) && any(v, |v, todo| {
+        todo.extend(val::dict().args_of(v));
+        wild(v)
+    })
 }
 
 pub fn unk_parts(v: Val) -> Option<(Val, Vec<Val>, bool)> {
@@ -223,15 +230,16 @@ pub struct Poss {
 /// The labeled unknowns a row holds, wherever they are (not inside a table).
 pub fn unks_in(row: &[Val]) -> Vec<Val> {
     fn go(v: Val, out: &mut Vec<Val>) {
-        if unk_parts(v).is_some() {
-            if !out.contains(&v) {
-                out.push(v);
+        any(v, |v, todo| {
+            if unk_parts(v).is_some() {
+                if !out.contains(&v) {
+                    out.push(v);
+                }
+            } else if by_parts(v).is_none() {
+                todo.extend(val::dict().args_of(v).into_iter().rev());
             }
-        } else if by_parts(v).is_none() {
-            if let Some((_, a)) = func(v) {
-                a.into_iter().for_each(|x| go(x, out));
-            }
-        }
+            false
+        });
     }
     let mut out = Vec::new();
     if ON.load(Ordering::Relaxed) {

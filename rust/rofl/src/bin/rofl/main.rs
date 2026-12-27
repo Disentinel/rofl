@@ -339,13 +339,18 @@ fn main() {
         bugreport::main(args[1..].to_vec());
         return;
     }
+    // stdout that takes no more, `print!` says by a panic of its own words: no fault of the engine
+    let said = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |p| {
+        if stdout_failed(p.payload()).is_none() {
+            memory::thread_refused(&said_by(p.payload()));
+            said(p)
+        }
+    }));
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     if verb { rofl::phase::begin(rofl::phase::Phase::Open); }
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
-    // stdout that takes no more, `print!` says by a panic of its own words: no fault of the engine
-    let said = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |p| if stdout_failed(p.payload()).is_none() { said(p) }));
     // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how
     if let Err(p) = std::panic::catch_unwind(|| run(args)) {
         match p.downcast::<rofl::mesh::Quit>() {
@@ -367,6 +372,11 @@ fn main() {
         }
     }
     rofl::tmp::leave();
+}
+
+/// The text of a panic.
+fn said_by(p: &(dyn std::any::Any + Send)) -> String {
+    p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default()
 }
 
 /// Why `print!` could not write, where that is what the panic says.

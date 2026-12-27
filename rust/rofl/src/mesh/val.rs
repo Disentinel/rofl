@@ -457,10 +457,7 @@ impl Dict {
     /// Whether one of `vs` is a term nested deeper than `most`: read a level at a time, each term once a level.
     pub fn nested_past(&self, mut vs: Vec<Val>, most: usize) -> bool {
         for _ in 0..most {
-            vs = vs.into_iter().filter(|&v| is_func(v)).flat_map(|v| self.held(v, |e| match e {
-                Entry::Func(_, a) => a.clone(),
-                _ => Vec::new(),
-            }).unwrap_or_default()).collect();
+            vs = vs.into_iter().flat_map(|v| self.args_of(v)).collect();
             vs.sort_unstable();
             vs.dedup();
             if vs.is_empty() {
@@ -507,25 +504,40 @@ impl Dict {
     }
 
     fn show_sep(&self, v: Val, out: &mut String, sep: &str) {
-        if let Some(i) = as_int(v) {
-            out.push_str(&i.to_string());
-            return;
-        }
-        match self.get(v) {
-            Some(Entry::Atom(s)) => out.push_str(&s),
-            Some(Entry::Str(s)) => crate::term::json_string(&s, out),
-            Some(Entry::Func(n, args)) => {
-                self.show(n, out);
-                out.push('(');
-                for (i, a) in args.iter().enumerate() {
-                    if i > 0 {
-                        out.push_str(sep);
-                    }
-                    self.show_sep(*a, out, sep);
-                }
-                out.push(')');
+        crate::walk::write(v, out, sep, |v, out| {
+            if let Some(i) = as_int(v) {
+                out.push_str(&i.to_string());
+                return None;
             }
-            None => out.push_str(&format!("?{v:#x}")),
+            match self.get(v) {
+                Some(Entry::Atom(s)) => out.push_str(&s),
+                Some(Entry::Str(s)) => crate::term::json_string(&s, out),
+                Some(Entry::Func(n, args)) => {
+                    self.show(n, out);
+                    return Some(args.into_iter());
+                }
+                None => out.push_str(&format!("?{v:#x}")),
+            }
+            None
+        })
+    }
+
+    /// The arguments of `v`, a term held; none of anything else.
+    pub fn args_of(&self, v: Val) -> Vec<Val> {
+        if !is_func(v) {
+            return Vec::new();
+        }
+        self.held(v, |e| match e {
+            Entry::Func(_, a) => a.clone(),
+            _ => Vec::new(),
+        }).unwrap_or_default()
+    }
+
+    /// What a `walk::fold` that maps a value's leaves reads of `v`.
+    pub fn parts(&self, v: Val) -> crate::walk::Node<Val, Val, Val> {
+        match self.get(v) {
+            Some(Entry::Func(n, args)) => crate::walk::Node::In(n, args),
+            _ => crate::walk::Node::Is(v),
         }
     }
 }

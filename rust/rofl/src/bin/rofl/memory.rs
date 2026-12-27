@@ -29,6 +29,40 @@ pub fn end_refused() {
     std::thread::sleep(std::time::Duration::from_secs(10));
 }
 
+/// What `watch` was told of the answers.
+static ANSWERS: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+
+/// The process ended without an answer, or with those it has given: `met` is the wall, `why` how it was met. Said once.
+fn end(met: &str, why: &str) -> ! {
+    static SAID: AtomicBool = AtomicBool::new(false);
+    while SAID.swap(true, Relaxed) {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    let answered = crate::load::ANSWERED.load(Relaxed);
+    if answered > 0 {
+        eprintln!("{met}; the answers above are all there are{}, and the memory ran out after them, while the world was being kept: it is not kept, the next run evaluates it again", if answered == 2 { " (partial, as they say)" } else { "" });
+        std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
+    }
+    eprintln!("{met}; {why}: the process ends here, without an answer");
+    if let Some(p) = rofl::phase::said() { eprintln!("{p}"); }
+    if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
+    match ANSWERS.get().copied().flatten() {
+        Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
+        Some(false) => println!("{}\n(empty)\n[partial: the memory ran out before the world could stop; no answer]", crate::load::PARTIAL_HEAD),
+        None => {}
+    }
+    std::process::exit(crate::load::PARTIAL);
+}
+
+/// A panic by a thread the system would not make (its stack is memory too), or by a worker whose peer was that thread:
+/// the process ends as at the memory it may use. `said` is the panic's text.
+pub fn thread_refused(said: &str) {
+    if ["failed to spawn thread", "Failed to recv buzzer", "Failed to send buzzer", "no thread for the workers"].iter().any(|m| said.starts_with(m)) {
+        let whose = MEMORY_WHOSE.lock().map(|w| w.clone()).unwrap_or_default();
+        end(&format!("the system refused the process one more thread{}{whose}", if whose.is_empty() { "" } else { ", under " }), "fewer workers take less (ROFL_JOBS=1)");
+    }
+}
+
 const RESERVE_MIN: i64 = 256 << 20;
 
 /// The limit is this process's alone (`ulimit`): the end of another process gives it nothing.
@@ -220,6 +254,7 @@ fn system() -> Option<Measure> {
 /// Starts the watcher; without a measure there is no wall, as before. `answers`: whether stdout carries a question
 /// verb's answers, and in JSON, so that a process ended at the edge leaves a partial answer there.
 pub fn watch(answers: Option<bool>) {
+    let _ = ANSWERS.set(answers);
     let Some(m) = measure() else { return };
     WATCHED.store(true, Relaxed);
     let watcher = std::thread::Builder::new().spawn(move || {
@@ -244,24 +279,11 @@ pub fn watch(answers: Option<bool>) {
                 let refused = REFUSED.load(Relaxed);
                 if refused || used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
-                    let answered = crate::load::ANSWERED.load(Relaxed);
-                    if answered > 0 {
-                        eprintln!("{}; the answers above are all there are{}, and the memory ran out after them, while the world was being kept: it is not kept, the next run evaluates it again", rofl::engine::memory_said(), if answered == 2 { " (partial, as they say)" } else { "" });
-                        std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
-                    }
-                    if refused {
-                        eprintln!("{}; the system refused the process more memory before the world could stop: the process ends here, without an answer", rofl::engine::memory_said());
+                    end(&rofl::engine::memory_said(), &if refused {
+                        "the system refused the process more memory before the world could stop".to_string()
                     } else {
-                        eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
-                    }
-                    if let Some(p) = rofl::phase::said() { eprintln!("{p}"); }
-                    if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
-                    match answers {
-                        Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
-                        Some(false) => println!("{}\n(empty)\n[partial: the memory ran out before the world could stop; no answer]", crate::load::PARTIAL_HEAD),
-                        None => {}
-                    }
-                    std::process::exit(crate::load::PARTIAL);
+                        format!("the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks)", gb(edge), gb(leap))
+                    });
                 }
             }
             std::thread::sleep(std::time::Duration::from_millis(rofl::engine::watch_every_ms()));

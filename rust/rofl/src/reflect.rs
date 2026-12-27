@@ -8,7 +8,8 @@ use std::collections::HashMap;
 
 use crate::cell::AggOp;
 use crate::store::{FxMap, Store, F_BASE};
-use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
+use crate::term::{cmp_js, fnv1a, parts, remade, Heap, Sym, Term, TermK};
+use crate::walk::{any, fold, Node};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Temporal {
@@ -98,11 +99,14 @@ impl BodyElem {
     /// Every integer written in the element, at any depth.
     pub fn ints(&self, h: &Heap, out: &mut std::collections::BTreeSet<i64>) {
         fn walk(h: &Heap, t: Term, out: &mut std::collections::BTreeSet<i64>) {
-            match t.kind() {
-                TermK::Int(n) => { out.insert(n); }
-                TermK::Func(i) => for a in h.fargs(i) { walk(h, *a, out) },
-                _ => {}
-            }
+            any(t, |t, todo| {
+                match t.kind() {
+                    TermK::Int(n) => { out.insert(n); }
+                    TermK::Func(i) => todo.extend(h.fargs(i)),
+                    _ => {}
+                }
+                false
+            });
         }
         match self {
             BodyElem::Pos(l) | BodyElem::Neg(l) => for a in &l.args { walk(h, *a, out) },
@@ -491,36 +495,27 @@ pub fn is_kernel_ledger(h: &Heap, p: Sym) -> bool {
 // ------------------------------------------------------------------ reify
 
 pub fn reify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
-    match t.kind() {
+    fold(h, t, |h, t| match t.kind() {
         TermK::Var(n) => {
             let s = h.name(n).to_string();
             let st = h.string(&s);
-            h.mkf(v.s_var, &[st])
+            Node::Is(h.mkf(v.s_var, &[st]))
         }
-        TermK::Func(i) => {
-            let name = h.fname(i);
-            let args = h.fargs(i).to_vec();
-            let mapped: Vec<Term> = args.into_iter().map(|a| reify_term(h, v, a)).collect();
-            h.mkf(name, &mapped)
-        }
-        _ => t,
-    }
+        _ => parts(h, t),
+    }, remade)
 }
 
 pub fn unreify_term(h: &mut Heap, v: &Vocab, t: Term) -> Term {
-    if let TermK::Func(i) = t.kind() {
-        if h.fname(i) == v.s_var && h.fargs(i).len() == 1 {
-            if let TermK::Str(s) = h.fargs(i)[0].kind() {
+    fold(h, t, |h, t| match t.kind() {
+        TermK::Func(i) if h.fname(i) == v.s_var && h.fargs(i).len() == 1 => match h.fargs(i)[0].kind() {
+            TermK::Str(s) => {
                 let name = h.name(s).to_string();
-                return h.var(&name);
+                Node::Is(h.var(&name))
             }
-        }
-        let name = h.fname(i);
-        let args = h.fargs(i).to_vec();
-        let mapped: Vec<Term> = args.into_iter().map(|a| unreify_term(h, v, a)).collect();
-        return h.mkf(name, &mapped);
-    }
-    t
+            _ => parts(h, t),
+        },
+        _ => parts(h, t),
+    }, remade)
 }
 
 pub fn reify_lit(h: &mut Heap, v: &Vocab, l: &Lit) -> Term {
@@ -804,15 +799,16 @@ fn persp_audit(h: &mut Heap, v: &Vocab, p: Term) -> Term {
 }
 
 fn str_ops_in(h: &Heap, t: Term, out: &mut Vec<String>) {
-    if let TermK::Func(i) = t.kind() {
-        let n = h.name(h.fname(i)).to_string();
-        if STR_ARITY.iter().any(|(s, _)| *s == n) && !out.contains(&n) {
-            out.push(n);
+    any(t, |t, todo| {
+        if let TermK::Func(i) = t.kind() {
+            let n = h.name(h.fname(i));
+            if STR_ARITY.iter().any(|(s, _)| *s == n) && !out.iter().any(|o| o == n) {
+                out.push(n.to_string());
+            }
+            todo.extend(h.fargs(i).iter().rev());
         }
-        for a in h.fargs(i).to_vec() {
-            str_ops_in(h, a, out);
-        }
-    }
+        false
+    });
 }
 
 pub struct EncFact {
