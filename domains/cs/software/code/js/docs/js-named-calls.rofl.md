@@ -20,7 +20,7 @@ Reads:
 
 - from js-api-effects, in the effect: [one_of](js-api-effects.rofl.md#one_of)
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [packs](js-bundles.rofl.md#packs), [takes](js-bundles.rofl.md#takes)
-- from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [counts](js-dataflow.rofl.md#counts), [declarator_id](js-dataflow.rofl.md#declarator_id), [destructures_at](js-dataflow.rofl.md#destructures_at), [obj_method](js-dataflow.rofl.md#obj_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
@@ -2037,7 +2037,8 @@ A node is asked run(C) if all of:
    - some node [has the computed key](js-dataflow.rofl.md#computed_key) P;
    - [`binary`](#binary)(P, "+", something, X);
    - [`literal`](#literal)(X, I);
-   - `int` is type_of(I).
+   - `int` is type_of(I);
+3. if some node [has the computed key](js-dataflow.rofl.md#computed_key) P and P [is a callback site](js-callgraph.rofl.md#callback_site) of "Math" at some key.
 
 `number_op` includes "-", "*", "/", "%".
 

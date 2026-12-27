@@ -73,6 +73,12 @@ via[walk](F, I, run) :- src[walk](ret(F), E), callee[walk](E, N), is_param[walk]
 via[walk](F, I, call(K)) :- src[walk](ret(F), E), callee[walk](E, N), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I).
 via[walk](F, I, read(K)) :- src[walk](ret(F), E), of_param_k[walk](E, _, K, F, I).
 of_param_k[walk](E, X, K, F, I) :- mem[walk](E, X, K), known[walk](K), is_param[walk](X, F, I).
+-- `pick(xs) { return xs[Math.floor(rnd() * xs.length)] }`: one of the list this very call was handed
+via[walk](F, I, read(each)) :- src[walk](ret(F), E), drawn_from[walk](E, F, I), not elof_at[walk](E, _).
+via[walk](F, I, read(nth(K))) :- src[walk](ret(F), E), drawn_from[walk](E, F, I), elof_at[walk](E, K).
+drawn_from[walk](E, F, I) :- is_param[walk](X, F, I), elof[walk](E, X), not by_a_name[walk](E), not has_name[walk](E).
+-- (`o[Flags.RAW]` is a member by its name, however the name is written)
+has_name[walk](E) :- elof[walk](E, _), selects[flow](E, K), string is type_of(K).
 via[walk](F, I, W) :- src[walk](ret(F), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, X), is_param[walk](X, F, I).
 -- the same where the method hands `this` on: `return reader.readObservable(this)`
 own_via[walk](M, W) :- src[walk](ret(M), E), runs[walk](E, G), via[walk](G, L, W), arg[walk](E, L, T), this_of[walk](T, M).
@@ -83,7 +89,7 @@ thru[walk](E) :- mem[walk](E, X, _), own_key[walk](_, X, _).
 thru[walk](E) :- callee[walk](E, N), thru[walk](N).
 from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E).
-from_else[walk](ret(F), E) :- src[walk](ret(F), E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E).
+from_else[walk](ret(F), E) :- src[walk](ret(F), E), not takes[walk](E, _), not callee[walk](E, _), not new_at[walk](E), not this_of[walk](E, _), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E), not rest_at[walk](E, F, _), not by_key[walk](E), not drawn_from[walk](E, F, _).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F, not brought_by[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
