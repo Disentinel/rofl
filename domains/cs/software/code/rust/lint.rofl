@@ -217,7 +217,7 @@ lint_no_instance(in_alias, "a use of an alias and a node of the text of the alia
 lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
 shape_ok(num_beside, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
 shape_ok(bound_says, cross_product, "small_side: the few names the Error of serde has, by the parameters whose Error is asked").
-shape_ok(arg_by, word_first, "small_side: the arguments of a trait, a few, by their number").
+shape_ok(sent, word_first, "small_side: the methods of one name that a type and a trait it answers both have, a few in a crate").
 shape_ok(binds_ty, word_first, "small_side: the arguments of a trait, a few, by their number").
 shape_ok(late, word_first, "small_side: the arguments of a trait or a type, a few, by their number").
 shape_ok(type_shape, word_first, "small_side: a table of six rows, by the two ways to lend").
@@ -232,6 +232,8 @@ shape_ok(called_on, word_first, "small_side: a table of two rows, the operators 
 shape_ok(fn_gives, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
 lint_no_instance(arg_said, "a type applied and its argument, both written at one place").
 lint_no_instance(bare_arg, "a type applied and its argument, both written at one place, under a `&` or not").
+lint_no_instance(err_arg, "a call of Err and the value written in its brackets").
+lint_no_instance(in_variant, "a variant made and the call written in its brackets, both of one place").
 lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").
 lint_no_instance(each_path, "a call of a method and the path handed to it, both written at one place").
 lint_no_instance(each_takes, "a call of a method and the path handed to it, both written at one place").
