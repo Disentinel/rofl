@@ -1521,7 +1521,43 @@ impl Pending {
 
 /// THE RULES A TEXT NAMES, each as a load of it writes it: its id and the rows of it the store keeps (a sealed body
 /// withheld as `admit_clause` withholds it). Nothing is written. Refused where the text holds anything but rules.
-pub fn rules_named(e: &mut Eval, text: &str) -> Result<Vec<(Sym, Vec<(Sym, Vec<Term>)>)>, String> {
+pub fn rules_named(e: &mut Eval, text: &str) -> Result<Vec<NamedRule>, String> {
+    let mut stored = None;
+    rules_named_in(e, text, &mut stored)
+}
+
+type NamedRule = (Sym, Vec<(Sym, Vec<Term>)>);
+
+/// The program's rules as texts are named against them, read from the kernel's book once for all the texts of a run.
+struct Stored {
+    sealed: Vec<Sym>,
+    rules: Vec<crate::reflect::DRule>,
+    ids: std::collections::HashSet<Sym>,
+    /// by the text without its variables' names, filled where a text is not written as the program holds it
+    like: std::cell::OnceCell<HashMap<String, Vec<usize>>>,
+}
+
+impl Stored {
+    fn read(e: &mut Eval) -> Stored {
+        let sealed = sealed_rels(e);
+        let (rules, _) = crate::reflect::decode_rules(&mut e.h, &e.v, &mut e.store);
+        Stored { sealed, ids: rules.iter().map(|d| d.id).collect(), rules, like: Default::default() }
+    }
+
+    fn like(&self, key: &str) -> &[usize] {
+        let by = self.like.get_or_init(|| {
+            let mut by: HashMap<String, Vec<usize>> = HashMap::new();
+            for (i, d) in self.rules.iter().enumerate() {
+                by.entry(crate::reflect::alpha_key(&d.canon)).or_default().push(i);
+            }
+            by
+        });
+        by.get(key).map_or(&[], |v| v)
+    }
+}
+
+/// `rules_named` against a program read by the first text that needs it.
+fn rules_named_in(e: &mut Eval, text: &str, stored: &mut Option<Stored>) -> Result<Vec<NamedRule>, String> {
     let clauses = rofl_parse::parse(&mut e.h, text)?;
     let mut p = Pending::new(e);
     for pc in &clauses {
@@ -1535,23 +1571,23 @@ pub fn rules_named(e: &mut Eval, text: &str) -> Result<Vec<(Sym, Vec<(Sym, Vec<T
     if !p.diags.is_empty() {
         return Err(p.diags.join("; "));
     }
-    let drop = sealed_rels(e);
-    let (stored, _) = crate::reflect::decode_rules(&mut e.h, &e.v, &mut e.store);
+    let stored = &*stored.get_or_insert_with(|| Stored::read(e));
     let mut out = Vec::new();
     for c in &p.ready {
         let (id, facts) = encode_rule(&mut e.h, &e.v, c);
         let id = e.h.intern(&id);
         // as written, or else the one rule the program holds that differs from it only by its variables' names
-        let (id, facts) = if brk!("rule_named_as_written_only" => true; stored.iter().any(|d| d.id == id)) {
+        let (id, facts) = if brk!("rule_named_as_written_only" => true; stored.ids.contains(&id)) {
             (id, facts)
         } else {
             let mut r = c.clone();
             resolve_clause_books(&e.v, &mut r);
             let key = crate::reflect::alpha_key(&canon_clause(&e.h, &r));
-            let like: Vec<&crate::reflect::DRule> = stored.iter().filter(|d| crate::reflect::alpha_key(&d.canon) == key).collect();
-            match like[..] {
+            let like = stored.like(&key);
+            match *like {
                 [] => (id, facts),
-                [d] => {
+                [i] => {
+                    let d = &stored.rules[i];
                     let (did, dfacts) = encode_rule(&mut e.h, &e.v, &d.clause);
                     if e.h.intern(&did) != d.id {
                         return Err(format!("the rule {} does not read back as written", e.h.name(d.id)));
@@ -1561,7 +1597,7 @@ pub fn rules_named(e: &mut Eval, text: &str) -> Result<Vec<(Sym, Vec<(Sym, Vec<T
                 _ => return Err(format!("{} names {} rules that differ only by their variables; name one as the program writes it", canon_clause(&e.h, c), like.len())),
             }
         };
-        let rows = facts.into_iter().filter(|f| !drop.contains(&f.rel)).map(|f| (f.rel, f.args)).collect();
+        let rows = facts.into_iter().filter(|f| !stored.sealed.contains(&f.rel)).map(|f| (f.rel, f.args)).collect();
         out.push((id, rows));
     }
     Ok(out)
@@ -1685,13 +1721,13 @@ pub fn written(e: &mut Eval, sources: &[(String, String)], ids: &[Sym], copies: 
     // (a rule folded from its copies is found by any of them, its length as written not known from one)
     let copy_of = |r: Sym, id: Sym| r == id || e.h.name(r).strip_prefix(e.h.name(id)).is_some_and(|t| t.starts_with("_v"));
     let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| e.rules.iter().find(|r| copy_of(r.id, *id)).map(|r| (r.clause.head.rel, (r.id == *id && copies.get(id).is_none_or(|&n| n == 1) && !e.h.name(r.id).contains("_v")).then_some(r.clause.body.len())))).collect();
-    let mut at = HashMap::new();
+    let (mut at, mut stored) = (HashMap::new(), None);
     for (file, text) in sources {
         if !text.contains(":-") { continue; }
         let Ok(cs) = rofl_parse::clause_lines(&mut e.h, text) else { continue };
         for (line, clause) in cs.into_iter().filter(|(_, c)| plain_rule(c) && shapes.iter().any(|&(r, n)| r == c.head.rel && n.is_none_or(|n| n == c.body.len()))) {
             let text = rofl_parse::rule_line(&e.h, &clause);
-            let named = rules_named(e, &text).ok().and_then(|v| v.first().map(|x| x.0));
+            let named = rules_named_in(e, &text, &mut stored).ok().and_then(|v| v.first().map(|x| x.0));
             if let Some(&id) = named.and_then(|n| by.get(&n)) { at.entry(id).or_insert(Written { file: file.clone(), line, clause }); }
         }
     }
@@ -1701,10 +1737,10 @@ pub fn written(e: &mut Eval, sources: &[(String, String)], ids: &[Sym], copies: 
 /// Each rule of a file's text: its line, its name in the kernel's book and its text.
 pub fn rules_at(e: &mut Eval, text: &str) -> Vec<(usize, String, String)> {
     let Ok(cs) = rofl_parse::clause_lines(&mut e.h, text) else { return Vec::new() };
-    let mut out = Vec::new();
+    let (mut out, mut stored) = (Vec::new(), None);
     for (line, c) in cs.into_iter().filter(|(_, c)| plain_rule(c)) {
         let said = rofl_parse::rule_line(&e.h, &c);
-        for (id, _) in rules_named(e, &said).unwrap_or_default() {
+        for (id, _) in rules_named_in(e, &said, &mut stored).unwrap_or_default() {
             out.push((line, e.h.name(id).to_string(), said.clone()));
         }
     }
