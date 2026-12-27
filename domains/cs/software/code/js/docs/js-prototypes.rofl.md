@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
+- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at)
@@ -374,6 +374,8 @@ G is a member of a class if all of:
 
 `lands`(V, J), in the walk if [`outside_put`](js-named-calls.rofl.md#outside_put)(C, K, V) and [`asked_outside`](#asked_outside)(C, K, J).
 
+`asked_outside` of C, K and J is read through its rules and never stored.
+
 <a id="asked_outside"></a>`asked_outside`(C, K, J) if [`call`](#call)(C) and a node C [is asked](js-bundles.rofl.md#does) at(K, J).
 
 > (nothing lies on a text: `value = path.slice(1)`)
@@ -520,7 +522,39 @@ A node is asked on(a node P) if all of:
   - a call C [calls the static](js-globals.rofl.md#es_static_call) "setPrototypeOf" of "Object" from some release;
   - C [passes](js-dataflow.rofl.md#arg_at) it at 0;
   - C [passes](js-dataflow.rofl.md#arg_at) P at 1;
-  - unless [`proto`](#proto)(it, something).
+  - unless [`proto`](#proto)(it, something);
+  - unless [`own_layer`](#own_layer)(it, P).
+
+> (a layer put between an object and its own prototype, `t = Object.create(Object.getPrototypeOf(o)); Object.setPrototypeOf(o, t)`,
+> gives o nothing it did not have: read as another object like o, t would stand under o and o under t, and every question go round)
+
+<a id="own_layer"></a>`own_layer`(X, P) if all of:
+  - a call C [calls the static](js-globals.rofl.md#es_static_call) "setPrototypeOf" of "Object" from some release;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node P at 1;
+  - [`said_alike`](#said_alike)(X, something).
+
+<a id="said_alike"></a>`said_alike`(X, T) either:
+
+1. if all of:
+   - [`layered`](#layered)(X, T);
+   - a node X [sees](js-dataflow.rofl.md#sees_binder) D;
+   - a node T [sees](js-dataflow.rofl.md#sees_binder) D;
+2. if all of:
+   - [`layered`](#layered)(X, T);
+   - a node X [reads a key of](js-structure.rofl.md#object_of) a node Y;
+   - X [selects](js-dataflow.rofl.md#selects) K;
+   - a node T [reads a key of](js-structure.rofl.md#object_of) a node B;
+   - T [selects](js-dataflow.rofl.md#selects) K;
+   - Y [sees](js-dataflow.rofl.md#sees_binder) D;
+   - B [sees](js-dataflow.rofl.md#sees_binder) D.
+
+<a id="layered"></a>`layered`(X, T) if all of:
+  - a call C [calls the static](js-globals.rofl.md#es_static_call) "setPrototypeOf" of "Object" from some release;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node P at 1;
+  - P [holds the node](js-dataflow.rofl.md#node_of) W;
+  - [`twin_of`](js-named-calls.rofl.md#twin_of)(W, T).
 
 <a id="stood_on"></a>`stood_on`(O, P) if a node O [is asked](js-bundles.rofl.md#does) on(P) and [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
 

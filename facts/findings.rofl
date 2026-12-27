@@ -18049,3 +18049,19 @@ addressed_by(f_a_negation_only_the_call_binds_was_left_out, "rust/rofl/src/mesh/
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "rust/rofl/src/wn.rs").
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "src/aggeval.ts").
 addressed_by(f_a_negation_only_the_call_binds_was_left_out, "examples/checks/demand-open-negation.rofl").
+finding(f_the_walk_is_entered_by_its_narrowest_premise, lesson).
+recorded(f_the_walk_is_entered_by_its_narrowest_premise, "2026-12-27").
+finding_note(f_the_walk_is_entered_by_its_narrowest_premise, "A RULE OF THE WALK COSTS WHAT ITS FIRST PREMISE READS, AND A TABLE KEPT BETWEEN TWO RULES COSTS A COPY OF ITSELF. Over the 6352 files of src/vs the joins of js-walk that began at a key's name (runs_on, meets, does, prim_need, text_for, instances read by their class) begin at the node or at the one who asks, and tables with a single reader (goes_on, passed_on, obj_k, one_table, handed_as) are written into it: reads 1930 M -> 1520 M, firings 732 M -> 707 M, the answers equal row for row. Two rewrites that looked as good were worse and went back: a view whose reader binds only part of a term scans (fed_new, 14 M looks), and a negation of a wider relation closed a cycle (goes_on by src). Read the looks of each plan (MESH_TRACE=1) before and after, not the text.").
+addressed_by(f_the_walk_is_entered_by_its_narrowest_premise, "domains/cs/software/code/js/rules/js-walk.rofl").
+addressed_by(f_the_walk_is_entered_by_its_narrowest_premise, "domains/cs/software/code/js/rules/js-named-calls.rofl").
+finding(f_most_rows_sent_in_a_ring_were_sent_before, engine).
+recorded(f_most_rows_sent_in_a_ring_were_sent_before, "2026-12-27").
+finding_note(f_most_rows_sent_in_a_ring_were_sent_before, "NINE ROWS OF TEN A RING OF QUESTIONS CONCLUDES IT HAS CONCLUDED BEFORE, AND EACH WAS SENT TO ITS OWNER TO BE THROWN AWAY. `rd_un(R, J) :- goes_to_rd(R, U), rd_un(U, J)` fires 137 M times for 9.6 M rows. A worker now remembers the rows it sent lately in this layer, a table of 2^20 hashes made only past a million firings, and does not send one twice: 578 M -> 389 M rows sent. And past the memory wall the time was in looking for one row on disk: every 64th value of a sorted run stays in the heap, a term is compared in place, and the 16 384 terms last named are kept at hand. The layer of the walk took 31 % less beside the other layers of the same run; the whole, run one after the other on one machine of 4 cores, 546 -> 426 s (a day of less noise, 460 -> 422), 1841 -> 1429 s of processor.").
+addressed_by(f_most_rows_sent_in_a_ring_were_sent_before, "rust/rofl/src/mesh/eval.rs").
+addressed_by(f_most_rows_sent_in_a_ring_were_sent_before, "rust/rofl/src/mesh/store.rs").
+addressed_by(f_most_rows_sent_in_a_ring_were_sent_before, "rust/rofl/src/mesh/val.rs").
+finding(f_an_object_under_its_own_layer_goes_round, defect).
+recorded(f_an_object_under_its_own_layer_goes_round, "2026-12-27").
+finding_note(f_an_object_under_its_own_layer_goes_round, "AN OBJECT STOOD ON A LAYER MADE FROM ITS OWN PROTOTYPE WAS READ AS STANDING ON A COPY OF ITSELF. `t = Object.create(Object.getPrototypeOf(o)); Object.setPrototypeOf(o, t)`: the walk reads such a `create` as another object like o, so t asked o and o asked t, and two tests of zod kept its library from ending. Found by halving: the library with groups of tests, then the tests of one file, then lines, some ten runs of 10 s. Such a layer now says nothing of o.").
+addressed_by(f_an_object_under_its_own_layer_goes_round, "domains/cs/software/code/js/rules/js-prototypes.rofl").
+addressed_by(f_an_object_under_its_own_layer_goes_round, "domains/cs/software/code/js/rules/js-walk-forms.rofl").

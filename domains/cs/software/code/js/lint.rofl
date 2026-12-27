@@ -407,7 +407,6 @@ shape_ok(fn_tok, twin_bodies, "alias_of_a_role: the walk names what the text say
 shape_ok(full, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(gen_fn, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(getter, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(goes_on, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(has, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(host_k, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(in_slot, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
@@ -481,9 +480,15 @@ sig(oxc_c, 2, word). sig(oxc_c, 3, word).
 shape_ok(eff_above, twin_bodies, "one_row_per_key: both start from the function's own weight, and climb the calls each its own way").
 shape_ok(eff_below, twin_bodies, "one_row_per_key: both start from the function's own weight, and climb the calls each its own way").
 -- the walk's own rules, rewritten with it (w_js_walk_rules_enter_by_a_key)
-shape_ok(does, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(enter, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(lands, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
+shape_ok(does, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(enter, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(lands, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(inst, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(text_for, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(prim_need, word_first, "small_here: over the whole of src/vs (6352 files) no rule it names is among the 25 dearest of the walk, the least of which takes under 1 in 100 of all reads").
+shape_ok(prim_need, cross_product, "one_fact_of_the_class: the few keys a text is made with (prim_key), of the classes this one object may be of").
+shape_ok(prim_need, instances_meet, "names_the_instance: the object O is on the row, and what is asked of its own key").
+shape_ok(prim_from, instance_lost, "known_loss: the text a function gives back is asked for all its calls at once, as rt(F) holds its answers").
 -- one arm of two unions, in a relation of its own so that its body is joined once
 shape_ok(anew, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
 shape_ok(feeds, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
@@ -526,7 +531,6 @@ shape_ok(bag, twin_bodies, "alias_of_a_role: the walk names what the text says b
 shape_ok(dictionary, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(has_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(is_called, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(passed_on, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(used_here, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(given_list, twin_bodies, "alias_of_a_role: a list a call was handed, by its name; named_taker shares the step from a name to what it stands for").
 shape_ok(gives_written, twin_bodies, "alias_of_a_role: what the text of a function gives back, down its names; ret_lit shares the first step").
@@ -590,7 +594,6 @@ shape_ok(has_k, twin_bodies, "alias_of_a_derived: a second reader of the same te
 shape_ok(holds_own, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(keyed_by, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(keyed_key_at, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
-shape_ok(leads_on, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(mem, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(near_list, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
 shape_ok(plain_t, twin_bodies, "alias_of_a_derived: a second reader of the same text for another question, over few rows (each is asked of what a value is asked of)").
@@ -629,13 +632,10 @@ shape_ok(from_text, instances_meet, "names_the_instance: one expression and what
 shape_ok(got_proto, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
 shape_ok(part_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
 shape_ok(row_at, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text").
-shape_ok(at_hand, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm").
 shape_ok(itself_on, instance_lost, "one_fact_of_the_class: whether a function hands a thing on to itself is said of its text, whichever of its calls does it").
 shape_ok(puts, project_then_negate, "one_fact_of_the_class: a value written as one member of each, and a target no text shows, are read off the text once for all their writes").
 shape_ok(holds_read, twin_bodies, "alias_of_a_role: the read itself, and what stands around it; of_member and part_read start from the same read").
 shape_ok(of_member, twin_bodies, "alias_of_a_role: the read itself, and a name for it; holds_read starts from the same read").
-shape_ok(one_table, twin_bodies, "alias_of_a_role: a table held in a field, or one the text shows, a premise an arm").
-shape_ok(valued, twin_bodies, "alias_of_a_role: a node the text shows is one arm of it; one_table of the walk has the same arm under a word of its own").
 -- a name a call says, read together with the rules of js-walk-language.rofl
 shape_ok(key_put, instance_lost, "names_the_instance: the name and the thing are two arguments of one call").
 shape_ok(stores_key, instance_lost, "one_fact_of_the_class: that a function puts its parameter under its parameter is said of its text; whose name it is, each call says at key_put").
@@ -670,7 +670,6 @@ shape_ok(given_run, instances_meet, "names_the_instance: the call and the class 
 shape_ok(at_once_in, instances_meet, "one_fact_of_the_class: a callback of M's own text, for every call of M alike").
 shape_ok(cfg_field, instances_meet, "known_loss: a setting put into a field of a class is read in every object of it").
 shape_ok(called_here, instances_meet, "one_function: from a call back over the text of what it calls, a name and what it is, none left through a parameter's caller").
-shape_ok(stands_here, twin_bodies, "said_apart: used_here of js-walk.rofl reads `takes`, which this one feeds, and asks more places than a promise's value may be followed from").
 shape_ok(cfg_asked, instances_meet, "known_loss: as cfg_field, whose question it carries on: a setting put into a field of a class is read in every object of it").
 shape_ok(drawn, instances_meet, "one_to_one: a generator and the jobs of what it gives, its own").
 shape_ok(from, instances_meet, "one_fact_of_the_class: where a throw goes from a function, whoever called it").
@@ -802,7 +801,6 @@ shape_ok(is_it, instances_meet, "names_the_instance: an expression and the `new 
 shape_ok(by_the_name, instances_meet, "names_the_instance: a return and the place of the name in the function it is written in, a step of the text").
 shape_ok(giving, instances_meet, "names_the_instance: a return and what it is written as, a step of the text").
 shape_ok(method_of, instances_meet, "one_fact_of_the_class: a class has its methods whoever makes the object").
-shape_ok(for_a_run, twin_bodies, "alias_of_a_derived: the members a call is made through, only those: hands_up and is_it ask callee for other things").
 shape_ok(name_test, twin_bodies, "alias_of_a_role: the ways a test of a name is written, an arm for each").
 shape_ok(named_true, twin_bodies, "alias_of_a_role: the ways a name passes a test, an arm for each way one is written").
 shape_ok(runs_now, twin_bodies, "alias_of_a_derived: what came from behind a proxy both runs and may run; the two books are read apart").

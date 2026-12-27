@@ -5977,6 +5977,8 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 > call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 > itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
 
+`bare_node` of E and N is read through its rules and never stored.
+
 <a id="bare_node"></a>`bare_node`(E, N) if a node E [may be](js-api-effects.rofl.md#may_be) as `node` N.
 
 > What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
