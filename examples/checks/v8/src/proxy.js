@@ -22,3 +22,30 @@ function draft(base) { const { proxy, revoke } = Proxy.revocable({ base }, traps
 function create(base) { const [d] = base ? draft(base) : draft({}); return d; }
 function produce(base, recipe) { const d = create(base); recipe(d); }
 produce({ items: { list: [] } }, (d) => { d.items.push(1); d.items.list.pop(); d.bag.put(); d.read(); });
+// a proxy that is called: its `apply`, its `construct`, and with neither the target
+const maker = (path) => new Proxy(function base() { hit('base'); }, { get(t, k) { return maker([...path, k]); }, apply(t, self, args) { hit('applied'); t(); return path.length; } });
+const api = maker([]); use('pxApply', api.users.list() > 0);
+class Made { constructor() { hit('made'); } }
+new (new Proxy(Made, { construct(t, args) { hit('constructing'); return new Made(...args); } }))();
+new Proxy(function plainly() { hit('plainly'); }, {})();
+// names of a set that stand past a spread, and a function handed to what the trap gives
+const FIRST = new Set(['find']), READING = new Set([...FIRST, 'some']);
+class Shelf { get(k) { hit('shelfGet'); return shelf(k)[0]; } keep() { hit('shelfKeep'); return this; } }
+const looks = {
+  get(state, k) {
+    if (READING.has(k)) return function looking(test) { hit('looking'); return test(state.base); };
+    return (state.child = child(state.base[k]));
+  },
+};
+function shelf(base) { return [new Shelf(base), base]; }
+function open(base) { return [Proxy.revocable({ base }, looks).proxy, base]; }
+function child(base) { const [d, state] = base instanceof Map ? shelf(base) : open(base); state.seen = true; return d; }
+function look(base, recipe) { const d = child(base); recipe(d); }
+look({ rows: { deep: {} }, map: new Map() }, (d) => {
+  d.rows.some((x) => { hit('someTest'); return x; });
+  d.rows.deep.find(function (x) { hit('findTest'); return x; });
+  d.map.get('a').keep().keep();
+});
+function pair(v) { return [function got() { hit('pairFn'); return v; }, 1]; }
+function first(v) { const [get, n] = pair(v); return get; }
+use('pairCalled', first('pv')());

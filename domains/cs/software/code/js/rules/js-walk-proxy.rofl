@@ -5,8 +5,10 @@
 --   asked_by(P, N)       the member N is read of the proxy P
 --   for_name(N, F, J)    F, the trap or a function it hands the name on to in its place J, is run for the name N reads
 --   comes_of(N, V)       what N is then: a function, another proxy or an object of a class
---   behind(C, F)         the call C runs F, which came from behind a proxy. That it runs is known; what it was handed and what it gave
---                        back is not said, as one trap answers for every proxy of the library
+--   behind(C, F)         the call C runs F, which came from behind a proxy. A function it is handed is run, and what it gives back is
+--                        followed where it is a function, a proxy or an object of a class; nothing else is carried, as one trap answers
+--                        for every proxy of the library
+--   calls_proxy(C, P, K)   the call C is of the proxy P itself: K is the trap, `apply` or `construct`
 
 runs_now[code](C, F)        :- behind[walk](C, F).
 may_run[code](C, F)         :- behind[walk](C, F).
@@ -69,6 +71,10 @@ by_the_name[walk](E, J)     :- from_value[flow](E, X), by_the_name[walk](X, J).
 value_asked[flow](E)        :- trap_return[walk](_, _, E).
 comes_of[walk](N, V)        :- let_out[walk](E, V), gets_to[walk](N, E).
 let_out[walk](E, V)         :- trap_return[walk](_, _, E), value_of[walk](E, node, V), acts[walk](V).
+-- (`return state.child = make(..)`, where `make` gives back the first of a pair: what that place of the pair is)
+let_out[walk](E, V)         :- pair_out[walk](E, C), runs[walk](C, F), part_is[walk](F, V).
+pair_out[walk](E, E)        :- trap_return[walk](_, _, E).
+pair_out[walk](E, X)        :- pair_out[walk](E, Y), takes[walk](Y, X).
 gets_to[walk](N, E)         :- for_name[walk](N, F, J), ret[walk](F, E), not named_only[walk](E, J), mem[walk](N, _, K), not named_out[walk](E, J, K).
 gets_to[walk](N, E)         :- for_name[walk](N, F, J), name_test[walk](T, F, J), ret_holds[walk](E, T, truthy), names_true[walk](T, K), mem[walk](N, _, K), not named_out[walk](E, J, K).
 named_only[walk](E, J)      :- ret_holds[walk](E, T, truthy), name_test[walk](T, _, J).
@@ -81,8 +87,19 @@ thing_of[walk](made(E, CD), CD) :- new[walk](E, CD).
 thing_of[walk](E, CD)       :- new[walk](E, CD).
 behind[walk](C, V)          :- comes_of[walk](N, V), is_fn[walk](V), callee[walk](C, N).
 asked_by[walk](V, M)        :- comes_of[walk](N, V), proxied[walk](V, _, _), reads_of[walk](N, M).
-behind[walk](C, F)          :- comes_of[walk](N, V), reads_of[walk](N, M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, F).
-method_of[walk](V, K, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F).
+behind[walk](C, F)          :- behind_of[walk](C, _, F).
+behind_of[walk](C, V, F)    :- comes_of[walk](N, V), reads_of[walk](N, M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, F).
+-- WHAT THE CALL GIVES BACK, `d.get('a').set(..)`: the object itself where the method gives back its `this`, or what its returns hold
+comes_of[walk](C, V)        :- behind_of[walk](C, V, F), gives_self[walk](F).
+comes_of[walk](C, V)        :- behind[walk](C, F), drafted_by[walk](F, V).
+drafted_by[walk](F, V)      :- behind_ret[walk](F, E), let_out[walk](E, V).
+behind_ret[walk](F, E)      :- behind[walk](_, F), ret[walk](F, E).
+value_asked[flow](E)        :- behind_ret[walk](_, E).
+let_out[walk](E, V)         :- behind_ret[walk](_, E), value_of[walk](E, node, V), acts[walk](V).
+pair_out[walk](E, E)        :- behind_ret[walk](_, E).
+reads_of[walk](C, M)        :- behind[walk](C, _), mem[walk](M, C, _).
+reads_of[walk](C, M)        :- behind[walk](C, _), from_value[flow](X, C), mem[walk](M, X, _).
+method_of[walk](V, K, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F), K != "constructor".
 trap_gave[walk](V)          :- comes_of[walk](_, V).
 trap_gave[walk](V)          :- part_is[walk](_, V).
 -- WHERE THE TRAP LETS THE READ THROUGH, `return t[k]`, `return Reflect.get(t, k)`, `return own[k]`: the target, or that table, is asked
@@ -113,6 +130,7 @@ either_of[walk](E, X)       :- logical[value](E, "||", X, _).
 either_of[walk](E, X)       :- logical[value](E, "||", _, X).
 either_of[walk](E, X)       :- either_of[walk](E, M), logical[value](M, "||", X, _).
 set_names[walk](S, K)       :- es_instance[flow](S, "Set", _), arg_at[flow](S, 0, A), array_elem[flow](A, _, E), literal[value](E, K).
+set_names[walk](S, K)       :- es_instance[flow](S, "Set", _), arg_at[flow](S, 0, A), after_spread[flow](A, E), literal[value](E, K).
 set_names[walk](S, K)       :- es_instance[flow](S, "Set", _), arg_at[flow](S, 0, A), spread_elems[value](A, _, E), node_of[flow](E, B), set_names[walk](B, K).
 names_true[walk](T, K)      :- named_true[walk](T, K).
 names_true[walk](T, K)      :- ret_holds[walk](_, T, truthy), runs[walk](T, G), name_true_in[walk](G, 0, K).
@@ -132,8 +150,10 @@ ret_holds[walk](E, T, W)    :- holds_for[walk](N, T, W), inside[tree](N, E), ret
 part_given[walk](F, E)      :- src[walk](ret(F), E), takes[walk](E, E), pattern_elem[value](_, _, E).
 value_asked[flow](E)        :- part_given[walk](F, E), out[walk](F, _).
 part_is[walk](F, V)         :- part_given[walk](F, E), value_of[walk](E, node, V), acts[walk](V).
+-- (`const [get] = pair(v); return get`: a function that is part of a pair is run by the call of what comes back)
+does[walk](E, run(C))       :- part_given[walk](F, E), out[walk](F, run(C)).
 asked_by[walk](V, M)        :- part_is[walk](F, V), proxied[walk](V, _, _), reads_in[walk](rt(F), M).
-behind[walk](C, G)          :- part_is[walk](F, V), reads_in[walk](rt(F), M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, G).
+behind_of[walk](C, V, G)    :- part_is[walk](F, V), reads_in[walk](rt(F), M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, G).
 -- which members are read by a job that holds others
 opened[walk](rt(F))         :- part_is[walk](F, _).
 opened[walk](U)             :- opened[walk](T), j_tok[walk](T, U).
@@ -144,3 +164,35 @@ by_owner[walk](F, T)        :- part_is[walk](F, _), out[walk](F, own(_, T)).
 opened[walk](U)             :- by_owner[walk](_, T), jobs[walk](T, U), tok_b[walk](U).
 reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, at(_, to(N))), a_mem[walk](N).
 reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, U), reads_in[walk](U, N).
+-- WHAT A FUNCTION FROM BEHIND A PROXY IS HANDED: a function is run by its body, `draft.items.find((x) => ..)`; of anything else nothing is carried
+does[walk](A, run(X))       :- socket[walk](F, I, run(X)), behind[walk](C, F), arg[walk](C, I, A).
+-- A PROXY THAT IS CALLED, `client.posts.$get()`: the call runs the handler's `apply`, `new P()` its `construct`, asked once for the proxy as
+-- `get` is; with no such trap it runs the target
+edb(call_trap).
+call_trap("apply"). call_trap("construct").
+calls_proxy[walk](C, P, "apply")     :- proxy_at[walk](N, P), callee[walk](C, N), call[value](C).
+calls_proxy[walk](C, P, "construct") :- proxy_at[walk](N, P), callee[value](C, N), construct[value](C).
+does[walk](H, at(K, tq(P, K)))     :- calls_proxy[walk](_, P, K), proxied[walk](P, _, H).
+jobs[walk](tq(P, K), run(tr(P, K))) :- calls_proxy[walk](_, P, K).
+behind[walk](C, F)          :- calls_proxy[walk](C, P, K), runs[walk](tr(P, K), F).
+behind[walk](C, F)          :- calls_proxy[walk](C, P, K), proxied[walk](P, T, H), not traps[walk](H, K), node_of[flow](T, F), is_fn[walk](F).
+traps[walk](X, K)           :- call_trap(K), has[walk](X, K, _).
+traps[walk](X, K)           :- takes[walk](X, Y), traps[walk](Y, K).
+-- (`apply(t, self, args) { return t(..args) }`: the target, run by the trap)
+trap_has[walk](F, 0, V)     :- runs[walk](tr(P, _), F), proxied[walk](P, T, _), node_at[flow](T, V).
+value_asked[flow](T)        :- calls_proxy[walk](_, P, _), proxied[walk](P, T, _).
+does[walk](V, run(X))       :- trap_has[walk](F, I, V), param[walk](N, F, I), callee[walk](X, N), is_fn[walk](V).
+proxy_at[walk](N, P)        :- comes_of[walk](N, P), proxied[walk](P, _, _).
+proxy_at[walk](N, P)        :- proxied[walk](P, _, _), node_of[flow](N, P).
+proxy_at[walk](N, P)        :- proxy_in[walk](N, P).
+-- where a proxy that a function makes is, `const client = hc(url)`, `return createProxy(..)`: forward from the `new Proxy`, by names and by
+-- what is given back. Only one that is there to be called: one made for its members stands beside the object it covers, and all that is
+-- done to that object would be told the trap, 667 calls of hono for the `new Proxy(response, ..)` of one test
+proxy_in[walk](P, P)        :- proxied[walk](P, _, H), construct[value](P), traps[walk](H, _).
+proxy_in[walk](E, P)        :- proxy_in[walk](X, P), takes[walk](E, X).
+proxy_in[walk](C, P)        :- proxy_in[walk](E, P), ret[walk](F, E), runs[walk](C, F).
+asked_by[walk](P, N)        :- proxy_in[walk](X, P), object_of[code](N, X).
+let_out[walk](E, P)         :- trap_return[walk](_, _, E), proxy_in[walk](E, P).
+reads_of[walk](N, M)        :- asked_by[walk](_, N), object_of[code](M, N).
+-- (`client.posts[cmd]()`: any name, so any return but those for one name)
+gets_to[walk](N, E)         :- for_name[walk](N, F, J), ret[walk](F, E), open_key[walk](N), not named_only[walk](E, J).
