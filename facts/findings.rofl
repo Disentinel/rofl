@@ -17834,3 +17834,7 @@ finding(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, lesson).
 recorded(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "2026-12-27").
 finding_note(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "CARRYING WHO ASKS ALONG A RING OF QUESTIONS IN PLACE OF THE ANSWERS LOOKED 130 M FIRINGS CHEAPER ON PAPER AND WAS 114 M DEARER. The sketch over the dumped graph counted the two relations that ask most; five more read the same closure, and each wrote its own pairs. The answers were the same row for row, which made it easy to undo. A sketch of a rewrite lists every premise that reads the relation before the twelve minutes are spent.").
 addressed_by(f_an_idea_for_a_ring_is_priced_with_all_who_read_it, "facts/worklist.rofl").
+finding(f_a_condition_is_worked_out_from_the_call, lesson).
+recorded(f_a_condition_is_worked_out_from_the_call, "2026-12-27").
+finding_note(f_a_condition_is_worked_out_from_the_call, "WHICH FLAG AN ARM NEEDS IS THE WRONG QUESTION; WHAT THE CONDITION COMES TO UNDER THIS CALL IS THE RIGHT ONE. The first rules said of each place the flag it needs, and `if wait && !quiet { a } else { b }` has no one flag for `b`: a call with `true, false` was still said to come to it. Worked out the other way, from the literals the call hands up through `!`, `&&` and `||` to the condition (`comes_out[check]`), every arm is settled or left open, in fewer words, and an arm that leaves settles the steps after it.").
+addressed_by(f_a_condition_is_worked_out_from_the_call, "domains/cs/software/code/rust/checks/checks.rofl").

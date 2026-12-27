@@ -312,3 +312,83 @@ pub async fn heard(socket: hbb_common::tokio::net::UdpSocket, buf: &mut [u8]) ->
         _ = tokio::time::sleep(Duration::from_millis(50)) => 0,
     }
 }
+
+pub struct Slot {
+    held: std::sync::Mutex<bool>,
+}
+
+impl Slot {
+    // `try_take` says it will not wait, and what it calls leaves before the pause
+    fn take_inner(&self, blocking: bool) -> bool {
+        loop {
+            match fs::create_dir("slot") {
+                Ok(()) => return true,
+                Err(_) => {
+                    if !blocking {
+                        return false;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+        }
+    }
+
+    pub async fn try_take(&self) -> bool {
+        self.take_inner(false)
+    }
+
+    fn take_or_leave(&self, wait: bool, quiet: bool) -> bool {
+        if wait && !quiet {
+            std::thread::sleep(Duration::from_millis(6)); // !aside(waits_in_async, a_pause)
+        } else {
+            std::thread::sleep(Duration::from_millis(7));
+        }
+        wait
+    }
+
+    pub async fn take_loud(&self) -> bool {
+        self.take_or_leave(true, false)
+    }
+
+    fn pause_unless(&self, now: bool) {
+        if now || self.take_inner(false) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(8));
+    }
+
+    pub async fn at_once(&self) {
+        self.pause_unless(true)
+    }
+
+    // the flag is not the caller's any more
+    fn pause_anyway(&self, mut wait: bool) {
+        wait = wait || fs::exists("slot").unwrap_or(false);
+        if wait {
+            std::thread::sleep(Duration::from_millis(9)); // !aside(waits_in_async, a_pause)
+        }
+    }
+
+    pub async fn anyway(&self) {
+        self.pause_anyway(false)
+    }
+
+    fn mark(&self, own: bool) {
+        if own {
+            return;
+        }
+        *self.held.lock().unwrap() = true;
+    }
+
+    pub fn marked(&self) -> bool {
+        let held = self.held.lock().unwrap();
+        self.mark(true);
+        *held
+    }
+
+    pub fn marked_twice(&self) -> bool {
+        let held = self.held.lock().unwrap();
+        self.mark(false); // !locked_twice
+        *held
+    }
+}

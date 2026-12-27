@@ -17,3 +17,6 @@ must(not_flushed, "lib.rs", 259).
 must(aside(waits_in_async, a_pause), "lib.rs", 274).
 must(waits_in_async, "lib.rs", 298).
 must(aside(waits_in_async, answers_at_once), "lib.rs", 302).
+must(aside(waits_in_async, a_pause), "lib.rs", 342).
+must(aside(waits_in_async, a_pause), "lib.rs", 368).
+must(locked_twice, "lib.rs", 391).

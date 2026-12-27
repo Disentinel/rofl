@@ -5301,7 +5301,9 @@ work(w_js_skips_code_in_node_modules,
 work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
-work_state(w_checks_flag_that_stops_the_call, open).
+work_state(w_checks_flag_that_stops_the_call, done).
+work_closed_by(w_checks_flag_that_stops_the_call, "domains/cs/software/code/rust/checks/checks.rofl").
+work_closed_by(w_checks_flag_that_stops_the_call, "examples/checks/code/rust/lib.rs").
 work(w_rust_edition_in_facts,
   "THE SCANNER OF RUST DOES NOT SAY THE EDITION (2026-12-24): in 2021 the lock of `if let Some(t) = m.lock().await.as_ref() { .. } else { .. }` is held over the `else` too, in 2024 it is not. goose mended such a standstill (196ee3cc, agents/agent.rs) and locked_twice is silent there. Next: rs_tree writes `edition(File, Year)` from the Cargo.toml it already reads, and of_arms[check] takes the `else` for a year before 2024.").
 work_state(w_rust_edition_in_facts, open).
@@ -5446,3 +5448,6 @@ work_state(w_unknown_in_an_aggregate_takes_no_delta, open).
 work(w_two_worlds_differ_after_a_fact_out_and_back,
   "TWO WORLDS ANSWER OTHERWISE AFTER A CHANGE THAN EVALUATED ANEW, on main before 2026-12-26 too: visual_lesson-fixpoint under `--churn 3` keeps a row `meter_from[main](new_n, 6, 0)` that nothing derives, and agg_cell_eval under `--drop 3` keeps a cell of a group gone (`agg_cell`, `agg_sealed`). `ROFL_PROFILE=fast node --experimental-strip-types scripts/mesh_hold.ts --hold 3 --churn --only visual_lesson-fixpoint` shows it in seconds.").
 work_state(w_two_worlds_differ_after_a_fact_out_and_back, open).
+work(w_checks_flag_handed_on,
+  "A FLAG HANDED ON BY A SECOND FUNCTION IS NOT FOLLOWED (2026-12-27): `idle[check]` reads the `true` or `false` written at the call that enters the function with the condition. Where `fn acquire(wait: bool) { inner(wait) }` stands between and is asked `acquire(false)`, the wait inside `inner` is still named. The same for `match wait { true => .. }` and for an enum in place of the flag. Seen in no project yet, read off the rule. Next: count over the projects of f_checks_read_against_a_hundred_projects how many findings go through such a function, before a rule is written.").
+work_state(w_checks_flag_handed_on, open).
