@@ -5137,7 +5137,10 @@ work(w_rust_an_argument_three_deep,
 work_state(w_rust_an_argument_three_deep, open).
 work(w_partial_for_an_unknown_names_the_budget,
   "AN ANSWER PARTIAL FOR AN UNKNOWN SAYS `the step budget of 9223372036854775807 steps was spent` (2026-12-24). Seen where a rule answered on demand hands a string builtin a number: the unknown is the reason, no budget was given. Next: `cut_why` of rust/rofl/src/bin/rofl/load.rs names the unknown and the rule it was met in, as `rofl load` does on stderr.").
-work_state(w_partial_for_an_unknown_names_the_budget, open).
+work_state(w_partial_for_an_unknown_names_the_budget, done).
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "rust/rofl/src/bin/rofl/load.rs").
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "rust/rofl/src/session.rs").
+work_closed_by(w_partial_for_an_unknown_names_the_budget, "examples/checks/demand-asked-fault.rofl").
 work(w_rust_memory_a_fact,
   "MEMORY IS WHAT ENDS @rust AT SCALE, NOT THE RULES (2026-12-24). About 1 KB is held for each fact of the scan while the world is evaluated: 10.5 M facts of 1949 files take 10 GB, so a tree of 11 100 files is past one heap. Done the same day (f_rust_memory_at_scale): the copies of the tree in the rules, the scan in columns, the kept state no longer copied. What is left, by that run: 4.0 GB of it are 85 M derivations, 3.0 GB indexes, 1.7 GB the rows, 0.6 GB values, no relation more than 0.7 GB; then 4 GB more while the world is written, for the rows gathered beside the sets and the index of every fact by its id. Next: the indexes let go before the rows are gathered; the rows read from the sets and not gathered; each package's own layers alone. DONE 2026-12-26 (f_a_fact_says_what_its_rule_matched): at six crates 3.1 KB a fact of the scan at the peak are 1.5 KB, the answers the same.").
 work_state(w_rust_memory_a_fact, done).
@@ -5322,7 +5325,9 @@ work(w_rule_named_as_its_own_cause,
 work_state(w_rule_named_as_its_own_cause, open).
 work(w_underscore_and_letter_is_an_atom,
   "`owns(X, _Foo)` MATCHES NOTHING AND SAYS NOTHING (2026-12-24): a name of an underscore and letters is an atom in both engines, where Prolog and Datalog read a variable nobody uses. A person who comes from them, or an agent, writes it and is told `(empty)`. Next: a word of the parser or of @lint where such a name stands once in a rule and no fact holds it.").
-work_state(w_underscore_and_letter_is_an_atom, open).
+work_state(w_underscore_and_letter_is_an_atom, done).
+work_closed_by(w_underscore_and_letter_is_an_atom, "rust/rofl/src/rofl_parse.rs").
+work_closed_by(w_underscore_and_letter_is_an_atom, "examples/checks/underscore-names.rofl").
 work(w_what_if_it_threw,
   "WHO WOULD CATCH IT IF f THREW (2026-12-24, task X3, the dearest of 12: 182 K tokens, 15 steps): throw_caught and throw_out answer for a throw that is written, and a person about to write one gets (empty). Next: the same path asked from the calls of f: at each, the try that would catch it, or the function it would get out of.").
 work_state(w_what_if_it_threw, done).
@@ -5459,3 +5464,6 @@ work_state(w_cells_read_as_facts_keep_no_world_live, open).
 work(w_who_dominates_differs_by_run,
   "THE WORLD agg_sub_order_witness SAYS OTHERWISE FROM RUN TO RUN ON TWO WORKERS, EVALUATED FROM NOTHING (2026-12-27): `rofl mesh -w 2 --world --state` over its files gave three states in five runs, on one worker one. The rows that move are `dominated_by`, read as `aow_by`: of several values that dominate a row, the one named is the one met first. So the sweep of scripts/mesh_hold.ts, on two workers, is red by it with no change at fault. Next: one dominator named whatever the order, as a witness is chosen (mesh/eval.rs `dominated_by`).").
 work_state(w_who_dominates_differs_by_run, open).
+work(w_an_open_negation_answers_a_bound_question,
+  "A QUESTION WITH ITS ARGUMENT GIVEN IS ANSWERED BY THE CALL WITH IT OPEN, AND WRONGLY (2026-12-27). `v(b, \"ab\"). ok(S) :- S = \"ab\". long(S, X) :- v(X, _), not ok(S).`: `rofl ask 'long(\"ab\", X)'` answers X = b, though ok(\"ab\") holds; src/api.ts answers nothing. The rule leaves S open below a negation, the call with S open concludes long(_, b), and Answers take what the world's own calls stored of it (`called`, rust/rofl/src/wn.rs) as holding for any S. Next: a rule whose variable stands only under a negation of a relation answered on demand stores no open row, or `called` leaves such rows out where the question binds the place; the question asked in scripts/whycheck.ts.").
+work_state(w_an_open_negation_answers_a_bound_question, open).

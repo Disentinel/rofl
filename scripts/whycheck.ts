@@ -134,6 +134,8 @@ const ASKED: Record<string, Q[]> = {
     ...['dq_o(6,9)', 'dq_o(4,9)', 'dq_o(4,1)', 'dq_c(4)'].flatMap((q): Q[] => [{ op: 'whynot', query: q }, { op: 'why', query: q }]),
     ...['dq_o(X,9)', 'dq_o(6,Y)', 'dq_o(4,Y)', 'dq_o(4,9)', 'dq_o(4,1)', 'dq_o(X,Y)', 'dq_r(X)', 'dq_c(X)'].map((q): Q => ({ op: 'ask', query: q })),
   ],
+  demand_asked_fault: ['df_twice(9,B)', 'df_twice(9,4)', 'df_len(9,B)', 'df_twice(A,B)', 'df_twice("abc",B)', 'df_short(A,1)', 'df_short(A,B)', 'df_short(m,B)', 'df_use(A,B)'].map((q): Q => ({ op: 'ask', query: q })),
+  underscore_names: ['un_owns(X,_Pet)', 'un_pair(_a,_a)'].map((q): Q => ({ op: 'ask', query: q })),
   demand_neg_decided: ['dz_o(0,1)', 'dz_nro(0)', 'dz_nro(2)', 'dz_ro(2)'].flatMap((q): Q[] => [{ op: 'whynot', query: q }, { op: 'why', query: q }]),
   // a relation a file of the world's index concludes and the world does not load, and one no file concludes
   whynot_unloaded: ['wu_linked(a)', 'wu_orphan(a)', 'wu_reaches(a,b)'].map((q): Q => ({ op: 'whynot', query: q })),
@@ -285,7 +287,7 @@ function expected(r: Rofl, q: Q, budget: number | undefined, files: string[]): A
     if (q.op === 'ask') {
       const a = r.query(q.query, { budget });
       if (a.error !== undefined) return { ok: false, text: a.error };
-      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a, r.cutWhy(budget, q.query), new Places(r, files)) };
+      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a, a.short ?? r.cutWhy(budget, q.query), new Places(r, files)) };
     }
     if (q.op === 'whynot' || q.op === 'whynotall') {
       // the aggregate evaluator's whynot hands back the parser's refusal as its text

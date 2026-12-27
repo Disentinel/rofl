@@ -54,7 +54,7 @@ pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
-pub(crate) const MAX_DEPTH: usize = 512;
+pub const MAX_DEPTH: usize = 512;
 /// No row wall: the memory the process may use is the wall (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow).
 /// The build of planted faults keeps the rows they were written against (scripts/agg_breaks.ts): a fault that runs away
 /// is cut there in a second, not at the memory in an hour.

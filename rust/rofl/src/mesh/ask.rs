@@ -121,7 +121,7 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     // (what the wall left out is said by the partial answer)
     let named: Vec<(String, crate::term::Sym)> = vars.iter().cloned().zip(syms.iter().copied()).collect();
     let shrugs = rels.iter().filter(|r| !cut && r.name == "shrug[$kernel]" && r.arity == 3).flat_map(|r| super::why::shrugs_asked(r.rows, &h, (&name, book.as_deref(), &lit.args), &named)).collect();
-    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut })
+    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs, partial: cut, short: None })
 }
 
 /// Whether the world holds an unknown: a shrug of anything but its own sealed witnesses.
@@ -153,7 +153,7 @@ pub fn empty(q: &str) -> Option<Answer> {
     let mut h = Heap::default();
     let cs = rofl_parse::parse(&mut h, &format!("{}.", q.trim().trim_end_matches('.'))).ok()?;
     let vars = asked_of(&h, &cs.first()?.head.args).0.iter().map(|s| h.name(*s).to_string()).collect();
-    Some(Answer { vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: 0, shrugs: Vec::new(), partial: false })
+    Some(Answer { vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: 0, shrugs: Vec::new(), partial: false, short: None })
 }
 
 /// Where the world's `site[fixpointplan]` places each value of the answer: its file and line, as the session's

@@ -179,6 +179,33 @@ pub struct Answer {
     /// answer unfolded at a call was left unknown and no shrug row names it
     /// (src/api.ts `query`).
     pub partial: bool,
+    /// Why this answer is partial, where it is not the world that was cut.
+    pub short: Option<Short>,
+}
+
+/// What left one answer short, the world it was asked of being whole.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Short {
+    /// The question met a wall of its own.
+    Wall(crate::wn::AskWall),
+    /// What it read that is not known, and nothing says why.
+    Unknown(Vec<String>),
+    /// What the ticks before this one kept no rows of.
+    PastTicks,
+}
+
+impl Short {
+    /// It in a sentence, as `rofl ask` and a notebook say it.
+    pub fn said(&self) -> String {
+        use crate::wn::AskWall;
+        match self {
+            Short::Wall(AskWall::Depth) => format!("the question went {} calls deep into rules answered on demand and stopped there; no flag moves that wall, a question with more of its arguments given goes less deep", crate::engine::MAX_DEPTH),
+            Short::Wall(AskWall::Rows) => "the question met the row wall that --space set; a larger --space goes further while memory holds".into(),
+            Short::Wall(AskWall::Steps) => "the question spent the step budget that --budget set; a larger one goes further".into(),
+            Short::Unknown(read) => format!("it reads what is not known: {}", read.join(", ")),
+            Short::PastTicks => "the ticks before this one kept no rows of this relation".into(),
+        }
+    }
 }
 
 /// A question as `ask` reads it: the literal's relation, book and arguments, and the bindings its answer is read by.
@@ -1141,11 +1168,14 @@ impl Session {
             f.eval.run().map_err(|e| describe(&e))?;
             let mut a = f.ask(query)?;
             // (the ticks before this one kept no such rows: they are not in the answer, and it says so)
-            a.partial |= self.eval.store.tick > 0;
+            if self.eval.store.tick > 0 {
+                a.partial = true;
+                a.short = Some(Short::PastTicks);
+            }
             return Ok(a);
         }
 
-        let mut partial = self.eval.store.partial_eval;
+        let mut short = None;
         let mut unknown = Vec::new();
         let found = if self.eval.is_view(rel) {
             // solved over the rows mesh derived
@@ -1156,19 +1186,21 @@ impl Session {
             let el = self.one_lit(question.query)?;
             let got = self.held().and_then(|h| h.answers(&mut self.eval, &el)).ok_or_else(|| format!("{query}: a call mesh's rows cannot answer"))?;
             if let Some(wall) = got.wall {
-                self.wall_hole(wall);
-                partial = true;
+                self.wall_hole(if wall == crate::wn::AskWall::Rows { "space_exhausted" } else { "budget_exhausted" });
+                short = Some(Short::Wall(wall));
             }
-            let (n, rows) = self.unknown_answers(&got.unknown);
+            let (unnamed, rows) = self.unknown_answers(&got.unknown);
             // (an unknown no shrug says the cause of leaves the answer short)
-            partial |= n > 0;
+            if !unnamed.is_empty() {
+                short = Some(Short::Unknown(unnamed));
+            }
             unknown = rows;
             self.found_of(&question, &got.subs)
         } else {
             self.scan_stored(&question)
         };
         let shrugs = self.shrugs_for(&question, unknown)?;
-        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
+        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial: self.eval.store.partial_eval || short.is_some(), short })
     }
 
     /// A question of a relation answered on demand, unfolded by `answers` over the rows of a world held elsewhere; None
@@ -1189,7 +1221,7 @@ impl Session {
             return None;
         }
         let found = self.found_of(&question, &got.subs);
-        Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+        Some(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false, short: None })
     }
 
     /// The one literal `query` is, read.
@@ -1215,7 +1247,7 @@ impl Session {
         let t0 = std::time::Instant::now();
         let question = self.question(query)?;
         let found = self.scan_stored(&question);
-        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false, short: None })
     }
 
     /// A view asked of a world is evaluated once with its rows stored, as `rofl ask` stores them: every question of it
@@ -1246,17 +1278,25 @@ impl Session {
 
     /// The answers of a call left unknown, as shrug rows that rest on the roots of what each read; and how many read
     /// what no shrug names.
-    fn unknown_answers(&mut self, unknown: &[(reflect::Lit, reflect::Lit)]) -> (usize, Vec<crate::mesh::val::Val>) {
+    fn unknown_answers(&mut self, unknown: &[(reflect::Lit, crate::wn::Cause)]) -> (Vec<String>, Vec<crate::mesh::val::Val>) {
         use crate::mesh::{val, wn};
         let d = val::dict();
         let mut by: std::collections::BTreeMap<String, (val::Val, Vec<val::Val>)> = Default::default();
-        let mut unnamed = 0;
-        for (u, read) in unknown {
-            let causes: Vec<val::Val> = self.eval.shrugs_of(read).into_iter().flat_map(|(f, _)| self.eval.store.args(f).iter().map(|t| wn::val_of(&self.eval.h, *t)).collect::<Vec<_>>()).collect();
-            if causes.is_empty() {
-                unnamed += 1;
-                continue;
-            }
+        let mut unnamed = Vec::new();
+        for (u, cause) in unknown {
+            let mut roots: Vec<val::Val> = match cause {
+                crate::wn::Cause::Fault(rule) => vec![d.func(d.atom("$rule"), &[d.atom(self.eval.h.name(*rule))])],
+                crate::wn::Cause::Read(read) => {
+                    let rows: Vec<val::Val> = self.eval.shrugs_of(read).into_iter().flat_map(|(f, _)| self.eval.store.args(f).iter().map(|t| wn::val_of(&self.eval.h, *t)).collect::<Vec<_>>()).collect();
+                    if rows.is_empty() {
+                        let args: Vec<String> = read.args.iter().map(|a| crate::mesh::why::pretty(wn::asked_val(&self.eval.h, *a, &Default::default()))).collect();
+                        let said = format!("{}({})", self.eval.h.name(read.rel), args.join(", "));
+                        if !unnamed.contains(&said) { unnamed.push(said); }
+                        continue;
+                    }
+                    rows.chunks(3).flat_map(crate::mesh::why::roots_of).collect()
+                }
+            };
             let h = &self.eval.h;
             let args: Vec<val::Val> = u.args.iter().map(|a| wn::asked_val(h, *a, &Default::default())).collect();
             let (name, k) = (h.name(u.rel), args.iter().map(|a| crate::mesh::why::canon_text(*a)).collect::<Vec<_>>().join(","));
@@ -1269,7 +1309,9 @@ impl Session {
             if self.eval.shrugs_of(u).into_iter().any(|(f, _)| wn::may_be(target, wn::val_of(&self.eval.h, self.eval.store.args(f)[0]))) {
                 continue;
             }
-            by.entry(k).or_insert_with(|| (target, Vec::new())).1.extend(causes.chunks(3).flat_map(crate::mesh::why::roots_of));
+            let held = &mut by.entry(k).or_insert_with(|| (target, Vec::new())).1;
+            roots.retain(|r| !held.contains(r));
+            held.extend(roots);
         }
         let rows = by.into_values().flat_map(|(target, roots)| {
             let list = roots.into_iter().rev().fold(d.atom("$nil"), |t, r| d.func(d.atom("$cons"), &[r, t]));
@@ -1303,7 +1345,7 @@ impl Session {
         let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
         let reason = Term::atom(self.eval.h.intern("reflection_sealed"));
         self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], F_BASE | crate::store::F_FROZEN);
-        Answer { vars: Bindings::of(&self.eval.h, args).vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: true }
+        Answer { vars: Bindings::of(&self.eval.h, args).vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: true, short: None }
     }
 
     /// A WALL MET ANSWERING is a hole named for the question, which says which wall fell: steps or rows.

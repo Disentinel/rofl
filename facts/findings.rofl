@@ -17850,3 +17850,15 @@ finding_note(f_rust_a_type_said_by_the_place, "WHERE THE VALUE DOES NOT SAY ITS 
 addressed_by(f_rust_a_type_said_by_the_place, "domains/cs/software/code/rust/types.rofl").
 addressed_by(f_rust_a_type_said_by_the_place, "domains/cs/software/code/rust/record/seen.ts").
 addressed_by(f_rust_a_type_said_by_the_place, "examples/rust/runs/src/placed.rs").
+finding(f_a_fault_below_a_question_was_said_as_nothing, defect).
+recorded(f_a_fault_below_a_question_was_said_as_nothing, "2026-12-27").
+finding_note(f_a_fault_below_a_question_was_said_as_nothing, "WHAT A QUESTION COULD NOT KNOW WAS SAID AS A SPENT BUDGET OR AS NOTHING. An answer left short by an unknown closed with `the step budget of 9223372036854775807 steps was spent`: any partial answer that no wall of the world explained fell to that sentence. Since #631 most such answers name their unknown; what was left is a question that goes too deep, which still blamed the budget, and a builtin that fails below the question alone (`twice(9, B)` over `len(A, B) :- B is str_len(A)`), which both engines answered `(empty)`. Now an answer carries why it is short (`Short`, src/api.ts `short`), and a fault met below a question is a shrug from the rule whose builtin failed, below a negation too. An answer with no reason of its own is never given the reason of another.").
+addressed_by(f_a_fault_below_a_question_was_said_as_nothing, "rust/rofl/src/wn.rs").
+addressed_by(f_a_fault_below_a_question_was_said_as_nothing, "rust/rofl/src/session.rs").
+addressed_by(f_a_fault_below_a_question_was_said_as_nothing, "src/aggeval.ts").
+addressed_by(f_a_fault_below_a_question_was_said_as_nothing, "examples/checks/demand-asked-fault.rofl").
+finding(f_a_name_of_an_underscore_was_an_atom_in_rust, defect).
+recorded(f_a_name_of_an_underscore_was_an_atom_in_rust, "2026-12-27").
+finding_note(f_a_name_of_an_underscore_was_an_atom_in_rust, "THE RUST PARSER READ `_Foo` AS AN ATOM WHERE THE REFERENCE, THE GRAMMAR OF RING 1 AND docs/language.md READ A VARIABLE, so `owns(X, _Foo)` was `(empty)` with nothing said. No world wrote such a name, so no golden saw the two parsers differ: a class of characters the lexer tells apart needs one world that writes it. Now a variable, one through a clause; a fact that holds one is refused as any fact with a variable.").
+addressed_by(f_a_name_of_an_underscore_was_an_atom_in_rust, "rust/rofl/src/rofl_parse.rs").
+addressed_by(f_a_name_of_an_underscore_was_an_atom_in_rust, "examples/checks/underscore-names.rofl").
