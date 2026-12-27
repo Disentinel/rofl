@@ -13,6 +13,7 @@
 //! neither side owns the format.
 use crate::rofl_lex::{tokens, Span, Tok};
 use crate::term::{Heap, Sym, TermK};
+use crate::walk::{listed, say, Piece};
 
 /// THE PARSER BUILDS ENGINE TERMS, NOT ITS OWN.
 ///
@@ -103,39 +104,24 @@ impl Elem {
 const ARITH: [&str; 5] = ["+", "-", "*", "/", "mod"];
 
 pub fn src_term(h: &Heap, t: Term, out: &mut String) {
-    match t.kind() {
-        TermK::Var(v) => {
-            let n = h.name(v);
-            out.push_str(if n.starts_with("_$") { "_" } else { n });
-        }
+    let of = |t: Term| match t.kind() {
+        TermK::Func(i) => Some((h.name(h.fname(i)), h.fargs(i))),
+        _ => None,
+    };
+    let arith = |t: Term| of(t).is_some_and(|(n, a)| a.len() == 2 && ARITH.contains(&n));
+    out.push_str(&say(t, |t| match of(t) {
         // (arithmetic as written, `LT - 4`, so that the text read back is the same rule)
-        TermK::Func(i) if h.fargs(i).len() == 2 && ARITH.contains(&h.name(h.fname(i))) => {
-            let (a, b) = (h.fargs(i)[0], h.fargs(i)[1]);
-            let operand = |t: Term, out: &mut String| {
-                let nested = matches!(t.kind(), TermK::Func(j) if h.fargs(j).len() == 2 && ARITH.contains(&h.name(h.fname(j))));
-                if nested { out.push('('); }
-                src_term(h, t, out);
-                if nested { out.push(')'); }
-            };
-            operand(a, out);
-            out.push(' ');
-            out.push_str(h.name(h.fname(i)));
-            out.push(' ');
-            operand(b, out);
+        Some((n, a)) if arith(t) => {
+            let operand = |t: Term| if arith(t) { vec![Piece::Text("(".into()), Piece::Node(t), Piece::Text(")".into())] } else { vec![Piece::Node(t)] };
+            [operand(a[0]), vec![Piece::Text(format!(" {n} "))], operand(a[1])].concat()
         }
-        TermK::Func(i) => {
-            out.push_str(h.name(h.fname(i)));
-            out.push('(');
-            for (k, a) in h.fargs(i).iter().enumerate() {
-                if k > 0 {
-                    out.push_str(", ");
-                }
-                src_term(h, *a, out);
-            }
-            out.push(')');
-        }
-        _ => h.canon_term(t, out),
-    }
+        Some((n, a)) => listed(format!("{n}("), a.iter().copied(), ")"),
+        None => vec![Piece::Text(match t.kind() {
+            TermK::Var(v) if h.name(v).starts_with("_$") => "_".into(),
+            TermK::Var(v) => h.name(v).into(),
+            _ => h.canon(t),
+        })],
+    }));
 }
 
 /// A literal as source text with its book: `parent[tree](F, X)`.
@@ -419,6 +405,9 @@ impl<'a> Parser<'a> {
     }
 }
 
+/// What a term begins with, read: all of it, or a compound's name and its `(`.
+enum Read { Whole(Term), Open(Sym) }
+
 #[derive(PartialEq)]
 enum WordKind { Ident, Var, Int, Wild }
 
@@ -457,9 +446,42 @@ impl<'a> Parser<'a> {
     /// `term(I, J, str(S)) :- strtok(I, J), tok_text(I, J, S).`
     /// `term(I, C, comp(N, A)) :- identtok(I, J), not keyword(I), tok_name(I, J, N),
     ///                           nexttok(J, K), p(K, lpar), args, p(C, rpar).`
+    ///
+    /// READ WITH A STACK OF ITS OWN: a fact's term may be as deep as the rules that made it went, and a run by ticks
+    /// reads back what the one before wrote.
     fn term(&mut self) -> P<Term> {
+        let mut up: Vec<(Sym, Vec<Term>)> = Vec::new();
+        loop {
+            let read = brk!("args_are_expressions" => if up.is_empty() { self.term_start()? } else { Read::Whole(self.expr()?) }; self.term_start()?);
+            let mut t = match read {
+                Read::Whole(t) => t,
+                Read::Open(name) => {
+                    up.push((name, Vec::new()));
+                    continue;
+                }
+            };
+            loop {
+                let Some((name, mut args)) = up.pop() else { return Ok(t) };
+                args.push(t);
+                if self.eat_punct("comma") {
+                    up.push((name, args));
+                    break;
+                }
+                if !self.eat_punct("rpar") {
+                    // the TypeScript parser's words, so a fixture can
+                    // name the refusal once for both engines
+                    let got = match self.peek() { Some(t) => { let t = *t; self.text(&t) } None => "end of input".to_string() };
+                    return Err(format!("term: `{}(` is not closed: expected ')', got '{got}'", self.h.name(name)));
+                }
+                t = self.h.mkf(name, &args);
+            }
+        }
+    }
+
+    /// A term that is no compound, or a compound's name and its `(`.
+    fn term_start(&mut self) -> P<Read> {
         let s = *self.peek().ok_or("term: end of input")?;
-        match s.tok {
+        let whole: P<Term> = match s.tok {
             Tok::Str => {
                 self.at += 1;
                 // `strtok`'s span runs quote to quote, so the text carries them
@@ -543,20 +565,16 @@ impl<'a> Parser<'a> {
                             if brk!("nullary_compound_term" => false; self.is_punct(0, "rpar")) {
                                 return Err("expected a term, got ')'".into());
                             }
-                            let args = self.args()?;
-                            if !self.eat_punct("rpar") {
-                                // the TypeScript parser's words, so a fixture can
-                                // name the refusal once for both engines
-                                let got = match self.peek() { Some(t) => { let t = *t; self.text(&t) } None => "end of input".to_string() };
-                                return Err(format!("term: `{}(` is not closed: expected ')', got '{got}'", self.h.name(name)));
-                            }
-                            Ok(self.h.mkf(name, &args))
-                        } else { Ok(Term::atom(name)) }
+                            if self.eat_punct("rpar") { return Ok(Read::Whole(self.h.mkf(name, &[]))); }
+                            return Ok(Read::Open(name));
+                        }
+                        Ok(Term::atom(name))
                     }
                 }
             }
             _ => Err("term: not the start of one".into()),
-        }
+        };
+        whole.map(Read::Whole)
     }
 
     /// `args(I, J, cons(T, nil)) :- term(I, J, T).`
@@ -1381,6 +1399,32 @@ pub fn clause_lines(h: &mut Heap, src: &str) -> Result<Vec<(usize, Clause)>, Str
     parse_lines(h, lex(src))
 }
 
+/// How deep a term may be nested where a rule writes it, or a question or fact with a variable: what the engine reads of
+/// a rule it reads by functions that call themselves, on a worker's stack. A ground fact has no such bound: its terms
+/// are read and walked by `crate::walk`.
+pub const RULE_DEEP: usize = 1_000;
+
+/// Why the clause of the tokens `toks` is nested too deep to be read, if it is, and at which token. Its parentheses
+/// are counted, and its operators, `1 + 1 + 1` being nested as deep as it is long.
+fn too_deep(ch: &[char], toks: &[Span]) -> Option<(usize, String)> {
+    let rule = toks.iter().any(|t| t.tok == Tok::Neck || t.tok == Tok::Word && (ch[t.start] == '_' || ch[t.start].is_ascii_uppercase()));
+    if !rule {
+        return None;
+    }
+    let (mut open, mut ops) = (0, 0);
+    toks.iter().enumerate().find_map(|(k, t)| {
+        match t.tok {
+            Tok::Punct("lpar") => open += 1,
+            Tok::Punct("rpar") => open = usize::saturating_sub(open, 1),
+            Tok::Punct("comma") => ops = 0,
+            Tok::Arith(_) if matches!(toks[k.saturating_sub(1)].tok, Tok::Word | Tok::Punct("rpar")) => ops += 1,
+            _ => {}
+        }
+        // (the literal's own parentheses are no term's)
+        (open + ops > RULE_DEEP + 1).then(|| (k, format!("a term is nested over {RULE_DEEP} deep, the most a rule, or a literal with a variable, may write")))
+    })
+}
+
 fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, String> {
     let Lexed { ch, toks } = lexed;
     // A STRAY CHARACTER REFUSES THE FILE, before any clause is read, which is
@@ -1402,6 +1446,15 @@ fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, Strin
         let line = 1 + ch[..s.start].iter().filter(|c| **c == '\n').count();
         return Err(format!("line {line}: {why}"));
     }
+    let mut from = 0;
+    for clause in toks.split_inclusive(|t| t.tok == Tok::Punct("dot")) {
+        // (nothing of `RULE_DEEP` tokens or fewer is so deep)
+        if let Some((k, why)) = Some(clause).filter(|c| c.len() > RULE_DEEP).and_then(|c| too_deep(&ch, c)) {
+            let line = 1 + ch[..toks[from + k].start].iter().filter(|c| **c == '\n').count();
+            return Err(format!("line {line}: {why}"));
+        }
+        from += clause.len();
+    }
     let mut p = Parser { src: &ch, h, buf: String::with_capacity(64), toks, at: 0, fresh: 0 };
     let (mut out, mut line, mut seen) = (Vec::new(), 1, 0);
     while p.at < p.toks.len() {
@@ -1422,17 +1475,22 @@ fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, Strin
 fn esc(s: &str) -> String { format!("{s:?}") }
 
 pub fn show_term(h: &Heap, t: Term) -> String {
-    match t.kind() {
-        TermK::Atom(a) => format!("a:{}", h.name(a)),
-        TermK::Var(v) => format!("v:{}", h.name(v)),
-        TermK::Int(i) => format!("i:{i}"),
-        TermK::Str(s) => format!("s:{}", esc(h.name(s))),
-        TermK::Func(i) => format!(
-            "({} {})",
-            h.name(h.fname(i)),
-            h.fargs(i).iter().map(|a| show_term(h, *a)).collect::<Vec<_>>().join(" ")
-        ),
-    }
+    say(t, |t| {
+        vec![Piece::Text(match t.kind() {
+            TermK::Atom(a) => format!("a:{}", h.name(a)),
+            TermK::Var(v) => format!("v:{}", h.name(v)),
+            TermK::Int(i) => format!("i:{i}"),
+            TermK::Str(s) => format!("s:{}", esc(h.name(s))),
+            TermK::Func(i) => {
+                let mut out = vec![Piece::Text(format!("({}", h.name(h.fname(i))))];
+                for a in h.fargs(i) {
+                    out.extend([Piece::Text(" ".into()), Piece::Node(*a)]);
+                }
+                out.push(Piece::Text(")".into()));
+                return out;
+            }
+        })]
+    })
 }
 pub fn show_lit(h: &Heap, l: &Lit) -> String {
     let book = match l.book {

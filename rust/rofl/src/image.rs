@@ -8,6 +8,7 @@ use crate::cell::{AggOp, Algebra};
 use crate::engine::{RuleAnswer, StagedAlts, StagedFact, Tok};
 use crate::store::{CellOwner, CellValue, EvalRecord, LatReg, NewCell, NewMember, PremRef, Seal, Store, Witness, F_BASE, F_FROZEN, F_TICK};
 use crate::term::{Heap, Sym, Term, TermK};
+use crate::walk::{fold, Node};
 use std::collections::HashMap;
 
 const MAGIC: &[u8] = b"ROFL-KEPT-6\n";
@@ -53,22 +54,26 @@ impl W {
     }
     /// The term's place in the table, written there once, after its arguments.
     fn term_ix(&mut self, h: &Heap, t: Term) -> u32 {
-        if let Some(&i) = self.term_of.get(&t) {
-            return i;
-        }
-        let mut e = Vec::new();
-        match t.kind() {
-            TermK::Var(s) => e.extend([0, self.sym_ix(s)]),
-            TermK::Atom(s) => e.extend([1, self.sym_ix(s)]),
-            TermK::Str(s) => e.extend([2, self.sym_ix(s)]),
-            TermK::Int(n) => e.extend([3, n as u32, (n >> 32) as u32]),
-            TermK::Func(f) => {
-                e.extend([4, self.sym_ix(h.fname(f)), h.fargs(f).len() as u32]);
-                for &a in h.fargs(f) {
-                    e.push(self.term_ix(h, a));
-                }
+        fold(self, t, |w, t| {
+            if let Some(&i) = w.term_of.get(&t) {
+                return Node::Is(i);
             }
-        }
+            let e = match t.kind() {
+                TermK::Var(s) => [0, w.sym_ix(s)],
+                TermK::Atom(s) => [1, w.sym_ix(s)],
+                TermK::Str(s) => [2, w.sym_ix(s)],
+                TermK::Int(n) => return Node::Is(w.entry(t, &[3, n as u32, (n >> 32) as u32])),
+                TermK::Func(f) => return Node::In((f, w.sym_ix(h.fname(f))), h.fargs(f).to_vec()),
+            };
+            Node::Is(w.entry(t, &e))
+        }, |w, (f, name), args| {
+            let mut e = vec![4, name, args.len() as u32];
+            e.extend(args);
+            w.entry(Term::func(f), &e)
+        })
+    }
+    /// `t` written in the table as the words `e`: its place there.
+    fn entry(&mut self, t: Term, e: &[u32]) -> u32 {
         for x in e {
             self.table.extend_from_slice(&x.to_le_bytes());
         }
