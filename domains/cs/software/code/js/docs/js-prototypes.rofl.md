@@ -22,9 +22,9 @@ Reads:
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at)
+- from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
@@ -459,7 +459,7 @@ A node C is asked a job J either:
    - F [hands out](js-walk-sources.rofl.md#out) J;
 2. if all of:
    - [`created_from`](#created_from)(C, something);
-   - C [is asked of its result](js-named-calls.rofl.md#result) J;
+   - C [is asked of its result](js-jsx.rofl.md#result) J;
    - key(something, something) [comes from the call](js-walk-sources.rofl.md#from_call) C.
 
 > ...and a method of `base` finds on `this` what was written on the object made from it: `res.app = app`, then `this.app.set(..)`

@@ -18,9 +18,9 @@ Reads:
 - from js-controlflow: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow: [binder](js-dataflow.rofl.md#binder), [class_slot](js-dataflow.rofl.md#class_slot), [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param)
-- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result)
 - from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [result](js-named-calls.rofl.md#result), [told_at](js-named-calls.rofl.md#told_at)
+- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
@@ -127,7 +127,7 @@ In the code:
 
 <a id="given_run"></a>`given_run`(W, C) either:
 
-1. if [`given_name`](#given_name)(W, something, something) and an invocation W [is asked of its result](js-named-calls.rofl.md#result) run(C);
+1. if [`given_name`](#given_name)(W, something, something) and an invocation W [is asked of its result](js-jsx.rofl.md#result) run(C);
 2. if all of:
    - [`given_name`](#given_name)(W, something, D);
    - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
