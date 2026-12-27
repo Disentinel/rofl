@@ -298,25 +298,32 @@ fn a_tree_edited_in_sequence_is_the_fresh_world() {
 }
 
 /// A JS file's facts taken out of the JS model: the world a fresh evaluation without the file gives.
+fn taken_out_is_the_fresh_world(gone: &str) {
+    let model = js_model();
+    let rest: Vec<&str> = MODS.iter().copied().filter(|m| *m != gone).collect();
+    let text = |m: &str| js_version(m, 0);
+    let want = js_fresh(&model, &MODS.map(|m| (m != gone).then_some(0))).eval.canonical_state();
+    let mut s = js_fresh(&model, &[Some(0); MODS.len()]);
+    let (mine, _, _) = s.facts_of(&text(gone)).unwrap();
+    let mut stays = HashSet::new();
+    for m in &rest { stays.extend(s.facts_of(&text(m)).unwrap().0); }
+    for t in &model { stays.extend(s.facts_of(t).unwrap().0); }
+    let out: Vec<_> = mine.into_iter().filter(|f| !stays.contains(f)).collect();
+    match s.retract_set_delta(&out).unwrap() {
+        Ok(_) => {
+            let got = s.eval.canonical_state();
+            assert!(got == want, "{gone}.js taken out: {}", first_diff(&want, &got));
+        }
+        Err(why) => panic!("{gone}.js taken out was refused: {why}"),
+    }
+}
+
 #[test]
 fn a_js_files_facts_taken_out_are_the_fresh_world() {
-    let model = js_model();
-    for gone in ["util", "db"] {
-        let rest: Vec<&str> = MODS.iter().copied().filter(|m| *m != gone).collect();
-        let text = |m: &str| js_version(m, 0);
-        let want = js_fresh(&model, &MODS.map(|m| (m != gone).then_some(0))).eval.canonical_state();
-        let mut s = js_fresh(&model, &[Some(0); MODS.len()]);
-        let (mine, _, _) = s.facts_of(&text(gone)).unwrap();
-        let mut stays = HashSet::new();
-        for m in &rest { stays.extend(s.facts_of(&text(m)).unwrap().0); }
-        for t in &model { stays.extend(s.facts_of(t).unwrap().0); }
-        let out: Vec<_> = mine.into_iter().filter(|f| !stays.contains(f)).collect();
-        match s.retract_set_delta(&out).unwrap() {
-            Ok(_) => {
-                let got = s.eval.canonical_state();
-                assert!(got == want, "{gone}.js taken out: {}", first_diff(&want, &got));
-            }
-            Err(why) => panic!("{gone}.js taken out was refused: {why}"),
-        }
-    }
+    taken_out_is_the_fresh_world("util");
+}
+
+#[test]
+fn a_js_file_others_read_taken_out_is_the_fresh_world() {
+    taken_out_is_the_fresh_world("db");
 }

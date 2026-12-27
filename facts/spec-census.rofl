@@ -311,6 +311,7 @@ check[checks]("rust/rofl/tests/retract_set.rs", "random_js_steps_4", test).
 check[checks]("rust/rofl/tests/retract_set.rs", "random_js_steps_5", test).
 check[checks]("rust/rofl/tests/retract_set.rs", "a_tree_edited_in_sequence_is_the_fresh_world", test).
 check[checks]("rust/rofl/tests/retract_set.rs", "a_js_files_facts_taken_out_are_the_fresh_world", test).
+check[checks]("rust/rofl/tests/retract_set.rs", "a_js_file_others_read_taken_out_is_the_fresh_world", test).
 check[checks]("rust/rofl/tests/ring1_agg.rs", "ring1_reads_every_aggregate_and_lattice_declaration_the_parser_reads_and_as_the_same_tree", test).
 check[checks]("rust/rofl/tests/ring1_agg.rs", "what_the_parser_refuses_ring1_does_not_cover", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_row_out_is_refused_and_the_rule_out_is_the_world_without_it", test).
