@@ -99,6 +99,8 @@ pub struct Session {
     pub sent: (std::collections::HashMap<String, i64>, bool),
     /// What its ticks began with, by key: the facts it was given, in any of them, and those the last one staged.
     pub ticked: Ticked,
+    /// It is being rebuilt from a journal: what the outside answered is told by it, and nothing is asked again.
+    pub retold: bool,
 }
 
 #[derive(Clone, Default)]
@@ -190,8 +192,8 @@ pub enum Short {
     Wall(crate::wn::AskWall),
     /// What it read that is not known, and nothing says why.
     Unknown(Vec<String>),
-    /// What the ticks before this one kept no rows of.
-    PastTicks,
+    /// The ticks before this one, which kept no rows of it, and why they are not evaluated again.
+    PastTicks(u32, String),
 }
 
 impl Short {
@@ -203,7 +205,7 @@ impl Short {
             Short::Wall(AskWall::Rows) => "the question met the row wall that --space set; a larger --space goes further while memory holds".into(),
             Short::Wall(AskWall::Steps) => "the question spent the step budget that --budget set; a larger one goes further".into(),
             Short::Unknown(read) => format!("it reads what is not known: {}", read.join(", ")),
-            Short::PastTicks => "the ticks before this one kept no rows of this relation".into(),
+            Short::PastTicks(at, why) => format!("the rows of this relation written in the ticks before {at}, or for a fact they staged into it, are not told: {why}"),
         }
     }
 }
@@ -282,7 +284,7 @@ impl Session {
     pub fn open(seed_json: &str, budget: i64) -> Result<Session, String> {
         let mut l = crate::load(seed_json, budget)?;
         l.eval.store.journal.seeded();
-        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
+        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default(), retold: false })
     }
 
     /// A world from a kept image (`crate::image`): an evaluated world opens evaluated.
@@ -299,7 +301,7 @@ impl Session {
         if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
-        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() })
+        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default(), retold: false })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
@@ -379,7 +381,7 @@ impl Session {
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
         }
-        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default(), ticked: Default::default() })
+        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default(), ticked: Default::default(), retold: false })
     }
 
     /// AN EMPTY WORLD with the kernel's bootstrap tables and nothing else —
@@ -391,12 +393,12 @@ impl Session {
         let v = Vocab::new(&mut h);
         let mut store = Store::new();
         bootstrap_kernel(&mut h, &v, &mut store);
-        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
+        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default(), retold: false }
     }
 
     /// A session over an evaluator already made (the kernel's policy, handed to another engine).
     pub fn of_eval(eval: Eval) -> Session {
-        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default() }
+        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: Default::default(), retold: false }
     }
 
     /// A world of one's own, as a LAYER over this one. The first fork freezes
@@ -408,7 +410,7 @@ impl Session {
         self.eval.settle_provenance();
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
-        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone() }
+        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone(), retold: self.retold }
     }
 
     /// Add base facts, written as ROFL. What they add is not visible to a
@@ -650,6 +652,21 @@ impl Session {
         let r = self.told(crate::journal::Verb::RetractSet, |s| s.retract_set_delta_unjournaled(ids));
         self.journal_gone(&before);
         r
+    }
+
+    /// The rules `text` names taken out of a world that is evaluated after: the rows a load wrote for them go, and the
+    /// program is prepared again. Their ids.
+    pub fn rules_out(&mut self, text: &str) -> Result<Vec<Sym>, String> {
+        let (ids, rows) = self.rules_held(text)?;
+        self.told(crate::journal::Verb::RetractRules, |s| {
+            let mark = s.eval.store.journal.mark();
+            s.eval.store.journal.text(mark, text, None);
+            s.eval.store.remove_many(&rows);
+        });
+        self.journal_gone(&rows);
+        self.eval.store.dirty = true;
+        self.eval.reprepare();
+        Ok(ids)
     }
 
     /// THE RULES `text` NAMES TAKEN OUT, each written as in the program (a rule is a fact of the kernel's book: the
@@ -978,7 +995,7 @@ impl Session {
         self.sent = Default::default();
         let r = self.eval.run();
         let e = self.evaluated(r)?;
-        self.rounds(e)
+        if self.retold { Ok(e) } else { self.rounds(e) }
     }
 
     /// The rounds after an evaluation that reached its end, whole or resumed.
@@ -1169,15 +1186,22 @@ impl Session {
         // what is written of an evaluation only where something reads it: evaluated again with the question for a reader
         let name = self.eval.h.name(rel).to_string();
         if rel != self.eval.v.asserted_by && crate::mesh::LEDGERS.iter().any(|l| l.0 == name) && !self.eval.asked_views.contains(&name) {
+            // (the ticks before this one kept no such rows, and are evaluated again as the journal tells them)
+            let mut left_out = None;
+            if self.eval.store.tick > 0 {
+                match self.ask_of_ticks(&question, &name) {
+                    Ok(a) => return Ok(a),
+                    Err(why) => left_out = Some(Short::PastTicks(self.eval.store.tick, why)),
+                }
+            }
             let mut f = self.fork();
             f.eval.asked_views.push(name);
             f.eval.mesh_kept = Err("evaluated again to be asked what is written only for a reader");
             f.eval.run().map_err(|e| describe(&e))?;
             let mut a = f.ask(query)?;
-            // (the ticks before this one kept no such rows: they are not in the answer, and it says so)
-            if self.eval.store.tick > 0 {
+            if left_out.is_some() {
                 a.partial = true;
-                a.short = Some(Short::PastTicks);
+                a.short = left_out;
             }
             return Ok(a);
         }
@@ -1208,6 +1232,64 @@ impl Session {
         };
         let shrugs = self.shrugs_for(&question, unknown)?;
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial: self.eval.store.partial_eval || short.is_some(), short })
+    }
+
+    /// A ledger asked of every tick the world went through: the world rebuilt from its journal, which writes the ledger
+    /// as it goes, and asked at the end of each. `derived_by` of one tick is asked of a world rebuilt to that tick, and
+    /// written from the tick before, which staged what it began with. Err, and why, where the journal does not hold how
+    /// the world came to be.
+    fn ask_of_ticks(&mut self, question: &Question, name: &str) -> Result<Answer, String> {
+        let now = self.eval.store.tick;
+        let of = question.args.get(2).filter(|_| question.rel == self.eval.v.derived_by).and_then(|t| t.as_int()).and_then(|t| u32::try_from(t).ok()).filter(|t| *t <= now);
+        let (from, upto) = (of.map_or(0, |t| t.saturating_sub(1)), of.unwrap_or(now));
+        let mut told: Option<Answer> = None;
+        let mut seen = HashSet::new();
+        let s = self.rebuilt(upto, |s, t| {
+            if t < from {
+                return Ok(());
+            }
+            if t == from {
+                s.eval.asked_views.push(name.to_string());
+                (s.eval.held, s.eval.mesh_kept, s.eval.store.dirty) = (None, Err("evaluated again to be asked what is written only for a reader"), true);
+            }
+            s.carry_derivations_of(t);
+            if of.is_some_and(|of| of != t) {
+                return Ok(());
+            }
+            let a = s.ask(question.query)?;
+            let all = told.get_or_insert_with(|| Answer { vars: a.vars.clone(), probed: a.probed, rows: Vec::new(), keys: Vec::new(), shrugs: Vec::new(), scanned: 0, micros: 0, partial: false, short: None });
+            for (row, key) in a.rows.into_iter().zip(a.keys) {
+                if seen.insert(key.clone()) {
+                    all.rows.push(row);
+                    all.keys.push(key);
+                }
+            }
+            all.shrugs.extend(a.shrugs.into_iter().filter(|x| !all.shrugs.contains(x)).collect::<Vec<_>>());
+            (all.scanned, all.micros, all.partial) = (all.scanned + a.scanned, all.micros + a.micros, all.partial | a.partial);
+            all.short = all.short.take().or(a.short);
+            Ok(())
+        })?;
+        if upto == now && s.given_keys() != self.given_keys() {
+            return Err("the world its journal rebuilds is not this one".into());
+        }
+        Ok(told.expect("the last tick is asked"))
+    }
+
+    /// Of the derivations the ticks before carried here, only those of what tick `t` began with stay, unless a rule
+    /// reads them: each tick's own are asked at its end, and a long history is not carried through every tick of it.
+    fn carry_derivations_of(&mut self, t: u32) {
+        let e = &mut self.eval;
+        let Some(from) = e.mesh_from.as_ref().filter(|_| !e.rules.iter().any(|r| r.clause.body.iter().any(|b| b.lits_deep().iter().any(|l| l.rel == e.v.derived_by)))) else { return };
+        let at = format!("\t{:x}", crate::mesh::val::int(t.into()));
+        let carried: String = String::from_utf8_lossy(&from.carried).split_inclusive('\n').filter(|l| !l.starts_with("derived_by[$kernel]\t") || l.trim_end().ends_with(&at)).collect();
+        e.mesh_from = Some(std::sync::Arc::new(crate::mesh::Staged { staged: from.staged.clone(), carried: carried.into_bytes(), at: from.at }));
+    }
+
+    /// What the world is a function of: the facts it was given or a tick staged, by key, and its rules by id.
+    fn given_keys(&self) -> std::collections::BTreeSet<String> {
+        let (e, h) = (&self.eval, &self.eval.h);
+        let given = e.store.live_ids().into_iter().filter(|&f| e.store.rec(f).base() && !e.v.reserved_set.contains(&e.store.rec(f).rel)).map(|f| e.store.key(h, f));
+        given.chain(e.rules.iter().map(|r| h.name(r.id).to_string())).collect()
     }
 
     /// A question of a relation answered on demand, unfolded by `answers` over the rows of a world held elsewhere; None
@@ -1673,10 +1755,16 @@ impl Session {
     /// there, not an approximation. Refused where the journal does not start from a fresh world (one opened from a
     /// seed), or where the rebuilt world does not take what this one took.
     pub fn replay(&self, upto: u32) -> Result<Session, String> {
+        self.rebuilt(upto, |_, _| Ok(()))
+    }
+
+    /// `replay`, `at_end` told of the world at the end of each tick.
+    fn rebuilt(&self, upto: u32, mut at_end: impl FnMut(&mut Session, u32) -> Result<(), String>) -> Result<Session, String> {
         use crate::journal::{Entry, Verb};
         let (h, j) = (&self.eval.h, &self.eval.store.journal);
         let key = |id: FactId| self.eval.store.key(h, id);
         let mut s = Session::fresh(self.eval.budget);
+        (s.eval.space, s.eval.mode, s.retold) = (self.eval.space, self.eval.mode, true);
         let mut who: Option<String> = None;
         let entries = j.entries();
         let mut i = 0;
@@ -1691,6 +1779,7 @@ impl Session {
                 }
                 Entry::Tick(t) if t > upto => break,
                 Entry::Tick(t) => {
+                    at_end(&mut s, t - 1)?;
                     s.tick().map_err(|e| describe(&e))?;
                     if s.eval.store.tick != t {
                         return Err(format!("the journal enters tick {t} and the rebuilt world is at tick {}", s.eval.store.tick));
@@ -1737,6 +1826,8 @@ impl Session {
             return Err(format!("the journal never enters tick {upto}: the world went to tick {}", self.eval.store.tick));
         }
         s.evaluate().map_err(|e| describe(&e))?;
+        at_end(&mut s, upto)?;
+        s.retold = false;
         Ok(s)
     }
 

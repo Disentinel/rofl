@@ -749,7 +749,7 @@ fn add_facts(e: &mut Eval, rel: Sym, persp_t: Term, arity: usize, n: usize, args
     // negation on a program written around a negative cycle. `sealed` joins it
     // for the same reason: a declaration about how the world is KEPT must not
     // be droppable, or the world quietly starts keeping again.
-    let timeless = e.v.is_reserved(rel) || rel == e.v.semantics || rel == e.v.sealed;
+    let timeless = timeless(e, rel);
     let flags = if timeless { F_BASE } else { F_BASE | F_TICK };
     if n >= 64 && !e.reads_assertions && rel != e.v.sealed {
         let mut heads = Vec::with_capacity(n * (arity + 1));
@@ -783,6 +783,22 @@ fn add_facts(e: &mut Eval, rel: Sym, persp_t: Term, arity: usize, n: usize, args
         ids.push(id);
     }
     ids
+}
+
+fn timeless(e: &Eval, rel: Sym) -> bool {
+    e.v.is_reserved(rel) || rel == e.v.semantics || rel == e.v.sealed
+}
+
+/// Facts a load gave to the evaluation alone (the column form) and the store holds as conclusions: its own from here,
+/// as a load of them in text leaves it.
+pub fn given_by_load(e: &mut Eval, ids: &[FactId]) {
+    e.store.journal.begin(crate::journal::Verb::Load, false);
+    for &id in ids {
+        let scope = if timeless(e, e.store.rec(id).rel) { 0 } else { F_TICK };
+        e.store.give(id, scope);
+        e.store.journal.loaded(id, None);
+    }
+    e.store.journal.end();
 }
 
 /// What a load writes beside facts it put: who loaded them, their relation as given, the assertions to say.

@@ -123,6 +123,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
+    let mut given: Vec<u32> = Vec::new();
     let facts = Facts::of(prog);
     // a threshold's members, each a fact of its own its count stands on, as the current engine's cell holds them
     let mut members: crate::mesh::HashMap<u64, Vec<u32>> = crate::mesh::HashMap::default();
@@ -218,13 +219,16 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
             }
             // (a world below gives its facts to the evaluation, no file to the session; what the kernel says of an
             // evaluation goes with it; a lattice is given nothing, a tick stages into it)
-            if book != "$kernel" && set.by(i).any(|r| r == crate::mesh::eval::AXIOM) && staged.is_empty() && !s.eval.lat.is_cell(rs) {
-                s.eval.store.give(id);
+            if book != "$kernel" && set.by(i).any(|r| r == crate::mesh::eval::AXIOM) && staged.is_empty() && !s.eval.lat.is_cell(rs) && !s.eval.store.rec(id).base() {
+                given.push(id);
             }
             if set.by(i).next().is_some() {
                 firings.push((id, k, rel, i));
             }
         }
+    }
+    if !given.is_empty() {
+        crate::program::given_by_load(&mut s.eval, &given);
     }
     // the values of a subsumptive relation a value of its front dominated, and by which rule
     let mut last: crate::mesh::HashMap<(usize, Vec<Val>), (Vec<Val>, String)> = Default::default();

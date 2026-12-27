@@ -377,6 +377,11 @@ check[checks]("rust/rofl/tests/ticks.rs", "a_session_ticks_until_nothing_new_is_
 check[checks]("rust/rofl/tests/ticks.rs", "load_runs_the_ticks_a_fact_of_no_arguments_staged", test).
 check[checks]("rust/rofl/tests/ticks.rs", "a_cell_a_tick_staged_into_is_answered_alike_by_serve_and_ask", test).
 check[checks]("rust/rofl/tests/ticks.rs", "a_world_goes_on_with_the_values_its_cells_folded", test).
+check[checks]("rust/rofl/tests/ticks.rs", "a_session_tells_the_derivations_of_every_tick", test).
+check[checks]("rust/rofl/tests/ticks.rs", "facts_in_columns_end_with_their_tick_and_are_told_of", test).
+check[checks]("rust/rofl/tests/ticks.rs", "a_world_opened_from_an_image_names_the_ticks_it_cannot_tell", test).
+check[checks]("rust/rofl/tests/ticks.rs", "a_past_tick_asked_scans_nothing_again", test).
+check[checks]("rust/rofl/tests/ticks.rs", "a_declaration_outlives_the_facts_retracted_after_a_tick", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_closure_answered_from_its_tree_concludes_what_its_rules_conclude", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_closure_that_keeps_witnesses_is_answered_from_its_tree_and_says_what_its_rules_say", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_leaves_the_world_a_fresh_evaluation_holds", test).

@@ -50,7 +50,8 @@
 //!   {"op":"resume","session":2,"steps":n}            -> as evaluate, and "resumed": went on from where the budget
 //!                                                        stopped the last evaluation, or evaluated again
 //!   {"op":"ask","session":2,"query":"p(X)"}            -> {"vars","rows","shrugs","places","partial","unpopulatable",...}:
-//!                                                        unpopulatable as src/api.ts `query` says it
+//!                                                        unpopulatable as src/api.ts `query` says it; "short":
+//!                                                        why the question itself was cut, where it was
 //!   {"op":"unpopulatable","session":2,"query":"p(X)"}  -> {"unpopulatable":...}: that alone, no row read
 //!   {"op":"why","session":2,"query":"p(a)"}            -> {"text":...}
 //!   {"op":"why","session":2,"query":"c(a)","all":true} -> every member of every cell
@@ -348,10 +349,7 @@ impl World {
     /// prepared again.
     fn rules_out(&mut self, text: &str) -> Result<(), String> {
         let s = &mut self.front;
-        let (ids, rows) = s.rules_held(text)?;
-        s.eval.store.remove_many(&rows);
-        s.eval.store.dirty = true;
-        s.eval.reprepare();
+        let ids = s.rules_out(text)?;
         if let Some(t) = self.texts.as_mut() {
             t.rules_out.extend(ids.iter().map(|id| s.eval.h.name(*id).to_string()));
         }
@@ -1337,6 +1335,7 @@ impl Server {
         Ok(json!({
             "vars": a.vars, "rows": a.rows, "keys": keys, "unpopulatable": unpopulatable, "places": crate::place::json(&places),
             "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": partial,
+            "short": a.short.as_ref().map(rofl::session::Short::said),
             "shrugs": a.shrugs.iter().map(|(row, line)| json!({ "row": row, "line": line })).collect::<Vec<_>>(),
         }))
     }
