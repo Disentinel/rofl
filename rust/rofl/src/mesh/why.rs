@@ -252,12 +252,34 @@ struct Joins {
     covering: HashSet<u64>,
     /// a contribution by its id: the relation, its row (the key and the value contributed), its firings
     contribs: HashMap<u64, (usize, Vec<val::Val>, Vec<Vec<u64>>)>,
+    /// what the values count, each by its key: the contributions that count it
+    atom: HashMap<(u64, u8, i128), u32>,
+    counted_by: Vec<Vec<u64>>,
     /// a value's step: the value before it (none where the contribution is the value) and the contribution
     step: HashMap<u64, (Option<u64>, u64)>,
     /// a key's contributions, by its value held
     of_live: HashMap<u64, Vec<u64>>,
     /// a value held: its cover, the canonical irredundant contributions below it that join to it
     cover: HashMap<u64, Vec<u64>>,
+}
+
+impl Joins {
+    /// The places after the facts': the contributions, then what the values count.
+    fn nodes(&self) -> usize {
+        self.ids.len() + self.counted_by.len()
+    }
+
+    fn key(rel: usize, key: &[val::Val]) -> u64 {
+        crate::mesh::eval::fid(rel + JOINC, key)
+    }
+
+    /// What a value counts: a set's elements, a bitset's bits, an interval's ends, each told from the other.
+    fn counts(op: crate::mesh::join::Join, v: val::Val) -> Vec<(u8, i128)> {
+        match op {
+            crate::mesh::join::Join::Hull => crate::mesh::join::interval(v).map(|(l, h)| vec![(0, l), (1, h)]).unwrap_or_default(),
+            _ => cover_atoms(op, v, v).into_iter().map(|a| (0, a as i128)).collect(),
+        }
+    }
 }
 
 /// A contribution's id: as a fact's, of a relation no program has.
@@ -574,7 +596,7 @@ impl<'a> Why<'a> {
     fn prem_rules(&self, wt: &[u64]) -> Vec<String> {
         Self::prems(wt).into_iter().map(|p| {
             let Some((pw, pr, pi)) = self.at.get(p) else { return String::new() };
-            self.sets[pw as usize].wits(pr as usize, pi as usize).first().map(|x| self.rule_id(x).to_string()).unwrap_or_default()
+            self.sets[pw as usize].wits(pr as usize, pi as usize).iter().map(|x| self.rule_id(x).to_string()).min().unwrap_or_default()
         }).collect()
     }
 
@@ -910,7 +932,7 @@ impl<'a> Why<'a> {
                         m.0 = self.height(m.3);
                     }
                     // an extreme's members are the derivations that reach its value, each its own
-                    let mut ties: HashMap<(u64, usize), Vec<String>> = HashMap::default();
+                    let mut ties: HashMap<(u64, usize), (Vec<String>, Vec<String>)> = HashMap::default();
                     let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
                         let mut out = Vec::new();
                         for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
@@ -922,7 +944,7 @@ impl<'a> Why<'a> {
                                     continue;
                                 }
                                 out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
-                                ties.insert((f, wi), self.prem_rules(wt));
+                                ties.insert((f, wi), (self.prem_rules(wt), Self::said(&self.prem_terms(ag.skip, wt))));
                             }
                         }
                         out
@@ -935,7 +957,7 @@ impl<'a> Why<'a> {
                             let c = term_key(x).cmp(&term_key(y));
                             if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
                         });
-                        brk!("order_proj" => std::cmp::Ordering::Equal; a.0.cmp(&b.0)).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4)))).then(a.4.cmp(&b.4))
+                        brk!("order_proj" => std::cmp::Ordering::Equal; a.0.cmp(&b.0)).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4))))
                     });
                     let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
                     if let Some(v) = v {
@@ -954,16 +976,7 @@ impl<'a> Why<'a> {
                         let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
                         // one derivation of a member stands for it: the one reached, or the least by its premises' keys
                         let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
-                        let sig = |ps: &Vec<val::Val>| {
-                            let mut k: Vec<String> = ps.iter().map(|&p| {
-                                let mut s = String::new();
-                                d.show(p, &mut s);
-                                s
-                            }).collect();
-                            k.sort();
-                            k
-                        };
-                        if let Some(ps) = brk!("first_rep" => pick.into_iter().next(); pick.into_iter().min_by_key(sig)) {
+                        if let Some(ps) = brk!("first_rep" => pick.into_iter().next(); pick.into_iter().min_by_key(|ps| Self::said(ps))) {
                             for p in ps {
                                 out[3].extend([c, n, p]);
                             }
@@ -1027,11 +1040,11 @@ impl<'a> Why<'a> {
                         let list = d.list(&proj);
                         out[2].extend([c, k, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wit = self.sets[mw as usize].wits(mr as usize, mi as usize).into_iter().next().unwrap_or_default();
-                        if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
-                            for p in self.prem_terms(def.skip, &wit) {
-                                out[3].extend([c, k, p]);
-                            }
+                        // the member's lowest derivation, the first by its premises' text
+                        let wits = self.sets[mw as usize].wits(mr as usize, mi as usize);
+                        let ps = wits.iter().filter(|w| (w[0] & 0xffff_ffff) < FOLDED).map(|w| (self.member_height(w, def.skip), self.prem_terms(def.skip, w))).min_by_key(|(h, ps)| (*h, Self::said(ps)));
+                        for p in ps.into_iter().flat_map(|x| x.1) {
+                            out[3].extend([c, k, p]);
                         }
                     }
                 }
@@ -1234,18 +1247,22 @@ impl<'a> Why<'a> {
         out
     }
 
+    /// A derivation's premises by their text, in its order: what one of several is chosen by.
+    fn said(ps: &[val::Val]) -> Vec<String> {
+        let mut out: Vec<String> = ps.iter().map(|&p| {
+            let mut s = String::new();
+            val::dict().show(p, &mut s);
+            s
+        }).collect();
+        out.sort();
+        out
+    }
+
     /// A derivation as a lattice fact's member: its height, its premises said and sorted, its rule, its premises as
     /// terms, and the facts it read.
     fn member(&mut self, wt: &[u64]) -> Member {
-        let d = val::dict();
         let ps = self.prem_terms(self.lead(wt), wt);
-        let mut sig: Vec<String> = ps.iter().map(|&p| {
-            let mut s = String::new();
-            d.show(p, &mut s);
-            s
-        }).collect();
-        sig.sort();
-        (self.wit_height(wt), sig, self.prog.rules[(wt[0] & 0xffff_ffff) as usize].rid, ps, Self::prems(wt))
+        (self.wit_height(wt), Self::said(&ps), self.prog.rules[(wt[0] & 0xffff_ffff) as usize].rid, ps, Self::prems(wt))
     }
 
     /// A fact a better value of its lattice took the place of.
@@ -1834,7 +1851,7 @@ impl<'a> Why<'a> {
     fn settle_heights(&mut self) {
         let n = self.at.len();
         self.build_joins();
-        let all = 0..(n + self.joins.as_ref().unwrap().ids.len()) as u32;
+        let all = 0..(n + self.joins.as_ref().unwrap().nodes()) as u32;
         self.whole = self.settle_over(all.collect());
     }
 
@@ -1853,7 +1870,7 @@ impl<'a> Why<'a> {
         } else {
             // a value's cover is chosen by the heights its history gives, over all that was asked
             self.roots.extend(roots);
-            let n = n + joins.ids.len();
+            let n = n + joins.nodes();
             let (mut first, mut met) = (Settled::default().of(n), Vec::new());
             let roots = std::mem::take(&mut self.roots);
             let mut whole = self.settle(&joins, None, &roots, &mut first, Some(&mut met));
@@ -1926,6 +1943,10 @@ impl<'a> Why<'a> {
             Some(Der { k, on })
         };
         let flat = |ps: Vec<u64>| ps.into_iter().map(|p| (p, 0)).collect::<Vec<_>>();
+        if node as usize >= n + joins.ids.len() {
+            // (what a value counts is as high as the lowest contribution that counts it)
+            return joins.counted_by[node as usize - n - joins.ids.len()].iter().filter_map(|&c| of(Fold::Max, vec![(c, 0)])).collect();
+        }
         if node as usize >= n {
             let c = joins.ids[node as usize - n];
             let hc = first.filter(|_| joins.covering.contains(&c)).map(|h1| (h1, h1.get(node).unwrap_or(u32::MAX)));
@@ -1970,6 +1991,17 @@ impl<'a> Why<'a> {
             }
         }
         if let Some(&(prev, c)) = joins.step.get(&f) {
+            // a value stands on what it counts, whichever contributions brought it first
+            if let Some(crate::mesh::store::Order::Join(op)) = set.lat {
+                let row = set.row(i);
+                let (key, v) = (Joins::key(rel, &row[..row.len() - 1]), row[row.len() - 1]);
+                let was: HashSet<_> = prev.and_then(|p| self.row(p)).map(|r| Joins::counts(op, r[r.len() - 1])).into_iter().flatten().collect();
+                let new = Joins::counts(op, v).into_iter().filter(|a| !was.contains(a)).map(|(k, a)| joins.atom.get(&(key, k, a)).map(|&x| ((n + joins.ids.len()) as u32 + x, 1)));
+                if let Some(mut on) = new.collect::<Option<Vec<_>>>().filter(|on| !on.is_empty()) {
+                    on.extend(prev.and_then(|p| at.pos(p)).map(|p| (p as u32, 0)));
+                    return vec![Der { k: Fold::Max, on }];
+                }
+            }
             return of(Fold::Rule, flat(prev.into_iter().chain([c]).collect())).into_iter().collect();
         }
         // a lattice's closed value is its cell
@@ -2230,6 +2262,18 @@ impl<'a> Why<'a> {
         }
         j.ids = j.contribs.keys().copied().collect();
         j.ids.sort_unstable();
+        for &c in &j.ids {
+            let (rel, row, _) = &j.contribs[&c];
+            let Some(op) = prog.rels[*rel].lat.as_deref().and_then(crate::mesh::join::Join::of) else { continue };
+            let key = Joins::key(*rel, &row[..row.len() - 1]);
+            for (k, a) in Joins::counts(op, row[row.len() - 1]) {
+                let x = *j.atom.entry((key, k, a)).or_insert(j.counted_by.len() as u32);
+                if x as usize == j.counted_by.len() {
+                    j.counted_by.push(Vec::new());
+                }
+                j.counted_by[x as usize].push(c);
+            }
+        }
         j.node = j.ids.iter().enumerate().map(|(k, &c)| (c, k as u32)).collect();
         self.joins = Some(j);
     }

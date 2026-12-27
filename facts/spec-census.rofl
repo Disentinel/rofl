@@ -468,6 +468,8 @@ check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_a_quantile_that_holds_s
 check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_each_file_says_where_it_stops", test).
 check[checks]("rust/rofl/tests/workers_agree.rs", "the_values_a_front_dominated_are_the_same_on_any_workers", test).
 check[checks]("rust/rofl/tests/workers_agree.rs", "a_dominated_value_is_named_where_what_stands_gives_it", test).
+check[checks]("rust/rofl/tests/workers_agree.rs", "the_members_of_a_cell_are_the_same_on_any_workers", test).
+check[checks]("rust/rofl/tests/workers_agree.rs", "the_cover_of_a_join_is_the_same_on_any_workers", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_hands_its_scanner_the_paths_to_skip", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_answers_the_same_when_asked_again", test).

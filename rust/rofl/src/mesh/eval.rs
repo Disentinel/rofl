@@ -55,6 +55,28 @@ fn put_in(mine: &mut [Arrangement], recs: &[u64]) {
     }
 }
 
+/// Of a round's values of a join lattice's cell, the last: the join of what the round brought. (A cell is one
+/// worker's, and its rows come in the order it said them.)
+fn joined_once(rows: &mut Vec<Val>, w: usize, at: usize) {
+    if rows.len() < 2 * w {
+        return;
+    }
+    let mut cells: crate::mesh::HashMap<Vec<Val>, usize> = Default::default();
+    let mut n = 0;
+    for i in (0..rows.len()).step_by(w) {
+        let mut key = rows[i..i + w].to_vec();
+        let v = key.remove(at);
+        let to = *cells.entry(key).or_insert(n);
+        if to == n {
+            rows.copy_within(i..i + w, n);
+            n += w;
+        } else {
+            rows[to + at] = v;
+        }
+    }
+    rows.truncate(n);
+}
+
 /// What the outboxes may hold now: past the memory wall an eighth, so that a round's messages in flight stay small.
 #[inline]
 fn out_cap() -> usize {
@@ -1113,6 +1135,8 @@ pub struct Worker {
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// `Program::store_read`.
     store_read: Vec<Option<u32>>,
+    /// The arrangements of the join lattices, each with where the value stands.
+    join_stores: Vec<(usize, usize)>,
 }
 
 /// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
@@ -4475,7 +4499,9 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
+        let joins = prog.rels.iter().filter(|r| r.lat.as_deref().and_then(crate::mesh::join::Join::of).is_some());
+        let join_stores = joins.flat_map(|r| r.stores.iter().map(|&st| (st, prog.stores[st].perm.iter().position(|&c| c + 1 == r.arity).unwrap()))).collect();
+        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -5275,6 +5301,12 @@ impl Worker {
                 recs.clear();
                 self.cx.spare_ins = recs;
             }
+            if epoch_of(t) == 0 {
+                for &(st, at) in &self.join_stores {
+                    let a = &mut mine[st];
+                    joined_once(&mut a.pending, a.w, at);
+                }
+            }
             let t0 = std::time::Instant::now();
             for a in mine.iter_mut() {
                 a.seal(t);
@@ -5285,6 +5317,11 @@ impl Worker {
         if let Some(news) = self.cx.news.get_mut(&r) {
             let (sets, usets) = (&self.cx.sets, &self.cx.usets);
             news.retain(|&(rel, i)| rel & UNEWS == 0 || !sets[(rel & !UNEWS) as usize].contains(usets[(rel & !UNEWS) as usize].row(i as usize)));
+            // a join's value the rest of its round added to is read by nothing: how it came is the workers' order
+            if epoch_of(r) == 0 && !self.join_stores.is_empty() {
+                let bare = |rel: u32| rel & (UNEWS | NNEWS | PNEWS | FNEWS | RNEWS) == 0;
+                news.retain(|&(rel, i)| !bare(rel) || !matches!(sets[rel as usize].lat, Some(Order::Join(_))) || !sets[rel as usize].superseded(i as usize));
+            }
         }
         // past the memory wall, this worker's columns made before it go to disk, by the worker itself
         if crate::mesh::spill::due(&mut self.cx.spill_seen) {
