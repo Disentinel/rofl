@@ -1,0 +1,201 @@
+-- models/engine/defects.rofl — EVERY KNOWN DEFECT OF THE MODELS BY ITS CLASS, AND IN WHAT WAVES TO MEND THEM (owner,
+-- 2026-12-27: one list and a few waves of threads, not one defect after another). Read beside facts/worklist.rofl:
+--   rofl ask 'plan(W, R, C, N, What)' models/engine/defects.rofl facts/worklist.rofl       the waves
+--   rofl ask 'in_class(Work, C)' models/engine/defects.rofl facts/worklist.rofl       the open items of a class
+--   rofl ask 'broken(Rule, What, N)' models/engine/defects.rofl facts/worklist.rofl  a wave of two threads on one file, a class with no repair
+-- A new defect is a work item and a row of `is(Work, Class)`; a new class owes a repair. What it holds of the size of a
+-- class is measured over the kept records (domains/cs/software/code/js/record/roots.rofl says how the roots are told).
+
+-- ============================================================== THE CLASSES
+-- class(C, Said)
+class(instance, "a rule speaks of the class or of the shared code where it should speak of one object or one call").
+class(wrap,     "a function is handed to another and what comes back runs in its place").
+class(copy,     "an object is put together from another: a clone, methods laid on a prototype").
+class(table,    "a function comes out of a list or a table filled as the program runs").
+class(key,      "which member is run is said by a name put together or carried").
+class(jsx,      "a component kept in an element and run by the renderer").
+class(proxy,    "a member is answered by a trap or a table of getters").
+class(options,  "functions handed over in an object of options, renamed on the way").
+class(origin,   "where the object a method is called on was made is lost on the way").
+class(later,    "a promise and the value it brings are taken for one, or for all of a class").
+class(outside,  "the object comes from a package, another process or only from a test").
+class(cost,     "a join enters by a word many share, or a rule right alone does not end beside the rest").
+class(unsaid,   "nothing is named and nothing is said to be unknown, or the unknown is said of others").
+class(generic,  "Rust: a call on a type parameter is not told by the type it was made with").
+class(door,     "one world asked by another way (workers, processes, a delta, a bound question) says another thing").
+class(tool,     "a check is there and does not speak: excused by name, blind to a term, no alarm, outside the tree").
+
+-- ============================================================== THE OPEN ITEMS
+edb(is).
+is(w_an_excuse_of_the_lint_is_of_one_rule, tool).
+is(w_js_a_function_wrapped_and_put_back, wrap).
+is(w_js_rules_that_read_much_for_little, cost).
+is(w_one_harness_for_every_door, door).
+is(w_js_comparator_of_every_observable_meets_every_value, instance).
+is(w_js_words_asked_of_every_place_of_a_value, instance).
+is(w_js_keyed_store_by_a_calls_key, instance).
+is(w_js_a_handler_of_one_compiler_at_another, instance).
+is(w_js_closure_made_of_what_the_maker_was_handed, instance).
+is(w_js_method_filled_by_the_kind_that_registers_it, instance).
+is(w_js_walk_a_method_filled_in_below, instance).
+is(w_js_services_of_a_class_known_at_run_time, instance).
+is(w_js_a_mock_reaches_every_test, instance).
+is(w_js_field_of_one_class_reaches_all, instance).
+is(w_js_settings_read_by_name, instance).
+is(w_js_super_names_its_own_and_its_brothers, instance).
+is(w_js_jsx_two_runtimes, instance).
+is(w_js_branch_on_the_number_of_arguments, instance).
+is(w_js_object_made_from_a_descriptor, instance).
+is(w_js_arguments_listed_in_a_binding, instance).
+is(w_js_descriptor_handed_straight_to_the_container, instance).
+is(w_js_type_reexport_precedence, instance).
+is(w_js_injected_params, instance).
+is(w_js_keeper_call_cut_real_calls, instance).
+is(w_js_method_of_a_bound_result, wrap).
+is(w_js_arguments_lose_their_order, wrap).
+is(w_js_getter_made_by_a_helper_for_a_name, wrap).
+is(w_js_functions_run_from_a_list, table).
+is(w_js_loop_over_a_list_handed_in, table).
+is(w_js_walk_element_handed_on, table).
+is(w_js_object_walked_by_its_own_names, table).
+is(w_js_list_kept_inside_another_object, table).
+is(w_js_pair_pushed_to_a_list_is_not_walked_by_place, table).
+is(w_js_table_of_kinds_by_a_field, table).
+is(w_js_a_list_a_closure_gives_back, table).
+is(w_js_listeners_still_lost, table).
+is(w_js_a_member_run_through_a_choice, table).
+is(w_js_forms_left, table).
+is(w_js_method_by_a_name_put_together, key).
+is(w_js_method_names_still_lost, key).
+is(w_js_tree_filled_by_a_split_path, key).
+is(w_js_function_of_a_key_handed_what_lies_under_it, key).
+is(w_js_prototype_copied_by_a_clone, copy).
+is(w_js_walk_assign_onto_an_instance, copy).
+is(w_js_calls_with_an_origin_not_read_yet, origin).
+is(w_js_new_of_the_constructor_member_of_a_name, copy).
+is(w_js_what_a_copy_is_made_with, copy).
+is(w_js_what_hono_still_loses, jsx).
+is(w_js_what_a_function_behind_a_proxy_is_handed, proxy).
+is(w_js_part_of_a_pair_is_given_back, proxy).
+is(w_js_what_vue_still_loses, options).
+is(w_js_promise_and_its_value, later).
+is(w_js_promise_handed_on_by_a_shared_helper, later).
+is(w_js_deferred_settles_all_of_its_class, later).
+is(w_checks_promise_put_in_a_field, later).
+is(w_js_objects_only_a_test_hands_in, outside).
+is(w_js_objects_that_came_over_a_channel, outside).
+is(w_js_external_call_through_a_container, outside).
+is(w_js_record_leaves_a_call_open, outside).
+is(w_js_skips_code_in_node_modules, outside).
+is(w_js_callers_of_a_member_on_a_local, outside).
+is(w_js_walk_rules_enter_by_a_key, cost).
+is(w_js_ring_of_questions_copies_every_answer, cost).
+is(w_js_rules_the_whole_vscode_does_not_end_with, cost).
+is(w_js_zod_with_its_tests_does_not_end, cost).
+is(w_js_walk_tests_in_time, cost).
+is(w_js_maybe_across_packages, cost).
+is(w_whole_src_vs_converges, cost).
+is(w_js_v8_says_unknown, unsaid).
+is(w_js_v8_wrong_on_code_set_aside, unsaid).
+is(w_js_v8_order_of_a_field, unsaid).
+is(w_js_what_one_hands_over_is_unknown_to_him_too, unsaid).
+is(w_js_taint_and_config_only_the_old_model_said, unsaid).
+is(w_js_effects_the_next_sources_on_vscode, unsaid).
+is(w_js_export_used_at_home, unsaid).
+is(w_js_search_comments, unsaid).
+is(w_checks_flag_handed_on, unsaid).
+is(w_rust_an_argument_three_deep, generic).
+is(w_rust_misses_of_one_line_each, generic).
+is(w_rust_iter_copied_is_a_trait_of_the_crate, generic).
+is(w_rust_function_kept_in_a_static, generic).
+is(w_a_cover_depends_on_the_workers, door).
+is(w_the_members_of_a_cell_differ_by_workers, door).
+is(w_unknowns_over_several_processes, door).
+is(w_unknown_in_an_aggregate_takes_no_delta, door).
+is(w_unknowns_rest_on_other_roots, door).
+is(w_typescript_says_more_is_unknown, door).
+is(w_an_open_negation_answers_a_bound_question, door).
+is(w_why_all_of_a_staged_fact, door).
+is(w_a_join_that_never_met, tool).
+is(w_lint_takes_a_name_inside_a_term_for_a_word, tool).
+is(w_lint_unread_rows, tool).
+is(w_a_phrase_speaks_for_every_book, tool).
+is(w_checks_two_orders_read_on_foreign_code, tool).
+
+-- ============================================================== HOW LARGE EACH IS, 2026-12-27
+-- 25 kept records of JS (check.sh), a call and the function it ran being one row; what a class holds was read off the
+-- place where each group of rows begins, not proved by a repair. lost: 10 478 rows in 962 places, of them 291 in no class
+-- yet and 806 found by themselves once the others are told. named: 17 272 calls the run did not make of functions it ran,
+-- 12 258 of them in 78 places; most are of this class, by reading the largest, not each.
+-- steps: of @js over 2405 files of vscode, per cent, the rules that read over 50 rows for a new fact (649 of 7267).
+-- crates: 326 of 71 632 calls of 59 crates. silent: what one excuse of the lint covers now.
+measured(copy, lost, 5402).     measured(wrap, lost, 1535).   measured(jsx, lost, 688).      measured(proxy, lost, 677).
+measured(table, lost, 345).     measured(options, lost, 269). measured(key, lost, 207).      measured(origin, lost, 145).
+measured(outside, lost, 113).   measured(instance, named, 12258).
+measured(cost, steps, 53).      measured(generic, crates, 326). measured(tool, silent, 34).
+
+-- ============================================================== ONE REPAIR FOR A CLASS, AND THE FILES IT WRITES
+-- repair(R, Class, Rank, What): of two that write one file the lower rank goes first. waits(R, Q): R needs what Q made.
+repair(judge, tool, 1, "an excuse of the lint is of one rule and holds a measured number; explain refuses past a threshold; js-walk.rofl is split by its questions, its excuses beside the rules").
+repair(orders, cost, 2, "a rule enters by the narrowest premise; the list is what explain measured, not what was read").
+repair(generics, generic, 3, "a type parameter is bound where the value is made and read from there").
+repair(doors, door, 4, "one harness asks a random world by every door and compares, holes and unknowns with the rest").
+repair(record, outside, 5, "a record tells what only a test or a package hands in, and counts it apart").
+repair(instances, instance, 6, "the object or the call is in the row until the values meet").
+repair(unknowns, unsaid, 7, "a place where the walk stops says so, by its form").
+repair(jsx, jsx, 8, "an element is an object, its tag a field, the renderer's call a call of that field").
+repair(proxies, proxy, 9, "a trap is run for the proxy and the name of the call, a table of getters is a trap").
+repair(options, options, 10, "a key of an object of options keeps its name through a destructuring").
+repair(promises, later, 11, "a promise is an object, its value a field settled by the call that made it").
+repair(copies, copy, 12, "a clone is an object of its own, with what its original had at that time").
+repair(wrappers, wrap, 13, "a closure is of the call that made it, and holds what that call was handed").
+repair(tables, table, 14, "an element is asked by its place or its key, with the call that put it there").
+repair(keys, key, 15, "a name put together is matched by the part that is written").
+repair(origins, origin, 16, "what is left after the forms above, asked again").
+
+-- the parts js-walk.rofl is split into by `judge` are named here before they are there
+edits(judge, "js/rules/js-walk.rofl"). edits(judge, "js/lint.rofl"). edits(judge, "software/lint/"). edits(judge, "src/bin/rofl/explain.rs").
+edits(orders, "js/oxc-roles.rofl"). edits(orders, "js/rules/js-dataflow.rofl"). edits(orders, "js/rules/js-types.rofl").
+edits(orders, "js/rules/js-callgraph.rofl"). edits(orders, "js/rules/js-guards.rofl"). edits(orders, "js/rules/js-taint.rofl").
+edits(generics, "software/code/rust/").
+edits(doors, "rust/rofl/src/mesh/").
+edits(record, "js/record/"). edits(record, "js/scanner/").
+edits(instances, walk(objects)). edits(instances, walk(tokens)). edits(instances, walk(keys)). edits(instances, "js/rules/js-named-calls.rofl").
+edits(unknowns, "js/rules/js-answers.rofl"). edits(unknowns, "checks/").
+edits(jsx, "js/rules/js-jsx.rofl").
+edits(proxies, "js/rules/js-walk-proxy.rofl").
+edits(options, "js/rules/js-walk-options.rofl").
+edits(promises, "js/rules/js-walk-throws.rofl").
+edits(copies, walk(objects)). edits(copies, "js/rules/js-walk-made.rofl"). edits(copies, "js/rules/js-prototypes.rofl").
+edits(wrappers, "js/rules/js-named-calls.rofl"). edits(wrappers, walk(closures)).
+edits(tables, "js/rules/js-walk-language.rofl"). edits(tables, walk(lists)).
+edits(keys, walk(keys)). edits(keys, "js/rules/js-walk-forms.rofl").
+edits(origins, walk(objects)). edits(origins, "js/rules/js-text.rofl").
+
+waits(R, judge)     :- edits(R, walk(_)).
+waits(R, judge)     :- of_js_form(R).
+of_js_form(unknowns). of_js_form(jsx). of_js_form(proxies). of_js_form(options). of_js_form(promises).
+-- a clone, a wrapper and a table followed while a rule still speaks of the class do not end (joi, 2026-12-24; whole src/vs, 12-25)
+waits(copies, instances). waits(wrappers, instances). waits(tables, instances).
+waits(origins, copies). waits(origins, wrappers). waits(origins, tables).
+
+-- ============================================================== THE WAVES
+lattice wave(R, max N).
+clash(Q, R)         :- edits(Q, F), edits(R, F), Q != R.
+before(Q, R)        :- waits(R, Q), R != Q.
+before(Q, R)        :- clash(Q, R), repair(Q, _, A, _), repair(R, _, B, _), A < B.
+wave(R, 1)          :- repair(R, _, _, _).
+wave(R, M)          :- before(Q, R), wave(Q, N), M is N + 1.
+plan(W, R, C, N, What) :- wave(R, W), repair(R, C, _, What), items(C, N).
+
+in_class(Work, C)   :- is(Work, C), work_state(Work, open).
+in_class(Work, C)   :- is(Work, C), work_state(Work, taken).
+items(C, N)         :- class(C, _), N is count(W : in_class(W, C)).
+
+-- ============================================================== WHAT MUST HOLD
+broken(two_in_a_wave_write_one_file, clash(Q, R), W) :- clash(Q, R), wave(Q, W), wave(R, W).
+broken(a_class_nobody_mends, C, N)  :- items(C, N), N > 0, not mended(C).
+broken(no_such_class, Work, C)      :- is(Work, C), not known_class(C).
+broken(more_than_six_threads, W, N) :- wave(_, W), N is count(R : wave(R, W)), N > 6.
+mended(C)           :- repair(_, C, _, _).
+known_class(C)      :- class(C, _).
