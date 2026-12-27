@@ -95,7 +95,7 @@ the rule-reflection rows (`rule_prem`, `pos_prem`, `rule_known`, `negated_under`
 
 ## 2. Modes
 
-Three ways to hold provenance, and they are different use patterns, both
+The ways to hold provenance are different use patterns, all
 supported (owner, 2026-10-04, in `f_half_the_world_is_provenance_and_a_fifth_is_the_ancestor_closure`):
 **bulk analysis** (the set of facts is the contract) and **explanation** (`why`,
 `whynot`, `excise`, rules reading `derived_by`).
@@ -104,6 +104,8 @@ supported (owner, 2026-10-04, in `f_half_the_world_is_provenance_and_a_fifth_is_
 |---|---|---|---|
 | provenanced, canonical (default) | nothing | one `derived_by` row per derived fact, one witness per firing; staging reproduces the reference, a wall may cut elsewhere | explanation; the world the TypeScript engine must equal byte for byte |
 | provenance on demand | nothing (the default, lazy) | witnesses as before; the `derived_by` row is written when something observes it | a **served or interactive** world nothing prints whole: `why`, `excise`, questions |
+| sought (`rofl ask`) | nothing | the rows alone; a proof is sought in them when asked, 0.6 s each in a row against 0.25 recorded (docs/cli.md, *A proof is sought when it is asked*) | questions and edits with a `why` now and then |
+| recorded (`rofl ask`) | `kept(provenance)` | every derivation beside the rows, three times the disk | many `why` over a world that stands still |
 | sealed | `sealed(provenance)` | no `derived_by`, and where nothing withdraws no witness; `why` re-finds the firings by solving the rules with the head bound | bulk analysis: 2.2-3.2x faster and 2.6-2.7x less RSS than default on the four corpora |
 
 **Sealed.** `f_half_the_world_is_provenance_and_a_fifth_is_the_ancestor_closure`,

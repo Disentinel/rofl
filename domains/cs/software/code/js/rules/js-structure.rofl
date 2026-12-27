@@ -32,6 +32,7 @@ arg_node[code](C, I, A) :- spread_args[value](C, I, A).
 -- ORDER OF EXECUTION. The step of a strict sequence B at position I, as the tree has it: the child of B that holds
 -- the step (the statement around an expression, the label around a statement), whatever the sequence is: a block,
 -- the arguments of a call, the operands of an operator. B runs its steps in the order of I.
+view seq_at(B, I, S).
 seq_at[code](B, I, S) :- nth[tree](B, I, S), strict[tree](B), parent[tree](B, S).
 seq_at[code](B, I, W) :- nth[tree](B, I, X), strict[tree](B), parent[tree](W, X), parent[tree](B, W),
                          not executes_if[value](W, X, matches).

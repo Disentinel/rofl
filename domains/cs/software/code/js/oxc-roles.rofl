@@ -49,6 +49,7 @@ ox_bodied(N) :- ox_body(N, _).
 pos[tree](N, O)          :- start[ast_oxc](N, O).
 
 -- the edge `inside` closes over: the raw parent, so a node under a wrapper is still inside
+view edge(P, C).
 edge[tree](P, C) :- child[ast_oxc](P, _, _, C), not ox_moved_type(C, _).
 -- the type of a parameter or a declarator is written on oxc's wrapper; as in Babel it hangs under the name
 ox_moved_type(A, B) :- oxc_k[ast_oxc](W, formal_parameter), child[ast_oxc](W, type_annotation, 0, A), child[ast_oxc](W, pattern, 0, B).
@@ -115,9 +116,9 @@ ox_slot(A, 1, R) :- ox_assign_parts(A, Op, _, R), not ox_logical_op(Op).
 -- the tests of a switch, after its discriminant and in their order
 ox_slot(Sw, J, T) :- oxc_k[ast_oxc](Sw, switch_statement), oxc_c[ast_oxc](Sw, cases, I, C), oxc_c[ast_oxc](C, test, 0, T), J is I + 1.
 -- try without a handler runs its block as a step
-ox_slot(T, 0, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, block, 0, B), not oxc_c[ast_oxc](T, handler, 0, _).
+ox_slot(T, 0, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, block, 0, B), not child[ast_oxc](T, handler, 0, _).
 -- a loop with no test runs its body every time
-ox_slot(L, 2, B) :- oxc_k[ast_oxc](L, for_statement), oxc_c[ast_oxc](L, body, 0, B), not oxc_c[ast_oxc](L, test, 0, _).
+ox_slot(L, 2, B) :- oxc_k[ast_oxc](L, for_statement), oxc_c[ast_oxc](L, body, 0, B), not child[ast_oxc](L, test, 0, _).
 
 -- a child as the model sees it: ox_through(S, X), the wrapper S stands for X
 ox_through(S, X) :- oxc_k[ast_oxc](S, K), ox_steps_through(K, F), oxc_c[ast_oxc](S, F, 0, X), oxc_k[ast_oxc](X, KX), not ox_steps_through(KX, _).
@@ -259,7 +260,7 @@ spread_args[value](C, I, X) :- ox_call_like(C), oxc_c[ast_oxc](C, arguments, I, 
 ox_method_member(M, Fn) :- oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value, 0, Fn), not ox_type_only(M).
 -- a member declared without a body or a value exists only as a type: an abstract or overload method, a declared or
 -- abstract field
-ox_type_only(M) :- oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value, 0, Fn), not oxc_c[ast_oxc](Fn, body, 0, _).
+ox_type_only(M) :- oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value, 0, Fn), not child[ast_oxc](Fn, body, 0, _).
 ox_type_only(M) :- oxc_k[ast_oxc](M, property_definition), oxc_a[ast_oxc](M, declare, true).
 ox_type_only(M) :- oxc_k[ast_oxc](M, property_definition), oxc_a[ast_oxc](M, type, "TSAbstractPropertyDefinition").
 ox_type_only_method(M, Fn) :- ox_type_only(M), oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value, 0, Fn).
@@ -273,7 +274,7 @@ ox_wrapped_fn(Fn) :- ox_method_member(_, Fn).
 ox_wrapped_fn(Fn) :- ox_type_only_method(_, Fn).
 ox_fn_node(F, F)  :- oxc_k[ast_oxc](F, function), not ox_wrapped_fn(F).
 -- an overload signature is a function with no body, which binds neither this nor arguments and is no scope
-ox_overload(F)    :- oxc_k[ast_oxc](F, function), not ox_wrapped_fn(F), not oxc_c[ast_oxc](F, body, 0, _).
+ox_overload(F)    :- oxc_k[ast_oxc](F, function), not ox_wrapped_fn(F), not child[ast_oxc](F, body, 0, _).
 ox_fn_node(F, F)  :- oxc_k[ast_oxc](F, arrow_function_expression).
 ox_fn_node(M, Fn) :- ox_method_member(M, Fn).
 
@@ -283,7 +284,7 @@ param[value](F, I, P) :- ox_fn_node(F, Fn), oxc_c[ast_oxc](Fn, params, 0, Ps), o
                          oxc_c[ast_oxc](FP, pattern, 0, P).
 rest_params[value](F, I, T) :- ox_fn_node(F, Fn), oxc_c[ast_oxc](Fn, params, 0, Ps), oxc_c[ast_oxc](Ps, rest, 0, R),
                                oxc_c[ast_oxc](R, rest, 0, RE), oxc_c[ast_oxc](RE, argument, 0, T),
-                               I is count(J : oxc_c[ast_oxc](Ps, items, J, _)).
+                               I is count(J : child[ast_oxc](Ps, items, J, _)).
 binds[value](F, "this")      :- ox_fn_node(F, Fn), oxc_k[ast_oxc](Fn, function), not oxc_a[ast_oxc](Fn, declare, true), not ox_overload(Fn).
 binds[value](F, "arguments") :- ox_fn_node(F, Fn), oxc_k[ast_oxc](Fn, function), not oxc_a[ast_oxc](Fn, declare, true), not ox_overload(Fn).
 mark[value](F, async)     :- ox_fn_node(F, Fn), oxc_a[ast_oxc](Fn, async, true).
@@ -341,7 +342,7 @@ ox_decl_kind("Var", var). ox_decl_kind("Let", let). ox_decl_kind("Const", const)
 ox_decl_kind("Using", using). ox_decl_kind("AwaitUsing", await_using).
 decl[value](D, Kind) :- oxc_k[ast_oxc](V, variable_declaration), oxc_a[ast_oxc](V, kind, K), ox_decl_kind(K, Kind),
                         oxc_c[ast_oxc](V, declarations, _, D).
-target[value](D, T)  :- oxc_k[ast_oxc](D, variable_declarator), oxc_c[ast_oxc](D, id, 0, T), not oxc_c[ast_oxc](D, init, 0, _).
+target[value](D, T)  :- oxc_k[ast_oxc](D, variable_declarator), oxc_c[ast_oxc](D, id, 0, T), not child[ast_oxc](D, init, 0, _).
 assign[value](D, T, V) :- oxc_k[ast_oxc](D, variable_declarator), oxc_c[ast_oxc](D, id, 0, T), oxc_c[ast_oxc](D, init, 0, V).
 decl[value](F, function) :- oxc_k[ast_oxc](F, function), oxc_c[ast_oxc](F, id, 0, _).
 target[value](F, I)      :- oxc_k[ast_oxc](F, function), oxc_c[ast_oxc](F, id, 0, I).
@@ -403,14 +404,14 @@ unary[value](U, Op, X)  :- oxc_k[ast_oxc](U, update_expression), oxc_a[ast_oxc](
 assign[value](U, X, U)  :- oxc_k[ast_oxc](U, update_expression), oxc_c[ast_oxc](U, argument, 0, X).
 gives[value](U, X)      :- oxc_k[ast_oxc](U, update_expression), oxc_a[ast_oxc](U, prefix, false), oxc_c[ast_oxc](U, argument, 0, X).
 gives[value](S, X)      :- oxc_k[ast_oxc](S, sequence_expression), oxc_c[ast_oxc](S, expressions, I, X),
-                           N is count(J : oxc_c[ast_oxc](S, expressions, J, _)), I is N - 1.
+                           N is count(J : child[ast_oxc](S, expressions, J, _)), I is N - 1.
 discards[value](S, E)   :- oxc_k[ast_oxc](X, expression_statement), oxc_c[ast_oxc](X, expression, 0, E), nth[tree](S, _, E).
 discards[value](S, E)   :- oxc_k[ast_oxc](X, expression_statement), oxc_c[ast_oxc](X, expression, 0, E), not nth[tree](_, _, E),
                            oxc_c[ast_oxc](S, _, _, X).
 discards[value](S, E)   :- oxc_k[ast_oxc](S, for_statement), oxc_c[ast_oxc](S, init, 0, E), oxc_k[ast_oxc](E, K), K != variable_declaration.
 discards[value](S, E)   :- oxc_k[ast_oxc](S, for_statement), oxc_c[ast_oxc](S, update, 0, E).
 discards[value](S, E)   :- oxc_k[ast_oxc](S, sequence_expression), oxc_c[ast_oxc](S, expressions, I, E),
-                           N is count(J : oxc_c[ast_oxc](S, expressions, J, _)), I < N - 1.
+                           N is count(J : child[ast_oxc](S, expressions, J, _)), I < N - 1.
 gives[value](E, X)      :- oxc_k[ast_oxc](E, conditional_expression), oxc_c[ast_oxc](E, consequent, 0, X).
 gives[value](E, X)      :- oxc_k[ast_oxc](E, conditional_expression), oxc_c[ast_oxc](E, alternate, 0, X).
 gives[value](E, X)      :- oxc_k[ast_oxc](E, logical_expression), oxc_c[ast_oxc](E, left, 0, X).
@@ -454,7 +455,7 @@ rest_elems[value](P, I, T)   :- oxc_k[ast_oxc](P, array_assignment_target), oxc_
 -- how many elements stand before the rest: a list with a hole says its length, one without has a child at each
 ox_rest_pat(P) :- oxc_c[ast_oxc](P, rest, 0, _).
 ox_elems_len(P, I) :- ox_rest_pat(P), oxc_a[ast_oxc](P, elements_len, I).
-ox_elems_len(P, I) :- ox_rest_pat(P), not oxc_a[ast_oxc](P, elements_len, _), I is count(J : oxc_c[ast_oxc](P, elements, J, _)).
+ox_elems_len(P, I) :- ox_rest_pat(P), not oxc_a[ast_oxc](P, elements_len, _), I is count(J : child[ast_oxc](P, elements, J, _)).
 
 -- VALUES -----------------------------------------------------------------------------------------------
 
@@ -517,7 +518,8 @@ ox_cond_field(for_of_statement, left, right, next).
 ox_cond_field(for_in_statement, body, right, next).
 ox_cond_field(for_in_statement, left, right, next).
 ox_cond_field(try_statement, handler, block, thrown).
-ox_branch(N, G, How) :- ox_cond_field(K, F, GF, How), oxc_k[ast_oxc](S, K), oxc_c[ast_oxc](S, F, 0, N), oxc_c[ast_oxc](S, GF, 0, G).
+ox_branch(N, G, How) :- ox_by(S, F, G, How), oxc_c[ast_oxc](S, F, 0, N).
+ox_by(S, F, G, How)  :- ox_cond_field(K, F, GF, How), oxc_k[ast_oxc](S, K), oxc_c[ast_oxc](S, GF, 0, G).
 ox_branch(R, L, How) :- logical[value](N, Op, L, R), oxc_k[ast_oxc](N, logical_expression), ox_logical_how(Op, How).
 ox_branch(R, L, How) :- ox_assign_parts(_, Op, L, R), ox_logical_how(Op, How).
 executes_if[value](N, G, How) :- ox_branch(N, G, How), oxc_k[ast_oxc](N, KN), not ox_steps_through(KN, _).
@@ -539,7 +541,7 @@ executes_if[value](L, G, defined) :- chain_opt[ast_oxc](L, O), executes_if[value
 -- a case runs when its test matches
 executes_if[value](C, T, matches) :- oxc_k[ast_oxc](C, switch_case), oxc_c[ast_oxc](C, test, 0, T).
 -- the default runs when no case matched the discriminant
-executes_if[value](C, D, unmatched) :- oxc_k[ast_oxc](S, switch_statement), oxc_c[ast_oxc](S, cases, _, C), not oxc_c[ast_oxc](C, test, 0, _),
+executes_if[value](C, D, unmatched) :- oxc_k[ast_oxc](S, switch_statement), oxc_c[ast_oxc](S, cases, _, C), not child[ast_oxc](C, test, 0, _),
                                        oxc_c[ast_oxc](S, discriminant, 0, D).
 
 edb(ox_loop_kind).
@@ -580,10 +582,10 @@ executes_when[value](Arg, A, microtask)  :- ox_wait_up(A, N), callee[value](C, N
 namespace[value](P, P) :- oxc_k[ast_oxc](P, program).
 ox_spec_of(S, V) :- oxc_k[ast_oxc](S, string_literal), oxc_a[ast_oxc](S, value, V).
 -- `import type {} from 'm'`, `export type {} from 'm'` and `export type * from 'm'` introduce no member: the module is named in the types
-ox_type_site(D) :- oxc_k[ast_oxc](D, import_declaration), oxc_a[ast_oxc](D, import_kind, "Type"), not oxc_c[ast_oxc](D, specifiers, _, _).
+ox_type_site(D) :- oxc_k[ast_oxc](D, import_declaration), oxc_a[ast_oxc](D, import_kind, "Type"), not child[ast_oxc](D, specifiers, _, _).
 ox_type_site(D) :- oxc_k[ast_oxc](D, K), ox_export_list(K), oxc_a[ast_oxc](D, export_kind, "Type"), oxc_c[ast_oxc](D, source, 0, _),
-                not oxc_c[ast_oxc](D, specifiers, _, _).
-ox_type_site(D) :- oxc_k[ast_oxc](D, export_all_declaration), oxc_a[ast_oxc](D, export_kind, "Type"), not oxc_c[ast_oxc](D, exported, 0, _).
+                not child[ast_oxc](D, specifiers, _, _).
+ox_type_site(D) :- oxc_k[ast_oxc](D, export_all_declaration), oxc_a[ast_oxc](D, export_kind, "Type"), not child[ast_oxc](D, exported, 0, _).
 module_ref[value](S, V) :- oxc_c[ast_oxc](D, source, 0, S), ox_spec_of(S, V), not oxc_k[ast_oxc](D, import_expression), not ox_type_site(D).
 module_ref[type](S, V)  :- ox_type_site(D), oxc_c[ast_oxc](D, source, 0, S), ox_spec_of(S, V).
 module_ref[value](D, V) :- oxc_k[ast_oxc](D, import_expression), oxc_c[ast_oxc](D, source, 0, S), ox_spec_of(S, V).
@@ -651,7 +653,7 @@ value[type](B, B)  :- ox_type_place(_, B).
 has[value](P, E)   :- ox_in_program(P, _, E), oxc_k[ast_oxc](E, export_default_declaration).
 key[value](E, "default") :- oxc_k[ast_oxc](E, export_default_declaration).
 value[value](E, D) :- oxc_k[ast_oxc](E, export_default_declaration), oxc_c[ast_oxc](E, declaration, 0, D).
-spread_props[value](P, I, S) :- ox_in_program(P, I, E), oxc_k[ast_oxc](E, export_all_declaration), not oxc_c[ast_oxc](E, exported, 0, _),
+spread_props[value](P, I, S) :- ox_in_program(P, I, E), oxc_k[ast_oxc](E, export_all_declaration), not child[ast_oxc](E, exported, 0, _),
                                 oxc_c[ast_oxc](E, source, 0, S).
 -- export * as ns from 'm': the exported name is the member, the module its value
 has[value](P, X)   :- ox_in_program(P, _, E), oxc_k[ast_oxc](E, export_all_declaration), oxc_c[ast_oxc](E, exported, 0, X).
@@ -670,15 +672,15 @@ ox_typed_value(F, T) :- ox_fn_node(F, Fn), oxc_c[ast_oxc](Fn, return_type, 0, A)
 ox_typed_value(E, T) :- oxc_k[ast_oxc](E, tsas_expression), oxc_c[ast_oxc](E, type_annotation, 0, T).
 ox_typed_value(E, T) :- oxc_k[ast_oxc](E, tstype_assertion), oxc_c[ast_oxc](E, type_annotation, 0, T).
 -- a union or an intersection of one type (`x: | T`) is that type: it writes nothing of its own and T stands in its place
-ox_solo(U, P) :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, 0, P), not oxc_c[ast_oxc](U, types, 1, _).
-ox_solo(U, P) :- oxc_k[ast_oxc](U, tsintersection_type), oxc_c[ast_oxc](U, types, 0, P), not oxc_c[ast_oxc](U, types, 1, _).
+ox_solo(U, P) :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, 0, P), not child[ast_oxc](U, types, 1, _).
+ox_solo(U, P) :- oxc_k[ast_oxc](U, tsintersection_type), oxc_c[ast_oxc](U, types, 0, P), not child[ast_oxc](U, types, 1, _).
 ox_stands(U, Q) :- ox_solo(U, Q), not ox_solo(Q, _).
 ox_stands(U, R) :- ox_solo(U, Q), ox_stands(Q, R).
 declared[value](X, T) :- ox_typed_value(X, T), not ox_solo(T, _).
 declared[value](X, R) :- ox_typed_value(X, T), ox_stands(T, R).
 implements[value](C, T) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, implements, _, T).
 mark[value](X, ambient) :- oxc_a[ast_oxc](X, declare, true).
-mark[value](F, ambient) :- oxc_k[ast_oxc](F, function), not oxc_c[ast_oxc](F, body, 0, _), not ox_wrapped_fn(F).
+mark[value](F, ambient) :- oxc_k[ast_oxc](F, function), not child[ast_oxc](F, body, 0, _), not ox_wrapped_fn(F).
 
 -- an interface or a type literal is an object of the world of types; its members have a key and a type
 ox_type_member(M) :- oxc_k[ast_oxc](B, tsinterface_body), oxc_c[ast_oxc](B, body, _, M).
@@ -716,7 +718,7 @@ assign[type](P, P, D) :- oxc_k[ast_oxc](P, tstype_parameter), oxc_c[ast_oxc](P, 
 assign[type](A, A, T) :- oxc_k[ast_oxc](A, tstype_alias_declaration), oxc_c[ast_oxc](A, type_annotation, 0, T).
 mark[type](R, call)         :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_arguments, 0, _).
 callee[type](R, N)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_name, 0, N).
-passes[type](R, N)    :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_name, 0, N), not oxc_c[ast_oxc](R, type_arguments, 0, _).
+passes[type](R, N)    :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_name, 0, N), not child[ast_oxc](R, type_arguments, 0, _).
 extends[type](T, H)   :- oxc_k[ast_oxc](T, tsinterface_declaration), oxc_c[ast_oxc](T, extends, _, H).
 mark[type](H, call)   :- ox_heritage(K, _), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, type_arguments, 0, _).
 callee[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), mark[type](H, call).
@@ -727,9 +729,9 @@ nth[tree](R, I, A)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_arguments, 
 nth[tree](U, I, T)    :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, I, T), not ox_solo(U, _).
 nth[tree](U, I, T)    :- oxc_k[ast_oxc](U, tsintersection_type), oxc_c[ast_oxc](U, types, I, T), not ox_solo(U, _).
 binary[type](U, "|", L, R) :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, 0, L), oxc_c[ast_oxc](U, types, 1, R),
-                              not oxc_c[ast_oxc](U, types, 2, _).
+                              not child[ast_oxc](U, types, 2, _).
 binary[type](U, "&", L, R) :- oxc_k[ast_oxc](U, tsintersection_type), oxc_c[ast_oxc](U, types, 0, L), oxc_c[ast_oxc](U, types, 1, R),
-                              not oxc_c[ast_oxc](U, types, 2, _).
+                              not child[ast_oxc](U, types, 2, _).
 
 -- how a member is reached from outside, whether it is written once, and the index signature that takes every key of a type
 edb(ox_access_word).

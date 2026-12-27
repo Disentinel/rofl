@@ -102,6 +102,8 @@ lint_no_instance(in_alias, "a use of an alias and a node of the text of the alia
 lint_no_instance(box_of, "a type written and the type of the crate in its brackets, both of one place").
 lint_no_instance(arg_said, "a type applied and its argument, both written at one place").
 lint_no_instance(bare_arg, "a type applied and its argument, both written at one place, under a `&` or not").
+lint_no_instance(err_arg, "a call of Err and the value written in its brackets").
+lint_no_instance(in_variant, "a variant made and the call written in its brackets, both of one place").
 lint_no_instance(called_cl, "a call and the closure it calls, written where it stands or kept in a name").
 lint_no_instance(each_path, "a call of a method and the path handed to it, both written at one place").
 lint_no_instance(each_takes, "a call of a method and the path handed to it, both written at one place").
@@ -126,8 +128,8 @@ shape_ok(rc4ae6d36, instances_meet, "names_the_instance: the call is in the head
 shape_ok(r088ae8c6, instances_meet, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it; 595 x 876").  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
 shape_ok(r210cf42e, word_first, "small_set: the word picks a row or a few of a table of the standard library; 147 x 247, 27 of 10 000 steps").  -- ty[rust](N, X) :- member[value](N, O, Key), rs_far_field(_, Key, _), t
 shape_ok(r50576a48, word_first, "small_set: the word picks a row or a few of a table of the standard library; 22029 x 1, 24 of 10 000 steps").  -- coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Nam
-shape_ok(rf5e442e1, word_first, "small_set: the word picks a row or a few of a table of the standard library; 6980 x 9").  -- binds_ty[rust](C, P, X) :- deep_run[rust](C, F, P, J), binds_ty[rust](
 shape_ok(r1705e2e9, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687, 27 of 10 000 steps").  -- rs_reach[rust](F, In, res(Cl)) :- rs_reach[rust](F, In, X), rs_edge[ru
 shape_ok(r426dccf8, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687, 28 of 10 000 steps").  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
 shape_ok(r7a071729, instances_meet, "one_fact_of_the_class: a type given by any call that names the word is one the place may have; 95 x 613").  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_
 shape_ok(rb94baefa, instances_meet, "one_to_one: what goes in at a parameter and where it comes to, of one function; every edge under it is walked; 222 x 687").  -- rs_reach[rust](F, In, Y) :- rs_reach[rust](F, In, X), rs_edge[rust](X,
+shape_ok(r6c5a6101, instance_lost, "one_fact_of_the_class: the type a generic function is written to give back, one for all its calls; 155 x 8").  -- fits[rust](G, F, T1, X) :- in_play[rust](G), goes[rust](C, G), expects_in[rust](C, X), declared[value](G, R), written[rust](R, T0), targ[rust](T0, 0, T1), open_ty[rust](T1), fn_around[rust](F, C).

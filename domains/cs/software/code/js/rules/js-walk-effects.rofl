@@ -15,6 +15,7 @@ o_site[walk](C, R, K) :- is_host[walk](X, T), does[walk](X, run(C)), cat[walk](R
 does[walk](A, J) :- promised[walk](P, A), does[walk](P, J).
 promised[walk](P, A) :- callee[walk](P, N), e_root[walk](N, "util.promisify"), arg[walk](P, 0, A).
 -- who does it: the function the call stands in, or the file, for code at its top
+view does_it(C, F).
 does_it[walk](C, F) :- x_fn[walk](C, F).
 does_it[walk](C, P) :- top_call[code](C, P).
 de[walk](F, E) :- call_effect[effect](C, E), does_it[walk](C, F).
@@ -41,8 +42,9 @@ loaned_call[walk](C)  :- callee[walk](C, N), mem[walk](N, T, _), this_of[walk](T
 -- among its own, so all of them are what the call does. One loaned thing put under the name anywhere, and it is open again
 own_choice[walk](C)   :- of_field[walk](C, Q), put_under[walk](Q, _), not lent_under[walk](Q).
 of_field[walk](C, Q)  :- loaned_call[walk](C), callee[walk](C, N), mem[walk](N, X, _), mem[walk](X, _, Q).
-put_under[walk](Q, V) :- of_field[walk](_, Q), puts[walk](_, Q, V).
-put_under[walk](Q, V) :- of_field[walk](_, Q), kept[walk](_, Q, V).
+field_name[walk](Q)   :- of_field[walk](_, Q).
+put_under[walk](Q, V) :- field_name[walk](Q), puts[walk](_, Q, V).
+put_under[walk](Q, V) :- field_name[walk](Q), kept[walk](_, Q, V).
 lent_under[walk](Q)   :- put_under[walk](Q, V), loaned[walk](V, _).
 -- WHAT A METHOD DOES FOR ITS HEIR: `dispatch() { this.send() }`, `send` said by each heir. `as_heir(M, D, E)`: run on an object of
 -- the class D the method M does E. The method is said to do it, as one of its heirs does; who runs it on an object

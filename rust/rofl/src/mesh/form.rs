@@ -207,13 +207,14 @@ pub struct Moves {
     rules: Vec<u64>,
     codes: Vec<u32>,
     pub forms: Arc<Forms>,
+    none: bool,
 }
 
 impl Moves {
     pub fn new(prog: &Program, was: &Forms, rules: &[Option<usize>]) -> Moves {
         let rules: Vec<u64> = rules.iter().map(|r| r.map_or(REMOVED, |r| r as u64)).collect();
         let mut forms = Forms::clone(&prog.forms);
-        let codes = was.iter().map(|f| {
+        let codes: Vec<u32> = was.iter().map(|f| {
             let Some(f) = f else { return u32::MAX };
             let f = Form { rule: rules.get(f.rule as usize).copied().unwrap_or(REMOVED), ..f.clone() };
             if f.rule != REMOVED && forms[f.rule as usize].as_ref() == Some(&f) {
@@ -222,7 +223,8 @@ impl Moves {
             forms.push(Some(f));
             forms.len() as u32 - 1
         }).collect();
-        Moves { rules, codes, forms: Arc::new(forms) }
+        let none = rules.iter().enumerate().all(|(i, &r)| r == i as u64) && codes.iter().enumerate().all(|(i, &c)| c == i as u32 || c == u32::MAX);
+        Moves { rules, codes, forms: Arc::new(forms), none }
     }
 
     pub fn rule(&self, r: u64) -> u64 {
@@ -235,7 +237,7 @@ impl Moves {
 
     /// Whether every derivation stays as it is written.
     pub fn none(&self) -> bool {
-        self.rules.iter().enumerate().all(|(i, &r)| r == i as u64) && self.codes.iter().enumerate().all(|(i, &c)| c == i as u32 || c == u32::MAX)
+        self.none
     }
 }
 

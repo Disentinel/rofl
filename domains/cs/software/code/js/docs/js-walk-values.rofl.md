@@ -31,8 +31,9 @@ Reads:
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
 - from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [keyed](js-text.rofl.md#keyed), [used_as](js-text.rofl.md#used_as)
 - from js-types, in the typed: [place](js-types.rofl.md#place)
-- from js-walk: [gives_text](js-walk.rofl.md#gives_text), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [loose](js-walk.rofl.md#loose), [may_hold](js-walk.rofl.md#may_hold), [need_any](js-walk.rofl.md#need_any), [no_object](js-walk.rofl.md#no_object), [out](js-walk.rofl.md#out), [prim_at](js-walk.rofl.md#prim_at), [prim_place](js-walk.rofl.md#prim_place), [rd_un](js-walk.rofl.md#rd_un), [step_k](js-walk.rofl.md#step_k), [text_param](js-walk.rofl.md#text_param), [tok_b](js-walk.rofl.md#tok_b)
+- from js-walk: [gives_text](js-walk.rofl.md#gives_text), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [j_tok](js-walk.rofl.md#j_tok), [leads](js-walk.rofl.md#leads), [loose](js-walk.rofl.md#loose), [may_hold](js-walk.rofl.md#may_hold), [need_any](js-walk.rofl.md#need_any), [no_object](js-walk.rofl.md#no_object), [out](js-walk.rofl.md#out), [prim_at](js-walk.rofl.md#prim_at), [prim_place](js-walk.rofl.md#prim_place), [rd_un](js-walk.rofl.md#rd_un), [step_k](js-walk.rofl.md#step_k), [text_param](js-walk.rofl.md#text_param)
 - from js-walk-language: [goes_from](js-walk-language.rofl.md#goes_from), [not_there](js-walk-language.rofl.md#not_there), [of](js-walk-language.rofl.md#of), [said](js-walk-language.rofl.md#said), [src](js-walk-language.rofl.md#src)
+- from js-walk-paths: [tok_b](js-walk-paths.rofl.md#tok_b)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
   - <a id="handed_on"></a>`handed_on`
@@ -129,7 +130,7 @@ In the walk:
 1. if some node [is asked](js-bundles.rofl.md#does) what(A) and N is what(A);
 2. if [`kw`](#kw)(X) and N is what(X).
 
-<a id="j_what"></a>`j_what`(T, X) if a job T [is a door](js-walk.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) what(X).
+<a id="j_what"></a>`j_what`(T, X) if a job T [is a door](js-walk-paths.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) what(X).
 
 <a id="lit_tok"></a>`lit_tok`(T) if [`j_what`](#j_what)(T, something).
 
@@ -201,7 +202,7 @@ A node E is asked a job N either:
 
 <a id="open_lit"></a>`open_lit`(E, T) if all of:
   - [`asked_lit`](#asked_lit)(E, T);
-  - a job T [is a door](js-walk.rofl.md#tok_b);
+  - a job T [is a door](js-walk-paths.rofl.md#tok_b);
   - [`goes_from`](js-walk-language.rofl.md#goes_from)(E);
   - unless [`own_text`](#own_text)(E, T).
 

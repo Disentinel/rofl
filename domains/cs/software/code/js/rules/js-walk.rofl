@@ -5,16 +5,18 @@ does[walk](N, run(C)) :- callee[walk](C, N), not dead[walk](C), not of_primitive
 does[walk](O, put(K, V)) :- puts[walk](O, K, V), not of_scope[walk](O), known[walk](K).
 does[walk](O, at(K, to(N))) :- mem[walk](N, O, K), not of_scope[walk](O), known[walk](K), busy[walk](N).
 does[walk](O, at(K, to(E))) :- el_mem[walk](E, O, K), not of_scope[walk](O), known[walk](K), busy[walk](E).
-busy[walk](N) :- does[walk](N, _).
+busy[walk](N) :- asker[walk](N), does[walk](N, _).
+busy[walk](N) :- guarded[walk](N), does[walk](N, _).
+busy[walk](N) :- back_door[walk](_, _, N, _), does[walk](N, _).
 asker[walk](N) :- mem[walk](N, _, _).
 asker[walk](E) :- el_mem[walk](E, _, _).
 asker[walk](U) :- elof[walk](U, _).
 asker[walk](C) :- hangs[walk](C, _, _).
-jobs[walk](to(N), J) :- does[walk](N, J), asker[walk](N), not guarded[walk](N), not under_key[walk](N, _).
+jobs[walk](to(N), J) :- does[walk](N, J), asker[walk](N), not guarded[walk](N), not under_key[walk](N, _), not by_path[walk](N).
 jobs[walk](to(N), J) :- asker[walk](N), past_guard[walk](N, J).
-jobs[walk](rs(C), J) :- result[walk](C, J), returns[walk](C).
+jobs[walk](rs(C), J) :- result[walk](C, J), returns[walk](C), not by_path[walk](C).
 returns[walk](C) :- runs[walk](C, F), returns_own[walk](F).
-jobs[walk](fr(C), J) :- inner[walk](C, _, J), hangs[walk](C, _, _).
+jobs[walk](fr(C), J) :- inner[walk](C, _, J), hangs[walk](C, _, _), not by_path[walk](C).
 jobs[walk](fm(B, W), J) :- framed[walk](B, W, J), binds[walk](B).
 jobs[walk](fm(B, loose), J) :- loose[walk](B, J), binds[walk](B).
 binds[walk](B) :- captures[walk](B, _, _, _, _).
@@ -148,7 +150,7 @@ outside[walk](run_on(O, C)) :- at_keeper[walk](_, _, run_on(O, C)).
 outside[walk](at(K, T)) :- at_keeper[walk](_, _, at(K, T)).
 outside[walk](back(T)) :- at_keeper[walk](_, _, back(T)).
 outside[walk](put(K, V)) :- at_keeper[walk](_, _, put(K, V)).
-does[walk](A, as(F, I)) :- tok[walk](as(F, I)), not kept_fn[walk](F), handed_by[walk](F, I, A).
+does[walk](A, as(F, I)) :- tok[walk](as(F, I)), not kept_fn[walk](F), handed_by[walk](F, I, A), not at_path[walk](A, F, I).
 does[walk](A, J) :- passes[walk](F, I, J), runs_plain[walk](C, F), arg[walk](C, I, A).
 passes[walk](F, I, run(C)) :- socket[walk](F, I, run(C)), kept_fn[walk](F), not own_run[walk](F, C).
 passes[walk](F, I, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), kept_fn[walk](F).
@@ -354,7 +356,7 @@ gives_text[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), no_object[
 -- `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
 put_back[walk](C, A) :- assign[value](S, L, C), arg[walk](C, _, A), computed_key[code](L, _), computed_key[code](A, _),
                         object_of[code](L, X), object_of[code](A, Y), takes[walk](X, D), takes[walk](Y, D).
-jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F).
+jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T), asks_what[walk](T, A).
 jobs[walk](rt(F), J) :- loose[walk](F, J), free[walk](J), not prim_at[walk](F).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), loose[walk](F, T), asks_what[walk](T, A).
@@ -387,7 +389,7 @@ handed[walk](F, rt(F)) :- tail[walk](F, _), jobs[walk](rt(F), _).
 inner[walk](E, none, J) :- handed[walk](F, J), tail[walk](F, E).
 inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), E), framy[walk](E).
 inner[walk](E, none, J) :- framed[walk](F, _, J), from_call[walk](ret(F), E).
-jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F).
+jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T), asks_what[walk](T, A).
 out[walk](F, J) :- framed[walk](F, _, J).
 does[walk](E, J) :- framed[walk](F, _, J), from_new[walk](ret(F), E).
@@ -742,17 +744,17 @@ jobs[walk](as(F, I), J) :- socket[walk](F, I, J), free[walk](J), not kept_fn[wal
 -- a job that belongs to one object, `own(O, T)`, and a run travel by themselves: they are few
 does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk](F), handed_by[walk](F, I, A).
 does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not kept_fn[walk](F), handed_by[walk](F, I, A).
-out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F).
-out[walk](F, run(C)) :- inner[walk](X, _, run(C)), runs[walk](X, F).
+out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X).
+out[walk](F, run(C)) :- inner[walk](X, _, run(C)), runs[walk](X, F), not by_path[walk](X).
 out[walk](F, run(C)) :- loose[walk](F, run(C)).
-out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F).
-out[walk](F, run_on(O, C)) :- inner[walk](X, _, run_on(O, C)), runs[walk](X, F).
+out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
+out[walk](F, run_on(O, C)) :- inner[walk](X, _, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 out[walk](F, run_on(O, C)) :- loose[walk](F, run_on(O, C)).
 inner[walk](E, none, run(C)) :- tail[walk](F, E), out[walk](F, run(C)).
 inner[walk](E, none, run_on(O, C)) :- tail[walk](F, E), out[walk](F, run_on(O, C)).
 does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
-out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F).
-out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F).
+out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C).
+out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C).
 free[walk](T) :- tok[walk](T).
 free[walk](at(K, T)) :- does[walk](_, at(K, T)).
 free[walk](at(K, T)) :- socket[walk](_, _, at(K, T)).
@@ -776,6 +778,7 @@ leads[walk](T, K) :- handed_to[walk](T, U), leads[walk](U, K).
 handed_to[walk](T, U) :- j_full[walk](T, U), base_t[walk](T), base_t[walk](U).
 handed_to[walk](T, U) :- j_full[walk](T, ro(U)), base_t[walk](T).
 -- the question asked by a job under a key; a copy asks it as the thing itself does
+view asks_by(T, K, R).
 asks_by[walk](T, K, rd(T, K)) :- base_t[walk](T), leads[walk](T, K).
 asks_by[walk](ro(T), K, rd(T, K)) :- ro_from[walk](T), leads[walk](T, K).
 puts_in[walk](T, K, V) :- j_put[walk](T, K, V).
@@ -838,6 +841,7 @@ read_open[walk](R) :- inst[walk](_, R), rd_t[walk](R).
 read_open[walk](R) :- comes_in[walk](R).
 read_open[walk](R) :- at_this[walk](_, R).
 stood[walk](T, K) :- read_open[walk](rd(T, K)).
+view step_k(T, K, U).
 step_k[walk](T, K, U) :- handed_to[walk](T, U), leads[walk](U, K), stood[walk](T, K).
 rd_in[walk](rd(T, K), J) :- stood[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, J).
 rd_in[walk](rd(T, K), back(X)) :- stood[walk](T, K), j_at[walk](T, K, back(X)).

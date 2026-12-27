@@ -185,7 +185,10 @@ fn the_kernels_answer_is_kept_by_the_rules_it_judged() {
     std::fs::create_dir_all(&dir).unwrap();
     let run = |files: &[&str], q: &str| {
         let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", q]).args(files).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
-        // (the world evaluated again, the kernel's answer read)
+        // (the world evaluated again, the kernel's answer read: what the run left writing the world is done first)
+        if let Ok(f) = std::fs::File::open(dir.join("cache/rofl/worlds/keeping.lock")) {
+            f.lock_shared().unwrap();
+        }
         let _ = std::fs::remove_dir_all(dir.join("cache/rofl/worlds"));
         (o.status.code(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
     };

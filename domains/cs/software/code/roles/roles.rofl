@@ -145,8 +145,6 @@ mark_name(array). mark_name(regexp). mark_name(class). mark_name(static). mark_n
 mark_name(ambient). mark_name(jsx_element).
 
 -- ---- which arguments are nodes; a step of nth is placed, not yet told what it is
-roled[tree](N) :- nth[tree](N, _, _).
-roled[tree](N) :- strict[tree](N).
 roled[tree](A) :- precedes[tree](A, _).
 roled[tree](B) :- precedes[tree](_, B).
 roled[tree](N) :- ref[value](N, _).
@@ -402,11 +400,13 @@ roled[tree](N) :- program[tree](N, _).
 -- THE ROLE TREE. A converter writes the raw edges of its parser, edge[tree](P, C), which only it reads; the tree every
 -- world shares joins a node that plays a role to the nearest ancestor that plays one. A wrapper no role names
 -- (a parameter list, a parenthesis, an expression statement) is no node of it, whatever the parser calls it.
-plays[tree](N) :- roled[tree](N).
-plays[tree](N) :- nth[tree](_, _, N).
-tree edge(P, C).
-nearest up_role[tree](P, C) of edge[tree](P, C) where plays[tree](P).
-parent[tree](P, C) :- up_role[tree](P, C), plays[tree](C).
+-- (a node in no role is mute, and they are few: they are what is written, not the many that play)
+mute[tree](N) :- edge[tree](_, N), not roled[tree](N),
+                 not nth[tree](_, _, N), not nth[tree](N, _, _), not strict[tree](N).
+parent[tree](P, C) :- edge[tree](P, C), not mute[tree](P), not mute[tree](C).
+parent[tree](P, C) :- over_mute[tree](P, M), edge[tree](M, C), not mute[tree](C).
+over_mute[tree](P, M) :- edge[tree](P, M), mute[tree](M), not mute[tree](P).
+over_mute[tree](P, M) :- over_mute[tree](P, N), edge[tree](N, M), mute[tree](M).
 -- the role tree is a forest and `inside` its closure
 tree parent(P, C) closure inside.
 

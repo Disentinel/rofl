@@ -11,7 +11,9 @@ default: walk
 > (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
 
 > `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
-> Not through `has(T, k) ? T[k] : T.plain`: two of these in the chat of vscode, and the whole of src/vs did not end
+> So is that of `has(T, k) ? T[k] : T.plain`, unless T is a table in sight that nothing is put on later: all it
+> holds is run there by `from_table`, and which key came is not asked. Asked of two settings that name one, in the chat of vscode, it
+> kept the whole of src/vs from ending
 
 Reads:
 
@@ -21,6 +23,7 @@ Reads:
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [spread](js-jsx.rofl.md#spread)
 - from js-named-calls: [filled_here](js-named-calls.rofl.md#filled_here), [run_as](js-named-calls.rofl.md#run_as)
+- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
@@ -43,7 +46,20 @@ Reads:
 <a id="run_through"></a>`run_through`(E, X) either:
 
 1. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
-2. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value and [`logical`](#logical)(E, something, something, something).
+2. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value and [`logical`](#logical)(E, something, something, something);
+3. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value, unless [`of_near_table`](#of_near_table)(X).
+
+<a id="of_near_table"></a>`of_near_table`(X) if all of:
+  - a node X [reads a key of](js-structure.rofl.md#object_of) a node T;
+  - T [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`table_fn`](js-walk-forms.rofl.md#table_fn)(O, something);
+  - unless [`put_later`](#put_later)(O).
+
+<a id="put_later"></a>`put_later`(O) if all of:
+  - [`assign`](#assign)(something, L, something);
+  - a node L [reads a key of](js-structure.rofl.md#object_of) a node T;
+  - T [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
 
 > `context.tables[name](node)`, where the table came from further than its text: any function it holds. Where the table is in sight this
 > is `from_table` (js-walk-forms.rofl). Only the run goes to look for the table, as `put(run_any, U)`, a job like any write; and only where the

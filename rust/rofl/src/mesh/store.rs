@@ -668,6 +668,10 @@ impl Set {
 pub trait Sets: Sync {
     fn set(&self, rel: usize) -> &Set;
     fn len(&self) -> usize;
+    /// The derivations of row `i` of `rel`.
+    fn wits(&self, rel: usize, i: usize) -> Vec<Vec<u64>> {
+        self.set(rel).witnesses(i)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -690,6 +694,14 @@ impl<'a> Shard<'a> {
 
     pub fn iter(&self) -> impl Iterator<Item = &Set> + '_ {
         (0..self.len()).map(|r| &self[r])
+    }
+
+    /// The derivations of row `i` of `rel`: held, or found now (mesh/sought.rs).
+    pub fn wits(&self, rel: usize, i: usize) -> Vec<Vec<u64>> {
+        match self {
+            Shard::Own(s) => s[rel].witnesses(i),
+            Shard::Lazy(l) => l.wits(rel, i),
+        }
     }
 }
 
@@ -1083,6 +1095,13 @@ pub struct Late {
     pub parts: std::sync::OnceLock<Vec<std::sync::Mutex<Vec<Batch>>>>,
     /// Per key length, where the rows of each key lie, made when the first is asked.
     pub places: Vec<std::sync::OnceLock<Places>>,
+    /// Read to seek a proof (mesh/sought.rs): never arranged.
+    pub sought: bool,
+}
+
+thread_local! {
+    /// Where the image holds the row an arrangement gave last (`Late`): 0 once taken.
+    pub static LIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// The rows of a kept world by the hash of a key: the rows themselves stay in the image in the order they came, eight
@@ -1183,6 +1202,16 @@ impl Late {
         })
     }
 
+    /// Every row, in the arrangement's order of columns.
+    fn each(&self, mut f: impl FnMut(&[Val])) {
+        let mut buf = [0u64; WIDE];
+        for r in (0..self.rows.len()).flat_map(|of| self.held(of)) {
+            buf.iter_mut().zip(&self.perm).for_each(|(x, &c)| *x = r[c]);
+            LIES.set(r.as_ptr() as usize);
+            f(&buf[..self.w]);
+        }
+    }
+
     /// The rows of the key `key`, in the arrangement's order of columns.
     fn look(&self, ki: usize, key: &[Val], h: u64, mut f: impl FnMut(&[Val])) {
         let mut buf = [0u64; WIDE];
@@ -1190,6 +1219,7 @@ impl Late {
         for i in self.places(ki).at(h) {
             let r = self.row(i);
             if key.iter().zip(&self.perm).all(|(x, &c)| *x == r[c]) {
+                LIES.set(r.as_ptr() as usize);
                 if plain {
                     f(r);
                 } else {
@@ -1464,6 +1494,10 @@ impl Arrangement {
         }
         let k = key.len();
         if k == 0 {
+            // (read once to seek a proof, the rows are not worth an arrangement)
+            if let Some(l) = self.light().filter(|l| l.sought) {
+                return l.each(f);
+            }
             for b in self.batches() {
                 if ok(b.tag, ver, cur) {
                     for (i, row) in b.rows.chunks_exact(w).enumerate() {

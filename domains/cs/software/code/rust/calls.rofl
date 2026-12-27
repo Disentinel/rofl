@@ -183,7 +183,7 @@ fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 
 -- a function handed on by its name (`xs.iter().map(Term::int)`): the call of another crate it is given to runs it, and a
 -- function of the crate runs it where it calls the parameter
-given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C).
+given_run[rust](C, G)  :- given_fn[rust](C, _, G), not goes_on[rust](C), not puts_by[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
 -- `told as *const ()`: a bare address is no function any more, and whoever has it runs it: said where it is made
 given_run[rust](N, G)  :- cast_fn[rust](N, G), not casts_to_fn[rust](N).
@@ -195,7 +195,22 @@ kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), names_fn[rust](V, G).
 kept_fn[rust](N, G) :- put_ty[rust](V, fnt(N)), ref[value](V, _), denotes[rust](V, Q), fn_given[rust](Q, G).
 put_ty[rust](V, T) :- mark[value](O, object), declared[value](O, Tn), denotes[rust](Tn, S), has[value](O, F), key[value](F, Key), value[value](F, V), field_type[rust](S, Key, N),
                       written[rust](N, T).
+-- or in what the library keeps: `HOOK.set(on_disk)` of a `static HOOK: OnceLock<fn(u32) -> bool>`, then `HOOK.get().is_some_and(|f| f(p))`
+-- (`set` and the box around it run nothing, where a call through that type is in sight)
+put_ty[rust](A, X) :- kept_arg[rust](_, A, X).
+kept_arg[rust](C, A, X) :- method_at[rust](C, N, Put), rs_stored(K, Put, I, J), nth[tree](C, I, A), at_ty[rust](N, T), std_kind[rust](T, K), targ[rust](T, J, X).
+puts_by[rust](C) :- kept_arg[rust](C, _, fnt(N)), called_by[rust](N).
+puts_by[rust](A) :- kept_arg[rust](_, A, fnt(N)), called_by[rust](N), boxed_new[rust](A).
+called_by[rust](N) :- callee[value](_, F), ty[rust](F, fnt(N)).
+edb(rs_stored).       -- the method Put of the kind K keeps its I-th argument, as the J-th of the type's
+rs_stored(once, "set", 0, 0). rs_stored(copy, "set", 0, 0). rs_stored(copy, "replace", 0, 0). rs_stored(cell, "replace", 0, 0).
+rs_stored(seq, "push", 0, 0). rs_stored(seq, "push_back", 0, 0). rs_stored(seq, "push_front", 0, 0). rs_stored(map, "insert", 1, 1).
 put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, 0), targ[rust](T0, 0, T1).
+put_ty[rust](X, T) :- put_ty[rust](V, T), cl_in[rust](V, X, 0), boxed_new[rust](V).
+boxed_new[rust](C) :- callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W).
+-- `static ALL: [fn(u32) -> u32; 2] = [twice, thrice]`
+put_ty[rust](V, T) :- assign[value](S, B, V), hoisted[value](S, _), declared[value](B, N), written[rust](N, T).
+put_ty[rust](X, T1) :- put_ty[rust](V, T0), cl_in[rust](V, X, elem), elem_in[rust](T0, T1).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
 fn_given[rust](Q, G)    :- hands_on_fn[rust](A, G), call_arg[rust](_, H, I, A), param[value](H, I, Q).

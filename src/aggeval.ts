@@ -476,6 +476,14 @@ export function planBodyAgg(c: Clause, hold = false, call?: ReadonlyMap<string, 
   return planElems(must, c.body, [], outside, hold, call);
 }
 
+/** The order of a rule's body unfolded at a call: the planner's, with the negations no premise makes ready (a variable of
+ *  theirs only the call can bind) after the rest. */
+function calledOrder(c: Clause): number[] {
+  if (!c.body.some((b) => b.t === 'neg')) return c.body.map((_, i) => i);
+  const { order } = planOrder([], c.body, [], [...c.head.args, c.head.persp].flatMap((t) => [...varsOf(t)]));
+  return [...order, ...c.body.map((_, i) => i).filter((i) => !order.includes(i))];
+}
+
 /** A RULE WHOSE FAULTS A LATTICE DECIDES runs each builtin that can fail after
  *  every premise it does not feed. */
 export function sinkBuiltins(plan: BodyElem[]): BodyElem[] {
@@ -869,7 +877,8 @@ export class AggEval {
   pruned = new Set<string>();
   private active: ERule[] = [];
   staged = new Map<string, StagedFact>();
-  private stagedAlts = new Map<string, [string, PremRef[]][]>();
+  /** The other firings of a staged fact, by signature. */
+  private stagedAlts = new Map<string, Map<string, [string, PremRef[]]>>();
   stagedUnknown = new Map<string, Unknown>();
   private pastRows: Map<string, string[]> | null = null;
   /** What this `why` has written out in full, a fact (`f|`) or a cell (`c|`): a second reach is a reference, `[above]`. */
@@ -2838,6 +2847,12 @@ export class AggEval {
     this.store.clearDerived(plan.hits.size === 0 ? undefined : (rec) => reusedRec(plan.hits, rec), (rec, w) => factKey(V.derived_by, KERNEL_PERSP, [factTerm(rec.rel, rec.persp, rec.args), mka(w.ruleId), mki(w.tick)]));
   }
 
+  /** The firings of a staged fact beside the one it is kept by, each with its signature, that rest on nothing withdrawn since. */
+  private stagedOthers(key: string): [string, Witness][] {
+    return [...this.stagedAlts.get(key) ?? []].filter(([, [, ps]]) => ps.every((p) => p.t !== 'fact' || this.alive(p.key)))
+      .map(([sig, [ruleId, prems]]) => [sig, { ruleId, tick: this.store.tick + 1, prems }]);
+  }
+
   /** The predicate `advanceTick` prunes the frozen layer with, or none. */
   private frozenRetention(staged: [string, StagedFact][]): ((rec: FactRec) => boolean) | undefined {
     const n = this.retainTicks;
@@ -2856,7 +2871,8 @@ export class AggEval {
   /** The facts, each with the tick it was read in, that something crossing the boundary cites from a past tick. */
   private citedPast(staged: [string, StagedFact][]): Set<string> {
     const now = this.store.tick;
-    const firings: [string, string, number, PremRef[]][] = staged.map(([, f]) => [f.rel, f.rule, now + 1, f.prems]);
+    const firings: [string, string, number, PremRef[]][] = staged.flatMap(([k, f]) => [[f.rel, f.rule, now + 1, f.prems],
+      ...this.stagedOthers(k).map(([, w]): [string, string, number, PremRef[]] => [f.rel, w.ruleId, w.tick, w.prems])]);
     for (const rec of this.store.allFacts()) {
       if (rec.scope === 'tick') continue;
       for (const w of this.store.firingList(rec.key).reverse()) firings.push([rec.rel, w.ruleId, w.tick, w.prems]);
@@ -2905,7 +2921,8 @@ export class AggEval {
       .filter((u) => !(u.k === 'tuple' && certain.has(factKey(u.rel, u.persp, u.args))));
     if (this.quiescent(staged) && this.quiescentUnknown(unknown)) return { advanced: false, quiescent: true, partial: false };
     const keep = this.frozenRetention(staged);
-    const by = staged.map(([k, f]) => new Set([f.rule, ...(this.stagedAlts.get(k) ?? []).filter(([, ps]) => ps.every((p) => p.t !== 'fact' || this.alive(p.key))).map(([r]) => r)]));
+    const heights = new Map<string, number>();
+    const more = staged.map(([k]) => this.store.ranked(this.stagedOthers(k), heights));
     this.store.advanceTick(staged.map(([, f]) => ({ rel: f.rel, persp: f.persp, args: f.args })), keep);
     const t = this.store.tick;
     this.store.tickLog.push(`tick ${t}: ${staged.length === 0 ? '(empty)' : staged.map(([k]) => k).join(' ')}`);
@@ -2916,7 +2933,8 @@ export class AggEval {
       this.store.dropFirings(k);
       this.support(k, { ruleId: f.rule, tick: t, prems: f.prems });
       // (each rule that staged it, as each rule that derives a fact within a tick has its row)
-      for (const rule of by[i])
+      if (more[i].length > 0) this.store.stagedMore.set(k, more[i]);
+      for (const rule of new Set([f.rule, ...more[i].map((w) => w.ruleId)]))
         this.store.add(V.derived_by, KERNEL_PERSP, [factTerm(f.rel, f.persp, f.args), mka(rule), mki(t)], F_FROZEN);
     }
     this.staged.clear();
@@ -3114,18 +3132,14 @@ export class AggEval {
         this.staged.set(k, { rel, persp, args, rule: r.id, prems: sol.prems });
         this.bumpSteps();
         this.chargeRow(r.id, true);
-      } else if (this.lattices.size > 0) {
+      } else {
         let alts = this.stagedAlts.get(k);
-        if (!alts) { alts = []; this.stagedAlts.set(k, alts); }
-        const same = (ar: string, ap: PremRef[]) => ar === r.id && firingSig(ar, ap) === firingSig(r.id, sol.prems);
-        if (!alts.some(([ar, ap]) => same(ar, ap)) && !same(had.rule, had.prems)) {
-          alts.push([r.id, sol.prems]);
-          this.bumpSteps();
+        if (!alts) { alts = new Map(); this.stagedAlts.set(k, alts); }
+        const sig = firingSig(r.id, sol.prems);
+        if (!alts.has(sig) && sig !== firingSig(had.rule, had.prems)) {
+          alts.set(sig, [r.id, sol.prems]);
+          if (this.lattices.size > 0) this.bumpSteps();
         }
-      } else if (had.rule !== r.id) {
-        const alts = this.stagedAlts.get(k);
-        if (!alts) this.stagedAlts.set(k, [[r.id, sol.prems]]);
-        else if (!alts.some(([ar]) => ar === r.id)) alts.push([r.id, sol.prems]);
       }
       return;
     }
@@ -5451,7 +5465,7 @@ export class AggEval {
     const dead = (ps: PremRef[]) => ps.some((p) => p.t === 'fact' && !this.alive(p.key));
     const keys = [...this.staged].filter(([, f]) => dead(f.prems)).map(([k]) => k).sort(cmpStr);
     for (const k of keys) {
-      const alts = this.stagedAlts.get(k) ?? [];
+      const alts = [...this.stagedAlts.get(k)?.values() ?? []];
       this.stagedAlts.delete(k);
       const knownFalse = (ps: PremRef[]) => ps.some((p) => p.t === 'fact' && (this.subGone.has(p.key)
         || (this.latSuperseded.has(p.key) && this.subs.has(this.rec(p.key).rel))));
@@ -7278,8 +7292,11 @@ export class AggEval {
     if (s3 === null) return [];
     this.demandHeads.push(head);
     this.demandRuleIds.push(r.id);
+    // a negation waits for the premise that binds its variables, wherever it is written; the premises are said as written
+    const order = calledOrder(rn);
     let sols: Sol[];
-    try { sols = this.solveBody(rn.body, s3, depth + 1, null, r.id); } finally { this.demandRuleIds.pop(); this.demandHeads.pop(); }
+    try { sols = this.solveBody(order.map((i) => rn.body[i]), s3, depth + 1, null, r.id); } finally { this.demandRuleIds.pop(); this.demandHeads.pop(); }
+    if (order.some((i, k) => i !== k)) sols = sols.map((x) => ({ s: x.s, prems: rn.body.map((_, i) => x.prems[order.indexOf(i)]) }));
     return this.demandAnswers(r, call, head, sols);
   }
 
@@ -7847,7 +7864,7 @@ export class AggEval {
       // THE ASKED FACT'S OTHER FIRINGS: `why` says how many there are, `why all` writes each under its own line, after the one `why`
       // shows alone. A premise they share is a reference.
       if (indent === 0) {
-        const rest = this.store.firingsRanked(id, this.whyHeights).slice(w === undefined ? 0 : 1);
+        const rest = [...this.store.firingsRanked(id, this.whyHeights).slice(w === undefined ? 0 : 1), ...this.store.stagedMore.get(id) ?? []];
         if (o.members === Infinity) {
           rest.forEach((x, k) => {
             next.push(line(`${pad}  #${k + 2} <= ${x.ruleId} @tick ${x.tick} [another derivation]`));
