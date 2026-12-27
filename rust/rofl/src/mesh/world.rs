@@ -2,6 +2,7 @@
 //! handed to the plans. A literal whose book is a variable reads every book of its name, so its rule is written
 //! once per book.
 
+use crate::mesh::files::{self, Files, Stated, EDB};
 use crate::mesh::plan::{rb_rels, rel_name, term, RAgg, RB, RRule, RawLit, T};
 use crate::mesh::val::{self, Val};
 use crate::reflect::{BodyElem, Lit, Temporal};
@@ -34,6 +35,8 @@ pub struct World {
     pub ticked: bool,
     /// The facts to take out that no file gave: each the retraction, its relation and its row. A world below may.
     pub not_given: Vec<(String, String, Vec<Val>)>,
+    /// Which file states which of its facts; none where they are not its files' as they were read.
+    pub files: Option<Files>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -299,7 +302,7 @@ pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 
 /// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
 /// comments and lines of clauses) for the session.
-fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<String, String> {
+fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>, states: &mut States) -> Result<String, String> {
     let d = val::dict();
     let skim = SKIM.load(std::sync::atomic::Ordering::Relaxed);
     let (mut text, mut table, mut terms) = (String::new(), Vec::<Val>::new(), Vec::<(usize, &str)>::new());
@@ -336,7 +339,8 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                 let rows: usize = rows.parse().map_err(|_| bad(n, "rows"))?;
                 // a relation given facts is `edb(R)`, as a load writes it
                 if rows > 0 {
-                    by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
+                    by.entry((EDB.to_string(), 1)).or_default().push(d.atom(rel));
+                    states.edb.insert(d.atom(rel));
                 }
                 let name = rel_name(rel, if book == "-" { "main" } else { book });
                 // (a world walked in place has its rows in its image: what shapes the program is read all the same)
@@ -355,8 +359,9 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                 if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
                     super::spill::dictionary();
                 }
-                let ent = by.entry((name, arity)).or_default();
+                let ent = by.entry((name.clone(), arity)).or_default();
                 let at = ent.len();
+                states.rows.entry((name, arity)).or_default().push(at..at + rows * arity);
                 super::spill::column(|| ent.resize(at + rows * arity, 0));
                 for j in 0..arity {
                     let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
@@ -376,6 +381,13 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
         }
     }
     Ok(text)
+}
+
+/// What the file being read states, so far: its rows among those read of each relation, and the relations it gives.
+#[derive(Default)]
+struct States {
+    rows: BTreeMap<(String, usize), Vec<std::ops::Range<usize>>>,
+    edb: BTreeSet<Val>,
 }
 
 /// The column form's rows are not read, but those that shape the program: a why walks them in the image kept.
@@ -449,15 +461,21 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         by.extend(GIVEN_ONCE.lock().unwrap().iter().filter(|g| !super::shapes(&g.0)).map(|g| (g.clone(), Vec::new())));
     }
     let native = !SESSION_WHOLE.load(std::sync::atomic::Ordering::Relaxed) && tick != Some(true);
-    let mut read = |p: &std::path::Path| -> Result<String, String> {
+    // what each text states; of a file that reads as it did when the world was kept, what it stated then, unread
+    let mut stated: Vec<(Stated, States)> = Vec::new();
+    let kept = files::KEPT.lock().unwrap().clone().filter(|_| native && retract.is_empty() && tick.is_none());
+    let find: std::collections::HashMap<&str, usize> = kept.iter().flat_map(|k| k.of.iter().enumerate()).filter(|(_, f)| f.plain).map(|(i, f)| (f.path.as_str(), i)).collect();
+    let still: Vec<bool> = super::image::threads(files.len(), |i| find.get(files[i].as_str()).is_some_and(|&k| kept.as_ref().unwrap().of[k].still()));
+    let mut read = |p: &std::path::Path, states: &mut States, hash: &mut u64| -> Result<String, String> {
         let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());
         if native {
             let file = std::fs::File::open(p).map_err(|e| at(&e))?;
             if file.metadata().is_ok_and(|m| m.len() > 0) {
                 let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| at(&e))?;
                 let src = std::str::from_utf8(&map).map_err(|e| at(&e))?;
+                *hash = files::text_hash(&map);
                 if crate::rofl_parse::is_columns(src) {
-                    let text = columns(src, &mut by).map_err(|e| at(&e))?;
+                    let text = columns(src, &mut by, states).map_err(|e| at(&e))?;
                     // (what was read before the wall was met goes after it)
                     if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
                         by.values_mut().for_each(super::spill::rows);
@@ -467,14 +485,26 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 return Ok(src.to_string());
             }
         }
-        std::fs::read_to_string(p).map_err(|e| at(&e))
+        std::fs::read_to_string(p).map_err(|e| at(&e)).inspect(|t| *hash = files::text_hash(t.as_bytes()))
+    };
+    let mut read = |p: &std::path::Path| -> Result<(String, (Stated, States)), String> {
+        let mut st = (Stated { path: p.display().to_string(), stamp: files::stamp(p), ..Default::default() }, States::default());
+        let text = read(p, &mut st.1, &mut st.0.hash)?;
+        Ok((text, st))
     };
     // a world written as Markdown is read into its rules, after the worlds it reads, as `rofl load` reads it
     let mut names: Vec<String> = Vec::new();
     let mut texts: Vec<String> = Vec::new();
-    for f in files {
+    let mut unread: Vec<usize> = Vec::new();
+    for (f, still) in files.iter().zip(still) {
+        if still {
+            unread.push(find[f.as_str()]);
+            continue;
+        }
         if !f.ends_with(".rofl.md") {
-            texts.push(read(std::path::Path::new(f))?);
+            let (text, st) = read(std::path::Path::new(f))?;
+            texts.push(text);
+            stated.push(st);
             names.push(f.clone());
             continue;
         }
@@ -483,28 +513,49 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 crate::md::Source::File(p) | crate::md::Source::Md(p) => p.display().to_string(),
             };
             match w {
-                crate::md::Source::File(p) => texts.push(read(&p)?),
+                crate::md::Source::File(p) => {
+                    let (text, st) = read(&p)?;
+                    texts.push(text);
+                    stated.push(st);
+                }
                 crate::md::Source::Md(p) => {
                     let r = crate::md::read_world(&p)?;
                     if let Some(u) = crate::md::unread(&r.report) {
                         eprintln!("{}: {u}", p.display());
                     }
+                    let hash = std::fs::read(&p).map_or(0, |t| files::text_hash(&t));
+                    stated.push((Stated { path: p.display().to_string(), hash, ..Default::default() }, States::default()));
                     texts.push(r.rofl);
                 }
             }
             names.push(path);
         }
     }
+    if let Some(k) = kept.as_ref().filter(|_| !unread.is_empty()) {
+        for i in unread {
+            let f = &k.of[i];
+            let mut st = States { edb: f.edb.iter().copied().collect(), ..Default::default() };
+            by.entry((EDB.to_string(), 1)).or_default().extend(f.edb);
+            for (n, a, rows) in &f.rows {
+                let ent = by.entry((n.clone(), *a)).or_default();
+                st.rows.entry((n.clone(), *a)).or_default().push(ent.len()..ent.len() + rows.len());
+                ent.extend_from_slice(rows);
+            }
+            stated.push((Stated { path: f.path.clone(), stamp: f.stamp, hash: f.hash, plain: true, ticked: f.ticked, kept: Some(i), ..Default::default() }, st));
+        }
+    }
     let files = &names;
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     // a file refused is left out and said, the rest is the world, as `rofl load` does
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
+    let loaded;
     loop {
         let mut s1 = crate::session::Session::fresh(i64::MAX);
         s1.eval.asked_views = ASKED.lock().unwrap().clone();
         match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
-            Ok(_) => {
+            Ok(all) => {
                 s = s1;
+                loaded = all;
                 break;
             }
             Err((i, d)) => {
@@ -522,7 +573,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             }
         }
     }
-    // a world the kernel's evaluation cut at the memory wall as it was loaded (the disk full too: else it spills)
+    // a world the kernel's evaluation cut as it was loaded (the disk full too: else it spills)
     // is not the world: what mesh derives from it is partial, and said so
     if s.eval.memory_hit() {
         eprintln!("the world was cut at the memory wall as it was loaded: {}", crate::engine::memory_said());
@@ -568,12 +619,46 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
         s.eval.store.remove_many(&written);
     }
-    Ok(World { not_given, ..of_session(s, by, again, tick)? })
+    // (a fact taken out, a file refused: the facts are not what the files state)
+    let told = retract.is_empty() && tick.is_none() && refs.len() == texts.len();
+    let told: Vec<Told> = if !told { Vec::new() } else {
+        let mut loaded = loaded.into_iter().zip(&texts);
+        stated.into_iter().map(|(mut f, states)| {
+            let Some((l, text)) = loaded.next().filter(|_| f.kept.is_none()) else { return Told { file: f, states, facts: Vec::new() } };
+            let (h, v) = (&s.eval.h, &s.eval.v);
+            f.plain = l.rules.is_empty() && !f.path.ends_with(".md");
+            f.text = (!f.plain).then(|| text.as_str().into());
+            f.ticked = states.rows.values().flatten().any(|r| !r.is_empty());
+            let mut rels: crate::mesh::HashSet<(crate::term::Sym, crate::term::Sym)> = Default::default();
+            for &id in &l.facts {
+                let r = s.eval.store.rec(id);
+                f.ticked |= r.flags() & crate::store::F_TICK != 0;
+                rels.insert((r.rel, r.persp));
+            }
+            let mut states = states;
+            f.plain &= !rels.iter().any(|(r, b)| v.is_reserved(*r) || files::says(&rel_name(h.name(*r), h.name(*b)))) && !states.rows.keys().any(|k| files::says(&k.0));
+            states.edb.extend(rels.iter().filter(|x| !v.is_reserved(x.0)).map(|x| val::dict().atom(h.name(x.0))));
+            Told { file: f, states, facts: l.facts }
+        }).collect()
+    };
+    Ok(World { not_given, ..of_files(s, by, again, tick, told)? })
+}
+
+/// A file read: what of it is told already, and the facts the session holds of it.
+struct Told {
+    file: Stated,
+    states: States,
+    facts: Vec<crate::store::FactId>,
 }
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
 /// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
-pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
+pub fn of_session(s: crate::session::Session, by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
+    of_files(s, by, again, tick, Vec::new())
+}
+
+/// `of_session`, with what each file read states where that is told.
+fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>, told: Vec<Told>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }
@@ -590,8 +675,13 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     if tick == Some(false) {
         by.clear();
     }
-    let mut ticked = by.values().any(|rows| !rows.is_empty());
+    let mut ticked = if told.is_empty() { by.values().any(|rows| !rows.is_empty()) } else { told.iter().any(|t| t.file.ticked) };
     let mut vars = Vec::new();
+    // (each relation's rows looked up once: a world has millions of facts of a few hundred relations)
+    let mut slots: crate::mesh::HashMap<(crate::term::Sym, crate::term::Sym, usize), usize> = Default::default();
+    let mut ents: Vec<((String, usize), Vec<Val>)> = Vec::new();
+    // where each fact of the session went, for what each file states
+    let mut went: crate::mesh::HashMap<crate::store::FactId, (u32, u32)> = Default::default();
     for f in e.store.all_facts() {
         let r = e.store.rec(f);
         ticked |= tick.is_none() && r.flags() & crate::store::F_TICK != 0;
@@ -600,8 +690,16 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             continue;
         }
         let args = e.store.args(f);
-        let name = rel_name(h.name(r.rel), h.name(r.persp));
-        let ent = by.entry((name, args.len())).or_default();
+        let k = *slots.entry((r.rel, r.persp, args.len())).or_insert_with(|| {
+            let key = (rel_name(h.name(r.rel), h.name(r.persp)), args.len());
+            let rows = by.remove(&key).unwrap_or_default();
+            ents.push((key, rows));
+            ents.len() - 1
+        });
+        let ent = &mut ents[k].1;
+        if !told.is_empty() {
+            went.insert(f, (k as u32, ent.len() as u32));
+        }
         for a in args {
             match term(h, *a, &mut vars, &[]) {
                 T::Const(v) => ent.push(v),
@@ -609,6 +707,35 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             }
         }
     }
+    let files = (!told.is_empty()).then(|| {
+        let mut files = Files::default();
+        let mut at: crate::mesh::HashMap<(String, usize), usize> = Default::default();
+        let mut key = |keys: &mut Vec<(String, usize)>, k: &(String, usize)| *at.entry(k.clone()).or_insert_with(|| {
+            keys.push(k.clone());
+            keys.len() - 1
+        });
+        for Told { mut file, states, facts } in told {
+            file.edb = states.edb.into_iter().collect();
+            let mut of: BTreeMap<usize, Vec<std::ops::Range<usize>>> = states.rows.iter().map(|(k, rs)| (key(&mut files.keys, k), rs.clone())).collect();
+            let mut runs: BTreeMap<u32, Vec<std::ops::Range<usize>>> = BTreeMap::new();
+            for f in facts {
+                let Some(&(k, i)) = went.get(&f) else { continue };
+                let (i, a) = (i as usize, ents[k as usize].0.1);
+                let rs = runs.entry(k).or_default();
+                match rs.last_mut() {
+                    Some(r) if r.end == i => r.end += a,
+                    _ => rs.push(i..i + a),
+                }
+            }
+            for (k, rs) in runs {
+                of.entry(key(&mut files.keys, &ents[k as usize].0)).or_default().extend(rs);
+            }
+            file.rows = of.into_iter().collect();
+            files.of.push(file);
+        }
+        files
+    });
+    by.extend(ents);
     for row in &again {
         let ent = by.entry(("evaluated_again[$kernel]".to_string(), 2)).or_default();
         for a in row {
@@ -986,7 +1113,9 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked, not_given: Vec::new() })
+    // (what a tick staged into a lattice is read: the session holds what its cells close on)
+    s.eval.staged_to_cells();
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand, ticked, not_given: Vec::new(), files })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.
@@ -1225,7 +1354,9 @@ fn tags(rules: &mut [RRule], decls: &[(String, String)], books: &BTreeMap<String
     for (name, a) in decls {
         for b in books.get(name).into_iter().flatten() {
             let rel = rel_name(name, b);
-            let Some(ar) = rules.iter().find(|r| r.head.rel == rel).map(|r| r.head.args.len()) else { continue };
+            // (one only a tick stages into folds as any other)
+            let next = rel.replacen('[', "@next[", 1);
+            let Some(ar) = rules.iter().find(|r| r.head.rel == rel || r.head.rel == next).map(|r| r.head.args.len()) else { continue };
             if ar == 0 {
                 return Err(format!("program rejected: tag_decl({name}, 0, {a}) declares nothing: a tag needs its last argument"));
             }

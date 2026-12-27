@@ -136,6 +136,10 @@ impl Step {
 /// The world is kept live: a change given after its fixpoint is evaluated by delta.
 pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The world kept live is evaluated and handed over, its changes taken by the runs that open it: this one runs no plan
+/// of a change, and keeps no arrangement only a change reads (`Program::handed_on`).
+pub static HANDED_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The world takes its changes without its derivations: what may still stand is found by its rules, read backwards.
 pub static BACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -327,8 +331,6 @@ pub struct Program {
     pub said: Vec<(u64, Vec<u16>)>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
-    /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
-    pub dominated_by: Option<usize>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
     pub asked_cells: bool,
     /// Per relation, whether a book the plan cuts (`cut[fixpointplan](B)`) makes its facts lemmas: a `why` stops at
@@ -451,6 +453,10 @@ pub struct Program {
     pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
+    /// The rules a fault of their own was met in, by their marker.
+    pub faulted_rules: std::sync::Mutex<crate::mesh::HashSet<Val>>,
+    /// The atoms the alternating fixpoint left undefined, as a shrug names them.
+    pub undefined: crate::mesh::HashSet<Val>,
     /// The unknowns only faults reached (by `fid`), each with the round that said so: what reads one positively after
     /// that round withdraws no support. (A round reads what the rounds before it said, whichever worker is first.)
     pub plain: std::sync::Mutex<HashMap<u64, u64>>,
@@ -475,8 +481,13 @@ pub struct Program {
     pub edges: std::sync::Mutex<Vec<(u64, u64)>>,
     /// Each value of a subsumptive relation a value dominated, first: (relation, beaten, by, the dominance rule).
     pub beaten: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<Val>, String)>>,
-    /// The facts that rested only on values a front dominated: withdrawn with them.
-    pub withdrawn: std::sync::Mutex<crate::mesh::HashSet<u64>>,
+    /// The firings that gave a value already dominated as it came: (relation, value, firing).
+    pub late: std::sync::Mutex<Vec<(usize, Vec<Val>, Vec<u64>)>>,
+    /// The dominated values the rules conclude from what stands. One reached only from a value since dominated is
+    /// not among them: whether it was ever met is the order the workers ran in, no answer.
+    pub sub_given: std::sync::Mutex<crate::mesh::HashSet<(usize, Vec<Val>)>>,
+    /// The values a front dominated and the facts that rested only on them: none stands, though its row is kept.
+    pub withdrawn: std::sync::RwLock<crate::mesh::HashSet<u64>>,
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
@@ -1491,16 +1502,15 @@ impl Program {
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
         }
-        // a conclusion a negation may withdraw and another rule may hold is looked up whole when its layer is done,
-        // to tell whether it holds another way (a hole otherwise), with or without a rule that reads either
         if let Some(h) = p.hole {
-            // and the holes by what they hole: a cell a member's fault named is not named again
+            // the holes by what they hole: a cell a member's fault named is not named again
             p.arr(h, vec![0]);
-            let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
-            let mut made = vec![0; p.rels.len()];
-            p.rules.iter().for_each(|r| made[r.head.rel] += 1);
-            for rel in heads {
-                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && made[rel] > 1 {
+            // where a rule reads holes, whether what a rule left out holds another way is judged before it runs: a
+            // conclusion nothing reads is looked up whole for it (elsewhere by its rows, once all are in)
+            let reads = |b: &B| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == h);
+            if p.rules.iter().any(|r| r.body.iter().any(reads)) {
+                let heads: Vec<usize> = p.rules.iter().map(|r| r.head.rel).filter(|&r| p.rels[r].lat.is_none() && p.rels[r].arity > 0 && p.rels[r].arrs.is_empty()).collect();
+                for rel in heads {
                     p.arr(rel, (0..p.rels[rel].arity).collect());
                 }
             }
@@ -1541,7 +1551,48 @@ impl Program {
         for a in &mut p.arrs {
             a.open = p.rels[a.rel].open;
         }
+        if HANDED_ON.load(std::sync::atomic::Ordering::Relaxed) {
+            p.handed_on();
+        }
         Ok(p)
+    }
+
+    /// The plans of a change go, and the stores no other plan reads get no rows. Every rule is planned for a change all
+    /// the same: a store's first key says which worker holds what, here and in the run that takes the change.
+    fn handed_on(&mut self) {
+        for r in &mut self.rels {
+            r.negs.clear();
+            r.deltas.retain(|&p| self.rules[self.plans[p].rule].stratum == r.stratum);
+        }
+        let read = self.last_reads();
+        for r in &mut self.rels {
+            let first = r.stores.first().copied();
+            r.stores.retain(|&st| Some(st) == first || read[st].is_some());
+        }
+    }
+
+    /// The last layer whose plans read each store, None where none does; never where an aggregate folds it or a tree
+    /// walks it.
+    fn last_reads(&self) -> Vec<Option<u32>> {
+        let mut last = vec![None; self.stores.len()];
+        for &p in self.naive.iter().flatten().chain(self.rels.iter().flat_map(|r| r.deltas.iter().chain(&r.negs))) {
+            let at = Some(self.rules[self.plans[p].rule].stratum);
+            for step in &self.plans[p].steps {
+                let (arr, or) = match step {
+                    Step::Look { arr, or, .. } => (*arr, &or[..]),
+                    Step::Agg { arr, .. } => (*arr, &[][..]),
+                    _ => continue,
+                };
+                for a in std::iter::once(arr).chain(or.iter().map(|o| o.arr)) {
+                    let l = &mut last[self.arrs[a].store];
+                    *l = (*l).max(at);
+                }
+            }
+        }
+        for a in self.aggs.iter().map(|g| g.arr).chain(self.trees.iter().map(|t| t.arr)) {
+            last[self.arrs[a].store] = Some(u32::MAX);
+        }
+        last
     }
 
     /// Each fact of a recursion says from now on which derivation it stands on.
@@ -1787,13 +1838,6 @@ impl Program {
                 }
             }
         }
-        // what a front dominated is read once the front is settled
-        if let Some(&db) = self.rel_ix.get(&(rel_name("dominated_by", "$kernel"), 3)) {
-            if edges.iter().any(|e| e.1 == db) {
-                edges.extend(self.doms.keys().map(|&r| (db, r, 1)));
-                self.dominated_by = Some(db);
-            }
-        }
         // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
         // reads holes itself
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
@@ -1911,27 +1955,10 @@ impl Program {
     /// The last layer that reads each store, where that is a rule's looks alone and before its relation's: the store may
     /// go then. A relation's first store, one an aggregate folds and one a tree walks are read by more than rules.
     pub fn store_read(&self) -> Vec<Option<u32>> {
-        let mut last: Vec<u32> = self.stores.iter().map(|s| self.rels[s.rel].stratum).collect();
-        for p in &self.plans {
-            let at = self.rules[p.rule].stratum;
-            for step in &p.steps {
-                let (arr, or) = match step {
-                    Step::Look { arr, or, .. } => (*arr, &or[..]),
-                    Step::Agg { arr, .. } => (*arr, &[][..]),
-                    _ => continue,
-                };
-                for a in std::iter::once(arr).chain(or.iter().map(|o| o.arr)) {
-                    let l = &mut last[self.arrs[a].store];
-                    *l = (*l).max(at);
-                }
-            }
-        }
-        for a in self.aggs.iter().map(|g| g.arr).chain(self.trees.iter().map(|t| t.arr)) {
-            last[self.arrs[a].store] = u32::MAX;
-        }
-        self.stores.iter().enumerate().map(|(st, s)| {
+        self.stores.iter().enumerate().zip(self.last_reads()).map(|((st, s), last)| {
             let r = &self.rels[s.rel];
-            (last[st] < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last[st])
+            let last = last.unwrap_or(0).max(r.stratum);
+            (last < r.last_read && !r.open && r.stores.first() != Some(&st)).then_some(last)
         }).collect()
     }
 

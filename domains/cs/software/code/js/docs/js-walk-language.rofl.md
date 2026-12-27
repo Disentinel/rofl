@@ -42,7 +42,7 @@ Reads:
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
 - from js-named-calls: [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [class_k](js-named-calls.rofl.md#class_k), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [result](js-named-calls.rofl.md#result), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [stands_on](js-prototypes.rofl.md#stands_on)
-- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name), [value_write](js-structure.rofl.md#value_write)
+- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [handed_out](js-surface.rofl.md#handed_out)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
@@ -80,7 +80,6 @@ Reads:
   - <a id="iterates"></a>`iterates`
   - <a id="key_expr"></a>`key_expr`
   - <a id="literal"></a>`literal`
-  - <a id="logical"></a>`logical`
   - <a id="optional"></a>`optional`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
@@ -1017,9 +1016,9 @@ Declared as facts:
 <a id="framed"></a>B is asked in its frame C and J if [`made_fn`](#made_fn)(X, C, B) and an invocation X [is asked of its result](js-named-calls.rofl.md#result) J.
 
 <a id="made_fn"></a>`made_fn`(X, C, B) if all of:
-  - a node C [is asked](js-bundles.rofl.md#does) run(X);
-  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - [`born_fn`](#born_fn)(F, B);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - a node C [is asked](js-bundles.rofl.md#does) run(X);
   - [`runs`](js-callgraph.rofl.md#runs)(X, B) in the walk.
 
 <a id="born_fn"></a>`born_fn`(F, B) if ret(F) [is filled from](#src) a node B and [`captures`](js-walk.rofl.md#captures)(B, F, something, something, something).
@@ -2576,17 +2575,7 @@ A node is asked what(A) if it [is asked within](js-walk.rofl.md#inner) some fram
   - L [binds privately to](js-dataflow.rofl.md#private_binds) M;
   - [`open_write`](js-structure.rofl.md#open_write)(something, L).
 
-In the flow:
-
-`from_value`(N, R) if all of:
-  - N [binds privately to](js-dataflow.rofl.md#private_binds) a node M;
-  - L [binds privately to](js-dataflow.rofl.md#private_binds) M;
-  - [`value_write`](js-structure.rofl.md#value_write)(X, L, R);
-  - [`logical`](#logical)(X, something, something, something).
-
 > `xs.reduce((a, x) => { .. })` whose function gives nothing back
-
-In the walk:
 
 `worth`(C, `undefined`) if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key K;

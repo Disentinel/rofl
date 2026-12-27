@@ -217,6 +217,8 @@ brk("no_agg_binds"). brk_kind("no_agg_binds", kernel).
 brk_expects("no_agg_binds", "agg_count_safety").
 brk_expects("no_agg_binds", "agg_sum_safety").
 brk_expects("no_agg_binds", "agg_minmax_safety").
+brk("staged_by_height"). brk_kind("staged_by_height", switch).
+brk_expects("staged_by_height", "tick_staged_first").
 brk("first_rep"). brk_kind("first_rep", switch).
 brk_expects("first_rep", "agg_count_witness").
 brk("one_member"). brk_kind("one_member", switch).
@@ -458,6 +460,11 @@ brk_expects("nullary_compound_term", "agg_cell_shrug_wfs").
 brk("shrug_edges_off"). brk_kind("shrug_edges_off", switch).
 brk_expects("shrug_edges_off", "agg_cell_shrug_why").
 brk_expects("shrug_edges_off", "agg_sub_shrug").
+brk("left_out_unsaid"). brk_kind("left_out_unsaid", switch).
+brk_expects("left_out_unsaid", "demand_query").
+brk_expects("left_out_unsaid", "agg_widen_holes").
+brk("ts_left_out_unsaid"). brk_kind("ts_left_out_unsaid", ts).
+brk_expects("ts_left_out_unsaid", "demand_query").
 brk("shrug_given_off"). brk_kind("shrug_given_off", switch).
 brk_expects("shrug_given_off", "agg_cell_shrug_given").
 brk_expects("shrug_given_off", "agg_cell_shrug_given_agg").
@@ -589,8 +596,6 @@ brk("ts_descent_closes_other"). brk_kind("ts_descent_closes_other", ts).
 brk_expects("ts_descent_closes_other", "agg_narrow_eval").
 brk("ts_descent_fatal"). brk_kind("ts_descent_fatal", ts).
 brk_expects("ts_descent_fatal", "agg_narrow_eval").
-brk("ts_roots_of_cycle_off"). brk_kind("ts_roots_of_cycle_off", ts).
-brk_expects("ts_roots_of_cycle_off", "agg_widen_holes").
 brk("ts_narrow_off"). brk_kind("ts_narrow_off", ts).
 brk_expects("ts_narrow_off", "agg_interval_demo").
 brk_expects("ts_narrow_off", "agg_narrow_eval").
@@ -1419,6 +1424,7 @@ switch_site("lattice_value_dropped", "rust/rofl/src/rofl_parse.rs").
 switch_site("lattice_whynot_no_path", "rust/rofl/src/mesh/wn.rs").
 switch_site("lattice_whynot_plain", "rust/rofl/src/wn.rs").
 switch_site("lattice_whynot_tuple_plain", "rust/rofl/src/wn.rs").
+switch_site("left_out_unsaid", "rust/rofl/src/mesh/eval.rs").
 switch_site("login_verifier_dropped", "rust/rofl/src/login.rs").
 switch_site("max", "rust/rofl/src/cell.rs").
 switch_site("max", "rust/rofl/src/mesh/eval.rs").
@@ -1504,6 +1510,7 @@ switch_site("shrug_rows_off", "rust/rofl/src/mesh/shrug.rs").
 switch_site("shrug_thr_bound_off", "rust/rofl/src/mesh/eval.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
+switch_site("staged_by_height", "rust/rofl/src/mesh/why.rs").
 switch_site("structures_alias_subset_accepted", "rust/rofl/src/structures.rs").
 switch_site("structures_dag_cycle_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_declared_ignored", "rust/rofl/src/structures.rs").

@@ -1,0 +1,47 @@
+-- js-walk-options.rofl — FUNCTIONS THAT CAME IN AN OBJECT OF OPTIONS, for the walk of values (js-walk.rofl). A compiler is handed
+-- `{ lists: [...a, ...b], tables: extend({}, a, b), onError }`, keeps it far from where it was written, and runs what it holds
+-- (world js_by_name, examples/checks/by-name/src/options.js, hooks.ts).
+
+-- `const fn = model[hook] as Hook; fn && fn(el)`, `const s = own[k] || (more && more[k]); s(..)`: the member is run as the name is.
+-- Not through `has(T, k) ? T[k] : T.plain`: two of these in the chat of vscode, and the whole of src/vs did not end
+run_as[walk](X)            :- run_behind[walk](X), computed_key[code](X, _).
+run_behind[walk](X)        :- run_as[walk](E), run_through[walk](E, X).
+run_behind[walk](X)        :- run_behind[walk](E), run_through[walk](E, X).
+run_through[walk](E, X)    :- passes[value](E, X).
+run_through[walk](E, X)    :- gives[value](E, X), logical[value](E, _, _, _).
+
+-- `context.tables[name](node)`, where the table came from further than its text: any function it holds. Where the table is in sight this
+-- is `from_table` (js-walk-forms.rofl). Only the run goes to look for the table, as `put(run_any, U)`, a job like any write; and only where the
+-- table is a member under a name some object of the program keeps a table under: asked of any object read by a computed key,
+-- `arr[method]()` on what may be every list there is, vue did not end
+does[walk](X, put(run_any, U)) :- far_table[walk](U, X).
+far_table[walk](U, X)      :- far_run[walk](_, U), far_read[walk](U, X).
+far_read[walk](U, X)       :- elof[walk](U, X), kept_as[walk](X, K), names_table[walk](K), not in_sight_table[walk](U).
+to_far[walk](U)            :- far_read[walk](U, _).
+to_far[walk](F)            :- to_far[walk](U), takes[walk](F, U).
+far_run[walk](C, U)        :- to_far[walk](U), callee[walk](C, U).
+far_run[walk](C, U)        :- far_run[walk](C, F), takes[walk](F, U), to_far[walk](U).
+kept_as[walk](X, K)        :- mem[walk](X, _, K).
+kept_as[walk](X, K)        :- takes[walk](X, Y), kept_as[walk](Y, K).
+names_table[walk](K)       :- has[walk](_, K, V), table_at[walk](V, _).
+run_any_of[walk](O, U)     :- written[walk](O, run_any, U).
+does[walk](S, put(run_any, U)) :- run_any_of[walk](O, U), written[walk](O, copied, S).
+does[walk](S, put(run_any, U)) :- run_any_of[walk](O, U), spread[walk](O, S).
+does[walk](V, run(C))      :- run_any_of[walk](O, U), table_fn[walk](O, V), far_run[walk](C, U).
+-- a table made of tables, `extend({}, more, own)`, `{ ...more, on }`, is in sight where they are
+table_at[walk](C, O)       :- merge_from_arg[flow](S, C), table_at[walk](S, O).
+table_at[walk](X, O)       :- spread[walk](X, S), table_at[walk](S, O).
+
+-- `strats[k](to[k], from[k])` runs each function of the table; what each is handed stays unsaid (`key_goes_along`)
+runs[walk](C, F)           :- from_table[walk](U, V), key_goes_along[walk](C, U), node_of[flow](V, F), fn_value[flow](F).
+
+-- `exits.push(...more)`: what lies in more lies in exits
+puts[walk](X, all_of, Y)   :- in_bag[walk](X, _), mem[walk](N, X, P), adds(P, _), callee[walk](C, N), spread_args[value](C, _, Y).
+does[walk](Y, at(each, J)) :- asked[walk](B, each, J), written[walk](B, all_of, Y).
+does[walk](Y, at(each, J)) :- asked[walk](B, nth(_), J), written[walk](B, all_of, Y).
+
+-- `now = Object.assign({}, defaults); let k; for (k in options) now[k] = options[k]`: an object made there and filled, by a name
+-- declared before the loop, and only where the loop writes under that name
+in_the_text[walk](T)       :- filled_here[walk](T), takes[walk](T, C), merge_to_arg[flow](X, C), literal_obj[walk](X).
+walked_name[walk](D)       :- enumerates[value](_, T, _), sees_binder[code](T, D), writes_under[walk](D).
+writes_under[walk](D)      :- assign[value](_, N, _), computed_key[code](N, E), sees_binder[code](E, D).

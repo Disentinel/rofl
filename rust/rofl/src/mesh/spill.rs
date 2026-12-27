@@ -124,6 +124,22 @@ pub fn sets(sets: &mut [Set]) {
     }
 }
 
+/// Whether the memory is filled so far that what the evaluation reads no more is moved out before the wall is met: at
+/// the wall everything goes, the dictionary and the rows the running layer reads among it.
+pub fn warm() -> bool {
+    use crate::engine::{MEMORY_LIMIT, MEMORY_USED, SPILL_DISK_FULL};
+    let may = MEMORY_LIMIT.load(Relaxed);
+    may > 0 && MEMORY_USED.load(Relaxed) >= may / 8 * 5 && !off() && !SPILL_DISK_FULL.load(Relaxed)
+}
+
+/// A relation no layer concludes any more: its derivations moved to disk, and its rows too where none reads them.
+#[cfg(unix)]
+pub fn cool(s: &mut Set, unread: bool) {
+    crate::arena::cooled(|| if unread { s.spill(&mut |v| moved(v)) } else { s.spill_derivations(&mut |v| moved(v)) });
+}
+#[cfg(not(unix))]
+pub fn cool(_: &mut Set, _: bool) {}
+
 /// The dictionary's values moved to disk, once per ask, by the first worker to answer it (the shards are shared).
 pub fn dictionary() {
     static DONE: AtomicU64 = AtomicU64::new(0);

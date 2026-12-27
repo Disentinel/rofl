@@ -88,7 +88,7 @@ mod large {
 
     /// Whether a block of `size` made now is a column that goes on disk although under `LARGE`.
     pub fn spills(size: usize, align: usize) -> bool {
-        size >= SPILL_MIN.load(Ordering::Relaxed) && align <= 4096 && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) && rofl::arena::appending()
+        size >= SPILL_MIN.load(Ordering::Relaxed) && align <= 4096 && rofl::arena::to_disk()
     }
 
     /// The least size a block of this allocator may have: what a free below it never looks up.
@@ -170,7 +170,7 @@ mod large {
     pub unsafe fn alloc(size: usize) -> *mut u8 {
         let len = size.next_multiple_of(4096);
         let column = rofl::arena::appending();
-        let fd = if column && rofl::engine::DATA_ON_DISK.load(Ordering::Relaxed) { file(len) } else { None };
+        let fd = if rofl::arena::to_disk() { file(len) } else { None };
         let p = match fd {
             Some(fd) => {
                 let p = libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0);
@@ -321,7 +321,7 @@ unsafe impl GlobalAlloc for Counting {
                     count(n as isize - l.size() as isize);
                     return p;
                 }
-                if was.is_some() && large::takes(n, l.align()) && !(rofl::arena::appending() && rofl::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed)) {
+                if was.is_some() && large::takes(n, l.align()) && !rofl::arena::to_disk() {
                     if let Some(q) = large::grow(p, n) {
                         count(n as isize - l.size() as isize);
                         return q;

@@ -1008,48 +1008,71 @@ fn but_ids(state: &str) -> Vec<String> {
 }
 
 /// JS SOURCES BY DELTA: a world that scans its JS (the scanner of domains/cs/software/code/js/scanner/cli.ts, the model of @js) kept
-/// by a question; an edit of one source scans that file again alone and the world takes it by delta; an import
-/// added asks for a file no scan had, scanned and taken; the import taken away again lets that scan go. Each step's
-/// answer and state are a fresh run's, but for the ids of nodes kept from a file's previous scan. (The JS model in a
-/// debug build is too slow for a test: optimised builds only.)
+/// by a question, and its sources edited. Each step's answer and state are those of a run that keeps nothing of an earlier
+/// one, but for the ids of nodes kept from a file's previous scan. (The JS model in a debug build is too slow for a test:
+/// optimised builds only.)
+struct JsSources {
+    d: Dir,
+    brk: Option<String>,
+}
+
+const JS_ASK: [&str; 5] = ["ask", "calls(A, B)", "--state", "@js", "scan.rofl"];
+
+impl JsSources {
+    fn new(name: &str) -> JsSources {
+        let d = Dir::new(name);
+        std::fs::create_dir_all(d.0.join("src/lib")).unwrap();
+        for f in ["main.js", "lib/greet.js", "lib/shout.js", "lib/unused.js"] {
+            std::fs::copy(root().join("examples/scan/src").join(f), d.0.join("src").join(f)).unwrap();
+        }
+        let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
+        // (asked for at once: a file found by the import of another is one more evaluation of the model in every run)
+        d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"main.js\").\nscan_request(js, \"lib/greet.js\").\nscan_request(js, \"lib/shout.js\").\nscan_request(js, F) :- depends[code](_, F).\n", cli.display()));
+        JsSources { d, brk: std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty()) }
+    }
+
+    fn ask(&self) -> Ran {
+        rofl(&self.d, self.brk.as_deref(), &JS_ASK)
+    }
+
+    fn same(&self, what: &str, got: &Ran, truth: &[&str]) {
+        let fresh = fresh(&self.d, self.brk.as_deref(), truth);
+        assert!(got.code == fresh.code && but_ids(&got.out) == but_ids(&fresh.out), "{what}: from the kept world {} lines, fresh {} lines, exit {} and {}; {:?}", got.out.lines().count(), fresh.out.lines().count(), got.code, fresh.code, got.err);
+    }
+
+    fn edited(&self, what: &str, took: &str) {
+        let got = self.ask();
+        self.same(what, &got, &JS_ASK);
+        assert!(got.err.contains("by delta") && got.err.contains(took), "{what}: wanted a delta taking {took:?}, got {:?}", got.err);
+    }
+}
+
+/// An edit of one source scans that file again alone and the world takes it by delta. The question that keeps the world
+/// answers as `rofl load` does, so an `ask` from an empty cache stands for it at every other step, at half its time.
 #[test]
 fn js_sources_edited_go_by_delta() {
     if cfg!(debug_assertions) {
         return;
     }
-    let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
-    let brk = planted.as_deref();
-    let d = Dir::new("js-sources");
-    std::fs::create_dir_all(d.0.join("src/lib")).unwrap();
-    for f in ["main.js", "lib/greet.js", "lib/shout.js", "lib/unused.js"] {
-        std::fs::copy(root().join("examples/scan/src").join(f), d.0.join("src").join(f)).unwrap();
+    let w = JsSources::new("js-sources");
+    w.same("kept", &w.ask(), &["load", "--ask", "calls(A, B)", "--state", "@js", "scan.rofl"]);
+    w.d.append("src/lib/shout.js", "export function whisper(s) { return s.toLowerCase(); }\n");
+    w.edited("shout.js edited", "lib/shout.js");
+}
+
+/// An import added asks for a file no scan had, scanned and taken; the import taken away again lets that scan go.
+#[test]
+fn js_sources_imports_come_and_go_by_delta() {
+    if cfg!(debug_assertions) {
+        return;
     }
-    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
-    d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"main.js\").\nscan_request(js, F) :- depends[code](_, F).\n", cli.display()));
-    let model = "@js".to_string();
-    let q = ["ask", "calls(A, B)", "--state", &model, "scan.rofl"];
-    let step = |what: &str, want_delta: Option<&str>| -> Result<(), String> {
-        let (got, fresh) = std::thread::scope(|t| {
-            let anew = t.spawn(|| fresh(&d, brk, &["load", "--ask", "calls(A, B)", "--state", &model, "scan.rofl"]));
-            (rofl(&d, brk, &q), anew.join().unwrap())
-        });
-        ensure(got.code == fresh.code && but_ids(&got.out) == but_ids(&fresh.out), || format!("{what}: from the kept world {} lines, fresh {} lines, exit {} and {}; {:?}", got.out.lines().count(), fresh.out.lines().count(), got.code, fresh.code, got.err))?;
-        if let Some(w) = want_delta {
-            ensure(got.err.contains("by delta") && got.err.contains(w), || format!("{what}: wanted a delta taking {w:?}, got {:?}", got.err))?;
-        }
-        Ok(())
-    };
-    step("kept", None).and_then(|_| {
-        d.append("src/lib/shout.js", "export function whisper(s) { return s.toLowerCase(); }\n");
-        step("shout.js edited", Some("lib/shout.js"))
-    }).and_then(|_| {
-        d.write("src/lib/unused.js", "export function quiet(s) { return `${s}`.trim(); }\n");
-        d.write("src/lib/greet.js", "import { shout } from './shout.js';\nimport { quiet } from './unused.js';\nexport function greet(name) { return quiet(shout(`hello ${name}`)); }\n");
-        step("an import of unused.js added", Some("lib/greet.js"))
-    }).and_then(|_| {
-        std::fs::copy(root().join("examples/scan/src/lib/greet.js"), d.0.join("src/lib/greet.js")).unwrap();
-        step("the import taken away", Some("lib/greet.js"))
-    }).unwrap_or_else(|e| panic!("{e}"));
+    let w = JsSources::new("js-imports");
+    w.ask();
+    w.d.write("src/lib/unused.js", "export function quiet(s) { return `${s}`.trim(); }\n");
+    w.d.write("src/lib/greet.js", "import { shout } from './shout.js';\nimport { quiet } from './unused.js';\nexport function greet(name) { return quiet(shout(`hello ${name}`)); }\n");
+    w.edited("an import of unused.js added", "lib/greet.js");
+    std::fs::copy(root().join("examples/scan/src/lib/greet.js"), w.d.0.join("src/lib/greet.js")).unwrap();
+    w.edited("the import taken away", "lib/greet.js");
 }
 
 /// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts

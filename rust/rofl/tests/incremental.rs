@@ -1003,7 +1003,12 @@ fn the_rules_that_read_a_tag_or_a_median_are_read_again_over_what_changed() {
 
 #[test]
 fn rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation() {
-    sweep(STACKED_MIXED, fact_mixed, 1..=16, 18, 50);
+    sweep(STACKED_MIXED, fact_mixed, 1..=8, 18, 50);
+}
+
+#[test]
+fn rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation_more_seeds() {
+    sweep(STACKED_MIXED, fact_mixed, 9..=16, 18, 50);
 }
 
 #[test]

@@ -58,10 +58,10 @@ export function instrument(text: string, rel: string): string {
     else wrap(n, '$R$.r(', body, `,${frame})`);
   }
 
-  /** Where a function starts without `export default`. */
+  /** Where a function starts without `export default`, and without a comment after it (`export /*@__NO_SIDE_EFFECTS__*\/ function`). */
   const bare = (n: ts.FunctionLikeDeclaration) => {
     const m = (n as any).modifiers as ts.ModifierLike[] | undefined, a = m?.find((x) => x.kind === K.AsyncKeyword);
-    return a ? a.getStart(sf) : m?.length ? m[m.length - 1].end + text.slice(m[m.length - 1].end).search(/\S/) : n.getStart(sf);
+    return a ? a.getStart(sf) : m?.length ? (ts as any).skipTrivia(text, m[m.length - 1].end) : n.getStart(sf);
   };
   let frame = '$f';
   function fn(n: ts.FunctionLikeDeclaration) {

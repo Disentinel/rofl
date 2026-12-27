@@ -144,8 +144,17 @@ A node is asked run(C) if all of:
 
 <a id="called_here"></a>`called_here`(C, U) either:
 
-1. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node U;
-2. if [`called_here`](#called_here)(C, F) and a node F [is the value of](js-bundles.rofl.md#takes) a node U.
+1. if [`to_table`](#to_table)(U) and an invocation C [calls what is at](js-jsx.rofl.md#callee) a node U;
+2. if all of:
+   - [`called_here`](#called_here)(C, F);
+   - a node F [is the value of](js-bundles.rofl.md#takes) a node U;
+   - [`to_table`](#to_table)(U).
+
+<a id="to_table"></a>`to_table`(U) if [`in_sight_table`](#in_sight_table)(U).
+
+<a id="in_sight_table"></a>`in_sight_table`(U) if [`from_table`](#from_table)(U, something).
+
+`to_table`(F) if [`to_table`](#to_table)(U) and a node F [is the value of](js-bundles.rofl.md#takes) a node U.
 
 <a id="from_table"></a>`from_table`(U, V) if all of:
   - a node U [is an element of](js-text.rofl.md#elof) a node X;

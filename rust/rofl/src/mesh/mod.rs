@@ -7,6 +7,7 @@ mod eval;
 mod form;
 pub use why::partial as why_partial;
 pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, NEST_STOPPED, WALLED, nest_said};
+mod files;
 pub mod image;
 pub mod layers;
 mod join;
@@ -158,7 +159,7 @@ struct Scope {
     handed_ask: Vec<Told>,
     handed_excise: Vec<Excised>,
     handed_rows: Option<image::Image>,
-    handed_resume: Option<Result<Vec<store::Words>, &'static str>>,
+    handed_resume: Option<Result<resume::Given, &'static str>>,
     req_round: u32,
     carried: u64,
     rule_holes: Vec<String>,
@@ -171,6 +172,7 @@ struct Scope {
     whole: bool,
     promises: Option<std::sync::Arc<Vec<world::Promise>>>,
     live: bool,
+    handed_on: bool,
     tick: i64,
     mem_wall: bool,
     clock_wall: bool,
@@ -225,6 +227,7 @@ impl Scope {
             x.door = world::DOOR.swap(x.door, Relaxed);
             x.whole = world::SESSION_WHOLE.swap(x.whole, Relaxed);
             x.live = plan::LIVE.swap(x.live, Relaxed);
+            x.handed_on = plan::HANDED_ON.swap(x.handed_on, Relaxed);
             x.tick = eval::TICK.swap(x.tick, Relaxed);
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
             x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
@@ -285,7 +288,7 @@ pub static HANDED_STATE: std::sync::Mutex<Option<String>> = std::sync::Mutex::ne
 /// The detection report over the rows (`rofl load --propose-structures`), handed back.
 pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// The workers' state as the run left it (`--keep-state`, mesh/resume.rs), for the world kept to hold.
-pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<store::Words>, &'static str>>> = std::sync::Mutex::new(None);
+pub static HANDED_RESUME: std::sync::Mutex<Option<Result<resume::Given, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
@@ -1059,7 +1062,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
         RESUMED.lock().unwrap().take();
         HANDED_CONE.lock().unwrap().take();
         let s = evaluate(args);
-        let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
+        let state = (HANDED_RESUME.lock().unwrap().take().map(|s| s.map(resume::Given::whole)), from.and_then(|_| RESUMED.lock().unwrap().take()));
         (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed), state, HANDED_CONE.lock().unwrap().take())
     });
     if let Some((f, cf, _)) = &on {
@@ -1236,7 +1239,7 @@ pub fn main(args: Vec<String>) {
     // `--socket P --idle N`: the live world answers on a Unix socket until none comes for N seconds (`rofl ask`)
     let mut socket: Option<String> = None;
     let mut idle: u64 = 600;
-    let mut live_base: Vec<(String, usize, Vec<u64>)> = Vec::new();
+    let mut live_base: Arc<resume::Facts> = Default::default();
     let mut live_rules: Vec<String> = Vec::new();
     let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
@@ -1436,13 +1439,19 @@ pub fn main(args: Vec<String>) {
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let mut fed_out = Vec::new();
+    // (what the files that read as they did state is taken from the world kept, and they are not read)
+    let kept_files = resume_from.as_deref().filter(|_| !in_place_tried && !whole).and_then(|f| image::read(f).ok()).and_then(|i| i.files_in_place()).map(Arc::new);
+    *files::KEPT.lock().unwrap() = kept_files.clone();
+    let mut by_file: Option<files::Files> = None;
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         *world::ASKED.lock().unwrap() = asks_given.clone();
         let mut w = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|w| match w.not_given.first() {
             Some((said, ..)) if below.is_empty() => Err(format!("retract {said}")),
             _ => Ok(w),
         });
+        files::KEPT.lock().unwrap().take();
         fed_out = w.as_mut().map(|w| std::mem::take(&mut w.not_given)).unwrap_or_default();
+        by_file = w.as_mut().ok().and_then(|w| w.files.take());
         if let Ok(w) = &mut w {
             called = w.session.eval.view_names();
             // (and those a declaration keeps no rows of: that there are none is no answer)
@@ -1495,8 +1504,9 @@ pub fn main(args: Vec<String>) {
                     // (a world that keeps its rows alone is taken on from them: its evaluation prepares nothing)
                     plan::LIVE.store(resume_from.is_some() || !seals(&w.facts), std::sync::atomic::Ordering::Relaxed);
                 }
+                plan::HANDED_ON.store(keep_state && resume_from.is_none() && then.is_none() && staged.is_none() && !resident && churn == 0 && hold == 0, std::sync::atomic::Ordering::Relaxed);
                 if resident {
-                    live_base = w.facts.clone();
+                    live_base = Arc::new(w.facts.clone());
                     live_rules = w.rules.iter().map(|r| r.text.clone()).collect();
                     then = Some(String::new());
                     plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1989,7 +1999,7 @@ pub fn main(args: Vec<String>) {
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
             // (what rested on a value since dominated is taken out by its derivations, sealed or not)
-            p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
+            p.wit |= !p.doms.is_empty();
             p.forms = form::forms(&p);
             if sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
                 p.standing();
@@ -2053,6 +2063,7 @@ pub fn main(args: Vec<String>) {
         });
     }
     let mut prog = prog;
+    prog.undefined = shrug::undefined_atoms(&wfs_undefined);
     if let Some(f) = &holed {
         // a cell by its key: what is beside it is the value, one column of a lattice or the several of a front
         let of_key = |prog: &Program, n: &str, ar: usize| prog.rels.iter().position(|r| r.name == n && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == ar);
@@ -2254,7 +2265,10 @@ pub fn main(args: Vec<String>) {
             st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
-            let (come, went) = diff(&st.base, &facts);
+            let (come, went) = match (&kept_files, &by_file) {
+                (Some(k), Some(now)) => files::moved(k, &st.base, now, if resident { &live_base } else { &base0 }, &facts),
+                _ => diff(&st.base, &facts),
+            };
             if resume::too_many(count(&come), count(&st.base)) {
                 return Err(format!("{} facts come to the {} it holds", count(&come), count(&st.base)));
             }
@@ -2594,9 +2608,9 @@ pub fn main(args: Vec<String>) {
     let wide: Arc<Mutex<(Cells, Cells, crate::mesh::HashSet<usize>, Steps)>> = Arc::new(Mutex::new(Default::default()));
     let wide2 = Arc::clone(&wide);
     let in_wfs_round = wfs_child.is_some();
-    let late_holes: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+    let late_holes: Arc<Mutex<Vec<eval::Late>>> = Arc::new(Mutex::new(Vec::new()));
     let late_holes2 = Arc::clone(&late_holes);
-    let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Vec::new()));
+    let next_holes: Arc<Mutex<Vec<(usize, Vec<u64>)>>> = Arc::new(Mutex::new(Vec::new()));
     let next_holes2 = Arc::clone(&next_holes);
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
@@ -2612,7 +2626,7 @@ pub fn main(args: Vec<String>) {
             Some("the run has ticks, walls, a change or several processes")
         } else if wfs_child.is_some() || shrug_child.is_some() || cells_child.is_some() || ds_child.is_some() || widen_child.is_some() || profile_child.is_some() || below_of.is_some() || INNER.load(std::sync::atomic::Ordering::SeqCst) > 1 {
             Some("it is a round of another evaluation")
-        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() || prog.dominated_by.is_some() {
+        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() {
             Some("it widens, says what it does not know, holds a dominance or reads its derivations")
         } else {
             None
@@ -2989,6 +3003,7 @@ pub fn main(args: Vec<String>) {
                                             resid.unknown.lock().unwrap().extend(wk.unknown_now());
                                         }
                                         if resident && epoch_of(t) > 0 {
+                                            resid.late.lock().unwrap().extend(wk.settle_wd(None, 0));
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                             parked = true;
                                             resid.done();
@@ -3215,7 +3230,9 @@ pub fn main(args: Vec<String>) {
         // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own
-        live.vols = if retract.is_empty() {
+        live.vols = if let Some(by) = by_file.take().filter(|b| b.of.len() == files.len()) {
+            live::stated(by, &files, Arc::clone(&live.base))
+        } else if retract.is_empty() {
             live::reading(files.clone())
         } else {
             live::Reading::No("a fact retracted is no file's".into())
@@ -3379,15 +3396,33 @@ pub fn main(args: Vec<String>) {
     if let Some(r) = request_rel.filter(|_| explain) {
         requests = results[r].2.to_vec();
     }
-    past_holes.extend(late_holes.lock().unwrap().drain(..));
+    {
+        let mut by: crate::mesh::HashMap<usize, HashSet<&[u64]>> = Default::default();
+        past_holes.extend(eval::late_holes(&prog, &late_holes.lock().unwrap(), |r, row| {
+            !row.is_empty() && by.entry(r).or_insert_with(|| results[r].2.chunks(prog.rels[r].arity).collect()).contains(row) || row.is_empty() && results[r].0 > 0
+        }));
+    }
     if let (Some(h), false) = (prog.hole, past_holes.is_empty()) {
         let e = &mut results[h];
+        let mut sets = kept_sets.lock().unwrap();
         for row in past_holes.chunks(2) {
             if !e.2.chunks(2).any(|x| x == row) {
                 e.0 += 1;
                 e.1 = e.1.wrapping_add(val::hash_row(7, row));
                 e.2.vec().extend_from_slice(row);
             }
+            // (where its worker finds it: a change takes it out with the rest of what is unknown)
+            let owner = eval::fact_owner(&prog, h, row, sets.len().max(1));
+            if let Some(set) = sets.get_mut(owner).and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(row)) {
+                set.insert(row);
+                let i = set.n - 1;
+                set.witness(i, &[eval::AXIOM]);
+            }
+        }
+        // (a state kept as rows reads each worker's share where it lies among them: resume::rows_state)
+        let lie: Vec<u64> = order.lock().unwrap().iter().filter_map(|&w| sets.get(w)?.get(h)).flat_map(|set| set.held().flatten().copied()).collect();
+        if lie.len() == e.2.len() {
+            e.2 = lie.into();
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
@@ -3672,8 +3707,9 @@ pub fn main(args: Vec<String>) {
         let mut w = why::Why::new(&prog, &shards, session.as_mut());
         let now = w.cells(false, &asked);
         let lat = w.lattice_members();
+        let dominated = w.dominated();
         let next = w.cells(true, &asked);
-        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
+        wfs::write(out, wfs::CELLS.iter().zip(now.iter().chain(lat.iter()).chain([&dominated]).chain(next.iter())).map(|((n, a), rows)| (*n, *a, rows.len() / a, rows)));
         quit(0, String::new());
     }
     if let Some((_, out)) = &shrug_child {
@@ -3895,6 +3931,10 @@ pub fn main(args: Vec<String>) {
         }).collect();
         holed.sort_unstable();
         holed.dedup();
+        // (where a carry begins: a rule that left out what it read as unknown is one it went through)
+        if holed.iter().any(|x| crate::shrug::reason_of(&x.1) != Some("inherited")) {
+            holed.retain(|x| crate::shrug::reason_of(&x.1) != Some("inherited"));
+        }
         if cut_by_wall(&prog) {
             let mut holes: Vec<String> = holed.iter().map(|x| x.1.clone()).collect();
             holes.sort_unstable();
@@ -4012,6 +4052,9 @@ pub fn main(args: Vec<String>) {
                 }
             }
         }
+        let said = by_file.as_ref().filter(|_| keep_state && !cut).map(|s| {
+            s.words(&base0, |n, a| prog.rel_ix.contains_key(&(n.to_string(), a)) && !gave.iter().any(|f| f.0 == n && f.1 == a))
+        });
         if keep_state {
             *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
                 (true, _) if !partly => Err("a wall cut it"),
@@ -4027,11 +4070,11 @@ pub fn main(args: Vec<String>) {
                     let held = kept_founded.lock().unwrap();
                     if sealed {
                         let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
-                        Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
+                        Ok(resume::Given::Words(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows)))
                     } else if holds || raised {
                         let sets = kept_sets.lock().unwrap();
                         let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
+                        spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(resume::Given::Words).ok_or("neither the memory nor the disk has room for its derivations")
                     } else {
                         Ok(resume::give(&prog, std::mem::take(&mut base0), std::mem::take(&mut *kept_sets.lock().unwrap()), &held))
                     }
@@ -4059,6 +4102,7 @@ pub fn main(args: Vec<String>) {
             img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
             img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
             (img.cut, img.aged) = (cut, aged);
+            img.stated(said.unwrap_or_default());
             img
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
@@ -4170,8 +4214,13 @@ pub fn main(args: Vec<String>) {
         let mut holes: Vec<u64> = Vec::new();
         // a label is a name in this tick's firings: past it, the value is plainly not known
         let plain_row = |row: &[u64]| -> Vec<u64> { row.iter().map(|&v| if label::wild(v) { eval::unk() } else { v }).collect() };
-        for (rel, row, fault) in next_holes.lock().unwrap().iter() {
+        let mut certain: crate::mesh::HashMap<usize, crate::mesh::HashSet<&[u64]>> = Default::default();
+        for (rel, row) in next_holes.lock().unwrap().iter() {
             let row = &plain_row(row);
+            // (what another firing stages for certain is no hole)
+            if certain.entry(*rel).or_insert_with(|| results[*rel].2.chunks(prog.rels[*rel].arity.max(1)).collect()).contains(&row[..]) {
+                continue;
+            }
             let Some((name, book)) = prog.rels[*rel].name.split_once("@next[").map(|(n, b)| (n.to_string(), b.trim_end_matches(']').to_string())) else { continue };
             // a lattice's staged value is its cell's: the key
             let plain = format!("{name}[{book}]");
@@ -4179,7 +4228,7 @@ pub fn main(args: Vec<String>) {
             let row = if cell { &row[..row.len().saturating_sub(1)] } else { &row[..] };
             let list = d.list(row);
             let t = d.func(d.atom("$next"), &[d.atom(&name), d.atom(&book), val::int(at + 1), list]);
-            holes.extend([t, d.atom(if *fault { "fault_left_out" } else { "support_withdrawn" })]);
+            holes.extend([t, d.atom("fault_left_out")]);
         }
         // and the holes of this tick stay in the ticks after it
         let past: Vec<u64> = prog.hole.map(|h| results[h].2.to_vec()).unwrap_or_default();
@@ -4191,11 +4240,14 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let shards = Shard::of(&sets);
             let places = why::At::of_shards(&shards);
+            let mut first = why::First::of(&prog);
             for (i, r) in prog.rels.iter().enumerate().filter(|(i, r)| r.name.contains("@next[") && prog.derived_next != Some(*i)) {
-                for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
+                let none: &[u64] = &[];
+                let rows: Vec<&[u64]> = if r.arity > 0 { results[i].2.chunks(r.arity).collect() } else { (results[i].0 > 0).then_some(none).into_iter().collect() };
+                for row in rows {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
-                        let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past().ask(&t, all);
+                        let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past(&mut first).ask(&t, all);
                         if let Some((k, by, c)) = why::carried(&txt, at) {
                             whys_past.extend([d.str(&why::past_rules(&k)), d.str(&by)]);
                             whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);
@@ -4210,7 +4262,7 @@ pub fn main(args: Vec<String>) {
         let fired: Vec<u64> = [prog.derived_by, prog.derived_next].into_iter().flatten().flat_map(|i| results[i].2.iter().copied()).collect();
         // and the facts themselves, unknown in the next tick
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
-        for (rel, row, _) in next_holes.lock().unwrap().iter() {
+        for (rel, row) in next_holes.lock().unwrap().iter() {
             if let Some((n, b)) = prog.rels[*rel].name.split_once("@next[") {
                 unknown.entry((format!("??{n}[{b}"), row.len())).or_default().extend_from_slice(&plain_row(row));
             }
@@ -4264,7 +4316,7 @@ pub fn main(args: Vec<String>) {
                 d.show(r[1], &mut q);
                 let (text, ok) = match kind.as_str() {
                     // a fact that does not hold, or is a shrug, is answered all the same
-                    "why" | "why_all" => (why::Why::new(&prog, &shards, session.as_mut()).ask(&q, kind == "why_all").0, true),
+                    "why" | "why_all" => (why::Why::new(&prog, &shards, session.as_mut()).reflected().ask(&q, kind == "why_all").0, true),
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
@@ -4415,6 +4467,7 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [store
         }
     }
     let seeds: HashSet<u64> = prog.beaten.lock().unwrap().iter().map(|b| eval::fid(b.0, &b.1)).collect();
+    prog.withdrawn.write().unwrap().extend(&seeds);
     let mut reach: HashSet<u64> = HashSet::default();
     let mut todo: Vec<u64> = seeds.iter().copied().collect();
     while let Some(f) = todo.pop() {
@@ -4514,7 +4567,15 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [store
         ));
     }
     drop(beaten);
-    let mut gone = prog.withdrawn.lock().unwrap();
+    let falls = |f: &u64| {
+        seeds.contains(f) || reach.contains(f) && !stands.contains(f) || at.get(f).is_some_and(|&(w, r, i)| sets[w][r].superseded(i))
+    };
+    let given = |wt: &[u64]| !eval::prems(wt).iter().any(falls);
+    let mut from = prog.sub_given.lock().unwrap();
+    from.extend(prog.late.lock().unwrap().iter().filter(|l| given(&l.2)).map(|l| (l.0, l.1.clone())));
+    from.extend(seeds.iter().filter_map(|f| at.get(f)).filter(|&&(w, r, i)| sets[w][r].witnesses(i).into_iter().any(|wt| given(&wt))).map(|&(w, r, i)| (r, sets[w][r].row(i).to_vec())));
+    drop(from);
+    let mut gone = prog.withdrawn.write().unwrap();
     // the rows each relation prints, and those to take out of them, met once: a long chain withdrawn is no
     // search of the printed rows per fact
     let mut printed: HashMap<usize, HashSet<Vec<u64>>> = HashMap::default();

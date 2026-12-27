@@ -15,6 +15,7 @@
 use super::eval::any;
 use super::plan::Program;
 use super::store::{Set, Shard};
+use super::files::{self, stamp, text_hash, Files, Part, Stamp, EDB};
 use super::{delta, val, world};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -27,8 +28,17 @@ type Facts = Vec<(String, usize, Vec<u64>)>;
 /// Each file read alone, and how many files state each fact: an edit is read in proportion to its file, and a fact
 /// it drops goes only where no other file states it.
 pub struct Vols {
-    by_file: Vec<(Facts, String)>,
+    by_file: Vec<Vol>,
     count: crate::mesh::HashMap<u64, u32>,
+    /// What the files state where they were not read alone, and the facts it numbers.
+    of: Option<(Files, Arc<Facts>)>,
+}
+
+enum Vol {
+    /// Its facts, and what it says besides them.
+    Read(Facts, String),
+    /// What the world was read with states of it (`Files::of`), its relations given among them.
+    Stated(usize),
 }
 
 /// How many facts.
@@ -43,20 +53,29 @@ fn key(n: &str, a: usize, row: &[u64]) -> u64 {
     h.finish()
 }
 
-fn rows(fs: &Facts) -> impl Iterator<Item = (&str, usize, &[u64])> {
-    fs.iter().flat_map(|(n, a, rows)| {
-        let rs: Vec<&[u64]> = if *a == 0 { vec![&rows[..0]] } else { rows.chunks(*a).collect() };
-        rs.into_iter().map(move |r| (n.as_str(), *a, r))
+fn rows(fs: &Facts) -> impl Iterator<Item = Part<'_>> {
+    rows_of(parts(fs))
+}
+
+fn parts(fs: &Facts) -> Vec<Part<'_>> {
+    fs.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.as_slice())).collect()
+}
+
+/// Each row of the parts, alone.
+fn rows_of(parts: Vec<Part>) -> impl Iterator<Item = Part> {
+    parts.into_iter().flat_map(|(n, a, rows)| {
+        let one = (a == 0).then_some(&rows[..0]);
+        one.into_iter().chain(rows.chunks(a.max(1)).filter(move |_| a > 0)).map(move |r| (n, a, r))
     })
 }
 
 /// What the facts of one file `now` state more often than `was` did, and less: each fact as often as it moved. A
 /// relation's rows are compared from both ends first, so a file edited in one place costs the place.
-fn moved(was: &Facts, now: &Facts) -> Vec<(String, usize, Vec<u64>, i64)> {
+fn moved(was: Vec<Part>, now: Vec<Part>) -> Vec<(String, usize, Vec<u64>, i64)> {
     let mut rels: std::collections::BTreeMap<(&str, usize), [Vec<&[u64]>; 2]> = Default::default();
     for (k, fs) in [was, now].into_iter().enumerate() {
         for (n, a, rows) in fs {
-            rels.entry((n.as_str(), *a)).or_default()[k].push(rows);
+            rels.entry((n, a)).or_default()[k].push(rows);
         }
     }
     let mut out = Vec::new();
@@ -106,6 +125,15 @@ fn alone(f: &str) -> Result<(Facts, String), String> {
     Ok((w.facts, says))
 }
 
+/// `alone`, of a file of facts alone what it states itself, without what the kernel says beside it.
+fn itself(f: &str) -> Result<(Facts, String), String> {
+    let mut w = world::load(&[f.to_string()], &[], None)?;
+    let Some(of) = w.files.take().filter(|x| x.of.len() == 1 && x.of[0].plain) else { return alone(f) };
+    let mut facts: Facts = of.parts(0, &w.facts).into_iter().filter(|p| p.0 != EDB).map(|(n, a, r)| (n.to_string(), a, r.to_vec())).collect();
+    facts.push((EDB.to_string(), 1, of.of[0].edb.clone()));
+    Ok((facts, FACTS_ALONE.to_string()))
+}
+
 /// What a file of facts alone says besides its facts (`alone`): nothing.
 const FACTS_ALONE: &str = "[][][][]0false";
 
@@ -130,16 +158,70 @@ fn world_files(args: &[String]) -> Result<Vec<String>, String> {
 impl Vols {
     /// Every file read alone.
     pub fn read(files: &[String]) -> Result<Vols, String> {
-        let by_file = files.iter().map(|f| alone(f)).collect::<Result<Vec<_>, _>>()?;
+        let by_file = files.iter().map(|f| alone(f).map(|(fs, says)| Vol::Read(fs, says))).collect::<Result<Vec<_>, _>>()?;
+        Ok(Vols { by_file, count: Default::default(), of: None }.counted())
+    }
+
+    /// Every file as the world was read with states it.
+    fn of(of: Files, facts: Arc<Facts>) -> Vols {
+        Vols { by_file: (0..of.of.len()).map(Vol::Stated).collect(), count: Default::default(), of: Some((of, facts)) }.counted()
+    }
+
+    fn counted(mut self) -> Vols {
         let mut count: crate::mesh::HashMap<u64, u32> = Default::default();
         // (whole vscode: tens of millions of them, the largest table of a live world)
-        count.reserve(by_file.iter().map(|(fs, _)| self::count(fs)).max().unwrap_or(0));
-        for (fs, _) in &by_file {
-            for (n, a, r) in rows(fs) {
+        let held = |i: usize| self.parts(i).iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
+        count.reserve((0..self.by_file.len()).map(held).max().unwrap_or(0));
+        for i in 0..self.by_file.len() {
+            for (n, a, r) in rows_of(self.parts(i)) {
                 *count.entry(key(n, a, r)).or_default() += 1;
             }
         }
-        Ok(Vols { by_file, count })
+        self.count = count;
+        self
+    }
+
+    /// The facts file `i` states.
+    fn parts(&self, i: usize) -> Vec<Part<'_>> {
+        match &self.by_file[i] {
+            Vol::Read(fs, _) => parts(fs),
+            Vol::Stated(k) => {
+                let (of, facts) = self.of.as_ref().expect("a file stated is one of the world's");
+                let mut all = of.parts(*k, facts);
+                all.push((EDB, 1, &of.of[*k].edb));
+                all
+            }
+        }
+    }
+
+    /// Whether file `i` says facts alone.
+    fn plain(&self, i: usize) -> bool {
+        match &self.by_file[i] {
+            Vol::Read(_, says) => says == FACTS_ALONE,
+            Vol::Stated(k) => self.of.as_ref().is_some_and(|(of, _)| of.of[*k].plain),
+        }
+    }
+
+    /// What of file `i` a text of it read alone is held against: its facts and what it says besides them, a file of
+    /// rules read alone now as it was. `at` its place, for a text of its own kind.
+    fn was(&mut self, i: usize, at: &std::path::Path) -> Result<(Vec<Part<'_>>, String), String> {
+        if let Vol::Stated(k) = self.by_file[i] {
+            let text = self.of.as_ref().and_then(|(of, _)| of.of[k].text.clone());
+            if let Some(t) = text {
+                std::fs::write(at, t.as_bytes()).map_err(|e| e.to_string())?;
+                let (fs, says) = alone(&at.to_string_lossy())?;
+                // (what the kernel says of its rules was not counted as the file's)
+                let of: crate::mesh::HashSet<u64> = rows_of(self.parts(i)).map(|(n, a, r)| key(n, a, r)).collect();
+                let more: Vec<(u64, i64)> = rows(&fs).map(|(n, a, r)| key(n, a, r)).filter(|k| !of.contains(k)).map(|k| (k, 1)).collect();
+                self.recount(more);
+                self.by_file[i] = Vol::Read(fs, says);
+            }
+        }
+        let says = match &self.by_file[i] {
+            Vol::Read(_, says) => says.clone(),
+            Vol::Stated(_) => FACTS_ALONE.to_string(),
+        };
+        Ok((self.parts(i), says))
     }
 
     /// How many files state each fact, moved by `by`.
@@ -185,11 +267,13 @@ pub struct Resident {
     workers: usize,
     /// What each worker holds unknown after the change it is done with.
     pub unknown: Mutex<Vec<(usize, Vec<u64>)>>,
+    /// The holes of the rules that left out what its last layer concluded, which no worker says as rows.
+    pub late: Mutex<Vec<super::eval::Late>>,
 }
 
 impl Resident {
     pub fn new(workers: usize) -> Arc<Resident> {
-        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers, unknown: Mutex::default() })
+        Arc::new(Resident { inbox: (0..workers).map(|_| Mutex::default()).collect(), acts: Mutex::default(), done: Mutex::new(0), cv: Condvar::new(), workers, unknown: Mutex::default(), late: Mutex::default() })
     }
 
     /// A worker is done with a change (or the first evaluation) and handed its sets over.
@@ -227,7 +311,7 @@ pub struct Live {
     pub paths: Vec<String>,
     pub retract: Vec<String>,
     pub rules: Vec<String>,
-    pub base: Vec<(String, usize, Vec<u64>)>,
+    pub base: Arc<Facts>,
     pub evals: u64,
     pub vols: Reading,
     /// how often the files were read alone again
@@ -236,7 +320,7 @@ pub struct Live {
     pub texts: Vec<u64>,
     /// each file's length and change time when its text was last found to be the one the world holds: a file whose
     /// stamp is the same is not read again
-    pub seen: Vec<Option<(u64, std::time::SystemTime)>>,
+    pub seen: Vec<Option<Stamp>>,
     /// an edit the world could not take: it no longer follows its files
     pub broken: bool,
     /// when the change asked for now is to stop, in milliseconds since the run began; 0, never
@@ -256,8 +340,6 @@ pub struct Shrugs {
     pub stated: crate::mesh::HashSet<(String, u64)>,
 }
 
-/// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
-/// last change keeps its time, so a stamp taken then could vouch for bytes written after it.
 /// The steps every worker fired so far, and since `s0`: what a change cost, in the units of `rofl load`'s cost.
 fn steps_now() -> i64 {
     crate::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed)
@@ -272,28 +354,30 @@ fn reads_now() -> i64 {
     crate::engine::READS_DONE.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-fn stamp(f: &str) -> Option<(u64, std::time::SystemTime)> {
-    let m = std::fs::metadata(f).ok()?;
-    let t = m.modified().ok()?;
-    (t.elapsed().ok()? >= std::time::Duration::from_secs(1)).then_some((m.len(), t))
-}
-
-fn text_hash(t: &[u8]) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::hash::DefaultHasher::new();
-    t.hash(&mut h);
-    h.finish()
-}
-
 /// The stamp and the text of each file as the world is about to read them: a file edited while it is evaluated is then
 /// one whose text is not the one it holds.
-pub fn as_read(files: &[String]) -> (Vec<Option<(u64, std::time::SystemTime)>>, Vec<u64>) {
-    files.iter().map(|f| (stamp(f), std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0))).unzip()
+pub fn as_read(files: &[String]) -> (Vec<Option<Stamp>>, Vec<u64>) {
+    files.iter().map(|f| (stamp(f.as_ref()), std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0))).unzip()
 }
 
 /// The files read alone, on a thread of their own.
 pub fn reading(files: Vec<String>) -> Reading {
     Reading::Now(std::thread::spawn(move || Vols::read(&files)))
+}
+
+/// What the files of a world state as it was read with them, in the order of `files`; read alone where one of them is not
+/// among those it was read from.
+pub fn stated(mut of: Files, files: &[String], facts: Arc<Facts>) -> Reading {
+    // (a world written as Markdown reads others, which no file of the command line names)
+    if files.iter().any(|f| f.ends_with(".md")) {
+        return reading(files.to_vec());
+    }
+    let mut by: std::collections::HashMap<String, files::Stated> = of.of.drain(..).map(|f| (f.path.clone(), f)).collect();
+    of.of = files.iter().filter_map(|f| by.remove(f)).collect();
+    if of.of.len() < files.len() {
+        return reading(files.to_vec());
+    }
+    Reading::Now(std::thread::spawn(move || Ok(Vols::of(of, facts))))
 }
 
 impl Live {
@@ -415,7 +499,7 @@ impl Live {
         let mut edited = Vec::new();
         for i in 0..self.files.len() {
             let f = self.files[i].clone();
-            let now = stamp(&f);
+            let now = stamp(f.as_ref());
             if now.is_some() && now == self.seen[i] {
                 continue;
             }
@@ -456,10 +540,18 @@ impl Live {
         self.ready();
         // by the edited file alone, where it says no more than facts the edit changes
         let mut by_vol: Option<((Facts, String), Vec<(u64, i64)>)> = None;
-        let (out, add) = match (&self.vols, alone(&files[at])) {
-            (Reading::Done(v), Ok(new)) if new.1 == v.by_file[at].1 => {
+        let new = self.alone(&files[at]);
+        let old = crate::tmp::at(&format!("mesh-live-{}-was.{ext}", temps.len()));
+        let was = if let (Reading::Done(v), Ok(new)) = (&mut self.vols, &new) {
+            v.was(at, &old).ok().filter(|w| w.1 == new.1).map(|w| moved(w.0, parts(&new.0)))
+        } else {
+            None
+        };
+        let _ = std::fs::remove_file(&old);
+        let (out, add) = match (&self.vols, new, was) {
+            (Reading::Done(v), Ok(new), Some(moved)) => {
                 let (mut out, mut add, mut counts): (Facts, Facts, _) = (Vec::new(), Vec::new(), Vec::new());
-                for (n, a, r, d) in moved(&v.by_file[at].0, &new.0) {
+                for (n, a, r, d) in moved {
                     let k = key(&n, a, &r);
                     let held = v.count.get(&k).copied().unwrap_or(0) as i64;
                     match (held > 0, held + d > 0) {
@@ -487,7 +579,7 @@ impl Live {
         let read_ms = t0.elapsed().as_millis() as u64;
         // (the facts now are the files' while each is held alone, and the base's from here on)
         if by_vol.is_none() {
-            self.base = self.base_now().into_owned();
+            self.base = Arc::new(self.base_now().into_owned());
         }
         if let Err(e) = self.give_change(&out, &add) {
             return e;
@@ -498,7 +590,7 @@ impl Live {
         match (&mut self.vols, by_vol) {
             (Reading::Done(v), Some((new, counts))) => {
                 v.recount(counts);
-                v.by_file[at] = new;
+                v.by_file[at] = Vol::Read(new.0, new.1);
             }
             // (a file edited while they were read alone: they are read again, and where that is not why, twice more at most)
             (vols, _) if self.retract.is_empty() && self.again < 3 => {
@@ -533,12 +625,12 @@ impl Live {
         if away > 8 && away * 8 > files.len().max(self.files.len()) {
             return no(format!("{away} files come and gone: not by delta"));
         }
-        if let Some(&i) = gone.iter().find(|&&i| v.by_file[i].1 != FACTS_ALONE) {
+        if let Some(&i) = gone.iter().find(|&&i| !v.plain(i)) {
             return no(format!("{} says more than facts: not by delta", self.files[i]));
         }
         let mut news = Vec::new();
         for f in &come {
-            match alone(f) {
+            match self.alone(f) {
                 Ok(n) if n.1 == FACTS_ALONE => news.push(n),
                 Ok(_) => return no(format!("{f} says more than facts: not by delta")),
                 Err(e) => return no(e),
@@ -548,7 +640,7 @@ impl Live {
         let mut moved: crate::mesh::HashMap<u64, i64> = Default::default();
         let (mut out, mut add): (Facts, Facts) = Default::default();
         for &i in &gone {
-            for (n, a, r) in rows(&v.by_file[i].0) {
+            for (n, a, r) in rows_of(v.parts(i)) {
                 let k = key(n, a, r);
                 let m = moved.entry(k).or_default();
                 *m -= 1;
@@ -592,9 +684,9 @@ impl Live {
             self.seen.remove(i);
         }
         for (f, n) in come.into_iter().zip(news) {
-            self.seen.push(stamp(&f));
+            self.seen.push(stamp(f.as_ref()));
             self.texts.push(std::fs::read(&f).map(|t| text_hash(&t)).unwrap_or(0));
-            v.by_file.push(n);
+            v.by_file.push(Vol::Read(n.0, n.1));
             self.files.push(f.clone());
             self.paths.push(f);
         }
@@ -614,11 +706,22 @@ impl Live {
     /// The base facts now: what the files read alone state together, or the ones held where they are not held alone.
     fn base_now(&self) -> std::borrow::Cow<'_, Facts> {
         let Reading::Done(v) = &self.vols else { return std::borrow::Cow::Borrowed(&self.base) };
-        std::borrow::Cow::Owned(v.by_file.iter().fold(Vec::new(), |mut all: Facts, (fs, _)| {
-            let new = super::added(&all, fs);
+        // (what the kernel says of the rules is no file's where the files were not read alone)
+        let kernel = v.of.iter().flat_map(|(_, facts)| facts.iter()).filter(|f| super::shapes(&f.0) && f.0 != EDB).cloned().collect();
+        std::borrow::Cow::Owned((0..v.by_file.len()).fold(kernel, |mut all: Facts, i| {
+            let fs: Facts = v.parts(i).into_iter().map(|(n, a, r)| (n.to_string(), a, r.to_vec())).collect();
+            let new = super::added(&all, &fs);
             all.extend(new);
             all
         }))
+    }
+
+    /// The file at `f` read alone, as the files it goes among are held.
+    fn alone(&self, f: &str) -> Result<(Facts, String), String> {
+        match &self.vols {
+            Reading::Done(v) if v.of.is_some() => itself(f),
+            _ => alone(f),
+        }
     }
 
     /// The files read alone, once the reading begun beside the first evaluation is done.
@@ -628,8 +731,8 @@ impl Live {
             self.vols = match h.join() {
                 Ok(Ok(mut v)) => {
                     // (said by the files from now on)
-                    if v.holds(&self.base) {
-                        self.base = Vec::new();
+                    if v.of.is_some() || v.holds(&self.base) {
+                        self.base = Default::default();
                         Reading::Done(v)
                     } else {
                         Reading::No("the files read alone are not the world".into())
@@ -702,17 +805,27 @@ impl Live {
             self.broken = true;
             return Err(serde_json::json!({ "ok": false, "error": "the change met a wall" }));
         }
-        self.say_unknown(&[]);
+        let late = std::mem::take(&mut *self.res.late.lock().unwrap());
+        self.say_unknown(&late);
         Ok(())
     }
 
-    /// The shrugs of the world as it is now, in the place of those it held; `late`: holes no row says.
-    pub fn say_unknown(&mut self, late: &[u64]) {
+    /// The shrugs of the world as it is now, in the place of those it held; `late`: holes no row says yet, made rows where they stand.
+    pub fn say_unknown(&mut self, late: &[super::eval::Late]) {
         let unknown = std::mem::take(&mut *self.res.unknown.lock().unwrap());
-        let (Some(h), Some(&r)) = (self.prog.hole, self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) else { return };
+        let Some(h) = self.prog.hole else { return };
         let mut sets = self.sets.lock().unwrap();
+        let late = super::eval::late_holes(&self.prog, late, |r, row| sets.iter().any(|sh| sh[r].contains(row)));
+        for row in late.chunks(2) {
+            if !sets.iter().any(|sh| sh[h].contains(row)) {
+                sets[0][h].insert(row);
+                let i = sets[0][h].n - 1;
+                sets[0][h].witness(i, &[super::eval::AXIOM]);
+            }
+        }
+        let Some(&r) = self.prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return };
         let mut results: Vec<super::store::Gathered> = vec![Default::default(); self.prog.rels.len()];
-        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().chain(late).copied().collect::<Vec<_>>().into();
+        results[h].2 = sets.iter().flat_map(|sh| sh[h].held()).flatten().copied().collect::<Vec<_>>().into();
         let rows = super::shrug::rows(&self.prog, &self.shrugs.rules, &results, &unknown, &self.shrugs.undefined, &self.shrugs.stated);
         if sets.iter().map(|sh| sh[r].n - sh[r].dead_n).sum::<usize>() * 3 == rows.len() && rows.chunks(3).all(|row| sets.iter().any(|sh| sh[r].contains(row))) {
             return;
@@ -732,14 +845,15 @@ impl Live {
         if let Reading::Done(_) = self.vols {
             return;
         }
+        let base = Arc::make_mut(&mut self.base);
         for (n, a, rows) in out {
             let gone: crate::mesh::HashSet<&[u64]> = rows.chunks((*a).max(1)).collect();
-            for e in self.base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
+            for e in base.iter_mut().filter(|e| e.0 == *n && e.1 == *a && *a > 0) {
                 e.2 = e.2.chunks(*a).filter(|r| !gone.contains(r)).flatten().copied().collect();
             }
-            self.base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
+            base.retain(|e| *a > 0 || e.0 != *n || e.1 != 0);
         }
-        self.base.extend(add.iter().cloned());
+        base.extend(add.iter().cloned());
     }
 
     /// The rows relation `r` holds: in the workers' sets, or a closure walked off its tree.

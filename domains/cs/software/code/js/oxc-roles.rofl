@@ -12,8 +12,9 @@ site[fixpointplan](at, tree).
 own[fixpointplan](node, 0). own[fixpointplan](line, 0). own[fixpointplan](start, 0). own[fixpointplan](file, 0).
 own[fixpointplan](attr, 0). own[fixpointplan](child, 0). own[fixpointplan](child, 3). own[fixpointplan](end, 0).
 
--- the raw tree, under short names
-alias oxc_k(N, K) is node(N, K, _).
+-- the raw tree, under short names: views, so that no row of it is written twice where the derivations are kept
+view oxc_k(N, K).
+oxc_k[ast_oxc](N, K) :- node[ast_oxc](N, K, _).
 edb(node). edb(line). edb(start). edb(child). edb(attr). edb(file). edb(end).
 imports(ast_oxc, main). imports(ast_oxc, value). imports(ast_oxc, type). imports(ast_oxc, tree).
 imports(value, ast_oxc). imports(type, ast_oxc). imports(tree, ast_oxc). imports(value, tree).
@@ -24,11 +25,15 @@ imports(main, value). imports(main, type). imports(main, tree).
 -- through them, as if the child stood in their place
 edb(ox_wrapper_kind).
 ox_wrapper_kind(parenthesized_expression). ox_wrapper_kind(chain_expression).
-unwrapped[ast_oxc](X, X) :- node[ast_oxc](X, K, _), not ox_wrapper_kind(K).
-unwrapped[ast_oxc](X, Y) :- node[ast_oxc](X, K, _), ox_wrapper_kind(K), child[ast_oxc](X, expression, 0, Z), unwrapped[ast_oxc](Z, Y).
-oxc_c[ast_oxc](P, F, I, C) :- child[ast_oxc](P, F, I, X), unwrapped[ast_oxc](X, C).
-alias oxc_a(N, K, V) is attr(N, K, V).
-alias oxc_name(N, V) is attr(N, name, V).
+ox_wrapped[ast_oxc](X, Z) :- ox_wrapper_kind(K), node[ast_oxc](X, K, _), child[ast_oxc](X, expression, 0, Z).
+ox_within[ast_oxc](X, Z)  :- ox_wrapped[ast_oxc](X, Z), not ox_wrapped[ast_oxc](Z, _).
+ox_within[ast_oxc](X, Y)  :- ox_wrapped[ast_oxc](X, Z), ox_within[ast_oxc](Z, Y).
+oxc_c[ast_oxc](P, F, I, C) :- child[ast_oxc](P, F, I, C), not ox_wrapped[ast_oxc](C, _).
+oxc_c[ast_oxc](P, F, I, C) :- child[ast_oxc](P, F, I, X), ox_within[ast_oxc](X, C).
+view oxc_a(N, K, V).
+oxc_a[ast_oxc](N, K, V) :- attr[ast_oxc](N, K, V).
+view oxc_name(N, V).
+oxc_name[ast_oxc](N, V) :- attr[ast_oxc](N, name, V).
 
 -- TREE ---------------------------------------------------------------------------------------------
 
@@ -129,8 +134,9 @@ strict[tree](Seq) :- ox_slot(Seq, _, _).
 ox_spread_seq(C, arguments)  :- ox_call_like(C).
 ox_spread_seq(A, elements)   :- oxc_k[ast_oxc](A, array_expression).
 ox_spread_seq(O, properties) :- oxc_k[ast_oxc](O, object_expression).
-ox_seq_pos(S, I, X, plain)  :- ox_spread_seq(S, F), oxc_c[ast_oxc](S, F, I, X), not oxc_k[ast_oxc](X, spread_element), not oxc_k[ast_oxc](X, elision).
-ox_seq_pos(S, I, X, spread) :- ox_spread_seq(S, F), oxc_c[ast_oxc](S, F, I, E), oxc_k[ast_oxc](E, spread_element), oxc_c[ast_oxc](E, argument, 0, X).
+ox_holds_spread(S, F) :- oxc_k[ast_oxc](E, spread_element), oxc_c[ast_oxc](S, F, _, E), ox_spread_seq(S, F).
+ox_seq_pos(S, I, X, plain)  :- ox_holds_spread(S, F), oxc_c[ast_oxc](S, F, I, X), not oxc_k[ast_oxc](X, spread_element), not oxc_k[ast_oxc](X, elision).
+ox_seq_pos(S, I, X, spread) :- ox_holds_spread(S, F), oxc_c[ast_oxc](S, F, I, E), oxc_k[ast_oxc](E, spread_element), oxc_c[ast_oxc](E, argument, 0, X).
 precedes[tree](A, B) :- ox_seq_pos(S, I, A, spread), J is I + 1, ox_seq_pos(S, J, B, _).
 precedes[tree](A, B) :- ox_seq_pos(S, I, A, plain), J is I + 1, ox_seq_pos(S, J, B, spread).
 
@@ -191,6 +197,7 @@ ox_import_local(N) :- oxc_k[ast_oxc](D, import_declaration), oxc_c[ast_oxc](D, s
 
 edb(ox_member_kind).
 -- a static key: a name, a string, a private name (with private on the owner)
+view ox_key_name(K, Name).
 ox_key_name(K, Name) :- oxc_k[ast_oxc](K, identifier_name), oxc_name[ast_oxc](K, Name).
 ox_key_name(K, Name) :- oxc_k[ast_oxc](K, private_identifier), oxc_name[ast_oxc](K, Name).
 ox_key_name(K, Name) :- oxc_k[ast_oxc](K, string_literal), oxc_a[ast_oxc](K, value, Name).

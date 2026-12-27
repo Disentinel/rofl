@@ -54,6 +54,33 @@ pub fn manifest(file: &Path) -> Option<PathBuf> {
     file.ancestors().skip(1).map(|d| d.join("Cargo.toml")).find(|f| f.is_file())
 }
 
+/// The value of a key of a table of a manifest, as written: `edition = ".."`, and `edition.workspace = ..` by its whole key.
+fn says<'a>(toml: &'a str, table: &str, key: &str) -> Option<&'a str> {
+    let mut lines = toml.lines().map(|l| l.split('#').next().unwrap().trim()).skip_while(|l| *l != table).skip(1).take_while(|l| !l.starts_with('['));
+    lines.find_map(|l| l.split_once('=').filter(|(k, _)| k.trim() == key).map(|(_, v)| v.trim()))
+}
+
+/// The edition of the package of `toml`, 2015 where it says none, and the workspace's manifest where that one says it.
+pub fn edition(toml: &Path) -> Option<(u32, Option<PathBuf>)> {
+    let year = |v: &str| v.trim_matches(['"', '\'']).parse().ok();
+    let text = std::fs::read_to_string(toml).ok()?;
+    if !text.lines().any(|l| l.split('#').next().unwrap().trim() == "[package]") {
+        return None;
+    }
+    let of_workspace = says(&text, "[package]", "edition.workspace").is_some();
+    match says(&text, "[package]", "edition") {
+        Some(v) if !v.starts_with('{') => return Some((year(v)?, None)),
+        None if !of_workspace => return Some((2015, None)),
+        _ => {}
+    }
+    let given = says(&text, "[package]", "workspace").map(|w| toml.with_file_name(w.trim_matches('"')).join("Cargo.toml"));
+    let over = toml.ancestors().skip(1).map(|d| d.join("Cargo.toml"));
+    given.into_iter().chain(over).find_map(|w| {
+        let text = std::fs::read_to_string(&w).ok()?;
+        Some((year(says(&text, "[workspace.package]", "edition")?)?, Some(w).filter(|w| w != toml)))
+    })
+}
+
 /// The library of the package of `toml` that `file` is a part of: what lies beside its root, but for the programs
 pub fn of_library(file: &Path, toml: &Path, libs: &HashMap<PathBuf, String>) -> Option<String> {
     let (root, name) = libs.iter().find(|(root, _)| toml.parent().is_some_and(|d| root.starts_with(d)) && root.parent().is_some_and(|d| file.starts_with(d)))?;

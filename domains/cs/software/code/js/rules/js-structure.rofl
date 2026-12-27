@@ -69,14 +69,14 @@ key_word(true, "true"). key_word(false, "false"). key_word(null, "null"). key_wo
 key_text[code](S)          :- key[value](_, S), string is type_of(S).
 key_text[code](S)          :- literal[value](_, S), string is type_of(S).
 key_text[code](S)          :- literal[value](_, bigint(S)).
-key_text[code](T)          :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M).
+key_text[code](T)          :- minus_text[code](_, T).
+minus_text[code](S, T)     :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M).
 key_digits[code](S, 1, V)  :- key_text[code](S), N is str_len(S), N > 0, N < 16, C is str_char(S, 0), key_digit(C, V).
 key_digits[code](S, L, V)  :- key_digits[code](S, K, W), N is str_len(S), K < N, C is str_char(S, K), key_digit(C, D),
                               L is K + 1, V is W * 10 + D.
 key_index[code](S, V)      :- key_digits[code](S, 1, V), 1 is str_len(S).
 key_index[code](S, V)      :- key_digits[code](S, L, V), L is str_len(S), L > 1, C is str_char(S, 0), C != "0".
-key_index[code](S, V)      :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M),
-                              key_index[code](T, U), U > 0, V is 0 - U.
+key_index[code](S, V)      :- minus_text[code](S, T), key_index[code](T, U), U > 0, V is 0 - U.
 key_name[code](M, N) :- key_expr[value](M, E), symbol_ref[code](E, N).
 key_name[code](M, S) :- key_expr[value](M, E), symbol_key[code](E, S).
 alias ast_value(N, V) is ast_attr(N, value, V).

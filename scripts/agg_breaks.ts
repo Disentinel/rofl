@@ -36,7 +36,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execSync, execFileSync, spawnSync } from 'node:child_process';
-import { worlds, declared, parse, checkWorld, answerTS, answerRust, meshOwes, meshBlind, type World } from './goldens.ts';
+import { worlds, declared, parse, checkWorld, answerTS, answerRust, meshOwes, meshBlind, unknownProblems, type World } from './goldens.ts';
 import { runPool, type Task } from './pool.ts';
 import { parseSelector, select, inputs } from './agg_select.ts';
 import { kernelDenseFile } from './build_kernel_dense.ts';
@@ -697,6 +697,13 @@ export const BREAKS: Break[] = [
    "agg_count_safety": "not range-restricted",
    "agg_sum_safety": "not range-restricted",
    "agg_minmax_safety": "not range-restricted"
+  }
+ },
+ {
+  "id": "staged_by_height",
+  "what": "why tells a staged fact by its lowest derivation, not by the firing that staged it first",
+  "expect": {
+   "tick_staged_first": "told_otherwise"
   }
  },
  {
@@ -1514,6 +1521,28 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "left_out_unsaid",
+  "what": "a rule that left a conclusion out for reading what is not known does not say so: the reason is lost, and no fact with it",
+  "expect": {
+   "demand_query": "rust: unknowns: hole support_withdrawn",
+   "agg_widen_holes": "rust: unknowns: hole support_withdrawn"
+  }
+ },
+ {
+  "id": "ts_left_out_unsaid",
+  "what": "the same note lost in the TypeScript evaluator",
+  "edits": [
+   [
+    "src/aggeval.ts",
+    "if (!this.faultedRules.has(canonTerm(this.ruleMarker(rule)))) this.arithHole(rule, 'support_withdrawn');",
+    ""
+   ]
+  ],
+  "expect": {
+   "demand_query": "ts: unknowns: hole support_withdrawn"
+  }
+ },
+ {
   "id": "shrug_given_off",
   "what": "an unknown row a book writes itself is a paradox with no cycle, as the alternating fixpoint's are",
   "expect": {
@@ -2168,20 +2197,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_narrow_eval": "does not evaluate"
-  }
- },
- {
-  "id": "ts_roots_of_cycle_off",
-  "what": "the TypeScript roots of a cycle nothing outside reached are none",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "        if (roots.length === 0) {\n          const holes",
-    "        if (roots.length === 0 && false) {\n          const holes"
-   ]
-  ],
-  "expect": {
-   "agg_widen_holes": "awh_rootless"
   }
  },
  {
@@ -6190,6 +6205,7 @@ export function plant(b: Break, dir: string): Plant {
 
 // ------------------------------------------------------------- one break
 
+let goldens: ReturnType<typeof parse> | undefined;
 export interface Verdict { lines: string[]; bad: string[] }
 
 /** The worlds a break names, each run with the break planted; in a pool
@@ -6212,7 +6228,9 @@ export async function runBreak(b: Break, ws: World[], p: Plant): Promise<Verdict
       const rs = answerRust(w)!, ts = p.env.ROFL_BREAK || w.oneEngine === 'rust' ? null : answerTS(w, Engine);
       // a world both engines answer says its alarms and rows through either
       const both = w.oneEngine || !ts ? [] : [...ts.problems, ...ts.alarms];
-      const said = [...rs.problems, ...rs.alarms, ...both];
+      // a reason lost moves no fact: only the golden of unknowns says it
+      const lost = /unknowns: /.test(sign) ? unknownProblems(w, (goldens ??= parse()).get(name)!, ts, rs) : [];
+      const said = [...rs.problems, ...rs.alarms, ...both, ...lost];
       const killed = said.some((s) => s.startsWith(`${sign}[`) || s.includes(sign));
       // a world mesh still owes (facts/checks.rofl mesh_owes) answers otherwise with no fault planted: no verdict until it is paid
       if (!killed && meshOwes().has(name)) { lines.push(`OWED     ${b.id.padEnd(20)} ${name.padEnd(22)} ${meshOwes().get(name)}`); continue; }

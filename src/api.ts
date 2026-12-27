@@ -17,7 +17,7 @@ import {
 } from './reflect.ts';
 import { SHRUG, shrugsOf, shrugsNaming, covered, rootsOf, shrugLine, shrugAtom, askedShrugs, shownAsked, unlabelled, shown } from './shrug.ts';
 import { AggEval, Rejected, Wall, checkAggregatesDoor, checkSetPatternsDoor, checkOrderableAgg,
-  checkNextInBody, checkLatticeDecl, checkDominance, lowerOrder, type Unknown, type WhynotFile } from './aggeval.ts';
+  checkNextInBody, checkLatticeDecl, checkDominance, lowerOrder, MAX_DEPTH, uRelOf, type Unknown, type WhynotFile } from './aggeval.ts';
 import { encodeDominance } from './reflect.ts';
 import { lowerWant, WANT_ROWS } from './want.ts';
 import { checkStructureDecl, structureRows, declaredStructures, checkFunctions, checkTrees, checkClosureHead, declaredClosures, concludedBy, lowerClosure, lowerAlias, lowerNearest, declaredAliases, declaredOf } from './structure.ts';
@@ -39,7 +39,8 @@ export interface ShrugAnswer { text: string; bindings: Record<string, string>; r
  *
  *  It is a field rather than an error because an empty world is a legitimate
  *  thing to ask about — a caller decides whether unpopulatable is a defect. */
-export interface QueryResult { rows: QueryRow[]; partial: boolean; error?: string; unpopulatable?: boolean; shrugs?: ShrugAnswer[]; }
+/** `short`: why this answer is partial, where it is not the world that was cut (rust/rofl `Short::said`). */
+export interface QueryResult { rows: QueryRow[]; partial: boolean; short?: string; error?: string; unpopulatable?: boolean; shrugs?: ShrugAnswer[]; }
 
 /** What an evaluation spent, beside whether it finished. `peakRows` is the most
  *  rows held at once and `space` is the wall — so a caller can see it coming
@@ -135,7 +136,7 @@ function aggConstructs(c: Clause): boolean {
 /** THE ANSWERS OF A CALL LEFT UNKNOWN THAT NO SHRUG ROW NAMES, as shrug rows that rest on the roots of what the question read
  *  (rust/rofl `Session::unknown_answers`): the heads of the call the question made that the trail holds; a stored row names one when it
  *  has its known values and leaves unknown at most what it leaves unknown. Null where nothing says their cause. */
-function unknownAnswers(store: FactStore, lit: Lit, asked: Unknown[], trail: Unknown[]): { args: Term[] }[] | null {
+function unknownAnswers(store: FactStore, lit: Lit, asked: Unknown[], trail: Unknown[], faults: Term[]): { args: Term[] }[] | null {
   const uv = (t: Term): boolean => t.k === 'a' && t.name === '$unknown_value';
   const covers = (r: Term[], h: Term[]): boolean => r.length === h.length && r.every((t, i) => uv(t) || canonTerm(t) === canonTerm(h[i]));
   const rows = shrugsOf(store, lit).flatMap(({ row }) => { const at = shrugAtom(row.args[0]); return at === null || at.args === null ? [] : [at.args]; });
@@ -144,7 +145,7 @@ function unknownAnswers(store: FactStore, lit: Lit, asked: Unknown[], trail: Unk
   if (heads.length === 0) return asked.length > 0 && rows.length === 0 ? null : [];
   const unnamed = heads.filter((h) => !rows.some((r) => covers(r, h.args)));
   if (unnamed.length === 0) return [];
-  const roots = new Map<string, Term>();
+  const roots = new Map<string, Term>(faults.map((r) => [canonTerm(r), r]));
   for (const u of asked) {
     if (u.k !== 'tuple') continue;
     for (const { row } of shrugsOf(store, { ...lit, rel: u.rel, persp: mka(u.persp), args: u.args })) for (const r of rootsOf(row.args)) roots.set(canonTerm(r), r);
@@ -970,6 +971,7 @@ export class Rofl {
       return { rows: [], partial: true };
     }
     let partial = false;
+    let short: string | undefined;
     try {
       partial = this.ensure(budget, holeId).partial;
     } catch (e) {
@@ -984,16 +986,21 @@ export class Rofl {
     // below a call, what a hole left unknown is no answer
     let asked: Unknown[] = [];
     let trail: Unknown[] = [];
+    let faults: Term[] = [];
     try {
-      const [got, us, heads] = ev.questioned(budget, () => ev.answering(() => ev.matchPremise(lit, new Map(), 0, null) as unknown[]));
+      const [got, us, heads, failed] = ev.questioned(budget, () => ev.answering(() => ev.matchPremise(lit, new Map(), 0, null) as unknown[]));
       asked = us;
       trail = heads;
+      faults = failed;
       ms = got.map((m) => (Array.isArray(m) ? { s: m[0] as Subst } : m as { s: Subst }));
     } catch (e) {
       if (e instanceof Wall) {
         // the hole says which wall fell: steps or rows
         this.store.add(V.hole, KERNEL_PERSP, [holeId, mka(e.reason)], { scope: 'timeless', base: true, frozen: true });
         partial = true;
+        short = e.deep ? `the question went ${MAX_DEPTH} calls deep into rules answered on demand and stopped there; no flag moves that wall, a question with more of its arguments given goes less deep`
+          : e.reason === 'space_exhausted' ? 'the question met the row wall that --space set; a larger --space goes further while memory holds'
+          : 'the question spent the step budget that --budget set; a larger one goes further';
       } else throw e;
     }
     const unpopulatable = this.unpopulatable(lit, ev);
@@ -1008,8 +1015,11 @@ export class Rofl {
     const shrugs = new Map<string, ShrugAnswer>();
     const read = new Map<string, { bindings: Record<string, string>; asked: string; rows: Term[][] }>();
     // (one the evaluation's own calls stored is said by the unknown answer it is one of)
-    const unknown = unknownAnswers(this.store, lit, asked, trail);
-    if (unknown === null) partial = true;
+    const unknown = unknownAnswers(this.store, lit, asked, trail, faults);
+    if (unknown === null) {
+      partial = true;
+      short = `it reads what is not known: ${[...new Set(asked.map((u) => (u.k === 'tuple' ? `${u.rel}(${u.args.map(shown).join(', ')})` : uRelOf(u))))].join(', ')}`;
+    }
     const own = shrugsNaming(unknown ?? [], lit);
     const stored = shrugsOf(this.store, lit).filter(({ row }) => !own.some((u) => u.row.args[1].k === 'a' && canonTerm(u.row.args[1]) === canonTerm(row.args[1]) && covered(u.row.args[0], row.args[0])));
     for (const { row, s } of [...stored, ...own]) {
@@ -1036,7 +1046,7 @@ export class Rofl {
         break;
       }
     }
-    return { rows: [...rows.keys()].sort().map((k) => rows.get(k)!), partial, unpopulatable,
+    return { rows: [...rows.keys()].sort().map((k) => rows.get(k)!), partial, unpopulatable, ...(short !== undefined && !this.store.partialEval ? { short } : {}),
              ...(shrugs.size > 0 ? { shrugs: [...shrugs.keys()].sort().map((k) => shrugs.get(k)!) } : {}) };
   }
 

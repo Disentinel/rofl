@@ -465,6 +465,10 @@ full disk (no spill file, or one that would eat the last GiB) stops it, partial 
 stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
+Before the wall, once the memory is five eighths full, what is only kept is moved first, at the end of each layer: the
+derivations of the relations no layer concludes any more, and the rows of those none reads. At the wall everything goes,
+the dictionary among it, and the running layer reads it back from disk; claude-mem with its tests (4006 files) met it
+at 30 s and is now evaluated without meeting it.
 
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
@@ -481,8 +485,11 @@ below may be short of the whole answer]` and its last says why and which flag
 moves it: `[partial: the world stopped at the memory wall: ...]` (the wall's
 sentence, below), `[partial: the step budget of N
 steps was spent; --budget sets it, a larger one goes further]`, `[partial: the
-row wall of N rows that --space set was met; ...]`, the disk cap, or a scan that
-failed; `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
+row wall of N rows that --space set was met; ...]`, the disk cap, a scan that
+failed, or what the question itself met: `[partial: the question went 512 calls
+deep into rules answered on demand ...]`. An answer that is not known is no
+partial one: it is a row of its own, `? L = _  twice(9, _) is a shrug: ...`, that
+names the rule it rests on, whose file, line and reason stderr says (`unknown: ...`); `--json` says `"partial":true`; the exit is 5. Beside it, on stderr, a
 line says where to narrow: `narrow: the largest directories of the world by
 facts, of 272812: src/vs/base/browser/ui 32% (88592 facts), ...`, the files'
 facts summed by directory (a directory most of whose facts are one child's is
@@ -598,7 +605,7 @@ rules that met a fault. Only where an unknown reaches a lattice, an aggregate, a
 that reads `hole` or `shrug`, none is raised, and each edit is evaluated by the run that asks; nor is one whose rules read the
 cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`): they are said by an evaluation whole. A rule edited under a live world ends it, and one is raised in its place from
 the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
-state, the world read and written whole again. Facts come in number are taken so only while it is the cheaper way: more
+state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.
 
 **A world whose explanations fit neither the memory nor the disk is answered without them.** A world keeps its derivations
@@ -2291,12 +2298,12 @@ rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 | `read_as_empty` | both | a file that did not read is taken for an empty one (`unwrap_or_default()`, `catch {}`), and `With` writes over it | 7 / 9 / 6 | 2 / 7 / 5 | |
 | `new_value_dropped` | JS | `At` makes a new text or list and drops it: `s.trim();` | 1 / 0 / 0 | 2 / 0 / 7 | |
 | `sorted_by_yes_no` | JS | the order `With` given to the sort `At` says yes or no and never "less" | none met | 2 / 0 / 0 | |
-| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds | 1 / 0 / 0 | none met | 2 of 4 |
-| `two_orders` | Rust | `At` takes a lock while another is held, and `With` takes the two the other way round: two threads wait for each other. A lock a called function makes for itself is not its caller's, so a function that calls itself does not meet its own locals | none in the engine's own code; no other project asked yet | | |
+| `locked_twice` | Rust | `At` takes a lock (or a `RefCell`'s borrow) that `With` still holds; the lock of `if let Some(t) = m.lock().await.as_ref()` over its `else` too before the edition 2024, by the `Cargo.toml` over the file | 1 / 0 / 0 | none met | 2 of 4, now 3 |
+| `two_orders` | Rust | `At` takes a lock while another is held, and `With` takes the two the other way round: two threads wait for each other. A lock a called function makes for itself is not its caller's, so a function that calls itself does not meet its own locals | none in the engine's own code; 40 in 2 of 21 projects, not read yet | | |
 | `not_flushed` | Rust | `At` writes to a file of tokio, opened at `With`, dropped with no flush: the last bytes may come late or never | 2 / 0 / 0 | 1 / 0 / 0 | |
 | `one_by_hash` | Rust | `At` takes one element of the `HashMap` or `HashSet` `With` (`next`, `find`), or orders them by value alone: which one it is changes from run to run | 10 / 0 / 3 (16 crates) | not asked yet | |
 | `rights_not_set` | Rust | the failure of `set_permissions` is dropped: a file of secrets stays open to others | 2 / 0 / 0 | 1 / 0 / 0 | 0 of 8: no rights asked for at all |
-| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
+| `waits_in_async` | Rust | `At` blocks the thread (a sleep, a child process, a connection) and the async function `With` comes to it beside other tasks. Not where the call hands a `true` or `false` with which the function called never gets there (`lock_inner(path, false)`); `locked_twice` and `two_orders` read the same | 4 / 15 / 1 | 2 / 37 / 2 | 0 of 2 |
 | `told_by_text` | both | an error is told by its text, and the text is this program's own (`With`): a reworded message changes what it does | 0 / 31 / 0 | 0 / 26 / 0 | |
 | `prop_ignored` | JS | a tag gives a component a prop its type names, and the component `With` never takes it | 0 / 67 / 0 | 1 / 51 / 1 | |
 
@@ -2465,8 +2472,13 @@ What @rust says of a crate, set against what its own tests do. It needs `valgrin
 npm run rs:record -- ~/crates/petgraph --run 'cargo test --lib'
 ```
 
-A copy of the directory is made and each `--run` (`cargo test` when none is said) runs there, every test binary under
-callgrind, unoptimised, which writes each call of a function by a function with its line; nothing is instrumented.
+A copy of the directory is made, with what its git repository holds beside it (a build may read `../../boot.rofl`), and
+each `--run` (`cargo test` when none is said) runs there, unoptimised. The test binaries cargo starts are run under
+callgrind, which writes each call of a function by a function with its line; nothing is instrumented. Their tests go in
+processes of their own, as many at once as there are cores (`ROFL_JOBS`), each on one worker. A test that does not end
+in 60 seconds is stopped and named; what it did until then is in the record. The engine itself is one command,
+`npm run rs:record -- rust/rofl`, 77 minutes on 4 cores and 25 GB of disk; `--run 'cargo test --test kept'` for one file of its tests. A
+test that measures its own time, or empties the temporary folder valgrind writes in, fails there and is recorded all the same.
 Those between two functions of `--src` (`src`) are the facts `[ran]`, and `check.rofl` compares. It prints the calls the
 model names of those that ran; what it names at a line that ran and no test saw, and how much of that is false: the test
 binaries are disassembled (`objdump`), and a call the compiler wrote into one, for a type it knows, is no mistake though
@@ -2805,6 +2817,13 @@ evaluated as before. Measured over vs_common with the JS model, a question of 18
 edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s). A file is read again only where its length
 or change time moved since the world last held its text.
 
+**What each file states is kept with the world**, so the first edit after a keep reads the files that changed and no
+other: a file of facts alone whose text is the one read then is taken from the kept file, unread, and the change is told
+from the files read again (mesh/files.rs). The live world holds the same, so it takes the next edit at once and reads no
+file alone to be ready for it. At vscode 250 (1.7 M base facts, `@js`, release, 4 cores): the question repeated 0.11 s,
+the first edit 2.9 s, the next 0.5 s, where a run from the files takes 26 s; before, 13.4 s and 18.3 s. What is left of
+the first edit is the raising: the model's rules read, the state placed, and the indexes the change looks through built.
+
 **Files come and gone go to the live world too.** `{"op":"files","files":[...],"socket":S}` names the world's files
 now, as its command line names them (libraries as `@NAME`): a file gone takes out what no other file states, a file
 come gives what none stated, each read alone; a file that says more than facts, or more than eight files and an eighth
@@ -2814,8 +2833,7 @@ one is live, it hands it its files and asks it at its own slot, and every questi
 world it asks before it syncs. Measured at vscode 250 (`node --experimental-strip-types scripts/edit_cost.ts`):
 a file of facts edited, then
 a file of 402 facts added, one of 10 968 added and one of 8 019 taken out, each question 1.4-2.6 s where the world
-evaluated anew takes 32-38 s and taking it on from the kept state 28-33 s (the live world's part 0.03-1.2 s; the first
-edit starts it, 22 s); at vscode 500 (2.6 M base facts) 2.3-3.4 s against 51-60 s. Every answer the fresh world's.
+evaluated anew takes 32-38 s (the live world's part 0.03-1.2 s); at vscode 500 (2.6 M base facts) 2.3-3.4 s against 51-60 s. Every answer the fresh world's.
 The live world holds 3.1 GB at vscode 250 and 4.7 GB at 500, where a run that evaluates it peaks at 5.4 and 7.9 GB.
 
 ## `rofl serve`, the protocol
@@ -2824,7 +2842,8 @@ The live world holds 3.1 GB at vscode 250 and 4.7 GB at 500, where a run that ev
 operations and their fields is the header of
 `rust/rofl/src/bin/rofl/serve.rs`; `runtime/port.ts` is the TypeScript client
 every harness above uses. Besides the question verbs: `open` (a seed, a kept
-image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, `edit` (below),
+image or a volume), `fresh`, `fork`, `load` (`paths` loads many files at once, the program prepared
+once) and `assert` (by delta), `retract`, `edit` (below),
 `evaluate` and `resume`, `keep` (an image or, with `volume`, a volume), `rows`, `fact`,
 `firings`, `cell`, `books`, `holding` (the store read piece by piece),
 `evaluate` with `"wait":false` and `inbox` (the answers of adapters as they come, docs/intents.md, D3), `dispatch`, `watch` and `unwatch`

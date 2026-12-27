@@ -40,7 +40,7 @@ aoy_want(why, ao_cap(s, t, 4, 6), "4 is min(9,4) [builtin]").
 aoy_want(whynot, ao_route(a, c, 7, 7), "ao_route[main](a,c) is a subsumption cell; its front is ao_route[main](a,c,2,10), ao_route[main](a,c,3,3), ao_route[main](a,c,5,1)").
 aoy_want(whynot, ao_route(a, c, 7, 7), "ao_route[main](a,c,7,7) was given, and is dominated by ao_route[main](a,c,3,3): r").
 aoy_want(whynot, ao_route(a, c, 7, 7), "<= ao_route[main](?A,?B,?C_,?T_)@now :- ?C_ < ?C, ?T_ <= ?T)").
-aoy_want(whynot, ao_route(a, c, 6, 6), "no rule gives ao_route[main](a,c,6,6), and it would be dominated by ao_route[main](a,c,3,3)").
+aoy_want(whynot, ao_route(a, c, 6, 6), "no rule gives ao_route[main](a,c,6,6) from what stands, and it would be dominated by ao_route[main](a,c,3,3)").
 aoy_want(whynot, ao_route(a, c, 1, 1), "ao_route[main](a,c,1,1) would join the front, and no rule gives it: 9 values given at the key").
 aoy_want(whynot, ao_route(a, c, 1, 1), "3, 3 <= r").
 aoy_want(whynot, ao_route(a, c, 1, 1), ": ao_e[main](a,c,3,3)").
