@@ -289,7 +289,7 @@ fn worlds_the_random_edits_found() {
 }
 
 /// A change that takes a fact out and gives it back another way, and breaks beside it what was read with it: a group
-/// that was empty, a name that was denied. And the cells of the aggregates read as facts, a group's value moved and a
+/// that was empty, or a name that was denied. And the cells of the aggregates read as facts, a group's value moved and a
 /// group no rule asks for any more. Each world kept, taken on from its files, and live.
 #[test]
 fn what_a_change_breaks_beside_a_fact_that_comes_back() {

@@ -3199,7 +3199,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             // it: a pair of it is found from the premise the rule names first, which binds the rest, so a source
             // read late does not walk all of it once per row. And what may go: a derivation that read several facts
             // gone is found from the first of them, a premise before it read as what the change left; but one a
-            // negation or a group no longer empty breaks is broken though a fact gone beside it comes back
+            // group no longer empty breaks is broken though a fact gone beside it comes back
             let (ver, vc) = if phase(cur) == UNK {
                 (Ver::All, 0)
             } else if phase(cur) < ADD {
