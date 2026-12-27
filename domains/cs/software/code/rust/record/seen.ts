@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string; within?: string; self?: string };
 
 // the binaries that ran, there still or read once already
-const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f) || fs.existsSync(path.join(log, '../asm', path.basename(f)))));
+export const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f) || fs.existsSync(path.join(log, '../asm', path.basename(f)))));
 
 export function seen(log: string, dir: string, tree: string) {
   // the functions of the sources, by file and line
@@ -173,13 +173,8 @@ export function seen(log: string, dir: string, tree: string) {
   const built = new Set<string>(), compiled = new Set<string>();
   for (const bin of bins(log)) {
     const calls: [Fn, string, number, string][] = [], start = new Map<string, Fn | undefined>();
-    // read once and kept: a binary with its dependencies takes objdump minutes
+    // built.ts wrote it
     const kept = path.join(log, '../asm', path.basename(bin));
-    if (!fs.existsSync(kept)) {
-      const all = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 });
-      fs.mkdirSync(path.dirname(kept), { recursive: true });
-      fs.writeFileSync(kept, all.split('\n').filter((l) => /^\/|^[0-9a-f]+ <|\tcall\s/.test(l)).join('\n'), 'latin1');
-    }
     const text = fs.readFileSync(kept, 'latin1').split('\n');
     // demangled apart: in place the names of a crate full of generics are more than one string holds
     const syms = [...new Set(text.flatMap((s) => /^[0-9a-f]+ <(.+)>:$/.exec(s)?.[1] ?? []))];

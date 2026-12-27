@@ -2455,8 +2455,12 @@ What @rust says of a crate, set against what its own tests do. It needs `valgrin
 npm run rs:record -- ~/crates/petgraph --run 'cargo test --lib'
 ```
 
-A copy of the directory is made and each `--run` (`cargo test` when none is said) runs there, every test binary under
-callgrind, unoptimised, which writes each call of a function by a function with its line; nothing is instrumented.
+A copy of the directory is made, with what its git repository holds beside it (a build may read `../../boot.rofl`), and
+each `--run` (`cargo test` when none is said) runs there, unoptimised. The test binaries cargo starts are run under
+callgrind, which writes each call of a function by a function with its line; nothing is instrumented. Their tests go in
+processes of their own, as many at once as there are cores (`ROFL_JOBS`), each on one worker. A test that does not end
+in 60 seconds is stopped and named; what it did until then is in the record. The engine itself is one command,
+`npm run rs:record -- rust/rofl`.
 Those between two functions of `--src` (`src`) are the facts `[ran]`, and `check.rofl` compares. It prints the calls the
 model names of those that ran; what it names at a line that ran and no test saw, and how much of that is false: the test
 binaries are disassembled (`objdump`), and a call the compiler wrote into one, for a type it knows, is no mistake though
