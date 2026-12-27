@@ -2231,6 +2231,7 @@ pub fn main(args: Vec<String>) {
     // what the engine gave beside the facts read, before the evaluation (the shrugs a rule reads, the cells): given to
     // the world kept too, for a change after which it gives others
     let mut gave = if keep_state { engine_gave(&base0, &facts) } else { Vec::new() };
+    let aside = spill::Aside::put(&mut base0);
     // whether what is explained through a lattice's history would differ from the world evaluated afresh (delta.rs)
     let mut aged = false;
     let mut first_change: Option<(resume::Facts, resume::Facts)> = None;
@@ -3912,6 +3913,7 @@ pub fn main(args: Vec<String>) {
             whynot::marks(s, &prog);
         }
     }
+    aside.back(&mut base0).unwrap_or_else(|e| quit(70, format!("the facts given cannot be read back: {e}")));
     // (the delta follows what holds: a world with an unknown, whose reasons change too, is evaluated again without the fact)
     let known = unk_rows.lock().unwrap().iter().all(|x| x.1.is_empty()) && prog.hole.is_none_or(|h| results[prog.rels[h].fin.unwrap_or(h)].0 == 0);
     if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut && known && below.is_empty() {

@@ -5709,7 +5709,9 @@ impl Worker {
         let mut mine = None;
         for (st, _) in self.store_read.iter().enumerate().filter(|(_, l)| l.is_some_and(|l| l as u64 + 1 == s)) {
             let rel = prog.stores[st].rel;
-            if indexes || !keep[rel] {
+            // (where a row of it is unknown, whether it is known is asked of its first store)
+            let asked = prog.rels[rel].stores.first() == Some(&st) && prog.unk_rows[rel].load(std::sync::atomic::Ordering::Relaxed);
+            if (indexes || !keep[rel]) && !asked {
                 let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
                 mine[st] = Arrangement::new(prog.rels[rel].arity, prog.stores[st].ks.clone());
             }
