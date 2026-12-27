@@ -233,7 +233,7 @@ struct Ran {
     keys: Option<BTreeSet<String>>,
     excised: Vec<rofl::mesh::Excised>,
     /// the workers' state, for the next run to take a change on by delta
-    state: Option<Vec<rofl::mesh::Words>>,
+    state: Option<Vec<u64>>,
     /// whether the run took the world kept on by delta (Ok) or evaluated it whole, and why (Err)
     resumed: Option<Result<String, String>>,
 }
@@ -418,7 +418,7 @@ impl World {
             // (a world whose wants are in flight is not kept under its name: they fly in this process alone)
             let keep = named.as_ref().filter(|_| self.flying() == 0);
             if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), keep) {
-                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &[w], true)) {
+                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             } else if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
@@ -447,7 +447,7 @@ impl World {
             });
             if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| self.flying() == 0 && p.exists()), self.sum()) {
                 let note = format!("{sum}\n{}", self.last);
-                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &[w], true)) {
+                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), w.len(), true, |f| rofl::mesh::image::write_words(f, &w))) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             }
@@ -549,7 +549,7 @@ impl World {
                 let held = rofl::mesh::HELD.lock().unwrap().take();
                 let keys = rofl::mesh::HANDED_KEYS.lock().unwrap().take();
                 let excised = std::mem::take(&mut *rofl::mesh::HANDED_EXCISE.lock().unwrap());
-                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok);
+                let state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).map(|s| s.whole());
                 let resumed = rofl::mesh::RESUMED.lock().unwrap().take();
                 Ran { session, held, keys, excised, state, resumed }
             })
