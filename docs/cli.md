@@ -2918,8 +2918,8 @@ or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model:
 the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s
 whole and 22 s by delta, of which the rules 3 s). A world not named is kept, as before, only while its session lives.
 An evaluated world's session is filled with every row and derivation only by the first read that needs them (`rows`
-of a relation it holds rows of, `fact`, `cell`, `why`, `whynot`, a question its kept rows do not answer); `ask`
-answers from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
+of a relation it holds rows of, `fact`, `cell`, a question its kept rows do not answer); `ask`, `why` and `whynot`
+answer from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
 evaluate 22 -> 11 s, the whole run 37-41 -> 27-29 s, answers byte for byte.
 `rofl-nb` in node scans a notebook's code with the native oxc_scan, every file in one run on every core, in the column
 form (the scanner's contract, above), and asserts that form: neither node nor the engine cuts the text of the facts.
@@ -2936,6 +2936,27 @@ the world untouched, when `out` names no fact or a derived one; where the engine
 why) the world is evaluated whole once, at the end of the request, and a watch is told the same net change
 (`changes_by` `whole`). Rust only (rust/rofl/tests/edit.rs holds every edit to the world evaluated whole from
 what remains, and its watch to the diff of `rows`).
+
+**What an edit costs.** An evaluated world of a session given as texts and not named stays in memory with what its
+workers held, and takes a change of its facts itself (rust/rofl/src/mesh/warm.rs): `edit`, `load`, `assert` and
+`retract` cost what they move and not the world, and so do the first `ask`, `why` and `whynot` after it and the changes
+a `watch` is told. Measured with scripts/serve_edit.ts, one fact in or out of a world, release build, 4 cores:
+
+| | 10 000 facts | 200 000 facts | before, 200 000 |
+|---|---|---|---|
+| a fact in | 1.7 ms | 5 ms | 5900 ms |
+| a fact out | 2 ms | 11 ms | 6300 ms |
+| the first `ask`, `why`, `whynot` after it | 0.3, 0.2, 0.9 ms | 0.4, 0.3, 15 ms | 3, 15, 20 ms |
+| a rule in, a rule out | 46, 39 ms | 340, 135 ms | 6400, 7300 ms |
+
+The arrangements the changes are found by are made at the first edit and again every 250; a rule in or out compares the
+program and evaluates what it reaches, and reads the rows of a watched relation again. A `fork` takes a copy of the
+world held at its first change. What is still taken on whole or from a kept state, the reason in `full` where it
+is evaluated whole: a world that is named (its file is written at each `evaluate`), says `sealed(provenance)`, holds an
+unknown, was cut by a wall, has ticks, scans of the outside or a negation in a cycle; a change of more facts than the
+world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`). `rows` of a relation that holds some,
+`fact`, `cell`, `holding` and `excise` still fill the session with the whole world at the first call after an edit: ask
+by `ask`.
 
 **A file edited, as one text for another.** `{"op":"edit","session":S,"was":OLD,"rofl":NEW}` swaps the facts of the
 text `OLD` (a file as it was) for those of `NEW` by delta: what `OLD` gives and `NEW` does not goes in one pass, then

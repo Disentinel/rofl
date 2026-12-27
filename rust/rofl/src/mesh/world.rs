@@ -52,7 +52,7 @@ pub struct Wfs {
 }
 
 /// A declared function (its key and value places) or tree (parent, child): a promise the evaluation must keep.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Promise {
     pub rel: String,
     pub key: Vec<usize>,
@@ -249,6 +249,30 @@ fn data_books(h: &Heap, c: &crate::reflect::Clause, by: &BTreeMap<(String, usize
         return Some((hv, declared.clone(), true));
     }
     None
+}
+
+/// How the facts of a world say which books its rules are over: whether a rule is over any book (every one its premises
+/// are in), and the relations a book is read off the rows of (`data_books`).
+#[derive(Default)]
+pub struct Books {
+    pub any: bool,
+    pub data: BTreeSet<String>,
+}
+
+pub fn books_of(e: &crate::engine::Eval) -> Books {
+    let (h, mut out) = (&e.h, Books::default());
+    for c in e.rules.iter().chain(e.alias_rules()).map(|r| &r.clause) {
+        let mut ls = Vec::new();
+        lits(&c.body, &mut ls);
+        out.any |= ls.iter().copied().chain([&c.head]).any(|l| book_var(l).is_some());
+        let Some(hv) = book_var(&c.head) else { continue };
+        for l in ls {
+            if let (TermK::Atom(b), true) = (l.persp.kind(), l.args.iter().any(|a| matches!(a.kind(), TermK::Var(v) if v == hv))) {
+                out.data.insert(rel_name(h.name(l.rel), h.name(b)));
+            }
+        }
+    }
+    out
 }
 
 struct Conv<'a> {
@@ -477,7 +501,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
         // (a session's facts in the order they were told: given in one order, as the same facts told otherwise are,
         // so that what is derived first, and so the history of a lattice's cell, is the facts' and not the telling's)
-        let mut w = of_session(s, BTreeMap::new(), Vec::new(), tick)?;
+        // (a world taken on by a session held says itself what its facts were, but those that moved)
+        let on = super::GOES_ON.lock().unwrap();
+        let mut w = of_files(s, BTreeMap::new(), Vec::new(), tick, Vec::new(), on.as_ref())?;
+        drop(on);
         for (_, a, rows) in w.facts.iter_mut().filter(|(_, a, _)| *a > 0) {
             let mut rs: Vec<&[Val]> = rows.chunks(*a).collect();
             rs.sort_unstable();
@@ -675,7 +702,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             Told { file: f, states, facts: l.facts }
         }).collect()
     };
-    Ok(World { not_given, ..of_files(s, by, again, tick, told)? })
+    Ok(World { not_given, ..of_files(s, by, again, tick, told, None)? })
 }
 
 /// A file read: what of it is told already, and the facts the session holds of it.
@@ -687,12 +714,8 @@ struct Told {
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
 /// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
-pub fn of_session(s: crate::session::Session, by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
-    of_files(s, by, again, tick, Vec::new())
-}
-
-/// `of_session`, with what each file read states where that is told.
-fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>, told: Vec<Told>) -> Result<World, String> {
+/// `told` is what each file read states, where that is told; `on` the world held whose facts stand but where they moved.
+fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>, told: Vec<Told>, on: Option<&super::warm::Left>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }
@@ -714,6 +737,7 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
     // (each relation's rows looked up once: a world has millions of facts of a few hundred relations)
     let mut slots: crate::mesh::HashMap<(crate::term::Sym, crate::term::Sym, usize), usize> = Default::default();
     let mut ents: Vec<((String, usize), Vec<Val>)> = Vec::new();
+    const TOLD: usize = usize::MAX;
     // where each fact of the session went, for what each file states
     let mut went: crate::mesh::HashMap<crate::store::FactId, (u32, u32)> = Default::default();
     for f in e.store.all_facts() {
@@ -726,10 +750,22 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
         let args = e.store.args(f);
         let k = *slots.entry((r.rel, r.persp, args.len())).or_insert_with(|| {
             let key = (rel_name(h.name(r.rel), h.name(r.persp)), args.len());
+            if let Some(on) = on {
+                if let Some(rows) = on.stands(&key) {
+                    ents.push((key, rows.clone()));
+                    return TOLD;
+                }
+                if r.rel == e.v.asserted_by && !on.asserted() && !e.reads_assertions {
+                    return TOLD;
+                }
+            }
             let rows = by.remove(&key).unwrap_or_default();
             ents.push((key, rows));
             ents.len() - 1
         });
+        if k == TOLD {
+            continue;
+        }
         let ent = &mut ents[k].1;
         if !told.is_empty() {
             went.insert(f, (k as u32, ent.len() as u32));

@@ -25,6 +25,10 @@
 //! and only returns the text when asked, and `ask` is the verb meant to be
 //! used — it returns rows, and rows are what a caller wanted anyway.
 //!
+//! A WORLD EVALUATED STAYS IN MEMORY AND TAKES ITS CHANGES ITSELF (mesh/warm.rs): an edit, an `assert`, a `load` or a
+//! `retract` of facts costs what it moves, and so do the first `ask`, `why`, `whynot` and what a `watch` is told after
+//! it; a rule in or out is taken on from the same memory. docs/cli.md, *What an edit costs*, names the worlds that do not.
+//!
 //! Sessions are numbered and held here. `fork` is the cheap verb (measurement
 //! 2) and the protocol makes it the obvious one: `open` takes a seed, `fork`
 //! takes a session id.
@@ -127,6 +131,8 @@ use rofl::session::Session;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, Write};
+use std::sync::Arc;
+use rofl::mesh::warm::Left;
 
 const DEFAULT_BUDGET: i64 = 200_000_000;
 /// The request's `limit.ms` as the instant (ms after mesh's `trace_start`) its evaluation stops; 0, none.
@@ -205,10 +211,6 @@ impl Texts {
                     match id.as_deref() {
                         Some([(id, _)]) if self.rules_out.contains(front.eval.h.name(*id)) => {
                             found.insert(front.eval.h.name(*id).to_string());
-                            if rofl::brk!("rule_out_unprepared" => true; false) {
-                                kept.push_str(l);
-                                kept.push('\n');
-                            }
                         }
                         _ => {
                             kept.push_str(l);
@@ -246,7 +248,7 @@ pub fn evaluated_named(front: Session, texts: Vec<String>, name: String) -> Resu
     w.name = Some(name);
     w.settle()?;
     let mut s = w.seen.take().expect("a world settled holds its session");
-    s.eval.held = w.held.take().map(std::sync::Arc::new);
+    s.eval.held = w.held.take();
     Ok(s)
 }
 
@@ -259,7 +261,7 @@ struct World {
     texts: Option<Texts>,
     /// the world mesh evaluated: every fact and derivation, as the question verbs read them
     seen: Option<Session>,
-    held: Option<rofl::mesh::held::Held>,
+    held: Option<Arc<rofl::mesh::held::Held>>,
     /// how its last evaluation went, as `evaluate` answers it
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
@@ -276,6 +278,14 @@ struct World {
     /// the rows of a named world raised as it was kept, its texts unchanged since: questions its rows answer are
     /// answered from them, and anything else evaluates it (`evaluated`), by delta from what was kept
     raised: Option<(String, rofl::mesh::image::Image)>,
+    /// the world held before, where it did not take the change itself, for the run that evaluates it to go on from
+    before: Option<Arc<rofl::mesh::held::Held>>,
+    /// the world held by the session this one was forked of, while that takes no change: this one goes on from a copy
+    lent: std::sync::Weak<rofl::mesh::held::Held>,
+    /// the relations the change it did not take moves
+    shaped: Option<HashSet<(String, usize)>>,
+    /// the version the world held took a change to itself, and tells what it moved of (`Held::moved_of`)
+    moved: Option<u64>,
     /// where its wants go once an `evaluate` said `"wait":false`, until one waits for their answers
     post: Option<rofl::adapter::Post>,
 }
@@ -291,7 +301,7 @@ impl Drop for World {
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None, post: None }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None, before: None, lent: Default::default(), shaped: None, moved: None, post: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
@@ -348,6 +358,9 @@ impl World {
     /// Rules taken out, each written as in the program: the rows a load wrote for them go, and the program is
     /// prepared again.
     fn rules_out(&mut self, text: &str) -> Result<(), String> {
+        if rofl::brk!("rule_out_unprepared" => true; false) {
+            return Ok(());
+        }
         let s = &mut self.front;
         let ids = s.rules_out(text)?;
         if let Some(t) = self.texts.as_mut() {
@@ -369,16 +382,28 @@ impl World {
         self.evaluated_from(true)
     }
 
-    /// The world settled to be told of, evaluated afresh first where its changes made a history that is read (`reads`).
-    fn afresh_where(&mut self, reads: impl Fn(&rofl::mesh::held::Held) -> bool) -> Result<&mut Session, String> {
+    /// The world settled to explain `rel`, evaluated afresh first where its changes made a history that is read
+    /// (`reads`), and taken on where facts of `rel` came to it from outside.
+    fn afresh_where(&mut self, rel: &str, reads: impl Fn(&rofl::mesh::held::Held) -> bool) -> Result<(), String> {
         self.evaluated()?;
+        if self.held.as_ref().is_some_and(|h| h.outside(rel)) {
+            (self.seen, self.before, self.shaped) = (None, self.held.take(), Some(HashSet::new()));
+            let version = self.version;
+            self.evaluated()?;
+            self.version = version;
+        }
         if self.held.as_ref().is_some_and(|h| h.aged() && reads(h)) {
             (self.seen, self.held) = (None, None);
             let version = self.version;
             self.evaluated_from(false)?;
             self.version = version;
         }
-        self.settle()
+        // (an explanation is walked over the rows mesh holds: the session is filled where they do not tell it)
+        match self.held.as_ref().filter(|h| h.warm() && !self.filled) {
+            Some(h) => h.marks(self.seen.as_mut().unwrap()),
+            None => self.full(),
+        }
+        Ok(())
     }
 
     /// `evaluated`, taken on from the world kept before where `on`.
@@ -390,12 +415,27 @@ impl World {
             let named = self.named();
             let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists())).filter(|_| on);
             let mut extra = vec!["--keep-state".to_string()];
-            if let Some(k) = &kept {
+            let moved = self.shaped.take();
+            // (what a world asks names the rules it runs: that a question went is said as the texts are read, mesh/world.rs)
+            let asked_less = self.texts.as_ref().is_some_and(|t| t.out.iter().any(|q| ["asks", "explain_request"].contains(&name_of(q))));
+            let left = match (self.before.take(), std::mem::take(&mut self.lent).upgrade()) {
+                _ if !on || asked_less || kept.is_some() => None,
+                (Some(h), _) => Arc::into_inner(h).and_then(|h| h.left()).map(|l| Left { moved, ..l }),
+                (None, Some(h)) => rofl::mesh::warm::noted(&mut self.front.eval, h.told_who()).and_then(|[gone, come]| Some(Left { moved: Some(rofl::mesh::warm::relations([&gone, &come])), ..h.lent()? })),
+                (None, None) => None,
+            };
+            let goes_on = left.is_some();
+            *rofl::mesh::GOES_ON.lock().unwrap() = left;
+            if goes_on {
+                extra.extend(["--resume".to_string(), rofl::mesh::ON_HELD.to_string()]);
+            } else if let Some(k) = &kept {
                 extra.extend(["--resume".to_string(), k.to_string_lossy().into_owned()]);
             }
             // (a change mesh declines only as it evaluates it is evaluated again whole)
-            let ran = match self.run(&extra) {
-                Err(e) if kept.is_some() && e.contains("not by delta") => {
+            let ran = self.run(&extra);
+            *rofl::mesh::GOES_ON.lock().unwrap() = None;
+            let ran = match ran {
+                Err(e) if (kept.is_some() || goes_on) && e.contains("not by delta") => {
                     let ran = self.run(&extra[..1]);
                     ran.map(|mut r| {
                         r.resumed = Some(Err(e.trim_start_matches("then: ").to_string()));
@@ -435,7 +475,7 @@ impl World {
                 }
             };
             self.filled = ran.held.is_none();
-            self.held = ran.held;
+            self.held = ran.held.map(Arc::new);
             let space = self.front.eval.space;
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0, "peakRows": s.eval.store.fact_count(),
@@ -451,6 +491,7 @@ impl World {
             }
             self.seen = Some(s);
             self.version += 1;
+            rofl::mesh::warm::note(&mut self.front.eval, self.held.as_ref().is_some_and(|h| h.warm()));
         }
         Ok(())
     }
@@ -521,7 +562,9 @@ impl World {
         args.extend(extra.iter().cloned());
         // the texts as files, as `rofl load` reads them (mesh's rounds in a child read them again); else the session
         let dir = rofl::tmp::at(&format!("serve-{}", NEXT_DIR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
-        let files = match &self.texts {
+        // (a world held is taken on by the session itself: what it holds is not read again from its texts)
+        let on_held = extra.iter().any(|a| a == rofl::mesh::ON_HELD);
+        let files = match self.texts.as_ref().filter(|_| !on_held) {
             Some(t) => std::fs::create_dir_all(&dir).ok().and_then(|_| t.write(&mut self.front, &dir)).map(|f| (f, t.out.clone())),
             None => None,
         };
@@ -534,12 +577,14 @@ impl World {
             None => Some(&mut self.front),
         };
         let posted = self.post.is_some();
+        let warm = !posted && self.texts.is_some() && self.name.is_none();
         if posted {
             *rofl::adapter::POSTED.lock().unwrap() = self.post.take();
         }
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             rofl::mesh::scoped(|| {
                 rofl::mesh::HOLD.store(true, std::sync::atomic::Ordering::Relaxed);
+                rofl::mesh::WARM.store(warm, std::sync::atomic::Ordering::Relaxed);
                 rofl::mesh::DEADLINE.store(UNTIL.load(std::sync::atomic::Ordering::Relaxed), std::sync::atomic::Ordering::Relaxed);
                 rofl::mesh::BYTES.store(LIMIT_BYTES.load(std::sync::atomic::Ordering::Relaxed), std::sync::atomic::Ordering::Relaxed);
                 rofl::mesh::WALLED.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -632,9 +677,100 @@ impl World {
     fn changed(&mut self) -> Result<Option<String>, String> {
         self.version += 1;
         let was = self.seen.take().is_some() | self.raised.take().is_some();
-        self.held = None;
-        self.settle()?;
+        self.before = self.held.take();
+        let left = match self.taken() {
+            Ok(true) => return Ok(None),
+            Ok(false) => None,
+            Err(why) => Some(format!("{WHOLE}: {why}")),
+        };
+        self.evaluated()?;
+        self.whole = self.whole.take().map(|w| left.unwrap_or(w));
         Ok(if was { self.whole.clone() } else { None })
+    }
+
+    /// The change taken by the world held itself, where it is one of facts the world takes so (mesh/warm.rs): its
+    /// session is filled by what next reads all of it. Why it left the change half taken, where it did.
+    fn taken(&mut self) -> Result<bool, String> {
+        let t = std::time::Instant::now();
+        let s0 = rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed);
+        let Some(mut held) = self.before.take_if(|h| h.warm()).and_then(Arc::into_inner) else { return Ok(false) };
+        let Some([gone, come]) = rofl::mesh::warm::noted(&mut self.front.eval, held.told_who()) else {
+            self.before = Some(Arc::new(held));
+            return Ok(false);
+        };
+        let walls = rofl::mesh::warm::Walls { deadline: UNTIL.load(std::sync::atomic::Ordering::Relaxed), bytes: LIMIT_BYTES.load(std::sync::atomic::Ordering::Relaxed) };
+        match held.change(gone, come, &walls) {
+            Ok(()) => {}
+            Err(rofl::mesh::warm::Not::Taken(moved)) => {
+                (self.before, self.shaped) = (Some(Arc::new(held)), Some(moved));
+                return Ok(false);
+            }
+            Err(rofl::mesh::warm::Not::Whole(why)) => return Err(why),
+        }
+        let mut s = self.front.fork_noted();
+        s.eval.store.dirty = false;
+        self.last["steps"] = json!(rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0);
+        self.last["peakRows"] = json!(s.eval.store.fact_count());
+        self.last["ms"] = json!(t.elapsed().as_millis() as u64);
+        self.last["by"] = json!("delta");
+        (self.seen, self.held, self.filled, self.whole) = (Some(s), Some(Arc::new(held)), false, None);
+        self.version += 1;
+        self.moved = Some(self.version);
+        Ok(true)
+    }
+
+    /// The rows of the relations `sel` names, by relation and book, each as `rows` writes its arguments: read off the
+    /// world held, the session filled only where that does not tell them.
+    fn rows_of(&mut self, sel: &[(String, Option<String>)]) -> BTreeMap<(String, String), BTreeSet<String>> {
+        let mut out: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+        for (rel, book) in sel {
+            let held = self.held.as_ref().filter(|_| !self.filled).zip(self.seen.as_mut()).and_then(|(held, s)| {
+                let h = &mut s.eval.h;
+                let sym = h.intern(rel);
+                let by = held.rows_of(h, rel, book.as_deref())?;
+                Some(by.into_iter().map(|(b, rows)| {
+                    let bs = h.intern(&b);
+                    (b, rows.iter().map(|args| rofl::seed::virtual_json(h, sym, bs, args)["args"].to_string()).collect::<Vec<_>>())
+                }).collect::<Vec<_>>())
+            });
+            if let Some(by) = held {
+                by.into_iter().filter(|(_, rows)| !rows.is_empty()).for_each(|(b, rows)| out.entry((rel.clone(), b)).or_default().extend(rows));
+                continue;
+            }
+            let s = if self.only_given(rel, book.as_deref()) { self.seen.as_mut().unwrap() } else { self.now() };
+            for f in facts_of_rel(s, rel, book.as_deref(), &[]) {
+                out.entry((rel.clone(), f["persp"].as_str().unwrap_or("").to_string())).or_default().insert(f["args"].to_string());
+            }
+        }
+        out
+    }
+
+    /// Whether the world held knows no relation `rel` and nothing concludes it: what is given of it is all there is.
+    fn only_given(&mut self, rel: &str, book: Option<&str>) -> bool {
+        self.held.as_ref().is_some_and(|h| h.warm() && !h.holds(rel, book)) && self.given_only(rel)
+    }
+
+    /// The rows gone and come of the relations `sel` names in the change the world held took itself, by relation and
+    /// book, each as `rows` writes its arguments; None where one is not told so.
+    fn moved_of(&mut self, sel: &[(String, Option<String>)]) -> Option<BTreeMap<(String, String), [Vec<Value>; 2]>> {
+        let mut out = BTreeMap::new();
+        for (rel, book) in sel {
+            if self.only_given(rel, book.as_deref()) && !self.held.as_ref().is_some_and(|h| h.outside(rel)) {
+                continue;
+            }
+            let (held, s) = (self.held.as_ref()?, self.seen.as_mut()?);
+            let h = &mut s.eval.h;
+            let sym = h.intern(rel);
+            for (b, moved) in held.moved_of(h, rel, book.as_deref())? {
+                let bs = h.intern(&b);
+                out.insert((rel.clone(), b), moved.map(|rows| {
+                    let mut said: Vec<Value> = rows.iter().map(|args| rofl::seed::virtual_json(h, sym, bs, args)["args"].take()).collect();
+                    said.sort_by_cached_key(Value::to_string);
+                    said
+                }));
+            }
+        }
+        Some(out)
     }
 
     /// What a change answers of how it was taken: `full`, and the pass that took it.
@@ -650,18 +786,6 @@ struct Watched {
     sel: Vec<(String, Option<String>)>,
     rows: BTreeMap<(String, String), BTreeSet<String>>,
     version: u64,
-}
-
-/// The rows of the relations `sel` names, by relation and book, each as `rows` writes its arguments.
-fn rows_of(s: &mut Session, sel: &[(String, Option<String>)]) -> BTreeMap<(String, String), BTreeSet<String>> {
-    let mut out: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
-    for (rel, book) in sel {
-        for f in facts_of_rel(s, rel, book.as_deref(), &[]) {
-            let b = f["persp"].as_str().unwrap_or("").to_string();
-            out.entry((rel.clone(), b)).or_default().insert(f["args"].to_string());
-        }
-    }
-    out
 }
 
 /// The facts of a relation, in one book or all, whose argument at each position is spelled so, as `rows` answers.
@@ -687,6 +811,11 @@ fn facts_of_rel(s: &mut Session, rel: &str, persp: Option<&str>, at: &[(usize, S
         }
     }
     facts
+}
+
+/// The relation a question names.
+fn name_of(q: &str) -> &str {
+    q.split(['(', '[']).next().unwrap_or("").trim()
 }
 
 struct Server {
@@ -805,8 +934,11 @@ impl Server {
                 let w = self.world(r)?;
                 let (f, texts) = (w.front.fork(), w.texts.clone());
                 let facts = f.eval.store.fact_count();
+                let lent = w.held.as_ref().filter(|h| h.warm() && w.name.is_none() && w.seen.is_some()).map(Arc::downgrade).unwrap_or_default();
                 let mut w = World::of(f, texts);
                 w.name = Self::name_of(r)?;
+                rofl::mesh::warm::note(&mut w.front.eval, w.name.is_none() && lent.strong_count() > 0);
+                w.lent = lent;
                 let id = self.keep(w);
                 Ok(json!({ "session": id, "facts": facts }))
             }
@@ -1014,8 +1146,13 @@ impl Server {
             (_, None) => sel.clear(),
         }
         sel.dedup();
-        let (rows, version) = (rows_of(w.now(), &sel), w.version);
-        let n = sel.len();
+        let (n, version) = (sel.len(), w.version);
+        // (what the watcher was last told of the relations it goes on with is not read again)
+        let was = self.watches.remove(&id).filter(|x| x.version == version);
+        let (kept, new): (Vec<_>, Vec<_>) = sel.iter().cloned().partition(|x| was.as_ref().is_some_and(|o| o.sel.contains(x)));
+        let mut rows = was.map(|o| o.rows).unwrap_or_default();
+        rows.retain(|(rel, book), _| kept.iter().any(|(r, b)| r == rel && b.as_ref().is_none_or(|b| b == book)));
+        rows.extend(w.rows_of(&new));
         self.watches.insert(id, Watched { sel, rows, version });
         Ok(json!({ "watching": n }))
     }
@@ -1029,7 +1166,28 @@ impl Server {
             return;
         }
         let by = if s.whole.is_none() { "delta" } else { "whole" };
-        let now = rows_of(s.now(), &w.sel);
+        // (what the world held moved by a change it took itself is told of it, the rows not read again)
+        if s.moved == Some(s.version) && w.version + 2 == s.version {
+            if let Some(changes) = s.moved_of(&w.sel) {
+                w.version = s.version;
+                let mut told = Vec::new();
+                for (k, [gone, come]) in changes {
+                    let rows = w.rows.entry(k.clone()).or_default();
+                    gone.iter().for_each(|x| _ = rows.remove(&x.to_string()));
+                    rows.extend(come.iter().map(Value::to_string));
+                    let removed = rofl::brk!("watch_removals_dropped" => Vec::new(), "watch_rederived_removed" => rows.iter().map(|x| serde_json::from_str(x).unwrap_or(Value::Null)).collect(); gone);
+                    if !come.is_empty() || !removed.is_empty() {
+                        told.push(json!({ "rel": k.0, "book": k.1, "added": come, "removed": removed }));
+                    }
+                }
+                if !told.is_empty() {
+                    v["changes"] = json!(told);
+                    v["changes_by"] = json!(by);
+                }
+                return;
+            }
+        }
+        let now = s.rows_of(&w.sel);
         w.version = s.version;
         let empty = BTreeSet::new();
         let keys: BTreeSet<&(String, String)> = w.rows.keys().chain(now.keys()).collect();
@@ -1356,7 +1514,7 @@ impl Server {
             Some(v) => return Err(format!("why `all` takes true or false, not {v}")),
         };
         let w = self.world(r)?;
-        w.afresh_where(|h| !h.explains(&q))?;
+        w.afresh_where(name_of(&q), |h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
         let view = s.of_view(&q)?;
         if let Some(h) = w.held.as_ref().filter(|_| !view) {
@@ -1365,6 +1523,8 @@ impl Server {
                 return Ok(json!({ "text": t? }));
             }
         }
+        w.full();
+        let s = w.seen.as_mut().unwrap();
         Ok(json!({ "text": if all { s.why_all(&q)? } else { s.why(&q)? } }))
     }
 
@@ -1394,11 +1554,11 @@ impl Server {
         };
         let b = WhynotBounds { all, ..WhynotBounds::clamped(bound("depth")?, bound("nodes")?) };
         let w = self.world(r)?;
-        w.afresh_where(|h| !h.explains(&q))?;
+        w.afresh_where(name_of(&q), |h| !h.explains(&q))?;
         let s = w.seen.as_mut().unwrap();
         if let Some(v) = r.get("files") {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
-            let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
+            let rows = s.whynot_files_over(w.held.as_deref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
         if let Some(e) = s.outside(&q) {
@@ -1408,7 +1568,10 @@ impl Server {
         let walked = w.held.as_ref().filter(|_| !view).and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {
             Some(t) => t,
-            None => s.whynot(&q, &b)?,
+            None => {
+                w.full();
+                w.seen.as_mut().unwrap().whynot(&q, &b)?
+            }
         };
         Ok(json!({ "holds": holds, "text": text }))
     }
@@ -1450,7 +1613,7 @@ impl Server {
         let path = r.get("path").and_then(|v| v.as_str()).map(|s| s.to_string());
         let w = self.world(r)?;
         if w.held.as_ref().is_some_and(|h| h.aged()) {
-            w.afresh_where(|_| true)?;
+            w.afresh_where("", |_| true)?;
         }
         let s = w.now();
         let cs = s.eval.canonical_state();

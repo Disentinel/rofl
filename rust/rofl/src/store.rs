@@ -4729,6 +4729,8 @@ pub struct Tap {
     pub sel: Vec<(Sym, Option<Sym>)>,
     /// each fact touched: whether it held before
     pub seen: FxMap<FactId, bool>,
+    /// every fact is noted, of whatever relation (`rofl serve`'s change of a world held)
+    pub all: bool,
     /// a whole evaluation ran since the watcher was last told (`clear_derived`)
     pub whole: bool,
     /// what was seen in a store the world left for another (`Session::cool_round`): by key, the relation, the book,
@@ -4750,7 +4752,7 @@ impl TapSlot {
     #[inline]
     fn touch(&mut self, id: FactId, rel: Sym, persp: Sym, held: bool) {
         if let Some(t) = self.0.as_mut() {
-            if t.sel.iter().any(|(r, b)| *r == rel && b.is_none_or(|b| b == persp)) {
+            if t.all || t.sel.iter().any(|(r, b)| *r == rel && b.is_none_or(|b| b == persp)) {
                 t.seen.entry(id).or_insert(held);
             }
         }

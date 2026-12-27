@@ -3505,6 +3505,9 @@ pub struct At {
     kept: Option<(&'static [[u64; 2]], &'static [u64], Vec<std::sync::OnceLock<bool>>)>,
     /// Of a world kept without derivations, the facts a walk met, in the order it did (mesh/sought.rs).
     met: Option<std::sync::Mutex<Met>>,
+    /// The facts come since it was made, where a world held takes its changes itself (mesh/warm.rs): each stands for the
+    /// same fact among `own`, taken out before it came again.
+    news: Met,
 }
 
 #[derive(Default)]
@@ -3553,23 +3556,29 @@ impl At {
         }
         v.sort_unstable();
         v.dedup_by_key(|x| x[0] >> 1);
-        std::sync::Arc::new(At { own: v, kept: None, met: None })
+        std::sync::Arc::new(At { own: v, kept: None, met: None, news: Met::default() })
     }
 
     /// The index kept in a file: its pairs and the sums of its parts.
     pub fn of_map(pairs: &'static [u64], sums: &'static [u64]) -> std::sync::Arc<At> {
         // SAFETY: two words make a pair, laid out as the words are and aligned as they are
         let pairs = unsafe { std::slice::from_raw_parts(pairs.as_ptr().cast::<[u64; 2]>(), pairs.len() / 2) };
-        std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())), met: None })
+        std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())), met: None, news: Met::default() })
     }
 
     /// An index of no fact yet, each put in as a walk meets it.
     pub fn found() -> std::sync::Arc<At> {
-        std::sync::Arc::new(At { own: Vec::new(), kept: None, met: Some(Default::default()) })
+        std::sync::Arc::new(At { own: Vec::new(), kept: None, met: Some(Default::default()), news: Met::default() })
     }
 
     fn met(&self) -> Option<std::sync::MutexGuard<'_, Met>> {
         self.met.as_ref().map(|m| m.lock().unwrap())
+    }
+
+    /// Fact `f` come at `place` since the index was made.
+    pub fn came(&mut self, f: u64, place: (u32, u32, u32)) {
+        self.news.at.insert(f, self.news.facts.len() as u32);
+        self.news.facts.push((f, place));
     }
 
     /// Fact `f`, at `place`, met by a walk.
@@ -3596,7 +3605,7 @@ impl At {
 
     /// How many facts it holds: of one that grows, any more a walk may meet.
     pub fn len(&self) -> usize {
-        self.met().map_or(self.pairs().len(), |m| m.facts.len())
+        self.met().map_or(self.pairs().len() + self.news.facts.len(), |m| m.facts.len())
     }
 
     pub fn pairs(&self) -> &[[u64; 2]] {
@@ -3623,6 +3632,9 @@ impl At {
             return m.at.get(&f).map(|&i| i as usize);
         }
         let pairs = self.pairs();
+        if let Some(&i) = self.news.at.get(&f) {
+            return Some(pairs.len() + i as usize);
+        }
         if let Some((p, sums, checked)) = &self.kept {
             let b = (f >> 55) as usize;
             let whole = *checked[b].get_or_init(|| {
@@ -3643,7 +3655,7 @@ impl At {
         if let Some(m) = self.met() {
             return m.facts[i];
         }
-        let x = self.pairs()[i];
+        let Some(x) = self.pairs().get(i) else { return self.news.facts[i - self.pairs().len()] };
         (x[0] >> 1, At::place(x[1]))
     }
 
@@ -3651,7 +3663,7 @@ impl At {
         self.pairs().iter().map(|x| {
             let (w, rel, i) = At::place(x[1]);
             (x[0] >> 1, w, rel, i)
-        })
+        }).chain(self.news.facts.iter().map(|&(f, (w, rel, i))| (f, w, rel, i)))
     }
 }
 

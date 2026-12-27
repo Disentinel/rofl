@@ -526,6 +526,8 @@ pub struct Program {
     /// Some rule reads holes: an aggregate's members are then only those of the groups its rule asks, as the
     /// current engine folds only the cells it is asked, so no hole is said of a cell nobody asked.
     reads_holes: bool,
+    /// Of each relation of a world handed on, the plans and the stores `handed_on` took from it.
+    aside: Vec<[Vec<usize>; 3]>,
 }
 
 pub fn rb_rels(b: &[RB], out: &mut Vec<String>) {
@@ -1618,6 +1620,7 @@ impl Program {
     /// The plans of a change go, and the stores no other plan reads get no rows. Every rule is planned for a change all
     /// the same: a store's first key says which worker holds what, here and in the run that takes the change.
     fn handed_on(&mut self) {
+        self.aside = self.rels.iter().map(|r| [r.stores.clone(), r.deltas.clone(), r.negs.clone()]).collect();
         for r in &mut self.rels {
             r.negs.clear();
             r.deltas.retain(|&p| self.rules[self.plans[p].rule].stratum == r.stratum);
@@ -1627,6 +1630,16 @@ impl Program {
             let first = r.stores.first().copied();
             r.stores.retain(|&st| Some(st) == first || read[st].is_some());
         }
+    }
+
+    /// A world handed on takes its changes itself after all, from its first one: what `handed_on` took is put back, and
+    /// what an evaluation walks and counts begins anew.
+    pub fn taken_back(&mut self) {
+        for (r, [stores, deltas, negs]) in self.rels.iter_mut().zip(std::mem::take(&mut self.aside)) {
+            (r.stores, r.deltas, r.negs) = (stores, deltas, negs);
+        }
+        self.trees.iter_mut().for_each(|t| t.ix = Default::default());
+        *self.said_anew.get_mut().unwrap() = 0;
     }
 
     /// The last layer whose plans read each store, None where none does; never where an aggregate folds it or a tree

@@ -878,26 +878,10 @@ impl Live {
             return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
         }
         let sets = self.sets.lock().unwrap();
-        let fill = |results: &mut Vec<super::store::Gathered>, pick: &dyn Fn(&str) -> bool| {
-            for (i, r) in self.prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
-                let rows = self.held(&sets, i);
-                results[r.fin.unwrap_or(i)] = (rows.len(), 0, rows.concat().into());
-            }
-        };
-        let mut results: Vec<super::store::Gathered> = vec![Default::default(); self.prog.rels.len()];
-        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
-        // where the world places a value: the relations its sites name
-        let d = val::dict();
-        let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
-            let r = &r[r.len() - 2..];
-            let mut s = String::new();
-            d.canon(r[0], &mut s);
-            s.push('[');
-            d.canon(r[1], &mut s);
-            s.push(']');
-            s
-        }).collect::<Vec<_>>()).collect();
-        fill(&mut results, &|n| sites.iter().any(|s| s == n));
+        let results = super::ask::gathered(&self.prog, q, |r| {
+            let rows = self.held(&sets, r);
+            (rows.len(), rows.concat())
+        });
         let rels = super::ask::rows(&self.prog, &results);
         match called.or_else(|| super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q))) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": a.shrugs, "at": super::ask::places(&rels, &a, q) }),
