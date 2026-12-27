@@ -234,8 +234,10 @@ top_declares[code](Name, File) :- imports_default[code](Name, _, File).
 free_global[code](E, Name, File) :- top_read[code](E, Name, File), not top_declares[code](Name, File).
 
 -- A WELL-KNOWN SYMBOL is a key of its own kind: `[Symbol.iterator]` and a
--- method called `iterator` are two members. The thirteen are the language's.
+-- method called `iterator` are two members. The fifteen are the language's.
 edb(well_known_symbol).
+well_known_symbol("asyncDispose", symbol_async_dispose).
+well_known_symbol("dispose", symbol_dispose).
 well_known_symbol("asyncIterator", symbol_async_iterator).
 well_known_symbol("hasInstance", symbol_has_instance).
 well_known_symbol("isConcatSpreadable", symbol_is_concat_spreadable).
@@ -907,6 +909,7 @@ from_value[flow](U, T) :- param_local[code](F, Local, T), param_use[flow](F, Loc
 -- the elements from I on.
 pattern_takes[code](P, Key) :- pattern_prop[value](P, Key, _).
 pattern_takes[code](P, Key) :- key_expr[value](Q, E), parent[tree](P, Q), symbol_ref[code](E, Key).
+pattern_takes[code](P, S)   :- key_expr[value](Q, E), parent[tree](P, Q), symbol_key[code](E, S).
 
 pattern_source[code](P, Init) :- declarator_id[code](D, P), decl_value[flow](D, Init).
 rest_at[code](P, R)     :- rest_props[value](P, R).

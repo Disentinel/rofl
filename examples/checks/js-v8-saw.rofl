@@ -101,6 +101,39 @@ ran[v8]("makers.js", "keptCb").
 ran[v8]("makers.js", "oneF").
 ran[v8]("makers.js", "overCb").
 ran[v8]("makers.js", "twoF").
+ran[v8]("origins.js", "dpAdd").
+ran[v8]("origins.js", "dpGet").
+ran[v8]("origins.js", "dpHandler").
+ran[v8]("origins.js", "dpSet").
+ran[v8]("origins.js", "fnGet").
+ran[v8]("origins.js", "fnMain").
+ran[v8]("origins.js", "fnOther").
+ran[v8]("origins.js", "fnRaw").
+ran[v8]("origins.js", "fnRun").
+ran[v8]("origins.js", "fnValue").
+ran[v8]("origins.js", "liName").
+ran[v8]("origins.js", "mkDestroy").
+ran[v8]("origins.js", "ocChild").
+ran[v8]("origins.js", "ocGet").
+ran[v8]("origins.js", "ocRender").
+ran[v8]("origins.js", "ocWrite").
+ran[v8]("origins.js", "orDescribe").
+ran[v8]("origins.js", "orIt").
+ran[v8]("origins.js", "paPath").
+ran[v8]("origins.js", "quGo").
+ran[v8]("origins.js", "raGo").
+ran[v8]("origins.js", "raOuter").
+ran[v8]("origins.js", "raRun").
+ran[v8]("origins.js", "raTwice").
+ran[v8]("origins.js", "spCode").
+ran[v8]("origins.js", "spSend").
+ran[v8]("origins.js", "syNext").
+ran[v8]("origins.js", "syRun").
+ran[v8]("origins.js", "tn12").
+ran[v8]("origins.js", "tn13").
+ran[v8]("origins.js", "wkB2").
+ran[v8]("origins.js", "wkB2Close").
+ran[v8]("origins.js", "wkDispose").
 ran[v8]("own-names.js", "evApart").
 ran[v8]("own-names.js", "evCopied").
 ran[v8]("own-names.js", "evEach").
@@ -757,6 +790,34 @@ saw[v8]("objects.js", "superInLiteral", "up!").
 saw[v8]("objects.js", "toPrimitive", "prim").
 saw[v8]("objects.js", "underProto", "under").
 saw[v8]("objects.js", "valueOf", "ts").
+saw[v8]("origins.js", "dpAdd", "h").
+saw[v8]("origins.js", "dpGet", "g").
+saw[v8]("origins.js", "fnCall", "r").
+saw[v8]("origins.js", "fnClient", "r").
+saw[v8]("origins.js", "fnOther", "r").
+saw[v8]("origins.js", "fnPlain", "r").
+saw[v8]("origins.js", "liEach", "a").
+saw[v8]("origins.js", "liEach", "help").
+saw[v8]("origins.js", "mkEach", "d").
+saw[v8]("origins.js", "mkEnd", "d").
+saw[v8]("origins.js", "ocApp", "r").
+saw[v8]("origins.js", "ocGet", "x").
+saw[v8]("origins.js", "ocLog", "m").
+saw[v8]("origins.js", "orApply", "i").
+saw[v8]("origins.js", "orFirst", "d").
+saw[v8]("origins.js", "paPath", "/").
+saw[v8]("origins.js", "paUp", "").
+saw[v8]("origins.js", "quRing", "q").
+saw[v8]("origins.js", "raCall", "z").
+saw[v8]("origins.js", "raGo", "y").
+saw[v8]("origins.js", "spField", "s").
+saw[v8]("origins.js", "spSend", "s").
+saw[v8]("origins.js", "syOne", "sy").
+saw[v8]("origins.js", "syTwo", "next").
+saw[v8]("origins.js", "tnNone", 12).
+saw[v8]("origins.js", "tnSaid", 13).
+saw[v8]("origins.js", "wkB2", "c2").
+saw[v8]("origins.js", "wkCall", "disposed").
 saw[v8]("own-names.js", "evApart", "apart").
 saw[v8]("own-names.js", "evCopied", "copied").
 saw[v8]("own-names.js", "evEach", "each").

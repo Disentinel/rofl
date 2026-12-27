@@ -1,0 +1,95 @@
+-- js-walk-origins.rofl — WHERE A THING CAME FROM BY A WAY THAT IS NOT WRITTEN AS A VALUE HANDED ON: a thing of the host with names of the
+-- program's own laid on it, an object made with descriptors, a key of a Map. A part of the walk (js-walk.rofl says what a job is).
+
+-- A THING OF THE HOST WITH NAMES OF THE PROGRAM'S OWN LAID ON IT: `this.z = zlib.createGzip(); this.z[kDone] = f`, `const s =
+-- session.request(headers); s[kState] = state`. What makes it is the call: `from_host`, a value of the host or what a method of
+-- one gives back, of which the model knows only what the program lays on it
+from_host[walk](X)         :- is_host[walk](X, _).
+from_host[walk](C)         :- host_gives[walk](C).
+host_gives[walk](C)        :- is_host[walk](X, _), does[walk](X, at(_, to(N))), callee[walk](C, N).
+born[walk](C)              :- host_gives[walk](C).
+-- (under a symbol of the program: a plain name, `x.next = y`, is written to whatever a function is handed, and every thing of the host that
+-- comes there would hold it)
+lands[walk](V, J)          :- laid_on_host[walk](X, K, V), does[walk](X, at(K, J)).
+laid_on_host[walk](X, K, V) :- from_host[walk](X), does[walk](X, put(K, V)), own_symbol[code](_, K).
+-- kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`)
+asks_f[walk](E, P)         :- keyed[walk](P, _), from_host[walk](E), src[walk](P, E).
+-- (only what is laid and asked under such a symbol: `session.request()` may as well be a method of the program, which has its own way back)
+does[walk](E, put(K, V))   :- out_host[walk](T, E), puts_in[walk](T, K, V), own_symbol[code](_, K).
+does[walk](E, at(K, J))    :- out_host[walk](T, E), asks_by[walk](T, K, J), own_symbol[code](_, K).
+out_host[walk](T, E)       :- out[walk](F, T), from_host[walk](E), src[walk](ret(F), E).
+
+-- `resource.runInAsyncScope(f, o, a, b)` of Node's AsyncResource is `f.call(o, a, b)`
+in_scope[walk](C, F)       :- member_call[flow](C, _, "runInAsyncScope"), arg_at[flow](C, 0, F), not resolves[code](C, _).
+callee[walk](C, F)         :- in_scope[walk](C, F).
+arg[walk](C, -1, O)        :- in_scope[walk](C, _), arg_at[flow](C, 1, O).
+arg[walk](C, J, A)         :- in_scope[walk](C, _), arg_at[flow](C, I, A), I > 1, J is I - 2.
+
+-- WHAT IS PUT IN A MAP AS A KEY: `m.set(client, n)`, and `for (const c of m.keys()) c.close()`, `for (const [c] of m)`,
+-- `m.forEach((n, c) => c.close())`. `of_map(U, X)`: U is a key of the Map X
+map_key[walk](X, A)        :- member_call[flow](C, X, "set"), arg_at[flow](C, 0, A), arg_at[flow](C, 1, _), not lit_of[flow](A, _).
+of_map[walk](U, X)         :- loop_use[walk](U, C), member_call[flow](C, X, "keys").
+of_map[walk](U, X)         :- member_call[flow](C, X, "forEach"), arg_at[flow](C, 0, F), param[walk](U, F, 1).
+of_map[walk](U, X)         :- loop_decl[walk](D, X), destructures_at[code](D, L, 0, File), binder_read[code](D, L, File, U).
+of_map[walk](U, X)         :- loop_decl[walk](D, C), member_call[flow](C, X, "entries"), not es_static_call[code](C, _, _, _), destructures_at[code](D, L, 0, File), binder_read[code](D, L, File, U).
+puts[walk](O, mk(K), A)    :- map_key[walk](X, A), list_use[walk](X, O, K).
+el_mem[walk](U, O, mk(K))  :- of_map[walk](U, X), list_use[walk](X, O, K).
+puts[walk](X, keyed, A)    :- map_key[walk](X, A), in_bag[walk](X, _).
+mem[walk](U, X, keyed)     :- of_map[walk](U, X).
+
+-- `const all = { 12: new A(), 13: new B() }; return all[version]`: asked for "12" it is the row 12, and where that name was put again by
+-- something no text says (`if (o.version) version = o.version.toString()`), any row
+reads_name[walk](X, I, C)  :- reads_by[walk](C, B, X), lit_of[flow](B, S), key_index[code](S, I), result[walk](C, _).
+reads_any[walk](X, C)      :- unsaid_row[walk](X, _, C), result[walk](C, _).
+lands[walk](V, rs(C))      :- unsaid_row[walk](_, K, C), asked[walk](O, each, rs(C)), literal_obj[walk](O), has[walk](O, K, _), has[walk](O, _, V).
+unsaid_row[walk](X, K, C)  :- reads_name[walk](X, K, C), reads_by[walk](C, B, X), sees_binder[code](B, D), sees_binder[code](L, D), assign[value](_, L, V),
+                              not lit_of[flow](V, _).
+
+-- `child() { return Object.create(this, { write: { value: f } }) }`: a method of the class run on what is made from its own object finds
+-- the member laid on that one. `over_own(CD, K, V)`: on something made from an object of CD lies V under K
+over_own[walk](CD, K, V)  :- made_from_own[walk](H, CD), has[walk](H, K, V).
+over_own[walk](CD, K, V)  :- made_from_own[walk](H, CD), takes[walk](X, H), puts[walk](X, K, V).
+made_from_own[walk](H, CD) :- created_from[walk](H, P), in_class[walk](P, CD).
+made_from_own[walk](H, CD) :- created_from[walk](H, P), takes[walk](P, T), in_class[walk](T, CD).
+lands[walk](V, J)          :- over_own[walk](CD, K, V), need[walk](any(CD), K, J).
+
+-- A PROXY A FUNCTION GIVES BACK, `return new Proxy(o, { get: (t, k) => k === 'run' ? run : t[k] })`: under the name the trap tests lies
+-- what it gives for it, and the rest is the target's own
+far_proxy[walk](P)         :- proxied[walk](P, _, _), ret[walk](_, P).
+far_proxy[walk](P)         :- proxied[walk](P, _, _), ret[walk](_, E), takes[walk](E, P).
+does[walk](H, at("get", tg(P))) :- far_proxy[walk](P), proxied[walk](P, _, H).
+for_name[walk](far(P), F, 1)    :- far_proxy[walk](P), trap_of[walk](P, F).
+thing[walk](P)             :- far_proxy[walk](P).
+born[walk](P)              :- far_proxy[walk](P).
+has_k[walk](P, K)          :- far_trap[walk](P, F), given_for[walk](F, K, _).
+lands[walk](V, J)          :- far_trap[walk](P, F), given_for[walk](F, K, V), asked[walk](P, K, J).
+far_trap[walk](P, F)       :- far_proxy[walk](P), proxied[walk](P, _, H), node_of[flow](H, O), has[walk](O, "get", V), node_of[flow](V, F).
+given_for[walk](F, K, E)   :- far_trap[walk](_, F), ret[walk](F, E), ret_holds[walk](E, T, truthy), named_true[walk](T, K).
+given_for[walk](F, K, V)   :- far_trap[walk](_, F), ret[walk](F, E), executes_if[value](V, T, truthy), takes[walk](E, V), named_true[walk](T, K).
+-- (and a method of the target's class, run on the proxy, reads there too: `compose() { return new Proxy(this, ..) }`)
+over_own[walk](CD, K, V)  :- far_trap[walk](P, F), given_for[walk](F, K, V), proxied[walk](P, T, _), in_class[walk](T, CD).
+
+-- `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it
+a_list[walk](C)            :- list_op[walk](C, _, G), gives_list(G), ret[walk](_, V), takes[walk](V, C).
+puts[walk](X, each, V)     :- put_in[walk](X, V), takes[walk](X, C), a_list[walk](C).
+thing[walk](C)             :- a_list[walk](C), does[walk](C, put(each, _)).
+
+-- `['open', 'close'].forEach((m) => Object.defineProperty(P, `on${m}`, { get() { .. }, set(f) { .. } }))`: a name glued of a text and
+-- one of a list walked there, and the function a description gives for a write
+key_text_of[walk](E, K)    :- name_glued[walk](E, K).
+name_glued[walk](E, K)     :- glued_key[walk](E, A, X, B), walks_words[walk](X, L), nth[tree](L, _, S), literal[value](S, N), string is type_of(N), K is concat(A, concat(N, B)).
+walks_words[walk](X, L)    :- glued_key[walk](_, _, X, _), loop_use[walk](X, L), array[value](L).
+walks_words[walk](X, L)    :- glued_key[walk](_, _, X, _), name_scope[code](X, Name, _, F), param[value](F, 0, P), binds[value](P, Name), argument_at[code](C, 0, F),
+                              callee[value](C, N), prop_name[code](N, L, W), walks_all[walk](W), array[value](L).
+glued_key[walk](E, A, X, B)    :- wants_name[walk](E), template_part[value](E, 0, S), literal[value](S, A), template_part[value](E, 1, X), template_part[value](E, 2, T),
+                              literal[value](T, B), not template_part[value](E, 3, _).
+glued_key[walk](E, A, X, "")   :- wants_name[walk](E), binary[value](E, "+", S, X), literal[value](S, A), string is type_of(A).
+described[walk](D, V)      :- has[walk](D, "set", V), is_descriptor[walk](D).
+setter[walk](F)            :- is_descriptor[walk](D), has[walk](D, "set", V), node_of[flow](V, F), fn_value[flow](F).
+-- (what is written is what the setter is handed)
+arg[walk](N, 0, V)         :- written[walk](N), mem[walk](N, _, K), setkey[walk](K), assign[value](A, N, V), plain_assign[flow](A).
+
+-- A GETTER LAID BY A DESCRIPTION, `Object.defineProperties(f, { client: { get() { .. } } })`, runs where the name is read
+got_asked[walk](G, rd(T, K)) :- by_description[walk](_, K, D), has[walk](D, "get", V), node_of[flow](V, G), does[walk](G, rd(T, K)).
+read_by[walk](R)           :- got_asked[walk](_, R).
+enters[walk](N, G)         :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
