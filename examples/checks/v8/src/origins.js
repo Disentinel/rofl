@@ -105,3 +105,13 @@ const kRun = Symbol('run'), kNext = Symbol('next');
 class Sy { constructor() { this[kRun] = () => { hit('syRun'); return 'sy'; }; this[kNext] = { [kRun]: () => { hit('syNext'); return 'next'; } }; } one() { const { [kRun]: f } = this; return f(); } two({ [kNext]: n }) { return n[kRun](); } }
 use('syOne', new Sy().one()); use('syTwo', new Sy().two(new Sy()));
 }
+{
+// a proxy over the object itself, and one whose trap says it by a return; members laid under names a loop glues
+class Sender { send(x) { hit('pxSend'); return x; } go(x) { hit('pxGo'); return this.send(x); } over(f) { const send = f(this.send.bind(this)); return new Proxy(this, { get: (t, k) => k === 'send' ? send : t[k] }); } }
+use('pxOver', new Sender().over((n) => (x) => { hit('pxThen'); return n(x); }).go('p'));
+function shut(o) { const close = () => { hit('pxClose'); return 'shut'; }; return new Proxy(o, { get(t, k) { if (k === 'close') return close; return t[k]; } }); }
+use('pxShut', shut({ close() { return 'open'; } }).close());
+const api = {};
+for (const w of ['read', 'write']) { Object.defineProperty(api, w + 'Now', { value: () => { hit('pxNow'); return 'now'; } }); }
+use('pxGlued', api.readNow());
+}

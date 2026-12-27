@@ -9907,6 +9907,8 @@ check_file("js_v8", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-bundles.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk.rofl").
@@ -9930,6 +9932,11 @@ check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-container.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-own-names.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-paths.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-options.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_v8", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_v8", "examples/checks/js-v8-facts.rofl").

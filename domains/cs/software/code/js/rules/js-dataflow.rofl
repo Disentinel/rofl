@@ -909,7 +909,6 @@ from_value[flow](U, T) :- param_local[code](F, Local, T), param_use[flow](F, Loc
 -- the elements from I on.
 pattern_takes[code](P, Key) :- pattern_prop[value](P, Key, _).
 pattern_takes[code](P, Key) :- key_expr[value](Q, E), parent[tree](P, Q), symbol_ref[code](E, Key).
-pattern_takes[code](P, S)   :- key_expr[value](Q, E), parent[tree](P, Q), symbol_key[code](E, S).
 
 pattern_source[code](P, Init) :- declarator_id[code](D, P), decl_value[flow](D, Init).
 rest_at[code](P, R)     :- rest_props[value](P, R).

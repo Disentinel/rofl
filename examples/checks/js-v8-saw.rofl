@@ -120,6 +120,11 @@ ran[v8]("origins.js", "ocWrite").
 ran[v8]("origins.js", "orDescribe").
 ran[v8]("origins.js", "orIt").
 ran[v8]("origins.js", "paPath").
+ran[v8]("origins.js", "pxClose").
+ran[v8]("origins.js", "pxGo").
+ran[v8]("origins.js", "pxNow").
+ran[v8]("origins.js", "pxSend").
+ran[v8]("origins.js", "pxThen").
 ran[v8]("origins.js", "quGo").
 ran[v8]("origins.js", "raGo").
 ran[v8]("origins.js", "raOuter").
@@ -807,6 +812,9 @@ saw[v8]("origins.js", "orApply", "i").
 saw[v8]("origins.js", "orFirst", "d").
 saw[v8]("origins.js", "paPath", "/").
 saw[v8]("origins.js", "paUp", "").
+saw[v8]("origins.js", "pxGlued", "now").
+saw[v8]("origins.js", "pxOver", "p").
+saw[v8]("origins.js", "pxShut", "shut").
 saw[v8]("origins.js", "quRing", "q").
 saw[v8]("origins.js", "raCall", "z").
 saw[v8]("origins.js", "raGo", "y").
