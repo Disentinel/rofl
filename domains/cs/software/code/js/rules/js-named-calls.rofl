@@ -327,8 +327,7 @@ copying_package("merge-descriptors"). copying_package("utils-merge"). copying_pa
 does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked_in_place[walk](O, K, J).
 does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), asked_in_place[walk](O, K, J).
 at_copy[walk](O, K, J)     :- written[walk](O, copied, _), asked[walk](O, K, J).
-at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J), class_of[walk](O, CD), not taught[walk](CD, K).
-taught[walk](CD, K)        :- above_said[walk](CD, B), class_method[code](B, M), key_name[code](M, K).
+at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J).
 asked_in_place[walk](O, K, to(N)) :- at_copy[walk](O, K, to(N)).
 asked_in_place[walk](O, K, back(T)) :- at_copy[walk](O, K, back(T)).
 asked_in_place[walk](O, K, rs(C)) :- at_copy[walk](O, K, rs(C)).

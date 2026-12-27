@@ -2560,7 +2560,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", this_lai
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", member_called).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", copying_package).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", at_copy).
-unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", taught).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", asked_in_place).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", copied_on).
 unit_concludes("domains/cs/software/code/js/rules/js-named-calls.rofl", all_at).

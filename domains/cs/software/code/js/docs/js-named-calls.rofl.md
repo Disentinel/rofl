@@ -40,7 +40,7 @@ Reads:
 - from js-walk: [kind_test](js-walk.rofl.md#kind_test), [tested_at](js-walk.rofl.md#tested_at)
 - from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call)
 - from js-walk-closures: [inner_call](js-walk-closures.rofl.md#inner_call)
-- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [class_maker](js-walk-derived.rofl.md#class_maker)
+- from js-walk-derived: [class_by_call](js-walk-derived.rofl.md#class_by_call), [class_maker](js-walk-derived.rofl.md#class_maker)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [of](js-walk-language.rofl.md#of), [src](js-walk-language.rofl.md#src), [used_here](js-walk-language.rofl.md#used_here)
@@ -1237,16 +1237,7 @@ A node S is asked a job N either:
 <a id="at_copy"></a>`at_copy`(O, K, J) either:
 
 1. if [`written`](js-text.rofl.md#written)(O, `copied`, something) and [`asked`](js-walk-literals.rofl.md#asked)(O, K, J);
-2. if all of:
-   - [`put_on`](js-walk-objects.rofl.md#put_on)(O, `copied`, something);
-   - [`need`](#need)(O, K, J);
-   - O [is made of](#class_of) a class CD;
-   - unless [`taught`](#taught)(CD, K).
-
-<a id="taught"></a>`taught`(CD, K) if all of:
-  - a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class B;
-  - B [has the open method](js-dataflow.rofl.md#class_method) M;
-  - M [spells](js-structure.rofl.md#key_name) K.
+2. if [`put_on`](js-walk-objects.rofl.md#put_on)(O, `copied`, something) and [`need`](#need)(O, K, J).
 
 <a id="asked_in_place"></a>`asked_in_place`(O, K, E) either:
 
