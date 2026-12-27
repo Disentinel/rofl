@@ -947,7 +947,8 @@ named). `--ask L` evaluates only the cone of the question, as `rofl ask`
 does; with no `--ask` every layer runs, so such a run leaves half of the free disk alone and stops there as at any wall, where
 before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3); one a file of
 which does not read is not explained at all (exit 2, `"ok":false`), since a world short of its rules is another world. `--json` gives the same as one object: `facts`,
-`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`;
+`by_rule` is every rule in short, `[text, steps, new, concluded, where]`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
 asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the ones it was first to conclude.
@@ -979,7 +980,7 @@ past it: explain such a world on a part of its files, or with `--ask`.
 `--propose-structures` and `npm run structures` say the same world in their own terms and are to go into it; until then
 they stand.
 
-**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises, over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
+**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises (`--json` every one), over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
 
 **Which rule concludes the same fact again and again**: the last list is of the facts concluded again, each derived, sent to its worker, looked up and thrown away: how many of the world's conclusions they were, and the ten rules that did it most, each with how often it concluded, how many of them were new, and the variables its head drops, by which it finds one fact many ways (none: another rule concludes the same facts). `--json` gives every such rule as `repeats` (`where`, `rule`, `concluded`, `new`, `dropped`) beside `concluded` and `again`. The rewrite is to say the fact of what the head keeps before the join, not after it: over 2405 vscode files with `@js`, `pkg_of[walk](N, S) :- pkg[walk](E, S), pkg_does[walk](E, to(N))` concluded 14.8 M times for 207 K facts, its head dropping `E`, a thing of the package `S`; its jobs walked for the package instead of for each thing of it, all the rules of `pkg` together conclude 1.1 M for the same answers.
 
@@ -2467,6 +2468,17 @@ repository with one file for each way of writing the model misses (facts/worklis
 ```
 npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
 ```
+
+Which of the missed calls are causes and which only follow: `record/roots.rofl`. Every missed pair is told to the walk at
+once, and each is asked whether its question arrives by itself now (`free`) or not (`rooted`); undici's 422 are 75 roots:
+
+```
+J=domains/cs/software/code/js; ask() { rofl mesh -w 2 --world --print 'n[seen]' @js OUT/src.rofl OUT/ran.rofl $J/record/check.rofl "$@"; }
+ask | sed -n 's/^n\[seen\](call_missed, /tell[seen](/p' > told.rofl && ask told.rofl $J/record/roots.rofl | grep rooted
+```
+
+Every known defect of the models by its class, one repair for a class and the waves in which no two write one file:
+`rofl ask 'plan(W, R, C, N, What)' models/engine/defects.rofl facts/worklist.rofl`.
 
 ### The JS model against V8: `npm run js:v8`
 

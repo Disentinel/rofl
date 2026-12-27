@@ -1,0 +1,15 @@
+-- roots.rofl: WHICH OF THE MISSED CALLS ARE ROOTS, AND WHICH ONLY FOLLOW FROM OTHERS. Every call the record has and the
+-- model misses is told to the walk, all at once (`tell[seen](C, F)`), and each is asked again: does the question about C
+-- come to F by itself, the others being known? Then it was lost because of them (`free`); if not, it is lost here (`rooted`).
+-- docs/cli.md, *The JS model against a run*. The cost is that of one more evaluation; joi, vue and hono do not end so.
+edb(tell).
+runs_plain[walk](C, F) :- tell[seen](C, F).
+free[seen](C, F) :- tell[seen](C, F), does[walk](F, run(C)).
+free[seen](C, F) :- tell[seen](C, F), met[walk](F, T), jobs_in[walk](T, run(C)).
+free[seen](C, F) :- tell[seen](C, F), new[walk](C, CD), builds[walk](CD, F).
+free[seen](C, F) :- tell[seen](C, F), settled[walk](C, F).
+n[seen](free, C, F)   :- free[seen](C, F).
+n[seen](rooted, C, F) :- tell[seen](C, F), not free[seen](C, F).
+n[seen](place, N, p(File, L)) :- told[seen](N), node[ast_oxc](N, _, File), line[ast_oxc](N, L).
+told[seen](C) :- tell[seen](C, _).
+told[seen](F) :- tell[seen](_, F).
