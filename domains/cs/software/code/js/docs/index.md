@@ -27,37 +27,38 @@
 | [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 280 | 151 | 104 | 42 | 0 | 419 | 40 | 5 | 23 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 599 | 259 | 17 | 231 | 4 | 1208 | 94 | 1 | 19 | 0 |
-| [js-prototypes](js-prototypes.rofl.md) | 127 | 59 | 9 | 49 | 0 | 304 | 23 | 0 | 7 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 609 | 265 | 17 | 237 | 4 | 1243 | 95 | 1 | 19 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 142 | 64 | 9 | 54 | 0 | 367 | 27 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 137 | 36 | 0 | 26 | 1 | 201 | 14 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 414 | 40 | 2 | 25 | 0 |
+| [js-text](js-text.rofl.md) | 267 | 122 | 15 | 100 | 2 | 415 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-arms](js-walk-arms.rofl.md) | 181 | 68 | 2 | 61 | 0 | 313 | 29 | 3 | 12 | 0 |
-| [js-walk-closures](js-walk-closures.rofl.md) | 108 | 56 | 4 | 52 | 2 | 304 | 21 | 0 | 2 | 0 |
+| [js-walk-arms](js-walk-arms.rofl.md) | 195 | 75 | 2 | 68 | 0 | 341 | 31 | 3 | 18 | 0 |
+| [js-walk-closures](js-walk-closures.rofl.md) | 108 | 56 | 4 | 52 | 2 | 306 | 21 | 0 | 2 | 0 |
 | [js-walk-container](js-walk-container.rofl.md) | 32 | 25 | 5 | 20 | 0 | 73 | 4 | 0 | 0 | 0 |
-| [js-walk-copies](js-walk-copies.rofl.md) | 32 | 19 | 0 | 19 | 0 | 76 | 5 | 0 | 2 | 0 |
+| [js-walk-copies](js-walk-copies.rofl.md) | 39 | 23 | 0 | 23 | 0 | 99 | 8 | 0 | 3 | 0 |
+| [js-walk-derived](js-walk-derived.rofl.md) | 90 | 58 | 7 | 51 | 0 | 268 | 19 | 0 | 0 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 218 | 96 | 5 | 91 | 0 | 516 | 44 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 68 | 34 | 7 | 26 | 0 | 151 | 11 | 0 | 8 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 740 | 231 | 19 | 183 | 5 | 1352 | 103 | 8 | 38 | 0 |
-| [js-walk-lists](js-walk-lists.rofl.md) | 266 | 119 | 10 | 107 | 0 | 574 | 40 | 0 | 5 | 0 |
+| [js-walk-lists](js-walk-lists.rofl.md) | 267 | 119 | 10 | 107 | 0 | 576 | 40 | 0 | 5 | 0 |
 | [js-walk-literals](js-walk-literals.rofl.md) | 93 | 41 | 2 | 37 | 0 | 182 | 14 | 0 | 3 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 9 | 36 | 0 | 186 | 8 | 0 | 3 | 0 |
-| [js-walk-objects](js-walk-objects.rofl.md) | 195 | 86 | 18 | 68 | 0 | 444 | 36 | 0 | 1 | 0 |
+| [js-walk-objects](js-walk-objects.rofl.md) | 195 | 86 | 18 | 68 | 0 | 449 | 36 | 0 | 1 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 31 | 19 | 2 | 17 | 0 | 67 | 6 | 0 | 4 | 0 |
 | [js-walk-paths](js-walk-paths.rofl.md) | 74 | 35 | 4 | 31 | 0 | 169 | 17 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 118 | 58 | 6 | 51 | 0 | 301 | 25 | 1 | 9 | 0 |
-| [js-walk-questions](js-walk-questions.rofl.md) | 254 | 74 | 15 | 59 | 0 | 497 | 45 | 0 | 2 | 0 |
-| [js-walk-sources](js-walk-sources.rofl.md) | 130 | 59 | 14 | 45 | 0 | 331 | 26 | 0 | 3 | 0 |
+| [js-walk-questions](js-walk-questions.rofl.md) | 255 | 74 | 15 | 59 | 0 | 504 | 45 | 0 | 2 | 0 |
+| [js-walk-sources](js-walk-sources.rofl.md) | 130 | 59 | 14 | 45 | 0 | 336 | 26 | 0 | 3 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 114 | 35 | 4 | 31 | 0 | 250 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 94 | 40 | 6 | 33 | 0 | 173 | 19 | 0 | 7 | 0 |
-| [js-walk](js-walk.rofl.md) | 224 | 83 | 15 | 66 | 0 | 437 | 48 | 0 | 17 | 0 |
+| [js-walk](js-walk.rofl.md) | 224 | 83 | 15 | 66 | 0 | 438 | 48 | 0 | 17 | 0 |
 
-2393 heads without a phrase across these files.
+2463 heads without a phrase across these files.
 
 ## Proposed renames
 

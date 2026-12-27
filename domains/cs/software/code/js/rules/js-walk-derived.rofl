@@ -1,0 +1,127 @@
+-- js-walk-derived.rofl — A CLASS MADE BY COPYING THE PROTOTYPE OF AN OBJECT, for the walk of values (js-walk.rofl):
+--   type(from, options) { const proto = clone(Object.getPrototypeOf(from)); const made = from._assign(Object.create(proto));
+--     for (const name of Object.keys(options.rules)) proto[name] = options.rules[name].method;  return made }
+--   const num = any.extend({ type: 'number', rules: { min: { method(n) { .. } } } })
+-- One function makes all the classes of the program; what tells them apart is what each call hands it. So the class is the call,
+-- as in js-walk-made.rofl, and what the call gives back is an object of it: `any.extend(..)` is a class and its first object.
+--   class_maker[walk](F, I, P)   F copies the prototype of its parameter I at P and gives back an object that stands on the copy
+--   class_call[walk](E, X, M, L) the call E of M makes a class: X the object it goes from, L what its members are taken from
+
+-- the function that copies a prototype, stands an object on the copy and gives the object back
+proto_copy[walk](P, F, I)     :- copy_made[walk](P, X), got_proto[walk](X, T), param_use[flow](F, N, T), param_of[flow](F, I, N).
+proto_copy[walk](P, F, I)     :- es_static_call[code](P, "Object", "create", _), arg_at[flow](P, 0, X), got_proto[walk](X, T), param_use[flow](F, N, T), param_of[flow](F, I, N).
+the_copy[walk](P, P)          :- proto_copy[walk](P, _, _).
+the_copy[walk](X, P)          :- takes[walk](X, Y), the_copy[walk](Y, P).
+on_copy[walk](O, P)           :- es_static_call[code](O, "Object", "create", _), arg_at[flow](O, 0, X), the_copy[walk](X, P).
+on_copy[walk](X, P)           :- takes[walk](X, Y), on_copy[walk](Y, P).
+-- (`from._assign(Object.create(proto))`: a method that gives back what it was handed)
+on_copy[walk](C, P)           :- on_copy[walk](O, P), arg_at[flow](C, I, O), member_call[flow](C, _, K), gives_arg[walk](K, I).
+gives_arg[walk](K, I)        :- class_method[code](_, M), key_name[code](M, K), returns[flow](M, U), param_use[flow](M, N, U), param_of[flow](M, I, N).
+class_maker[walk](F, I, P)    :- proto_copy[walk](P, F, I), on_copy[walk](O, P), ret[walk](F, O).
+
+-- WHAT IT LAYS ON THE COPY, by the place in its parameter J: `none` the parameter itself (or a copy of it), K what it holds under K
+handed_whole[walk](X, F, J)   :- class_maker[walk](F, I, _), param_of[flow](F, J, N), I != J, param_use[flow](F, N, X).
+handed_whole[walk](X, F, J)   :- takes[walk](X, Y), handed_whole[walk](Y, F, J).
+handed_whole[walk](C, F, J)   :- merge_from_arg[flow](X, C), handed_whole[walk](X, F, J).
+handed_part[walk](X, F, J, none) :- handed_whole[walk](X, F, J).
+handed_part[walk](X, F, J, K) :- mem[walk](X, Y, K), handed_whole[walk](Y, F, J).
+handed_part[walk](X, F, J, K) :- takes[walk](X, Y), handed_part[walk](Y, F, J, K).
+-- `Object.assign(proto, options.overrides)`
+lays_all[walk](F, J, K)       :- merge_to_arg[flow](T, C), the_copy[walk](T, P), class_maker[walk](F, _, P), merge_from_arg[flow](S, C), handed_part[walk](S, F, J, K).
+-- `proto._definition = options`
+lays_it[walk](F, J, K, N)     :- the_copy[walk](T, P), class_maker[walk](F, _, P), mwrite_at[flow](T, N, V), handed_part[walk](V, F, J, K).
+-- `for (const name of Object.keys(options.rules)) { let m = options.rules[name].method; if (!m) m = function () { .. name .. }; proto[name] = m }`
+row_put[walk](A, F, J, K)     :- under_name[walk](A, T, B), the_copy[walk](T, P), class_maker[walk](F, _, P), turns_over[walk](B, S), handed_part[walk](S, F, J, K).
+turns_over[walk](B, S)        :- under_name[walk](_, _, B), loop_decl[walk](B, X), names_all[walk](X, S).
+names_all[walk](C, S)         :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, S).
+lays_rows[walk](F, J, K, M)   :- row_put[walk](A, F, J, K), part_at[walk](A, M, R), row_of_part[walk](R, F, J, K).
+lays_own[walk](F, J, K, G)    :- row_put[walk](A, F, J, K), row_at[walk](A, V), fn_value[flow](V), node_of[flow](V, G).
+row_of_part[walk](R, F, J, K) :- computed_key[code](R, _), object_of[code](R, S), handed_part[walk](S, F, J, K).
+-- `for (const other of [].concat(rule.alias)) proto[other] = rule.method`
+lays_other[walk](F, J, K, M, N) :- under_name[walk](A, T, B), the_copy[walk](T, P), class_maker[walk](F, _, P), part_at[walk](A, M, R), row_of_part[walk](R, F, J, K),
+                                 loop_decl[walk](B, X), listed_in[walk](X, Q), mem[walk](Q, R2, N), row_name[walk](R2, R).
+listed_in[walk](X, X)         :- under_name[walk](_, _, B), loop_decl[walk](B, X).
+listed_in[walk](X, Q)         :- listed_in[walk](X, Y), takes[walk](Y, Q).
+listed_in[walk](X, Q)         :- listed_in[walk](X, C), member_call[flow](C, _, "concat"), arg_at[flow](C, _, Q).
+row_name[walk](X, R)          :- takes[walk](X, R), computed_key[code](R, _).
+
+-- WHO MAKES ONE: a call of it, or of a function that hands its own on, `extend(options) { return Extend.type(this, options) }`.
+-- The argument I of a call of M is the object it goes from, its argument J what F has as J2
+derives[walk](F, I, F, J, J)  :- class_maker[walk](F, I, _), handed_whole[walk](_, F, J).
+derives[walk](M, I, F, J, J2) :- hands_over[walk](C, M, G), derives[walk](G, A, F, B, J2), arg_at[flow](C, A, X), own_one[walk](X, M, I), arg_at[flow](C, B, Y), own_one[walk](Y, M, J).
+hands_over[walk](C, M, G)     :- derives[walk](G, _, _, _, _), resolves[code](C, G), returns[flow](M, C).
+own_one[walk](X, M, I)        :- hands_over[walk](_, M, _), param_of[flow](M, I, N), param_use[flow](M, N, X).
+own_one[walk](X, M, -1)       :- hands_over[walk](_, M, _), this_of[walk](X, M).
+-- `any.extend({ .. })`: a method is told by its name and by the class of what it is called on, as the names lead there
+may_derive[walk](E, X, M, J)  :- derives[walk](M, -1, _, J, _), key_name[code](M, W), member_call[flow](E, X, W).
+class_call[walk](E, X, M, L)  :- may_derive[walk](E, X, M, J), sprung_of[walk](X, CD), method_there[walk](CD, M), arg_at[flow](E, J, L).
+class_call[walk](E, X, M, L)  :- derives[walk](M, I, _, J, _), I >= 0, resolves[code](E, M), arg_at[flow](E, I, X), arg_at[flow](E, J, L), not param_use[flow](_, _, L).
+leads_to_it[walk](X, X)       :- may_derive[walk](_, X, _, _).
+leads_to_it[walk](X, X)       :- derives[walk](M, I, _, _, _), resolves[code](E, M), arg_at[flow](E, I, X).
+leads_to_it[walk](X, Z)       :- leads_to_it[walk](X, Y), takes[walk](Y, Z).
+leads_to_it[walk](X, Z)       :- leads_to_it[walk](X, Y), imp[walk](Y, Z).
+sprung_of[walk](X, CD)        :- leads_to_it[walk](X, N), new_of[flow](N, CD).
+sprung_of[walk](X, E)         :- leads_to_it[walk](X, E), class_by_call[walk](E).
+method_there[walk](CD, M)     :- may_derive[walk](_, _, M, _), class_method[code](A, M), above_said[walk](CD, A).
+class_by_call[walk](E)              :- class_call[walk](E, _, _, _).
+from_what[walk](E, CD)        :- class_call[walk](E, X, _, _), sprung_of[walk](X, CD).
+
+-- THE CLASS E, and the object the call E gives back
+cls[walk](E)                  :- class_by_call[walk](E).
+stands_on[walk](E, CD)        :- from_what[walk](E, CD).
+above_said[walk](E, A)        :- from_what[walk](E, CD), above_said[walk](CD, A).
+new_at[walk](E)               :- class_by_call[walk](E).
+new_seen[walk](E, E)          :- class_by_call[walk](E).
+
+-- ITS MEMBERS
+members_of[walk](E, F, J, L)   :- class_call[walk](E, _, M, L), derives[walk](M, _, F, _, J).
+part_of_it[walk](E, F, J, none, N) :- members_of[walk](E, F, J, L), node_of[flow](L, N).
+part_of_it[walk](E, F, J, K, N) :- members_of[walk](E, F, J, L), node_of[flow](L, O), some_part[walk](F, J, K), has[walk](O, K, V), node_of[flow](V, N).
+some_part[walk](F, J, K)      :- handed_part[walk](_, F, J, K).
+row_of_it[walk](E, F, J, K, W, R) :- part_of_it[walk](E, F, J, K, N), row_put[walk](_, F, J, K), has[walk](N, W, V), node_of[flow](V, R).
+laid_so[walk](E, W, V)        :- lays_all[walk](F, J, K), part_of_it[walk](E, F, J, K, N), has[walk](N, W, V).
+laid_so[walk](E, W, V)        :- lays_rows[walk](F, J, K, M), row_of_it[walk](E, F, J, K, W, R), has[walk](R, M, V).
+laid_so[walk](E, W, V)        :- lays_other[walk](F, J, K, M, Also), row_of_it[walk](E, F, J, K, _, R), has[walk](R, M, V), has[walk](R, Also, A), names_said[walk](A, W).
+laid_so[walk](E, N, V)        :- lays_it[walk](F, J, K, N), part_of_it[walk](E, F, J, K, V).
+names_said[walk](A, W)        :- lays_other[walk](_, _, _, _, Also), has[walk](_, Also, A), lit_of[flow](A, W).
+field[walk](E, W, G)          :- laid_so[walk](E, W, V), node_of[flow](V, G).
+field[walk](E, W, G)          :- lays_own[walk](F, J, K, G), row_of_it[walk](E, F, J, K, W, _), not laid_by[walk](E, W).
+laid_by[walk](E, W)           :- laid_so[walk](E, W, _).
+member_fn[walk](G)            :- laid_so[walk](_, _, V), node_of[flow](V, G), fn_value[flow](G).
+member_fn[walk](G)            :- lays_own[walk](_, _, _, G).
+
+-- A FUNCTION MADE FOR EACH NAME, `for (const type of names) root[type] = function (...args) { return generate(this, types[type], args) }`:
+-- all the calls `root.string()`, `root.number()` run one function, and each gives back what the table holds under its own name
+picks_named[walk](F, S)           :- under_name[walk](A, _, B), row_at[walk](A, V), fn_value[flow](V), node_of[flow](V, F), hands_out[walk](F, Y),
+                                 computed_key[code](Y, N), name_of[walk](N, B), object_of[code](Y, S).
+hands_out[walk](F, Y)         :- makes_named[walk](F), returns[flow](F, Y).
+hands_out[walk](F, Y)         :- makes_named[walk](F), returns[flow](F, C), resolves[code](C, G), back_as[walk](G, I), not back_else[walk](G, I), arg_at[flow](C, I, Y).
+makes_named[walk](F)          :- under_name[walk](A, _, _), row_at[walk](A, V), fn_value[flow](V), node_of[flow](V, F).
+-- G gives back its parameter I and nothing besides, or what a call handed that parameter makes of it, `schema._definition.args(schema, ...args)`
+back_as[walk](G, I)           :- returns[flow](G, U), param_use[flow](G, N, U), param_of[flow](G, I, N).
+back_else[walk](G, I)         :- back_as[walk](G, I), returns[flow](G, U), not back_so[walk](G, I, U).
+back_so[walk](G, I, U)        :- returns[flow](G, U), param_use[flow](G, N, U), param_of[flow](G, I, N).
+back_so[walk](G, I, C)        :- returns[flow](G, C), arg_at[flow](C, _, U), param_use[flow](G, N, U), param_of[flow](G, I, N).
+-- the names the table holds, and those said for one of them: `for (const alias of Object.keys(aliases)) root[alias] = root[aliases[alias]]`
+holds_name[walk](F, K, K)     :- picks_named[walk](F, S), names_laid[walk](S, O), has[walk](O, K, _).
+holds_name[walk](F, K, K2)    :- also_named[walk](K, K2), holds_name[walk](F, K2, K2).
+names_laid[walk](S, O)          :- picks_named[walk](_, S), node_of[flow](S, O).
+names_laid[walk](S, O)          :- picks_named[walk](_, S), mem[walk](S, X, P), node_of[flow](X, L), has[walk](L, P, V), node_of[flow](V, O).
+also_named[walk](K, K2)       :- under_name[walk](A, _, B), row_at[walk](A, V), computed_key[code](V, N), name_kept[walk](N, Y), computed_key[code](Y, N3), name_of[walk](N3, B),
+                                 names_kept[walk](Y, O), has[walk](O, K, T), lit_of[flow](T, K2).
+-- the call by such a name
+named_call[walk](C, F, K2)    :- member_call[flow](C, _, K), holds_name[walk](F, K, K2).
+does[walk](S, at(K, rs(C)))   :- named_call[walk](C, F, K), runs[walk](C, F), picks_named[walk](F, S), result[walk](C, _).
+jobs[walk](rs(C), J)          :- named_call[walk](C, F, _), runs[walk](C, F), result[walk](C, J).
+
+-- WHAT IS LAID THERE IS HANDED THE OBJECT IT WAS TAKEN FROM, `const def = schema._definition; def.manifest.build(schema, terms)`: the parameter
+-- of `build` written for a string is a string, and not whatever `schema` may be there
+of_laid[walk](X, P, none)     :- lays_it[walk](_, _, _, N), mem[walk](X, P, N).
+of_laid[walk](X, P, W)        :- takes[walk](X, Y), of_laid[walk](Y, P, W).
+of_laid[walk](X, P, K)        :- mem[walk](X, Y, K), of_laid[walk](Y, P, none).
+of_laid[walk](X, P, way(K, K2)) :- mem[walk](X, Y, K2), of_laid[walk](Y, P, K), string is type_of(K), K != none.
+hands_owner[walk](C, I, W)   :- of_laid[walk](N, P, W), callee[value](C, N), sees_binder[code](P, B), arg_at[flow](C, I, A), sees_binder[code](A, B).
+laid_way[walk](E, none, O)    :- lays_it[walk](F, J, K, _), part_of_it[walk](E, F, J, K, O).
+laid_way[walk](E, K, O)       :- laid_way[walk](E, none, L), has[walk](L, K, V), node_of[flow](V, O).
+laid_way[walk](E, way(K, K2), O) :- laid_way[walk](E, K, L), string is type_of(K), has[walk](L, K2, V), node_of[flow](V, O).
+in_class[walk](T, E)          :- hands_owner[walk](_, I, W), laid_way[walk](E, W, G), param_of[flow](G, I, N), param_use[flow](G, N, T).

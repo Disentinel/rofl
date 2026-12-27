@@ -211,7 +211,7 @@ runs_out[walk](E) :- settler[walk](E, _, _).
 -- WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands
 -- for the first values of its fields, which every `new` of it or of a class below it works out.
 enters[walk](C, F) :- runs[walk](C, F).
-enters[walk](E, A) :- new[walk](E, CD), above[walk](CD, A).
+enters[walk](E, A) :- new[walk](E, CD), above[walk](CD, A), not class_by_call[walk](E).
 enters[walk](N, G) :- settled[walk](N, G), getter[walk](G).
 -- a getter found through the object: `rd(N)` asks only which one it is, nothing more is done with it
 getkey[walk](K) :- field[walk](_, K, G), getter[walk](G).

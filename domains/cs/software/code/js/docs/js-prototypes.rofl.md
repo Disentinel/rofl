@@ -15,13 +15,14 @@ default: walk
 Reads:
 
 - from js-answers, in the code: [walked](js-answers.rofl.md#walked)
-- from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
+- from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [contract_call](js-dataflow.rofl.md#contract_call), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
+- from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [result](js-named-calls.rofl.md#result), [twin_of](js-named-calls.rofl.md#twin_of)
@@ -318,6 +319,40 @@ G is a member of a class if all of:
 2. if [`wants_name`](#wants_name)(E) and E [holds the literal](js-dataflow.rofl.md#lit_of) K;
 3. if [`wants_name`](#wants_name)(E) and [`one_name`](#one_name)(E, K).
 
+> ...or what a table of names holds under them: `aliases[alias]`, `for (const alias of Object.keys(aliases))`
+
+`key_text_of`(E, W) if all of:
+  - [`wants_name`](#wants_name)(E);
+  - [`name_kept`](#name_kept)(E, Y);
+  - a node Y [has the computed key](js-dataflow.rofl.md#computed_key) N;
+  - [`one_name`](#one_name)(N, K);
+  - [`names_kept`](#names_kept)(Y, O);
+  - [`has`](js-jsx.rofl.md#has)(O, K, T);
+  - a node T [holds the literal](js-dataflow.rofl.md#lit_of) W.
+
+<a id="name_kept"></a>`name_kept`(E, Y) either:
+
+1. if all of:
+   - [`wants_name`](#wants_name)(E);
+   - a node E [sees](js-dataflow.rofl.md#sees_binder) D;
+   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node Y;
+2. if [`wants_name`](#wants_name)(E) and Y is E.
+
+<a id="names_kept"></a>`names_kept`(Y, O) either:
+
+1. if all of:
+   - [`name_kept`](#name_kept)(something, Y);
+   - a node Y [reads a key of](js-structure.rofl.md#object_of) a node X;
+   - X [holds the node](js-dataflow.rofl.md#node_of) O;
+   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
+2. if all of:
+   - [`name_kept`](#name_kept)(something, Y);
+   - a node Y [reads a key of](js-structure.rofl.md#object_of) a node X;
+   - X [names the key](js-structure.rofl.md#prop_name) of a node R a key P;
+   - [`names_lit`](#names_lit)(R, L);
+   - [`has`](js-jsx.rofl.md#has)(L, P, V);
+   - a node V [holds the node](js-dataflow.rofl.md#node_of) O.
+
 <a id="wants_name"></a>`wants_name`(E) either:
 
 1. if some node [has the computed key](js-dataflow.rofl.md#computed_key) E;
@@ -396,6 +431,75 @@ G is a member of a class if all of:
   - X [holds the node](js-dataflow.rofl.md#node_of) O;
   - [the member](js-dataflow.rofl.md#member_value) K of O holds some node.
 
+> ...the names of a table an object of this text keeps, `Object.keys(internals.types)`, with those written on it beside: `internals.types.binary = ..`
+
+`names_in`(C, K) either:
+
+1. if all of:
+   - [`keys_table`](#keys_table)(C, L, P);
+   - [`has`](js-jsx.rofl.md#has)(L, P, V);
+   - a node V [holds the node](js-dataflow.rofl.md#node_of) O;
+   - [the member](js-dataflow.rofl.md#member_value) K of O holds some node;
+2. if all of:
+   - [`keys_table`](#keys_table)(C, L, P);
+   - a node X [reads the key](js-bundles.rofl.md#mem) of a node R a key P;
+   - [`names_lit`](#names_lit)(R, L);
+   - a node M [names the key](js-structure.rofl.md#prop_name) of X a key K;
+   - [`assign`](#assign)(something, M, something).
+
+<a id="keys_table"></a>`keys_table`(C, L, P) if all of:
+  - a call C [calls the static](js-globals.rofl.md#es_static_call) "keys" of "Object" from some release;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - X [reads the key](js-bundles.rofl.md#mem) of a node R a key P;
+  - [`names_lit`](#names_lit)(R, L).
+
+<a id="names_lit"></a>`names_lit`(R, L) if all of:
+  - a node R [sees](js-dataflow.rofl.md#sees_binder) D;
+  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node L;
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(L).
+
+> ...and where the list was put by first: `const root = { _types: new Set(Object.keys(..)) }`, `for (const type of root._types)`
+
+`names_from`(X, V) if all of:
+  - [`walked`](js-answers.rofl.md#walked)(X) in the walk;
+  - a node X [reads the key](js-bundles.rofl.md#mem) of a node R a key K;
+  - [`names_lit`](#names_lit)(R, L);
+  - [`has`](js-jsx.rofl.md#has)(L, K, V).
+
+> ...in a method laid on it, of the object it is called on or of its copy: `const joi = Object.assign({}, this)`, `for (const type of joi._types)`
+
+`names_from`(X, V) either:
+
+1. if all of:
+   - [`walked`](js-answers.rofl.md#walked)(X) in the walk;
+   - a node X [reads the key](js-bundles.rofl.md#mem) of a node R a key K;
+   - R [holds the node](js-dataflow.rofl.md#node_of) L;
+   - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(L, C);
+   - [`merge_from_arg`](js-dataflow.rofl.md#merge_from_arg)(S, C);
+   - [`of_table`](#of_table)(S, O);
+   - [`has`](js-jsx.rofl.md#has)(O, K, V);
+2. if all of:
+   - [`walked`](js-answers.rofl.md#walked)(X) in the walk;
+   - a node X [reads the key](js-bundles.rofl.md#mem) of a node T a key K;
+   - [`of_table`](#of_table)(T, O);
+   - [`has`](js-jsx.rofl.md#has)(O, K, V).
+
+<a id="of_table"></a>`of_table`(T, O) if all of:
+  - a node T [is the this of](js-text.rofl.md#this_of) F;
+  - [`has`](js-jsx.rofl.md#has)(M, something, F);
+  - a node S [holds the node](js-dataflow.rofl.md#node_of) M;
+  - [`merge_from_arg`](js-dataflow.rofl.md#merge_from_arg)(S, C);
+  - [`merge_to_arg`](js-dataflow.rofl.md#merge_to_arg)(B, C);
+  - a node B [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
+
+`names_from`(X, Y) if all of:
+  - [`names_from`](#names_from)(X, S);
+  - an invocation S [is an instance](js-globals.rofl.md#es_instance) of "Set" from some release;
+  - S [passes](js-dataflow.rofl.md#arg_at) a node Y at 0.
+
+`list_at`(X, C) if [`names_from`](#names_from)(X, C) and a call C [calls the static](js-globals.rofl.md#es_static_call) "keys" of "Object" from some release.
+
 > a list made at the very call: `f(...steps) { for (const s of steps) s() }`
 
 <a id="in_sight"></a>`in_sight`(X) if [`rest`](js-text.rofl.md#rest)(X, something, something).
@@ -442,8 +546,8 @@ A node is asked at(K, J) if [`created_from`](#created_from)(C, it) and a node C 
   - unless [`twin_of`](js-named-calls.rofl.md#twin_of)(C, something).
 
 > a copy made by a package: where members are written on it, it is an object of its own that stands on what it is a copy of;
-> where none are, it is read as the thing itself. (A copy of a prototype, `clone(Object.getPrototypeOf(from))`, is not followed: it is
-> a class made while the program runs, and all such classes of a program meet in the one function that makes them)
+> where none are, it is read as the thing itself. (A copy of a prototype, `clone(Object.getPrototypeOf(from))`, is a class made
+> while the program runs, js-walk-derived.rofl)
 
 `created_from`(C, P) if all of:
   - [`copy_made`](#copy_made)(C, P);

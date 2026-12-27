@@ -21,7 +21,7 @@ need[walk](any(CD), K, back(J)) :- free_this[walk](CD, call(K), J).
 need[walk](any(CD), K, J) :- free_this[walk](CD, read(K), J).
 lands[walk](A, T) :- onward[walk](A, it, T).
 -- so what is done with the result is done to the argument of the same call
-hangs[walk](C, A, W) :- via[walk](F, I, W), runs[walk](C, F), arg[walk](C, I, A).
+hangs[walk](C, A, W) :- via[walk](F, I, W), runs[walk](C, F), arg[walk](C, I, A), not class_by_call[walk](C), not named_call[walk](C, F, _).
 onward[walk](A, W, to(C)) :- hangs[walk](C, A, W), not of_scope[walk](A), busy[walk](C).
 onward[walk](A, W, ks(X, K)) :- hangs[walk](C, A, W), not of_scope[walk](A), from_call[walk](key(X, K), C), keyed[walk](key(X, K), _).
 onward[walk](A, W, fr(C)) :- hangs[walk](C, A, W), not of_scope[walk](A), from_call[walk](ret(F), C), not in_param[walk](A, F), inner[walk](C, _, _).

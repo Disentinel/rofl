@@ -11,6 +11,15 @@
 arm_param[walk](O, F, I)   :- param_of[flow](F, I, N), param_use[flow](F, N, O), not entry_misses[flow](F, N, O).
 only_param[walk](O, F, I)  :- arm_param[walk](O, F, I), not takes_more[walk](O).
 only_param[walk](O, F, I)  :- rest_at[walk](O, F, I).
+-- (`if (!tests) { tests = prefs }`: at the test itself it is still what was handed, the name is written nowhere above)
+only_param[walk](O, F, I)  :- test_in[walk](S, F, O), arm_param[walk](O, F, I), not set_by_then[walk](S, O).
+test_in[walk](S, F, O)     :- of_test[walk](S, F, O), arm_param[walk](O, F, _).
+of_test[walk](S, F, G)     :- stands_in[walk](F, _, S), oxc_k[ast_oxc](S, if_statement), oxc_c[ast_oxc](S, test, 0, G).
+of_test[walk](S, F, X)     :- of_test[walk](S, F, G), oxc_c[ast_oxc](G, _, _, X).
+stands_in[walk](F, K, S)   :- body[value](F, B), nth[tree](B, K, S), writes_param[walk](F, _, _).
+writes_param[walk](F, I, L) :- param_of[flow](F, I, N), param_use[flow](F, N, L), assign[value](_, L, _).
+set_by_then[walk](S, O)    :- test_in[walk](S, F, O), arm_param[walk](O, F, I), writes_param[walk](F, I, L), stands_in[walk](F, K, S), stands_in[walk](F, J, T), J < K, inside[tree](T, L).
+set_by_then[walk](S, O)    :- test_in[walk](S, F, O), arm_param[walk](O, F, I), writes_param[walk](F, I, L), of_test[walk](S, F, L).
 takes_more[walk](O)        :- takes[walk](O, _), arm_param[walk](O, _, _).
 test_of[walk](G, F, I, type(T), yes) :- type_test[walk](G, O, T, yes), only_param[walk](O, F, I).
 test_of[walk](G, F, I, type(T), no)  :- type_test[walk](G, O, T, no), only_param[walk](O, F, I).
@@ -45,6 +54,14 @@ arm_says[walk](N, F, I, W, yes)  :- test_of[walk](G, F, I, W, no), tested_at[wal
 -- E, IN ALL THE ARMS AROUND IT
 said_at[walk](E, F, I, W, Held) :- arm_says[walk](N, F, I, W, Held), arm_param[walk](E, F, J), I != J, inside[tree](N, E).
 said_at[walk](E, F, I, W, Held) :- arm_says[walk](E, F, I, W, Held), arm_param[walk](E, F, J), I != J.
+-- `if (!tests) { tests = prefs; prefs = null }`: past it `prefs` is what was handed only where the arm was not taken
+said_at[walk](E, F, I, W, Held) :- set_anew[walk](S, F, J, I, W, Held), nth[tree](P, K, S), nth[tree](P, M, T), M > K, inside[tree](T, E), arm_param[walk](E, F, J).
+set_anew[walk](S, F, J, I, W, Held) :- oxc_k[ast_oxc](S, if_statement), oxc_c[ast_oxc](S, test, 0, G), left_so[walk](G, F, I, W, Held), executes_if[value](N, G, truthy),
+                              nth[tree](N, _, A), plain_assign[flow](A), assign[value](A, L, _), writes_param[walk](F, J, L), I != J.
+left_so[walk](G, F, I, W, no)  :- test_of[walk](G, F, I, W, yes).
+left_so[walk](G, F, I, W, yes) :- test_of[walk](G, F, I, W, no).
+left_so[walk](G, F, I, W, yes) :- unary[value](G, "!", X), test_of[walk](X, F, I, W, yes).
+left_so[walk](G, F, I, W, no)  :- unary[value](G, "!", X), test_of[walk](X, F, I, W, no).
 -- `if (!base || !isObjectish(base)) return recipe(base)`: neither side is said alone; what both leave out does not go in
 arm_says[walk](N, F, I, either(G), yes) :- tested_at[walk](N, G, truthy), logical[value](G, "||", X, Y), test_about[walk](X, F, I), test_about[walk](Y, F, I).
 arm_says[walk](N, F, I, either(G), no)  :- tested_at[walk](N, G, falsy), logical[value](G, "&&", X, Y), test_about[walk](X, F, I), test_about[walk](Y, F, I).

@@ -42,6 +42,7 @@ Reads:
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
 - from js-walk: [odd_strings](js-walk.rofl.md#odd_strings)
 - from js-walk-container: [box_said](js-walk-container.rofl.md#box_said)
+- from js-walk-derived: [hands_owner](js-walk-derived.rofl.md#hands_owner)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language: [names_a_use](js-walk-language.rofl.md#names_a_use), [other_key](js-walk-language.rofl.md#other_key)
 - from js-walk-lists, in the main: [folds](js-walk-lists.rofl.md#folds)
@@ -323,7 +324,8 @@ An invocation
   - unless it [runs through](js-named-calls.rofl.md#invokes) some node by some name;
   - unless [`own_again`](js-named-calls.rofl.md#own_again)(it, X);
   - unless [`packs`](js-bundles.rofl.md#packs)(it);
-  - unless [`box_said`](js-walk-container.rofl.md#box_said)(it).
+  - unless [`box_said`](js-walk-container.rofl.md#box_said)(it);
+  - unless [`hands_owner`](js-walk-derived.rofl.md#hands_owner)(it, I, something).
 - gets at 0 a node V if all of:
   - [`assign`](#assign)(X, it, V);
   - X [is plain](js-dataflow.rofl.md#plain_assign);

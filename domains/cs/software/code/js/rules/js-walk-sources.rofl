@@ -103,11 +103,11 @@ bound[walk](F) :- own_via[walk](F, _).
 bound[walk](F) :- own_thru[walk](F, _, _).
 
 -- THE RESULT: what does not depend on the object goes to the source at once
-result[walk](C, J) :- does[walk](C, J), callee[walk](C, _), not under_key[walk](C, _).
+result[walk](C, J) :- does[walk](C, J), callee[walk](C, _), not under_key[walk](C, _), not class_by_call[walk](C), not of_tree[walk](C).
 result[walk](N, J) :- does[walk](N, J), reads[walk](N).
 reads[walk](N) :- settled[walk](N, F), getter[walk](F), a_mem[walk](N).
 a_mem[walk](N) :- mem[walk](N, _, _).
-does[walk](A, J) :- does[walk](C, J), back_to[walk](C, A), not put_back[walk](C, A).
+does[walk](A, J) :- does[walk](C, J), back_to[walk](C, A), not put_back[walk](C, A), not class_by_call[walk](C).
 -- (of a string only which one it is, and each call its own argument too)
 does[walk](A, what(X)) :- does[walk](C, T), runs[walk](C, F), gives_text[walk](F, I), arg[walk](C, I, A), asks_what[walk](T, X).
 gives_text[walk](F, I) :- gives_back[walk](F, I), prim_at[walk](F).
@@ -115,7 +115,7 @@ gives_text[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), no_object[
 -- `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
 put_back[walk](C, A) :- assign[value](S, L, C), arg[walk](C, _, A), computed_key[code](L, _), computed_key[code](A, _),
                         object_of[code](L, X), object_of[code](A, Y), takes[walk](X, D), takes[walk](Y, D).
-jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
+jobs[walk](rt(F), J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T), asks_what[walk](T, A).
 jobs[walk](rt(F), J) :- loose[walk](F, J), free[walk](J), not prim_at[walk](F).
 jobs[walk](rt(F), what(A)) :- prim_loose[walk](F, T), asks_what[walk](T, A).
@@ -149,7 +149,7 @@ handed[walk](F, rt(F)) :- tail[walk](F, _), jobs[walk](rt(F), _).
 inner[walk](E, none, J) :- handed[walk](F, J), tail[walk](F, E).
 inner[walk](E, none, J) :- loose[walk](F, J), from_call[walk](ret(F), E), framy[walk](E).
 inner[walk](E, none, J) :- framed[walk](F, _, J), from_call[walk](ret(F), E).
-jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C).
+jobs[walk](rt(F), J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), not prim_at[walk](F), not copy_call[walk](C, F), not by_path[walk](C), not named_call[walk](C, F, _).
 jobs[walk](rt(F), what(A)) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T), asks_what[walk](T, A).
 out[walk](F, J) :- framed[walk](F, _, J).
 does[walk](E, J) :- framed[walk](F, _, J), from_new[walk](ret(F), E).

@@ -49,12 +49,13 @@ Reads:
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [ret](js-text.rofl.md#ret), [supm](js-text.rofl.md#supm), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-walk: [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [captures](js-walk-closures.rofl.md#captures), [captures_this](js-walk-closures.rofl.md#captures_this)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [given_list](js-walk-lists.rofl.md#given_list)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [builds](js-walk-literals.rofl.md#builds), [has_ctor](js-walk-literals.rofl.md#has_ctor), [ret_lit](js-walk-literals.rofl.md#ret_lit)
-- from js-walk-objects: [above_said](js-walk-objects.rofl.md#above_said), [look](js-walk-objects.rofl.md#look), [super_in](js-walk-objects.rofl.md#super_in)
+- from js-walk-objects: [look](js-walk-objects.rofl.md#look), [super_in](js-walk-objects.rofl.md#super_in)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [leads](js-walk-questions.rofl.md#leads), [obj_k](js-walk-questions.rofl.md#obj_k), [open](js-walk-questions.rofl.md#open), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [out](js-walk-sources.rofl.md#out), [via](js-walk-sources.rofl.md#via)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
@@ -3054,7 +3055,7 @@ Declared as facts:
 <a id="self_is"></a>`self_is`(E, N) if all of:
   - [`asked_what`](#asked_what)(E);
   - a node E [is the this of the class](js-prototypes.rofl.md#in_class) X;
-  - a class CD [is said to stand on](js-walk-objects.rofl.md#above_said) X;
+  - a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) X;
   - [`new_of`](js-callgraph.rofl.md#new_of)(N, CD) in the flow.
 
 `value_of`(X, `node`, N) if [`self_is`](#self_is)(E, N) and a node E [is asked](js-bundles.rofl.md#does) what(X).
