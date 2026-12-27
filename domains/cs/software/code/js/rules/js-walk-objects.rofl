@@ -75,11 +75,11 @@ inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), from_new[wa
 inst[walk](o(C, W, E), J) :- inner[walk](C, W, J), runs[walk](C, F), from_new[walk](ret(F), E).
 inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk](E).
 inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
-inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD).
-inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD).
+inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD), not class_by_call[walk](CD).
+inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD), not class_by_call[walk](CD).
 class_of[walk](O, CD) :- obj_new[walk](E, O), new_seen[walk](E, CD).
 obj_new[walk](E, o(C, W, E)) :- inst[walk](o(C, W, E), _).
-class_of[walk](s(CD), CD) :- cls[walk](CD).
+class_of[walk](s(CD), CD) :- cls[walk](CD), not class_by_call[walk](CD).
 class_of[walk](any(CD), CD) :- cls[walk](CD).
 above[walk](CD, CD) :- cls[walk](CD).
 above_said[walk](CD, CD) :- cls[walk](CD).
@@ -129,7 +129,7 @@ given[walk](M, T) :- gives[walk](_, M, T).
 of[walk](O, ret(M), J) :- gives[walk](O, M, J).
 of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C, _), returns_own[walk](F).
 -- the object is found from the result: what is done with `x.k()` is done to x, at k, to what it gives back
-hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[walk](C, N), mem[walk](N, R, K), not from_keeper[walk](C, _, _, _).
+hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[walk](C, N), mem[walk](N, R, K), not from_keeper[walk](C, _, _, _), not class_by_call[walk](C), not named_call[walk](C, F, _).
 hangs[walk](N, R, read(K)) :- returns_own[walk](F), runs[walk](N, F), reads[walk](N), mem[walk](N, R, K).
 -- a call by an interface runs many functions; on this object only the one its class holds
 -- (asked of the classes the call is made on, never of every class that holds the key)

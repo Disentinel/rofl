@@ -7,6 +7,7 @@ part_of[walk](U, F, I)  :- elof[walk](U, X), is_param[walk](X, F, I).
 part_of[walk](U, F, I)  :- far_el[walk](U, X), is_param[walk](X, F, I).
 part_of[walk](U, F, I)  :- takes[walk](U, X), part_of[walk](X, F, I).
 copied_again[walk](C, A, F, I) :- part_of[walk](A, F, I), arg_at[flow](C, I, A), resolves[code](C, F).
+copied_again[walk](C, A, F, I) :- part_of[walk](A, F, I), arg_at[flow](C, I, A), kin_call[walk](C, F), nearest_v[flow](F, C).
 copy_of[walk](V, F, I)  :- part_of[walk](V, F, I).
 copy_of[walk](C, F, I)  :- copied_again[walk](C, _, F, I).
 copy_of[walk](V, F, I)  :- takes[walk](V, X), copy_of[walk](X, F, I).
@@ -33,8 +34,16 @@ born[walk](C)           :- copy_call[walk](C, _).
 thing[walk](C)          :- copy_call[walk](C, _).
 is_host[walk](C, G)     :- copy_call[walk](C, F), ret[walk](F, E), in_bag[walk](E, B), is_host[walk](B, G).
 part_out[walk](X, V)    :- copies[walk](F, I), part_of[walk](V, F, I), put_in[walk](X, V).
+part_out[walk](X, V)    :- copies[walk](F, I), copied_again[walk](V, _, F, I), laid_open[walk](V), put_in[walk](X, V), not renamed[walk](X, V).
 put_back[walk](C, A)    :- copied_again[walk](C, A, _, _).
 empty_object[walk](C)   :- callback_site[code](C, "Object", "create").
 thing[walk](B)          :- bag[walk](B).
 born[walk](B)           :- bag[walk](B).
 lands[walk](V, J)       :- asked[walk](B, nth(_), J), written[walk](B, each, V).
+-- A TREE REBUILT NODE BY NODE, `out[key] = build(desc[key])`, `build` going on into itself: what lies under a name nobody said is asked of what
+-- the call was handed, and not of whatever `build` ever gave back. There every node would be every other, under any name
+of_tree[walk](C)        :- put_in[walk](_, C), kin_call[walk](C, F), rebuilds[walk](F).
+rebuilds[walk](F)       :- part_of[walk](A, F, I), arg_at[flow](C, I, A), kin_call[walk](C, F), nearest_v[flow](F, C).
+kin_call[walk](C, F)    :- laid_open[walk](C), resolves[code](C, F).
+kin_call[walk](C, F)    :- laid_open[walk](C), member_call[flow](C, T, K), this_of[walk](T, M), class_method[code](A, M), class_method[code](A, F), key_name[code](F, K).
+laid_open[walk](C)      :- put_in[walk](_, C), assign[value](_, _, C).

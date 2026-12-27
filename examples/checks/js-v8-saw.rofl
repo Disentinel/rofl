@@ -46,6 +46,23 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("copied.js", "again").
+ran[v8]("copied.js", "custom").
+ran[v8]("copied.js", "each").
+ran[v8]("copied.js", "given").
+ran[v8]("copied.js", "intMax").
+ran[v8]("copied.js", "must").
+ran[v8]("copied.js", "numMin").
+ran[v8]("copied.js", "plain").
+ran[v8]("copied.js", "set1").
+ran[v8]("copied.js", "set2").
+ran[v8]("copied.js", "strMin").
+ran[v8]("copied.js", "strTell").
+ran[v8]("copied.js", "tell").
+ran[v8]("copied.js", "trim").
+ran[v8]("copied.js", "wordMax").
+ran[v8]("copied.js", "wrap").
+ran[v8]("copied.js", "wrapped").
 ran[v8]("count.js", "ct.none").
 ran[v8]("count.js", "ct.some").
 ran[v8]("door.js", "dr.arrow").
@@ -360,6 +377,13 @@ saw[v8]("closures.js", "piped", "s12").
 saw[v8]("closures.js", "selfFn", fn).
 saw[v8]("closures.js", "tableA", "ta").
 saw[v8]("closures.js", "tableB", "tb").
+saw[v8]("copied.js", "numTell", 1).
+saw[v8]("copied.js", "prefs", "two").
+saw[v8]("copied.js", "rootStr", "s").
+saw[v8]("copied.js", "rootText", "s").
+saw[v8]("copied.js", "strTold", "s").
+saw[v8]("copied.js", "tests", "one").
+saw[v8]("copied.js", "wrapTell", 1).
 saw[v8]("count.js", "ct.0", "none").
 saw[v8]("count.js", "ct.1", "some").
 saw[v8]("count.js", "ct.get", "got").

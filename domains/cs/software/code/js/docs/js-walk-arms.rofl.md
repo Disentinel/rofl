@@ -1,6 +1,6 @@
 ---
 world: js-walk-arms
-books: code, flow, main, tree, value, walk
+books: ast_oxc, code, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -22,7 +22,7 @@ Reads:
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [entry_misses](js-dataflow.rofl.md#entry_misses), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [entry_misses](js-dataflow.rofl.md#entry_misses), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
@@ -39,14 +39,22 @@ Reads:
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [has_default](js-walk-literals.rofl.md#has_default)
 - from js-walk-made: [initialiser](js-walk-made.rofl.md#initialiser)
 - from js-walk-objects: [may_hold](js-walk-objects.rofl.md#may_hold), [own_run_in](js-walk-objects.rofl.md#own_run_in), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
+- from outside these files, in the ast_oxc:
+  - <a id="oxc_c"></a>`oxc_c`
+  - <a id="oxc_k"></a>`oxc_k`
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
+  - <a id="nth"></a>`nth`
+  - <a id="parent"></a>`parent`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
+  - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
+  - <a id="body"></a>`body`
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
+  - <a id="executes_if"></a>`executes_if`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="ref"></a>`ref`
@@ -63,6 +71,47 @@ Reads:
 
 1. if [`arm_param`](#arm_param)(O, F, I), unless [`takes_more`](#takes_more)(O);
 2. if [`rest_at`](js-dataflow.rofl.md#rest_at)(O, F, I) in the walk.
+
+> (`if (!tests) { tests = prefs }`: at the test itself it is still what was handed, the name is written nowhere above)
+
+`only_param`(O, F, I) if all of:
+  - [`test_in`](#test_in)(S, F, O);
+  - [`arm_param`](#arm_param)(O, F, I);
+  - unless [`set_by_then`](#set_by_then)(S, O).
+
+<a id="test_in"></a>`test_in`(S, F, O) if [`of_test`](#of_test)(S, F, O) and [`arm_param`](#arm_param)(O, F, something).
+
+<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](#if_test)(S, G).
+
+`of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`parent`](#parent)(G, X).
+
+<a id="if_test"></a>`if_test`(S, G) if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
+
+<a id="stands_in"></a>`stands_in`(F, K, S) if all of:
+  - [`body`](#body)(F, B);
+  - [`nth`](#nth)(B, K, S);
+  - [`writes_param`](#writes_param)(F, something, something).
+
+<a id="writes_param"></a>`writes_param`(F, I, L) if all of:
+  - F [takes](js-dataflow.rofl.md#param_of) N at an index I;
+  - F [uses](js-dataflow.rofl.md#param_use) N at a node L;
+  - [`assign`](#assign)(something, L, something).
+
+<a id="set_by_then"></a>`set_by_then`(S, O) either:
+
+1. if all of:
+   - [`test_in`](#test_in)(S, F, O);
+   - [`arm_param`](#arm_param)(O, F, I);
+   - [`writes_param`](#writes_param)(F, I, L);
+   - [`stands_in`](#stands_in)(F, K, S);
+   - [`stands_in`](#stands_in)(F, J, T);
+   - J < K;
+   - [`inside`](#inside)(T, L);
+2. if all of:
+   - [`test_in`](#test_in)(S, F, O);
+   - [`arm_param`](#arm_param)(O, F, I);
+   - [`writes_param`](#writes_param)(F, I, L);
+   - [`of_test`](#of_test)(S, F, L).
 
 <a id="takes_more"></a>`takes_more`(O) if a node O [is the value of](js-bundles.rofl.md#takes) some node and [`arm_param`](#arm_param)(O, something, something).
 
@@ -209,6 +258,33 @@ Reads:
    - [`arm_says`](#arm_says)(E, F, I, W, Held);
    - [`arm_param`](#arm_param)(E, F, J);
    - I differs from J.
+
+> `if (!tests) { tests = prefs; prefs = null }`: past it `prefs` is what was handed only where the arm was not taken
+
+`said_at`(E, F, I, W, Held) if all of:
+  - [`set_anew`](#set_anew)(S, F, J, I, W, Held);
+  - [`nth`](#nth)(P, K, S);
+  - [`nth`](#nth)(P, M, T);
+  - M > K;
+  - [`inside`](#inside)(T, E);
+  - [`arm_param`](#arm_param)(E, F, J).
+
+<a id="set_anew"></a>`set_anew`(S, F, J, I, W, Held) if all of:
+  - [`if_test`](#if_test)(S, G);
+  - [`left_so`](#left_so)(G, F, I, W, Held);
+  - [`executes_if`](#executes_if)(N, G, `truthy`);
+  - [`nth`](#nth)(N, something, X);
+  - X [is plain](js-dataflow.rofl.md#plain_assign);
+  - [`assign`](#assign)(X, L, something);
+  - [`writes_param`](#writes_param)(F, J, L);
+  - I differs from J.
+
+<a id="left_so"></a>`left_so`(G, F, I, W, N) either:
+
+1. if [`test_of`](#test_of)(G, F, I, W, `yes`) and N is `no`;
+2. if [`test_of`](#test_of)(G, F, I, W, `no`) and N is `yes`;
+3. if [`unary`](#unary)(G, "!", X), [`test_of`](#test_of)(X, F, I, W, `yes`), and N is `yes`;
+4. if [`unary`](#unary)(G, "!", X), [`test_of`](#test_of)(X, F, I, W, `no`), and N is `no`.
 
 > `if (!base || !isObjectish(base)) return recipe(base)`: neither side is said alone; what both leave out does not go in
 

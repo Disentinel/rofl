@@ -16,16 +16,19 @@ Reads:
 
 - from js-bundles: [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
-- from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
+- from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param)
 - from js-jsx: [has](js-jsx.rofl.md#has)
 - from js-named-calls: [copies](js-named-calls.rofl.md#copies), [put_in](js-named-calls.rofl.md#put_in)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
-- from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [written](js-text.rofl.md#written)
+- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
+- from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [in_bag](js-walk-lists.rofl.md#in_bag)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param)
+- from outside these files, in the flow:
+  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="call"></a>`call`
@@ -36,10 +39,17 @@ Reads:
 2. if [`far_el`](js-walk-forms.rofl.md#far_el)(U, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
 3. if a node U [is the value of](js-bundles.rofl.md#takes) a node X and [`part_of`](#part_of)(X, F, I).
 
-<a id="copied_again"></a>`copied_again`(C, X, F, I) if all of:
-  - [`part_of`](#part_of)(X, F, I);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - C [resolves to](js-callgraph.rofl.md#resolves) F.
+<a id="copied_again"></a>`copied_again`(C, X, F, I) either:
+
+1. if all of:
+   - [`part_of`](#part_of)(X, F, I);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - C [resolves to](js-callgraph.rofl.md#resolves) F;
+2. if all of:
+   - [`part_of`](#part_of)(X, F, I);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`kin_call`](#kin_call)(C, F);
+   - F [is nearest to](#nearest_v) C.
 
 <a id="copy_of"></a>`copy_of`(V, F, I) either:
 
@@ -138,10 +148,18 @@ Reads:
   - [`in_bag`](js-walk-lists.rofl.md#in_bag)(E, B);
   - [`is_host`](#is_host)(B, G).
 
-<a id="part_out"></a>`part_out`(X, V) if all of:
-  - [`copies`](js-named-calls.rofl.md#copies)(F, I);
-  - [`part_of`](#part_of)(V, F, I);
-  - [`put_in`](js-named-calls.rofl.md#put_in)(X, V).
+<a id="part_out"></a>`part_out`(X, V) either:
+
+1. if all of:
+   - [`copies`](js-named-calls.rofl.md#copies)(F, I);
+   - [`part_of`](#part_of)(V, F, I);
+   - [`put_in`](js-named-calls.rofl.md#put_in)(X, V);
+2. if all of:
+   - [`copies`](js-named-calls.rofl.md#copies)(F, I);
+   - [`copied_again`](#copied_again)(V, something, F, I);
+   - [`laid_open`](#laid_open)(V);
+   - [`put_in`](js-named-calls.rofl.md#put_in)(X, V);
+   - unless [`renamed`](#renamed)(X, V).
 
 <a id="put_back"></a>`put_back`(C, X) if [`copied_again`](#copied_again)(C, X, something, something).
 
@@ -152,4 +170,31 @@ Reads:
 `born`(B) if [`bag`](js-walk-lists.rofl.md#bag)(B).
 
 `lands`(V, J), in the walk if [`asked`](js-walk-literals.rofl.md#asked)(B, nth(something), J) and [`written`](js-text.rofl.md#written)(B, `each`, V).
+
+> A TREE REBUILT NODE BY NODE, `out[key] = build(desc[key])`, `build` going on into itself: what lies under a name nobody said is asked of what
+> the call was handed, and not of whatever `build` ever gave back. There every node would be every other, under any name
+
+<a id="of_tree"></a>`of_tree`(C) if all of:
+  - [`put_in`](js-named-calls.rofl.md#put_in)(something, C);
+  - [`kin_call`](#kin_call)(C, F);
+  - [`rebuilds`](#rebuilds)(F).
+
+<a id="rebuilds"></a>`rebuilds`(F) if all of:
+  - [`part_of`](#part_of)(X, F, I);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`kin_call`](#kin_call)(C, F);
+  - F [is nearest to](#nearest_v) C.
+
+<a id="kin_call"></a>`kin_call`(C, F) either:
+
+1. if [`laid_open`](#laid_open)(C) and a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+2. if all of:
+   - [`laid_open`](#laid_open)(C);
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node T a key K;
+   - T [is the this of](js-text.rofl.md#this_of) M;
+   - a class X [has the open method](js-dataflow.rofl.md#class_method) M;
+   - X [has the open method](js-dataflow.rofl.md#class_method) F;
+   - F [spells](js-structure.rofl.md#key_name) K.
+
+<a id="laid_open"></a>`laid_open`(C) if [`put_in`](js-named-calls.rofl.md#put_in)(something, C) and [`assign`](#assign)(something, something, C).
 

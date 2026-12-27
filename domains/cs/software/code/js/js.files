@@ -59,6 +59,7 @@ rules/js-walk-language.rofl
 rules/js-walk-promises.rofl
 rules/js-walk-proxy.rofl
 rules/js-walk-made.rofl
+rules/js-walk-derived.rofl
 rules/js-walk-container.rofl
 rules/js-walk-own-names.rofl
 rules/js-walk-wrapped.rofl

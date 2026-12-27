@@ -29,6 +29,7 @@ Reads:
 - from js-walk-arms: [enter](js-walk-arms.rofl.md#enter), [into](js-walk-arms.rofl.md#into), [list_in_arm](js-walk-arms.rofl.md#list_in_arm), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-closures: [beside](js-walk-closures.rofl.md#beside), [far_arg](js-walk-closures.rofl.md#far_arg), [framed_arg](js-walk-closures.rofl.md#framed_arg), [loose](js-walk-closures.rofl.md#loose), [plain_t](js-walk-closures.rofl.md#plain_t)
 - from js-walk-container: [in_box](js-walk-container.rofl.md#in_box)
+- from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language: [direct](js-walk-language.rofl.md#direct), [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of), [returns_own](js-walk-language.rofl.md#returns_own), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-lists: [el_mem](js-walk-lists.rofl.md#el_mem), [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper)
@@ -76,7 +77,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="own_run_in"></a>`own_run_in`(F, C, CD) if all of:
   - [`kept_in`](js-named-calls.rofl.md#kept_in)(X, F);
-  - a class CD [is said to stand on](#above_said) a class X;
+  - a class CD [is said to stand on](js-walk-derived.rofl.md#above_said) a class X;
   - [`in_own_body`](#in_own_body)(C, CD).
 
 <a id="ran"></a>`ran`(O, X, F) if all of:
@@ -164,7 +165,7 @@ A job N hands on a job J either:
    - M [is a function](js-text.rofl.md#is_fn);
 2. if all of:
    - [`kept_in`](js-named-calls.rofl.md#kept_in)(X, something);
-   - a class B [is said to stand on](#above_said) a class X;
+   - a class B [is said to stand on](js-walk-derived.rofl.md#above_said) a class X;
    - B [holds for its objects](js-prototypes.rofl.md#field) some key and M;
    - M [is a function](js-text.rofl.md#is_fn).
 
@@ -308,11 +309,13 @@ An object N asks of the object J either:
    - CD [stands as a class](js-prototypes.rofl.md#cls);
    - N is s(CD);
    - J is at(KK, TT);
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(CD);
 6. if all of:
    - a node CD [is asked](js-bundles.rofl.md#does) put(KK, TT);
    - CD [stands as a class](js-prototypes.rofl.md#cls);
    - N is s(CD);
-   - J is put(KK, TT).
+   - J is put(KK, TT);
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(CD).
 
 An object is made of a class CD if [`obj_new`](#obj_new)(E, it) and [`new_seen`](js-named-calls.rofl.md#new_seen)(E, CD).
 
@@ -320,15 +323,18 @@ An object is made of a class CD if [`obj_new`](#obj_new)(E, it) and [`new_seen`]
 
 An object N is made of a class CD either:
 
-1. if CD [stands as a class](js-prototypes.rofl.md#cls) and N is s(CD);
+1. if all of:
+   - CD [stands as a class](js-prototypes.rofl.md#cls);
+   - N is s(CD);
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(CD);
 2. if CD [stands as a class](js-prototypes.rofl.md#cls) and N is any(CD).
 
 <a id="above"></a>A class stands on it if it [stands as a class](js-prototypes.rofl.md#cls).
 
-<a id="above_said"></a>A class CD is said to stand on a class N either:
+A class CD is said to stand on a class N either:
 
 1. if CD [stands as a class](js-prototypes.rofl.md#cls) and N is CD;
-2. if [the super](js-dataflow.rofl.md#super_of) of CD [is said to stand on](#above_said) N.
+2. if [the super](js-dataflow.rofl.md#super_of) of CD [is said to stand on](js-walk-derived.rofl.md#above_said) N.
 
 A class stands on a class X if [`stands_on`](js-prototypes.rofl.md#stands_on)(it, S) and a class S [stands on](#above) X.
 
@@ -482,6 +488,8 @@ An object O is asked of the object N and J either:
    - N [reads the key](js-bundles.rofl.md#mem) of a node R a key K;
    - E is call(K);
    - unless [`from_keeper`](js-walk-lists.rofl.md#from_keeper)(C, something, something, something);
+   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
+   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something);
 2. if all of:
    - [`returns_own`](js-walk-language.rofl.md#returns_own)(F);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
