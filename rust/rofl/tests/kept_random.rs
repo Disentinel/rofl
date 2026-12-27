@@ -288,6 +288,37 @@ fn worlds_the_random_edits_found() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+/// A change that takes a fact out and gives it back another way, and breaks beside it what was read with it: a group
+/// that was empty, or a name that was denied. And the cells of the aggregates read as facts, a group's value moved and a
+/// group no rule asks for any more. Each world kept, taken on from its files, and live.
+#[test]
+fn what_a_change_breaks_beside_a_fact_that_comes_back() {
+    const EMPTY: &str = "edb(old).\nedb(new).\nedb(of).\nstep(X) :- old(X).\nstep(X) :- new(X).\nmeter(X, N) :- step(X), N is count(Y : of(X, Y)).\n";
+    const DENIED: &str = "edb(old).\nedb(new).\nedb(of).\nstep(X) :- old(X).\nstep(X) :- new(X).\nmeter(X, 0) :- step(X), not of(X, _).\n";
+    const CELLS: &str = "edb(root).\nedb(of).\ntold(X, N) :- root(X), N is count(Y : of(X, Y)).\nmeter(C, N) :- agg_cell[$kernel](C, N, _).\n";
+    let moves = ["old(a).\n", "new(a).\nof(a, b).\n", "old(a).\n", "new(a).\nof(a, b).\nof(a, c).\n"];
+    let cells = ["root(a).\nroot(b).\nof(a, b).\n", "root(a).\nroot(b).\nof(a, b).\nof(a, c).\n", "root(a).\nroot(b).\n", "root(a).\n", "root(a).\nof(a, d).\n"];
+    let mut bad = Vec::new();
+    for (k, (rules, steps)) in [(EMPTY, &moves[..]), (DENIED, &moves), (CELLS, &cells)].into_iter().enumerate() {
+        for sealed in [false, true] {
+            for (how, args) in [("live", &["ask", "meter(X, N)", "r.rofl", "f.rofl"][..]), ("kept", &["ask", "meter(X, N)", "--state", "r.rofl", "f.rofl"])] {
+                let w = Asked::new(&format!("back-{k}-{sealed}-{how}"));
+                std::fs::write(w.dir.join("r.rofl"), if sealed { "sealed(provenance).\n" } else { "" }.to_string() + rules).unwrap();
+                let d = steps.iter().enumerate().find_map(|(i, facts)| {
+                    std::fs::write(w.dir.join("f.rofl"), facts).unwrap();
+                    w.differs(args).map(|d| format!("{how}, sealed {sealed}, step {i}: {d}"))
+                });
+                w.run("kept", &["down"], ENDS);
+                match d {
+                    Some(d) => bad.push(d),
+                    None => w.done(),
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
 /// The rules of a relation answered on demand that no rule calls are not in the world: a question of it needs what
 /// they read all the same.
 #[test]

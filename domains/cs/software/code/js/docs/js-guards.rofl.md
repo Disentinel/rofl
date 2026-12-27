@@ -204,14 +204,25 @@ Declared as facts:
    - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
    - [`effect_when`](#effect_when)(H, E, `always`, something, something, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
-3. if [`site_asks`](#site_asks)(X, E, J, K, How) and [`arg_on`](#arg_on)(X, J, K, How).
+3. if [`lets`](#lets)(X, H, J, K, How) and [`effect_when`](#effect_when)(H, E, `param`, J, K, How).
 
-> a condition on an argument is met at the site that gives it: joined on the parameter's number, before the call is
-> known, every site would meet every function's condition on its first parameter
+> a condition on an argument is met at the site that gives it, once for all the effects under it: the site lets the way
+> through (`lets`), cannot say (`dim`), or hands its own caller's argument on (`carries_on`); what it shuts is not written
 
-<a id="site_asks"></a>`site_asks`(X, E, J, K, How) if all of:
+<a id="lets"></a>`lets`(X, H, J, K, How) if [`asks_at`](#asks_at)(X, H, J, K) and [`arg_on`](#arg_on)(X, J, K, How).
+
+<a id="dim"></a>`dim`(X, H, J, K) either:
+
+1. if [`asks_at`](#asks_at)(X, H, J, K) and [`arg_opaque`](#arg_opaque)(X, J);
+2. if [`asks_at`](#asks_at)(X, H, J, K) and [`field_opaque`](#field_opaque)(X, J, K).
+
+<a id="carries_on"></a>`carries_on`(X, H, J, K, I, K2) if [`asks_at`](#asks_at)(X, H, J, K) and [`arg_from`](#arg_from)(X, J, K, I, K2).
+
+> (by the call first: joined on the parameter's number alone, every site would meet every function's condition on it)
+
+<a id="asks_at"></a>`asks_at`(X, H, J, K) if all of:
   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-  - [`effect_when`](#effect_when)(H, E, `param`, J, K, How);
+  - [`fn_asks`](#fn_asks)(H, J, K);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X).
 
 `gate_kept` includes `env`, `open`.
@@ -242,22 +253,15 @@ Declared as facts:
    - How is `open`;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 3. if all of:
-   - [`site_asks`](#site_asks)(X, E, J, something, something);
-   - [`arg_opaque`](#arg_opaque)(X, J);
+   - [`dim`](#dim)(X, H, J, K);
+   - [`effect_when`](#effect_when)(H, E, `param`, J, K, something);
    - Y is `open`;
    - N is 0;
    - Z is "";
    - How is `open`;
 4. if all of:
-   - [`site_asks`](#site_asks)(X, E, J, K, something);
-   - [`field_opaque`](#field_opaque)(X, J, K);
-   - Y is `open`;
-   - N is 0;
-   - Z is "";
-   - How is `open`;
-5. if all of:
-   - [`site_asks`](#site_asks)(X, E, J, K, How);
-   - [`arg_from`](#arg_from)(X, J, K, N, Z);
+   - [`carries_on`](#carries_on)(X, H, J, K, N, Z);
+   - [`effect_when`](#effect_when)(H, E, `param`, J, K, How);
    - Y is `param`.
 
 > WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
@@ -367,7 +371,7 @@ Declared as facts:
 
 <a id="fn_asks"></a>`fn_asks`(H, J, K) if [`effect_when`](#effect_when)(H, something, `param`, J, K, something).
 
-<a id="gate_arg"></a>`gate_arg`(X, J, K) if an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H and [`fn_asks`](#fn_asks)(H, J, K).
+<a id="gate_arg"></a>`gate_arg`(X, J, K) if [`asks_at`](#asks_at)(X, something, J, K).
 
 > the argument lets the way through: a literal of the truth the condition asks
 
@@ -397,9 +401,11 @@ Declared as facts:
 
 <a id="effect_site"></a>`effect_site`(S) if an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H and [`has_effect`](#has_effect)(H).
 
+<a id="fn_may"></a>`fn_may`(H, E) if [`effect_when`](#effect_when)(H, E, something, something, something, something).
+
 <a id="effect_off"></a>`effect_off`(S, E) if all of:
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-  - [`effect_when`](#effect_when)(H, E, something, something, something, something);
+  - [`fn_may`](#fn_may)(H, E);
   - unless [`effect_at`](#effect_at)(S, E);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(S).
 
