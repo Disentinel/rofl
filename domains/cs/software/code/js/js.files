@@ -57,6 +57,8 @@ rules/js-walk-language.rofl
 rules/js-walk-proxy.rofl
 rules/js-walk-made.rofl
 rules/js-walk-container.rofl
+rules/js-walk-own-names.rofl
+rules/js-walk-wrapped.rofl
 rules/js-walk-paths.rofl
 rules/js-answers.rofl
 oxc-roles.rofl

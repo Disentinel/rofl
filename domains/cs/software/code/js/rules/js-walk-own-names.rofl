@@ -1,0 +1,56 @@
+-- js-walk-own-names.rofl — AN OBJECT WALKED BY ITS OWN NAMES, for the walk of values (js-walk.rofl): `for (const k in o) o[k]()`,
+-- `Object.keys(o).forEach((k) => o[k]())`, `for (const f of Object.values(o)) f()`, where o is what the caller hands or a field. What the
+-- object holds is what is run. It is said of the object the call itself hands: asked as a job through every hand it goes by, the
+-- walk of vue, whose components are such objects, did not end.
+--   turn_name[walk](N, X)  N is a name of X's own, one after another
+--   all_own[walk](U, X)    U is what X holds under such a name
+--   walked_by[walk](U, X)  ...and it is not only put under a name again (`to[k] = from[k]`), nor gone on into by the same function
+turn_name[walk](N, X)      :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _), binder_read[code](D, _, _, N).
+turn_name[walk](N, X)      :- one_of_all[walk](N, C), es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, X).
+-- each thing of the list the host makes there and then
+one_of_all[walk](N, C)     :- of_names[walk](C), loop_decl[walk](D, C), binder_read[code](D, _, _, N).
+one_of_all[walk](R, C)     :- of_names[walk](C), loop_decl[walk](D, C), declarator_id[code](D, R), pat_in[code](R, _, _).
+one_of_all[walk](N, C)     :- of_names[walk](C), member_call[flow](E, C, W), goes_through(W), arg_at[flow](E, 0, H), node_of[flow](H, F), param[walk](N, F, 0).
+of_names[walk](C)          :- es_static_call[code](C, "Object", W, _), own_view(W).
+edb(own_view). edb(goes_through).
+own_view("keys"). own_view("values"). own_view("entries").
+goes_through("forEach"). goes_through("map"). goes_through("some"). goes_through("every"). goes_through("filter").
+
+all_own[walk](U, X)        :- turn_name[walk](N, Y), computed_key[code](U, N), object_of[code](U, X), param[walk](Y, F, I), param[walk](X, F, I).
+all_own[walk](U, X)        :- one_of_all[walk](U, C), es_static_call[code](C, "Object", "values", _), arg_at[flow](C, 0, X), param[walk](X, _, _).
+-- (a table out of a field too, by any names that are gone through: `for (const k of def.keys) def.shape[k].run()`)
+all_own[walk](U, X)        :- by_turns[walk](U, X, Y), mem[walk](Y, _, _).
+by_turns[walk](U, X, X)    :- in_turn[walk](N), computed_key[code](U, N), object_of[code](U, X).
+by_turns[walk](U, X, Z)    :- by_turns[walk](U, X, Y), takes[walk](Y, Z).
+walked_by[walk](U, X)      :- all_own[walk](U, X), not put_again[walk](U), not goes_deep[walk](U), not assign[value](_, U, _).
+put_again[walk](U)         :- all_own[walk](U, _), holds_read[walk](V, U), assign[value](_, L, V), computed_key[code](L, _).
+put_again[walk](U)         :- all_own[walk](U, _), takes[walk](V, U), assign[value](_, L, V), computed_key[code](L, _).
+asker[walk](U)             :- all_own[walk](U, _).
+
+-- THE OBJECT THE CALL ITSELF HANDS, `each({ a: () => .., b: .. })`
+--   hands_table[walk](X, O)   the literal O is handed for the parameter X
+hands_table[walk](X, O)    :- table_gone[walk](X), param[walk](X, F, I), runs[walk](C, F), arg_at[flow](C, I, A), node_of[flow](A, O), literal_obj[walk](O).
+table_gone[walk](X)        :- all_own[walk](_, X).
+table_gone[walk](X)        :- gone_in_pairs[walk](_, X).
+does[walk](V, J)           :- walked_by[walk](U, X), does[walk](U, J), hands_table[walk](X, O), has[walk](O, _, V).
+does[walk](V, J)           :- put_again[walk](U), all_own[walk](U, X), does[walk](U, J), hands_table[walk](X, O), has[walk](O, _, V), is_fn[walk](V).
+-- `for (const [k, f] of Object.entries(o))`: the second of each pair
+gone_in_pairs[walk](N, X)  :- one_of_all[walk](N, C), es_static_call[code](C, "Object", "entries", _), arg_at[flow](C, 0, X).
+does[walk](V, J)           :- gone_in_pairs[walk](N, X), does[walk](N, at(nth(1), T)), jobs[walk](T, J), hands_table[walk](X, O), has[walk](O, _, V).
+
+-- A TABLE FILLED BY NAME, `register(k, f) { this.map[k] = f }`: found by who goes through a table of that name, `each(env.map)`
+does[walk](V, J)           :- walks_field[walk](U, K), does[walk](U, J), kept_by_name[walk](K, V).
+walks_field[walk](U, K)    :- walked_by[walk](U, X), mem[walk](X, _, K).
+walks_field[walk](U, K)    :- walked_by[walk](U, X), param[walk](X, F, I), resolves[code](C, F), arg_at[flow](C, I, A), mem[walk](A, _, K).
+walked_field[walk](K)      :- walks_field[walk](_, K).
+kept_by_name[walk](K, V)   :- walked_field[walk](K), own_mem[walk](_, O, K), object_of[code](L, O), computed_key[code](L, N), assign[value](A, L, V), plain_assign[flow](A),
+                              param[walk](N, F, _), param[walk](V, F, _).
+
+-- OUT OF A FIELD, where what is found is an object and a method of it is run there: `def.shape[k]._zod.run()`. The key `own` is all a literal holds
+does[walk](X, at(own, to(U))) :- gives_method[walk](U), walked_by[walk](U, X), busy[walk](U).
+has_k[walk](O, own)        :- literal_obj[walk](O).
+lands[walk](V, J)          :- asked[walk](O, own, J), has[walk](O, _, V), not is_fn[walk](V).
+gives_method[walk](U)      :- read_from[walk](N, U), callee[walk](_, N), mem[walk](N, _, _).
+read_from[walk](U, U)      :- walked_by[walk](U, _).
+read_from[walk](E, U)      :- read_from[walk](M, U), takes[walk](E, M).
+read_from[walk](E, U)      :- read_from[walk](M, U), mem[walk](E, M, _).
