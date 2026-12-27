@@ -84,15 +84,15 @@ Reads:
 `path_put`(F, I, J) either:
 
 1. if all of:
-   - [`puts_as`](#puts_as)(W, K, M);
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key W;
+   - [`puts_as`](#puts_as)(W, K, M);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index K;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
    - C [passes](js-dataflow.rofl.md#arg_at) a node V at an index M;
    - [`is_param`](js-dataflow.rofl.md#is_param)(V, F, J) in the walk;
 2. if all of:
-   - [`path_put`](#path_put)(G, K, M);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
+   - [`path_put`](#path_put)(G, K, M);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index K;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
    - C [passes](js-dataflow.rofl.md#arg_at) a node V at an index M;
