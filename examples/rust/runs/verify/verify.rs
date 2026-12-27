@@ -4,6 +4,7 @@
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
 use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, guarded, holders, kin, library, macros, parsers, picks, places, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
 
@@ -41,11 +42,15 @@ fn run<T: Kind>(name: &str, f: impl FnOnce() -> T + UnwindSafe) {
 }
 
 fn main() {
+    // the loader ran what no function that ran called
+    let early = rec::pairs();
+    let loaded: BTreeSet<_> = early.iter().map(|p| p.0).filter(|f| early.iter().all(|p| p.1 != *f)).collect();
     set_hook(Box::new(|i| {
         let l = i.location().unwrap();
         AT.with(|a| *a.borrow_mut() = Some((l.file().to_string(), l.line())));
     }));
     println!("{}", include_str!("header.rofl").trim_end());
+    loaded.iter().for_each(|f| println!("saw_load(\"{f}\")."));
     macro_rules! all { ($($m:ident :: $f:ident ( $($a:expr),* )),+ $(,)?) => { $(run(stringify!($f), || $m::$f($($a),*));)+ } }
     all!(
         calls::through_a_generic(), calls::through_a_parameter(), calls::through_deref(), calls::through_an_index(),
@@ -87,7 +92,7 @@ fn main() {
         picks::handed_by_its_path(), picks::deep_in_a_field(), picks::through_a_pointer(), picks::by_self(),
         picks::an_error_of_the_library(), picks::a_byte_string(), picks::collected(), picks::taken_apart(),
         picks::from_one_macro(), picks::shown_over_a_parameter());
-    all!(holders::a_box_with_its_own(), holders::a_box_of_any(), holders::a_box_behind_a_trait(), holders::a_value_behind_a_trait(),
+    all!(holders::a_box_with_its_own(), holders::a_box_of_any(), holders::a_box_behind_a_trait(), holders::a_box_lent_to_a_bound(), holders::a_value_behind_a_trait(),
         holders::equal_to_a_slice(), holders::equal_to_a_lent_text(), holders::an_iterator_joined(), holders::a_list_joined(),
         holders::a_trait_by_its_path(), holders::a_bound_of_a_reference(), holders::a_clone_of_a_parameter(), holders::a_name_of_two_things(),
         holders::an_import_switched_off(), holders::a_list_lent());

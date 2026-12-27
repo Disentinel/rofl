@@ -11,6 +11,7 @@ pub mod fails;
 pub mod format;
 pub mod generics;
 pub mod guarded;
+pub mod handed;
 pub mod holders;
 pub mod kin;
 pub mod library;
