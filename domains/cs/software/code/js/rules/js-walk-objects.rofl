@@ -79,8 +79,9 @@ inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD), not 
 inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD), not class_by_call[walk](CD).
 class_of[walk](O, CD) :- obj_new[walk](E, O), new_seen[walk](E, CD).
 obj_new[walk](E, o(C, W, E)) :- inst[walk](o(C, W, E), _).
-class_of[walk](s(CD), CD) :- cls[walk](CD), not class_by_call[walk](CD).
-class_of[walk](any(CD), CD) :- cls[walk](CD).
+class_of[walk](O, CD) :- class_else[walk](O, CD).
+class_else[walk](s(CD), CD) :- cls[walk](CD), not class_by_call[walk](CD).
+class_else[walk](any(CD), CD) :- cls[walk](CD).
 above[walk](CD, CD) :- cls[walk](CD).
 above_said[walk](CD, CD) :- cls[walk](CD).
 above_said[walk](CD, A) :- super_of[flow](CD, S), above_said[walk](S, A).
@@ -103,7 +104,19 @@ called[walk](any(CD), C) :- callee[walk](C, N), own_key[walk](CD, N, _).
 -- a key: a method is run, a getter or a run method gives back, a field is a place of the object
 may_hold[walk](O, A) :- class_of[walk](O, CD), above[walk](CD, A).
 may_hold[walk](any(CD), B) :- above[walk](B, CD).
-meets[walk](O, M, J) :- class_of[walk](O, CD), need[walk](O, K, J), K != "constructor", look[walk](CD, K, M), member_or_fn[walk](M).
+meets[walk](O, M, J) :- class_of[walk](O, CD), need[walk](O, K, J), K != "constructor", not over_name[walk](K), look[walk](CD, K, M), member_or_fn[walk](M).
+-- `const im = new Immer(); im.produce = (...args) => ..; return im`: whoever was given `im` meets what was put there and no more the
+-- method of the class; in the function that made it both are met, `const { produce } = im` before it and what comes after
+meets[walk](O, M, J) :- still_of[walk](O, K, CD), need[walk](O, K, J), look[walk](CD, K, M), member_or_fn[walk](M).
+still_of[walk](O, K, CD) :- over_name[walk](K), class_else[walk](O, CD).
+still_of[walk](O, K, CD) :- over_name[walk](K), obj_new[walk](E, O), new_seen[walk](E, CD), not put_over[walk](E, K).
+still_of[walk](o(top, W, E), K, CD) :- put_over[walk](E, K), obj_new[walk](E, o(top, W, E)), new_seen[walk](E, CD).
+over_name[walk](K) :- put_over[walk](_, K).
+put_over[walk](E, K) :- put_after[walk](E, K, F, P, I), not back_before[walk](F, P, I).
+put_after[walk](E, K, F, P, I) :- construct[value](E), decl_value[flow](D, E), decl[value](D, const), sees_binder[code](X, D), mem[walk](L, X, K),
+                             assign[value](A, L, _), plain_assign[flow](A), nth[tree](P, I, A), body[value](F, P), nearest_v[flow](F, E).
+back_before[walk](F, P, I) :- put_after[walk](_, _, F, P, I), ret[walk](F, R), not back_late[walk](F, P, I, R).
+back_late[walk](F, P, I, R) :- put_after[walk](_, _, F, P, I), ret[walk](F, R), nth[tree](P, J, S), J > I, inside[tree](S, R).
 meets[walk](any(CD), M, J) :- need_any[walk](CD, K, J), K != "constructor", look_below[walk](CD, K, M), member_or_fn[walk](M).
 -- `super.m()`: the class is written, the one the method's class stands on, whatever object `this` is
 does[walk](M, run(C)) :- callee[walk](C, N), super_read[flow](N, B, K), look[walk](B, K, M), is_fn[walk](M).
@@ -144,7 +157,9 @@ returns_own[walk](F) :- from_field[walk](ret(F), _).
 returns_own[walk](F) :- from_run[walk](ret(F), _).
 returns_own[walk](F) :- own_via[walk](F, _).
 returns_own[walk](F) :- own_thru[walk](F, _, _).
-of[walk](O, key(A, K), J) :- need[walk](O, K, J), may_hold[walk](O, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+of[walk](O, key(A, K), J) :- need[walk](O, K, J), not over_name[walk](K), may_hold[walk](O, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+of[walk](O, key(A, K), J) :- still_of[walk](O, K, CD), need[walk](O, K, J), above[walk](CD, A), place[walk](A, K), not prim_place[walk](key(A, K)).
+of[walk](any(CD), key(B, K), J) :- over_name[walk](K), need[walk](any(CD), K, J), above[walk](B, CD), place[walk](B, K), not prim_place[walk](key(B, K)).
 of[walk](O, key(A, K), what(X)) :- prim_need[walk](O, A, K, J), asks_what[walk](J, X).
 prim_need[walk](O, A, K, J) :- prim_key[walk](K), may_hold[walk](O, A), prim_field[walk](A, K), need[walk](O, K, J), place[walk](A, K).
 prim_key[walk](K) :- prim_field[walk](_, K).

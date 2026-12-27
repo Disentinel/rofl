@@ -239,7 +239,7 @@ new_met[walk](E, CD)       :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), 
 new[walk](E, CD)           :- new_met[walk](E, CD).
 inst[walk](m(E, CD), J)    :- new_met[walk](E, CD), made_one[walk](E, J).
 made_one[walk](E, J)       :- new_met[walk](E, _), obj_new[walk](E, O), inst[walk](O, J).
-class_of[walk](m(E, CD), CD) :- new_met[walk](E, CD).
+class_else[walk](m(E, CD), CD) :- new_met[walk](E, CD).
 lands[walk](A, J)          :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
 class_met[walk](CD, T)     :- does[walk](CD, T), cls[walk](CD), tok[walk](T).
 looked[walk](T)            :- class_met[walk](_, T).
