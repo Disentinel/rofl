@@ -1,0 +1,105 @@
+-- js-walk-tables.rofl — FUNCTIONS KEPT IN A TABLE OR A LIST THAT SOMEBODY ELSE MADE, for the walk of values (js-walk.rofl)
+-- (world js_by_name, examples/checks/by-name/src/tables.js).
+
+-- A TABLE WALKED BY ITS OWN NAMES: `Object.keys(tasks).forEach(k => tasks[k](cb))`, `for (k in map) map[k]`, `Object.entries(o).forEach(([k, f]) => f())`.
+-- Every name of the table is said there, so all it holds is asked for, under the one key `own`, and a table answers it with all
+-- it was written with. (Asked under a name not said, `each`, a table handed in answers nothing: one `o[k]` would open all options there are)
+own_walk[walk](U, X)       :- elof[walk](U, X), computed_key[code](U, N), named_from[walk](N, Y), one_table[walk](X, Y), not goes_under[walk](U).
+own_walk[walk](U, X)       :- of_values[walk](C, X), far_el[walk](U, C), not goes_under[walk](U).
+own_walk[walk](U, X)       :- of_entries[walk](C, X), loop_decl[walk](D, C), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U), not goes_under[walk](U).
+own_walk[walk](T, X)       :- of_entries[walk](C, X), given_el[walk](M, _, P), member_call[flow](M, C, _), pattern_elem[value](P, 1, T).
+of_values[walk](C, X)      :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
+of_entries[walk](C, X)     :- callback_site[code](C, "Object", "entries"), arg_at[flow](C, 0, X).
+-- N is a name of what X holds, one after another
+named_from[walk](N, X)     :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _), binder_read[code](D, _, _, N).
+named_from[walk](N, X)     :- names_all[walk](C, X), loop_decl[walk](D, C), bare_binder[code](D, _, _), binder_read[code](D, _, _, N).
+named_from[walk](N, X)     :- names_all[walk](C, X), member_call[flow](M, C, _), given_el[walk](M, _, N).
+names_all[walk](C, X)      :- callback_site[code](C, "Object", "keys"), arg_at[flow](C, 0, X).
+one_table[walk](X, Y)      :- named_from[walk](_, Y), param_use[flow](F, Name, Y), param_use[flow](F, Name, X).
+one_table[walk](X, Y)      :- named_from[walk](_, Y), sees_binder[code](Y, D), sees_binder[code](X, D).
+-- ...a function made for a name of the table lies under any name the other table does not say: `out[name] = operator(op)`
+under_a_name[walk](V)      :- entry_wrapped[code](L), assign[value](_, L, V).
+-- (asked only where what lies there is run, as the text shows it: by its name, an element or a member of it, or what a function is handed.
+-- Every loop over what may be any props, `for (k in props) el[k] = props[k]`, would ask every object there is, and vue did not end)
+led[walk](U)               :- callee[value](_, U).
+led[walk](U)               :- takes[walk](V, U), led[walk](V).
+led[walk](U)               :- object_of[code](V, U), led[walk](V), not of_things[walk](V).
+led[walk](U)               :- given_el[walk](M, _, P), member_call[flow](M, U, _), led[walk](P).
+-- (`v.trim()`, `v.forEach(x => ..)` run nothing v holds but where x is run)
+of_things[walk](V)         :- member[value](V, _, "forEach").
+of_things[walk](V)         :- member[value](V, _, K), lib_instance_member("String", K), not lib_instance_member("Array", K).
+led[walk](A)               :- resolves[code](C, F), arg_at[flow](C, I, A), param[walk](U, F, I), led[walk](U).
+led[walk](A)               :- led[walk](C), resolves[code](C, F), arg_at[flow](C, I, A), param[walk](U, F, I), told_back[walk](F, U).
+led[walk](E)               :- array_elem[flow](A, _, E), led[walk](A).
+told_back[walk](F, U)      :- returns[flow](F, U).
+told_back[walk](F, U)      :- returns[flow](F, R), inside[tree](R, U), param[walk](U, F, _).
+-- (`to[k] = from[k]`: a copy, said as one already)
+goes_under[walk](U)        :- assign[value](_, L, U), computed_key[code](L, _).
+goes_under[walk](U)        :- goes_under[walk](V), takes[walk](V, U), computed_key[code](U, _).
+-- (`to[k] = wrap(k, from[k])`: name by name too, and whose slot it is would be lost: every table of slots vue is given)
+goes_under[walk](C)        :- assign[value](_, L, C), computed_key[code](L, _), arg_at[flow](C, _, _).
+goes_under[walk](U)        :- goes_under[walk](C), arg_at[flow](C, _, A), came_by_key[walk](A, U).
+came_by_key[walk](U, U)    :- computed_key[code](U, _).
+came_by_key[walk](A, U)    :- takes[walk](A, U), computed_key[code](U, _).
+-- (`to[k] = merge(to[k], from[k])` puts together two tables, and either may be any there is)
+goes_under[walk](U)        :- two_under[walk](_, U).
+two_under[walk](C, U)      :- arg_at[flow](C, I, U), computed_key[code](U, N), ident_in[code](N, Name, File), arg_at[flow](C, J, V), I != J,
+                              computed_key[code](V, M), ident_in[code](M, Name, File).
+own_led[walk](U, X)        :- own_walk[walk](U, X), led[walk](U), not goes_deep[walk](U).
+asker[walk](U)             :- own_led[walk](U, _).
+does[walk](X, at(own, to(U))) :- own_led[walk](U, X), busy[walk](U).
+known[walk](own)           :- own_walk[walk](_, _).
+obj_key[walk](own)         :- own_walk[walk](_, _).
+has_k[walk](O, own)        :- literal_obj[walk](O).
+lands[walk](V, J)          :- asked[walk](O, own, J), literal_obj[walk](O), has[walk](O, _, V).
+lands[walk](V, J)          :- asked[walk](O, own, J), literal_obj[walk](O), written[walk](O, each, V).
+lands[walk](V, J)          :- asked[walk](O, own, J), literal_obj[walk](O), written[walk](O, K, V), string is type_of(K).
+
+-- WHICH THINGS OF A LIST COME PAST A TEST OF ITS LENGTH: `const f = task[task.length - 1]; if (task.length > 1) f(done, cb); else f(cb)`. A function
+-- written in a list of two is run by the first call alone. One written in no list came in a list the code put it in, `run([task])`, and
+-- goes by the length of that
+runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), written_n[walk](F, N), not off_n[walk](C, N).
+runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), is_fn[walk](F), not in_a_list[walk](F), put_n[walk](C, N), not off_n[walk](C, N).
+runs_plain[walk](C, F)     :- does[walk](F, run(C)), by_list_n[walk](C), is_fn[walk](F), not in_a_list[walk](F), not put_known[walk](C).
+put_known[walk](C)         :- put_n[walk](C, _).
+by_list_n[walk](C)         :- list_said[walk](C, _, _, _).
+list_said[walk](C, Op, K, How) :- el_run[walk](C, X), ident_in[code](X, Name, File), length_test[walk](G, Name, File, Op, K), holds_at[walk](N, G, How), inside[tree](N, C).
+list_said[walk](C, Op, K, How) :- el_run[walk](C, X), ident_in[code](X, Name, File), length_test[walk](G, Name, File, Op, K), holds_at[walk](C, G, How).
+off_n[walk](C, N)          :- list_said[walk](C, Op, K, truthy), list_n[walk](N), not n_is[walk](N, Op, K).
+off_n[walk](C, N)          :- list_said[walk](C, Op, K, falsy), n_is[walk](N, Op, K).
+n_asked[walk](Op, K)       :- list_said[walk](_, Op, K, _).
+n_is[walk](N, Op, K)       :- n_asked[walk](Op, K), list_n[walk](N), says_same(Op), N = K.
+n_is[walk](N, Op, K)       :- n_asked[walk](Op, K), list_n[walk](N), says_other(Op), N != K.
+n_is[walk](N, ">", K)      :- n_asked[walk](">", K), list_n[walk](N), N > K.
+n_is[walk](N, "<", K)      :- n_asked[walk]("<", K), list_n[walk](N), N < K.
+n_is[walk](N, ">=", K)     :- n_asked[walk](">=", K), list_n[walk](N), N >= K.
+n_is[walk](N, "<=", K)     :- n_asked[walk]("<=", K), list_n[walk](N), N <= K.
+list_n[walk](N)            :- written_n[walk](_, N).
+list_n[walk](N)            :- put_n[walk](_, N).
+-- C runs a thing of the list X, as it lay there or in a wrapper
+el_run[walk](C, X)         :- callee[value](C, U), came_from[walk](U, X).
+came_from[walk](E, X)      :- length_named[walk](X), object_of[code](E, X), computed_key[code](E, _).
+came_from[walk](U, X)      :- takes[walk](U, V), came_from[walk](V, X).
+came_from[walk](C, X)      :- arg_at[flow](C, 0, V), came_from[walk](V, X), resolves[code](C, _).
+length_named[walk](X)      :- length_test[walk](_, Name, File, _, _), ident_in[code](X, Name, File).
+written_n[walk](F, N)      :- array_elem[flow](A, _, F), fn_value[flow](F), list_len[walk](A, N).
+in_a_list[walk](F)         :- array_elem[flow](_, _, F), fn_value[flow](F).
+-- the one length of the lists the function around C is handed in the text, by its calls or through the functions that hand one on
+put_n[walk](C, N)          :- el_run[walk](C, X), param_use[flow](G, Name, X), param_of[flow](G, I, Name), list_here[walk](G, I, N), not two_lengths[walk](G, I).
+two_lengths[walk](G, I)    :- list_here[walk](G, I, N), list_here[walk](G, I, M), N != M.
+list_wanted[walk](G, I)    :- el_run[walk](_, X), param_use[flow](G, Name, X), param_of[flow](G, I, Name).
+list_wanted[walk](H, J)    :- list_wanted[walk](G, I), resolves[code](C, G), arg_at[flow](C, I, A), param_use[flow](H, Name, A), param_of[flow](H, J, Name).
+list_here[walk](G, I, N)   :- list_wanted[walk](G, I), resolves[code](C, G), arg_at[flow](C, I, A), list_len[walk](A, N).
+list_here[walk](G, I, N)   :- list_wanted[walk](G, I), resolves[code](C, G), arg_at[flow](C, I, A), param_use[flow](H, Name, A), param_of[flow](H, J, Name), list_here[walk](H, J, N).
+list_len[walk](A, N)       :- array_elem[flow](A, I, _), array[value](A), N is I + 1, not array_elem[flow](A, N, _), not spread_elems[value](A, _, _).
+
+-- A TEST WRITTEN ONCE FOR A TABLE OF ROWS: `it.each([{ name, move }, ..])('$name', ({ move }) => move(doc))` runs the function for every row, and a
+-- row that is itself a list is spread over the parameters, `describe.each([['mount()', (app) => ..], ..])('%s', (_, register) => ..)`
+hands[walk](F, 0, W)       :- by_rows[walk](F, A), array_elem[flow](A, _, W), not array[value](W).
+hands[walk](F, I, E)       :- by_rows[walk](F, A), array_elem[flow](A, _, W), array_elem[flow](W, I, E).
+by_rows[walk](F, A)        :- by_table[walk](F, A), array[value](A).
+by_table[walk](F, R)       :- callee[value](C, T), callee[value](T, N), member[value](N, O, "each"), of_tests[walk](O), arg_at[flow](T, 0, R), arg_at[flow](C, 1, F), fn_value[flow](F).
+by_table[walk](F, X)       :- by_table[walk](F, R), takes[walk](R, X).
+of_tests[walk](O)          :- ident_in[code](O, Name, _), test_word(Name).
+of_tests[walk](O)          :- member[value](O, P, _), of_tests[walk](P).
+edb(test_word). test_word("it"). test_word("test"). test_word("describe"). test_word("suite"). test_word("bench").

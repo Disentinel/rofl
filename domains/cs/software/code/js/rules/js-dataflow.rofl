@@ -805,7 +805,11 @@ entry_key_at[code](L, V, A, File) :- entry_names[code](W, K, V, A), entry_lines[
                                      at[tree](KR, File, LK), LK >= L1, LK <= L2, computed_key[code](L, KR).
 entry_rhs[code](L, V, A, File, R1, R2) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), span[tree](R, File, R1, _, R2).
 entry_rhs[code](L, V, A, File, R1, R1) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), at[tree](R, File, R1).
-entry_write[code](L, A) :- entry_rhs[code](L, V, A, File, R1, R2), ref[value](U, V), at[tree](U, File, LU), LU >= R1, LU <= R2.
+entry_write[code](L, A) :- entry_rhs[code](L, V, A, File, R1, R2), ref[value](U, V), at[tree](U, File, LU), LU >= R1, LU <= R2, not entry_wrapped[code](L).
+-- (`o[k] = operator(v)`, where operator gives back a function of its own: x has no such value)
+entry_wrapped[code](L) :- entry_key_at[code](L, _, _, _), assign[value](_, L, R), callee_of[code](R, N), sees_fn[code](N, G), returns[flow](G, X), fn_node[code](X).
+sees_fn[code](N, G) :- sees_decl[code](N, G), fn_node[code](G).
+sees_fn[code](N, G) :- sees_binder[code](N, D), decl[value](D, _), assign[value](D, _, G), fn_node[code](G).
 entry_copy[flow](O, Src) :- entry_onto[flow](A, O), data_of[flow](A, Src).
 entry_onto[flow](A, O) :- entry_write[code](L, A), object_of[code](L, Obj), own_node[flow](Obj, O).
 mwrite[flow](O, Key, V) :- entry_copy[flow](O, Src), member_value[flow](Src, Key, V).
