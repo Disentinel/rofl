@@ -49,7 +49,7 @@ the finding that holds its evidence). `sentence-form.md` closes one question of 
 Markdown sentence form as a source after 1.1, what the round trip established,
 what the form is now, and what is open.
 
-**The releases** — `releases/2.1.md` is the current one: what changed, what an agent must do differently, the known
+**The releases** — `releases/2.2.md` is the current one: what changed, what an agent must do differently, the known
 gaps. `releases/` has a file for each version before it, back to 1.1; 2.0 is where mesh became the one engine.
 
 **The programme** — `formal-reasoning-landscape.md` (ROFL among the formal
