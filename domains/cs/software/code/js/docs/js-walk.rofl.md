@@ -20,7 +20,7 @@ Reads:
 - from js-callgraph, in the fixpointplan: [whole](js-callgraph.rofl.md#whole)
 - from js-callgraph, in the flow: [member_type_at](js-callgraph.rofl.md#member_type_at), [names_lib](js-callgraph.rofl.md#names_lib)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
-- from js-concurrency, in the task: [outside](js-concurrency.rofl.md#outside)
+- from js-concurrency, in the task: [outside](js-concurrency.rofl.md#outside), [own_run](js-concurrency.rofl.md#own_run)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [guarded](js-controlflow.rofl.md#guarded), [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [ctor_of](js-dataflow.rofl.md#ctor_of), [lands](js-dataflow.rofl.md#lands), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of), [param_member](js-dataflow.rofl.md#param_member), [returns](js-dataflow.rofl.md#returns), [selects_c](js-dataflow.rofl.md#selects_c), [super_of](js-dataflow.rofl.md#super_of)
@@ -43,7 +43,6 @@ Reads:
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [of](js-walk-language.rofl.md#of), [returns_own](js-walk-language.rofl.md#returns_own), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [asks_nth](js-walk-lists.rofl.md#asks_nth), [el_mem](js-walk-lists.rofl.md#el_mem), [on_list](js-walk-lists.rofl.md#on_list), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [length_test](js-walk-literals.rofl.md#length_test)
-- from js-walk-made: [own_run](js-walk-made.rofl.md#own_run)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [filled_call](js-walk-objects.rofl.md#filled_call), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out), [owned](js-walk-objects.rofl.md#owned)
 - from js-walk-origins: [of_step](js-walk-origins.rofl.md#of_step)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
@@ -718,7 +717,7 @@ A node X is asked a job N either:
    - F [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(C);
    - F [is kept](js-walk-objects.rofl.md#kept_fn);
    - N is run(C);
-   - unless [`own_run`](js-walk-made.rofl.md#own_run)(F, C);
+   - unless [`own_run`](js-concurrency.rofl.md#own_run)(F, C) in the walk;
 2. if all of:
    - F [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run_on(O, C);
    - F [is kept](js-walk-objects.rofl.md#kept_fn);

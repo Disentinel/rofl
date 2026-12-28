@@ -23,6 +23,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [behind](js-concurrency.rofl.md#behind)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly)
 - from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [free_global](js-dataflow.rofl.md#free_global), [un_op](js-dataflow.rofl.md#un_op)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [from_value](js-dataflow.rofl.md#from_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key)
@@ -62,14 +63,14 @@ Reads:
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
-- An invocation may run F if [`behind`](#behind)(it, F).
+- An invocation may run F if [`behind`](js-concurrency.rofl.md#behind)(it, F) in the walk.
 - Rv(C) may be as `node` rv(C) if [`proxied`](#proxied)(rv(C), something, something).
 
 In the code:
 
 An invocation
 
-- runs before it returns F if [`behind`](#behind)(it, F).
+- runs before it returns F if [`behind`](js-concurrency.rofl.md#behind)(it, F) in the walk.
 - runs before it returns F if [`asked_by`](#asked_by)(P, it) and [`trap_of`](#trap_of)(P, F).
 
 In the walk:
@@ -345,7 +346,7 @@ In the walk:
 2. if a node E [makes an object of](js-jsx.rofl.md#new) a class CD and V is made(E, CD);
 3. if a node V [makes an object of](js-jsx.rofl.md#new) a class CD.
 
-<a id="behind"></a>`behind`(C, V) if all of:
+`behind`(C, V), in the walk if all of:
   - [`comes_of`](#comes_of)(N, V);
   - V [is a function](js-text.rofl.md#is_fn);
   - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N.
@@ -355,7 +356,7 @@ In the walk:
   - [`proxied`](#proxied)(V, something, something);
   - [`reads_of`](#reads_of)(N, M).
 
-`behind`(C, F) if [`behind_of`](#behind_of)(C, something, F).
+`behind`(C, F), in the walk if [`behind_of`](#behind_of)(C, something, F).
 
 <a id="behind_of"></a>`behind_of`(C, V, F) if all of:
   - [`comes_of`](#comes_of)(N, V);
@@ -369,11 +370,11 @@ In the walk:
 `comes_of`(C, V) either:
 
 1. if [`behind_of`](#behind_of)(C, V, F) and [`gives_self`](js-named-calls.rofl.md#gives_self)(F);
-2. if [`behind`](#behind)(C, F) and [`drafted_by`](#drafted_by)(F, V).
+2. if [`behind`](js-concurrency.rofl.md#behind)(C, F) in the walk and [`drafted_by`](#drafted_by)(F, V).
 
 <a id="drafted_by"></a>`drafted_by`(F, V) if [`behind_ret`](#behind_ret)(F, E) and [`let_out`](#let_out)(E, V).
 
-<a id="behind_ret"></a>`behind_ret`(F, E) if [`behind`](#behind)(something, F) and F [gives back](js-text.rofl.md#ret) a node E.
+<a id="behind_ret"></a>`behind_ret`(F, E) if [`behind`](js-concurrency.rofl.md#behind)(something, F) in the walk and F [gives back](js-text.rofl.md#ret) a node E.
 
 In the flow:
 
@@ -390,9 +391,9 @@ In the walk:
 
 `reads_of`(C, M) either:
 
-1. if [`behind`](#behind)(C, something) and a node M [reads the key](js-bundles.rofl.md#mem) of a node C some key;
+1. if [`behind`](js-concurrency.rofl.md#behind)(C, something) in the walk and a node M [reads the key](js-bundles.rofl.md#mem) of a node C some key;
 2. if all of:
-   - [`behind`](#behind)(C, something);
+   - [`behind`](js-concurrency.rofl.md#behind)(C, something) in the walk;
    - [`from_value`](js-dataflow.rofl.md#from_value)(X, C);
    - a node M [reads the key](js-bundles.rofl.md#mem) of a node X some key.
 
@@ -747,7 +748,7 @@ A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](j
 
 A node is asked run(X) if all of:
   - F [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(X);
-  - [`behind`](#behind)(C, F);
+  - [`behind`](js-concurrency.rofl.md#behind)(C, F) in the walk;
   - an invocation C [gets](js-jsx.rofl.md#arg) at I it.
 
 > A PROXY THAT IS CALLED, `client.posts.$get()`: the call runs the handler's `apply`, `new P()` its `construct`, asked once for the proxy as
@@ -772,7 +773,7 @@ A node is asked at(K, tq(P, K)) if [`calls_proxy`](#calls_proxy)(something, P, K
 
 Tq(P, K) hands on run(tr(P, K)) if [`calls_proxy`](#calls_proxy)(something, P, K).
 
-`behind`(C, F) either:
+`behind`(C, F), in the walk either:
 
 1. if [`calls_proxy`](#calls_proxy)(C, P, K) and [`runs`](js-callgraph.rofl.md#runs)(tr(P, K), F) in the walk;
 2. if all of:

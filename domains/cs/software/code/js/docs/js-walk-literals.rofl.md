@@ -14,6 +14,7 @@ Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in)
 - from js-dataflow, in the flow: [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
@@ -66,7 +67,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`thing`](js-named-calls.rofl.md#thing)(O);
    - N is put(KK, TT).
 
-<a id="asked"></a>`asked`(O, K, J) if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J)).
+`asked`(O, K, J), in the walk if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J)).
 
 `written`(O, K, V) if [`holds`](js-named-calls.rofl.md#holds)(O, put(K, V)).
 
@@ -81,17 +82,17 @@ Phrases this file defines in one step, each by the sentence it stands for:
 `lands`(V, J), in the walk either:
 
 1. if all of:
-   - [`asked`](#asked)(O, `each`, J);
+   - [`asked`](js-concurrency.rofl.md#asked)(O, `each`, J) in the walk;
    - [`elem`](js-jsx.rofl.md#elem)(O, V);
    - unless [`own_part`](js-walk-lists.rofl.md#own_part)(O, V);
 2. if all of:
-   - [`asked`](#asked)(O, nth(K), J);
+   - [`asked`](js-concurrency.rofl.md#asked)(O, nth(K), J) in the walk;
    - [`elem_at`](js-dataflow.rofl.md#elem_at)(O, K, V) in the walk;
    - unless [`own_part`](js-walk-lists.rofl.md#own_part)(O, V);
-3. if [`asked`](#asked)(O, K, J) and [`has`](js-jsx.rofl.md#has)(O, K, V);
-4. if [`asked`](#asked)(O, K, J) and [`modm`](js-text.rofl.md#modm)(O, K, V);
+3. if [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk and [`has`](js-jsx.rofl.md#has)(O, K, V);
+4. if [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk and [`modm`](js-text.rofl.md#modm)(O, K, V);
 5. if all of:
-   - [`asked`](#asked)(O, K, J);
+   - [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk;
    - [`written`](js-text.rofl.md#written)(O, K, V);
    - unless [`lent_well`](js-walk-rows.rofl.md#lent_well)(V).
 
@@ -115,7 +116,7 @@ A node is asked at(K, J) if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J))
 `has_k`(E, K) if [`whole_world`](#whole_world)(E) and [`on_world`](#on_world)(K, something).
 
 `lands`(V, J), in the walk if all of:
-  - [`asked`](#asked)(E, K, J);
+  - [`asked`](js-concurrency.rofl.md#asked)(E, K, J) in the walk;
   - [`whole_world`](#whole_world)(E);
   - [`on_world`](#on_world)(K, V);
   - unless [`put_often`](js-text.rofl.md#put_often)(K).
@@ -128,7 +129,7 @@ Declared as facts:
 > it back, and each of the 389 values put there was asked what each of the 120 is asked)
 
 `lands`(glob(K), J), in the walk if all of:
-  - [`asked`](#asked)(E, K, J);
+  - [`asked`](js-concurrency.rofl.md#asked)(E, K, J) in the walk;
   - [`whole_world`](#whole_world)(E);
   - [`put_often`](js-text.rofl.md#put_often)(K).
 

@@ -34,10 +34,11 @@ Reads:
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run), [walked](js-answers.rofl.md#walked)
 - from js-api-effects: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_file](js-callgraph.rofl.md#fn_file), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
-- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [reassigned](js-callgraph.rofl.md#reassigned)
+- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concat: [mwrite](js-concat.rofl.md#mwrite)
 - from js-concurrency, in the race: [anew](js-concurrency.rofl.md#anew)
-- from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
+- from js-concurrency, in the task: [field_at](js-concurrency.rofl.md#field_at)
+- from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [label_escaped](js-controlflow.rofl.md#label_escaped), [sync_body](js-controlflow.rofl.md#sync_body), [written_member](js-controlflow.rofl.md#written_member)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop), [eff_one](js-effects.rofl.md#eff_one), [eff_ring](js-effects.rofl.md#eff_ring), [eff_weight](js-effects.rofl.md#eff_weight)
@@ -676,7 +677,7 @@ In the flow:
 
 > the binding: a declarator, or a parameter named by its identifier; either is also the write it starts with
 
-`reassigned`(D) either:
+<a id="reassigned"></a>`reassigned`(D) either:
 
 1. if some assignment [is written into](#assign_binder) D;
 2. if [`param_written`](#param_written)(D, something).
@@ -711,11 +712,11 @@ In the flow:
 <a id="read_of"></a>A node D is read at a node E either:
 
 1. if all of:
-   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`reassigned`](#reassigned)(D);
    - D [is read by its name](#binder_read) some name in some file at E;
    - unless D [binds the pattern](#declarator_id) E;
 2. if all of:
-   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`reassigned`](#reassigned)(D);
    - [`param_node`](#param_node)(F, something, Name, D);
    - F [uses](#param_use) Name at E;
    - E differs from D.
@@ -725,10 +726,10 @@ In the flow:
 <a id="bhome"></a>`bhome`(D, F) either:
 
 1. if all of:
-   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`reassigned`](#reassigned)(D);
    - a node D [stands in the function](#home_of) F;
    - unless [`is_param`](#is_param)(D);
-2. if [`reassigned`](js-callgraph.rofl.md#reassigned)(D) and [`param_node`](#param_node)(F, something, something, D).
+2. if [`reassigned`](#reassigned)(D) and [`param_node`](#param_node)(F, something, something, D).
 
 <a id="own_read"></a>A node D is read by its own function at a node E either:
 
@@ -784,7 +785,7 @@ In the flow:
 
 <a id="own_write"></a>A node D is written by its own function at a node N either:
 
-1. if [`reassigned`](js-callgraph.rofl.md#reassigned)(D) and N is D;
+1. if [`reassigned`](#reassigned)(D) and N is D;
 2. if all of:
    - D [is written at](#write_of) N;
    - [`bhome`](#bhome)(D, F);
@@ -2888,12 +2889,230 @@ Declared as facts:
    - [`decided`](#decided)(L, `false`);
    - [`decided`](#decided)(R, N).
 
-`dead_arm`(X) either:
+> ...and a test the text around it decides (`3 > 4`, `const DEBUG = false; if (DEBUG)`, `!(a ? true : true)`): asked of
+> the tests down to what they are made of, and only a name nothing writes again is read through
 
-1. if [`decided`](#decided)(T, `false`) and [`arm_under`](#arm_under)(X, T, `truthy`);
-2. if [`decided`](#decided)(T, `true`) and [`arm_under`](#arm_under)(X, T, `falsy`);
-3. if [`decided`](#decided)(T, `false`) and [`logical`](#logical)(something, "&&", T, X);
-4. if [`decided`](#decided)(T, `true`) and [`logical`](#logical)(something, "||", T, X).
+<a id="settled_way"></a>`settled_way` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `true` | `truthy` |
+| `false` | `falsy` |
+
+<a id="fold_ask"></a>`fold_ask`(E) if [`executes_if`](#executes_if)(something, E, How) and [`lit_how`](#lit_how)(How).
+
+`fold_ask`(X) if [`fold_ask`](#fold_ask)(E) and [`un_op`](#un_op)(E, "!", X).
+
+`fold_ask`(X) if [`fold_ask`](#fold_ask)(E) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value.
+
+`fold_ask`(X) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
+  - unless [`assign`](#assign)(E, something, something).
+
+`fold_ask`(X) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - [`bin_op`](#bin_op)(E, Op, X, something);
+  - [`fold_op`](#fold_op)(Op, something).
+
+`fold_ask`(X) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - [`bin_op`](#bin_op)(E, Op, something, X);
+  - [`fold_op`](#fold_op)(Op, something).
+
+`fold_ask`(X) if [`fold_ask`](#fold_ask)(E) and [`fold_into`](#fold_into)(E, X).
+
+`fold_op` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "<" | `order` |
+| ">" | `order` |
+| "<=" | `order` |
+| ">=" | `order` |
+| "===" | `same` |
+| "!==" | `same` |
+| "==" | `same` |
+| "!=" | `same` |
+
+`settled_decl` includes `const`, `let`.
+
+<a id="fold_into"></a>`fold_into`(E, X) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - a node E [sees](#sees_binder) D;
+  - [`decl`](#decl)(D, K);
+  - [`settled_decl`](#settled_decl)(K);
+  - D [binds](#binder) some name to a node X in some file;
+  - unless [`reassigned`](#reassigned)(D);
+  - unless [`apart_writes`](#apart_writes)(D).
+
+Declared as facts:
+
+- <a id="fold_op"></a>`fold_op` — rows in this file
+- <a id="settled_decl"></a>`settled_decl` — rows in this file
+
+> a function called where it is written gives what its first statement returns
+
+`fold_into`(E, X) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - [`call`](#call)(E);
+  - [`callee`](js-jsx.rofl.md#callee)(E, W) in the value;
+  - [`called_there`](#called_there)(W, F);
+  - F [runs its body at once](js-controlflow.rofl.md#sync_body);
+  - [`gives_at_once`](#gives_at_once)(F, X).
+
+<a id="called_there"></a>`called_there`(F, N) either:
+
+1. if all of:
+   - [`callee`](js-jsx.rofl.md#callee)(something, F) in the value;
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+   - N is F;
+2. if [`called_there`](#called_there)(X, N) and [`passes`](js-fields.rofl.md#passes)(F, X) in the value.
+
+<a id="gives_at_once"></a>`gives_at_once`(F, X) either:
+
+1. if [`called_there`](#called_there)(something, F) and [`returns`](#returns)(F, X) in the value;
+2. if all of:
+   - [`called_there`](#called_there)(something, F);
+   - [`body`](#body)(F, B);
+   - a node B [runs in order](js-structure.rofl.md#seq_at) at 0 a step S;
+   - [`returns`](#returns)(S, X) in the value.
+
+> `[a] = v`, `({ a } = v)`, `for (a of vs)`: a write the plain assignments do not show
+
+<a id="apart_writes"></a>`apart_writes`(D) if [`taken_apart`](#taken_apart)(I) and a node I [sees](#sees_binder) D.
+
+<a id="taken_apart"></a>`taken_apart`(I) either:
+
+1. if [`pattern_elem`](#pattern_elem)(something, something, I);
+2. if [`pattern_prop`](#pattern_prop)(something, something, I);
+3. if [`rest_elems`](#rest_elems)(something, something, I);
+4. if [`rest_props`](#rest_props)(something, I);
+5. if [`iterates`](#iterates)(something, I, something);
+6. if [`enumerates`](#enumerates)(something, I, something).
+
+<a id="fold"></a>`fold`(E, V) either:
+
+1. if [`fold_ask`](#fold_ask)(E) and [`literal`](#literal)(E, V);
+2. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`un_op`](#un_op)(E, "!", X);
+   - [`decided`](#decided)(X, C);
+   - [`truth_not`](#truth_not)(C, V);
+3. if [`fold_from`](#fold_from)(E, X) and [`fold`](#fold)(X, V).
+
+> where the value of E is that of X
+
+<a id="fold_from"></a>`fold_from`(E, X) either:
+
+1. if [`fold_ask`](#fold_ask)(E) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
+2. if [`fold_into`](#fold_into)(E, X);
+3. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
+   - [`executes_if`](#executes_if)(X, T, How);
+   - [`decided`](#decided)(T, B);
+   - [`settled_way`](#settled_way)(B, How);
+   - unless [`logical`](#logical)(E, something, something, something);
+4. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - E [is a logical operation](#logic_op) by "&&" of a node L and X;
+   - [`decided`](#decided)(L, `true`);
+5. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - E [is a logical operation](#logic_op) by "&&" of X and some node;
+   - [`decided`](#decided)(X, `false`);
+6. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - E [is a logical operation](#logic_op) by "||" of a node L and X;
+   - [`decided`](#decided)(L, `false`);
+7. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - E [is a logical operation](#logic_op) by "||" of X and some node;
+   - [`decided`](#decided)(X, `true`).
+
+<a id="fold_two"></a>`fold_two`(E, Op, V, W) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - [`bin_op`](#bin_op)(E, Op, L, R);
+  - [`fold_op`](#fold_op)(Op, something);
+  - [`fold`](#fold)(L, V);
+  - [`fold`](#fold)(R, W).
+
+<a id="fold_ints"></a>`fold_ints`(E, Op, V, W) if [`fold_two`](#fold_two)(E, Op, V, W), `int` is type_of(V), and `int` is type_of(W).
+
+`fold`(E, N) either:
+
+1. if [`fold_ints`](#fold_ints)(E, "<", V, W), V < W, and N is `true`;
+2. if [`fold_ints`](#fold_ints)(E, "<", V, W), V >= W, and N is `false`;
+3. if [`fold_ints`](#fold_ints)(E, ">", V, W), V > W, and N is `true`;
+4. if [`fold_ints`](#fold_ints)(E, ">", V, W), V <= W, and N is `false`;
+5. if [`fold_ints`](#fold_ints)(E, "<=", V, W), V <= W, and N is `true`;
+6. if [`fold_ints`](#fold_ints)(E, "<=", V, W), V > W, and N is `false`;
+7. if [`fold_ints`](#fold_ints)(E, ">=", V, W), V >= W, and N is `true`;
+8. if [`fold_ints`](#fold_ints)(E, ">=", V, W), V < W, and N is `false`.
+
+`same_op` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| "===" | `true` | `false` |
+| "!==" | `false` | `true` |
+| "==" | `true` | `false` |
+| "!=" | `false` | `true` |
+
+`fold`(E, B) either:
+
+1. if [`fold_two`](#fold_two)(E, Op, V, V) and [`same_op`](#same_op)(Op, B, something);
+2. if all of:
+   - [`fold_two`](#fold_two)(E, Op, V, W);
+   - [`same_op`](#same_op)(Op, something, B);
+   - V differs from W;
+   - T is type_of(V);
+   - T is type_of(W);
+   - [`fold_kind`](#fold_kind)(T).
+
+`fold_kind` includes `int`, `string`.
+
+`decided`(E, N) either:
+
+1. if [`fold`](#fold)(E, V), [`falsy_value`](#falsy_value)(V), and N is `false`;
+2. if [`fold`](#fold)(E, V) and N is `true`, unless [`falsy_value`](#falsy_value)(V);
+3. if [`fold_from`](#fold_from)(E, X) and [`decided`](#decided)(X, N);
+4. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`mark`](#mark)(E, M);
+   - [`always_true`](#always_true)(M);
+   - N is `true`;
+5. if [`fold_ask`](#fold_ask)(E), E is a [function](js-callgraph.rofl.md#fn_node), and N is `true`.
+
+`always_true` includes `object`, `array`, `regexp`, `class`, `construct`.
+
+Declared as facts:
+
+- <a id="same_op"></a>`same_op` — rows in this file
+- <a id="fold_kind"></a>`fold_kind` — rows in this file
+- <a id="always_true"></a>`always_true` — rows in this file
+
+> WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
+
+<a id="left_for_good"></a>`left_for_good`(B, I) if all of:
+  - a node S [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I S;
+  - unless [`repeats`](#repeats)(B, S);
+  - unless S [is escaped](js-controlflow.rofl.md#label_escaped).
+
+`dead_arm`(S) either:
+
+1. if all of:
+   - [`left_for_good`](#left_for_good)(B, I);
+   - a node B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
+   - I < J;
+   - unless [`finalizes`](#finalizes)(S, something);
+   - unless [`hoisted`](#hoisted)(S, something);
+2. if [`decided`](#decided)(T, `false`) and [`arm_under`](#arm_under)(S, T, `truthy`);
+3. if [`decided`](#decided)(T, `true`) and [`arm_under`](#arm_under)(S, T, `falsy`);
+4. if [`decided`](#decided)(T, `false`) and [`logical`](#logical)(something, "&&", T, S);
+5. if [`decided`](#decided)(T, `true`) and [`logical`](#logical)(something, "||", T, S).
 
 <a id="dead_in"></a>`dead_in`(X, C) if [`dead_arm`](#dead_arm)(X) and [`inside`](#inside)(X, C).
 
@@ -6426,18 +6645,23 @@ The static/instance member Key of a class CD is a node V if CD [has the field](#
 > Walks FIELDS and not members: written over `class_member_proto` it inherited
 > methods a second way and silently disarmed the mutant guarding the method arm.
 
-<a id="field_at"></a>A class CD has a field own or inherited Key holding a node V a static N either:
+`field_at`(CD, Key, V, N), in the flow either:
 
-1. if CD [has the field](#field_of) Key at a node P holding V, [`static`](#static)(P), and N is `true`;
+1. if all of:
+   - a class CD [has the field](#field_of) Key at a node P holding a node V;
+   - [`static`](#static)(P);
+   - N is `true`;
 2. if all of:
-   - CD [has the field](#field_of) Key at a node P holding V;
+   - a class CD [has the field](#field_of) Key at a node P holding a node V;
    - N is `false`;
    - unless [`static`](#static)(P).
 
-A class
+<a id="inherited_field"></a>A class inherits the field Key holding a node V a static S if all of:
+  - [the super](#super_of) of it is a class SD;
+  - [`field_at`](js-concurrency.rofl.md#field_at)(SD, Key, V, S) in the flow;
+  - unless it [owns the key](#own_key) Key.
 
-- <a id="inherited_field"></a>inherits the field Key holding a node V a static S if [the super](#super_of) of it [has a field own or inherited](#field_at) Key holding V S, unless it [owns the key](#own_key) Key.
-- has a field own or inherited Key holding a node V a static S if it [inherits the field](#inherited_field) Key holding V S.
+`field_at`(CD, Key, V, S), in the flow if a class CD [inherits the field](#inherited_field) Key holding a node V a static S.
 
 The instance/static member Key of a class CD is a node V if CD [inherits the field](#inherited_field) Key holding V `false`/`true`.
 
