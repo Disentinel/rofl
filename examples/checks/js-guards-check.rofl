@@ -45,3 +45,12 @@ guards_extra(Name, E) :- lib_lacks(Name, E), lib_seen(Name, E).
 owes(Name, "lib") :- lib_has(Name, _).
 found(Name, "lib") :- lib_has(Name, _).
 alarm(guards_missing).  alarm(guards_extra).
+-- order.js: each call of `ran` says how often it runs when its function does. `sometimes` told `always`, or anything
+-- told `never` that may run, is a false claim; `always` and `never` told `sometimes` an answer kept back
+ran_says(C, W) :- callee[value](C, N), ref[value](N, "ran"), argument_at[code](C, 0, A), literal[value](A, W).
+ran_told(C, "never") :- ran_says(C, _), dead_site[code](C).
+ran_told(C, "sometimes") :- ran_says(C, _), guarded[code](C), not dead_site[code](C).
+ran_told(C, "always") :- ran_says(C, _), not guarded[code](C), not dead_site[code](C).
+order_missing(F, L, W, T) :- ran_says(C, W), ran_told(C, T), W != T, at[tree](C, F, L).
+order_seen(W, N) :- ran_says(_, W), N is count(C : ran_told(C, W)).
+alarm(order_missing).
