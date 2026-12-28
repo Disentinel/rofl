@@ -762,6 +762,7 @@ check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
 check[checks]("facts/goldens.rofl", "rules_js-search", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
+check[checks]("facts/goldens.rofl", "rules_js-taint-checks", world).
 check[checks]("facts/goldens.rofl", "rules_js-taint", world).
 check[checks]("facts/goldens.rofl", "rules_js-text", world).
 check[checks]("facts/goldens.rofl", "rules_js-types", world).

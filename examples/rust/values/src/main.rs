@@ -145,6 +145,55 @@ fn computed(text: &str) {
     at("sum", text.len() + 1);
 }
 
+// a local written again: a read has what the last write before it left
+fn rest(text: &str) -> &str {
+    &text[1..]
+}
+macro_rules! step {
+    ($s:ident, $to:expr) => {{
+        let next = $to;
+        $s = next;
+    }};
+}
+fn in_turn(mut text: &str, again: bool) {
+    at("turn_given", text);
+    text = rest(text);
+    at("turn_rest", text);
+    step!(text, "stepped");
+    at("turn_macro", text);
+    if again {
+        at("turn_before", text);
+        text = "inside";
+        at("turn_inside", text);
+    }
+    at("turn_after", text);
+    text = "first";
+    for _ in 0..2 {
+        at("turn_round", text);
+        text = "later";
+        at("turn_set", text);
+    }
+    at("turn_done", text);
+    let word;
+    if again {
+        word = "yes";
+    } else {
+        word = "no";
+    }
+    at("turn_word", word);
+    let mut kept = "one";
+    let mut change = || kept = "two";
+    change();
+    at("turn_closure", kept);
+    let mut pair = ("a", "b");
+    let mut left = "z";
+    at("turn_pair_old", left);
+    (left, _) = pair;
+    at("turn_pair", left);
+    pair = ("c", "d");
+    at("turn_field", pair.0);
+}
+
 fn main() {
     for n in 0..3 {
         show(&lex(n));
@@ -159,5 +208,7 @@ fn main() {
     let _ = check("good").map_err(Bad::told);
     Reader::new("text").look("again");
     computed(" padded ");
+    in_turn("whole", true);
+    in_turn("whole", false);
     at("escaped", "tab\there \u{41}");
 }
