@@ -39,6 +39,7 @@ Reads:
 - from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind)
 - from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [out](js-walk-objects.rofl.md#out)
+- from js-walk-origins: [over_call](js-walk-origins.rofl.md#over_call)
 - from js-walk-promises: [brought_by](js-walk-promises.rofl.md#brought_by)
 - from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what)
@@ -693,6 +694,7 @@ A job hands on a job J if all of:
   - [`ret_tok`](#ret_tok)(F, it);
   - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
   - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
+  - unless [`over_call`](js-walk-origins.rofl.md#over_call)(C, F);
   - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
@@ -815,6 +817,7 @@ A job hands on a job J if all of:
   - [`ret_tok`](#ret_tok)(F, it);
   - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
   - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
+  - unless [`over_call`](js-walk-origins.rofl.md#over_call)(C, F);
   - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 

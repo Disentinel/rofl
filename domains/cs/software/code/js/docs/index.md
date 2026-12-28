@@ -44,30 +44,30 @@
 | [js-walk-container](js-walk-container.rofl.md) | 41 | 29 | 5 | 24 | 0 | 93 | 5 | 0 | 2 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 39 | 23 | 0 | 23 | 0 | 99 | 8 | 0 | 3 | 0 |
 | [js-walk-derived](js-walk-derived.rofl.md) | 90 | 58 | 7 | 51 | 0 | 268 | 19 | 0 | 0 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 246 | 108 | 5 | 103 | 0 | 584 | 47 | 0 | 3 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 249 | 110 | 5 | 105 | 0 | 598 | 47 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 76 | 40 | 7 | 32 | 0 | 177 | 11 | 0 | 8 | 0 |
 | [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 755 | 238 | 18 | 188 | 5 | 1357 | 104 | 10 | 38 | 0 |
-| [js-walk-lists](js-walk-lists.rofl.md) | 283 | 126 | 10 | 113 | 0 | 600 | 44 | 2 | 6 | 0 |
+| [js-walk-lists](js-walk-lists.rofl.md) | 285 | 127 | 10 | 114 | 0 | 610 | 44 | 2 | 6 | 0 |
 | [js-walk-literals](js-walk-literals.rofl.md) | 132 | 66 | 2 | 61 | 0 | 286 | 20 | 1 | 9 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 8 | 37 | 0 | 186 | 8 | 0 | 3 | 0 |
 | [js-walk-objects](js-walk-objects.rofl.md) | 298 | 145 | 19 | 126 | 1 | 712 | 51 | 0 | 9 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 44 | 27 | 3 | 24 | 0 | 96 | 8 | 0 | 4 | 0 |
-| [js-walk-origins](js-walk-origins.rofl.md) | 118 | 71 | 6 | 65 | 3 | 316 | 20 | 0 | 10 | 0 |
+| [js-walk-origins](js-walk-origins.rofl.md) | 138 | 80 | 6 | 74 | 3 | 371 | 24 | 0 | 10 | 0 |
 | [js-walk-own-names](js-walk-own-names.rofl.md) | 44 | 21 | 1 | 18 | 0 | 105 | 8 | 0 | 3 | 0 |
 | [js-walk-paths](js-walk-paths.rofl.md) | 90 | 44 | 5 | 38 | 0 | 201 | 20 | 1 | 2 | 0 |
 | [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 100 | 4 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 168 | 73 | 6 | 65 | 0 | 426 | 35 | 1 | 10 | 0 |
 | [js-walk-questions](js-walk-questions.rofl.md) | 262 | 76 | 15 | 60 | 0 | 460 | 43 | 4 | 2 | 0 |
 | [js-walk-rows](js-walk-rows.rofl.md) | 121 | 72 | 5 | 66 | 0 | 282 | 19 | 1 | 9 | 0 |
-| [js-walk-sources](js-walk-sources.rofl.md) | 175 | 74 | 15 | 57 | 0 | 430 | 32 | 1 | 9 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 300 | 171 | 9 | 159 | 0 | 736 | 64 | 0 | 16 | 0 |
+| [js-walk-sources](js-walk-sources.rofl.md) | 175 | 74 | 15 | 57 | 0 | 432 | 32 | 1 | 9 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 321 | 184 | 9 | 172 | 0 | 782 | 66 | 0 | 16 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 118 | 39 | 4 | 34 | 0 | 242 | 27 | 1 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 162 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
-| [js-walk](js-walk.rofl.md) | 261 | 98 | 15 | 79 | 0 | 484 | 51 | 4 | 18 | 0 |
+| [js-walk](js-walk.rofl.md) | 261 | 98 | 15 | 79 | 0 | 490 | 51 | 4 | 18 | 0 |
 
-3326 heads without a phrase across these files.
+3350 heads without a phrase across these files.
 
 ## Proposed renames
 

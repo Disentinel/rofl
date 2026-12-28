@@ -667,6 +667,22 @@ In the walk:
    - [`list_use`](#list_use)(X, O, K);
    - N is el(K).
 
+> `this.clients = agent.clients`: the list is the other's, and what is put in it here lies there
+
+`puts`(Y, el(L), V) if all of:
+  - [`lent_list`](#lent_list)(CD, K, Y, L);
+  - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and K;
+  - a node N [reads the key](js-bundles.rofl.md#mem) of X a key P;
+  - [`adds`](js-text.rofl.md#adds)(P, I);
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node V at an index I.
+
+<a id="lent_list"></a>`lent_list`(CD, K, Y, L) if all of:
+  - [`sets_this`](js-text.rofl.md#sets_this)(CD, K, V);
+  - a node V [reads the key](js-bundles.rofl.md#mem) of a node Y a key L;
+  - [`listed`](#listed)(something, L);
+  - unless Y [is the this of](js-text.rofl.md#this_of) some function.
+
 > what the list or the map is made with lies in it too: `tasks = [first]`, `new Set([a])`, `new Map([["add", f]])`
 
 A class keeps el(K) and V if [`sets_this`](js-text.rofl.md#sets_this)(it, K, L) and [`lies_from`](#lies_from)(L, V).

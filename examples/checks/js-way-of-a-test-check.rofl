@@ -11,4 +11,9 @@ edb(wt_of). wt_of("text", bare). wt_of("page", page). wt_of("both", bare). wt_of
 edb(wt_open). wt_open("shown", bare).
 wt_missing(N, X) :- wt_of(N, X), not wt_ran(N, X).
 wt_extra(N, X)   :- wt_ran(N, X), not wt_of(N, X), not wt_open(N, X).
+-- (a call written in a test runs a method only where that test made an object of its class, or the test it is written in did: pool.test.js)
+wt_closes(N, K)  :- enters[walk](C, F), arg_at[flow](C, 0, A), literal[value](A, N), class_method[code](_, F), ret[walk](F, X), literal[value](X, K).
+edb(wt_closed). wt_closed(1, "one"). wt_closed(2, "many"). wt_closed(3, "one").
+wt_missing(N, K) :- wt_closed(N, K), not wt_closes(N, K).
+wt_extra(N, K)   :- wt_closes(N, K), not wt_closed(N, K).
 alarm(wt_missing).  alarm(wt_extra).

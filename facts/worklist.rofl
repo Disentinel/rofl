@@ -6012,7 +6012,11 @@ work_state(w_measure_what_nobody_measures, open).
 
 work(w_js_a_method_goes_through_every_compose,
   "WHAT IS LEFT OF THE CALLS NO TEST SAW IN UNDICI (2026-12-27, undici with its tests on the rules of js-walk-origins.rofl): 4858, of them 1322 the origins brought and 592 of those false by the file alone (the test never makes the handler's interceptor). `request(opts) { this.dispatch(opts, handler) }` of the class is asked what `dispatch` is, and the answer is the steps of every `compose` of the program (`asks_folded`), so a handler of one test is handed to the interceptors of all, retry-handler.js and deduplication-handler.js first (some 60 names at each of a dozen lines). Next: the run of the method said of the object it was called on, `client.request()` with the `compose` that made this client.").
-work_state(w_js_a_method_goes_through_every_compose, open).
+work_state(w_js_a_method_goes_through_every_compose, done).
+work_closed_by(w_js_a_method_goes_through_every_compose, "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+work_closed_by(w_js_a_method_goes_through_every_compose, "domains/cs/software/code/js/rules/js-walk-tables.rofl").
+work_closed_by(w_js_a_method_goes_through_every_compose, "examples/checks/v8/src/composed-object.js").
+work_closed_by(w_js_a_method_goes_through_every_compose, "examples/checks/js-way-of-a-test-check.rofl").
 work(w_facts_given_of_a_view_are_lost,
   "FACTS GIVEN OF A VIEW BESIDE ITS RULES WERE LOST TO ITS READERS, AND NOTHING SAID SO (2026-12-28, found asking ROFL about the code of its models: es_writes_arg declared a view lost 14 facts). DONE: such a view keeps its rows, so every reader sees both, in both engines; a fact that comes to an evaluated, kept or live world turns the view.").
 work_state(w_facts_given_of_a_view_are_lost, done).
@@ -6093,3 +6097,6 @@ work_state(w_js_a_pair_given_back_is_of_each_call, open).
 work(w_js_a_promise_kept_and_given_back,
   "A PROMISE KEPT IN A FIELD, A Map OR AN OUTER NAME AND GIVEN BACK BY A FUNCTION IS NOT KNOWN AS ONE (2026-12-28): `wait() { return this.#p; }`, `return cache.get(a)`, `let ready = load(); const f = () => ready`. 87 of the 1401 promises left alone in 400 random programs, and `fastify.ready()`, which gives back a field holding Promise.withResolvers().promise. On the tests of avvio, pino, async and fastify 121 of 300 are not named: 108 are `fastify.close()`, a promise of the package avvio (with its code in the scan 107 of them are named), six of async come through awaitify over a list of tasks. Next: holds_promise[task] through does[walk] of a member read; a kept promise is often waited for by its keeper, so the judge (js-measure/promises of the project files) must be asked for false ones first.").
 work_state(w_js_a_promise_kept_and_given_back, open).
+work(w_js_a_handler_is_given_to_every_dispatcher,
+  "WHAT IS LEFT OF THE CALLS NO TEST SAW IN UNDICI (2026-12-28, 35 of its test files recorded together with the tests' own calls): 3262, by kind. 1397 lie between two functions of undici: a handler of one interceptor is given to the handlers of all, since `dispatch(opts, handler)` is one parameter for every client; a user may compose them so, and none is cut by what the tests do. 506 run a function of a test from a file that did run another function of that very test: onResponseError of a request that did not fail, right by the code. 503 run a function of a test from a file that ran none of that test. 592 are said at a call written in a file of tests, 264 run a function a test file keeps beside its tests. Next: the 592 and the 264, a handler told by the test it is made in also when it is passed through `this.handler` of an object of undici. A law that cut the functions kept beside tests took 92 and lost 170 real calls in hono, immer and joi: dropped.").
+work_state(w_js_a_handler_is_given_to_every_dispatcher, open).

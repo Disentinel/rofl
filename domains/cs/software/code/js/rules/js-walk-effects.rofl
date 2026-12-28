@@ -32,11 +32,15 @@ does_too[walk](CD, M, CD) :- ctor[walk](CD, M).
 -- (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
 open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(H : whose_answer[walk](C, H)), N > 1.
 whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), class_says[walk](H, G).
-whose_answer[walk](C, G)  :- answer[walk](C, G), not class_says[walk](_, G).
+whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), wraps_it[walk](G, M), class_says[walk](H, M).
+whose_answer[walk](C, G)  :- answer[walk](C, G), not class_says[walk](_, G), not wraps_it[walk](G, _).
 whose_answer[walk](C, G)  :- answer[walk](C, G), not on_a_member[walk](C).
 on_a_member[walk](C)     :- loaned_call[walk](C), callee[walk](C, N), a_mem[walk](N).
 class_says[walk](CD, G)  :- field[walk](CD, _, G), is_fn[walk](G).
 class_says[walk](CD, G)  :- kept[walk](CD, _, G), of_class[walk](CD, G).
+-- (nor is `this.was = this.send; this.send = wrap.call(this)` another answer: what wrap gives back lies over the method it was put aside for)
+wraps_it[walk](G, M)    :- puts_aside[walk](CD, K, X), runs[walk](X, B), ret[walk](B, Y), node_of[flow](Y, G), look[walk](CD, K, M), M != G.
+puts_aside[walk](CD, K, X) :- sets_this[walk](CD, W, V), own_mem[walk](CD, V, K), W != K, sets_this[walk](CD, K, X), callee[walk](X, _).
 -- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
 answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G), not box_builds[walk](C, G).

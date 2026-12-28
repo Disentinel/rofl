@@ -18,7 +18,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [handed_fn](js-callgraph.rofl.md#handed_fn)
-- from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [own_key](js-dataflow.rofl.md#own_key)
+- from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
@@ -27,7 +27,7 @@ Reads:
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed)
-- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
+- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
@@ -145,8 +145,16 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`answer`](#answer)(C, G);
    - [`on_a_member`](#on_a_member)(C);
    - [`class_says`](#class_says)(H, G);
-2. if [`answer`](#answer)(C, H), unless [`class_says`](#class_says)(something, H);
-3. if [`answer`](#answer)(C, H), unless [`on_a_member`](#on_a_member)(C).
+2. if all of:
+   - [`answer`](#answer)(C, G);
+   - [`on_a_member`](#on_a_member)(C);
+   - [`wraps_it`](#wraps_it)(G, M);
+   - [`class_says`](#class_says)(H, M);
+3. if all of:
+   - [`answer`](#answer)(C, H);
+   - unless [`class_says`](#class_says)(something, H);
+   - unless [`wraps_it`](#wraps_it)(H, something);
+4. if [`answer`](#answer)(C, H), unless [`on_a_member`](#on_a_member)(C).
 
 <a id="on_a_member"></a>`on_a_member`(C) if all of:
   - [`loaned_call`](#loaned_call)(C);
@@ -157,6 +165,23 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 
 1. if a class CD [holds for its objects](js-prototypes.rofl.md#field) some key and G, and G [is a function](js-text.rofl.md#is_fn);
 2. if a class CD [keeps](js-walk-language.rofl.md#kept) some key and G, and [`of_class`](#of_class)(CD, G).
+
+> (nor is `this.was = this.send; this.send = wrap.call(this)` another answer: what wrap gives back lies over the method it was put aside for)
+
+<a id="wraps_it"></a>`wraps_it`(G, M) if all of:
+  - [`puts_aside`](#puts_aside)(CD, K, X);
+  - [`runs`](js-callgraph.rofl.md#runs)(X, B) in the walk;
+  - B [gives back](js-text.rofl.md#ret) a node Y;
+  - Y [holds the node](js-dataflow.rofl.md#node_of) G;
+  - [`look`](js-walk-objects.rofl.md#look)(CD, K, M);
+  - M differs from G.
+
+<a id="puts_aside"></a>`puts_aside`(CD, K, X) if all of:
+  - [`sets_this`](js-text.rofl.md#sets_this)(CD, W, V);
+  - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) V and K;
+  - W differs from K;
+  - [`sets_this`](js-text.rofl.md#sets_this)(CD, K, X);
+  - an invocation X [calls what is at](js-jsx.rofl.md#callee) some node.
 
 > `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 

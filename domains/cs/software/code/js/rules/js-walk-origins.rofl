@@ -167,4 +167,28 @@ put_first[walk](S, M)      :- step_at[walk](S, I, _, M), K is I - 1, not step_of
 does[walk](B, back(sp(M, J))) :- put_over[walk](M, J, B).
 jobs[walk](sp(M, J), T)    :- put_over[walk](M, J, _), socket[walk](M, J, T).
 plain_t[walk](sp(M, J))    :- put_over[walk](M, J, _).
-handed_by[walk](M, J, B)   :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](Z, J, F, _), arg[walk](Z, J, A), takes[walk](A, B), B != Z.
+handed_by[walk](M, J, B)   :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](Z, J, F, _), arg[walk](Z, J, A), takes[walk](A, B), B != Z, not own_start[walk](F, B, _).
+
+-- WHAT IS COMPOSED IS THE OBJECT IT WAS COMPOSED ON, but for what the trap gives: `new Client().compose(a).close()` is the `close` of Client
+-- and not of every heir of the class `compose` is written in; and the go the first step is put over, `this.go.bind(this)`, is that object's.
+--   over_self(S, R)       the call S gives back R under a trap;  own_start(F, B, K): in F, B is `this.K`, or that bound
+self_proxy[walk](F, T)     :- ret[walk](F, X), far_trap[walk](X, T), proxied[walk](X, O, _), this_of[walk](O, F).
+self_says[walk](K)        :- self_proxy[walk](F, _), field[walk](_, K, F).
+over_self[walk](S, R)      :- self_says[walk](K), callee[walk](S, N), mem[walk](N, R, K).
+trap_gives[walk](F, K)     :- self_gives[walk](F, K, _).
+self_gives[walk](F, K, V)  :- self_proxy[walk](F, T), given_for[walk](T, K, V).
+over_call[walk](S, F)      :- over_self[walk](S, _), self_proxy[walk](F, _).
+asked_over[walk](R, F, J)  :- over_self[walk](S, R), over_call[walk](S, F), runs[walk](S, F), result[walk](S, J).
+asked_over[walk](R, F, J)  :- over_self[walk](S, R), over_call[walk](S, F), runs[walk](S, F), inner[walk](S, _, J).
+does[walk](R, at(K, J))    :- asked_over[walk](R, F, at(K, J)), not trap_gives[walk](F, K).
+does[walk](R, at(K, J))    :- asked_over[walk](R, F, T), asks_by[walk](T, K, J), not trap_gives[walk](F, K).
+does[walk](R, put(K, V))   :- asked_over[walk](R, _, put(K, V)).
+lands[walk](V, J)          :- asked_over[walk](_, F, at(K, J)), self_gives[walk](F, K, V).
+lands[walk](V, J)          :- asked_over[walk](_, F, T), asks_by[walk](T, K, J), self_gives[walk](F, K, V).
+does[walk](R, what(A))     :- asked_over[walk](R, _, what(A)).
+own_start[walk](F, B, K)   :- fold_call[walk](Z, _, F, _), arg[walk](Z, _, A), takes[walk](A, B), mem[walk](B, T, K), this_of[walk](T, F).
+own_start[walk](F, B, K)   :- fold_call[walk](Z, _, F, _), arg[walk](Z, _, A), takes[walk](A, B), takes[walk](B, N), mem[walk](N, T, K), this_of[walk](T, F).
+own_first[walk](S, M, J, K) :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](_, J, F, _), own_start[walk](F, _, K).
+does[walk](R, at(K, sp(M, J))) :- own_first[walk](S, M, J, K), over_self[walk](S, R).
+jobs[walk](sp(M, J), T)    :- own_first[walk](_, M, J, _), socket[walk](M, J, T).
+plain_t[walk](sp(M, J))    :- own_first[walk](_, M, J, _).

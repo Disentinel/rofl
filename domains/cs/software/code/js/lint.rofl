@@ -374,7 +374,6 @@ shape_owed(re415cafd, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(reea2f78a, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
 shape_owed(rf4848d44, instances_meet, w_js_rules_that_read_much_for_little).  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, U), re
 shape_owed(rff5b4e00, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
-shape_owed(r8d11dc3e, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(r65c81c8d, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](X, J) :- typed_same[walk](C, X), does[walk](C, J).
 shape_owed(r6d0672e0, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](A, J) :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J), not by_caller[walk](C, A).
 shape_owed(ra070ae1c, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](X, at(each, J)) :- moves_list[walk](C, X), open[walk](C, T), j_at[walk](T, nth(_), J).
@@ -388,3 +387,4 @@ shape_owed(r0a648a28, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(r31dacc38, instances_meet, w_js_rules_that_read_much_for_little).  -- holds[walk](O, at(each, J)) :- at_obj[walk](O, gu(U)), literal_obj[walk]
 shape_owed(re8133b55, instances_meet, w_js_rules_that_read_much_for_little).  -- goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, X), hands_rd[wal
 shape_owed(rcb0dbc7d, instances_meet, w_js_rules_that_read_much_for_little).  -- does[walk](R, at(K2, J)) :- laid_call[walk](R,
+shape_owed(rea357168, instances_meet, w_js_rules_that_read_much_for_little).  -- inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).

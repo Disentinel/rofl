@@ -79,6 +79,12 @@ ran[v8]("compose-steps.js", "door").
 ran[v8]("compose-steps.js", "loud").
 ran[v8]("compose-steps.js", "quiet").
 ran[v8]("compose-steps.js", "twice").
+ran[v8]("composed-object.js", "calm").
+ran[v8]("composed-object.js", "far-close").
+ran[v8]("composed-object.js", "far-go").
+ran[v8]("composed-object.js", "loud").
+ran[v8]("composed-object.js", "near-close").
+ran[v8]("composed-object.js", "near-go").
 ran[v8]("copied.js", "again").
 ran[v8]("copied.js", "custom").
 ran[v8]("copied.js", "each").
@@ -296,6 +302,8 @@ ran[v8]("rows-kept.js", "rk.first").
 ran[v8]("rows-kept.js", "rk.u").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
+ran[v8]("shared-map.js", "mock-pool").
+ran[v8]("shared-map.js", "pool").
 ran[v8]("slots-of-a-hook.js", "f of one").
 ran[v8]("slots-of-a-hook.js", "f of two").
 ran[v8]("slots.js", "made").
@@ -590,6 +598,16 @@ saw[v8]("compose-steps.js", "sent", "loud").
 saw[v8]("compose-steps.js", "twice-over", "base").
 saw[v8]("compose-steps.js", "twice-over", "quiet").
 saw[v8]("compose-steps.js", "two", "twice").
+saw[v8]("composed-object.js", "calm-over", "far").
+saw[v8]("composed-object.js", "far", "calm").
+saw[v8]("composed-object.js", "farClose", "fc").
+saw[v8]("composed-object.js", "farSend", "calm").
+saw[v8]("composed-object.js", "given", "fc").
+saw[v8]("composed-object.js", "kept", "nc").
+saw[v8]("composed-object.js", "loud-over", "near").
+saw[v8]("composed-object.js", "made", "nc").
+saw[v8]("composed-object.js", "near", "loud").
+saw[v8]("composed-object.js", "nearClose", "nc").
 saw[v8]("container.js", "bx.1", "b1").
 saw[v8]("container.js", "bx.2", "b2").
 saw[v8]("container.js", "bx.3", "b3").
@@ -1236,6 +1254,8 @@ saw[v8]("scope.js", "tdz", "ReferenceError").
 saw[v8]("scope.js", "through", "e1").
 saw[v8]("scope.js", "typeErr", true).
 saw[v8]("scope.js", "varUndef", undefined).
+saw[v8]("shared-map.js", "mock", "mock-pool").
+saw[v8]("shared-map.js", "plain", "pool").
 saw[v8]("slots-of-a-hook.js", "a", "a").
 saw[v8]("slots-of-a-hook.js", "b", "b").
 saw[v8]("slots-of-a-hook.js", "called in one", "one").

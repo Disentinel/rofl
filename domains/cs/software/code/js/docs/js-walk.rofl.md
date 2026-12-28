@@ -46,7 +46,7 @@ Reads:
 - from js-walk-lists: [asks_nth](js-walk-lists.rofl.md#asks_nth), [el_mem](js-walk-lists.rofl.md#el_mem), [on_list](js-walk-lists.rofl.md#on_list), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind), [length_test](js-walk-literals.rofl.md#length_test)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [filled_call](js-walk-objects.rofl.md#filled_call), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out), [owned](js-walk-objects.rofl.md#owned)
-- from js-walk-origins: [of_step](js-walk-origins.rofl.md#of_step)
+- from js-walk-origins: [of_step](js-walk-origins.rofl.md#of_step), [over_call](js-walk-origins.rofl.md#over_call)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path)
 - from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
@@ -853,12 +853,14 @@ F hands out a job N either:
    - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
    - N is run(C);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(X);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(X, F);
    - unless [`of_step`](js-walk-origins.rofl.md#of_step)(X, C);
 2. if all of:
    - a node X [is asked within](js-walk-sources.rofl.md#inner) some frame and run(C);
    - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
    - N is run(C);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(X);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(X, F);
    - unless [`of_step`](js-walk-origins.rofl.md#of_step)(X, C);
 3. if F [is asked with no call at hand](js-walk-closures.rofl.md#loose) run(C) and N is run(C);
 4. if all of:
@@ -866,11 +868,13 @@ F hands out a job N either:
    - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
    - N is run_on(O, C);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(X);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(X, F);
 5. if all of:
    - a node X [is asked within](js-walk-sources.rofl.md#inner) some frame and run_on(O, C);
    - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
    - N is run_on(O, C);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(X);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(X, F);
 6. if F [is asked with no call at hand](js-walk-closures.rofl.md#loose) run_on(O, C) and N is run_on(O, C).
 
 A node E is asked within a frame N and X either:
@@ -893,12 +897,14 @@ F hands out a job N either:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - N is own(O, T);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(C, F);
    - unless [`filled_call`](js-walk-objects.rofl.md#filled_call)(C);
 2. if all of:
    - a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and own(O, T);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - N is own(O, T);
    - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
+   - unless [`over_call`](js-walk-origins.rofl.md#over_call)(C, F);
    - unless [`filled_call`](js-walk-objects.rofl.md#filled_call)(C).
 
 `free`(T) if a job T [is a job of its own](js-walk-questions.rofl.md#tok).

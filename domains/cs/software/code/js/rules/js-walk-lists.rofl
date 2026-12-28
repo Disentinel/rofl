@@ -176,6 +176,9 @@ field_said[walk](CD, V, L) :- takes[walk](V, X), field_said[walk](CD, X, L).
 el_mem[walk](C, O, K)       :- cut_from[walk](C, O, K).
 puts[walk](O, el(K), V) :- list_call[walk](C, P, O, K), adds(P, I), arg_at[flow](C, I, V).
 puts[walk](O, el(K), V) :- assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L), object_of[code](L, X), list_use[walk](X, O, K).
+-- `this.clients = agent.clients`: the list is the other's, and what is put in it here lies there
+puts[walk](Y, el(L), V) :- lent_list[walk](CD, K, Y, L), own_mem[walk](CD, X, K), mem[walk](N, X, P), adds(P, I), callee[walk](C, N), arg_at[flow](C, I, V).
+lent_list[walk](CD, K, Y, L) :- sets_this[walk](CD, K, V), mem[walk](V, Y, L), listed[walk](_, L), not this_of[walk](Y, _).
 -- what the list or the map is made with lies in it too: `tasks = [first]`, `new Set([a])`, `new Map([["add", f]])`
 kept[walk](A, el(K), V) :- sets_this[walk](A, K, L), lies_from[walk](L, V).
 known[walk](el(K))      :- sets_this[walk](_, K, L), lies_from[walk](L, _).

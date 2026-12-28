@@ -35,7 +35,7 @@ Reads:
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of)
-- from js-walk-lists: [listed](js-walk-lists.rofl.md#listed)
+- from js-walk-lists: [lent_list](js-walk-lists.rofl.md#lent_list), [listed](js-walk-lists.rofl.md#listed)
 - from js-walk-literals: [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [called](js-walk-objects.rofl.md#called), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [ran](js-walk-objects.rofl.md#ran), [runs_on](js-walk-objects.rofl.md#runs_on)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
@@ -362,9 +362,9 @@ A node is asked a job J if all of:
 
 <a id="shares_list"></a>`shares_list`(U) if [`lent_new`](#lent_new)(E) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, U).
 
-<a id="lent_new"></a>`lent_new`(E) if [`lent_list`](#lent_list)(O) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O).
+<a id="lent_new"></a>`lent_new`(E) if [`lent_list`](js-walk-lists.rofl.md#lent_list)(O) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O).
 
-<a id="lent_list"></a>`lent_list`(O) either:
+`lent_list`(O) either:
 
 1. if all of:
    - [`put_on`](js-walk-objects.rofl.md#put_on)(O, K, V);

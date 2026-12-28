@@ -54,6 +54,7 @@ is(w_js_settings_read_by_name, instance).
 is(w_js_super_names_its_own_and_its_brothers, instance).
 is(w_js_jsx_two_runtimes, instance).
 is(w_js_a_component_met_by_the_way_of_its_test, instance).
+is(w_js_a_handler_is_given_to_every_dispatcher, instance).
 is(w_js_branch_on_the_number_of_arguments, instance).
 is(w_js_object_made_from_a_descriptor, instance).
 is(w_js_arguments_listed_in_a_binding, instance).
