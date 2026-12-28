@@ -1951,7 +1951,7 @@ it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wro
 `operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
 `ruled_out[error](N, Why)` lists it: `array`, `guard`, `whole`, `nonzero`, `set` (`std/panics.rofl`; `examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 770, 0, 87).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 810, 0, 89).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

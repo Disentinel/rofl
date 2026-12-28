@@ -134,7 +134,7 @@ got(js, when,    shy,   turned,    538,   626, "2026-12-28").  -- of the 88 left
 --   (and none false over 720 programs the rules were not mended on, with bind, spread, defaults, functions handed on; before, 265 false in 1200 calls that hand a function on)
 -- (rust: the kept records of 59 foreign crates, @rust of d904b9e, mended on their calls and on nothing else of theirs.
 -- How each was taken: f_rust_measured_by_every_judge.)
-got(rust, calls,   miss,  record, 100711, 100936, "2026-12-28").   -- the calls the rules were mended on; what no test ran is not here
+got(rust, calls,   miss,  record, 100882, 100958, "2026-12-28").   -- the calls the rules were mended on; what no test ran is not here
 got(rust, calls,   extra, sample,     30,     60, "2026-12-28").   -- of the 2999 rows no run and no machine code shows; by their weight 98.6 % of all 104847 named can happen
 got(rust, drops,   miss,  record,   1017,  1057, "2026-12-28").   -- only a `drop` the crate wrote itself; the rules were mended on these very crates (600 before)
 got(rust, drops,   miss,  compiler, 1014,  1109, "2026-12-28").   -- the same by the text and not by a run; a drop inside a library's type is not seen

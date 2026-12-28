@@ -10,6 +10,7 @@ pub mod builds;
 pub mod by_package;
 pub mod calls;
 pub mod chains;
+pub mod chosen;
 pub mod drops;
 pub mod fails;
 pub mod format;

@@ -136,7 +136,13 @@ rs_iter_op(M) :- gives_by(own_iter, M, How), M != "clone", M != "by_ref", M != "
 rs_iter_op("rev"). rs_iter_op("peek"). rs_iter_op("next"). rs_iter_op("next_if"). rs_iter_op("for_each"). rs_iter_op("last"). rs_iter_op("eq"). rs_iter_op("cmp"). rs_iter_op("unzip"). rs_iter_op("try_fold"). rs_iter_op("try_for_each").
 rs_iter_op("scan"). rs_iter_op("product"). rs_iter_op("rposition"). rs_iter_op("max_by"). rs_iter_op("nth"). rs_iter_op("rfind"). rs_iter_op("rfold"). rs_iter_op("ne").
 lib_asks[rust](A, T, "Iterator", "next") :- handed_far[rust](C, A), ty[rust](A, T), sort_ty[rust](T, S), key_sort[rust](w("Iterator"), S).
-handed_far[rust](C, A) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), not callee_field[rust](F), nth[tree](C, _, A).
+handed_far[rust](C, A) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), not callee_field[rust](F), not only_puts[rust](F), nth[tree](C, _, A).
+-- `Some(walk)`, `Box::new(walk)` puts it in and runs nothing
+only_puts[rust](F) :- ref[value](F, W), rs_only_puts(W).
+only_puts[rust](F) :- member[value](F, _, "into_iter").
+only_puts[rust](F) :- member[value](F, P, "new"), rs_path_end[rust](P, W), rs_only_puts(W).
+edb(rs_only_puts).
+rs_only_puts("Some"). rs_only_puts("Ok"). rs_only_puts("Err"). rs_only_puts("Box"). rs_only_puts("Rc"). rs_only_puts("Arc"). rs_only_puts("Cell"). rs_only_puts("RefCell"). rs_only_puts("Mutex"). rs_only_puts("RwLock").
 handed_far[rust](C, A) :- std_at[rust](C, _, _, M), rs_takes_iter(M), nth[tree](C, _, A).
 callee_field[rust](F) :- asks_of[rust](F, _, _).
 edb(rs_takes_iter).
