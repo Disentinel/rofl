@@ -91,8 +91,7 @@ ambient_effect(Spec, Key, E) :- member_effect[code](Spec, Key, A), eff_of_host(A
 -- surface's default: `console.log` and `console.table` alike are `io`, true and coarse.
 ambient_global_default(Name, E) :- host_global_effect(_, Name, A), eff_of_host(A, E).
 amb_global_member[flow](Name, Key) :- free_global[code](O, Name, _),
-                                      object_of[code](M, O),
-                                      selects[flow](M, Key),
+                                      member_key[flow](M, O, Key),
                                       host_global_effect(_, Name, _),
                                       not host_global_member(_, Name, _).
 ambient_effect(Name, Key, E)       :- amb_global_member[flow](Name, Key),

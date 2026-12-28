@@ -9,12 +9,12 @@ handed_out[flow](N) :- exports_name[code](N, _, _).
 handed_out[flow](N) :- exports_default[code](N, _).
 handed_out[flow](N) :- cjs_exports[flow](_, N).
 handed_out[flow](N) :- module_value[flow](_, N).
-handed_out[flow](N) :- arg_at[flow](C, _, A), may_run[code](C, _), node_of[flow](A, N).
+handed_out[flow](N) :- may_run[code](C, _), arg_node[flow](C, _, N).
 handed_out[flow](N) :- returns[flow](_, E), node_of[flow](E, N).
 handed_out[flow](N) :- gen_ret[flow](_, N).
 handed_out[flow](N) :- next_send[flow](_, N).
 handed_out[flow](F) :- cb_fn[flow](F, _).
-handed_out[flow](F) :- external_call[code](C, _), arg_at[flow](C, _, A), node_of[flow](A, F), fn_value[flow](F).
+handed_out[flow](F) :- external_call[code](C, _), arg_node[flow](C, _, F), fn_value[flow](F).
 handed_out[flow](I) :- handed_out[flow](C), sub_inst[flow](C, I).
 handed_out[flow](I) :- handed_out[flow](C), inst_of[flow](I, C).
 handed_out[flow](C) :- handed_out[flow](I), inst_of[flow](I, C).
@@ -33,10 +33,10 @@ handed_out[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
 -- down from an escaping function along each way a throw goes up, the edge itself unstored
 esc_up[flow](N) :- handed_out[flow](N), fn_node[code](N).
 esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs_here[code](C, G), sync_body[code](G).
-esc_up[flow](G) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, C),
+esc_up[flow](G) :- esc_up[flow](F), awaits_in[code](F, C),
                    may_run[code](C, G), async_body[code](G).
 esc_up[flow](G) :- esc_up[flow](F), async_body[code](F), returns[flow](F, C), may_run[code](C, G), async_body[code](G).
-esc_up[flow](X) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, X).
+esc_up[flow](X) :- esc_up[flow](F), awaits_in[code](F, X).
 esc_up[flow](X) :- esc_up[flow](F), async_body[code](F), returns[flow](F, X).
 esc_up[flow](E) :- esc_up[flow](X), executor[flow](X, E).
 esc_up[flow](G) :- esc_up[flow](X), may_run[code](X, G), async_body[code](G).
@@ -108,7 +108,7 @@ store_pkey[flow](F, J, I, A) :- assign[value](A, L, V), plain_assign[flow](A), c
 store_sym[flow](A) :- store_pkey[flow](_, _, _, A).
 store_pkey_obj[flow](F, J, I, O) :- store_pkey[flow](F, J, I, A), assign[value](A, L, _),
                                       object_of[code](L, Obj), node_of[flow](Obj, O).
-mwrite[flow](O, K, A) :- resolves[code](C, F), store_pkey_obj[flow](F, J, I, O), arg_at[flow](C, J, B), lit_of[flow](B, K),
+mwrite[flow](O, K, A) :- resolves[code](C, F), store_pkey_obj[flow](F, J, I, O), arg_lit[flow](C, J, K),
                          arg_at[flow](C, I, A).
 
 -- every value the function's returns may be, whoever called it: the iterator protocol and `yield*` read this

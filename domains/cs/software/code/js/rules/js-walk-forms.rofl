@@ -3,7 +3,7 @@
 
 -- what a promise comes to: what is handed to `resolve`, wherever it is called; what is handed to `reject` it holds under
 -- `rejected`, and `.catch(e => ..)`, `.then(f, e => ..)` and a `catch` round an `await` read it there
-does[walk](A, J)            :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J), not by_caller[walk](C, A).
+hands_q[walk](C, A)            :- settles[walk](R, C, 0), arg[walk](R, 0, A), not by_caller[walk](C, A).
 lands[walk](A, J)           :- settles[walk](R, C, 1), arg[walk](R, 0, A), does[walk](C, at(rejected, J)).
 -- whatever the promise is of, `then` hands its first function what the promise comes to, and is what that function gives back.
 -- (Asked where that function itself reads the value, runs it or gives it back; one only handed on, `p.then(v => done(v))` in a
@@ -16,9 +16,9 @@ stands_here[walk](U)        :- then_first[walk](U), object_of[code](_, U).
 stands_here[walk](U)        :- then_first[walk](U), callee[value](_, U).
 stands_here[walk](U)        :- then_first[walk](U), returns[flow](_, U).
 queued[walk](M)             :- assign[value](_, L, M), object_of[code](L, _).
-then_does[walk](M, X, F)    :- x_then[walk](M, X, "then"), arg_at[flow](M, 0, A), node_of[flow](A, F), fn_value[flow](F).
+then_does[walk](M, X, F)    :- x_then[walk](M, X, "then"), arg_node[flow](M, 0, F), fn_value[flow](F).
 has[walk](C, rejected, V)   :- x_refuse[walk](C), arg_at[flow](C, 0, V).
-mem[walk](U, X, rejected)   :- on_reject[walk](M, X, I), arg_at[flow](M, I, A), node_of[flow](A, F), param[walk](U, F, 0).
+mem[walk](U, X, rejected)   :- on_reject[walk](M, X, I), arg_node[flow](M, I, F), param[walk](U, F, 0).
 does[walk](X, at(rejected, to(U))) :- caught_wait[walk](U, X), busy[walk](U).
 asker[walk](U)              :- caught_wait[walk](U, _).
 caught_wait[walk](U, X)     :- x_await[walk](A, X), x_try[walk](A, T), x_catch[walk](T, P), x_use[walk](U, P).
@@ -86,7 +86,7 @@ in_view[walk](T)            :- takes[walk](T, B), empty_object[walk](B).
 arg[walk](X, J, A)          :- tagged[value](X, _, T), template_part[value](T, I, A), not literal[value](A, _), J is (I + 1) / 2.
 
 -- a pattern whose place is a member: `[o.f, o.g] = pair`, `for (o.f of xs)`
-puts[walk](O, K, into(T))   :- into_at[walk](T), object_of[code](T, O), selects[flow](T, K).
+puts[walk](O, K, into(T))   :- into_at[walk](T), member_key[flow](T, O, K).
 into_at[walk](T)            :- pattern_elem[value](_, _, T), object_of[code](T, _).
 into_at[walk](T)            :- iterates[value](_, T, _), object_of[code](T, _).
 mem[walk](into(T), P, nth(I)) :- pattern_elem[value](P, I, T), into_at[walk](T).

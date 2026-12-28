@@ -15,7 +15,7 @@ made_at[walk](F, U)         :- made_at[walk](F, T), arg_at[flow](C, I, T), own_p
 own_param[walk](F, C, I, U) :- own_run[walk](F, C, H), param[walk](U, H, I).
 own_run[walk](F, C, H)      :- resolves[code](C, H), inside[tree](F, H), makes_fn[walk](F, _).
 runs_over[walk](F, C, I, J) :- made_at[walk](F, T), arg_at[flow](C, J, T), callee[value](C, N), param[walk](N, F, I).
-initialiser[walk](E, M, J)  :- runs_over[walk](F, _, I, J), resolves[code](E, F), arg_at[flow](E, I, A), node_of[flow](A, M), fn_value[flow](M).
+initialiser[walk](E, M, J)  :- runs_over[walk](F, _, I, J), resolves[code](E, F), arg_node[flow](E, I, M), fn_value[flow](M).
 made_cls[walk](E)           :- initialiser[walk](E, _, _).
 made_by_fn[walk](E, F)      :- made_cls[walk](E), resolves[code](E, F).
 cls[walk](E)                :- of_maker[walk](E).
@@ -27,8 +27,7 @@ in_class[walk](T, E)        :- the_new[walk](T, E).
 -- maker keeps on what it gives back
 runs_inits[walk](F, K, I)   :- makes_fn[walk](F, G), kept_on[walk](G, K, H), made_at[walk](F, U), param[walk](U, H, I).
 kept_on[walk](G, K, H)      :- makes_fn[walk](_, G), node_of[flow](X, G), mwrite_at[flow](X, K, V), node_of[flow](V, H), fn_value[flow](H).
-kept_on[walk](G, K, H)      :- makes_fn[walk](_, G), node_of[flow](X, G), arg_at[flow](C, 0, X), es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 1, KN),
-                               lit_of[flow](KN, K), arg_at[flow](C, 2, D), has[walk](D, "value", V), node_of[flow](V, H), fn_value[flow](H).
+kept_on[walk](G, K, H)      :- makes_fn[walk](_, G), arg_node[flow](C, 0, G), es_static_call[code](C, "Object", "defineProperty", _), arg_lit[flow](C, 1, K), arg_at[flow](C, 2, D), has[walk](D, "value", V), node_of[flow](V, H), fn_value[flow](H).
 stands_on[walk](E, B)       :- made_on[walk](E, B).
 made_on[walk](E, B)         :- the_new[walk](T, E), arg_at[flow](C, I, T), callee[value](C, N), mem[walk](N, X, K), names_made[walk](X, B), made_by_fn[walk](B, F),
                                runs_inits[walk](F, K, I).
@@ -58,7 +57,7 @@ of_maker[walk](part(E, K))  :- has_part[walk](E, K).
 part_asked[walk](of_one(part(E, K)), T) :- need[walk](O, K, T), has_part[walk](E, K), class_of[walk](O, E), not of_any[walk](O).
 part_asked[walk](any(part(E, K)), T) :- need[walk](any(E), K, T), has_part[walk](E, K).
 inst[walk](P, T)            :- part_asked[walk](P, T).
-inst[walk](P, at(K, J))     :- part_asked[walk](P, T), jobs[walk](T, at(K, J)).
+inst[walk](P, at(K, J))     :- part_asked[walk](P, T), jobs_few[walk](T, at(K, J)).
 class_else[walk](of_one(P), P) :- part_asked[walk](of_one(P), _).
 of_any[walk](any(CD))       :- cls[walk](CD).
 -- `zod.run = zod.parse` in the maker: of every class it makes

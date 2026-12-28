@@ -46,7 +46,7 @@ does[walk](A, gd(U)) :- back_door[walk](A, U, C, _), busy[walk](C).
 at_door[walk](gd(U), U, C) :- back_door[walk](_, U, C, _), busy[walk](C).
 tok_b[walk](T)     :- at_door[walk](T, _, _).
 tok_b[walk](gu(U)) :- at_door[walk](_, U, _).
-jobs[walk](gu(U), J) :- at_door[walk](_, U, C), does[walk](C, J).
+jobs[walk](gu(U), J) :- at_door[walk](_, U, C), does_few[walk](C, J).
 doors_in[walk](T, U) :- at_door[walk](T, U, _).
 -- `request(..): Response | Promise<Response>`: what a function declared so gives back is a thing of the host, and no object of a class
 -- of the program: what is asked of the result stands behind a door, `gd(ty(F))`, that such an object does not pass. A class that stands
@@ -147,10 +147,10 @@ bound[walk](F) :- own_thru[walk](F, _, _).
 
 -- THE RESULT: what does not depend on the object goes to the source at once
 result[walk](C, J) :- does[walk](C, J), callee[walk](C, _), not under_key[walk](C, _), not class_by_call[walk](C), not of_tree[walk](C).
-result[walk](N, J) :- does[walk](N, J), reads[walk](N).
+result[walk](N, J) :- does_few[walk](N, J), reads[walk](N).
 reads[walk](N) :- settled[walk](N, F), getter[walk](F), a_mem[walk](N).
 a_mem[walk](N) :- mem[walk](N, _, _).
-does[walk](A, J) :- does[walk](C, J), back_to[walk](C, A), not put_back[walk](C, A), not class_by_call[walk](C).
+hands_q[walk](C, A) :- back_to[walk](C, A), not put_back[walk](C, A), not class_by_call[walk](C).
 -- (of a string only which one it is, and each call its own argument too)
 -- (which job wants the text is one row, whatever is asked of it)
 does[walk](A, what(X)) :- text_for[walk](A, T), asks_what[walk](T, X).

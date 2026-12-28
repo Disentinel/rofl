@@ -32,10 +32,9 @@ Reads:
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
-- from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of)
 - from js-env: [reaches](js-env.rofl.md#reaches)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the main:
   - <a id="lib_static_shape"></a>`lib_static_shape`
 
@@ -67,10 +66,9 @@ In the audit:
 
 In the code:
 
-<a id="es_static"></a>A node selects the static Key of Name from a release Rel if all of:
+<a id="es_static"></a>N selects the static Key of Name from a release Rel if all of:
   - a node O [is the global](#es_global) Name of some release with some form;
-  - it [reads a key of](js-structure.rofl.md#object_of) O;
-  - it [selects](js-dataflow.rofl.md#selects) Key;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key);
   - Name [has the static](#lib_static) Key since Rel.
 
 > a member off a KNOWN global that TypeScript does not carry: a newer
@@ -81,8 +79,7 @@ In the audit:
 
 <a id="es_static_unattributed"></a>A node selects an unattributed static Key of Name if all of:
   - a node O [is the global](#es_global) Name of some release with some form;
-  - it [reads a key of](js-structure.rofl.md#object_of) O;
-  - it [selects](js-dataflow.rofl.md#selects) Key;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(it, O, Key);
   - unless Name [has the static](#lib_static) Key since some release.
 
 > a well-known symbol or `Math.PI` is a KEY and not a call; `lib_static_shape`
@@ -181,10 +178,9 @@ In the audit:
 <a id="es_instance_unattributed"></a>A call calls an unattributed instance member Key of Name if all of:
   - it [is unresolved](js-callgraph.rofl.md#unresolved_call) with some shape;
   - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
-  - O [holds the node](js-dataflow.rofl.md#node_of) X;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key);
+  - a node O [holds the node](js-dataflow.rofl.md#node_of) X;
   - X [is an instance](#es_instance) of Name from some release;
-  - N [selects](js-dataflow.rofl.md#selects) Key;
   - unless Name [has the prototype](#lib_global_prototype) some prototype.
 
 > the world of execution (suspends, hidden_call, transfers, fallback, coerces) and narrows in [type]: the doc's «Миры поведения»

@@ -1,7 +1,7 @@
 -- js-walk-literals.rofl — AN OBJECT WRITTEN AS A LITERAL, A MODULE, `globalThis`, AN OBJECT A FUNCTION WRITES FOR EACH CALL. A part of the walk (js-walk.rofl says what a job is).
 
 -- AN OBJECT WRITTEN AS A LITERAL, OR A MODULE
-holds[walk](O, J) :- in_literal[walk](T, O), does[walk](T, J).
+holds[walk](O, J) :- in_literal[walk](T, O), does_few[walk](T, J).
 in_literal[walk](T, O) :- this_of[walk](T, M), has[walk](O, _, M), not describes[walk](M, _).
 holds[walk](O, at(KK, TT)) :- does[walk](O, at(KK, TT)), thing[walk](O).
 holds[walk](O, put(KK, TT)) :- does[walk](O, put(KK, TT)), thing[walk](O).
@@ -29,7 +29,7 @@ born[walk](C) :- gets_lit[walk](C, _).
 -- ...and a call on what that maker gives, `const p = other(w); p.push(x)`, runs f and never the `push` that f was laid over
 laid_under[walk](X, F) :- call_of_made[walk](X, K, M), lays_over[walk](M, K, F).
 lays_over[walk](M, K, F) :- gets_lit[walk](C, O), ret_lit[walk](M, C), laid_at_once[walk](M, C, K), has[walk](O, K, F), is_fn[walk](F).
-laid_at_once[walk](M, C, K) :- gets_lit[walk](C, _), comes_to[walk](X, C), object_of[code](L, X), selects[flow](L, K), assign[value](A, L, _), plain_assign[flow](A), nth[tree](P, _, A), body[value](M, P).
+laid_at_once[walk](M, C, K) :- gets_lit[walk](C, _), comes_to[walk](X, C), member_key[flow](L, X, K), assign[value](A, L, _), plain_assign[flow](A), nth[tree](P, _, A), body[value](M, P).
 call_of_made[walk](X, K, M) :- lays_over[walk](M, _, _), resolves[code](E, M), decl_value[flow](D, E), not assign_binder[code](_, D), binder_read[code](D, _, _, R), member_call[flow](X, R, K).
 hands_lit[walk](H, O) :- ret_lit[walk](H, O), literal_obj[walk](O).
 hands_lit[walk](H, O) :- ret_lit[walk](H, C), resolves[code](C, G), hands_lit[walk](G, O).
@@ -47,7 +47,7 @@ lands[walk](V, J)       :- asked[walk](E, K, J), whole_world[walk](E), on_world[
 -- (written at several places it is the place `glob(K)` of js-text.rofl here too: 120 tests keep `globalThis.fetch` to put
 -- it back, and each of the 389 values put there was asked what each of the 120 is asked)
 lands[walk](glob(K), J) :- asked[walk](E, K, J), whole_world[walk](E), put_often[walk](K).
-does[walk](V, T)        :- also_put[walk](G, V), does[walk](G, T).
+hands_q[walk](G, V)        :- also_put[walk](G, V).
 also_put[walk](G, V)    :- on_world[walk](K, V), put_often[walk](K), not global_put[walk](K, V), G = glob(K).
 
 -- AN OBJECT A FUNCTION WRITES FOR EACH CALL (`function opts(p) { return { port: p } }`, `const o = {}; o.port = p; return o`):
@@ -73,7 +73,7 @@ from_up[walk](C, U) :- from_up[walk](C, T), j_lit[walk](T, U).
 lands[walk](A, J) :- from_up[walk](C, U), by_call[walk](C, I, K), j_at[walk](U, K, J), arg[walk](C, I, A), not a_param[walk](A).
 -- so at the literal itself only what is asked of it in place is asked of every call
 per_call[walk](O, K) :- keeps_param[walk](O, K, _, _), literal_obj[walk](O).
-in_place[walk](O, T) :- per_call[walk](O, _), does[walk](O, T), not_back[walk](T), full[walk](T).
+in_place[walk](O, T) :- per_call[walk](O, _), does_full[walk](O, T), not_back[walk](T).
 in_place[walk](O, U) :- in_place[walk](O, T), j_lit[walk](T, U).
 kind_at(not_back, as). kind_at(not_back, fd). kind_at(not_back, cp).
 not_back[walk](J) :- tok[walk](J), Kind is functor_of(J), kind_at(not_back, Kind).

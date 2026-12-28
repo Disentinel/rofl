@@ -20,7 +20,7 @@ default: walk
 
 Reads:
 
-- from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
+- from js-bundles: [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [behind](js-concurrency.rofl.md#behind)
@@ -44,7 +44,7 @@ Reads:
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out)
 - from js-walk-origins: [for_name](js-walk-origins.rofl.md#for_name)
-- from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok)
+- from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem)
 - from js-walk-values, in the flow: [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the tree:
@@ -107,11 +107,10 @@ In the walk:
 
 > (the target in sight; one that lies in a field, `new Proxy(instance.ctx, traps)`, is that of every instance, and is not asked)
 
-A node is asked a job J if all of:
+`hands_q`(P, T) if all of:
   - [`lets_whole`](#lets_whole)(P);
-  - [`proxied`](#proxied)(P, it, something);
-  - [`one_target`](#one_target)(it);
-  - a node P [is asked](js-bundles.rofl.md#does) J.
+  - [`proxied`](#proxied)(P, T, something);
+  - [`one_target`](#one_target)(T).
 
 <a id="one_target"></a>`one_target`(T) if all of:
   - [`proxied`](#proxied)(something, T, something);
@@ -120,7 +119,7 @@ A node is asked a job J if all of:
 
 > (`function reactive(o) { return new Proxy(o, traps) }`: each call's own argument, and not the arguments of all the calls)
 
-A node is asked a job J if [`given_proxy`](#given_proxy)(C, it) and a node C [is asked](js-bundles.rofl.md#does) J.
+`hands_q`(C, X) if [`given_proxy`](#given_proxy)(C, X).
 
 <a id="given_proxy"></a>`given_proxy`(C, X) if all of:
   - [`proxy_of`](#proxy_of)(F, I);
@@ -727,23 +726,17 @@ A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](j
 
 <a id="by_owner"></a>`by_owner`(F, T) if [`part_is`](#part_is)(F, something) and F [hands out](js-walk-objects.rofl.md#out) own(something, T).
 
-`opened`(U) if all of:
-  - [`by_owner`](#by_owner)(something, T);
-  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
-  - U [is a door](js-walk-lists.rofl.md#tok_b).
+<a id="owner_jobs"></a>`owner_jobs`(F, U) if [`by_owner`](#by_owner)(F, T) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, U).
+
+`opened`(U) if [`owner_jobs`](#owner_jobs)(something, U) and a job U [is a door](js-walk-lists.rofl.md#tok_b).
 
 `reads_in`(E, N) either:
 
 1. if all of:
-   - [`by_owner`](#by_owner)(F, T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) at(something, to(N));
+   - [`owner_jobs`](#owner_jobs)(F, at(something, to(N)));
    - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
    - E is rt(F);
-2. if all of:
-   - [`by_owner`](#by_owner)(F, T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
-   - [`reads_in`](#reads_in)(U, N);
-   - E is rt(F).
+2. if [`owner_jobs`](#owner_jobs)(F, U), [`reads_in`](#reads_in)(U, N), and E is rt(F).
 
 > WHAT A FUNCTION FROM BEHIND A PROXY IS HANDED: a function is run by its body, `draft.items.find((x) => ..)`; of anything else nothing is carried
 

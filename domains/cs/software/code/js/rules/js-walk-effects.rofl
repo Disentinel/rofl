@@ -12,7 +12,7 @@ o_site[walk](C, T, "") :- is_host[walk](X, T), does[walk](X, run(C)).
 o_site[walk](C, T, K) :- is_host[walk](X, T), mem[walk](N, X, K), does[walk](N, run(C)).
 o_site[walk](C, R, K) :- is_host[walk](X, T), does[walk](X, run(C)), cat[walk](R, K, T).
 -- `promisify(read)` is read
-does[walk](A, J) :- promised[walk](P, A), does[walk](P, J).
+hands_q[walk](P, A) :- promised[walk](P, A).
 promised[walk](P, A) :- callee[walk](P, N), e_root[walk](N, "util.promisify"), arg[walk](P, 0, A).
 -- who does it: the function the call stands in, or the file, for code at its top
 view does_it(C, F).
@@ -92,18 +92,18 @@ default_run[walk](C, D, G) :- many_ways[walk](C), runs[walk](dc(C, D), G), enter
 -- (`this.lookup = opts.lookup ?? this.#ask`, a method of its own)
 default_run[walk](C, D, G) :- many_ways[walk](C), callee[walk](C, N), own_mem[walk](CD, N, K), kept[walk](CD, K, L), logical[value](L, _, _, D), default_at[walk](D),
                               node_of[flow](D, G), answer[walk](C, G).
-does[walk](D, run(dc(C, D)))  :- default_val[walk](D), does[walk](D, run(C)), callee[walk](C, _).
-does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, T), jobs[walk](T, run(C)), callee[walk](C, _).
+does[walk](D, run(dc(C, D)))  :- default_val[walk](D), does_few[walk](D, run(C)), callee[walk](C, _).
+does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, T), jobs_few[walk](T, run(C)), callee[walk](C, _).
 does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, R), rd_in[walk](R, run(C)), callee[walk](C, _).
 does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, R), rd_in[walk](R, to(N)), callee[walk](C, N).
-does[walk](D, at(K, dq(C, D))) :- default_val[walk](D), does[walk](D, at(K, to(N))), callee[walk](C, N).
-does[walk](D, at(K, dq(C, D))) :- default_tok[walk](D, T), jobs[walk](T, at(K, to(N))), callee[walk](C, N).
+does[walk](D, at(K, dq(C, D))) :- default_val[walk](D), does_few[walk](D, at(K, to(N))), callee[walk](C, N).
+does[walk](D, at(K, dq(C, D))) :- default_tok[walk](D, T), jobs_few[walk](T, at(K, to(N))), callee[walk](C, N).
 does[walk](D, at(K, dq(C, D))) :- default_tok[walk](D, R), rd_in[walk](R, at(K, to(N))), callee[walk](C, N).
 jobs[walk](dq(C, D), run(dc(C, D))) :- does[walk](D, at(_, dq(C, D))).
 plain_t[walk](dq(C, D))    :- jobs[walk](dq(C, D), _).
 -- (the tokens D is asked by, and those they go on to)
-default_tok[walk](D, T)    :- default_val[walk](D), does[walk](D, T), tok[walk](T).
-default_tok[walk](D, U)    :- default_tok[walk](D, T), jobs[walk](T, U), tok[walk](U).
+default_tok[walk](D, T)    :- default_val[walk](D), does_tok[walk](D, T).
+default_tok[walk](D, U)    :- default_tok[walk](D, T), jobs_few[walk](T, U), tok[walk](U).
 default_tok[walk](D, U)    :- default_tok[walk](D, R), rd_in[walk](R, U), tok[walk](U).
 default_tok[walk](D, U)    :- default_tok[walk](D, R), goes_to_rd[walk](R, U).
 -- (`rows[i] ||= make()` keeps what it made: nobody is asked there whether he has one of his own)
@@ -364,7 +364,7 @@ of_pkg[walk](W) :- made_key[walk](W, _).
 of_pkg[walk](C) :- gives_member[walk](C, _, _).
 of_pkg[walk](E) :- pkg_here[walk](E, _).
 of_pkg[walk](E) :- pkg_of[walk](E, _).
-asked_of[walk](E, J) :- of_pkg[walk](E), does[walk](E, J).
+asked_of[walk](E, J) :- of_pkg[walk](E), does_few[walk](E, J).
 asked_of[walk](C, J) :- of_pkg[walk](C), result[walk](C, J).
 asked_of[walk](C, J) :- of_pkg[walk](C), inner[walk](C, _, J).
 pkg[walk](E, S) :- pkg_here[walk](E, S), asked_of[walk](E, _).

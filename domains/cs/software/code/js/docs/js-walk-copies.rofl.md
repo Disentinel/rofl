@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [part_of](js-dataflow.rofl.md#part_of)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [has](js-jsx.rofl.md#has)
 - from js-named-calls: [copies](js-named-calls.rofl.md#copies), [put_in](js-named-calls.rofl.md#put_in)
@@ -35,27 +35,27 @@ Reads:
   - <a id="assign"></a>`assign`
   - <a id="call"></a>`call`
 
-<a id="part_of"></a>`part_of`(U, F, I) either:
+`part_of`(U, F, I), in the walk either:
 
 1. if a node U [is an element of](js-text.rofl.md#elof) a node X and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
 2. if [`far_el`](js-walk-forms.rofl.md#far_el)(U, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
-3. if a node U [is the value of](js-bundles.rofl.md#takes) a node X and [`part_of`](#part_of)(X, F, I).
+3. if a node U [is the value of](js-bundles.rofl.md#takes) a node X and [`part_of`](js-dataflow.rofl.md#part_of)(X, F, I) in the walk.
 
 <a id="copied_again"></a>`copied_again`(C, X, F, I) either:
 
 1. if all of:
-   - [`part_of`](#part_of)(X, F, I);
+   - [`part_of`](js-dataflow.rofl.md#part_of)(X, F, I) in the walk;
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
 2. if all of:
-   - [`part_of`](#part_of)(X, F, I);
+   - [`part_of`](js-dataflow.rofl.md#part_of)(X, F, I) in the walk;
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
    - [`kin_call`](#kin_call)(C, F);
    - F [is nearest to](#nearest_v) C.
 
 <a id="copy_of"></a>`copy_of`(V, F, I) either:
 
-1. if [`part_of`](#part_of)(V, F, I);
+1. if [`part_of`](js-dataflow.rofl.md#part_of)(V, F, I) in the walk;
 2. if [`copied_again`](#copied_again)(V, something, F, I);
 3. if V [is the value of](js-bundles.rofl.md#takes) a node X and [`copy_of`](#copy_of)(X, F, I).
 
@@ -154,7 +154,7 @@ Reads:
 
 1. if all of:
    - [`copies`](js-named-calls.rofl.md#copies)(F, I);
-   - [`part_of`](#part_of)(V, F, I);
+   - [`part_of`](js-dataflow.rofl.md#part_of)(V, F, I) in the walk;
    - [`put_in`](js-named-calls.rofl.md#put_in)(X, V);
 2. if all of:
    - [`copies`](js-named-calls.rofl.md#copies)(F, I);
@@ -182,7 +182,7 @@ Reads:
   - [`rebuilds`](#rebuilds)(F).
 
 <a id="rebuilds"></a>`rebuilds`(F) if all of:
-  - [`part_of`](#part_of)(X, F, I);
+  - [`part_of`](js-dataflow.rofl.md#part_of)(X, F, I) in the walk;
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
   - [`kin_call`](#kin_call)(C, F);
   - F [is nearest to](#nearest_v) C.

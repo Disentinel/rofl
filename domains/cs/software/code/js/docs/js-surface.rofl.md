@@ -17,11 +17,11 @@ default: flow
 Reads:
 
 - from js-answers, in the code: [external_call](js-answers.rofl.md#external_call), [may_run](js-answers.rofl.md#may_run), [runs_here](js-answers.rofl.md#runs_here)
-- from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [call_spreads](js-callgraph.rofl.md#call_spreads), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves)
-- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [guarded](js-controlflow.rofl.md#guarded), [in_fn](js-controlflow.rofl.md#in_fn), [reachable](js-controlflow.rofl.md#reachable), [sync_body](js-controlflow.rofl.md#sync_body)
+- from js-callgraph, in the code: [call_spreads](js-callgraph.rofl.md#call_spreads), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves)
+- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [awaits_in](js-controlflow.rofl.md#awaits_in), [caught_here](js-controlflow.rofl.md#caught_here), [guarded](js-controlflow.rofl.md#guarded), [in_fn](js-controlflow.rofl.md#in_fn), [reachable](js-controlflow.rofl.md#reachable), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow: [executor](js-controlflow.rofl.md#executor), [passes_rejection](js-controlflow.rofl.md#passes_rejection), [reject_origin](js-controlflow.rofl.md#reject_origin), [then_call](js-controlflow.rofl.md#then_call), [throw_origin](js-controlflow.rofl.md#throw_origin)
 - from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [call_like](js-dataflow.rofl.md#call_like), [computed_key](js-dataflow.rofl.md#computed_key), [corpus_file](js-dataflow.rofl.md#corpus_file), [exports_default](js-dataflow.rofl.md#exports_default), [exports_name](js-dataflow.rofl.md#exports_name), [exports_value](js-dataflow.rofl.md#exports_value), [param_wrap](js-dataflow.rofl.md#param_wrap), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [entry_misses](js-dataflow.rofl.md#entry_misses), [external_value](js-dataflow.rofl.md#external_value), [inst_of](js-dataflow.rofl.md#inst_of), [isa](js-dataflow.rofl.md#isa), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [sub_inst](js-dataflow.rofl.md#sub_inst), [yields](js-dataflow.rofl.md#yields)
+- from js-dataflow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [entry_misses](js-dataflow.rofl.md#entry_misses), [external_value](js-dataflow.rofl.md#external_value), [inst_of](js-dataflow.rofl.md#inst_of), [isa](js-dataflow.rofl.md#isa), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [sub_inst](js-dataflow.rofl.md#sub_inst), [yields](js-dataflow.rofl.md#yields)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
@@ -54,18 +54,14 @@ Phrases this file defines in one step, each by the sentence it stands for:
 2. if N [is the default export of](js-dataflow.rofl.md#exports_default) some file;
 3. if some file [exports by commonjs](js-dataflow.rofl.md#cjs_exports) N;
 4. if [`module_value`](#module_value)(something, N);
-5. if all of:
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - C [may run](js-answers.rofl.md#may_run) some function;
-   - X [holds the node](js-dataflow.rofl.md#node_of) N;
+5. if an invocation C [may run](js-answers.rofl.md#may_run) some function and C [is handed](js-dataflow.rofl.md#arg_node) at some index N;
 6. if some function [returns](js-dataflow.rofl.md#returns) a node E and E [holds the node](js-dataflow.rofl.md#node_of) N;
 7. if [`gen_ret`](#gen_ret)(something, N);
 8. if some function [is sent](js-dataflow.rofl.md#next_send) N;
 9. if [`cb_fn`](#cb_fn)(N, something);
 10. if all of:
    - an invocation C [calls the library](js-answers.rofl.md#external_call) some module;
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - X [holds the node](js-dataflow.rofl.md#node_of) N;
+   - C [is handed](js-dataflow.rofl.md#arg_node) at some index N;
    - N [is a function value](#fn_value);
 11. if a node C [is handed out](#handed_out) and [`sub_inst`](js-dataflow.rofl.md#sub_inst)(C, N);
 12. if a node C [is handed out](#handed_out) and N [stands for an instance of](js-dataflow.rofl.md#inst_of) C;
@@ -104,22 +100,16 @@ A node V is handed out either:
    - unless C [is caught here](js-controlflow.rofl.md#caught_here);
 3. if all of:
    - [`esc_up`](#esc_up)(F);
-   - F [is nearest to](#nearest_v) a node Z;
-   - Z [awaits](js-callgraph.rofl.md#await_arg) a node C;
-   - C [may run](js-answers.rofl.md#may_run) N;
+   - [`awaits_in`](js-controlflow.rofl.md#awaits_in)(F, C);
+   - an invocation C [may run](js-answers.rofl.md#may_run) N;
    - N [is async](js-controlflow.rofl.md#async_body);
-   - unless Z [is caught here](js-controlflow.rofl.md#caught_here);
 4. if all of:
    - [`esc_up`](#esc_up)(F);
    - F [is async](js-controlflow.rofl.md#async_body);
    - F [returns](js-dataflow.rofl.md#returns) a node C;
    - C [may run](js-answers.rofl.md#may_run) N;
    - N [is async](js-controlflow.rofl.md#async_body);
-5. if all of:
-   - [`esc_up`](#esc_up)(F);
-   - F [is nearest to](#nearest_v) a node Z;
-   - Z [awaits](js-callgraph.rofl.md#await_arg) N;
-   - unless Z [is caught here](js-controlflow.rofl.md#caught_here);
+5. if [`esc_up`](#esc_up)(F) and [`awaits_in`](js-controlflow.rofl.md#awaits_in)(F, N);
 6. if all of:
    - [`esc_up`](#esc_up)(F);
    - F [is async](js-controlflow.rofl.md#async_body);
@@ -289,8 +279,7 @@ In the flow:
 `mwrite`(O, K, X) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`store_pkey_obj`](#store_pkey_obj)(F, J, I, O);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index J;
-  - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+  - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, J, K);
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
 > every value the function's returns may be, whoever called it: the iterator protocol and `yield*` read this

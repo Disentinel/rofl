@@ -55,7 +55,7 @@ carries[taint](S, src(S)) :- source[taint](S, _).
 
 -- a function handed to a call that reads from outside, or to a server (an API the tables say listens), is called
 -- with what came in: its parameters are the input at that call
-hands_fn[taint](C, F) :- arg_at[flow](C, _, A), node_of[flow](A, F), fn_node[code](F).
+hands_fn[taint](C, F) :- arg_node[flow](C, _, F), fn_node[code](F).
 server_api[taint](T) :- api_effect(javascript, T, _, net_listen).
 input_call[taint](C, K) :- source_call[taint](C, K).
 input_call[taint](C, network) :- made_as[effect](C, T), server_api[taint](T).
@@ -78,11 +78,15 @@ carries[taint](E, only(K, L)) :- comes[taint](E, only(K, L)), cutting[taint](E),
 carries[taint](E, cfg(R)) :- comes[taint](E, cfg(R)), cutting[taint](E).
 carries[taint](E, cfgin(R)) :- comes[taint](E, cfgin(R)), cutting[taint](E).
 carries[taint](E, of(K, L)) :- comes[taint](E, of(K, L)), cutting[taint](E).
-carries[taint](E, L) :- carries[taint](X, L), fresh[taint](E, X).
+-- E is made of X, `made_with[taint](E, X)`: a sum, a template, a list holding it
+carries[taint](E, L) :- carries[taint](X, L), made_with[taint](E, X).
+made_with[taint](E, X) :- fresh[taint](E, X).
 
 -- WHERE A VALUE GOES, as the value layer reads it: a name, an assignment, a parenthesis, an arm, an await, a pattern
-comes[taint](E, L) :- carries[taint](X, L), input_label[taint](L), takes[walk](E, X).
-comes[taint](E, L) :- carries[taint](V, L), input_label[taint](L), put_back[taint](E, V).
+-- E is given the value of X, `given[taint](E, X)`: every such way says its pair once, and the input goes over it in one rule
+comes[taint](E, L) :- carries[taint](X, L), input_label[taint](L), given[taint](E, X).
+given[taint](E, X) :- takes[walk](E, X).
+given[taint](E, V) :- put_back[taint](E, V).
 -- (a setting goes by the names alone, `set_step`: it stays on every object it is put in, and by all that the walk takes for a
 -- value it came to all of vscode)
 carries[taint](E, cfg(S))   :- carries[taint](X, cfg(S)), set_step[taint](E, X).
@@ -100,30 +104,32 @@ set_step[taint](E, T) :- pat_local[code](D, Local, T, File), binder_read[code](D
 carries[taint](T, L) :- carries[taint](X, L), whole[taint](L), pat_src[flow](R, X), pat_in[code](R, _, T).
 -- `x += v` holds v, and what is read of x after it
 carries[taint](A, L) :- carries[taint](X, L), input_label[taint](L), binary[value](A, "+", _, X), assign[value](A, _, _).
-comes[taint](E, L) :- carries[taint](A, L), input_label[taint](L), cw_binder[code](A, D), binder_read[code](D, _, _, E), not write_misses[flow](A, E).
-comes[taint](U, L) :- carries[taint](A, L), input_label[taint](L), cw_param[flow](A, F), open_write[code](A, T), ref[value](T, Name), param_use[flow](F, Name, U), not write_misses[flow](A, U).
+given[taint](E, A) :- cw_binder[code](A, D), binder_read[code](D, _, _, E), not write_misses[flow](A, E).
+given[taint](U, A) :- cw_param[flow](A, F), open_write[code](A, T), ref[value](T, Name), param_use[flow](F, Name, U), not write_misses[flow](A, U).
 
 -- WHAT IS MADE FROM IT: a sum (a string joined), a template, a member read off it and a method called on it, what
 -- holds it (an object or an array literal), what an outside function with no effect makes of it
-carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", X, _).
-carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", _, X).
-carries[taint](E, L) :- carries[taint](X, L), template_part[value](E, _, X).
+made_with[taint](E, X) :- bin_op[code](E, "+", X, _).
+made_with[taint](E, X) :- bin_op[code](E, "+", _, X).
+made_with[taint](E, X) :- template_part[value](E, _, X).
 comes[taint](M, L) :- carries[taint](O, L), whole[taint](L), object_of[code](M, O), not number_read[taint](M).
-comes[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
+-- a call C gives back what X holds, `answers[taint](C, X)`
+comes[taint](C, L) :- carries[taint](X, L), answers[taint](C, X).
+answers[taint](C, M) :- callee[value](C, M).
 carries[taint](O, L) :- carries[taint](X, L), said_of_all[taint](L), obj_prop[code](O, _, X).
 carries[taint](O, only(K, L)) :- carries[taint](X, only(K, L)), obj_prop[code](O, _, X).
-carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
-carries[taint](A, L) :- carries[taint](X, L), after_spread[flow](A, X).
-comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
+made_with[taint](A, X) :- array_elem[flow](A, _, X).
+made_with[taint](A, X) :- after_spread[flow](A, X).
+answers[taint](C, A) :- arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
                         not taint_cut(R, K), not taint_cut_root(R).
 -- (`path.resolve` reads the folder it runs in, and gives the path back all the same)
-comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), orders[taint](C).
+answers[taint](C, A) :- arg_at[flow](C, _, A), orders[taint](C).
 -- a function of the language that writes a text over
-comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, 0, A), callee[value](C, N), free_global[code](N, G, _), taint_text_of(G).
+answers[taint](C, A) :- arg_at[flow](C, 0, A), callee[value](C, N), free_global[code](N, G, _), taint_text_of(G).
 edb(taint_text_of). taint_text_of("decodeURIComponent"). taint_text_of("decodeURI"). taint_text_of("unescape"). taint_text_of("escape").
 taint_text_of("encodeURI"). taint_text_of("encodeURIComponent"). taint_text_of("String").
 -- a method of the language gives back what it is handed (`s.replace(p, x)`, `s.concat(x)`), unless a yes, no or number
-comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), es_on[effect](C, G, K), lib_instance_returns(G, K, R), holds_text(R).
+answers[taint](C, A) :- arg_at[flow](C, _, A), es_on[effect](C, G, K), lib_instance_returns(G, K, R), holds_text(R).
 holds_text("String"). holds_text("Array").
 -- an input makes tainted the whole object it is put in, a setting only the key it is put under (`of(Key, L)`, below)
 said_of_all[taint](src(S)) :- source[taint](S, _).
@@ -141,7 +147,7 @@ ret_arg[taint](F, I) :- returns[flow](F, E), carries[taint](E, arg(F, I)).
 ret_for[taint](F, I, K) :- returns[flow](F, E), carries[taint](E, only(K, arg(F, I))).
 back_from[taint](C, A) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A).
 back_for[taint](C, A, K) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A).
-comes[taint](C, L) :- back_from[taint](C, A), carries[taint](A, L).
+answers[taint](C, A) :- back_from[taint](C, A).
 comes[taint](C, only(K, L)) :- back_for[taint](C, A, K), carries[taint](A, L), said_of_all[taint](L).
 comes[taint](C, only(K, L)) :- back_for[taint](C, A, K), carries[taint](A, only(K, L)).
 comes[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, src(S)), not handed_run[taint](C, F).
@@ -155,7 +161,7 @@ comes[taint](C, only(K, held(S))) :- handed_run[taint](C, F), returns[flow](F, E
 gives_handed[taint](H, I) :- returns[flow](H, E), handed_back[taint](E, H, I).
 handed_back[taint](E, H, I) :- callee[value](E, N), param[walk](N, H, I).
 handed_back[taint](E, H, I) :- handed_back[taint](X, H, I), takes[walk](E, X).
-gave_out[taint](C, F) :- gives_handed[taint](H, I), may_run[code](C, H), arg_at[flow](C, I, A), node_of[flow](A, F), fn_node[code](F).
+gave_out[taint](C, F) :- gives_handed[taint](H, I), may_run[code](C, H), arg_node[flow](C, I, F), fn_node[code](F).
 comes[taint](C, src(S)) :- gave_out[taint](C, F), returns[flow](F, E), carries[taint](E, src(S)).
 comes[taint](C, only(K, src(S))) :- gave_out[taint](C, F), returns[flow](F, E), carries[taint](E, only(K, src(S))).
 
@@ -164,8 +170,8 @@ comes[taint](C, only(K, src(S))) :- gave_out[taint](C, F), returns[flow](F, E), 
 -- with the class: it goes out through a return only to a call of the method on the same object
 own_this[taint](T, CD) :- in_class[walk](T, CD).
 own_this[taint](X, CD) :- in_class[walk](T, CD), takes[walk](X, T).
-at_field[taint](E, CD, K) :- own_this[taint](O, CD), object_of[code](E, O), selects[flow](E, K).
-at_field[taint](E, CD, in(K, K2)) :- at_field[taint](O, CD, K), string is type_of(K), object_of[code](E, O), selects[flow](E, K2).
+at_field[taint](E, CD, K) :- own_this[taint](O, CD), member_key[flow](E, O, K).
+at_field[taint](E, CD, in(K, K2)) :- at_field[taint](O, CD, K), string is type_of(K), member_key[flow](E, O, K2).
 field_put[taint](CD, K, L, V) :- at_field[taint](L, CD, K), assign[value](A, L, V), plain_assign[flow](A).
 field_got[taint](R, V) :- field_put[taint](CD, K, _, V), at_field[taint](R, CD, K), not field_put[taint](_, _, R, _).
 comes[taint](R, H) :- carries[taint](V, L), field_got[taint](R, V), in_field[taint](L, H).
@@ -179,7 +185,7 @@ input_of[taint](held(S), S) :- source[taint](S, _).
 held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, arg(F, I)).
 held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, only(_, arg(F, I))).
 own_call[taint](C, CD, M) :- own_this[taint](O, CD), member_call[flow](C, O, _), may_run[code](C, M).
-own_call[taint](R, CD, M) :- own_this[taint](O, CD), object_of[code](R, O), selects[flow](R, K), field[walk](CD, K, M), getter[value](M, M).
+own_call[taint](R, CD, M) :- own_this[taint](O, CD), member_key[flow](R, O, K), field[walk](CD, K, M), getter[value](M, M).
 comes[taint](C, arg(F, I)) :- far_back[taint](M, F, I), own_call[taint](C, CD, M), held_in[taint](CD, F, I).
 -- (what a method gives back that another of its class was handed: few, where a class holds much and is called much)
 far_back[taint](M, F, I) :- returns[flow](M, E), carries[taint](E, arg(F, I)), F != M.
@@ -202,8 +208,8 @@ edb(taint_line). edb(taint_shell). edb(taint_code_call).
 taint_line("exec"). taint_line("execSync"). taint_line("command"). taint_line("commandSync"). taint_line("execaCommand").
 taint_line("execaCommandSync"). taint_line("fork").
 reads_line[taint](C) :- api_at[effect](C, _, K), taint_line(K).
-by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, 0, A), lit_of[flow](A, V), taint_shell(V).
-by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, _, O), node_of[flow](O, N), member_value[flow](N, "shell", V), not truth_of[code](V, falsy).
+by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_lit[flow](C, 0, V), taint_shell(V).
+by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_node[flow](C, _, N), member_value[flow](N, "shell", V), not truth_of[code](V, falsy).
 by_shell[taint](C) :- api_at[effect](C, _, "$"), call_effect[effect](C, proc_spawn).
 taint_shell("sh"). taint_shell("bash"). taint_shell("zsh"). taint_shell("dash"). taint_shell("/bin/sh"). taint_shell("/bin/bash").
 taint_shell("/bin/zsh"). taint_shell("cmd"). taint_shell("cmd.exe"). taint_shell("powershell"). taint_shell("powershell.exe").
@@ -264,7 +270,7 @@ edb(taint_here). taint_here("__dirname"). taint_here("__filename").
 given_out[taint](F) :- way_asked[taint](F, _, _), cjs_exports[flow](File, F), outer_file[taint](File).
 given_out[taint](F) :- way_asked[taint](F, _, _), cjs_exports[flow](File, O), member_value[flow](O, _, F), outer_file[taint](File).
 given_out[taint](F) :- way_asked[taint](F, _, _), exported_fn[code](F), at[tree](F, File, _), outer_file[taint](File).
-given_out[taint](F) :- way_asked[taint](F, _, _), node_of[flow](A, F), arg_at[flow](C, _, A), external_call[code](C, _).
+given_out[taint](F) :- way_asked[taint](F, _, _), arg_node[flow](C, _, F), external_call[code](C, _).
 outer_file[taint](T) :- entry_file[code](T).
 outer_file[taint](T) :- program[tree](_, T), not brought_in[taint](T).
 brought_in[taint](T) :- module_target[code](_, T).
@@ -296,14 +302,14 @@ config_getter("inspect").
 edb(config_test).
 config_test("==="). config_test("!=="). config_test("=="). config_test("!="). config_test("<"). config_test(">").
 config_test("<="). config_test(">=").
-config_read[taint](Name, M) :- object_of[code](M, O), env_at[taint](O), selects[flow](M, Name), not callee[value](_, M),
+config_read[taint](Name, M) :- member_key[flow](M, O, Name), env_at[taint](O), not callee[value](_, M),
                                not cfg_key_param[taint](M).
 -- (the environment itself, under its names, as a function gives it back and under the key it was put at: a member of any object it was put in is no setting)
 env_at[taint](S) :- source_read[taint](S, env).
 env_at[taint](E) :- env_at[taint](X), set_step[taint](E, X).
 env_at[taint](C) :- env_at[taint](X), returns[flow](F, X), may_run[code](C, F).
 env_at[taint](O) :- env_at[taint](X), spread_src[flow](O, X).
-env_at[taint](R) :- env_at[taint](V), member_value[flow](O, Key, V), node_of[flow](X, O), object_of[code](R, X), selects[flow](R, Key), not callee[value](_, R).
+env_at[taint](R) :- env_at[taint](V), member_value[flow](O, Key, V), node_of[flow](X, O), member_key[flow](R, X, Key), not callee[value](_, R).
 config_read[taint](Name, C) :- config_got[taint](C, Name).
 config_got[taint](C, Name)  :- member_call[flow](C, _, G), config_getter(G), arg_at[flow](C, 0, A), cfg_key[taint](A, Name).
 -- the name is written at the read or is a constant's; a getter's own body (`process.env[key]`, `cache.get(this.key)`)
@@ -327,14 +333,14 @@ cfg_has[taint](E, of(K, cfgin(S))) :- carries[taint](E, of(K, cfgin(S))).
 carries[taint](O, of(K, cfg(S))) :- carries[taint](X, cfg(S)), obj_prop[code](O, P, X), key_name[code](P, K).
 carries[taint](O, of(K, cfgin(S))) :- carries[taint](X, cfgin(S)), obj_prop[code](O, P, X), key_name[code](P, K).
 carries[taint](R, of(K, L)) :- carries[taint](X, of(K, L)), pat_src[flow](R, X).
-carries[taint](M, L) :- carries[taint](O, of(K, L)), object_of[code](M, O), selects[flow](M, K).
+carries[taint](M, L) :- carries[taint](O, of(K, L)), member_key[flow](M, O, K).
 carries[taint](C, cfg(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
 carries[taint](C, of(K, cfg(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, of(K, cfg(S))).
 carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), api_at[effect](C, R, K), taint_cut(R, K).
 carries[taint](U, L) :- cfg_has[taint](A, L), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
                         param_of[flow](F, I, Name), param_use[flow](F, Name, U).
 cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), node_of[flow](X, O),
-                          object_of[code](R, X), selects[flow](R, Key), not callee[value](_, R).
+                          member_key[flow](R, X, Key), not callee[value](_, R).
 cfg_this_set[taint](CD, Key, L) :- cfg_has[taint](V, L), assign_op[code](_, To, V), member[value](To, T, Key), this[value](T),
                                    this_host[flow](M, T), class_method_of[flow](CD, M).
 cfg_field[taint](R, L) :- cfg_this_set[taint](CD, Key, L), class_method_of[flow](CD, M), this_host[flow](M, T),
@@ -342,7 +348,7 @@ cfg_field[taint](R, L) :- cfg_this_set[taint](CD, Key, L), class_method_of[flow]
 carries[taint](R, L) :- cfg_field[taint](R, L).
 -- where it is read back: the field that is the setting, or its key taken off the object that holds it
 cfg_back[taint](R, S) :- cfg_field[taint](R, cfgin(S)).
-cfg_back[taint](M, S) :- carries[taint](O, of(K, cfgin(S))), object_of[code](M, O), selects[flow](M, K), not callee[value](_, M).
+cfg_back[taint](M, S) :- carries[taint](O, of(K, cfgin(S))), member_key[flow](M, O, K), not callee[value](_, M).
 cfg_at[taint](E, S) :- cfg_has[taint](E, cfgin(S)).
 cfg_at[taint](E, S) :- cfg_has[taint](E, of(_, cfgin(S))).
 config_use[taint](Name, R, C) :- config_read[taint](Name, R), cfg_at[taint](A, R), arg_at[flow](C, _, A).

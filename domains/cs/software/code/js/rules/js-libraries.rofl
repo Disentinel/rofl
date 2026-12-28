@@ -75,7 +75,7 @@ lib_here[walk](C, P, F) :- lib_name[walk](Q, K, P, F), api_call[effect](C, Q, K)
 lib_here[walk](C, P, F) :- lib_name[walk](Q, F, P, F), api_call[effect](C, Q, K), K = "default", F = "".
 lib_site[walk](C, P, F) :- lib_text[walk](T, P, F), o_site[walk](C, T, "").
 known[walk](K) :- lib_name[walk](_, K, _, _).
-does[walk](X, J) :- typed_same[walk](C, X), does[walk](C, J).
+hands_q[walk](C, X) :- typed_same[walk](C, X).
 typed_same[walk](C, X) :- member_call[flow](C, X, K), K = "withTypes".
 
 -- WHAT THEY RUN, said to the walk

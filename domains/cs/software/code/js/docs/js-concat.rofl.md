@@ -50,7 +50,7 @@ Reads:
 
 - from js-ambient, in the main: [surface_origin](js-ambient.rofl.md#surface_origin)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [call_like](js-dataflow.rofl.md#call_like), [exports_name](js-dataflow.rofl.md#exports_name), [free_global](js-dataflow.rofl.md#free_global), [interpolated](js-dataflow.rofl.md#interpolated), [sees_binder](js-dataflow.rofl.md#sees_binder), [spread_arg](js-dataflow.rofl.md#spread_arg)
-- from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [data_of](js-dataflow.rofl.md#data_of), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [array_elem](js-dataflow.rofl.md#array_elem), [data_of](js-dataflow.rofl.md#data_of), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-host: [builtin_member](js-host.rofl.md#builtin_member), [builtin_ns](js-host.rofl.md#builtin_ns)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -68,14 +68,6 @@ Reads:
   - <a id="tagged"></a>`tagged`
   - <a id="template"></a>`template`
   - <a id="template_part"></a>`template_part`
-
-## Words
-
-What this file calls a node, and what each word stands for:
-
-| word | stands for |
-|---|---|
-| a member access | a node [`member_node_v`](js-dataflow.rofl.md#member_node_v) holds of |
 
 ## 1. THE STRINGS THE PROGRAM HOLDS — what makes a `+` a concatenation.
 
@@ -161,9 +153,8 @@ A node E may be as N X either:
   - [`composed`](#composed)(X);
   - [`binary`](#binary)(X, "+", L, something);
   - [`assign`](#assign)(X, L, X);
-  - a node L [reads a key of](js-structure.rofl.md#object_of) a node Obj;
-  - Obj [holds the node](js-dataflow.rofl.md#node_of) O;
-  - L [selects](js-dataflow.rofl.md#selects) Key.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(L, Obj, Key);
+  - a node Obj [holds the node](js-dataflow.rofl.md#node_of) O.
 
 ## 3. THE LIBRARY, AS A TABLE. `ambient_value(Surface, Member, Op, Kind)`: a
 
@@ -213,11 +204,10 @@ In the flow:
 1. if S [is the builtin module](js-host.rofl.md#builtin_ns) of a spec Surface and [`ambient_value`](#ambient_value)(Surface, something, something, something);
 2. if [`vlib_member`](#vlib_member)(S, Surface, K) and [`ambient_value_ns`](#ambient_value_ns)(K).
 
-<a id="vlib_member"></a>`vlib_member`(a [member access](js-dataflow.rofl.md#member_node_v) M, Surface, K) if all of:
+<a id="vlib_member"></a>`vlib_member`(M, Surface, K) if all of:
   - [`vlib_ns`](#vlib_ns)(Y, Surface);
   - a node O [holds the node](js-dataflow.rofl.md#node_of) Y;
-  - M [reads a key of](js-structure.rofl.md#object_of) O;
-  - M [selects](js-dataflow.rofl.md#selects) K.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(M, O, K).
 
 > The value of a function of the table: a member read off the module, a name
 > imported from it, a name destructured from it.
@@ -268,9 +258,8 @@ In the flow:
 <a id="proto_call"></a>`proto_call`(C, O, K) if all of:
   - [`ambient_value`](#ambient_value)(P, K, something, something);
   - a name P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
-  - a [member access](js-dataflow.rofl.md#member_node_v) M [selects](js-dataflow.rofl.md#selects) K;
   - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
-  - M [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(M, O, K);
   - an invocation C [is a call](js-dataflow.rofl.md#call_like).
 
 `vlib_call`(C, N, K) either:
@@ -336,8 +325,7 @@ In the flow:
 
 <a id="base_of"></a>`base_of`(C, Last) if all of:
   - [`vlib_op`](#vlib_op)(C, `basename`, something);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-  - X [holds the literal](js-dataflow.rofl.md#lit_of) V;
+  - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, 0, V);
   - [`str_value`](#str_value)(V);
   - N is the number of segments of V split by "/";
   - K is N - 1;

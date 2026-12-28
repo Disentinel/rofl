@@ -20,10 +20,9 @@ Reads:
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves)
 - from js-concurrency, in the task: [own_run](js-concurrency.rofl.md#own_run)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
-- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
 - from js-named-calls: [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -31,7 +30,7 @@ Reads:
 - from js-types, in the typed: [made_cls](js-types.rofl.md#made_cls), [own_param](js-types.rofl.md#own_param)
 - from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look)
-- from js-walk-questions: [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [jobs_few](js-walk-questions.rofl.md#jobs_few), [tok](js-walk-questions.rofl.md#tok)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
@@ -83,8 +82,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 <a id="initialiser"></a>`initialiser`(E, M, J) if all of:
   - [`runs_over`](#runs_over)(F, something, I, J);
   - a call E [resolves to](js-callgraph.rofl.md#resolves) F;
-  - E [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - X [holds the node](js-dataflow.rofl.md#node_of) M;
+  - E [is handed](js-dataflow.rofl.md#arg_node) at an index I a node M;
   - M [is a function value](js-surface.rofl.md#fn_value).
 
 `made_cls`(E), in the walk if [`initialiser`](#initialiser)(E, something, something).
@@ -119,11 +117,9 @@ A node is the this of the class E if [`the_new`](#the_new)(it, E).
    - H [is a function value](js-surface.rofl.md#fn_value);
 2. if all of:
    - [`makes_fn`](#makes_fn)(something, G);
-   - a node X [holds the node](js-dataflow.rofl.md#node_of) G;
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) X at 0;
+   - an invocation C [is handed](js-dataflow.rofl.md#arg_node) at 0 a node G;
    - C [calls the static](js-globals.rofl.md#es_static_call) "defineProperty" of "Object" from some release;
-   - C [passes](js-dataflow.rofl.md#arg_at) a node KN at 1;
-   - KN [holds the literal](js-dataflow.rofl.md#lit_of) K;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, 1, K);
    - C [passes](js-dataflow.rofl.md#arg_at) a node D at 2;
    - [`has`](js-jsx.rofl.md#has)(D, "value", V);
    - a node V [holds the node](js-dataflow.rofl.md#node_of) H;
@@ -223,7 +219,7 @@ A class holds for its objects K and F if [`laid_fn`](#laid_fn)(it, K, something,
 An object
 
 - asks of the object T if [`part_asked`](#part_asked)(it, T).
-- asks of the object at(K, J) if [`part_asked`](#part_asked)(it, T) and a job T [hands on](js-libraries.rofl.md#jobs) at(K, J).
+- asks of the object at(K, J) if [`part_asked`](#part_asked)(it, T) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, at(K, J)).
 
 `class_else`(of_one(P), P) if [`part_asked`](#part_asked)(of_one(P), something).
 

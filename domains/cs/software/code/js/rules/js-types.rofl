@@ -74,13 +74,12 @@ stated[typed](S, Y) :- declared[type](S, U), peel[code](U, Y).
 -- the member of a type, its own or a base's, where it is declared: read (`c.items`) and called (`c.get()`)
 up[typed](T, T)  :- type_owner[flow](T).
 up[typed](T, B2) :- up[typed](T, B), type_base[flow](B, B2).
-reads_at[typed](N, H, S) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), selects[flow](N, Key),
+reads_at[typed](N, H, S) :- typed_member[flow](N, T, Key),
                             up[typed](T, H), member_type_at[flow](H, Key, S).
 calls_at[typed](C, H, S) :- declared_call[flow](C, T, Key), up[typed](T, H), method_ret_at[flow](H, Key, S).
 -- a field declared by its initialiser alone
 place[typed](N, Y) :- reads_field[typed](N, V), place[typed](V, Y).
-reads_field[typed](N, V) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), up[typed](T, H),
-                      selects[flow](N, Key), field_init[flow](H, Key, V).
+reads_field[typed](N, V) :- typed_member[flow](N, T, Key), up[typed](T, H), field_init[flow](H, Key, V).
 
 -- WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
 -- library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what
@@ -102,14 +101,14 @@ place[typed](C, Y) :- lib_typed[typed](C, R, P, Key), lib_proto_same[typed](P, K
 place[typed](U, Z) :- lib_typed[typed](C, R, P, Key), lib_proto_callback[typed](P, Key, I, J, K), arg_node[code](C, I, F),
                       bare_param[typed](F, J, Name), arg_of[typed](R, K, Z), param_use[flow](F, Name, U).
 bare_param[typed](F, J, Name) :- fn_node[code](F), param_of[flow](F, J, Name), param[value](F, J, X), not declared[value](X, _).
-place[typed](E, Z) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, P),
+place[typed](E, Z) :- iterates[value](_, Left, X), head_decl[code](Left, D), declared_lib[flow](X, P),
                       lib_proto_arg[typed](P, "", I), arg_of[typed](X, I, Z), sees_binder[code](E, D).
 place[typed](N, Z) :- computed_key[code](N, _), object_of[code](N, O), declared_lib[flow](O, array), arg_of[typed](O, 0, Z).
 place[typed](E, Z) :- awaits[value](E, X), declared_lib[flow](X, promise), arg_of[typed](X, 0, Z).
 
 -- an entry of a map, `for (const [k, v] of map)`
 place[typed](E, Z) :- entry_read[typed](X, I, E), declared_lib[flow](X, map), arg_of[typed](X, I, Z).
-entry_read[typed](X, I, E) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declarator_id[code](D, P),
+entry_read[typed](X, I, E) :- iterates[value](_, Left, X), head_decl[code](Left, D), declarator_id[code](D, P),
                               oxc_c[ast_oxc](P, elements, I, B), pat_local[code](D, Local, B, File), binder_read[code](D, Local, File, E).
 -- a key the code computes, of a type that takes any key (`{ [k: string]: X }`, `Record<string, X>`)
 reads_at[typed](N, H, S) :- computed_key[code](N, _), object_of[code](N, O), declared[flow](O, T), up[typed](T, H), any_key[flow](H, S).

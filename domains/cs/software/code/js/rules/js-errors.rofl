@@ -93,8 +93,8 @@ rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code]
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "finally").
 rejecting[error](M) :- promise_call[error](M, _, _), calls_back[code](M, F, later), may_fail[error](F).
-takes_fn[error](C) :- arg_at[flow](C, _, A), node_of[flow](A, F), fn_value[flow](F).
-promise_call[error](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), err_promise_key(Key).
+takes_fn[error](C) :- arg_node[flow](C, _, F), fn_value[flow](F).
+promise_call[error](M, X, Key) :- callee_of[code](M, N), member_key[flow](N, X, Key), err_promise_key(Key).
 
 -- WHAT GETS OUT: an entry that fails, a promise dropped on the floor, a callback the event loop runs (a timer, an
 -- emitter) that fails with nobody above it. A callback of `.then`/`.catch` is not one: its failure is the chain's.
@@ -134,10 +134,11 @@ ends_process[error](C) :- call_effect[effect](C, proc_exit).
 -- WHERE ONE THROW ENDS: at the first try around a call it passes. A function with no name (an executor, a callback) goes
 -- by the named one it is written in, and is `(anonymous)` where there is none
 thrower_name[error](G, N) :- fn_name[code](G, N).
-thrower_name[error](G, N) :- fn_node[code](G), not named_thrower[error](G), nearest_v[flow](P, G), thrower_name[error](P, N).
+thrower_name[error](G, N) :- written_by[error](G, P), not named_thrower[error](G), thrower_name[error](P, N).
 thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G), not written_in[error](G).
 named_thrower[error](G) :- fn_name[code](G, _).
-written_in[error](G) :- nearest_v[flow](P, G), fn_node[code](P).
+written_in[error](G) :- written_by[error](G, _).
+written_by[error](G, P) :- fn_node[code](G), nearest_v[flow](P, G).
 throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_name[error](G, N).
 -- a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
 throw_fn[error](S, V, N) :- reject_call[flow](C, S), rejects_with[flow](S, V), nearest_v[flow](G, C), thrower_name[error](G, N).
@@ -187,4 +188,4 @@ lets_out[error](G) :- fn_node[code](G), not called_in_corpus[error](G).
 called_in_corpus[error](G) :- runs_here[code](_, G).
 called_in_corpus[error](G) :- may_run[code](_, G).
 called_in_corpus[error](G) :- runs[walk](_, G).
-called_in_corpus[error](G) :- arg_at[flow](_, _, A), node_of[flow](A, G).
+called_in_corpus[error](G) :- arg_node[flow](_, _, G).

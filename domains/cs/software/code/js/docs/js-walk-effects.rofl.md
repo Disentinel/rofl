@@ -27,7 +27,7 @@ Reads:
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
-- from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed)
+- from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
@@ -36,7 +36,7 @@ Reads:
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [meets](js-walk-objects.rofl.md#meets), [member_or_fn](js-walk-objects.rofl.md#member_or_fn), [obj_new](js-walk-objects.rofl.md#obj_new), [own_mem](js-walk-objects.rofl.md#own_mem), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
-- from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [plain_door](js-walk-questions.rofl.md#plain_door), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_tok](js-walk-questions.rofl.md#does_tok), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [plain_door](js-walk-questions.rofl.md#plain_door), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
 - from js-walk-tables: [in_tests](js-walk-tables.rofl.md#in_tests)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
@@ -98,7 +98,7 @@ A key K is asked for either:
 
 > `promisify(read)` is read
 
-A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) in the walk and a node P [is asked](js-bundles.rofl.md#does) J.
+`hands_q`(P, X) if [`promised`](js-api-effects.rofl.md#promised)(P, X) in the walk.
 
 `promised`(P, X), in the walk if all of:
   - an invocation P [calls what is at](js-jsx.rofl.md#callee) a node N;
@@ -370,13 +370,13 @@ A node D is asked a job E either:
 
 1. if all of:
    - [`default_val`](#default_val)(D);
-   - D [is asked](js-bundles.rofl.md#does) run(an invocation C);
-   - C [calls what is at](js-jsx.rofl.md#callee) some node;
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(D, run(C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
    - E is run(dc(C, D));
 2. if all of:
    - [`default_tok`](#default_tok)(D, T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) run(an invocation C);
-   - C [calls what is at](js-jsx.rofl.md#callee) some node;
+   - [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, run(C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
    - E is run(dc(C, D));
 3. if all of:
    - [`default_tok`](#default_tok)(D, R);
@@ -390,13 +390,13 @@ A node D is asked a job E either:
    - E is run(dc(C, D));
 5. if all of:
    - [`default_val`](#default_val)(D);
-   - D [is asked](js-bundles.rofl.md#does) at(K, to(a node N));
-   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(D, at(K, to(N)));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - E is at(K, dq(C, D));
 6. if all of:
    - [`default_tok`](#default_tok)(D, T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) at(K, to(a node N));
-   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
+   - [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, at(K, to(N)));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - E is at(K, dq(C, D));
 7. if all of:
    - [`default_tok`](#default_tok)(D, R);
@@ -408,15 +408,12 @@ A node D is asked a job E either:
 
 > (the tokens D is asked by, and those they go on to)
 
-<a id="default_tok"></a>`default_tok`(D, T) if all of:
-  - [`default_val`](#default_val)(D);
-  - a node D [is asked](js-bundles.rofl.md#does) a job T;
-  - T [is a job of its own](js-walk-questions.rofl.md#tok).
+<a id="default_tok"></a>`default_tok`(D, T) if [`default_val`](#default_val)(D) and [`does_tok`](js-walk-questions.rofl.md#does_tok)(D, T).
 
 `default_tok`(D, U) if all of:
   - [`default_tok`](#default_tok)(D, T);
-  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
-  - U [is a job of its own](js-walk-questions.rofl.md#tok).
+  - [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, U);
+  - a job U [is a job of its own](js-walk-questions.rofl.md#tok).
 
 `default_tok`(D, U) if all of:
   - [`default_tok`](#default_tok)(D, R);
@@ -905,12 +902,12 @@ A node D is asked a job E either:
 
 1. if [`ran_on`](js-walk-objects.rofl.md#ran_on)(O, C, G);
 2. if all of:
-   - [`made_with`](#made_with)(O, CD, G);
+   - [`made_with`](js-taint.rofl.md#made_with)(O, CD, G) in the walk;
    - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, G);
    - [`x_fn`](js-text.rofl.md#x_fn)(C, F);
    - [`of_class`](#of_class)(CD, F).
 
-<a id="made_with"></a>`made_with`(O, X, G) if all of:
+`made_with`(O, X, G), in the walk if all of:
   - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(E, something, G) in the walk;
   - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
   - [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O);
@@ -918,7 +915,7 @@ A node D is asked a job E either:
 
 > made by a function that hands its own argument on: `derived(f)` is `new Derived(f)`
 
-`made_with`(O, X, G) if all of:
+`made_with`(O, X, G), in the walk if all of:
   - [`made_by`](#made_by)(O, C, E);
   - [`param_given`](#param_given)(E, something, something, I);
   - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(C, I, G) in the walk;
@@ -1246,9 +1243,9 @@ A key K is asked for if some node [reads the key](js-bundles.rofl.md#mem) of som
 
 <a id="asked_of"></a>`asked_of`(E, J) either:
 
-1. if [`of_pkg`](#of_pkg)(E) and a node E [is asked](js-bundles.rofl.md#does) a job J;
-2. if [`of_pkg`](#of_pkg)(E) and an invocation E [is asked of its result](js-jsx.rofl.md#result) J;
-3. if [`of_pkg`](#of_pkg)(E), and a node E [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
+1. if [`of_pkg`](#of_pkg)(E) and [`does_few`](js-walk-questions.rofl.md#does_few)(E, J);
+2. if [`of_pkg`](#of_pkg)(E) and E [is asked of its result](js-jsx.rofl.md#result) J;
+3. if [`of_pkg`](#of_pkg)(E), and E [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
 
 <a id="pkg"></a>`pkg`(E, S) if [`pkg_here`](#pkg_here)(E, S) and [`asked_of`](#asked_of)(E, something).
 

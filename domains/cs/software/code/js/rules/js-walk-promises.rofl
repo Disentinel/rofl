@@ -26,9 +26,9 @@ takes[walk](N, V)         :- own_read[walk](N, V).
 born[walk](C)             :- own_put[walk](C, _, _).
 has_k[walk](C, K)         :- own_put[walk](C, K, _).
 known[walk](K)            :- own_put[walk](_, K, _).
-lands[walk](V, to(N))     :- own_put[walk](C, K, V), does[walk](C, at(K, to(N))), not of_value[walk](N).
-lands[walk](V, to(N))     :- own_put[walk](C, K, V), does[walk](C, at(K, R)), reader[walk](R, N), not of_value[walk](N).
-read_by[walk](R)          :- own_put[walk](C, K, _), does[walk](C, at(K, R)), rd_t[walk](R).
+lands[walk](V, to(N))     :- own_put[walk](C, K, V), does_few[walk](C, at(K, to(N))), not of_value[walk](N).
+lands[walk](V, to(N))     :- own_put[walk](C, K, V), does_few[walk](C, at(K, R)), reader[walk](R, N), not of_value[walk](N).
+read_by[walk](R)          :- own_put[walk](C, K, _), does_few[walk](C, at(K, R)), rd_t[walk](R).
 of_value[walk](N)         :- own_put[walk](_, K, _), mem[walk](N, O, K), waited_out[walk](O).
 waited_out[walk](E)       :- expr_class[code](E, e_await).
 waited_out[walk](E)       :- waited_out[walk](X), passes[value](E, X).
@@ -47,9 +47,8 @@ takes[walk](U, X)         :- then_does[walk](_, X, F), made_promise[walk](X, _),
 brought_by[walk](U)       :- then_value[walk](U), stands_here[walk](U).
 -- `this.last = this.last.then(() => task()); return this.last`: what this call put there, and no other call's
 takes[walk](R, M)         :- just_put[walk](R, M).
-just_put[walk](R, M)      :- x_then[walk](M, _, _), assign[value](A, L, M), plain_assign[flow](A), object_of[code](L, T), this_host[flow](_, T),
-                             nth[tree](B, I, A), J is I + 1, nth[tree](B, J, Q), returns[value](Q, R), object_of[code](R, T2), this_host[flow](_, T2),
-                             selects[flow](L, K), selects[flow](R, K).
+just_put[walk](R, M)      :- x_then[walk](M, _, _), assign[value](A, L, M), plain_assign[flow](A), member_key[flow](L, T, K), this_host[flow](_, T),
+                             nth[tree](B, I, A), J is I + 1, nth[tree](B, J, Q), returns[value](Q, R), member_key[flow](R, T2, K), this_host[flow](_, T2).
 put_now[walk](R)          :- just_put[walk](R, _).
 
 -- A PROMISE KEPT BY AN OBJECT AND SETTLED THROUGH IT: `this.p = new Promise((c) => { this.done = c })`, `complete(v) { this.done(v) }`. What `p`

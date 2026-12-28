@@ -18,7 +18,7 @@ Reads:
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call), [names_lib](js-callgraph.rofl.md#names_lib)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [fixed_read](js-dataflow.rofl.md#fixed_read), [symbol_key](js-dataflow.rofl.md#symbol_key)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [direct](js-guards.rofl.md#direct), [written](js-guards.rofl.md#written)
@@ -38,7 +38,7 @@ Reads:
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [keyed_by](js-walk-language.rofl.md#keyed_by), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [stirred](js-walk-language.rofl.md#stirred), [sure_key](js-walk-language.rofl.md#sure_key), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [filled_by](js-walk-objects.rofl.md#filled_by), [out](js-walk-objects.rofl.md#out), [own_m](js-walk-objects.rofl.md#own_m), [own_mem](js-walk-objects.rofl.md#own_mem)
-- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [does_rd](js-walk-questions.rofl.md#does_rd), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_field](js-walk-sources.rofl.md#from_field), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own), [of_param](js-walk-sources.rofl.md#of_param), [thru](js-walk-sources.rofl.md#thru)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -438,10 +438,9 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
 3. if some node [is asked](js-bundles.rofl.md#does) ea(J);
 4. if some job [hands on](js-libraries.rofl.md#jobs) ea(J).
 
-Ea(a job J) hands on a job X if all of:
-  - [`ea_of`](#ea_of)(J);
-  - J [hands on](js-libraries.rofl.md#jobs) at(`each`, a job T);
-  - T [hands on](js-libraries.rofl.md#jobs) X.
+<a id="ea_jobs"></a>`ea_jobs`(J, R) if [`ea_of`](#ea_of)(J) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(J, R).
+
+Ea(J) hands on a job X if [`ea_jobs`](#ea_jobs)(J, at(`each`, T)) and a job T [hands on](js-libraries.rofl.md#jobs) X.
 
 > (`table.get(m)[0]`: by its place only where a method hands the list out; asked everywhere it doubled the walk of vscode)
 
@@ -456,7 +455,7 @@ Ea(J) hands on a job X if [`asks_nth`](#asks_nth)(J, T) and [`jobs_to`](js-walk.
 
 <a id="hands_list"></a>`hands_list`(F) if F [gives back](js-text.rofl.md#ret) a node E and [`list_use`](#list_use)(E, something, something).
 
-Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-libraries.rofl.md#jobs) U, and [`takes_el`](#takes_el)(U).
+Ea(J) hands on ea(U) if [`ea_jobs`](#ea_jobs)(J, U) and [`takes_el`](#takes_el)(U).
 
 `plain_t`(ea(J)) if [`ea_of`](#ea_of)(J).
 
@@ -467,7 +466,9 @@ Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-librar
 3. if all of:
    - [`direct`](js-guards.rofl.md#direct)(J) in the walk;
    - a job J [hands on](js-libraries.rofl.md#jobs) a job U;
-   - [`takes_el`](#takes_el)(U).
+   - [`wants_el`](#wants_el)(U).
+
+<a id="wants_el"></a>`wants_el`(U) if [`takes_el`](#takes_el)(U).
 
 > a question asked once, `rd(T, K)`, is opened here: what stands behind it asks for the elements
 
@@ -481,10 +482,7 @@ Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-librar
    - some object [is asked of the object](js-walk-language.rofl.md#of) ret(F) and R;
    - [`yielded`](js-text.rofl.md#yielded)(F, something);
    - R [waits on a key](js-libraries.rofl.md#rd_t);
-3. if all of:
-   - [`ea_of`](#ea_of)(J);
-   - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
-   - R [waits on a key](js-libraries.rofl.md#rd_t).
+3. if [`ea_jobs`](#ea_jobs)(something, R) and a job R [waits on a key](js-libraries.rofl.md#rd_t).
 
 <a id="read_open"></a>`read_open`(R) if [`el_rd`](#el_rd)(R).
 
@@ -509,24 +507,15 @@ An object is asked of the object gv(F) and X if all of:
   - [`yielded`](js-text.rofl.md#yielded)(F, something);
   - [`ask_el`](#ask_el)(R, X).
 
-`asks_el`(J) if all of:
-  - [`direct`](js-guards.rofl.md#direct)(J) in the walk;
-  - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
-  - [`has_el`](#has_el)(R).
+`wants_el`(R) if [`has_el`](#has_el)(R).
 
 <a id="has_el"></a>`has_el`(R) if [`ask_el`](#ask_el)(R, something).
 
-Ea(J) hands on a job X if [`el_of`](#el_of)(J, T) and a job T [hands on](js-libraries.rofl.md#jobs) X.
+Ea(J) hands on a job X if [`el_of`](#el_of)(J, T) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, X).
 
-<a id="el_of"></a>`el_of`(J, T) if all of:
-  - [`ea_of`](#ea_of)(J);
-  - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
-  - [`ask_el`](#ask_el)(R, T).
+<a id="el_of"></a>`el_of`(J, T) if [`ea_jobs`](#ea_jobs)(J, R) and [`ask_el`](#ask_el)(R, T).
 
-Ea(a job J) hands on ea(U) if all of:
-  - [`ea_of`](#ea_of)(J);
-  - J [hands on](js-libraries.rofl.md#jobs) a job R;
-  - [`ask_el`](#ask_el)(R, ea(U)).
+Ea(J) hands on ea(U) if [`ea_jobs`](#ea_jobs)(J, R) and [`ask_el`](#ask_el)(R, ea(U)).
 
 `direct`(E), in the walk either:
 
@@ -1130,8 +1119,7 @@ A job J hands on a job N either:
 
 1. if all of:
    - [`list_op`](#list_op)(X, something, "map");
-   - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node F at 0;
-   - F [holds the node](js-dataflow.rofl.md#node_of) G;
+   - an invocation X [is handed](js-dataflow.rofl.md#arg_node) at 0 a node G;
    - G [is a function value](js-surface.rofl.md#fn_value);
    - N is G;
 2. if [`goes_to`](#goes_to)(G, M) and [`leads_to`](#leads_to)(M, N).
@@ -1152,10 +1140,7 @@ A node is asked at(nth(K), R) if all of:
 
 <a id="from_else"></a>`from_else`(ret(F), C) if ret(F) [is filled from](js-walk-language.rofl.md#src) a node C and [`a_list`](#a_list)(C).
 
-<a id="map_asks"></a>`map_asks`(C, R) if all of:
-  - [`a_list`](#a_list)(C);
-  - a node C [is asked](js-bundles.rofl.md#does) a job R;
-  - R [waits on a key](js-libraries.rofl.md#rd_t).
+<a id="map_asks"></a>`map_asks`(C, R) if [`a_list`](#a_list)(C) and [`does_rd`](js-walk-questions.rofl.md#does_rd)(C, R).
 
 > put into another list, it is asked for by whoever takes it out there
 

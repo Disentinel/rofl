@@ -10,7 +10,7 @@ host_gives[walk](C)        :- is_host[walk](X, _), does[walk](X, at(_, to(N))), 
 born[walk](C)              :- host_gives[walk](C).
 -- (under a symbol of the program: a plain name, `x.next = y`, is written to whatever a function is handed, and every thing of the host that
 -- comes there would hold it)
-lands[walk](V, J)          :- laid_on_host[walk](X, K, V), does[walk](X, at(K, J)).
+lands[walk](V, J)          :- laid_on_host[walk](X, K, V), does_few[walk](X, at(K, J)).
 laid_on_host[walk](X, K, V) :- from_host[walk](X), does[walk](X, put(K, V)), own_symbol[code](_, K).
 -- kept in a field, or given back by a function (of what it was handed too, `open(session) { return session.request() }`). Only what is
 -- laid and asked under such a symbol: `session.request()` may as well be a method of the program, and its `dispose` one of any class
@@ -68,7 +68,7 @@ given_for[walk](F, K, E)   :- far_trap[walk](_, F), ret[walk](F, E), ret_holds[w
 given_for[walk](F, K, V)   :- far_trap[walk](_, F), ret[walk](F, E), executes_if[value](V, T, truthy), takes[walk](E, V), named_true[walk](T, K).
 -- (and a method of the target's class, run on the proxy, reads there too: `compose() { return new Proxy(this, ..) }`)
 over_own[walk](CD, K, V)  :- far_trap[walk](P, F), given_for[walk](F, K, V), proxied[walk](P, T, _), in_class[walk](T, CD).
-does[walk](T, J)           :- far_proxy[walk](P), lets_whole[walk](P), proxied[walk](P, T, _), this_of[walk](T, _), does[walk](P, J).
+hands_q[walk](P, T)           :- far_proxy[walk](P), lets_whole[walk](P), proxied[walk](P, T, _), this_of[walk](T, _).
 
 -- `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it.
 -- (only of `filter`: with `map` and `concat` too, every list a function gives back would hold what is put in any, and whole src/vs of vscode
@@ -122,13 +122,14 @@ composed_run[walk](X, S, K) :- composed_asks[walk](S, K, run(X)), callee[walk](X
 composed_run[walk](X, S, K) :- composed_asks[walk](S, K, J), jobs_in[walk](J, run(X)), callee[walk](X, _).
 -- (in a method of the class it is not told which: of each. `this.go` of `compose` itself is what that very call was made on)
 composed_run[walk](X, S, K) :- asks_folded[walk](X, F, K), folded_by[walk](S, F).
-asks_folded[walk](X, F, K) :- reads_folded[walk](N, F, K), does[walk](N, run(X)), callee[walk](X, _).
-looked[walk](J)            :- reads_folded[walk](N, _, _), does[walk](N, J).
+asks_folded[walk](X, F, K) :- reads_folded[walk](N, F, K), does_few[walk](N, run(X)), callee[walk](X, _).
+looked[walk](J)            :- reads_folded[walk](N, _, _), does_few[walk](N, J).
 reads_folded[walk](N, F, K) :- own_folded[walk](F, CD), folds_in[walk](F, _, K, _, _), own_key[walk](CD, N, K), not inside[tree](F, N).
 composed_run[walk](X, S, K) :- twice_folded[walk](S, F), folds_in[walk](F, _, K, _, _), own_folded[walk](F, CD), own_key[walk](CD, N, K), inside[tree](F, N), does[walk](N, run(X)), callee[walk](X, _).
 -- `client.compose(a).compose(b)`
 twice_folded[walk](S, F)   :- named_folder[walk](S), named_folder[walk](Z), callee[walk](Z, N), mem[walk](N, R, _), made_for_it[walk](R, S), folded_by[walk](S, F).
-looked[walk](J)            :- own_folded[walk](F, CD), own_key[walk](CD, N, _), inside[tree](F, N), does[walk](N, J).
+looked[walk](J)            :- folds_key[walk](_, N), does_few[walk](N, J).
+folds_key[walk](F, N)      :- own_folded[walk](F, CD), own_key[walk](CD, N, _), inside[tree](F, N).
 own_folded[walk](F, CD)  :- folds_in[walk](F, _, K, _, _), ret[walk](F, X), far_trap[walk](X, _), proxied[walk](X, T, _), in_class[walk](T, CD).
 step_run[walk](X, S, D, P) :- composed_run[walk](X, S, K), runs[walk](S, F), folds_in[walk](F, P, K, _, D).
 does[walk](A, back(st(X, D))) :- step_run[walk](X, S, D, P), arg_at[flow](S, I, A), I >= P.
