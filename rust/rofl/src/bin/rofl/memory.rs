@@ -82,7 +82,7 @@ fn end(met: &str, why: &str) -> ! {
 /// A panic by a thread the system would not make (its stack is memory too), or by a worker whose peer was that thread:
 /// the process ends as at the memory it may use. `said` is the panic's text.
 pub fn thread_refused(said: &str) {
-    if ["failed to spawn thread", "Failed to recv buzzer", "Failed to send buzzer", "no thread for the workers"].iter().any(|m| said.starts_with(m)) {
+    if ["failed to spawn thread", "Failed to recv buzzer", "Failed to send buzzer", "no thread for the workers", "failed to allocate an alternative stack"].iter().any(|m| said.starts_with(m)) {
         let whose = MEMORY_WHOSE.lock().map(|w| w.clone()).unwrap_or_default();
         end(&format!("the system refused the process one more thread{}{whose}", if whose.is_empty() { "" } else { ", under " }), "fewer workers take less (ROFL_JOBS=1)");
     }
