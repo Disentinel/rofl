@@ -1436,7 +1436,8 @@ in that file does, every one of them where it may be several, and a caller who h
 `unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it; who hands over a function whose effects are not
 known is told so, and who was handed it is not blamed for it at every caller. A method of the language on a value known to be of it
 (`rows.get(k)` of a Map) is no unknown. An object the
-function made itself is no other's: `autorun(f)` does what f does. What a library does with a function it is handed is a table in
+function made itself is no other's: `autorun(f)` does what f does. Nor is an element of JSX under a runtime of
+the program's own: who writes `<Page><Clock/></Page>` and shows it does what Page and Clock do, and `<Clock/>` written and not shown does nothing. What a library does with a function it is handed is a table in
 domains/cs/software/code/js/rules/js-libraries.rofl (lodash, react, react-query, redux, mobx, p-retry): `lib_gives(P, F, I)`
 the call gives a function that runs argument I, `lib_runs(P, F, I, at_once|later)`, `lib_runs_key(P, F, K)` an option; a row
 of your own in a file beside `@js` adds a library (`lib_gives("my-utils", "throttled", 0).`), and a redux thunk runs where it

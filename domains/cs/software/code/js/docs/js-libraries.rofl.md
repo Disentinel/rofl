@@ -23,7 +23,7 @@ Reads:
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_call](js-api-effects.rofl.md#api_call)
 - from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
+- from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
@@ -32,6 +32,7 @@ Reads:
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads)
 - from js-walk-throws: [waited](js-walk-throws.rofl.md#waited)
 - from outside these files, in the value:
+  - <a id="construct"></a>`construct`
   - <a id="ref"></a>`ref`
 
 ## Words
@@ -186,6 +187,16 @@ In the main:
 | "net" | "createConnection" | "lookup" |
 | "tls" | "connect" | "lookup" |
 
+> new_runs_key(C, K): `new C({ [K]: f })`, a class every host has, runs f while it is made (the standard of streams)
+
+<a id="new_runs_key"></a>`new_runs_key` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "ReadableStream" | "start" |
+| "TransformStream" | "start" |
+| "WritableStream" | "start" |
+
 `http_asks` includes "request", "get".
 
 `lib_member_runs` lists:
@@ -288,10 +299,20 @@ A key K is asked for if [`host_runs_key`](#host_runs_key)(something, something, 
 
 <a id="jobs"></a>A job hands on it if [`host_opt`](#host_opt)(C, K, something) and it is hrun(C, opt(K)).
 
-<a id="host_opt"></a>`host_opt`(C, K, O) if all of:
-  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and M;
-  - [`host_runs_key`](#host_runs_key)(R, M, K);
-  - C [gets](js-jsx.rofl.md#arg) at some index a node O.
+A key K is asked for if [`new_runs_key`](#new_runs_key)(something, K).
+
+<a id="host_opt"></a>`host_opt`(C, K, O) either:
+
+1. if all of:
+   - [`construct`](#construct)(C);
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+   - a node N [refers to the free](js-dataflow.rofl.md#free_global) M in some file;
+   - [`new_runs_key`](#new_runs_key)(M, K);
+   - an invocation C [gets](js-jsx.rofl.md#arg) at 0 a node O;
+2. if all of:
+   - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and M;
+   - [`host_runs_key`](#host_runs_key)(R, M, K);
+   - C [gets](js-jsx.rofl.md#arg) at some index a node O.
 
 A node is asked at(K, hrun(C, opt(K))) if [`host_opt`](#host_opt)(C, K, it).
 

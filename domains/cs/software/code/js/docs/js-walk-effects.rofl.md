@@ -1,6 +1,6 @@
 ---
 world: js-walk-effects
-books: code, effect, flow, tree, value, walk
+books: ast_oxc, code, effect, flow, tree, value, walk
 default: walk
 ---
 
@@ -22,7 +22,7 @@ Reads:
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [jsx_value](js-jsx.rofl.md#jsx_value), [new](js-jsx.rofl.md#new), [own_call](js-jsx.rofl.md#own_call), [props_of](js-jsx.rofl.md#props_of), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [jobs](js-libraries.rofl.md#jobs), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
@@ -40,6 +40,9 @@ Reads:
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
 - from js-walk-tables: [in_tests](js-walk-tables.rofl.md#in_tests)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
+- from outside these files, in the ast_oxc:
+  - <a id="oxc_c"></a>`oxc_c`
+  - <a id="oxc_k"></a>`oxc_k`
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -753,6 +756,14 @@ A node D is asked a job E either:
    - [`hruns`](js-walk.rofl.md#hruns)(X, I, M);
    - [`own_cb`](#own_cb)(X, I).
 
+> `(async () => { await cb(x); })()`, a function written to be run on the spot
+
+`at_once_in`(H, M) if all of:
+  - [`at_once_in`](#at_once_in)(F, M);
+  - [`x_fn`](js-text.rofl.md#x_fn)(X, F);
+  - an invocation X [calls what is at](js-jsx.rofl.md#callee) a node H;
+  - H [is a function](js-text.rofl.md#is_fn).
+
 <a id="own_cb"></a>`own_cb`(X, I) either:
 
 1. if [`x_cb`](js-libraries.rofl.md#x_cb)(X, I, `at_once` or `at_once_caught`);
@@ -1035,6 +1046,67 @@ A node D is asked a job E either:
    - [`runs`](js-callgraph.rofl.md#runs)(Y, H) in the walk;
    - [`x_ret`](js-text.rofl.md#x_ret)(H, G);
    - G [is a function](js-text.rofl.md#is_fn).
+
+> AN ELEMENT IS MADE OF WHAT IT IS OF: `const page = <Page><Clock/></Page>; page.toString()`, under a runtime of the program's own. Whose
+> function the runtime runs is open there; who wrote the element and has it shown knows them all
+
+`on_local`(X, E) if [`shows_el`](#shows_el)(X, E).
+
+<a id="shows_el"></a>`shows_el`(X, E) either:
+
+1. if all of:
+   - [`own_el`](#own_el)(E);
+   - a node Y [is the value of](js-bundles.rofl.md#takes) a node E;
+   - a node N [reads the key](js-bundles.rofl.md#mem) of Y some key;
+   - an invocation X [calls what is at](js-jsx.rofl.md#callee) N;
+   - [`does_it`](#does_it)(X, F);
+   - F [is nearest to](#nearest_v) E;
+2. if all of:
+   - [`own_el`](#own_el)(E);
+   - a node N [reads the key](js-bundles.rofl.md#mem) of a node E some key;
+   - an invocation X [calls what is at](js-jsx.rofl.md#callee) N;
+3. if all of:
+   - [`own_el`](#own_el)(E);
+   - an invocation X [gets](js-jsx.rofl.md#arg) at some index a node E;
+   - unless [`own_call`](js-jsx.rofl.md#own_call)(X, something);
+4. if all of:
+   - [`own_el`](#own_el)(E);
+   - a node Y [is the value of](js-bundles.rofl.md#takes) a node E;
+   - an invocation X [gets](js-jsx.rofl.md#arg) at some index Y;
+   - [`does_it`](#does_it)(X, F);
+   - F [is nearest to](#nearest_v) E;
+   - unless [`own_call`](js-jsx.rofl.md#own_call)(X, something).
+
+<a id="own_el"></a>`own_el`(E) either:
+
+1. if [`own_call`](js-jsx.rofl.md#own_call)(E, something);
+2. if [`in_frag`](#in_frag)(E, V) and [`own_el`](#own_el)(V).
+
+> `<><Clock/></>`
+
+<a id="in_frag"></a>`in_frag`(E, V) if all of:
+  - [`oxc_k`](#oxc_k)(E, `jsxfragment`);
+  - [`oxc_c`](#oxc_c)(E, `children`, something, X);
+  - [`jsx_value`](js-jsx.rofl.md#jsx_value)(X, V).
+
+<a id="drawn_at"></a>`drawn_at`(E, N) either:
+
+1. if [`might_at`](#might_at)(E), [`own_el`](#own_el)(E), and N is E;
+2. if all of:
+   - [`drawn_at`](#drawn_at)(E, X);
+   - [`props_of`](js-jsx.rofl.md#props_of)(X, P);
+   - [`has`](js-jsx.rofl.md#has)(P, something, N);
+3. if [`drawn_at`](#drawn_at)(E, X) and [`in_frag`](#in_frag)(X, N);
+4. if [`drawn_at`](#drawn_at)(E, L) and [`elem`](js-jsx.rofl.md#elem)(L, N);
+5. if [`drawn_at`](#drawn_at)(E, X) and a node X [is the value of](js-bundles.rofl.md#takes) N;
+6. if [`drawn_fn`](#drawn_fn)(E, G) and [`x_ret`](js-text.rofl.md#x_ret)(G, N).
+
+<a id="drawn_fn"></a>`drawn_fn`(E, G) if all of:
+  - [`drawn_at`](#drawn_at)(E, X);
+  - [`own_call`](js-jsx.rofl.md#own_call)(X, something);
+  - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(X, 0, G) in the walk.
+
+`put_into`(E, G) if [`drawn_fn`](#drawn_fn)(E, G).
 
 <a id="put_does"></a>`put_does`(O, E) if [`put_into`](#put_into)(O, G) and [`fe`](#fe)(G, E).
 

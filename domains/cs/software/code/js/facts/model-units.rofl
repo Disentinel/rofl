@@ -4363,6 +4363,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", put_into).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", hands_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", shows_el).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", own_el).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", in_frag).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", drawn_at).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", drawn_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", put_does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", acts_on).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", taken_off).
@@ -4398,6 +4403,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_runs).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_same).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_runs_key).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", host_runs_key).
+unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", new_runs_key).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", http_asks).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_member_runs).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", lib_lays).
