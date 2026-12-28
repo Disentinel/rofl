@@ -508,6 +508,8 @@ pub struct Program {
     pub said_anew: std::sync::Mutex<u64>,
     /// The holes the world was given, which no change takes out.
     pub holes_given: crate::mesh::HashSet<[Val; 2]>,
+    /// The holes said before the change at hand and not yet said by it, where a rule reads holes.
+    pub stale_holes: std::sync::Mutex<crate::mesh::HashSet<[Val; 2]>>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.

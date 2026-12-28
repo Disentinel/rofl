@@ -40,10 +40,10 @@ fn an_unknown_is_said_where_it_is_and_costs_no_other_question() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A group with a member unknown is folded again by a change, and by a world raised as it was; an unknown a rule reads as a
-/// fact is not said again by one: such an edit is evaluated anew, and said so.
+/// A group with a member unknown is folded again by a change, and by a world raised as it was, and what a rule asks of the
+/// holes goes and comes with them; one that asks why a hole stands is evaluated anew, and said so.
 #[test]
-fn an_unknown_in_an_aggregate_is_folded_again_and_read_as_a_fact_evaluated_anew() {
+fn an_unknown_is_folded_again_and_asked_for_by_a_change() {
     let dir = std::env::temp_dir().join(format!("rofl-unknown-agg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
@@ -53,9 +53,11 @@ fn an_unknown_in_an_aggregate_is_folded_again_and_read_as_a_fact_evaluated_anew(
         let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state", "--hold", "2", boot]).arg(&f).output().unwrap();
         String::from_utf8_lossy(&o.stderr).into_owned()
     };
-    let (fold, cell) = (said("n(N) :- N is count(X : t(X, _))."), said("bad(W) :- hole[$kernel](_, W)."));
-    assert!(!fold.contains("not by delta"), "{fold}");
-    assert!(cell.contains("not by delta: a rule reads hole or shrug"), "{cell}");
+    for by_delta in ["n(N) :- N is count(X : t(X, _)).", "bad(W) :- hole[$kernel](_, W).", "good(X) :- w(X, _), not hole[$kernel](_, support_withdrawn)."] {
+        assert!(!said(by_delta).contains("not by delta"), "{by_delta}");
+    }
+    let why = said("bad(C) :- shrug[$kernel](_, C, _).");
+    assert!(why.contains("not by delta: a rule reads shrug"), "{why}");
     // the kept world, raised with no edit, explains its group as it did
     let [data, check] = ["data", "check"].map(|f| format!("{}/../../examples/checks/agg-label-sound-{f}.rofl", env!("CARGO_MANIFEST_DIR")));
     let why = || {
@@ -85,12 +87,28 @@ fn what_is_unknown_is_asked_once_every_rule_has_said_it() {
 /// taken out, or taken out and given back after the fixpoint leave the world its files make.
 #[test]
 fn a_lattice_cell_left_unknown_is_derived_again_by_a_change() {
-    let dir = std::env::temp_dir().join(format!("rofl-unknown-cell-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
     // (c is reached by two ways, one over a weight that is no number; d and f through c, g by what c's value lets hold; e by a value off the carrier)
     let world = "edb(e).\nedb(n).\nedb(hop).\nhop(c, g). hop(b, h).\ne(a, b, 1). e(b, c, 2). e(a, c, 9). e(a, c, heavy). e(c, d, 1). e(d, f, 1). e(a, d, 30). e(a, e, tall). e(b, e, 4).\nn(c). n(d). n(e). n(f). n(g).\n\
         lattice far(X, min D).\nfar(X, D) :- e(a, X, D).\nfar(Y, D) :- far(X, C), e(X, Y, W), D is C + W.\nnear(X) :- far(X, D), D < 5.\nfar(Y, 7) :- near(X), hop(X, Y).\nlost(X) :- n(X), not far(X, _).\n";
+    changed_as_made(world);
+}
+
+/// What rules ask of the holes, held or not, one that asks another, one that passes on what it was left, one that
+/// negates a value not known: each goes and comes with a change of the facts.
+#[test]
+fn what_rules_ask_of_the_unknown_goes_and_comes_with_a_change() {
+    changed_as_made("edb(w).\nedb(k).\nedb(pick).\nw(a, 0). w(b, 2). w(c, 0). w(d, 6). w(e, tall).\nk(a). k(b). k(c). k(d). k(e). k(f).\npick(a, 3). pick(b, 5). pick(c, 1). pick(d, 7).\n\
+        t(X, V) :- w(X, W), V is 10 / W.\npassed(X, V) :- t(X, V).\nno(X, V) :- pick(X, V), not t(X, V).\n\
+        why(X, W) :- k(X), hole[$kernel](_, W).\nsure(X) :- k(X), not hole[$kernel](_, arith_type_error).\nquiet(X) :- pick(X, _), not why(X, arith_zero_divisor).\n");
+}
+
+/// The world `world` changed after its fixpoint, its facts held back and given, taken out, or taken out and given back, is
+/// the one its files make.
+fn changed_as_made(world: &str) {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let dir = std::env::temp_dir().join(format!("rofl-unknown-changed-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    std::fs::create_dir_all(&dir).unwrap();
+    let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
     for sealed in ["", "sealed(provenance).\n"] {
         let f = dir.join("w.rofl");
         std::fs::write(&f, format!("{sealed}{world}")).unwrap();
