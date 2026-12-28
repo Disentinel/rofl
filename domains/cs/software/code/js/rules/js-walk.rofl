@@ -77,8 +77,9 @@ socket[walk](F, I, J) :- free_at[walk](E, F, I), past_guard[walk](E, J), not tur
 -- before the argument alone, `turned_past(E)`, for what the function gave back may be a function too
 socket[walk](F, I, J) :- free_at[walk](E, F, I), turned_past[walk](E), past_guard[walk](turned_past(E), J).
 turned_past[walk](U)        :- param[walk](U, F, I), turned_over[walk](S, F, I), nth[tree](P, K, S), nth[tree](P, L, N), L > K, inside[tree](N, U).
-turned_over[walk](S, F, I) :- typeof_test[code](G, _, _, "function", yes), oxc_k[ast_oxc](S, if_statement), oxc_c[ast_oxc](S, test, 0, G), executes_if[value](B, G, truthy),
+turned_over[walk](S, F, I) :- asks_fn[walk](S, G), executes_if[value](B, G, truthy),
                         made_over[walk](B, F, I).
+asks_fn[walk](S, G)       :- typeof_test[code](G, _, _, "function", yes), edge[tree](S, G).
 made_over[walk](B, F, I)  :- assign[value](A, L, _), plain_assign[flow](A), param[walk](L, F, I), right_in[walk](A, B).
 right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, A).
 right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, S), edge[tree](S, A).

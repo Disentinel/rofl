@@ -3005,6 +3005,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", shut).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", no_call).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", turned_past).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", turned_over).
+unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", asks_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", made_over).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", right_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk.rofl", no_object).

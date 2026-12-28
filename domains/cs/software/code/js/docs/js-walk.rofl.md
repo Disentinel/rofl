@@ -332,11 +332,11 @@ F is asked of its argument at an index I a job J if all of:
   - [`inside`](#inside)(N, U).
 
 <a id="turned_over"></a>`turned_over`(S, F, I) if all of:
-  - [`typeof_test`](js-text.rofl.md#typeof_test)(G, something, something, "function", `yes`);
-  - [`oxc_k`](#oxc_k)(S, `if_statement`);
-  - [`oxc_c`](#oxc_c)(S, `test`, 0, G);
+  - [`asks_fn`](#asks_fn)(S, G);
   - [`executes_if`](#executes_if)(B, G, `truthy`);
   - [`made_over`](#made_over)(B, F, I).
+
+<a id="asks_fn"></a>`asks_fn`(S, G) if [`typeof_test`](js-text.rofl.md#typeof_test)(G, something, something, "function", `yes`) and [`edge`](#edge)(S, G).
 
 <a id="made_over"></a>`made_over`(B, F, I) if all of:
   - [`assign`](#assign)(X, L, something);
