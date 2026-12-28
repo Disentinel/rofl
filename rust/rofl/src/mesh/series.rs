@@ -68,6 +68,16 @@ fn status_mb(key: &str) -> u64 {
     std::fs::read_to_string("/proc/self/status").ok().and_then(|t| t.lines().find(|l| l.starts_with(key)).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10
 }
 
+/// What the run holds: what is resident, and past the memory wall its memory and its disk apart, for the pages of the
+/// files it spilled to are resident too, and are the system's to take back.
+fn holds(rss: u64) -> String {
+    use std::sync::atomic::Ordering::Relaxed;
+    match crate::engine::SPILL_HELD.load(Relaxed) >> 20 {
+        d if d > 0 => format!("{} MB in memory and {d} MB on disk", crate::engine::MEMORY_OWN.load(Relaxed) >> 20),
+        _ => format!("{rss} MB resident"),
+    }
+}
+
 fn esc(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
     o.push('"');
@@ -157,8 +167,8 @@ pub fn round(layer: u64, round: u64, news: usize, top: &[(&str, usize)], firings
             run.said_at = in_layer;
             let most: Vec<String> = top.iter().map(|(n, c)| format!("{n} {c}")).collect();
             eprintln!(
-                "growing: layer {layer} has run {in_layer:.0} s and {n} rounds, its news not falling ({before} -> {last} over the last {WINDOW} rounds), {} MB resident; most new: {}{}",
-                run.rss,
+                "growing: layer {layer} has run {in_layer:.0} s and {n} rounds, its news not falling ({before} -> {last} over the last {WINDOW} rounds), {}; most new: {}{}",
+                holds(run.rss),
                 most.join(", "),
                 run.path.as_ref().map(|p| format!(" (series: {})", p.display())).unwrap_or_default()
             );
