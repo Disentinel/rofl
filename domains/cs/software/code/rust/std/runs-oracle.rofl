@@ -16,7 +16,10 @@ ro_name(F, Name) :- ro_mute(F), fn_name[rust](F, Name), not ro_owned(F).
 ro_owned(F) :- impl_type[rust](I, _), has[value](I, F).
 ro_name(F, Text) :- ro_mute(F), impl_type[rust](I, S), has[value](I, F), key[value](F, Name), target[type](S, N), binds[type](N, T),
                     Text is concat(T, concat("::", Name)).
-ro_call(A, B) :- fn_calls[rust](F, G), ro_name(F, A), ro_name(G, B).
+ro_call(A, B) :- fn_calls[rust](F, G), ro_name(F, A), ro_name(G, B), not ro_written(G).
+-- `forward_to_deserialize_any!` of serde writes functions that say nothing of themselves: what one runs stands to who ran it
+ro_written(F) :- ro_mute(F), rs_sd_read(_, Name, _), fn_name[rust](F, Name), expanded[ast_rs](M), child[ast_rs](_, _, _, M), inside[tree](M, F).
+ro_call(A, B) :- fn_calls[rust](F, X), ro_written(X), fn_calls[rust](X, G), ro_name(F, A), ro_name(G, B).
 ro_ran(A) :- saw_call(A, _).
 ro_ran(A) :- saw_call(_, A).
 call_missed(A, B) :- saw_call(A, B), not ro_call(A, B).
