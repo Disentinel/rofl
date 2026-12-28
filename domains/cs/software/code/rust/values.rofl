@@ -49,6 +49,7 @@ rs_text_word("str"). rs_text_word("String").
 rs_one_in("Option"). rs_one_in("Result").
 lit_kind[rust](L, text)   :- literal[value](_, L), string is type_of(L), N is str_len(L), N > 1.
 lit_kind[rust](L, letter) :- literal[value](_, L), string is type_of(L), N is str_len(L), N <= 1.
+lit_kind[rust]("", letter).   -- `String::new()` gives it, and the program may write it nowhere
 lit_kind[rust](L, number) :- literal[value](_, L), int is type_of(L).
 lit_kind[rust](int(T), number)   :- literal[value](_, int(T)).
 lit_kind[rust](float(T), number) :- literal[value](_, float(T)).

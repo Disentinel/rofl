@@ -111,7 +111,7 @@ got(rust, drops,   extra, compiler,  865,   958, "2026-12-28").   -- 16 more han
 got(rust, effects, miss,  calls_of_system, 1326, 2150, "2026-12-28").   -- of the 824 missed the model says of 756 that it does not know; 17 crates; not seen: arguments of the program, randomness
 got(rust, effects, extra, sample,     42,     60, "2026-12-28").   -- of the 268 no trace shows; by their weight 95 % of all 1594 named can happen
 got(rust, values,  miss,  origin,   6685,  7668, "2026-12-28").   -- a text of the crate at a place it came to straight from its literal; of the 983 missed 982 are said open; 28 crates; before the rules of this day 4751, none said
-got(rust, values,  extra, shown,   83001, 85968, "2026-12-28").   -- only that the literal is of the type of the place: the rest cannot be there; before 57422 of 69609
+got(rust, values,  extra, shown,   83002, 85969, "2026-12-28").   -- only that the literal is of the type of the place: the rest cannot be there; before 57422 of 69609
 got(rust, closed,  lie,   shown,    2356,  2445, "2026-12-28").   -- 22253 more places are said open, of all 24698; the lies: what a foreign macro wrote, a compare under cfg, a value behind a reference that is written
 got(rust, values,  extra, sample,     29,     60, "2026-12-28").   -- of the 69493 of the right type no run showed; by their weight 51 % of all named can be there; read before the rules of this day, and not read again
 got(rust, errors,  miss,  record,    735,   828, "2026-12-28").   -- an Err on its way through `?`; of all 93 missed the model says it does not know
