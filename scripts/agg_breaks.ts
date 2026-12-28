@@ -64,6 +64,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "passed_on_unasked",
+  "what": "mesh: a rule that only passes on what another left unknown may say its hole after the rules that read holes ran",
+  "expect": {
+   "unknown_late": "arith_zero_divisor"
+  }
+ },
+ {
   "id": "known_asked_of_one",
   "what": "mesh: whether a row left unknown is known is asked of the first worker's table, not of the one that holds it",
   "expect": {
@@ -6005,6 +6012,7 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
  *  canonical state shows), passing with no fault and failing, with the sign in its output, with one planted. */
 export const TESTS: Record<string, string> = {
   unknown_fold: 'unknown an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew',
+  unknown_late: 'unknown what_is_unknown_is_asked_once_every_rule_has_said_it',
   one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
   demand_scale: 'demand_scale',
   demand_query_ask: 'demand_query',

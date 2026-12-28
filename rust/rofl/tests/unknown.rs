@@ -68,3 +68,15 @@ fn an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew() 
     let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("down").env("XDG_CACHE_HOME", dir.join("cache")).status();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A rule that only passes on what another left unknown says so too, and a rule that asks what is unknown reads it:
+/// `load` has layers of its own, where the one was asked before the other had said it.
+#[test]
+fn what_is_unknown_is_asked_once_every_rule_has_said_it() {
+    let f = std::env::temp_dir().join(format!("rofl-unknown-late-{}.rofl", std::process::id()));
+    std::fs::write(&f, "edb(n).\nedb(w).\nn(c).\nw(f, 3).\np(X, M) :- w(X, N), M is 6 / (N - 3).\nq(X, Y) :- p(X, Y).\nu(X, W) :- n(X), hole[$kernel](_, W).\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("load").arg(&f).output().unwrap();
+    let _ = std::fs::remove_file(&f);
+    let said = String::from_utf8_lossy(&o.stdout);
+    assert!(["u[main](c,arith_zero_divisor)", "u[main](c,support_withdrawn)"].iter().all(|u| said.contains(u)), "{said}");
+}

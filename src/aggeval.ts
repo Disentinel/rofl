@@ -659,21 +659,20 @@ export function peelRounds(rules: PeelRule[], lattices: string[], domEdges: [str
     for (const m of [V.lattice_member, V.lattice_member_prem, V.hole, V.dominated_by]) {
       heads.add(m); P(m); for (const l of lattices) N(m).add(l);
     }
-    const reads = (h: string): string[] => [...(pos.get(h) ?? []), ...(neg.get(h) ?? [])];
-    const grow = (seed: Set<string>, from: (h: string, set: Set<string>) => boolean): Set<string> => {
-      const set = new Set(seed);
-      for (;;) {
-        const more = [...heads].filter((h) => !set.has(h) && from(h, set));
-        if (more.length === 0) return set;
-        for (const m of more) set.add(m);
-      }
-    };
-    const holeReaders = grow(new Set([V.hole]), (h, set) => reads(h).some((x) => set.has(x)));
-    const reached = grow(new Set(lattices), (h, set) => !holeReaders.has(h) && reads(h).some((x) => set.has(x)));
-    for (const h of reached) if (!holeReaders.has(h)) N(V.hole).add(h);
+  }
+  // a hole is read once every rule that may say one is done, unless it reads holes itself (rust/rofl/src/mesh/plan.rs)
+  const readsIn = (h: string, set: Set<string>) => [...(pos.get(h) ?? []), ...(neg.get(h) ?? [])].some((x) => set.has(x));
+  if ([...heads].some((h) => readsIn(h, new Set([V.hole])))) {
+    const readers = new Set<string>([V.hole]);
+    for (;;) {
+      const more = [...heads].filter((h) => !readers.has(h) && readsIn(h, readers));
+      if (more.length === 0) break;
+      for (const m of more) readers.add(m);
+    }
+    const below = [...heads].filter((h) => !readers.has(h));
+    heads.add(V.hole); P(V.hole); for (const b of below) N(V.hole).add(b);
   }
   const un = IFACE.unknown, sh = 'shrug';
-  const readsIn = (h: string, set: Set<string>) => [...(pos.get(h) ?? []), ...(neg.get(h) ?? [])].some((x) => set.has(x));
   if ([...heads].some((h) => readsIn(h, new Set([un, sh])))) {
     const cone = new Set<string>([un, sh]);
     for (;;) {

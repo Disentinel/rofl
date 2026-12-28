@@ -1947,8 +1947,8 @@ impl Program {
                 }
             }
         }
-        // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
-        // reads holes itself
+        // a hole is read once every rule that may write it is done, unless it reads holes itself: any rule may, for one
+        // that reads what another left unknown leaves out what it would conclude
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
         // (where no rule reads `unknown` what a hole left out is a shrug's to say)
         let unknown_read = edges.iter().any(|e| self.rels[e.1].name.starts_with("unknown["));
@@ -2005,8 +2005,9 @@ impl Program {
                     break;
                 }
             }
+            let read = edges.iter().any(|e| e.1 == hr) && brk!("passed_on_unasked" => false; true);
             for r in &self.rules {
-                if !reads[r.head.rel] && r.body.iter().any(|b| !matches!(b, B::Pos(_))) {
+                if !reads[r.head.rel] && (read || r.body.iter().any(|b| !matches!(b, B::Pos(_)))) {
                     edges.push((hr, r.head.rel, 1));
                 }
             }
