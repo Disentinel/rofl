@@ -37,7 +37,8 @@ claim(rust, calls,   may,  "runs[rust]",         "what a call runs").
 claim(rust, drops,   may,  "drops[rust]",        "what the end of a scope runs").
 claim(rust, effects, may,  "effect_of[effect]",  "what a function does outside").
 claim(rust, values,  may,  "value flow",         "which values come to an expression").
-claim(rust, errors,  may,  "?, panic",           "where an Err or a panic is taken").
+claim(rust, errors,  may,  "early[error]",       "where an Err leaves through `?`").
+claim(rust, panics,  may,  "panic_at[error]",    "where the program may panic").
 claim(rust, taint,   may,  "tainted[taint]",     "where an outside input comes out").
 claim(rust, closed,  sure, "not value_open[flow]", "these are all the values an expression may hold").
 claim(rust, always,  sure, "guards",             "code that runs each time its function does").
@@ -75,6 +76,7 @@ judge(messages, miss,  kept,  "a panic says its own file and line: the output of
 judge(shown,    miss,  cheap, "a copy of the crate whose every expression prints its value while its tests run").
 judge(shown,    extra, cheap, "the type the compiler gave the expression: a literal of another type cannot be there").
 judge(shown,    lie,   cheap, "the same copy: it held another value than the ones named").
+judge(optimiser, extra, cheap, "the library compiled plain and optimised: a panic the optimiser took out of the code it proved impossible").
 judge(origin,   miss,  cheap, "the same copy: a text whose address is that of a literal of the crate came straight from it").
 
 judges(js, calls, record).   judges(js, calls, every).     judges(js, calls, sample).
@@ -93,7 +95,8 @@ judges(rust, drops, record).   judges(rust, drops, compiler).
 judges(rust, effects, calls_of_system). judges(rust, effects, sample).
 judges(rust, values, shown).   judges(rust, values, sample).    judges(rust, values, origin).
 judges(rust, closed, shown).   judges(rust, closed, sample).
-judges(rust, errors, record). judges(rust, errors, compiler). judges(rust, errors, messages).
+judges(rust, errors, record). judges(rust, errors, compiler).
+judges(rust, panics, messages). judges(rust, panics, optimiser). judges(rust, panics, sample).
 judges(rust, always, compiler).
 judges(rust, taint, vulns).    judges(rust, taint, repaired).
 
@@ -138,8 +141,10 @@ got(rust, values,  extra, shown,   83002, 85969, "2026-12-28").   -- only that t
 got(rust, closed,  lie,   shown,    2356,  2445, "2026-12-28").   -- 22253 more places are said open, of all 24698; the lies: what a foreign macro wrote, a compare under cfg, a value behind a reference that is written
 got(rust, values,  extra, sample,     29,     60, "2026-12-28").   -- of the 69493 of the right type no run showed; by their weight 51 % of all named can be there; read before the rules of this day, and not read again
 got(rust, errors,  miss,  record,    735,   828, "2026-12-28").   -- an Err on its way through `?`; of all 93 missed the model says it does not know
-got(rust, errors,  miss,  messages,  122,   132, "2026-12-28").   -- a panic at its line, from the crates' unit tests; 3 of the 10 are said not to be known
-got(rust, errors,  extra, compiler, 4371,  5317, "2026-12-28").   -- only that a `?` sends on an Err and not a None: whether that Err ever comes is not judged, nor any panic
+got(rust, panics,  miss,  messages,  122,   132, "2026-12-28").   -- a panic at its line, from the crates' unit tests; 3 of the 10 are said not to be known
+got(rust, errors,  extra, compiler, 4371,  5317, "2026-12-28").   -- only that a `?` sends on an Err and not a None: whether that Err ever comes is not judged
+got(rust, panics,  extra, optimiser, 3609,  5326, "2026-12-28").   -- lines of the code of 52 libraries, tests left out; 3412 more are in functions the library alone does not compile (generic ones); what stays is not proved impossible, no more
+got(rust, panics,  extra, sample,     12,    60, "2026-12-28").   -- of the 7021 not proved impossible: is there a call of the library that meets it; by their weight 16 % of all 8738 can happen. `assert!` and `panic!` 7 of 20, unwrap 3 of 9, an index 0 of 25
 got(rust, always,  lie,   compiler, 34356, 35753, "2026-12-28").   -- 745 of the 1397 have nothing but a panic between; 54722 calls met no line of the compiler
 got(rust, always,  shy,   compiler, 34356, 34573, "2026-12-28").   -- the same calls: one the compiler folds away is counted for neither
 got(rust, taint,   miss,  vulns,      43,    49, "2026-12-28").   -- closed holes of RustSec with a line, by the inputs the model knows itself; 47 where the input the notice names is one
