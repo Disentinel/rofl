@@ -3152,6 +3152,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", th).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", free).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", self_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", from_self).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", told_by_heir).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", keyed).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", asks_f).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-objects.rofl", place_f).

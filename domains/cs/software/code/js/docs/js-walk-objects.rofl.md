@@ -44,7 +44,7 @@ Reads:
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_call](js-walk-sources.rofl.md#from_call), [from_field](js-walk-sources.rofl.md#from_field), [from_new](js-walk-sources.rofl.md#from_new), [from_param](js-walk-sources.rofl.md#from_param), [from_run](js-walk-sources.rofl.md#from_run), [hands_inside](js-walk-sources.rofl.md#hands_inside), [inner](js-walk-sources.rofl.md#inner), [new_back](js-walk-sources.rofl.md#new_back), [of_own](js-walk-sources.rofl.md#of_own), [own_thru](js-walk-sources.rofl.md#own_thru), [own_via](js-walk-sources.rofl.md#own_via), [reads](js-walk-sources.rofl.md#reads), [text_param](js-walk-sources.rofl.md#text_param), [thru](js-walk-sources.rofl.md#thru)
-- from js-walk-tables: [apart_this](js-walk-tables.rofl.md#apart_this), [hands_object](js-walk-tables.rofl.md#hands_object), [held_by_test](js-walk-tables.rofl.md#held_by_test), [hides_from](js-walk-tables.rofl.md#hides_from), [in_a_test](js-walk-tables.rofl.md#in_a_test), [met_by_test](js-walk-tables.rofl.md#met_by_test), [met_free](js-walk-tables.rofl.md#met_free), [self_else](js-walk-tables.rofl.md#self_else)
+- from js-walk-tables: [apart_this](js-walk-tables.rofl.md#apart_this), [hands_object](js-walk-tables.rofl.md#hands_object), [has_heir](js-walk-tables.rofl.md#has_heir), [held_by_test](js-walk-tables.rofl.md#held_by_test), [hides_from](js-walk-tables.rofl.md#hides_from), [in_a_test](js-walk-tables.rofl.md#in_a_test), [met_by_test](js-walk-tables.rofl.md#met_by_test), [met_free](js-walk-tables.rofl.md#met_free), [self_else](js-walk-tables.rofl.md#self_else)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what), [lit_tok](js-walk-values.rofl.md#lit_tok)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -57,6 +57,7 @@ Reads:
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
+  - <a id="logical"></a>`logical`
 
 ## Words
 
@@ -799,7 +800,17 @@ An object
 <a id="from_self"></a>`from_self`(key(X, K), T) if all of:
   - key(a class X, K) [is filled from](js-walk-language.rofl.md#src) a node T;
   - T [is the this of](js-text.rofl.md#this_of) some function;
-  - T [is the this of the class](js-prototypes.rofl.md#in_class) X.
+  - T [is the this of the class](js-prototypes.rofl.md#in_class) X;
+  - unless [`told_by_heir`](#told_by_heir)(T).
+
+> (`this.context = context || this` of a class with heirs: whether an object holds itself is said in the `super(..)` of each heir, not followed)
+
+<a id="told_by_heir"></a>`told_by_heir`(T) if all of:
+  - [`logical`](#logical)(something, something, P, T);
+  - [`param`](js-named-calls.rofl.md#param)(P, F, something);
+  - a node T [is the this of](js-text.rofl.md#this_of) F;
+  - T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
+  - [`has_heir`](js-walk-tables.rofl.md#has_heir)(CD).
 
 `keyed`(key(A, K), J) if some object [is asked of the object](js-walk-language.rofl.md#of) key(A, K) and J.
 
