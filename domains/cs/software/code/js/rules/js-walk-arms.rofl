@@ -325,3 +325,28 @@ other_way[walk](C, E)      :- seen_call[walk](C, E), given_n[walk](C, N), clash_
 off_unsaid[walk](E, I)     :- clash[walk](E, I, undefined).
 off_unsaid[walk](E, I)     :- named_none[walk](E, I).
 by_call[walk](E)           :- other_way[walk](_, E).
+
+-- `const draw = node.tag[ON_PAGE] || node.tag`: a function that holds something under that key by itself, `Suspense[ON_PAGE] = other` beside
+-- where it is written, is never what the second arm gives.   else_itself(U, K): U is that arm, K the key
+else_itself[walk](U, K) :- arm_key[walk](U, K), holds_it[walk](_, K).
+arm_key[walk](U, K)     :- other_arm[walk](X, U), mem[walk](X, _, K), bare_from[walk](X, O), read_alike[walk](O, U).
+other_arm[walk](X, U)   :- logical[value](E, "||", X, U), mem[walk](X, _, _).
+other_arm[walk](X, U)   :- logical[value](E, "??", X, U), mem[walk](X, _, _).
+read_alike[walk](O, U)  :- other_arm[walk](X, U), bare_from[walk](X, O), reads_the[walk](O, B), reads_the[walk](U, B).
+read_alike[walk](O, U)  :- other_arm[walk](X, U), bare_from[walk](X, O), mem[walk](O, P, K), mem[walk](U, Q, K), reads_the[walk](P, B), reads_the[walk](Q, B).
+reads_the[walk](P, B)        :- arm_read[walk](P), sees_binder[code](P, B).
+reads_the[walk](P, at(F, I)) :- arm_read[walk](P), param[walk](P, F, I).
+arm_read[walk](U)       :- other_arm[walk](_, U).
+arm_read[walk](O)       :- bare_from[walk](_, O).
+bare_from[walk](X, O)   :- other_arm[walk](X, _), object_of[code](X, O).
+bare_from[walk](X, O)   :- bare_from[walk](X, E), passes[value](E, O).
+arm_read[walk](Q)       :- other_arm[walk](_, U), mem[walk](U, Q, _).
+arm_read[walk](P)       :- bare_from[walk](_, O), mem[walk](O, P, _).
+guard[walk](U, falsy, holds(K)) :- else_itself[walk](U, K).
+lets_fn[walk](F, U)     :- else_itself[walk](U, K), is_fn[walk](F), not holds_it[walk](F, K).
+holds_it[walk](F, K)    :- key_laid[walk](X, F, K), not maybe_laid[walk](X), nearest_v[flow](G, X), nearest_v[flow](G, F).
+holds_it[walk](F, K)    :- key_laid[walk](X, F, K), not maybe_laid[walk](X), not in_a_fn[walk](X), not in_a_fn[walk](F).
+key_laid[walk](X, F, K) :- arm_key[walk](_, K), mwrite_at[flow](X, K, V), not literal[value](V, _), node_of[flow](X, F), is_fn[walk](F).
+in_a_fn[walk](X)        :- key_laid[walk](X, _, _), nearest_v[flow](_, X).
+in_a_fn[walk](F)        :- key_laid[walk](_, F, _), nearest_v[flow](_, F).
+maybe_laid[walk](X)     :- key_laid[walk](X, _, _), inside[tree](N, X), executes_if[value](N, _, _).

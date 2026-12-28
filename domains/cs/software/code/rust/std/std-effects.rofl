@@ -1,5 +1,5 @@
 -- std-effects.rofl — WHAT A RUST FUNCTION DOES OUTSIDE ITS PROGRAM THROUGH THE STANDARD LIBRARY, in the words every
--- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_free, effect_named, api_unknown), read
+-- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_handed, effect_free, effect_named, api_unknown), read
 -- from @rust's roles and from std's own surface (facts/std-surface.rofl, what std.rofl read from rust-src).
 --
 -- THE ABSTRACTION. core and alloc cannot reach the operating system (they build without it), so every function, method
@@ -288,7 +288,12 @@ effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[
 effect_open[effect](F) :- open_site(C), fn_around[rust](F, C).
 effect_open[effect](F) :- runs[rust](C, G), effect_open[effect](G), fn_around[rust](F, C).
 has_effect(F) :- effect_of[effect](F, _).
-effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F).
+-- a function that runs what it was handed does what that does: said of who hands it, and here that there is more
+effect_handed[effect](F) :- runs_its(F, _).
+runs_its(F, I) :- callee[value](C, X), its_param(F, I, X), mark[value](C, call).
+runs_its(F, I) :- call_arg[rust](_, G, J, X), runs_its(G, J), its_param(F, I, X).
+its_param(F, I, X) :- ref[value](X, _), denotes[rust](X, P), param[value](F, I, P), fn_item[rust](F).
+effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F), not effect_handed[effect](F).
 effect_named[effect](Q, E) :- effect_of[effect](F, E), fn_q[rust](F, Q).
 -- the open calls by the name they are called by, for the next row to cover
 open_key(C, R, K) :- open_site(C), call_at(C, R, K).

@@ -375,7 +375,7 @@ An invocation gets at 0 a node V if all of:
 
 <a id="read_by"></a>`read_by`(R) if [`got_asked`](#got_asked)(something, R).
 
-`enters`(N, G) if all of:
+`could_enter`(N, G) if all of:
   - [`got_asked`](#got_asked)(G, R);
   - [`reader`](js-walk-questions.rofl.md#reader)(R, N);
   - unless a member N [is only written](js-controlflow.rofl.md#only_written).
@@ -526,7 +526,7 @@ A node Y is asked a job N either:
   - [`goes_back`](#goes_back)(L, R);
   - [`rest`](js-text.rofl.md#rest)(R, F, P).
 
-`enters`(D, F) if [`step_run`](#step_run)(X, something, D, something) and [`runs`](js-callgraph.rofl.md#runs)(cl(X, D), F) in the walk.
+`could_enter`(D, F) if [`step_run`](#step_run)(X, something, D, something) and [`runs`](js-callgraph.rofl.md#runs)(cl(X, D), F) in the walk.
 
 In the code:
 
@@ -655,5 +655,93 @@ Sp(M, an index J) hands on a job T if [`put_over`](js-walk-objects.rofl.md#put_o
   - [`fold_call`](#fold_call)(Z, J, F, something);
   - an invocation Z [gets](js-jsx.rofl.md#arg) at an index J a node X;
   - X [is the value of](js-bundles.rofl.md#takes) a node B;
-  - B differs from Z.
+  - B differs from Z;
+  - unless [`own_start`](#own_start)(F, B, something).
+
+> WHAT IS COMPOSED IS THE OBJECT IT WAS COMPOSED ON, but for what the trap gives: `new Client().compose(a).close()` is the `close` of Client
+> and not of every heir of the class `compose` is written in; and the go the first step is put over, `this.go.bind(this)`, is that object's.
+>   over_self(S, R)       the call S gives back R under a trap;  own_start(F, B, K): in F, B is `this.K`, or that bound
+
+<a id="self_proxy"></a>`self_proxy`(F, T) if all of:
+  - F [gives back](js-text.rofl.md#ret) a node X;
+  - [`far_trap`](#far_trap)(X, T);
+  - [`proxied`](js-walk-proxy.rofl.md#proxied)(X, O, something);
+  - a node O [is the this of](js-text.rofl.md#this_of) F.
+
+<a id="self_says"></a>`self_says`(K) if [`self_proxy`](#self_proxy)(F, something), and some class [holds for its objects](js-prototypes.rofl.md#field) K and F.
+
+<a id="over_self"></a>`over_self`(S, R) if all of:
+  - [`self_says`](#self_says)(K);
+  - an invocation S [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - N [reads the key](js-bundles.rofl.md#mem) of a node R a key K.
+
+<a id="trap_gives"></a>`trap_gives`(F, K) if [`self_gives`](#self_gives)(F, K, something).
+
+<a id="self_gives"></a>`self_gives`(F, K, V) if [`self_proxy`](#self_proxy)(F, T) and [`given_for`](#given_for)(T, K, V).
+
+<a id="over_call"></a>`over_call`(S, F) if [`over_self`](#over_self)(S, something) and [`self_proxy`](#self_proxy)(F, something).
+
+<a id="asked_over"></a>`asked_over`(R, F, J) either:
+
+1. if all of:
+   - [`over_self`](#over_self)(S, R);
+   - [`over_call`](#over_call)(S, F);
+   - [`runs`](js-callgraph.rofl.md#runs)(S, F) in the walk;
+   - an invocation S [is asked of its result](js-jsx.rofl.md#result) J;
+2. if all of:
+   - [`over_self`](#over_self)(S, R);
+   - [`over_call`](#over_call)(S, F);
+   - [`runs`](js-callgraph.rofl.md#runs)(S, F) in the walk;
+   - a node S [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
+
+A node R is asked a job N either:
+
+1. if all of:
+   - [`asked_over`](#asked_over)(R, F, at(K, J));
+   - N is at(K, J);
+   - unless [`trap_gives`](#trap_gives)(F, K);
+2. if all of:
+   - [`asked_over`](#asked_over)(R, F, T);
+   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
+   - N is at(K, J);
+   - unless [`trap_gives`](#trap_gives)(F, K);
+3. if [`asked_over`](#asked_over)(R, something, put(K, V)) and N is put(K, V).
+
+`lands`(V, J), in the walk either:
+
+1. if [`asked_over`](#asked_over)(something, F, at(K, J)) and [`self_gives`](#self_gives)(F, K, V);
+2. if all of:
+   - [`asked_over`](#asked_over)(something, F, T);
+   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
+   - [`self_gives`](#self_gives)(F, K, V).
+
+A node is asked what(A) if [`asked_over`](#asked_over)(it, something, what(A)).
+
+<a id="own_start"></a>`own_start`(F, B, K) either:
+
+1. if all of:
+   - [`fold_call`](#fold_call)(Z, something, F, something);
+   - an invocation Z [gets](js-jsx.rofl.md#arg) at some index a node X;
+   - X [is the value of](js-bundles.rofl.md#takes) a node B;
+   - B [reads the key](js-bundles.rofl.md#mem) of a node T a key K;
+   - T [is the this of](js-text.rofl.md#this_of) F;
+2. if all of:
+   - [`fold_call`](#fold_call)(Z, something, F, something);
+   - an invocation Z [gets](js-jsx.rofl.md#arg) at some index a node X;
+   - X [is the value of](js-bundles.rofl.md#takes) a node B;
+   - B [is the value of](js-bundles.rofl.md#takes) a node N;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node T a key K;
+   - T [is the this of](js-text.rofl.md#this_of) F.
+
+<a id="own_first"></a>`own_first`(S, M, J, K) if all of:
+  - [`put_first`](#put_first)(S, M);
+  - [`folded_by`](#folded_by)(S, F);
+  - [`fold_call`](#fold_call)(something, J, F, something);
+  - [`own_start`](#own_start)(F, something, K).
+
+A node is asked at(K, sp(M, J)) if [`own_first`](#own_first)(S, M, J, K) and [`over_self`](#over_self)(S, it).
+
+Sp(M, an index J) hands on a job T if [`own_first`](#own_first)(something, M, J, something) and M [is asked of its argument](js-walk-arms.rofl.md#socket) at J T.
+
+`plain_t`(sp(M, J)) if [`own_first`](#own_first)(something, M, J, something).
 

@@ -421,9 +421,6 @@ resolved_site[code](C)      :- may_run[code](C, _).
 resolved_call[code](C)      :- resolved_site[code](C), call_site[code](C, _).
 unresolved_call[code](C, S) :- shape[code](C, S), not resolved_site[code](C).
 unresolved_shape[audit](S)  :- unresolved_call[code](_, S).
--- a function that may run code outside the model: it makes a call nothing resolves (a quiet
--- collection method is not one, domains/cs/software/code/js/rules/js-dataflow.rofl 7c)
-runs_outside[code](F)       :- unresolved_call[code](C, _), not keyed_quiet[code](C), nearest_fn[code](F, C).
 
 stdlib_member[audit](C, P, Key) :- unresolved_call[code](C, _), callee_of[code](C, N),
                                    object_of[code](N, O),
@@ -440,7 +437,6 @@ may_resolve[code](C, F) :- unresolved_call[code](C, s_computed_dynamic_key), cal
                            node_of[flow](V, F), fn_value[flow](F).
 may_call[code](Caller, F) :- may_resolve[code](C, F), nearest_fn[code](Caller, C).
 may_call[code](R, F)      :- may_resolve[code](C, F), top_call[code](C, R).
-
 
 -- A parameter handed more than one function is one place for all of them: what the function does with it (calls it, stores
 -- it, hands it on) is answered for their union, not per call. Named, so an answer through it is not taken as exact.

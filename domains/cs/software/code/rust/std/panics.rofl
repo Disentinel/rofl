@@ -66,7 +66,7 @@ rs_list_word("Vec"). rs_list_word("Iter"). rs_list_word("Chunk"). rs_list_word("
 
 -- ===================================================================== TESTS THAT HOLD WHERE THE INDEX STANDS
 around[error](N, N) :- member_expr[value](N, _, _).
-around[error](N, N) :- binary[value](N, Op, _, _), rs_divides(Op).
+around[error](N, N) :- sized_by[error](N, _).
 around[error](N, P) :- around[error](N, X), parent[tree](P, X), not fn_item[rust](X), not rs_k[ast_rs](X, closure_expression).
 -- the part R runs only with the test G so
 under[error](N, R, G, How) :- around[error](N, R), executes_if[value](R, G, How), rs_yes_no(How, _).
@@ -224,18 +224,21 @@ ruled_out[error](N, guard) :- member_expr[value](N, X, R), unary[value](R, "..",
 -- `b[b.len() - 1]` where there is one
 ruled_out[error](N, guard) :- member_expr[value](N, X, I), not is_cut[error](N), is_list[error](X), place_of[rust](X, B), binary[value](I, "-", L, R), len_of[error](L, B),
                               num[error](R, K), K > 0, at_least[error](N, B, M), K <= M.
-ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), num[error](R, K), K > 0.
-ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), place_of[rust](R, D), steady[error](D), not of_signed[error](N), under[error](N, _, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
-ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), place_of[rust](R, D), steady[error](D), not of_signed[error](N), after_test[error](N, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
+ruled_out[error](N, nonzero) :- sized_by[error](N, R), num[error](R, K), K > 0.
+-- `rows.chunks(width.max(1))`
+ruled_out[error](N, nonzero) :- sized_by[error](N, R), std_call[rust](R, _, "max"), nth[tree](R, 0, A), num[error](A, K), K > 0.
+ruled_out[error](N, nonzero) :- sized_by[error](N, R), place_of[rust](R, D), steady[error](D), not of_signed[error](N), under[error](N, _, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
+ruled_out[error](N, nonzero) :- sized_by[error](N, R), place_of[rust](R, D), steady[error](D), not of_signed[error](N), after_test[error](N, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
 -- a signed one may still overflow: `MIN / -1`
 of_signed[error](N) :- binary[value](N, Op, L, _), rs_divides(Op), ty[rust](L, s(W, none)), rs_signed(W).
 of_signed[error](N) :- binary[value](N, Op, _, R), rs_divides(Op), ty[rust](R, s(W, none)), rs_signed(W).
 not_zero[error](T, truthy, D) :- binary[value](T, "!=", A, Z), place_of[rust](A, D), num[error](Z, 0).
 not_zero[error](T, falsy, D)  :- binary[value](T, "==", A, Z), place_of[rust](A, D), num[error](Z, 0).
 not_zero[error](T, V, D) :- says_below[error](T, V, Z, A, E), place_of[rust](A, D), num[error](Z, K), K + E > 0, K >= 0.
-ruled_out[error](C, nonzero) :- std_call[rust](C, _, Name), rs_by_size(Name), nth[tree](C, 0, A), num[error](A, K), K > 0.
+sized_by[error](N, R) :- binary[value](N, Op, _, R), rs_divides(Op).
+sized_by[error](N, A) :- std_call[rust](N, _, Name), rs_by_size(Name), nth[tree](N, 0, A).
 edb(rs_by_size).
-rs_by_size("chunks"). rs_by_size("chunks_exact"). rs_by_size("windows").
+rs_by_size("chunks"). rs_by_size("chunks_mut"). rs_by_size("chunks_exact"). rs_by_size("chunks_exact_mut"). rs_by_size("rchunks"). rs_by_size("windows").
 ruled_out[error](C, set) :- std_call[rust](C, R, Name), rs_of_set(Name), ty[rust](R, T), word_of[rust](T, W), rs_set_word(W).
 edb(rs_of_set). edb(rs_set_word).
 rs_of_set("insert"). rs_of_set("remove").

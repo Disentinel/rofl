@@ -231,6 +231,9 @@ Declared as facts:
 | "es6-promisify" | "" |
 | "promise" | "denodeify" |
 | "thenify" | "" |
+| "when/callbacks" | "lift" |
+| "when/node" | "lift" |
+| "when/node/function" | "lift" |
 
 Declared as facts:
 

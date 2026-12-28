@@ -122,7 +122,9 @@ rs_trims("trim_end_matches").
 rs_trims("split"). rs_trims("rsplit"). rs_trims("splitn"). rs_trims("rsplitn"). rs_trims("split_inclusive"). rs_trims("split_terminator").
 rs_trims("lines"). rs_trims("split_whitespace"). rs_trims("split_ascii_whitespace").
 
-std_call[rust](C, R, Name) :- callee[value](C, M), member[value](M, R, Name), not resolved[rust](C), not denoted[rust](M).
+-- (a call the library makes of what it is handed, `x.ok_or_else(Bad::new)`, is still a call of the library)
+std_call[rust](C, R, Name) :- callee[value](C, M), member[value](M, R, Name), not calls_own[rust](C), not denoted[rust](M).
+calls_own[rust](C) :- calls[rust](C, G, _), fn_item[rust](G).
 place_of[rust](R, B) :- ref[value](R, _), denotes[rust](R, B), local[rust](B).
 place_of[rust](R, fld(S, Key)) :- field_at[rust](R, S, Key).
 place_of[rust](R, Pl) :- unary[value](R, Op, X), rs_through_op(Op), place_of[rust](X, Pl).

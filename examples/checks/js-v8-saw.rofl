@@ -79,6 +79,12 @@ ran[v8]("compose-steps.js", "door").
 ran[v8]("compose-steps.js", "loud").
 ran[v8]("compose-steps.js", "quiet").
 ran[v8]("compose-steps.js", "twice").
+ran[v8]("composed-object.js", "calm").
+ran[v8]("composed-object.js", "far-close").
+ran[v8]("composed-object.js", "far-go").
+ran[v8]("composed-object.js", "loud").
+ran[v8]("composed-object.js", "near-close").
+ran[v8]("composed-object.js", "near-go").
 ran[v8]("copied.js", "again").
 ran[v8]("copied.js", "custom").
 ran[v8]("copied.js", "each").
@@ -121,6 +127,10 @@ ran[v8]("heirs.js", "hr.b").
 ran[v8]("heirs.js", "sp.1").
 ran[v8]("heirs.js", "sp.2").
 ran[v8]("heirs.js", "sp.base").
+ran[v8]("key-or-itself.js", "inner").
+ran[v8]("key-or-itself.js", "late as text").
+ran[v8]("key-or-itself.js", "own").
+ran[v8]("key-or-itself.js", "wait on a page").
 ran[v8]("keys.js", "ab").
 ran[v8]("keys.js", "acd").
 ran[v8]("keys.js", "add").
@@ -292,6 +302,8 @@ ran[v8]("rows-kept.js", "rk.first").
 ran[v8]("rows-kept.js", "rk.u").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
+ran[v8]("shared-map.js", "mock-pool").
+ran[v8]("shared-map.js", "pool").
 ran[v8]("slots-of-a-hook.js", "f of one").
 ran[v8]("slots-of-a-hook.js", "f of two").
 ran[v8]("slots.js", "made").
@@ -314,6 +326,12 @@ ran[v8]("turned-past.js", "asked").
 ran[v8]("typed.ts", "t.lit").
 ran[v8]("typed.ts", "t.mine").
 ran[v8]("typed.ts", "t.said").
+ran[v8]("way-of-a-test.js", "by a helper").
+ran[v8]("way-of-a-test.js", "by a name").
+ran[v8]("way-of-a-test.js", "of both").
+ran[v8]("way-of-a-test.js", "of page").
+ran[v8]("way-of-a-test.js", "of text").
+ran[v8]("way-of-a-test.js", "run later").
 ran[v8]("wrapped.js", "bdMake").
 ran[v8]("wrapped.js", "bdPing").
 ran[v8]("wrapped.js", "bdSelf").
@@ -580,6 +598,16 @@ saw[v8]("compose-steps.js", "sent", "loud").
 saw[v8]("compose-steps.js", "twice-over", "base").
 saw[v8]("compose-steps.js", "twice-over", "quiet").
 saw[v8]("compose-steps.js", "two", "twice").
+saw[v8]("composed-object.js", "calm-over", "far").
+saw[v8]("composed-object.js", "far", "calm").
+saw[v8]("composed-object.js", "farClose", "fc").
+saw[v8]("composed-object.js", "farSend", "calm").
+saw[v8]("composed-object.js", "given", "fc").
+saw[v8]("composed-object.js", "kept", "nc").
+saw[v8]("composed-object.js", "loud-over", "near").
+saw[v8]("composed-object.js", "made", "nc").
+saw[v8]("composed-object.js", "near", "loud").
+saw[v8]("composed-object.js", "nearClose", "nc").
 saw[v8]("container.js", "bx.1", "b1").
 saw[v8]("container.js", "bx.2", "b2").
 saw[v8]("container.js", "bx.3", "b3").
@@ -715,6 +743,12 @@ saw[v8]("iter.js", "sortCmp", 1).
 saw[v8]("iter.js", "sorted0", "a").
 saw[v8]("iter.js", "sumLen", 3).
 saw[v8]("iter.js", "uniq0", "u").
+saw[v8]("key-or-itself.js", "a node", "node").
+saw[v8]("key-or-itself.js", "its own", 3).
+saw[v8]("key-or-itself.js", "late", 5).
+saw[v8]("key-or-itself.js", "made", 4).
+saw[v8]("key-or-itself.js", "px", "none").
+saw[v8]("key-or-itself.js", "waits", 2).
 saw[v8]("keys.js", "el", "p").
 saw[v8]("keys.js", "node", "Add").
 saw[v8]("keys.js", "sure", 1).
@@ -1220,6 +1254,8 @@ saw[v8]("scope.js", "tdz", "ReferenceError").
 saw[v8]("scope.js", "through", "e1").
 saw[v8]("scope.js", "typeErr", true).
 saw[v8]("scope.js", "varUndef", undefined).
+saw[v8]("shared-map.js", "mock", "mock-pool").
+saw[v8]("shared-map.js", "plain", "pool").
 saw[v8]("slots-of-a-hook.js", "a", "a").
 saw[v8]("slots-of-a-hook.js", "b", "b").
 saw[v8]("slots-of-a-hook.js", "called in one", "one").
@@ -1397,6 +1433,9 @@ saw[v8]("values.js", "unaryPlus", 3).
 saw[v8]("values.js", "upper", "AB").
 saw[v8]("values.js", "uri", "a%20b").
 saw[v8]("values.js", "url", "h.example").
+saw[v8]("way-of-a-test.js", "both", 1).
+saw[v8]("way-of-a-test.js", "page", 2).
+saw[v8]("way-of-a-test.js", "text", 1).
 saw[v8]("wrapped.js", "bdMadePing", "p").
 saw[v8]("wrapped.js", "bdSelfWrap", "w").
 saw[v8]("wrapped.js", "bdThis", "w").

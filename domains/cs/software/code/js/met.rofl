@@ -4,16 +4,15 @@ shape_met(r003bb0f9, 10, 6, 0).  -- inst_put[flow](I, Key, input, fcall(M, K)) :
 shape_met(r00745b9e, 0, 0, 0).  -- from_value[flow](E, X) :- awaits[value](E, X).
 shape_met(r007899d2, 244, 32, 33).  -- framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), is_fn[walk](B), jobs_in[walk](T, back(S)), jobs[walk](S, J).
 shape_met(r008399bb, 0, 0, 0).  -- would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), lands_at[walk](A, N).
-shape_met(r0088ea72, 2520, 7, 12).  -- under_word[walk](M, K, V) :- map_puts[walk](F, J, I, M), runs[walk](C, F), arg[walk](C, J, A), lit_of[flow](A, K), arg[walk](C, I, V).
+shape_met(r0088ea72, 2649, 7, 12).  -- under_word[walk](M, K, V) :- map_puts[walk](F, J, I, M), runs[walk](C, F), arg[walk](C, J, A), lit_of[flow](A, K), arg[walk](C, I, V).
 shape_met(r00d2d7a4, 98, 1, 2).  -- calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File), fn_label[flow](Y, B).
-shape_met(r0119e6b0, 157, 1, 3).  -- enters[walk](C, F) :- told_at[walk](X, C), runs[walk](X, F).
 shape_met(r01301b1c, 4, 2, 2).  -- onward[walk](S, W, fm(B, C)) :- framed[walk](B, C, _), captures[walk](B, F, _, W, X), stands_for_arg[walk](X, F, S), runs[walk](C, F).
 shape_met(r01346a75, 0, 0, 0).  -- class_under[flow](CD, CD) :- class_like[flow](CD).
 shape_met(r013ad44a, 1, 26, 0).  -- host_hands[flow](F, I, R) :- calls_back[code](C, F, _), callback_site[code](C, O, Key), host_passes(O, Key, I, settled), callback_recv[flow](C, R).
 shape_met(r018c41f2, 0, 0, 0).  -- x_ret[walk](F, X) :- returns[flow](F, X).
+shape_met(r01b1727e, 1, 65, 3).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X), not over_call[walk](X, F).
 shape_met(r01f3d624, 1, 92, 1).  -- knot[walk](X, A, W) :- own_mem[walk](A, X, K), knot_at[walk](A, K, W).
 shape_met(r021c0a63, 0, 0, 0).  -- nn_src[search](S) :- nn_asked[search](_), nn_name[code](S), L is str_len(S), L < 100.
-shape_met(r0221ed50, 2, 3, 3).  -- out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
 shape_met(r02afa3a1, 0, 0, 0).  -- plain_text[walk](X) :- literal[value](X, _).
 shape_met(r02b71e3e, 7, 7, 0).  -- takes[walk](U, I) :- fallback[execution](F, N, I), param_use[flow](F, N, U), not entry_misses[flow](F, N, U).
 shape_met(r02cdb679, 4623, 23, 28).  -- asks_what[walk](R, A) :- wants_what[walk](R), rd_un[walk](R, U), lit_tok[walk](U), asks_what[walk](U, A).
@@ -34,7 +33,6 @@ shape_met(r05ac12d5, 263, 1, 0).  -- itself_on[walk](F, E) :- resolves[code](C, 
 shape_met(r064ec785, 15, 1, 0).  -- length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_other(Op), N != K.
 shape_met(r06902562, 0, 0, 0).  -- plain_text[walk](X) :- bin_op[code](X, _, _, _).
 shape_met(r0695786b, 74, 2, 18).  -- lands[walk](A, J) :- fed[walk](o(X, W, E), M, I, J), runs_on[walk](o(X, W, E), C, M), arg[walk](C, I, A).
-shape_met(r06aa012d, 7, 2, 0).  -- handed_by[walk](M, J, B) :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](Z, J, F, _), arg[walk](Z, J, A), takes[walk](A, B), B != Z.
 shape_met(r06bca803, 2971, 1, 3).  -- unknown_step[effect](F, G) :- unknown_depth[effect](F, D), E is D - 1, steps_from[effect](F, C), runs_now[code](C, G), not handed_run[effect](C, G), u
 shape_met(r06ce1c12, 2979, 6, 2).  -- from_up[walk](C, U) :- from_up[walk](C, T), j_lit[walk](T, U).
 shape_met(r07234a7b, 343, 1, 0).  -- asked_by[walk](V, M) :- comes_of[walk](N, V), proxied[walk](V, _, _), reads_of[walk](N, M).
@@ -48,9 +46,10 @@ shape_met(r07fcbe66, 4, 1, 1).  -- given_own[walk](O, X, T) :- given_own[walk](O
 shape_met(r080c247e, 186, 1, 0).  -- takes[walk](E, X) :- assign[value](E, _, X), plain_assign[flow](E).
 shape_met(r080c7770, 1, 26, 0).  -- row_of_it[walk](E, F, J, K, W, R) :- part_of_it[walk](E, F, J, K, N), row_put[walk](_, F, J, K), has[walk](N, W, V), node_of[flow](V, R).
 shape_met(r0832f564, 0, 0, 0).  -- known[walk](own) :- own_walk[walk](_, _).
-shape_met(r08361d68, 1, 7, 0).  -- named_folder[walk](S) :- folds_in[walk](F, _, _, _, _), field[walk](_, M, F), callee[walk](S, N), mem[walk](N, _, M).
+shape_met(r08361d68, 2, 13, 0).  -- named_folder[walk](S) :- folds_in[walk](F, _, _, _, _), field[walk](_, M, F), callee[walk](S, N), mem[walk](N, _, M).
 shape_met(r083c8627, 6, 1, 3).  -- put_at[walk](F, O) :- binds_fn[walk](B, X, _), node_of[flow](X, F), given_this[walk](F), arg_at[flow](B, 0, O).
-shape_met(r0855d503, 2, 36, 1).  -- handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), strings[walk](C, D, W, P), handed_far[walk](W, N, A), I is (N - P) + D.
+shape_met(r0855d503, 2, 37, 1).  -- handed_by[walk](F, ar(E), A) :- armed[walk](F, E, I), may_come[walk](C, E), strings[walk](C, D, W, P), handed_far[walk](W, N, A), I is (N - P) + D.
+shape_met(r08e74404, 1, 1, 0).  -- feed_of[task](H1, D, W) :- fed_param[task](G, I, W), may_run[code](C, G), arg_at[flow](C, I, A), sees_binder[code](A, D), home_of[flow](C, H1), on_eve
 shape_met(r094fefc8, 15, 69, 0).  -- from_value[flow](U, Src) :- assign_param[flow](A, F), assigned[code](A, _, Name, Src, _), param_use[flow](F, Name, U), not write_misses[flow](A, U).
 shape_met(r097fc616, 1, 34, 0).  -- set_step[taint](E, T) :- pat_local[code](D, Local, T, File), binder_read[code](D, Local, File, E).
 shape_met(r09a9ea6d, 0, 0, 0).  -- takes[walk](R, S) :- assign_pat[code](_, R, S).
@@ -74,12 +73,13 @@ shape_met(r0c28bf2b, 62, 1, 1).  -- asks_of[task](F, P, T, N) :- seen[task](R, P
 shape_met(r0c31f8fd, 0, 0, 0).  -- external_value[flow](M, Spec) :- ext_member[flow](M, Spec).
 shape_met(r0c595dc1, 1, 3, 0).  -- reads_folded[walk](N, F, K) :- own_folded[walk](F, CD), folds_in[walk](F, _, K, _, _), own_key[walk](CD, N, K), not inside[tree](F, N).
 shape_met(r0c630c1d, 0, 0, 0).  -- roled[tree](N) :- yields[value](N, _).
+shape_met(r0ca8d2d0, 7, 2, 0).  -- handed_by[walk](M, J, B) :- put_first[walk](S, M), folded_by[walk](S, F), fold_call[walk](Z, J, F, _), arg[walk](Z, J, A), takes[walk](A, B), B != Z, 
 shape_met(r0cb23317, 170, 1, 0).  -- list_use[walk](X, O, K) :- own_mem[walk](CD, X, K), listed[walk](CD, K), mem[walk](X, O, K).
+shape_met(r0ce59059, 5, 3, 0).  -- row_asked[walk](O, P, K, R) :- row_open[walk](O, P, T), row_t_asks[walk](T, P, K, R).
 shape_met(r0ce7de48, 68, 1, 9).  -- leads_to_it[walk](X, Z) :- leads_to_it[walk](X, Y), takes[walk](Y, Z).
 shape_met(r0cfbb9cd, 5, 1, 0).  -- may[gate](S, T, B) :- asked[gate](S, T), against[gate](T, _, X, _), unsaid[gate](S, X), either(B).
 shape_met(r0d0003ce, 4, 5, 0).  -- cfg_asked[taint](R, S) :- cfg_has[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, R)), rd_t[walk](R).
 shape_met(r0d38db58, 0, 0, 0).  -- key_came[walk](N) :- binary[value](N, _, _, _).
-shape_met(r0d445f73, 1, 152, 0).  -- member_field_runs[flow](CD, Key, J, G) :- member_field_sure[flow](CD, Key, J), keyed_ctor[code](CD, Body), member_ctor_before[code](Body, J, Q), may_r
 shape_met(r0d5f35cc, 5, 1, 0).  -- stands_on[walk](CD, B) :- proto[walk](P, CD), assign[value](_, P, X), es_static_call[code](X, "Object", "create", _), arg_at[flow](X, 0, Q), proto[wal
 shape_met(r0d6595e5, 34, 1, 4).  -- came_by_key[walk](A, U) :- takes[walk](A, U), computed_key[code](U, _).
 shape_met(r0d6cc612, 0, 0, 0).  -- bare_data[flow](E, N) :- bare_node[flow](E, N).
@@ -88,6 +88,8 @@ shape_met(r0da01c40, 1, 2, 0).  -- beside[walk](C, I, M, N, W) :- passed_by[walk
 shape_met(r0dc3b200, 8, 1, 0).  -- rejects_at[walk](P, V, V) :- catch_of[flow](T, H), catch_param[flow](H, P), thrown_in[flow](T, V).
 shape_met(r0de8d93c, 1, 2, 0).  -- on_this_hands[walk](M, I, A) :- called_private[walk](S, M, T), of_scope[walk](T), arg[walk](S, I, A).
 shape_met(r0df03843, 0, 0, 0).  -- plain[gate](E, V) :- literal[value](E, V).
+shape_met(r0e126b16, 0, 0, 0).  -- turn_starts[task](G) :- drop_step[task](_, G, _), not run_by_ours[task](G).
+shape_met(r0e139c8b, 1, 1, 0).  -- feed_read[task](R, D, F) :- feed_read[task](R, D, G), may_run[code](C, G), home_of[flow](C, F).
 shape_met(r0e4d8a8e, 89, 1, 0).  -- sends[field](Name, C, Path, L) :- sends_at[field](Name, C, Path, V), value_lit[field](V, L).
 shape_met(r0e54ce88, 0, 0, 0).  -- half_test[walk](G) :- logical[value](_, _, G, _).
 shape_met(r0e7cfab2, 0, 0, 0).  -- scope_node[code](R) :- fn_node[code](R).
@@ -97,7 +99,6 @@ shape_met(r0ed8f372, 254, 1, 3).  -- this_read[code](N, M, Key) :- this_host[flo
 shape_met(r0edcd960, 2, 1, 0).  -- loop_left[taint](S) :- loop_test[taint](S, _), inside[tree](S, X), exits[value](X, break).
 shape_met(r0f018690, 224, 1, 14).  -- lands[walk](V, J) :- tabled[walk](B, V), asked[walk](B, K, J), string is type_of(K), not says_key[walk](B, K).
 shape_met(r0f2d7c06, 43, 5, 4).  -- method_of[walk](V, K, F) :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F), K != "constructor".
-shape_met(r0f69a3a1, 2, 3, 2).  -- out[walk](F, run(C)) :- inner[walk](X, _, run(C)), runs[walk](X, F), not by_path[walk](X), not of_step[walk](X, C).
 shape_met(r0fc29e3c, 1560, 1, 1).  -- eff_latent[flow](F, L, H) :- eff_conv_untraced[flow](N, _), nearest_v[flow](F, N), eff_conv_any[flow](L, H), not in_own_decorator[code](F, N).
 shape_met(r0fe756a4, 1, 1, 0).  -- n_is[walk](N, Op, K) :- n_asked[walk](Op, K), list_n[walk](N), says_same(Op), N = K.
 shape_met(r0fe97456, 1414, 3, 6).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), doors_in[walk](T, U), list_door[walk](U, falsy), not array[value](E).
@@ -108,6 +109,7 @@ shape_met(r10c68d34, 0, 0, 0).  -- resolves[code](X, M) :- for_of_iterates[code]
 shape_met(r10d05255, 0, 0, 0).  -- of_own[walk](N) :- own_key[walk](_, N, _).
 shape_met(r10fbc1d3, 23339, 1, 0).  -- said[walk](T, VK, X) :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_kind[walk](VK).
 shape_met(r11c3ce01, 0, 0, 0).  -- slot_k[flow](C, I, D, K) :- concat_level(D), D > 0, slot_n[flow](C, I, N), comp1[flow](C, I, X), E is D - 1, choices[flow](X, E, KX), K is N + KX.
+shape_met(r11c51839, 1, 29, 0).  -- into_sink[taint](A, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A).
 shape_met(r11c87892, 0, 0, 0).  -- thrower_name[error](G, N) :- fn_name[code](G, N).
 shape_met(r11da4898, 1662, 1, 3).  -- part_is[walk](F, V) :- part_given[walk](F, E), value_of[walk](E, node, V), acts[walk](V).
 shape_met(r1209cb34, 4, 1322, 4).  -- does[walk](O, at(K, to(N))) :- lets_by[walk](F, J, R, E), elof[walk](E, X), node_of[flow](X, O), for_name[walk](N, F, J), gets_to[walk](N, R), mem[wal
@@ -116,6 +118,7 @@ shape_met(r121751f2, 0, 0, 0).  -- goes_from[walk](E) :- no_object[walk](E).
 shape_met(r121fe2e5, 118, 2, 1).  -- asks_f[walk](V, fk(CD, K)) :- put_below[walk](CD, K, V), need_any[walk](CD, K, _).
 shape_met(r12207949, 0, 0, 0).  -- elem_somewhere[flow](A, E) :- after_spread[flow](A, E).
 shape_met(r12a6330d, 0, 0, 0).  -- thing[walk](O) :- spread[walk](O, _).
+shape_met(r12a856ac, 6, 1, 0).  -- kept_from[walk](F, H) :- stays_in[walk](F), could_enter[walk](C, F), nearest_v[flow](H, C).
 shape_met(r1370f7f0, 5, 1, 0).  -- part_at[walk](A, M, R) :- part_at[walk](A, M, X), takes[walk](X, R).
 shape_met(r1386856b, 0, 0, 0).  -- type_base[flow](T, B) :- super_of[flow](T, B).
 shape_met(r138d2e7f, 0, 0, 0).  -- given_expr[walk](E) :- arg_at[flow](_, _, E).
@@ -124,12 +127,13 @@ shape_met(r13bea1cb, 103, 654, 4).  -- asked_by[walk](V, M) :- part_is[walk](F, 
 shape_met(r13ce47ed, 1, 932, 1).  -- rejects_at[walk](P, X, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).
 shape_met(r140547c0, 20, 18, 3).  -- does[walk](E, J) :- inner[walk](C, _, J), runs[walk](C, F), kind_given[walk](F, E), not other_way[walk](C, E).
 shape_met(r144e0022, 483, 1, 4).  -- runs_under[walk](B, I, K, C) :- callee[walk](C, N), mem[walk](N, X, K), is_param[walk](X, M, I), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk
-shape_met(r14579533, 0, 0, 0).  -- may_run[code](C, F) :- walked[code](C, F).
 shape_met(r148d91d6, 0, 0, 0).  -- data_of[flow](E, N) :- node_of[flow](E, N).
+shape_met(r149a49ab, 0, 0, 0).  -- pulls_in[walk](Y, X) :- any_way[walk](yes), depends[code](Y, X), X != Y.
 shape_met(r14d85c46, 14, 67, 0).  -- own_run_in[walk](F, C, CD) :- kept_in[walk](A, F), above_said[walk](CD, A), in_own_body[walk](C, CD).
 shape_met(r150a2c36, 0, 0, 0).  -- under_test[gate](T, X) :- logic_op[code](T, _, X, _).
 shape_met(r1527ad61, 0, 0, 0).  -- roled[tree](N) :- rest_elems[value](_, _, N).
 shape_met(r153f6acf, 6, 3, 0).  -- handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I), not bound_so[walk](F, I), not by_maker[walk](C, I,
+shape_met(r155effaa, 2, 2, 0).  -- lent_by[walk](U, V) :- lend_call[walk](C, V), called[walk](U, C).
 shape_met(r1563f677, 31, 1, 0).  -- member_value[flow](J, Key, V) :- mwrite[flow](I, Key, V), made_of[flow](I, CD), inst_of[flow](J, CD).
 shape_met(r15906c95, 18, 1, 0).  -- own_in[walk](A, N, W, K) :- knot[walk](Y, A, W), mem[walk](N, Y, K), in_knot[walk](A, W, K).
 shape_met(r15a32416, 0, 0, 0).  -- known[walk](M) :- lib_key[walk](M).
@@ -138,7 +142,7 @@ shape_met(r15d82305, 2, 1, 0).  -- need[walk](any(CD), ev(E), tl(C)) :- tells[wa
 shape_met(r160d4b07, 3, 1, 0).  -- el_mem[walk](U, O, el(K)) :- by_key[walk](U), elof[walk](U, X), list_use[walk](X, O, K), own_mem[walk](CD, X, K), rows_kept[walk](CD, K).
 shape_met(r165648e0, 0, 0, 0).  -- value_end[walk](E) :- may_be[flow](E, lit, _).
 shape_met(r1657cc80, 0, 0, 0).  -- called_in_corpus[error](G) :- may_run[code](_, G).
-shape_met(r16a2de14, 1, 1, 0).  -- socket[walk](F, I, J) :- free_at[walk](E, F, I), turned_past[walk](E), past_guard[walk](turned_past(E), J).
+shape_met(r16a2de14, 2, 1, 2).  -- socket[walk](F, I, J) :- free_at[walk](E, F, I), turned_past[walk](E), past_guard[walk](turned_past(E), J).
 shape_met(r16b3c35d, 42644, 5, 82).  -- does[walk](X, at(K, J)) :- open[walk](X, T), is_host[walk](X, _), host_at[walk](T, K, J).
 shape_met(r16bf5ac0, 0, 0, 0).  -- tells_in[taint](T, X, How, K) :- tells[taint](T, X, How, K).
 shape_met(r16d3b37c, 33, 1, 0).  -- elof[walk](T, X) :- pattern_elem[value](P, _, T), pattern_source[code](P, X), near_list[walk](X).
@@ -146,6 +150,7 @@ shape_met(r16ec1b34, 0, 0, 0).  -- known[walk](K) :- cat[walk](_, K, _).
 shape_met(r171cde5f, 489, 1, 2).  -- does[walk](A, run(C)) :- socket[walk](M, I, run(C)), initialiser[walk](E, M, _), made_by_fn[walk](E, F), new_hands[walk](F, I, K), above[walk](B, E), 
 shape_met(r1760245d, 0, 0, 1).  -- object_pat[code](P) :- declarator_id[code](_, P), not binds[value](P, _), not iterates[value](P, P, _), not pat_in[code](_, P, _).
 shape_met(r179fc19a, 1, 3, 0).  -- from_new_arg[walk](F, U, K) :- from_new_arg[walk](F, X, K), arg_at[flow](C, I, X), own_param[walk](F, C, I, U).
+shape_met(r17bcac9f, 1, 3, 3).  -- out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C), not over_call[walk](C, F), not filled_call[walk](C).
 shape_met(r17cc3614, 0, 0, 0).  -- kind[walk](A, undefined) :- free_global[code](A, "undefined", _).
 shape_met(r17e19ab6, 299, 2, 23).  -- socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs[walk](T, J).
 shape_met(r17e86a52, 0, 0, 0).  -- own_this[taint](T, CD) :- in_class[walk](T, CD).
@@ -157,6 +162,7 @@ shape_met(r1842f341, 5, 1, 2).  -- try_runs[flow](T, G) :- try_walk[code](T, A),
 shape_met(r188c93a1, 0, 0, 0).  -- gives_written[walk](F, E) :- ret[walk](F, E).
 shape_met(r18a84dea, 0, 0, 0).  -- left_out[walk](F, I, K, V) :- defaulted[walk](_, F, I, K, V), not opts_made[walk](F, I), not set_beside[walk](K).
 shape_met(r18feab1f, 34, 5, 11).  -- jobs[walk](rw(O, M, I), J) :- row_comes[walk](O, M, I, R), jobs[walk](R, J), free[walk](J).
+shape_met(r19abee41, 3772, 1, 3).  -- jobs[walk](T, J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not ove
 shape_met(r19d376ac, 0, 0, 0).  -- from_host[walk](C) :- host_gives[walk](C).
 shape_met(r19e0ebda, 2159, 1, 7).  -- does[walk](O, at(K, J)) :- in_place[walk](O, T), per_call[walk](O, K), j_at[walk](T, K, J).
 shape_met(r19f0d46a, 1, 2, 0).  -- part_hidden[gate](O) :- obj_lit[code](O), spread_props[value](O, _, _).
@@ -177,6 +183,7 @@ shape_met(r1ba7272b, 5, 1, 7).  -- carries[taint](E, L) :- carries[taint](X, L),
 shape_met(r1bcb0cb1, 16, 1, 0).  -- behind[walk](C, F) :- calls_proxy[walk](C, P, K), proxied[walk](P, T, H), not traps[walk](H, K), node_of[flow](T, F), is_fn[walk](F).
 shape_met(r1bd038a5, 4360, 3, 6).  -- lands[walk](A, T) :- rest[walk](U, F, _), does[walk](U, at(each, T)), runs[walk](C, F), after_list[walk](C, A).
 shape_met(r1bdd77cf, 0, 0, 0).  -- written_target[code](N) :- enumerates[value](_, N, _).
+shape_met(r1c003a58, 0, 0, 0).  -- tried_out[task](X) :- executes_if[value](_, X, _).
 shape_met(r1c5036a3, 0, 0, 0).  -- dropped[walk](X) :- discards[value](_, X).
 shape_met(r1cb3a663, 1, 48, 0).  -- thrown_need[flow](F, V) :- rejected_need[flow](X, V), returns[flow](F, X), async_body[code](F), need_thrown[flow](F).
 shape_met(r1cbf941d, 26, 1, 0).  -- does[walk](V, run(C)) :- from_table[walk](U, V), called_here[walk](C, U), not key_goes_along[walk](C, U).
@@ -188,6 +195,7 @@ shape_met(r1cf7eb09, 0, 0, 0).  -- length_is[walk](N, ">=", K) :- length_test[wa
 shape_met(r1d1b8e8e, 1, 11, 0).  -- may_be[flow](T, node, inst(CD)) :- class_field_this[flow](CD, P), not static[value](P), this_host[flow](P, T).
 shape_met(r1d370f93, 152, 1, 25).  -- th[walk](read(K), J) :- of[walk](_, P, J), from_option[walk](P, _, _, K).
 shape_met(r1d558726, 1639, 1, 5).  -- does[walk](E, own(O, J)) :- place_f[walk](P, T), jobs[walk](T, own(O, J)), asks_f[walk](E, P).
+shape_met(r1d8fa2be, 1, 2, 0).  -- port_freed[task](C, D) :- port_heard[task](L, D), callee_of[code](C, M), selects[flow](M, "close"), object_of[code](M, X), sees_binder[code](X, D), be
 shape_met(r1da4c9c1, 186, 1, 20).  -- runs[walk](E, M) :- construct[value](E), does[walk](CD, run(E)), cls[walk](CD), builds[walk](CD, M).
 shape_met(r1dcbb14a, 28, 5, 10).  -- is_param[walk](X, F, I) :- takes[walk](X, Y), is_param[walk](Y, F, I).
 shape_met(r1dd09695, 0, 0, 0).  -- of_class[walk](X) :- own_key[walk](_, X, _).
@@ -215,10 +223,11 @@ shape_met(r20ee8403, 2, 2, 5).  -- holds[walk](O, put(K, V)) :- open_h[walk](O, 
 shape_met(r2131b905, 5, 1, 3).  -- kept[walk](CD, "message", M) :- error_class[walk](CD), own_ctor[flow](CD, F), super_call[walk](F, S), arg_at[flow](S, 0, M).
 shape_met(r213ad95f, 0, 0, 0).  -- roled[tree](N) :- binary[value](N, _, _, _).
 shape_met(r2144059c, 10, 1, 0).  -- back_so[walk](G, I, U) :- returns[flow](G, U), param_use[flow](G, N, U), param_of[flow](G, I, N).
+shape_met(r21599f6b, 3, 5, 0).  -- on_one[task](C1, C2) :- on_event[task](C1, _, X, _), on_event[task](C2, _, Y, _), sees_binder[code](X, D), sees_binder[code](Y, D), C1 != C2.
 shape_met(r2196e0e5, 19, 48, 1).  -- next_await[task](S, T, B) :- kept_await[task](S, _), nth[tree](Q, I, S), nth[tree](Q, J, T), J is I + 1, suspends[value](B, F, later), inside[tree](T,
 shape_met(r21cea597, 369, 1, 3).  -- given_run[walk](X, D, H) :- hands_key[walk](X, A, K, S), given_new[walk](A, D), look[walk](D, K, H), enters[walk](S, H).
 shape_met(r22074e5e, 0, 0, 0).  -- fn_value[flow](F) :- fn_node[code](F).
-shape_met(r221b44cd, 65, 14, 6).  -- checked[taint](E, T, K) :- means[taint](T, P, How, K), arm_under[code](A, T, How), inside[tree](A, E), read_at[taint](E, P).
+shape_met(r221b44cd, 65, 14, 7).  -- checked[taint](E, T, K) :- means[taint](T, P, How, K), arm_under[code](A, T, How), inside[tree](A, E), read_at[taint](E, P).
 shape_met(r22253be5, 20, 1, 0).  -- row_kept[walk](key(A, el(K)), E) :- kept[walk](A, el(K), V), row_laid[walk](V, E), one_list[walk](A, K).
 shape_met(r2282cf67, 6, 1, 0).  -- takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"), arg_at[flow](S, 1, V), not other_key[walk](C).
 shape_met(r22853bf4, 1, 21, 0).  -- knot[walk](X, A, W) :- knot[walk](Y, A, W), mem[walk](X, Y, L), knot_link[walk](A, W, L).
@@ -228,6 +237,7 @@ shape_met(r23069c9e, 0, 0, 0).  -- es_key_of(K) :- lib_instance_member(_, K), no
 shape_met(r2364fdb2, 72, 1, 0).  -- from_value[flow](N, V) :- private_binds[code](N, M), value[value](M, V).
 shape_met(r23bc42a4, 20, 18, 3).  -- prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), inner[walk](C, _, T).
 shape_met(r23c21767, 21, 1, 2).  -- does[walk](Y, at(each, J)) :- asked[walk](B, each, J), written[walk](B, all_of, Y).
+shape_met(r23cb777f, 1, 1, 0).  -- address_of[task](A, D) :- port_freed[task](_, D), callee_of[code](A, M), selects[flow](M, "address"), object_of[code](M, X), sees_binder[code](X, D).
 shape_met(r23e00fdc, 23, 1, 3).  -- holds[walk](O, at(nth(K), R)) :- open_h[walk](O, T), has_k[walk](O, each), asks_by[walk](T, nth(K), R).
 shape_met(r2421dff9, 599, 98, 2).  -- w_in[walk](rd(T, K), U) :- wait_at[walk](T, K), j_at[walk](T, K, X), wait_next[walk](X, U).
 shape_met(r245efa5d, 391, 1, 0).  -- other_way[walk](C, E) :- seen_call[walk](C, E), off_unsaid[walk](E, I), place_no(I), given_n[walk](C, N), I >= N, given_in_arm[walk](F, E), not filled
@@ -237,7 +247,9 @@ shape_met(r24e2bdb8, 1, 8, 9).  -- on_copy[walk](X, P) :- takes[walk](X, Y), on_
 shape_met(r25005429, 371, 11, 4).  -- run_arg[walk](B, I) :- param_run[walk](C, M, I), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
 shape_met(r253a2f34, 0, 0, 2).  -- owns_in[walk](T, J) :- j_full[walk](T, U), owns_in[walk](U, J).
 shape_met(r25ec9215, 2, 4, 0).  -- row_lands[walk](A, O, N, rest) :- rows_ask[walk](O, N, rest), rest_el[walk](_, N, P), runs_for[walk](O, C, N), arg[walk](C, I, A), I >= P.
+shape_met(r25eec472, 3, 23, 1).  -- puts_aside[walk](CD, K, X) :- sets_this[walk](CD, W, V), own_mem[walk](CD, V, K), W != K, sets_this[walk](CD, K, X), callee[walk](X, _).
 shape_met(r25f14fda, 0, 0, 0).  -- stands_by_text[walk](CD, CD) :- class_like[flow](CD).
+shape_met(r25f8c9b2, 1, 1, 0).  -- slot_runs[walk](P, P) :- any_stray[walk](yes), key[value](P, _), is_fn[walk](P).
 shape_met(r2687b9e6, 32, 1, 1).  -- site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](A, T, How), inside[tree](A, X), gate_flip(How, _), nearest_v[flow](F, T).
 shape_met(r268e614a, 1, 2, 0).  -- lender[walk](N, V) :- lender[walk](M, V), calls_own[walk](S, N, M), call_returns[flow](N, S).
 shape_met(r26b2754d, 473, 1, 2).  -- writes_field[field](Key, Lit, S) :- field_site[field](Key, V, S), lit_of[flow](V, Lit).
@@ -268,10 +280,10 @@ shape_met(r2b51883f, 0, 0, 0).  -- dictionary[walk](V) :- empty_object[walk](V).
 shape_met(r2b960df6, 12, 3, 0).  -- handed_class[walk](X, A) :- proto_read[walk](_, X), param[walk](X, F, I), resolves[code](C, F), arg_at[flow](C, I, A).
 shape_met(r2ba44da9, 245, 1, 1).  -- runs_plain[walk](E, M) :- new[walk](E, CD), builds[walk](CD, M), not made_bare[walk](E, _), not box_at[walk](E).
 shape_met(r2bac10db, 86, 2, 4).  -- passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[walk](C, _, A), own_mem[walk](CD, A, _).
-shape_met(r2be71da5, 1, 65, 3).  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
 shape_met(r2c065841, 0, 0, 0).  -- static_block_of[flow](CD, SB) :- static_block[value](CD, SB).
 shape_met(r2c367b92, 2, 98, 0).  -- runs_named[code](N, C, D) :- given_name[code](W, N, D), given_run[code](W, C).
 shape_met(r2d1568f4, 0, 0, 0).  -- merge_fn[flow](Spec) :- merges_into_first_module(Spec), external_value[flow](Spec, Spec).
+shape_met(r2d184fbb, 1, 1, 3).  -- does[walk](R, at(K, J)) :- asked_over[walk](R, F, T), asks_by[walk](T, K, J), not trap_gives[walk](F, K).
 shape_met(r2d57890a, 51, 2, 1).  -- inner[walk](E, none, run_on(O, C)) :- tail[walk](F, E), out[walk](F, run_on(O, C)).
 shape_met(r2d5b105b, 4, 6, 0).  -- sorted[walk](E, K, By, X) :- has_kind[walk](E, By, _), at_obj[walk](E, T), kept_in[walk](T, K, By, X).
 shape_met(r2d6b2782, 2802, 1, 17).  -- contract_fn[flow](M, Pkg, Key) :- external_value[flow](Spec, Spec), node_of[flow](O, Spec), object_of[code](M, O), member_node_v[flow](M), selects[flo
@@ -297,6 +309,7 @@ shape_met(r317fab4a, 6, 5, 0).  -- jobs[walk](rw(O, M, I), back(T)) :- row_comes
 shape_met(r31a70e60, 0, 0, 0).  -- roled[tree](N) :- literal[value](N, _).
 shape_met(r31d7a3a3, 1, 3, 0).  -- giving[walk](R, E) :- giving[walk](R, X), from_value[flow](X, E).
 shape_met(r31dacc38, 658, 83, 3).  -- holds[walk](O, at(each, J)) :- at_obj[walk](O, gu(U)), literal_obj[walk](O), guarded[walk](U), does[walk](U, at(each, J)).
+shape_met(r31ef7ba6, 0, 0, 0).  -- of_tests_only[walk](File) :- pulls_in[walk](_, File), not lib_file[walk](File).
 shape_met(r321ae295, 0, 0, 0).  -- thing[walk](B) :- limb[walk](B, _, _).
 shape_met(r323c9d21, 0, 0, 0).  -- copies[walk](C, T, S) :- lib_puts[walk](C, T, S).
 shape_met(r328fbb2b, 82, 1, 0).  -- field[walk](CD, K, M) :- class_method[code](CD, M), key_name[code](M, K).
@@ -322,6 +335,7 @@ shape_met(r35fd1fc2, 241, 1, 1).  -- passed[walk](T, A) :- waited[walk](C, A), s
 shape_met(r3618bc60, 1, 1, 1).  -- does[walk](R, put(K, V)) :- kept_value[walk](M, R), does[walk](M, put(K, V)).
 shape_met(r36255b58, 0, 0, 1).  -- wants_what[walk](T) :- said[walk](T, _, _).
 shape_met(r369ee7fe, 2086, 1, 11).  -- name_outer[code](E, S) :- name_cand[code](E, Name, File, S), name_cand[code](E, Name, File, S2), inside[tree](S, S2).
+shape_met(r36a611b4, 18, 1, 0).  -- makes_one[walk](CD, H) :- some_test[walk](yes), new_of[flow](C, D), above_said[walk](D, CD), nearest_v[flow](H, C).
 shape_met(r36f7c6f9, 248, 1, 3).  -- keyed_by[walk](C, X, put, A) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), arg_at[flow](C, 0, A).
 shape_met(r370a34e8, 0, 0, 0).  -- this_binder[flow](B) :- static_block[value](_, B).
 shape_met(r37182032, 2, 2, 0).  -- written_to[walk](C, Q, X) :- written_to[walk](C, Q, Y), param[walk](Y, M, I), on_own[walk](S, C, M), arg_at[flow](S, I, X).
@@ -337,7 +351,6 @@ shape_met(r37bd1b6c, 0, 0, 0).  -- roled[tree](N) :- tagged[value](N, _, _).
 shape_met(r38773092, 160, 1, 0).  -- by_closure[walk](C, D, G) :- closed_call[walk](C, S), closed[walk](S, _, D, G).
 shape_met(r387991b8, 531, 65, 0).  -- does[walk](E, put(K, V)) :- at_obj[walk](E, T), puts_in[walk](T, K, V).
 shape_met(r38be8ae5, 0, 0, 0).  -- builds[walk](CD, M) :- ctor[walk](CD, M).
-shape_met(r38d9bc86, 34, 1, 8).  -- jobs[walk](T, J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not b
 shape_met(r38f9634c, 0, 0, 0).  -- may_run[code](R, M) :- made_by_box[walk](R, M).
 shape_met(r3934bce6, 1, 1, 0).  -- hands_turned[walk](Y, L, C, G, X) :- turned[walk](A, C, G, X), arg_at[flow](Y, L, A).
 shape_met(r3979796b, 228, 1, 2).  -- does[walk](X, wait(A)) :- waited[walk](M, A), x_then[walk](M, X, _), not k_catch[walk](M).
@@ -348,11 +361,11 @@ shape_met(r3a2c1050, 0, 0, 0).  -- born[walk](B) :- limb[walk](B, _, _).
 shape_met(r3a2d6511, 2, 4, 12).  -- does[walk](X, J) :- takes[walk](E, X), past_guard[walk](E, J).
 shape_met(r3a55ece7, 1, 215, 1).  -- hangs[walk](C, A, W) :- via[walk](F, I, W), runs[walk](C, F), arg[walk](C, I, A), not class_by_call[walk](C), not named_call[walk](C, F, _).
 shape_met(r3a94f8a6, 127, 1, 0).  -- inner[walk](E, none, run(C)) :- tail[walk](F, E), out[walk](F, run(C)).
-shape_met(r3b1e0c0c, 0, 0, 0).  -- keyed_drops_in[code](F, H) :- keyed_to_hub[code](F), keyed_hub_drops[code](H).
 shape_met(r3b2d0989, 2, 1, 0).  -- rejected_need[flow](X, V) :- rejected_need[flow](Y, V), passes_rejection[flow](X, Y), need_rejected[flow](X).
 shape_met(r3b342feb, 2, 1, 1).  -- gen_fn[flow](F) :- fn_node[code](F), generator[value](F).
 shape_met(r3b38e794, 3, 1, 0).  -- from_text[walk](X, Z) :- from_text[walk](X, Y), takes[walk](Y, Z).
 shape_met(r3b66fe0c, 52, 323, 2).  -- said[walk](T, lit, V) :- asked_lit[walk](E, T), worth[walk](E, V).
+shape_met(r3b93c19e, 13, 1, 0).  -- leads_fn[walk](H, F) :- could_enter[walk](C, F), nearest_v[flow](H, C).
 shape_met(r3bb40fc0, 1, 1, 0).  -- amb_es_row(S, Op, E) :- es_writes_arg(S, Op), amb_heap_both(H), eff_of_label(write, H, E).
 shape_met(r3bdc87b0, 5, 1, 0).  -- says_no[walk](A, K) :- made_by_test[walk](_, F, C), left_out[walk](F, I, K, _), arg_at[flow](C, I, A), literal_obj[walk](A), not names_opt[walk](A, K)
 shape_met(r3c0117f4, 2, 3, 0).  -- put_over[walk](M, J, B) :- step_at[walk](S, I, _, M), folded_by[walk](S, F), fold_call[walk](_, J, F, _), K is I - 1, step_of[walk](S, K, B).
@@ -381,7 +394,7 @@ shape_met(r3fd4e4e3, 0, 0, 0).  -- roled[tree](N) :- callee[value](_, N).
 shape_met(r3fdc9115, 4, 7, 1).  -- does[walk](E, hrun(M, I)) :- open[walk](E, T), j_hrun[walk](T, M, I).
 shape_met(r4014478e, 0, 0, 1).  -- object_pat[code](P) :- param[value](_, _, P), not binds[value](P, _), not iterates[value](P, P, _), not pat_in[code](_, P, _).
 shape_met(r4014baf4, 1, 4, 0).  -- got_by[walk](G, X) :- got_by[walk](G, E), takes[walk](E, X).
-shape_met(r40404640, 108, 1, 0).  -- inst_put[flow](I, Key, Sort, X) :- held_sort(Sort), lands[flow](I, M, SM), wsum[flow](M, SM, Key, Sort, X).
+shape_met(r40404640, 114, 1, 0).  -- inst_put[flow](I, Key, Sort, X) :- held_sort(Sort), lands[flow](I, M, SM), wsum[flow](M, SM, Key, Sort, X).
 shape_met(r404b891f, 0, 0, 0).  -- es_said(R, K) :- api_effect(javascript, R, K, _).
 shape_met(r406fe2d0, 706, 1, 0).  -- kept_by[walk](H, G) :- made_around[walk](W, K, I), handed_fn[walk](W, I, G), enters[walk](W, M), gives_out[walk](M, K, H).
 shape_met(r408caf50, 6, 11, 3).  -- class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), let_in[walk](CD, U).
@@ -391,12 +404,13 @@ shape_met(r41094182, 205, 1, 0).  -- lands[walk](V, R) :- row_asked[walk](_, P, 
 shape_met(r413a8c31, 0, 0, 0).  -- holds_members[flow](O) :- external_value[flow](O, _).
 shape_met(r41612a1b, 0, 0, 0).  -- word[walk](A, V) :- literal[value](A, V).
 shape_met(r419b91a2, 0, 0, 0).  -- has_own[walk](V) :- has[walk](V, _, _).
-shape_met(r41f06d8e, 3772, 1, 3).  -- jobs[walk](T, J) :- result[walk](C, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not by_
+shape_met(r41bf5f02, 1, 55, 0).  -- said_name[walk](H, K) :- any_stray[walk](yes), in_tests[walk](H), nearest_v[flow](H, X), member[value](X, _, K), not runs_known[walk](X).
 shape_met(r420f4d6c, 0, 0, 0).  -- in_sight[walk](X) :- rest[walk](X, _, _).
 shape_met(r420fc038, 0, 0, 0).  -- fn_label[flow](F, A) :- fn_name[code](F, A).
 shape_met(r42479c20, 1, 182, 1).  -- hands_lit[walk](H, O) :- ret_lit[walk](H, C), resolves[code](C, G), hands_lit[walk](G, O).
 shape_met(r426cedbe, 0, 0, 0).  -- host_list[walk](V) :- array[value](V).
 shape_met(r42a83388, 0, 0, 0).  -- holds_members[flow](O) :- obj_lit[code](O).
+shape_met(r42ac90cd, 1, 6, 0).  -- got_back[walk](G, F) :- way_of[walk](G, _), held_by_test[walk](C, G), could_enter[walk](C, H), held_out[walk](H, F).
 shape_met(r42c30fc4, 1, 11, 0).  -- made_at[walk](F, U) :- made_at[walk](F, T), arg_at[flow](C, I, T), own_param[walk](F, C, I, U).
 shape_met(r42f6ceaf, 0, 0, 0).  -- tok[walk](R) :- rd_t[walk](R).
 shape_met(r4328794e, 7587, 11, 23).  -- jobs[walk](ea(J), X) :- el_of[walk](J, T), jobs[walk](T, X).
@@ -406,6 +420,7 @@ shape_met(r43a3eeeb, 0, 0, 0).  -- thing[walk](U) :- list_given[walk](U, _, _).
 shape_met(r43add159, 2, 1, 2).  -- given_own[walk](any(U), A, run(X)) :- class_runs[walk](M, I, X), goes_down[walk](C, M, U), runs_plain[walk](C, M), down_arg[walk](C, I, A).
 shape_met(r43b73809, 21, 170, 28).  -- holds[walk](O, at(K, R)) :- open_h[walk](O, T), has_k[walk](O, K), asks_by[walk](T, K, R).
 shape_met(r43bcefb8, 1, 1, 0).  -- unknown_below[effect](F, A) :- waits_pool[walk](A), does_it[walk](A, F), pool_hides[effect](some).
+shape_met(r43c53867, 1, 3, 0).  -- lowers[task](H, P) :- timer_flag[task](P), put[task](W, P, H), not raised[task](W, P, H).
 shape_met(r43cc10e3, 1, 95, 3).  -- any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), elem_says[flow](E, VK, V).
 shape_met(r43ebe3c0, 24, 251, 1).  -- lands[walk](V, J) :- asked[walk](O, own, J), literal_obj[walk](O), written[walk](O, K, V), string is type_of(K).
 shape_met(r43f1ee68, 2, 3, 1).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), not new_said[walk](E), not is_fn[walk](E), not callee[walk](E, _), doors_in[walk](T, U), plain_door[walk](
@@ -414,8 +429,10 @@ shape_met(r442f4da3, 4, 2, 1).  -- does[walk](Y, at(each, J)) :- asked[walk](B, 
 shape_met(r44afee43, 4320, 1, 9).  -- open[walk](E, gu(U)) :- open[walk](E, T), not is_fn[walk](E), doors_in[walk](T, U), host_door[walk](U).
 shape_met(r44b4fb2c, 0, 0, 0).  -- value_lit[field](V, L) :- lit_of[flow](V, L).
 shape_met(r44e4e280, 0, 0, 0).  -- external_value[flow](Sp, Spec) :- external_import[code](Sp, _, Spec, _).
+shape_met(r44f99893, 1, 6, 0).  -- fed_put[task](G, Q, W) :- piped[task](G, D), on_event[task](C, _, X, H), sees_binder[code](X, D), home_of[flow](C, G), home_of[flow](W, H), puts_into[
 shape_met(r4522aa4c, 58, 1, 3).  -- jobs[walk](fd(P), what(A)) :- prim_place[walk](P), keyed[walk](P, T), asks_what[walk](T, A).
 shape_met(r452c3cfe, 18, 927, 3).  -- framed[walk](B, top, what(A)) :- result[walk](C, what(A)), runs[walk](C, B), captures_this[walk](B, _, _), callee[walk](C, N), not mem[walk](N, _, _).
+shape_met(r45556332, 6, 3, 0).  -- needs_object[walk](M, CD) :- some_test[walk](yes), class_method[code](CD, M), this_of[walk](_, M), not ctor_method[code](M), not made_free[walk](CD), 
 shape_met(r455b7d3a, 0, 0, 0).  -- pattern_target[code](L) :- param[value](_, _, L).
 shape_met(r456e20ad, 0, 0, 0).  -- from_value[flow](E, Src) :- assign_reaches_unscoped[flow](E, Src).
 shape_met(r45794e50, 248, 1, 3).  -- keyed_key_at[flow](C, A) :- keyed_on[flow](C, _, P, Put), keyed_store(P, Put, _), arg_at[flow](C, 0, A).
@@ -440,6 +457,7 @@ shape_met(r48070a81, 1, 382, 0).  -- heard_own[walk](X, G) :- made_in[walk](O, F
 shape_met(r483d4b4d, 29, 1, 1).  -- throws_to[flow](F, G) :- async_body[code](G), resolves[code](C, G), await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
 shape_met(r484d24e4, 0, 0, 0).  -- object_pat[code](P) :- rest_props[value](P, _).
 shape_met(r48576c16, 5, 1, 0).  -- out_inst[flow](inst(CD), Key, M, C) :- made_out[flow](CD, C), ctor_of[flow](CD, M), wthis[flow](M, S), wsum_in[flow](M, S, Key, _).
+shape_met(r4897e022, 1, 65, 2).  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X), not over_call[walk](X, F), not of_step[walk](X, C).
 shape_met(r48b1e632, 0, 0, 0).  -- ends[walk](S, N) :- into_ring[walk](S, H), over_ring[walk](H, N).
 shape_met(r48f7c9f9, 1, 1, 0).  -- order_in[taint](F, I) :- order_at[taint](C, I), may_run[code](C, F).
 shape_met(r491b90c4, 0, 0, 0).  -- runs_now[code](R, M) :- made_by_box[walk](R, M).
@@ -465,7 +483,6 @@ shape_met(r4b46832f, 128, 2, 3).  -- hands_inside[walk](B, M, I, A) :- on_this[w
 shape_met(r4b5770b3, 580, 1, 68).  -- inst[walk](O, at(K, J)) :- inst_rd[walk](O, R), rd_at[walk](R, K, J), class_of[walk](O, CD), class_k[walk](CD, K).
 shape_met(r4b808662, 98, 3, 6).  -- handed_at[walk](X, I, G) :- handed_at[walk](X, I, E), imp[walk](E, G).
 shape_met(r4b96ee46, 113, 8, 0).  -- puts[walk](O, el(K), V) :- list_call[walk](C, P, O, K), adds(P, I), arg_at[flow](C, I, V).
-shape_met(r4ba689d7, 465, 2, 0).  -- keyed_vdrop_at[code](V, C, Q, D) :- keyed_vbetween[code](V, C, P, Q), keyed_vdrop_cand[code](D, P), not keyed_vdiffers[code](D, P).
 shape_met(r4c10075b, 21653, 79, 0).  -- rd_un[walk](R, J) :- goes_to_rd[walk](R, U), rd_un[walk](U, J).
 shape_met(r4c11be57, 0, 0, 0).  -- list_use[walk](C, O, K) :- cut_from[walk](C, O, K).
 shape_met(r4c1ea048, 0, 0, 0).  -- passes_rejection[flow](M, X) :- then_call[flow](M, X, "finally").
@@ -487,6 +504,7 @@ shape_met(r4e4f9eec, 67, 1, 0).  -- keyed_field[code](Q, P, CB, Fld) :- keyed_ne
 shape_met(r4e627910, 2, 1, 0).  -- te[walk](F, E) :- might[walk](Y, O, E), put_does[walk](O, E), does_it[walk](Y, F).
 shape_met(r4e8bf27e, 1, 3, 11).  -- asked_lit[walk](E, T) :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E), not fn_by_kind[walk](E).
 shape_met(r4e8e52cf, 0, 0, 0).  -- call_like[code](C) :- construct[value](C).
+shape_met(r4e929321, 6, 40, 12).  -- does[walk](E, at(K, R)) :- at_obj[walk](E, T), asks_by[walk](T, K, R), has_k[walk](E, K), not k_apart[walk](E, K).
 shape_met(r4e9d117c, 0, 0, 0).  -- length_is[walk](N, ">", K) :- length_test[walk](_, _, _, ">", K), a_length[walk](N), N > K.
 shape_met(r4ed5058c, 0, 0, 1).  -- shape_without_verdict[audit](Sh) :- site_shape[code](_, Sh), not has_verdict[audit](Sh).
 shape_met(r4f27e867, 1, 8, 0).  -- behind_of[walk](C, V, F) :- comes_of[walk](N, V), reads_of[walk](N, M), callee[walk](C, M), mem[walk](M, _, K), method_of[walk](V, K, F).
@@ -495,6 +513,7 @@ shape_met(r502e787c, 2, 98, 0).  -- callers[code](N, C, R) :- given_name[code](W
 shape_met(r5057057f, 1, 1, 0).  -- inst[walk](O, at(K, J)) :- self_asked[walk](O, cp(F, I)), jobs[walk](cp(F, I), at(K, J)).
 shape_met(r507b3051, 2, 597, 1).  -- dispatch[typed](C, F) :- below[typed](T, K), declared_call[flow](C, T, Key), field_fn[typed](K, Key, F).
 shape_met(r508aab86, 1, 33, 4).  -- out_host[walk](T, E) :- out[walk](F, T), from_host[walk](E), src[walk](ret(F), E).
+shape_met(r509abea6, 38, 1, 1).  -- could_enter[walk](N, G) :- met[walk](G, R), getter[walk](G), reader[walk](R, N), not only_written[code](N).
 shape_met(r50a0ac96, 6, 4, 0).  -- shut[gate](S, X) :- asked[gate](S, D), site_case[gate](X, C), case_reads[gate](C, D), not matched[gate](S, C), direct[gate](S, H), nearest_fn[code](H,
 shape_met(r515bd516, 68, 1, 4).  -- row_name[walk](X, R) :- takes[walk](X, R), computed_key[code](R, _).
 shape_met(r515ffb76, 0, 0, 0).  -- calc_kind[walk](E) :- un_op[code](E, _, _).
@@ -529,12 +548,15 @@ shape_met(r55ea6fef, 1, 1, 0).  -- taken_as_is[taint](X, Y) :- callee[value](X, 
 shape_met(r55fd688d, 1, 485, 0).  -- place_used[walk](U, X) :- member_call[flow](C, X, K), host_passes(array, K, I, index), arg_at[flow](C, 0, H), node_of[flow](H, F), param_of[flow](F, I
 shape_met(r561c8075, 6, 1, 0).  -- hangs_in[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), by_hand[walk](E, M, L).
 shape_met(r5631e66a, 1, 2, 0).  -- makes_of[walk](G, J) :- makes_of[walk](F, I), field[walk](CD, K, F), own_mem[walk](CD, N, K), callee[value](C, N), arg_at[flow](C, I, A), param[walk](
-shape_met(r5671ed34, 2, 3, 1).  -- api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), api_root[effect](X, R, K).
+shape_met(r5671ed34, 2, 3, 8).  -- api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), api_root[effect](X, R, K).
+shape_met(r56ad62b9, 52, 1, 0).  -- could_enter[walk](E, A) :- new[walk](E, CD), above[walk](CD, A), not class_by_call[walk](E).
 shape_met(r56e6d94e, 28, 1, 2).  -- site_case[gate](X, C) :- gate_src[gate](X, F), case_in[gate](_, C), inside[tree](C, X), nearest_v[flow](F, C).
 shape_met(r57124cf6, 3, 7, 0).  -- may[walk](M, E) :- may[walk](G, E), enters[walk](C, G), does_it[walk](C, M).
 shape_met(r5739caf3, 10, 7, 0).  -- wkey[flow](G, S, Key) :- wruns[flow](G, S, M, SM), wsum[flow](M, SM, Key, _, _).
+shape_met(r57450c6c, 0, 0, 0).  -- leads_wide[walk](H, F) :- any_stray[walk](yes), fn_in[walk](F, H), not class_part[walk](F), not beside_tests[walk](F).
 shape_met(r574d8105, 1504, 2, 1).  -- onward[walk](A, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), beside[walk](C, I, M, L, W), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[
 shape_met(r579829d2, 1, 916, 0).  -- on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, T), jobs_in[walk](T, run(C)), class_of[walk](O, D), O != any(D).
+shape_met(r579bc05f, 1, 1, 0).  -- raised_aside[task](W, C) :- timer_kept[task](C, _, F), raised[task](W, _, F), executes_if[value](T, _, _), inside[tree](T, W), home_of[flow](T, F), no
 shape_met(r57cca842, 14, 18, 0).  -- part_of_it[walk](E, F, J, K, N) :- members_of[walk](E, F, J, L), node_of[flow](L, O), some_part[walk](F, J, K), has[walk](O, K, V), node_of[flow](V, N
 shape_met(r57ddb1a0, 115, 1, 0).  -- steps_of[walk](N, X) :- steps_of[walk](N, O), takes[walk](O, X).
 shape_met(r57e9ff7a, 0, 0, 1).  -- fn_tok[walk](T) :- j_run_on[walk](T, _, _).
@@ -553,7 +575,7 @@ shape_met(r59cc7018, 0, 0, 0).  -- ambient_effect(Name, construct, E) :- amb_not
 shape_met(r59e90bca, 0, 0, 0).  -- asker[walk](U) :- elof[walk](U, _).
 shape_met(r59f5c30d, 1, 16, 0).  -- turn_name[walk](N, X) :- in_names[walk](D, X), binder_read[code](D, _, _, N).
 shape_met(r5a781df3, 242, 1, 3).  -- does[walk](X, wait(A)) :- waited[walk](C, A), says[walk](_, C, E), param[walk](E, H, 0), hruns[walk](M, I, H), on_reject[walk](M, X, I).
-shape_met(r5ac73f8f, 0, 0, 0).  -- met_for[walk](C, M) :- met_free[walk](M, T), jobs_in[walk](T, run(C)), in_a_test[walk](C).
+shape_met(r5ac73f8f, 2, 4, 0).  -- met_for[walk](C, M) :- met_free[walk](M, T), jobs_in[walk](T, run(C)), in_a_test[walk](C).
 shape_met(r5ad95822, 0, 0, 0).  -- roled[tree](N) :- tries[value](N, _).
 shape_met(r5b11eb68, 38, 1, 1).  -- met_for[walk](C, M) :- meets[walk](else_this(E), M, T), jobs_in[walk](T, run(C)), held_by_test[walk](C, _), not hides_from[walk](E, C).
 shape_met(r5b175715, 0, 0, 0).  -- runtime_lib_unsupported[audit](R, C, P, Key) :- lib_call[code](C, P, Key, Rel), runtime_has_release(R), not runtime_reaches_release[audit](R, Rel).
@@ -589,6 +611,7 @@ shape_met(r5ed73e16, 0, 0, 0).  -- born[walk](E) :- has[walk](E, _, _).
 shape_met(r5f0db388, 0, 0, 0).  -- outer_file[taint](T) :- program[tree](_, T), not brought_in[taint](T).
 shape_met(r5f2d5c28, 2, 2, 0).  -- does[walk](S, put(run_any, U)) :- run_any_of[walk](O, U), written[walk](O, copied, S).
 shape_met(r5f61747a, 57, 138, 0).  -- made_job[walk](W, K, J) :- made_ask[walk](W, K, T), jobs_in[walk](T, J).
+shape_met(r5f71db04, 31, 1, 3).  -- by_test[task](G) :- exits[value](R, return), nearest_v[flow](G, R), executes_if[value](A, _, _), inside[tree](A, R), nearest_v[flow](G, A).
 shape_met(r5f7b628c, 1707, 1, 1).  -- holds_for[walk](N, T, W) :- implies[walk](G, H, T, W), either_way(O, H), executes_if[value](A, G, O), completes_abruptly[code](A), parent[tree](S, A),
 shape_met(r5f83ee5e, 0, 0, 0).  -- tells[taint](T, X, How, path) :- found_at[taint](T, C, first, How), member_call[flow](C, X, "indexOf"), in_order[taint](X).
 shape_met(r5fd28666, 0, 0, 0).  -- roled[tree](N) :- tagged[value](_, _, N).
@@ -596,7 +619,6 @@ shape_met(r60281d60, 1, 47, 1).  -- part_hidden[gate](O) :- obj_lit[code](O), ha
 shape_met(r6047933d, 110, 20, 1).  -- does[walk](E, run(C)) :- open[walk](E, T), j_run[walk](T, C).
 shape_met(r6057054a, 0, 0, 0).  -- type_word_at[code](X) :- declared[type](_, X).
 shape_met(r609e12f7, 0, 0, 0).  -- opaque[flow](O) :- may_be[flow](O, lit, _).
-shape_met(r60b680b4, 4, 4, 4).  -- row_asked[walk](O, P, K, R) :- row_behind[walk](O, P, U), rd_un[walk](U, W), asks_by[walk](W, K, R).
 shape_met(r60c680d9, 0, 0, 0).  -- host_effect_undeclared[audit](E) :- host_module_effect(_, _, E), not host_effect_atom(E).
 shape_met(r60d5939b, 14, 1, 3).  -- open_h[walk](O, gu(U)) :- open_h[walk](O, T), doors_in[walk](T, U), plain_door[walk](U).
 shape_met(r60de4d40, 1, 7, 0).  -- path_get[walk](F, I) :- cut_by_dots[walk](F, I), inside[tree](F, N), step_down[walk](N), ret[walk](F, _).
@@ -617,7 +639,6 @@ shape_met(r625de142, 2509, 6, 2).  -- from_out[walk](C, U) :- from_out[walk](C, 
 shape_met(r628d3d4f, 164, 1, 0).  -- selects_c[flow](N, Key) :- computed_key[code](N, P), lit_key[flow](P, Key).
 shape_met(r62a1ec70, 2, 1, 0).  -- does[walk](X, at(rejected, J)) :- x_then[walk](M, X, _), does[walk](M, at(rejected, J)), not k_catch[walk](M).
 shape_met(r62a3fc18, 23, 1, 0).  -- callees_unknown[code](A, C, Why) :- unknown_call[code](C, Why), fn_label[flow](X, A), inside[tree](X, C).
-shape_met(r62a960e0, 0, 0, 0).  -- keyed_taken_out[code](V, C, R) :- keyed_out[code](V, C, P, R, K, _), keyed_same_name[code](P, R), keyed_same_name[code](P, C), not keyed_noisy[code](C
 shape_met(r62accfd6, 0, 0, 0).  -- obj_like[flow](O) :- class[value](O).
 shape_met(r62b8320e, 34, 1, 10).  -- iter_elem[flow](X, E) :- walked[flow](X), node_of[flow](X, GC), gen_of[flow](GC, F), yields[flow](F, E).
 shape_met(r62be019d, 1, 1, 0).  -- contract_fn[flow](Sp, Pkg, Key) :- external_import[code](Sp, _, Spec, _), contract_pkg[flow](Spec, Pkg), import_ident_key[code](Sp, Key), contract_key
@@ -632,14 +653,14 @@ shape_met(r63ef7056, 0, 0, 0).  -- thing[walk](O) :- modm[walk](O, _, _).
 shape_met(r63f89640, 226, 3, 0).  -- class_k[walk](CD, K) :- above[walk](CD, A), place[walk](A, K).
 shape_met(r64053542, 0, 0, 0).  -- goes_on_to[walk](V) :- takes[walk](V, _).
 shape_met(r64062283, 0, 0, 0).  -- roled[tree](N) :- declared[value](_, N).
-shape_met(r64279791, 24, 7, 3).  -- out[walk](F, run_on(O, C)) :- inner[walk](X, _, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 shape_met(r6433d200, 0, 0, 0).  -- roled[tree](N) :- spread_elems[value](N, _, _).
 shape_met(r64514e96, 0, 0, 1).  -- ambient_surface_unattributed[flow](S) :- concrete_effect[flow](_, S, _), not amb_surface_attributed(S).
 shape_met(r64b4e13c, 1, 2, 0).  -- src[walk](key(CD, P), A) :- by_field[walk](C, A), src[walk](key(CD, P), C).
-shape_met(r64bdc737, 1, 29, 0).  -- tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A), carries[taint](A, L), input_of[taint](L, Src).
 shape_met(r64ea9c9e, 57, 1, 0).  -- hangs_in[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, X, K), is_param[walk](X, M, L).
 shape_met(r650215fb, 216, 1, 0).  -- runs_kept[walk](X, G) :- runs_made[walk](X, W, K), made_around[walk](W, K, I), handed_fn[walk](W, I, G).
+shape_met(r6524cbda, 6, 1, 0).  -- leads_fn[walk](H, F) :- term_at[walk](C, X), could_enter[walk](C, F), nearest_v[flow](H, X).
 shape_met(r65287b47, 1, 13, 0).  -- laid_so[walk](E, N, V) :- lays_it[walk](F, J, K, N), part_of_it[walk](E, F, J, K, V).
+shape_met(r65895781, 2, 1, 2).  -- could_enter[walk](C, F) :- told_at[walk](X, C), runs[walk](X, F).
 shape_met(r65a50310, 1, 35, 0).  -- row_lands[walk](A, O, M, I) :- rows_ask[walk](O, M, I), runs_for[walk](O, C, M), arg[walk](C, I, A).
 shape_met(r65b1de6c, 0, 0, 0).  -- fn_tok[walk](T) :- j_hrun[walk](T, _, _).
 shape_met(r65b9384f, 0, 0, 0).  -- whole[walk](X) :- cls[walk](X).
@@ -664,16 +685,19 @@ shape_met(r67483155, 0, 0, 1).  -- full[walk](T) :- j_run[walk](T, _).
 shape_met(r678f6730, 245, 1, 9).  -- resolves[code](X, M) :- transfers[execution](X, new_expression), node_of[flow](X, I), isa[flow](I, CD), class_ctor[code](CD, M).
 shape_met(r67a5edaf, 0, 0, 0).  -- born[walk](E) :- cls[walk](E).
 shape_met(r67c24382, 0, 0, 0).  -- text_here[taint](E) :- literal[value](E, _).
+shape_met(r67d2a6cf, 0, 0, 0).  -- strayed[walk](F, G) :- doubted[walk](_, F, G), not has_way[walk](F).
 shape_met(r68079321, 530, 12, 2).  -- lacks[walk](O, rd(T, K)) :- at_obj[walk](O, T), plain_lit[walk](O), lit_k[walk](T, K), string is type_of(K), not holds_own[walk](O, K), not of_every[w
 shape_met(r6820a76a, 0, 0, 0).  -- run_here[walk](U) :- callee[value](_, U).
 shape_met(r682570c9, 0, 0, 0).  -- call_spreads[code](C) :- spread_args[value](C, _, _).
+shape_met(r6826477b, 2, 3, 0).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), is_fn[walk](E), doors_in[walk](T, U), plain_door[walk](U), not no_call[walk](U), not by_own_door[walk](U).
 shape_met(r684ba5fe, 23, 2, 12).  -- copy_of[walk](V, F, I) :- takes[walk](V, X), copy_of[walk](X, F, I).
 shape_met(r6858ee1c, 1, 2, 0).  -- listed_in[walk](X, Q) :- listed_in[walk](X, Y), takes[walk](Y, Q).
 shape_met(r687b476c, 0, 0, 0).  -- run_on_object[walk](M) :- class_method[code](_, M), not a_ctor[walk](M).
 shape_met(r6883e245, 2, 13, 9).  -- key_copy[walk](F, T, Q, I) :- key_store[walk](F, T, Q, V), computed_key[code](V, KN), object_of[code](V, S), param[walk](S, F, I), param[walk](KN, F, 
-shape_met(r68c3fdaa, 188, 1, 0).  -- hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
+shape_met(r68c3fdaa, 202, 1, 0).  -- hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
 shape_met(r68cbeb70, 167, 2, 0).  -- from_value[flow](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 shape_met(r68df7575, 0, 0, 0).  -- export_internal_homeless[audit](Sp) :- export_binding[code](_, Sp, _, _), not has_internal_home[audit](Sp).
+shape_met(r68f84f85, 0, 0, 0).  -- plain_text[walk](X) :- no_object[walk](X).
 shape_met(r69347e3e, 0, 0, 0).  -- tok_b[walk](ea(J)) :- ea_of[walk](J).
 shape_met(r697b88d6, 0, 0, 0).  -- roled[tree](N) :- discards[value](_, N).
 shape_met(r6988cd48, 0, 0, 0).  -- known_step[walk](Z, J, M) :- fold_call[walk](Z, J, _, _), step_at[walk](_, _, _, M).
@@ -693,6 +717,7 @@ shape_met(r6b4a4db7, 0, 0, 0).  -- open_h[walk](O, gu(U)) :- open_h[walk](O, T),
 shape_met(r6b91f4d3, 8, 1, 0).  -- el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), elof[walk](U, X), not by_key[walk](U).
 shape_met(r6c003444, 1, 2, 1).  -- open[walk](E, gu(U)) :- open[walk](E, T), not is_fn[walk](E), not callee[walk](E, _), doors_in[walk](T, U), plain_door[walk](U).
 shape_met(r6c13a4d5, 0, 0, 0).  -- bound[walk](F) :- own_thru[walk](F, _, _).
+shape_met(r6c55db5b, 9, 1, 1).  -- row_end[walk](T, W) :- row_behind[walk](T, U), rd_un[walk](U, W).
 shape_met(r6c5c8656, 5, 1, 0).  -- takes[walk](T, I) :- pat_in[code](_, _, T), assign[value](_, T, I).
 shape_met(r6c65f1ce, 0, 0, 0).  -- born[walk](C) :- host_gives[walk](C).
 shape_met(r6c76da70, 271, 1, 0).  -- leads_to[walk](M, H) :- resolves[code](B, H), nearest_v[flow](M, B).
@@ -702,6 +727,7 @@ shape_met(r6d0672e0, 677, 1, 39).  -- does[walk](A, J) :- settles[walk](R, C, 0)
 shape_met(r6d11d6ce, 0, 0, 0).  -- off_n[walk](C, N) :- list_said[walk](C, Op, K, truthy), list_n[walk](N), not n_is[walk](N, Op, K).
 shape_met(r6d261dd2, 4, 46, 0).  -- walked[code](C, F) :- told_at[walk](X, C), runs[walk](X, F), not dead_site[code](C).
 shape_met(r6d2d9a7c, 0, 0, 3).  -- useless_expr[audit](E) :- discards[value](_, E), not acts_in[flow](E).
+shape_met(r6d40972a, 1, 1, 0).  -- port_said[task](X, D) :- address_of[task](A, D), object_of[code](X, A).
 shape_met(r6d63987d, 0, 0, 0).  -- yes_no[walk](E) :- un_op[code](E, "!", _).
 shape_met(r6dbaf018, 44, 171, 15).  -- class_asks[walk](CD, T, K, R) :- class_at[walk](CD, T), class_k[walk](CD, K), asks_by[walk](T, K, R).
 shape_met(r6e0c3406, 0, 0, 0).  -- member_value[flow](CD, Key, V) :- field_of[flow](CD, Key, _, V).
@@ -715,6 +741,7 @@ shape_met(r6e89f0a3, 0, 0, 0).  -- taken_apart[code](I) :- rest_props[value](_, 
 shape_met(r6e9d27be, 1, 3, 0).  -- row_at[walk](M, X) :- row_at[walk](M, V), takes[walk](V, X).
 shape_met(r6e9e0ade, 1, 3, 0).  -- giving[walk](R, E) :- giving[walk](R, X), takes[walk](X, E).
 shape_met(r6ea1459d, 0, 0, 0).  -- a_mem[walk](N) :- mem[walk](N, _, _).
+shape_met(r6ea27a05, 1, 1, 0).  -- wraps_it[walk](G, M) :- puts_aside[walk](CD, K, X), runs[walk](X, B), ret[walk](B, Y), node_of[flow](Y, G), look[walk](CD, K, M), M != G.
 shape_met(r6eb983df, 1, 101, 1).  -- left_for_good[code](B, I) :- completes_abruptly[code](S), seq_at[code](B, I, S), not repeats[value](B, S), not label_escaped[code](S).
 shape_met(r6ebdb141, 1, 1, 4).  -- dec_up[code](C, G) :- in_own_decorator[code](G, C), site[code](C), nearest_v[flow](G, C).
 shape_met(r6f2598a7, 0, 0, 0).  -- above_said[walk](CD, CD) :- cls[walk](CD).
@@ -727,7 +754,8 @@ shape_met(r6f6e147b, 0, 0, 0).  -- base_t[walk](rw(O, M, I)) :- rows_ask[walk](O
 shape_met(r6f761d98, 14, 1, 0).  -- on_class[walk](C, M, D) :- new_of[flow](C, D), by_heir[walk](M), enters[walk](C, M).
 shape_met(r6f8da0b4, 64, 5, 1).  -- piece[flow](C, I, D, node(X), open, yes) :- concat_level(D), D > 0, ncomp[flow](C, I, M), M >= 2, comp_of[flow](C, I, X).
 shape_met(r6f96eec5, 2, 4, 0).  -- call_of_made[walk](X, K, M) :- lays_over[walk](M, _, _), resolves[code](E, M), decl_value[flow](D, E), not assign_binder[code](_, D), binder_read[code
-shape_met(r6faf449d, 6, 3, 9).  -- row_behind[walk](O, P, U) :- row_open[walk](O, P, T), jobs[walk](T, U), rd_t[walk](U).
+shape_met(r6fbb0581, 1, 13, 0).  -- over_self[walk](S, R) :- self_says[walk](K), callee[walk](S, N), mem[walk](N, R, K).
+shape_met(r6fbfb259, 1, 1, 0).  -- slot_runs[walk](P, V) :- any_stray[walk](yes), key[value](P, _), value[value](P, V), is_fn[walk](V).
 shape_met(r6fc5915f, 2830, 1, 0).  -- comes[taint](E, L) :- carries[taint](X, L), input_label[taint](L), takes[walk](E, X).
 shape_met(r6fdbe735, 205, 1, 0).  -- rows_told[walk](O, M) :- row_asked[walk](O, P, _, _), puts_to[walk](P, M).
 shape_met(r6ffc9969, 0, 0, 0).  -- roled[tree](N) :- param[value](_, _, N).
@@ -740,6 +768,7 @@ shape_met(r70acba15, 0, 0, 0).  -- class_like[flow](O) :- class[value](O).
 shape_met(r70afb13c, 0, 0, 0).  -- has_k[walk](E, K) :- has[walk](E, K, _).
 shape_met(r70b43912, 713, 1, 19).  -- mwrite[flow](O, K, A) :- resolves[code](C, F), store_pkey_obj[flow](F, J, I, O), arg_at[flow](C, J, B), lit_of[flow](B, K), arg_at[flow](C, I, A).
 shape_met(r70b53e78, 51, 1, 1).  -- read_by[walk](R) :- looked[walk](R), rd_t[walk](R).
+shape_met(r70c6c61b, 0, 0, 0).  -- lets_fn[walk](F, U) :- else_itself[walk](U, K), is_fn[walk](F), not holds_it[walk](F, K).
 shape_met(r70e352a7, 0, 0, 0).  -- comes_before[walk](I, J) :- place_asked[walk](I), place_asked[walk](J), int is type_of(I), int is type_of(J), I < J.
 shape_met(r71197d7e, 0, 0, 0).  -- jsx_bare[walk](A) :- jsx_attr[walk](_, _, A), not child[ast_oxc](A, value, 0, _).
 shape_met(r7120d7ec, 57, 3, 8).  -- lands[walk](A, to(N)) :- asked[walk](B, each, to(N)), row_of[walk](B, A), used_here[walk](N), by_a_name[walk](N), literal_obj[walk](B).
@@ -774,7 +803,6 @@ shape_met(r76c0a524, 1, 11, 1).  -- one_said[walk](C, G) :- one_of_n[walk](G, Na
 shape_met(r7707f926, 0, 0, 0).  -- acts[flow](N) :- delegates[value](N, _).
 shape_met(r77221fa0, 714, 1, 2).  -- hub[walk](F, W) :- ways_on[walk](F, A), comes_by[walk](F, B), W is A * B, n_throws[walk](N), W > N.
 shape_met(r7758c889, 1, 1, 0).  -- way_job[walk](rt(G)) :- cut_by_dots[walk](F, _), inside[tree](F, G), fn_value[flow](G), inside[tree](G, N), step_down[walk](N).
-shape_met(r775c6908, 3, 1, 3).  -- row_asked[walk](O, P, K, R) :- row_open[walk](O, P, T), asks_by[walk](T, K, R).
 shape_met(r77622b81, 0, 0, 0).  -- ambient_effect(Name, W, E) :- amb_operation_word(W), ambient_global_default(Name, E).
 shape_met(r7769d3ca, 0, 0, 0).  -- over_ring[walk](H, H) :- heart[walk](H).
 shape_met(r77d2460f, 1, 13, 0).  -- kept_on[walk](G, K, H) :- makes_fn[walk](_, G), node_of[flow](X, G), mwrite_at[flow](X, K, V), node_of[flow](V, H), fn_value[flow](H).
@@ -785,7 +813,7 @@ shape_met(r783d67a0, 1, 1, 0).  -- gets_of[walk](G, X) :- gets_of[walk](G, Y), t
 shape_met(r78502620, 1, 1, 0).  -- does[walk](R, what(A)) :- kept_value[walk](M, R), does[walk](M, what(A)).
 shape_met(r7880faef, 0, 0, 0).  -- host_k[walk](K) :- cat[walk](_, K, _).
 shape_met(r78836fd4, 8, 1, 0).  -- caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P), thrown_in[flow](T, V).
-shape_met(r78e2eb10, 11, 1, 4).  -- composed_run[walk](X, S, K) :- twice_folded[walk](S, F), folds_in[walk](F, _, K, _, _), own_folded[walk](F, CD), own_key[walk](CD, N, K), inside[tree]
+shape_met(r78e2eb10, 10, 2, 4).  -- composed_run[walk](X, S, K) :- twice_folded[walk](S, F), folds_in[walk](F, _, K, _, _), own_folded[walk](F, CD), own_key[walk](CD, N, K), inside[tree]
 shape_met(r78fb112f, 1, 1, 0).  -- hands_count[walk](F, I, H, J) :- param_used[walk](F, I, U), arg_at[flow](C, J, U), resolves[code](C, H).
 shape_met(r79073b50, 12, 1304, 2).  -- gets_to[walk](N, E) :- for_name[walk](N, F, J), name_test[walk](T, F, J), ret_holds[walk](E, T, truthy), names_true[walk](T, K), mem[walk](N, _, K), n
 shape_met(r79172e36, 1, 13, 0).  -- then_hands[walk](U, X) :- then_call[flow](M, X, "then"), arg_node[code](M, 0, H), param_of[flow](H, 0, Name), param_use[flow](H, Name, U).
@@ -800,15 +828,16 @@ shape_met(r7a6f4083, 769, 1, 12).  -- next_send[flow](G, V) :- selects[flow](N, 
 shape_met(r7a9bf95a, 0, 0, 0).  -- born[walk](U) :- list_given[walk](U, _, _).
 shape_met(r7ab53345, 31, 5, 2).  -- let_out[walk](E, V) :- pair_out[walk](E, C), runs[walk](C, F), part_is[walk](F, V).
 shape_met(r7b024f2b, 0, 0, 0).  -- roled[tree](N) :- logical[value](_, _, N, _).
+shape_met(r7b39d9cb, 38, 1, 3).  -- row_t_asks[walk](T, P, K, R) :- row_t[walk](T, P), row_k[walk](P, K), asks_by[walk](T, K, R).
 shape_met(r7b5dcf49, 1, 1, 0).  -- own_walk[walk](T, X) :- of_entries[walk](C, X), given_el[walk](M, _, P), member_call[flow](M, C, _), pattern_elem[value](P, 1, T).
 shape_met(r7bdcee42, 1, 1, 0).  -- held_by_test[walk](F, G) :- test_body[walk](G), inside[tree](G, F), fn_value[flow](F).
 shape_met(r7be1afce, 5, 2, 0).  -- at_place[walk](T, I, J) :- of[walk](_, gv(F), T), own_place[walk](F, I), j_at[walk](T, nth(I), J).
 shape_met(r7bf409ea, 1, 1, 0).  -- down_from[walk](A, Y) :- down_from[walk](A, X), takes[walk](X, Y).
 shape_met(r7c3138b4, 1, 1, 0).  -- off_part[walk](C, N) :- off_tree[walk](T, N), inside[tree](T, C), call[value](C).
-shape_met(r7c364739, 13, 2, 1).  -- keyed_dsure_at[code](G, H, D, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_dsure[code](G2, H, D).
 shape_met(r7c4d6db4, 57, 1, 0).  -- hangs_on[walk](C, I, M, L, W, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), param[walk](E, G, K), handed_in[walk](Y, H, J, G), inside[tree](M,
 shape_met(r7cae5cff, 940, 1, 0).  -- calls[code](Caller, F) :- runs_now[code](C, F), nearest_fn[code](Caller, C).
 shape_met(r7cde4556, 181, 92, 16).  -- reader[walk](rd(T, K), N) :- reader[walk](rd(U, K), N), goes_to_rd[walk](rd(T, K), rd(U, K)), read_by[walk](rd(T, K)), handed_to[walk](T, U), stood[wa
+shape_met(r7d0c6b76, 2, 1, 3).  -- hands_self[walk](H, CD) :- any_stray[walk](yes), arg_at[flow](C, _, T), this_of[walk](T, M), class_slot[code](CD, M), not could_enter[walk](C, _), not
 shape_met(r7d360434, 1, 27, 6).  -- may_be[flow](N, VK, X) :- member_at_out[flow](N, I, Key), inst_put[flow](I, Key, VK, X), holds_members[flow](I).
 shape_met(r7d408002, 253, 1, 3).  -- this_read[code](N, M, S) :- this_host[flow](M, T), object_of[code](N, T), computed_key[code](N, P), symbol_key[code](P, S), method_fn[flow](M), not st
 shape_met(r7dd231a1, 57, 1, 1).  -- does[walk](X, at(each, J)) :- moves_list[walk](C, X), does[walk](C, at(nth(_), J)).
@@ -836,6 +865,7 @@ shape_met(r8237baf9, 0, 0, 0).  -- cls[walk](CD) :- class_like[flow](CD).
 shape_met(r8247e674, 51, 64, 10).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), of_host_class[walk](E), doors_in[walk](T, U), host_door[walk](U).
 shape_met(r82c04300, 0, 0, 0).  -- impl[typed](K, Key, M) :- own_method[typed](K, Key, M).
 shape_met(r83025765, 1163, 69, 2).  -- puts_in[walk](T, K, V) :- j_full[walk](T, U), base_t[walk](T), puts_in[walk](U, K, V).
+shape_met(r834ff755, 1, 6, 0).  -- fed_param[task](G, I, W) :- piped[task](G, D), on_event[task](C, _, X, H), sees_binder[code](X, D), home_of[flow](C, G), home_of[flow](W, H), put_obj[
 shape_met(r83617083, 1, 1, 0).  -- born_of[walk](F, A) :- each_waited[walk](C, A), hruns[walk](C, _, F), x_async[walk](F).
 shape_met(r8393bed4, 1, 4, 1).  -- lands[walk](V, J) :- laid_o[walk](O, K, V), need[walk](O, K, J), not lent_well[walk](V).
 shape_met(r83bac78b, 0, 0, 0).  -- asker[walk](U) :- far_el[walk](U, _).
@@ -868,8 +898,8 @@ shape_met(r8921bef4, 2, 1, 10).  -- rest_obj[flow](P, R, Obj) :- obj_rest[code](
 shape_met(r89274def, 58, 1, 7).  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, at(_, to(N))), a_mem[walk](N).
 shape_met(r893ee31c, 147, 3, 1).  -- heir_fills[walk](B, L, A) :- filled_in[walk](K, L, M, I), hands_inside[walk](B, M, I, A), above[walk](B, K).
 shape_met(r896d90cc, 631, 2, 6).  -- kept_as[walk](X, K) :- takes[walk](X, Y), kept_as[walk](Y, K).
-shape_met(r897d1c3a, 0, 0, 0).  -- keyed_runs_m[code](F, M) :- keyed_to_hub[code](F), keyed_from_hub[code](M).
 shape_met(r8992deec, 0, 0, 0).  -- sr_below(L, I) :- sr_at(L), sr_at(I), I < L.
+shape_met(r89da8441, 33, 1, 4).  -- row_t_asks[walk](T, P, K, R) :- row_t[walk](T, P), jobs[walk](T, at(K, R)), row_k[walk](P, K).
 shape_met(r8a17e4ee, 1, 5, 1).  -- own_this[taint](X, CD) :- in_class[walk](T, CD), takes[walk](X, T).
 shape_met(r8a216691, 4, 2, 0).  -- proto[walk](U, CD) :- proto[walk](P, CD), arg_at[flow](C, I, P), resolves[code](C, F), param[walk](U, F, I).
 shape_met(r8a26a87c, 0, 0, 0).  -- plain_text[walk](X) :- un_op[code](X, _, _).
@@ -887,11 +917,12 @@ shape_met(r8c958212, 0, 0, 0).  -- plain_text[walk](X) :- template[value](X).
 shape_met(r8ca0b35d, 1, 2, 0).  -- made_run[walk](M, I, C) :- passes_own[walk](C, CD, K), filled_by[walk](CD, K, M, I).
 shape_met(r8cd81429, 0, 0, 0).  -- taken_as_is[taint](X, Y) :- passes[value](X, Y).
 shape_met(r8ceedaea, 8, 1, 3).  -- jobs[walk](fd(fk(CD, K)), what(A)) :- prim_place[walk](fk(CD, K)), need_any[walk](CD, K, T), asks_what[walk](T, A).
-shape_met(r8d11dc3e, 18, 927, 4).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
+shape_met(r8d1cfdef, 1, 1, 0).  -- lower_test[task](W, T) :- may_lower[task](W, G, _), executes_if[value](T, _, _), inside[tree](T, W), home_of[flow](T, G).
 shape_met(r8d39224e, 0, 0, 0).  -- born[walk](E) :- elem[walk](E, _).
 shape_met(r8d42541e, 1, 34, 5).  -- came_from[walk](U, X) :- takes[walk](U, V), came_from[walk](V, X).
 shape_met(r8d5116bb, 15, 4, 2).  -- takes[walk](U, X) :- folded[walk](C, F), param[walk](U, F, 0), fold_of[walk](C, X), X != U.
 shape_met(r8d7ead59, 33, 1, 1).  -- from_option[walk](key(A, F), M, I, K) :- src[walk](key(A, F), E), mem[walk](E, R, K), is_param[walk](R, M, I), ctor[walk](_, M).
+shape_met(r8d7f5390, 5, 1, 1).  -- at_load[walk](F, File) :- could_enter[walk](C, F), not nearest_v[flow](_, C), at[tree](C, File, _).
 shape_met(r8d8ffdcc, 0, 0, 9).  -- entry_copy[flow](O, Src) :- entry_onto[flow](A, O), data_of[flow](A, Src).
 shape_met(r8dc75990, 2917, 1, 0).  -- does[walk](S, at(K, J)) :- written[walk](O, copied, S), asked_in_place[walk](O, K, J).
 shape_met(r8ddbf5dc, 656, 4, 3).  -- does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), list_door[walk](U, falsy).
@@ -905,6 +936,7 @@ shape_met(r8fcfb068, 0, 0, 0).  -- under_ring[walk](H, H) :- heart[walk](H).
 shape_met(r8ff98a4a, 147, 3, 1).  -- src[walk](key(K, L), A) :- filled_in[walk](K, L, M, I), hands_inside[walk](B, M, I, A), above[walk](K, B).
 shape_met(r901424b1, 360, 1, 0).  -- lands[walk](V, J) :- asked[walk](O, own, J), literal_obj[walk](O), written[walk](O, each, V).
 shape_met(r901f0138, 1, 3, 1).  -- path_put[walk](F, I, J) :- resolves[code](C, G), path_put[walk](G, K, M), arg_at[flow](C, K, A), is_param[walk](A, F, I), arg_at[flow](C, M, V), is_pa
+shape_met(r904fd3aa, 543, 1, 16).  -- does[walk](E, at(K, R)) :- row_key[walk](_, E, K), at_obj[walk](E, T), has_k[walk](E, K), asks_by[walk](T, K, R), not per_call[walk](E, K), not row_ap
 shape_met(r90cb9a14, 4, 58, 3).  -- jobs[walk](rt(F), what(A)) :- prim_from[walk](F, T), asks_what[walk](T, A).
 shape_met(r90d297bb, 189, 1, 3).  -- does[walk](C, J) :- created_from[walk](C, _), from_call[walk](ret(F), C), out[walk](F, J).
 shape_met(r90f50842, 108, 5, 0).  -- outside_put[walk](C, K, V) :- outside_put[walk](C, each, said(X)), put_said[walk](X, K, V).
@@ -914,6 +946,7 @@ shape_met(r91b4afc9, 1561, 1, 0).  -- up[walk](G, F) :- comes[walk](X, F), not t
 shape_met(r92300950, 1, 1, 0).  -- does[walk](R, back(J)) :- kept_value[walk](M, R), does[walk](M, back(J)).
 shape_met(r9242fe01, 22, 1, 1).  -- under[code](X, Y) :- through[code](X, Z), under[code](Z, Y).
 shape_met(r92522682, 1, 58, 3).  -- does[walk](A, what(X)) :- text_for[walk](A, T), asks_what[walk](T, X).
+shape_met(r92943fdd, 11, 1, 0).  -- made_free[walk](CD) :- some_test[walk](yes), new_of[flow](C, D), above_said[walk](D, CD), not nearest_v[flow](_, C).
 shape_met(r92b4c7a4, 0, 0, 0).  -- host_k[walk](K) :- e_eff[walk](_, K, _).
 shape_met(r92bc446e, 36, 1, 11).  -- own_field[walk](A, M, K) :- takes[walk](A, X), own_field[walk](X, M, K).
 shape_met(r92df9745, 0, 0, 0).  -- lent_well[walk](V) :- lender[walk](_, V), not lent_odd[walk](V).
@@ -941,6 +974,7 @@ shape_met(r97a92297, 1, 1, 0).  -- behind[task](C, H) :- puts_off[task](C, G), i
 shape_met(r983721e7, 18, 1, 1).  -- then_first[walk](U) :- then_does[walk](_, _, F), param[walk](U, F, 0).
 shape_met(r98761ae6, 3, 1, 0).  -- cfg_asked[taint](rd(U, K), S) :- cfg_asked[taint](rd(T, K), S), step_k[walk](T, K, U).
 shape_met(r98776337, 0, 0, 0).  -- cls[walk](F) :- fn_class[walk](F).
+shape_met(r98896ebd, 1, 1, 0).  -- lowers[task](H, P) :- lowers[task](G, P), may_run[code](C, G), home_of[flow](C, H).
 shape_met(r98a94402, 0, 0, 0).  -- up[typed](T, T) :- type_owner[flow](T).
 shape_met(r98aab39e, 1, 16, 0).  -- named_from[walk](N, X) :- in_names[walk](D, X), binder_read[code](D, _, _, N).
 shape_met(r98d7dee3, 77, 48, 0).  -- class_k[walk](CD, K) :- above[walk](CD, A), field[walk](A, K, _).
@@ -948,8 +982,8 @@ shape_met(r991b7fa5, 0, 0, 0).  -- pattern_target[code](L) :- pattern_prop[value
 shape_met(r9933f746, 4, 5, 0).  -- cfg_field[taint](N, S) :- cfg_has[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
 shape_met(r9a8b1a38, 0, 0, 0).  -- roled[tree](N) :- declared[type](_, N).
 shape_met(r9acca6bc, 0, 0, 0).  -- eff_label_unknown[audit](L, H) :- eff_row(_, L, H), not eff_label(L, H).
-shape_met(r9ad63efe, 2, 789, 14).  -- does[walk](E, at(K, R)) :- at_obj[walk](E, T), has_k[walk](E, K), asks_by[walk](T, K, R), not per_call[walk](E, K), not row_apart[walk](E, K, T).
 shape_met(r9aebb06f, 4, 1, 11).  -- lands[walk](A, to(U)) :- takes_last[walk](U, F), busy[walk](U), used_here[walk](U), runs[walk](C, F), hands_last[walk](C, A).
+shape_met(r9b1b3f5f, 0, 0, 0).  -- ran_along[walk](H, G) :- way_of[walk](G, _), ran_always[walk](H).
 shape_met(r9b603215, 338, 1, 14).  -- site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), arm_under[code](A, T, H0), inside[tree](A, X), gate_on[gate](T, H0, F, Kind, W, K, How).
 shape_met(r9b81c90e, 0, 0, 0).  -- receivable[flow](O) :- obj_lit[code](O).
 shape_met(r9bcb1096, 0, 0, 0).  -- made_for_it[walk](E, Y) :- made_for_it[walk](E, X), takes[walk](X, Y).
@@ -962,8 +996,9 @@ shape_met(r9d5bdebd, 1, 3, 0).  -- far_run[walk](C, U) :- far_run[walk](C, F), t
 shape_met(r9d776c32, 0, 0, 6).  -- lands[walk](V, to(N)) :- own_put[walk](C, K, V), does[walk](C, at(K, to(N))), not of_value[walk](N).
 shape_met(r9da0b5a4, 1, 2, 0).  -- goes_back[walk](N, Z) :- goes_back[walk](N, Y), takes[walk](Y, Z).
 shape_met(r9dc8a701, 22, 1, 1).  -- lands[walk](E, T) :- map_gives[walk](C, E), does[walk](C, at(nth(_), T)).
+shape_met(r9dcde86c, 6, 1, 0).  -- ends_in[task](G, X) :- ends_in[task](G, E), own_binder[task](E, D), decl_value[flow](D, X).
 shape_met(r9decc942, 0, 0, 0).  -- assigned[walk](L) :- assign[value](_, L, _).
-shape_met(r9dfd45fc, 1, 1, 23).  -- framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](B), jobs[walk](T, J).
+shape_met(r9dfd45fc, 2, 1, 23).  -- framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](B), jobs[walk](T, J).
 shape_met(r9e446cf0, 1, 2, 0).  -- written_to[walk](C, Q, X) :- written_to[walk](C, Q, Y), takes[walk](Y, X).
 shape_met(r9e48109c, 0, 0, 0).  -- by_table[walk](F, X) :- by_table[walk](F, R), takes[walk](R, X).
 shape_met(r9e864abf, 3535, 1, 41).  -- does[walk](X, J) :- brings[walk](E, X), does[walk](E, J).
@@ -977,7 +1012,7 @@ shape_met(r9f82ecc2, 0, 0, 0).  -- site[walk](S) :- throws[value](S, _).
 shape_met(r9fe87559, 26, 1, 0).  -- site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](X, T, How), gate_flip(How, _), nearest_v[flow](F, T).
 shape_met(r9fed893a, 1, 8, 0).  -- lays_run[walk](H, G, I, N, J) :- lays_get[walk](H, G, I, KN), param[walk](KN, H, N), got_by[walk](G, E), callee[value](E, X), is_param[walk](X, H, J).
 shape_met(r9fffdbc0, 28, 244, 0).  -- handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, F), arg_at[flow](C, I, X).
-shape_met(ra01eb909, 53, 1, 2).  -- need[walk](any(CD), K, to(N)) :- key_came[walk](N, K), object_of[code](N, O), in_class[walk](O, CD), busy[walk](N).
+shape_met(ra01eb909, 55, 1, 2).  -- need[walk](any(CD), K, to(N)) :- key_came[walk](N, K), object_of[code](N, O), in_class[walk](O, CD), busy[walk](N).
 shape_met(ra05bed78, 200, 1, 1).  -- two_ints[walk](E, Op, A, B) :- goes(Op, _), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B).
 shape_met(ra06a9281, 6747, 1, 11).  -- does[walk](A, J) :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, J), Kind is functor_of(J), kind_at(row_does, Kind).
 shape_met(ra070ae1c, 86, 94, 2).  -- does[walk](X, at(each, J)) :- moves_list[walk](C, X), open[walk](C, T), j_at[walk](T, nth(_), J).
@@ -989,6 +1024,7 @@ shape_met(ra1661cae, 1, 8, 12).  -- got_proto[walk](P, T) :- takes[walk](P, X), 
 shape_met(ra1a0ce52, 15, 19, 2).  -- in_place[walk](O, U) :- in_place[walk](O, T), j_lit[walk](T, U).
 shape_met(ra1aeb179, 0, 0, 0).  -- proto_holder[flow](CD) :- class_like[flow](CD).
 shape_met(ra1b89f37, 0, 0, 0).  -- copied[walk](E) :- a_param[walk](E).
+shape_met(ra1b96ee7, 0, 0, 0).  -- tried_out[task](X) :- callee[value](_, X).
 shape_met(ra206d165, 3547, 24, 6).  -- goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X), hands_rd[walk](X, U).
 shape_met(ra22d05ae, 0, 0, 0).  -- whole[walk](X) :- literal_obj[walk](X).
 shape_met(ra262ea31, 87, 113, 3).  -- lands[walk](A, J) :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), arg[walk](E, I, A).
@@ -996,7 +1032,6 @@ shape_met(ra2921cbb, 0, 0, 0).  -- bare_name[walk](N) :- callee[walk](_, N), not
 shape_met(ra2aaf135, 316, 1, 0).  -- ox_import_local(N) :- oxc_k[ast_oxc](D, import_declaration), oxc_c[ast_oxc](D, specifiers, _, S), oxc_c[ast_oxc](S, local, 0, N).
 shape_met(ra2e14e88, 1, 1, 0).  -- ran_out[flow](M, Spec) :- cb_fn[flow](M, Spec), wthis[flow](M, _).
 shape_met(ra3241a00, 53, 3, 1).  -- promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not pooled[walk](G).
-shape_met(ra32c0527, 1252, 1, 5).  -- enters[walk](N, G) :- met[walk](G, R), getter[walk](G), reader[walk](R, N), not only_written[code](N).
 shape_met(ra3413e2d, 2, 52, 0).  -- eff_conv_call[flow](N, M) :- eff_conv_key(Key), member_value[flow](O, Key, M), node_of[flow](X, O), coerces[execution](N, X).
 shape_met(ra3e60275, 1, 1, 0).  -- row_part[walk](A, B, K, P) :- part_read[walk](A, B, K, P), not odd_row[walk](B, K, P), row_here[walk](B, K, _).
 shape_met(ra3ff2591, 1, 10, 0).  -- put_word[walk](X, W, V) :- keyed_by[walk](C, _, put, A), member_call[flow](C, X, _), arg_at[flow](C, 1, V), lit_of[flow](A, W), sure_key[walk](A).
@@ -1040,6 +1075,7 @@ shape_met(rac6ef0ef, 0, 0, 0).  -- would_go[error](Fn, C, N) :- would_go[error](
 shape_met(rac959f0c, 0, 0, 0).  -- err_entry[error](F) :- entry_point[code](F).
 shape_met(racabe999, 1, 1, 0).  -- same[walk](C, X) :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
 shape_met(racc4102e, 1, 11, 1).  -- still_of[walk](o(top, W, E), K, CD) :- over_asked[walk](o(top, W, E), K), put_over[walk](E, K), obj_new[walk](E, o(top, W, E)), new_seen[walk](E, CD).
+shape_met(racdc511d, 1, 3, 3).  -- out[walk](F, run(C)) :- inner[walk](X, _, run(C)), runs[walk](X, F), not by_path[walk](X), not over_call[walk](X, F), not of_step[walk](X, C).
 shape_met(rad6e38bf, 0, 0, 0).  -- ambient_effect(S, Op, total) :- amb_es(_, _, S, Op), not amb_es_any(S, Op), not es_unsaid(S).
 shape_met(rad85aa15, 0, 0, 0).  -- open_does[effect](A, E) :- waits_pool[walk](A), pool_does[effect](E).
 shape_met(radaacc31, 4, 1, 0).  -- work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), may_run[code](X, G), effect_of[effect](G, E).
@@ -1074,8 +1110,8 @@ shape_met(rb25cb22f, 2744, 11, 12).  -- does[walk](E, J) :- result[walk](C, J), 
 shape_met(rb273e024, 312, 1, 20).  -- of[walk](O, key(A, K), J) :- still_of[walk](O, K, CD), need[walk](O, K, J), above[walk](CD, A), place[walk](A, K), not prim_place[walk](key(A, K)).
 shape_met(rb27e8617, 0, 0, 0).  -- acts[flow](N) :- awaits[value](N, _).
 shape_met(rb29922f2, 18, 1, 1).  -- then_value[walk](U) :- then_does[walk](_, _, F), param[walk](U, F, 0).
-shape_met(rb2a44087, 105, 2, 0).  -- keyed_dropper[code](F, H) :- keyed_hop_fn[code](_, H), keyed_drop[code](D, H), nearest_v[flow](F, D).
 shape_met(rb31f7016, 1, 10, 9).  -- the_copy[walk](X, P) :- takes[walk](X, Y), the_copy[walk](Y, P).
+shape_met(rb3294465, 34, 1, 8).  -- jobs[walk](T, J) :- inner[walk](C, _, J), free[walk](J), runs[walk](C, F), ret_tok[walk](F, T), not prim_at[walk](F), not copy_call[walk](C, F), not o
 shape_met(rb33ada7a, 980, 5, 0).  -- below_k[walk](CD, K) :- above[walk](B, CD), class_k[walk](B, K).
 shape_met(rb342f1a8, 1, 20, 4).  -- lies_in[walk](X, B, K) :- takes[walk](X, Y), lies_in[walk](Y, B, K).
 shape_met(rb34604ec, 0, 0, 0).  -- type_word_at[code](U) :- bound[type](_, U).
@@ -1106,7 +1142,6 @@ shape_met(rb75b8221, 2, 2, 3).  -- given_own[walk](O, A, T) :- into[walk](O, M, 
 shape_met(rb75c0239, 3, 1, 0).  -- contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), contract_key(Pkg, call), external_value[flow](Spec, Spec).
 shape_met(rb79e3ee8, 0, 0, 0).  -- thing[walk](E) :- whole_world[walk](E).
 shape_met(rb7b9ee97, 0, 0, 0).  -- yield_back[code](Y) :- yields[value](Y, _).
-shape_met(rb7bc91b6, 35, 7, 11).  -- row_asked[walk](O, P, K, R) :- row_open[walk](O, P, T), jobs[walk](T, U), asks_by[walk](U, K, R).
 shape_met(rb7c667d3, 0, 0, 0).  -- ox_key_name(K, Name) :- oxc_k[ast_oxc](K, string_literal), oxc_a[ast_oxc](K, value, Name).
 shape_met(rb7d5a31a, 0, 0, 0).  -- value_end[walk](E) :- no_object[walk](E).
 shape_met(rb7d63adf, 204, 3, 0).  -- param[walk](U, F, I) :- param_of[flow](F, I, N), param_use[flow](F, N, U), not entry_misses[flow](F, N, U).
@@ -1154,24 +1189,24 @@ shape_met(rbe79117a, 0, 0, 0).  -- bare_node[flow](E, N) :- may_be[flow](E, node
 shape_met(rbe79ab3a, 0, 0, 0).  -- may_call[code](R, F) :- may_resolve[code](C, F), top_call[code](C, R).
 shape_met(rbe7c792a, 32, 2, 0).  -- hidden_call_builtin[flow](N, O) :- hidden_call_src[code](N, Src), data_of[flow](Src, O), not hidden_call_fires[code](N).
 shape_met(rbe9091ae, 0, 0, 0).  -- reads_test[gate](D) :- arg_leaf[gate](_, _, _, D).
-shape_met(rbe9fa660, 2, 1, 0).  -- jobs[walk](fm(F, loose), gd(ty(F))) :- loose[walk](F, _), binds[walk](F), typed_door[walk](ty(F)).
+shape_met(rbe9fa660, 3, 1, 0).  -- jobs[walk](fm(F, loose), gd(ty(F))) :- loose[walk](F, _), binds[walk](F), typed_door[walk](ty(F)).
 shape_met(rbeb2c622, 46842, 1, 36).  -- heir_run[typed](T, CD, Key) :- meets[walk](O, M, T), class_of[walk](O, CD), impl[typed](CD, Key, M), not own_method[typed](CD, Key, M).
 shape_met(rbf24de20, 0, 0, 0).  -- taken_apart[code](I) :- rest_elems[value](_, _, I).
 shape_met(rbf2a798c, 32, 1, 0).  -- named_out[walk](E, J, K) :- ret_holds[walk](E, T, falsy), name_test[walk](T, _, J), named_true[walk](T, K).
 shape_met(rbf4bd90a, 483, 1, 3).  -- param_run[walk](C, M, I) :- callee[walk](C, N), mem[walk](N, X, _), is_param[walk](X, M, I).
+shape_met(rbf55cd6e, 1, 65, 3).  -- out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C), not over_call[walk](C, F), not filled_call[walk](C).
 shape_met(rbf854437, 31, 1, 0).  -- callees_unknown[code](A, C, package(S)) :- external_call[code](C, S), not api_full[effect](C, _), fn_label[flow](X, A), inside[tree](X, C).
 shape_met(rbfa1a59f, 0, 0, 0).  -- born[walk](N) :- settler[walk](N, _, _).
 shape_met(rbfaa8caa, 149, 230, 1).  -- does[walk](A, J) :- passes[walk](F, ar(E), J), handed_by[walk](F, ar(E), A).
-shape_met(rc03a87af, 3, 1, 0).  -- enters[walk](N, G) :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
 shape_met(rc050edf9, 15, 1, 2).  -- obj_open_own[code](O) :- obj_lit[code](O), spread_props[value](O, _, _).
 shape_met(rc064af44, 1, 1, 1).  -- via[walk](F, I, read(nth(K))) :- src[walk](ret(F), E), drawn_from[walk](E, F, I), elof_at[walk](E, K).
 shape_met(rc0ab9f20, 0, 0, 0).  -- tok_b[walk](rw(O, M, I)) :- rows_ask[walk](O, M, I).
 shape_met(rc0b43b56, 18, 1, 2).  -- try_runs[flow](T, G) :- try_walk[code](T, C), runs[code](C, G), sync_body[code](G).
 shape_met(rc0f6f2f3, 1, 2, 1).  -- given_for[walk](F, K, V) :- far_trap[walk](_, F), ret[walk](F, E), executes_if[value](V, T, truthy), takes[walk](E, V), named_true[walk](T, K).
-shape_met(rc13fdcd1, 14, 1, 1).  -- keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_sure[code](G2, H, P).
+shape_met(rc144accd, 3, 3, 0).  -- ran_file[walk](F, File) :- met_file[walk](F, File), there_by[walk](F, H), ran_file[walk](H, File).
 shape_met(rc1711cb7, 0, 0, 0).  -- surveyed[flow](CD) :- class_like[flow](CD).
 shape_met(rc1a5c9e0, 26, 3, 0).  -- checked[taint](E, C, K) :- switched[taint](C, X), read_at[taint](X, P), inside[tree](C, E), read_at[taint](E, P), taint_kind(K).
-shape_met(rc1e5e46b, 178, 1, 1).  -- ox_method_member(M, Fn) :- ox_method_attr(Attr, Val), oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn), oxc_a[ast_oxc](M, Attr, Val
+shape_met(rc1e5e46b, 179, 1, 1).  -- ox_method_member(M, Fn) :- ox_method_attr(Attr, Val), oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn), oxc_a[ast_oxc](M, Attr, Val
 shape_met(rc23c75e6, 71, 244, 0).  -- has_k[walk](E, K) :- new[walk](E, CD), class_k[walk](CD, K).
 shape_met(rc251c6e9, 544, 1, 25).  -- fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), class_of[walk](O, CD), makes[walk](CD, M).
 shape_met(rc2750651, 2, 1, 2).  -- made_apart[walk](C, G) :- construct[value](C), test_body[walk](G), inside[tree](G, C), not spills[walk](G).
@@ -1182,21 +1217,19 @@ shape_met(rc29b6f96, 1, 3, 0).  -- over_own[walk](CD, K, V) :- made_from_own[wal
 shape_met(rc2ac3222, 0, 0, 0).  -- same[walk](C, R) :- host_src[flow](C, same, R).
 shape_met(rc2d6410a, 9, 1, 0).  -- lands[walk](V, J) :- over_own[walk](CD, K, V), need[walk](any(CD), K, J).
 shape_met(rc2e1d745, 6, 1, 17).  -- lands[walk](V, J) :- asked[walk](E, K, J), whole_world[walk](E), on_world[walk](K, V), not put_often[walk](K).
-shape_met(rc3283c31, 191, 1, 3).  -- row_asked[walk](O, P, K, R) :- row_open[walk](O, P, T), jobs[walk](T, at(K, R)), row_key[walk](P, _, K).
 shape_met(rc34e64c9, 673, 1, 0).  -- ox_spec_of(S, V) :- oxc_k[ast_oxc](S, string_literal), oxc_a[ast_oxc](S, value, V).
 shape_met(rc36b82da, 1, 5, 12).  -- kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
 shape_met(rc39caa7e, 0, 0, 0).  -- returns_own[walk](F) :- from_field[walk](gp(F, _), _).
 shape_met(rc3a4d1bf, 0, 0, 0).  -- ancestor[flow](CD, CD) :- class_like[flow](CD).
 shape_met(rc41e65c6, 371, 11, 6).  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), arg_runs[walk](C, J), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
 shape_met(rc44945e5, 483, 1, 5).  -- kept_call[walk](S, A, K, C, M) :- callee[walk](S, N), mem[walk](N, X, G), own_mem[walk](A, X, K), keeper[walk](A, K, C), has_method[walk](C, G, M), is
-shape_met(rc45e05b7, 8, 1, 2).  -- row_asked[walk](O, P, K, R) :- row_behind[walk](O, P, U), rd_at[walk](U, K, R), row_key[walk](P, _, K).
 shape_met(rc4b50f83, 5, 1, 0).  -- still_of[walk](O, K, CD) :- over_asked[walk](O, K), class_else[walk](O, CD).
 shape_met(rc4bb8434, 5, 1, 0).  -- right_in[walk](A, B) :- assign[value](A, _, _), edge[tree](B, S), edge[tree](S, A).
 shape_met(rc4c5cd3c, 1, 6, 0).  -- made_beside[walk](F, File) :- maker_of[walk](F), resolves[code](C, F), not made_in_one[walk](C), not inside[tree](F, C), at[tree](C, File, _).
 shape_met(rc4caf708, 371, 11, 4).  -- at_once_in[walk](H, M) :- at_once_in[walk](F, M), x_fn[walk](X, F), hruns[walk](X, I, H), own_cb[walk](X, I).
 shape_met(rc4d70ea7, 2, 10, 0).  -- own_read[walk](N, V) :- made_promise[walk](P, C), mwrite_at[flow](P, K, V), made_promise[walk](O, C), prop_name[code](N, O, K).
+shape_met(rc51c8a3a, 2, 4, 2).  -- leads_to_run[walk](M, C) :- leads_to_run[walk](F, C), could_enter[walk](X, F), x_fn[walk](X, M), of_class[walk](CD, M), of_class[walk](CD, F).
 shape_met(rc5455af8, 0, 0, 0).  -- try_catches[code](TS) :- tries[value](TS, _).
-shape_met(rc557fb72, 1, 69, 1).  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X), not of_step[walk](X, C).
 shape_met(rc56929a0, 0, 0, 0).  -- thing[walk](P) :- far_proxy[walk](P).
 shape_met(rc578995a, 10, 1, 3).  -- set_under[taint](A, D, P, K) :- says[taint](T, X, How, K), place[taint](X, P), arm_under[code](A, T, How), write_of[flow](D, A).
 shape_met(rc5fec98c, 0, 0, 0).  -- pat_src[flow](R, X) :- assign_pat[code](_, R, X).
@@ -1212,6 +1245,7 @@ shape_met(rc7ddf168, 47, 1, 1).  -- does[walk](S, at(K, J)) :- put_on[walk](O, c
 shape_met(rc7e0ceaf, 98, 4, 0).  -- from_value[flow](E, T) :- pat_local[code](D, Local, T, File), binder_read[code](D, Local, File, E).
 shape_met(rc81537dc, 137, 1, 1).  -- hangs_this[walk](C, I, M, read(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), in_member[walk](M, CD), own_key[walk](CD, E, K).
 shape_met(rc82782c8, 0, 0, 0).  -- roled[tree](N) :- rest_props[value](N, _).
+shape_met(rc83f057e, 0, 0, 0).  -- ends_in[task](G, E) :- returns[flow](G, E).
 shape_met(rc871a706, 0, 0, 0).  -- used_here[walk](U) :- callee[walk](_, U).
 shape_met(rc8757df4, 29, 1, 0).  -- lands[walk](V, rd(T, named)) :- tabled[walk](B, V), bare_at[walk](B, T).
 shape_met(rc88b6545, 186, 1, 0).  -- from_value[flow](E, X) :- assign[value](E, _, X), plain_assign[flow](E).
@@ -1234,6 +1268,7 @@ shape_met(rcb0dbc7d, 76, 8, 21).  -- does[walk](R, at(K2, J)) :- laid_call[walk]
 shape_met(rcb2488fd, 13602, 35, 102).  -- el_of[walk](J, T) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T).
 shape_met(rcb24c52c, 0, 0, 0).  -- elof[walk](among(Y), Y) :- strewn[walk](_, _, Y), not but_last[walk](Y, _).
 shape_met(rcb4ae4f9, 4, 1, 0).  -- jobs[walk](fm(F, W), gd(ty(F))) :- framed[walk](F, W, _), binds[walk](F), typed_door[walk](ty(F)).
+shape_met(rcb4b4257, 1, 3, 0).  -- may_lower[task](W, G, P) :- timer_flag[task](P), put[task](W, P, G), not raised[task](W, P, G).
 shape_met(rcb5b7e6b, 9, 1, 2).  -- captures[walk](B, F, I, read(K), X) :- src[walk](ret(B), E), of_param_k[walk](E, X, K, F, I), F != B.
 shape_met(rcb5bce50, 0, 0, 0).  -- takes[walk](E, S) :- assign_reaches_unscoped[flow](E, S).
 shape_met(rcb60501e, 145, 1, 0).  -- filled_with[walk](O, K, V) :- puts[walk](X, K, V), comes_to[walk](X, O).
@@ -1264,14 +1299,14 @@ shape_met(rcff7818c, 120, 1, 0).  -- name_test[walk](T, F, J) :- bin_op[code](T,
 shape_met(rd03473f5, 118, 1, 3).  -- class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), list_door[walk](U, falsy).
 shape_met(rd03766ba, 0, 0, 0).  -- born[walk](U) :- rest[walk](U, _, _).
 shape_met(rd079e59f, 3, 1, 1).  -- from_field[walk](P, K) :- src[walk](P, E), own_key[walk](_, E, K).
+shape_met(rd0898aaa, 8, 1, 2).  -- row_t_asks[walk](T, P, K, R) :- row_behind[walk](T, U), rd_at[walk](U, K, R), row_t[walk](T, P), row_k[walk](P, K).
 shape_met(rd09844a8, 26, 3, 0).  -- ret_lit[walk](F, X) :- ret_lit[walk](F, E), takes[walk](E, X).
 shape_met(rd09ac034, 0, 0, 0).  -- may[gate](S, D, B) :- unsaid[gate](S, D), either(B).
 shape_met(rd0a8975c, 0, 0, 2).  -- kept_in[walk](T, K, By, X) :- j_full[walk](T, U), kept_in[walk](U, K, By, X).
 shape_met(rd0d415f6, 532, 6, 5).  -- jobs_in[walk](T, J) :- looked_for[walk](T, R), runs_in[walk](R, J).
-shape_met(rd12a5f85, 0, 0, 0).  -- runs_here[code](C, F) :- walked[code](C, F).
 shape_met(rd13f4245, 2, 736, 3).  -- made_with[walk](F, I, K) :- src[walk](ret(F), E), runs[walk](E, G), made_with[walk](G, L, K), arg[walk](E, L, X), is_param[walk](X, F, I).
 shape_met(rd154bc79, 0, 0, 0).  -- taken_apart[code](I) :- pattern_prop[value](_, _, I).
-shape_met(rd1a3973e, 1, 1, 0).  -- composed_run[walk](X, S, K) :- composed_asks[walk](S, K, J), jobs_in[walk](J, run(X)), callee[walk](X, _).
+shape_met(rd1a3973e, 2, 1, 0).  -- composed_run[walk](X, S, K) :- composed_asks[walk](S, K, J), jobs_in[walk](J, run(X)), callee[walk](X, _).
 shape_met(rd1b18178, 1, 1, 0).  -- stands_on[walk](CD, B) :- proto[walk](P, CD), mwrite_at[flow](P, "__proto__", Q), proto[walk](Q, B).
 shape_met(rd2105154, 4945, 1, 0).  -- eff_calls[code](F, G) :- runs_here[code](C, G), nearest_fn[code](F, C), fn_value[flow](G).
 shape_met(rd26652de, 0, 0, 0).  -- thing[walk](C) :- copy_call[walk](C, _).
@@ -1291,13 +1326,13 @@ shape_met(rd427ef72, 5, 593, 1).  -- has_kind[walk](E, By, V) :- grouped_by[walk
 shape_met(rd42f559a, 0, 0, 0).  -- own_call[walk](E, F) :- jsx_makes[walk](F), props_of[walk](E, _).
 shape_met(rd4486f71, 0, 0, 0).  -- lands_at[walk](M, M) :- k_catch[walk](M).
 shape_met(rd45609c2, 1, 2, 0).  -- step_is[walk](A, W) :- step_is[walk](A, V), takes[walk](V, W).
-shape_met(rd47e80e7, 29, 82, 11).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), is_fn[walk](E), doors_in[walk](T, U), plain_door[walk](U), not no_call[walk](U).
 shape_met(rd49aa8aa, 1, 64, 9).  -- handed_whole[walk](X, F, J) :- takes[walk](X, Y), handed_whole[walk](Y, F, J).
 shape_met(rd4ac2f61, 10, 1, 1).  -- makes[walk](CD, M) :- above[walk](B, CD), builds[walk](B, M).
 shape_met(rd4e2f0cc, 4, 28, 1).  -- keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), literal_obj[walk](O), filled_with[walk](O, K, V), is_param[walk](V, F, I).
 shape_met(rd4e941e2, 0, 0, 0).  -- key_came[walk](N) :- template[value](N).
 shape_met(rd51c502a, 16, 1, 0).  -- laid_fn[walk](part(E, P), K, V, F) :- on_new[walk](U, E), mem[walk](X, U, P), has_part[walk](E, P), mwrite_at[flow](X, K, V), node_of[flow](V, F), fn_
 shape_met(rd554c9d6, 2, 1, 0).  -- class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), typed_door[walk](U), host_like[walk](CD).
+shape_met(rd5a279ed, 1, 3, 3).  -- out[walk](F, run_on(O, C)) :- inner[walk](X, _, run_on(O, C)), runs[walk](X, F), not by_path[walk](X), not over_call[walk](X, F).
 shape_met(rd5afa42e, 2, 3, 11).  -- lands[walk](A, to(U)) :- takes_last[walk](U, F), busy[walk](U), used_here[walk](U), runs[walk](C, F), not says_last[walk](C), rest[walk](_, F, P), arg
 shape_met(rd61393fa, 549, 13, 18).  -- need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), ask_el[walk](R, X).
 shape_met(rd6857085, 23, 1, 0).  -- own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
@@ -1323,7 +1358,8 @@ shape_met(rd960be67, 0, 0, 0).  -- host_list[walk](V) :- es_instance[flow](V, _,
 shape_met(rd9a21ab2, 2, 1, 5).  -- wsum[flow](G, S, Key, inst, X) :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj), may_be[flow]
 shape_met(rd9b0415f, 0, 0, 0).  -- fits[walk](C, N) :- by_length[walk](C), a_length[walk](N), not misfits[walk](C, N).
 shape_met(rda386174, 1, 7, 0).  -- part_in[walk](F, X, K) :- part_in[walk](F, Y, K), takes[walk](X, Y).
-shape_met(rdac2e796, 2, 1, 0).  -- class_says[walk](CD, G) :- field[walk](CD, _, G), is_fn[walk](G).
+shape_met(rda737910, 3, 1, 0).  -- port_name[task](B, D) :- port_said[task](X, D), assign[value](V, _, X), var_decl[code](V), inside[tree](V, B), sees_binder[code](_, B).
+shape_met(rdac2e796, 3, 1, 0).  -- class_says[walk](CD, G) :- field[walk](CD, _, G), is_fn[walk](G).
 shape_met(rdac6e830, 104, 6, 1).  -- place[typed](U, Z) :- handed_param[typed](C, U, P), by_iface[typed](C, Y, H, _), names_param[typed](H, P, K), arg_type[code](Y, K, X), peel[code](X, Z
 shape_met(rdb78d6c1, 0, 0, 1).  -- fn_tok[walk](T) :- j_run[walk](T, _).
 shape_met(rdba5cc4a, 2251, 66, 13).  -- does[walk](B, at(each, by(X))) :- ends_at[walk](B, R), rd_at[walk](R, each, by(X)), thing[walk](B).
@@ -1341,20 +1377,21 @@ shape_met(rdd4c4ebb, 289, 1, 2).  -- need[walk](O, K, T) :- given_own[walk](Z, A
 shape_met(rdd5be94f, 11, 1, 0).  -- rebuilds[walk](F) :- part_of[walk](A, F, I), arg_at[flow](C, I, A), kin_call[walk](C, F), nearest_v[flow](F, C).
 shape_met(rdd650e34, 39, 2, 0).  -- gives[walk](M, G) :- gives[walk](M, E), takes[walk](E, G).
 shape_met(rdd66f93a, 16, 41, 0).  -- wkey[flow](G, S, Key) :- on_in[flow](G, S, MKey), key_runs[flow](MKey, Key).
+shape_met(rdd95f664, 1, 1, 3).  -- lands[walk](V, J) :- asked_over[walk](_, F, T), asks_by[walk](T, K, J), self_gives[walk](F, K, V).
 shape_met(rddaf9bc6, 0, 0, 0).  -- value_expr[code](E) :- obj_lit[code](E).
 shape_met(rddb89966, 17, 1, 0).  -- named_only[walk](E, J) :- ret_holds[walk](E, T, truthy), name_test[walk](T, _, J).
 shape_met(rddccc689, 1, 1, 3).  -- lands[walk](V, J) :- asked[walk](O, each, J), literal_obj[walk](O), written[walk](O, by_name, V), not by_written_key[walk](J).
-shape_met(rddcf9ea3, 4, 511, 1).  -- sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A), carries[taint](A, arg(G, J)).
 shape_met(rdde747a2, 392, 1, 3).  -- heir_says[walk](X, D, H) :- hands_key[walk](X, A, K, S), in_class[walk](A, CD), above[walk](D, CD), look[walk](D, K, H), enters[walk](S, H).
 shape_met(rddfc2e5f, 16, 107, 0).  -- may_be[flow](E, open, open) :- open_write[code](A, L), ref[value](L, Name), sees_binder[code](L, D), binds_name[code](D, Name, File), binder_read[code
-shape_met(rddff3024, 211, 1, 0).  -- enters[walk](E, A) :- new[walk](E, CD), above[walk](CD, A), not class_by_call[walk](E).
 shape_met(rde0f13c2, 0, 0, 0).  -- promise[task](C) :- io_promise[error](C).
 shape_met(rde15e5cc, 16, 107, 0).  -- summed[code](E) :- open_write[code](A, L), ref[value](L, Name), sees_binder[code](L, D), binds_name[code](D, Name, File), binder_read[code](D, Name, F
 shape_met(rde2a9ac3, 35, 5, 4).  -- hands_in[walk](X, G) :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, G), is_fn[walk](G).
 shape_met(rde5029bf, 111602, 13, 765).  -- does[walk](E, at(K, J)) :- ends_at[walk](E, R), rd_at[walk](R, K, J), has_k[walk](E, K).
+shape_met(rde54f42c, 0, 0, 0).  -- over_call[walk](S, F) :- over_self[walk](S, _), self_proxy[walk](F, _).
 shape_met(rdee095fb, 4, 2, 0).  -- elem[walk](entry(C, K), E) :- entry_of[flow](C, K, _), array_elem[flow](entry(C, K), _, E).
 shape_met(rdee3bda8, 0, 0, 0).  -- holds_members[flow](O) :- class_like[flow](O).
 shape_met(rdeec9b85, 709, 1, 3).  -- ran_on[walk](O, C, M) :- met[walk](M, T), jobs_in[walk](T, run_on(O, C)), not getter[walk](M), not setter[walk](M).
+shape_met(rdf03514e, 3, 1, 0).  -- could_enter[walk](N, G) :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
 shape_met(re017a113, 2744, 16, 7).  -- prim_from[walk](F, T) :- prim_at[walk](F), runs[walk](C, F), result[walk](C, T).
 shape_met(re0325126, 1, 59, 0).  -- on_proto[walk](CD, K, V) :- proto[walk](P, CD), assign[value](A, P, O), plain_assign[flow](A), node_of[flow](O, L), member_value[flow](L, K, V).
 shape_met(re0b59b08, 0, 0, 0).  -- member_kind_expr[code](N) :- member_expr[value](N, _, _).
@@ -1369,7 +1406,7 @@ shape_met(re1c6203c, 0, 0, 0).  -- roled[tree](N) :- setter[value](N, _).
 shape_met(re1e8fddc, 706, 1, 22).  -- need[walk](O, K, J) :- of[walk](O, P, J), from_field[walk](P, K).
 shape_met(re22c40d9, 391, 806, 1).  -- heard[walk](X, G) :- acts_on[walk](O, X, M), leads_to_run[walk](M, C), held_run[walk](O, C, G).
 shape_met(re23defbf, 2, 15, 11).  -- external_value[flow](R, Spec) :- obj_rest[code](_, R, Src), node_of[flow](Src, X), external_value[flow](X, Spec).
-shape_met(re249d90f, 3, 187, 0).  -- below_fills[walk](B, K, U, M) :- key_called_on[walk](B, K), field[walk](U, K, M), fn_node[code](M), above_said[walk](U, B), U != B.
+shape_met(re249d90f, 3, 194, 0).  -- below_fills[walk](B, K, U, M) :- key_called_on[walk](B, K), field[walk](U, K, M), fn_node[code](M), above_said[walk](U, B), U != B.
 shape_met(re260d25f, 1, 15, 0).  -- gone_in_pairs[walk](N, X) :- one_of_all[walk](N, C), es_static_call[code](C, "Object", "entries", _), arg_at[flow](C, 0, X).
 shape_met(re28c7a61, 3037, 2, 13).  -- lands[walk](V, J) :- keeps_said[walk](B, X), asked[walk](B, K, J), put_said[walk](X, K, V).
 shape_met(re3150709, 224, 1, 0).  -- jobs[walk](ks(A, K), J) :- lands_key[walk](A, K, T), jobs_to[walk](T, J).
@@ -1432,7 +1469,7 @@ shape_met(re9e601a2, 121, 157, 9).  -- runs_on[walk](any(CD), C, F) :- called[wa
 shape_met(rea0cbacb, 790, 1, 0).  -- member_value[flow](O, Key, V) :- obj_prop[code](O, P, V), key_name[code](P, Key).
 shape_met(rea156dd1, 0, 0, 0).  -- roled[tree](N) :- logical[value](_, _, _, N).
 shape_met(rea2d7d04, 1, 7, 0).  -- of_map[walk](U, X) :- loop_use[walk](U, C), member_call[flow](C, X, "keys").
-shape_met(rea357168, 9, 1, 19).  -- inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).
+shape_met(rea357168, 9, 1, 21).  -- inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).
 shape_met(rea829ff4, 0, 0, 0).  -- runs[code](N, M) :- pattern_accessor[code](N, M).
 shape_met(rea934438, 1, 13, 1).  -- may[walk](M, E) :- open_call[walk](C), answer[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
 shape_met(rea9f15fc, 0, 0, 0).  -- writes_field[field](Key, V, S) :- field_site[field](Key, V, S), not has_lit[flow](V).
@@ -1450,7 +1487,6 @@ shape_met(redf37a29, 479, 258, 13).  -- loose[walk](F, J) :- run_for[walk](F, T)
 shape_met(redf54e7e, 0, 0, 0).  -- table_from[walk](E, X) :- table_from[walk](E, A), takes[walk](A, X).
 shape_met(ree0d52a6, 3, 86, 0).  -- feeds[race](W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), assign[value](X, T, V), local_init[task](V, R), binds[value](T, Na
 shape_met(ree2f0b8b, 8, 8, 0).  -- holder[walk](A, K, Q) :- kept_call[walk](_, A, K, C, M), puts_at[walk](C, Q, M, _), kept_call[walk](_, A, K, C, G), gives_at[walk](G, Q).
-shape_met(ree4195f3, 5, 470, 3).  -- leads_to_run[walk](M, C) :- leads_to_run[walk](F, C), enters[walk](X, F), x_fn[walk](X, M), of_class[walk](CD, M), of_class[walk](CD, F).
 shape_met(ree8093b9, 316, 1, 0).  -- target[value](S, L) :- oxc_k[ast_oxc](D, import_declaration), oxc_c[ast_oxc](D, specifiers, _, S), oxc_c[ast_oxc](S, local, 0, L).
 shape_met(reea2f78a, 58, 2, 25).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, M, I), asks_what[walk](J, X), class_of[walk](O, CD), makes[walk](CD, M).
 shape_met(reece389c, 0, 0, 0).  -- host_effect_undeclared[audit](E) :- host_global_effect(_, _, E), not host_effect_atom(E).
@@ -1464,7 +1500,6 @@ shape_met(ref831542, 0, 0, 0).  -- getter[walk](F) :- getter[value](F, _).
 shape_met(refec6e2e, 0, 0, 0).  -- takes[walk](E, I) :- init_read[flow](E, I).
 shape_met(rf00d36bf, 1322, 2, 4).  -- for_name[walk](N, G, L) :- for_name[walk](N, F, J), name_on[walk](F, J, E, L), gets_to[walk](N, E), runs[walk](E, G).
 shape_met(rf0334516, 0, 0, 0).  -- roled[tree](N) :- bound[type](_, N).
-shape_met(rf093879f, 6, 2, 3).  -- lent_by[walk](U, V) :- lender[walk](M, V), runs[walk](C, M), not calls_own[walk](C, _, M), called[walk](U, C).
 shape_met(rf10bff0a, 8, 1, 0).  -- class_ctor[code](CD, M) :- class_method_of[flow](CD, M), ctor_method[code](M).
 shape_met(rf136c884, 0, 0, 6).  -- traps[walk](X, K) :- takes[walk](X, Y), traps[walk](Y, K).
 shape_met(rf14a0849, 1, 1, 0).  -- map_key[walk](X, A) :- member_call[flow](C, X, "set"), arg_at[flow](C, 0, A), arg_at[flow](C, 1, _), not lit_of[flow](A, _).
@@ -1473,6 +1508,7 @@ shape_met(rf185f387, 0, 0, 1).  -- free_this[walk](CD, W, fm(B, C)) :- framed[wa
 shape_met(rf22d8b1c, 1, 7, 0).  -- a_list[walk](C) :- list_op[walk](C, _, "filter"), ret[walk](_, V), takes[walk](V, C).
 shape_met(rf2505534, 0, 0, 0).  -- half_test[walk](G) :- logical[value](_, _, _, G).
 shape_met(rf2722717, 3319, 2, 2).  -- put_below[walk](CD, K, V) :- put_on[walk](O, K, V), class_of[walk](O, B), above[walk](B, CD).
+shape_met(rf2893f69, 2, 1, 0).  -- does[walk](R, at(K, sp(M, J))) :- own_first[walk](S, M, J, K), over_self[walk](S, R).
 shape_met(rf2c8bfc3, 0, 0, 0).  -- bound[walk](F) :- own_via[walk](F, _).
 shape_met(rf2f2fcf3, 4, 1, 39).  -- does[walk](A, J) :- promised[walk](P, A), does[walk](P, J).
 shape_met(rf302524e, 1194, 1, 19).  -- does[walk](E, J) :- made_loose[walk](E, F), loose[walk](F, J), hung[walk](J).
@@ -1486,13 +1522,13 @@ shape_met(rf40b5590, 0, 0, 0).  -- at_once_in[walk](M, M) :- is_param[walk](_, M
 shape_met(rf4490ea4, 38, 1, 1).  -- runs[walk](S, F) :- met[walk](F, T), jobs_in[walk](T, run(S)), in_box[walk](S, F).
 shape_met(rf4848d44, 385, 302, 86).  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, U), reads_in[walk](U, N).
 shape_met(rf487543e, 1, 1, 20).  -- does[walk](R, run(C)) :- kept_value[walk](M, R), does[walk](M, run(C)).
-shape_met(rf48985e6, 1, 3, 1).  -- api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), member[value](X, O, K), api_root[effect](O, R, "").
+shape_met(rf48985e6, 4, 1, 1).  -- api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), member[value](X, O, K), api_root[effect](O, R, "").
 shape_met(rf49829ec, 790, 1, 0).  -- has[walk](O, K, V) :- obj_prop[code](O, P, V), key_name[code](P, K).
 shape_met(rf4b0f3a0, 1, 8, 0).  -- read_from[walk](E, U) :- read_from[walk](M, U), takes[walk](E, M).
 shape_met(rf4bdbd87, 0, 0, 0).  -- roled[tree](N) :- spread_args[value](N, _, _).
 shape_met(rf4e483ff, 1, 1, 0).  -- odd_row[walk](B, K, P) :- part_read[walk](_, B, K, P), row_here[walk](B, K, E), not row_has[walk](E, P).
 shape_met(rf5715e5a, 42, 6, 10).  -- new_under[walk](V, N) :- takes[walk](V, X), new_under[walk](X, N).
-shape_met(rf586ddf3, 10, 1, 8).  -- set_under[taint](W, D, P, K) :- says[taint](T, X, How, K), place[taint](X, P), arm_under[code](A, T, How), inside[tree](A, W), write_of[flow](D, W).
+shape_met(rf586ddf3, 10, 1, 9).  -- set_under[taint](W, D, P, K) :- says[taint](T, X, How, K), place[taint](X, P), arm_under[code](A, T, How), inside[tree](A, W), write_of[flow](D, W).
 shape_met(rf5978402, 23, 1, 0).  -- text_param[walk](key(A, K), M, I) :- src[walk](key(A, K), E), param[walk](E, M, I), member_fn[walk](M), no_object[walk](E).
 shape_met(rf59a2256, 0, 0, 0).  -- acts[walk](V) :- is_fn[walk](V).
 shape_met(rf5cf9e46, 16, 106, 4).  -- thrown_need[flow](F, V) :- rejected_need[flow](X, V), await_arg[code](A, X), nearest_v[flow](F, A), not caught_here[code](A), need_thrown[flow](F).
@@ -1500,17 +1536,18 @@ shape_met(rf5e87642, 1, 1073, 9).  -- does[walk](X, at(K, back(to(N)))) :- conve
 shape_met(rf5eeb3f9, 7, 88, 0).  -- says_export[code](File, Name) :- type_decl[code](T, Name, File), parent[tree](T, I), binds[type](I, Name), has[type](_, I).
 shape_met(rf641c383, 2, 54, 0).  -- drawn[walk](F, U) :- drawn[walk](F, T), jobs[walk](T, U), iters[walk](U).
 shape_met(rf672535a, 387, 1, 1).  -- onward[walk](A, read(each), dp(F, I)) :- for_call[walk](C, I, F, X, M), deep[walk](C, I, M, L), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_sc
+shape_met(rf678fb3d, 0, 0, 0).  -- lib_file[walk](X) :- some_test[walk](yes), own_runtime[walk](X).
 shape_met(rf6949b0f, 210, 1, 8).  -- does[walk](E, made(K, V)) :- born[walk](E), does[walk](E, rs(C)), jobs[walk](rs(C), made(K, V)).
-shape_met(rf6d5a3d6, 2, 1, 0).  -- of_class[walk](CD, F) :- field[walk](CD, _, F), is_fn[walk](F).
+shape_met(rf6d5a3d6, 3, 1, 0).  -- of_class[walk](CD, F) :- field[walk](CD, _, F), is_fn[walk](F).
 shape_met(rf6db5c3c, 1, 593, 0).  -- look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
 shape_met(rf6ef1337, 4, 14, 3).  -- new_met[walk](E, CD) :- class_met[walk](CD, T), jobs_in[walk](T, run(E)), construct[value](E).
 shape_met(rf7453c27, 0, 0, 0).  -- makes_list[walk](X) :- array[value](X).
-shape_met(rf7b71bfd, 36, 2, 2).  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
+shape_met(rf78a4634, 0, 0, 0).  -- roled[tree](N) :- executes_if[value](_, N, _).
+shape_met(rf7b71bfd, 241, 271, 8).  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
 shape_met(rf7bc027f, 76, 8, 3).  -- does[walk](R, as(G, I)) :- laid_call[walk](R, X), does[walk](X, as(G, I)).
 shape_met(rf7c54256, 1, 1, 0).  -- off_part[walk](H, N) :- off_tree[walk](T, N), inside[tree](T, H), fn_value[flow](H).
 shape_met(rf7e2c6f5, 0, 0, 0).  -- eff_plain_key[code](P) :- eff_class_body[code](_, P), not key_expr[value](P, _).
 shape_met(rf8328c53, 36, 2, 2).  -- does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk](F), handed_by[walk](F, I, A).
-shape_met(rf86c1dc8, 1, 13, 0).  -- keyed_private_reached[audit](N, G) :- keyed_private_name[code](G, CB, Name), member_expr[value](N, _, Lit), literal[value](Lit, Name), string is type_
 shape_met(rf914edd0, 0, 0, 0).  -- has_k[walk](E, K) :- whole_world[walk](E), on_world[walk](K, _).
 shape_met(rf970a3b1, 0, 0, 0).  -- field[walk](CD, K, V) :- field_of[flow](CD, K, _, V).
 shape_met(rf984e66f, 399, 1, 1).  -- class_k[walk](CD, K) :- put_on[walk](O, K, _), class_of[walk](O, CD).
@@ -1532,6 +1569,7 @@ shape_met(rfc50d56f, 0, 0, 1).  -- concrete_unmapped[flow](S, Op) :- concrete_ef
 shape_met(rfc61e1be, 0, 0, 0).  -- named_here[code](X) :- hoisted[value](X, _).
 shape_met(rfc968b97, 3, 7, 0).  -- does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), by_count[walk](U), takes_n[walk](F, N), fits[walk](U, N).
 shape_met(rfcb239ca, 227, 1, 2).  -- lands[walk](CD, J) :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
+shape_met(rfccc3e2b, 46, 1, 3).  -- row_t_asks[walk](T, P, K, R) :- row_end[walk](T, U), row_t[walk](T, P), row_k[walk](P, K), asks_by[walk](U, K, R).
 shape_met(rfce24820, 28, 1, 1).  -- call_in_try[flow](T) :- try_block[flow](T, B), inside[tree](B, C), call_site[code](C, _).
 shape_met(rfd074092, 25, 8, 6).  -- reader[walk](rd(T, K), N) :- read_by[walk](rd(T, K)), j_at[walk](T, K, to(N)).
 shape_met(rfd7b31e5, 3, 1, 2).  -- handed_far[walk](F, I, A) :- after_list[walk](C, A), runs_plain[walk](C, F), last_param[walk](F, I).

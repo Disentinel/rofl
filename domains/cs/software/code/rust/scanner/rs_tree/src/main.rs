@@ -624,14 +624,10 @@ impl Scan<'_> {
         // `v[..=i]`: the grammar reads it as `..` with `i` assigned to it
         let upto = n.kind() == "assignment_expression" && src[n.start_byte()..].starts_with("..=");
         let kind = if n.is_error() { "error" } else if upto { "range_expression" } else if n.kind() == "generic_type_with_turbofish" { "generic_type" } else { n.kind() };
-        let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
-        let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
-        self.fact("node", &[&q(id), kind, &q(self.file)]);
-        self.fact("line", &[&q(id), &l1.to_string()]);
-        if l2 > l1 {
-            self.fact("last", &[&q(id), &l2.to_string()]);
+        if let Some(cl) = n.child_by_field_name("left").filter(|l| l.kind() == "closure_expression" && n.kind().contains("assignment")) {
+            return self.closure_that_assigns(n, cl, src, base, id);
         }
-        self.written(a, b, id);
+        self.stands(id, kind, n.start_byte(), n.end_byte(), base);
         let text = &src[n.start_byte()..n.end_byte()];
         // `b"x"` is bytes and `c"x"` a CStr, no text
         if kind.ends_with("_literal") && text.starts_with(['b', 'c']) {
@@ -733,6 +729,54 @@ impl Scan<'_> {
             let cid = self.child_id(id, f, ch, src, &mut like);
             self.fact("child", &[&q(id), f, &at.to_string(), &q(&cid)]);
             self.node(ch, src, base, &cid);
+        }
+    }
+
+    fn stands(&mut self, id: &str, kind: &str, from: usize, to: usize, base: isize) {
+        let (a, b) = ((from as isize + base) as usize, (to as isize + base) as usize);
+        let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
+        self.fact("node", &[&q(id), kind, &q(self.file)]);
+        self.fact("line", &[&q(id), &l1.to_string()]);
+        if l2 > l1 {
+            self.fact("last", &[&q(id), &l2.to_string()]);
+        }
+        self.written(a, b, id);
+    }
+
+    /// `|b| x = f(b)`: the grammar reads it as `(|b| x) = f(b)`; the assignment is what the closure does.
+    fn closure_that_assigns(&mut self, n: Node, cl: Node, src: &str, base: isize, id: &str) {
+        self.stands(id, "closure_expression", n.start_byte(), n.end_byte(), base);
+        let mut like = Vec::new();
+        let mut c = cl.walk();
+        for ch in cl.children(&mut c).filter(|c| c.end_byte() <= cl.child_by_field_name("body").map_or(0, |b| b.start_byte())) {
+            let f = if ch.kind() == "closure_parameters" { "parameters" } else { "return_type" };
+            if ch.is_named() && !ch.is_extra() {
+                let cid = self.child_id(id, f, ch, src, &mut like);
+                self.fact("child", &[&q(id), f, "0", &q(&cid)]);
+                self.node(ch, src, base, &cid);
+            } else if WORDS.contains(&&src[ch.byte_range()]) {
+                self.fact("attr", &[&q(id), "token", &q(&src[ch.byte_range()])]);
+            }
+        }
+        let part = |of: &str, step: &str| format!("{}{:012x}", self.prefix, fnv(&[of.as_bytes(), step.as_bytes()]) & 0xffff_ffff_ffff);
+        let does = part(id, "body/assigns");
+        let left = part(&does, "left");
+        self.fact("child", &[&q(id), "body", "0", &q(&does)]);
+        let Some(to) = cl.child_by_field_name("body") else { return };
+        self.stands(&does, n.kind(), to.start_byte(), n.end_byte(), base);
+        self.fact("child", &[&q(&does), "left", "0", &q(&left)]);
+        if to.is_named() {
+            self.node(to, src, base, &left);
+        } else {
+            self.stands(&left, "wildcard", to.start_byte(), to.end_byte(), base);
+        }
+        if let Some(op) = n.child_by_field_name("operator") {
+            self.fact("attr", &[&q(&does), "operator", &q(&src[op.byte_range()])]);
+        }
+        if let Some(r) = n.child_by_field_name("right") {
+            let cid = self.child_id(&does, "right", r, src, &mut like);
+            self.fact("child", &[&q(&does), "right", "0", &q(&cid)]);
+            self.node(r, src, base, &cid);
         }
     }
 

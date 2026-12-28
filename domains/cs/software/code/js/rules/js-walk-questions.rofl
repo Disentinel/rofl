@@ -124,7 +124,8 @@ at_this[walk](X, R) :- in_literal[walk](X, _), does[walk](X, R), rd_t[walk](R).
 of_this[walk](X, J) :- at_this[walk](X, R), rd_un[walk](R, J).
 of_this[walk](X, at(K, J)) :- at_this[walk](X, R), rd_at[walk](R, K, J).
 holds[walk](O, J) :- of_this[walk](X, J), in_literal[walk](X, O).
-does[walk](E, at(K, R)) :- at_obj[walk](E, T), has_k[walk](E, K), asks_by[walk](T, K, R), not per_call[walk](E, K), not row_apart[walk](E, K, T).
+does[walk](E, at(K, R)) :- at_obj[walk](E, T), asks_by[walk](T, K, R), has_k[walk](E, K), not k_apart[walk](E, K).
+does[walk](E, at(K, R)) :- row_key[walk](_, E, K), at_obj[walk](E, T), has_k[walk](E, K), asks_by[walk](T, K, R), not per_call[walk](E, K), not row_apart[walk](E, K, T).
 does[walk](E, put(K, V)) :- at_obj[walk](E, T), puts_in[walk](T, K, V).
 open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[walk](E).
 -- through a door: what was made by `new` by its class, a literal and a list only where the test says "not of the class"
@@ -135,7 +136,7 @@ does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in[walk](T, 
 does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in[walk](T, U), plain_door[walk](U), not kept_out[walk](CD, U).
 does[walk](E, gu(U)) :- at_obj[walk](E, T), not new_said[walk](E), not is_fn[walk](E), not callee[walk](E, _), doors_in[walk](T, U), plain_door[walk](U), not no_list[walk](U).
 does[walk](E, gu(U)) :- at_obj[walk](E, T), not new_said[walk](E), not is_fn[walk](E), not callee[walk](E, _), doors_in[walk](T, U), plain_door[walk](U), not array[value](E).
-does[walk](E, gu(U)) :- at_obj[walk](E, T), is_fn[walk](E), doors_in[walk](T, U), plain_door[walk](U), not no_call[walk](U).
+does[walk](E, gu(U)) :- at_obj[walk](E, T), is_fn[walk](E), doors_in[walk](T, U), plain_door[walk](U), not no_call[walk](U), not by_own_door[walk](U).
 does[walk](E, gu(U)) :- at_obj[walk](E, T), array[value](E), doors_in[walk](T, U), guard[walk](U, truthy, list).
 of_host_class[walk](E) :- es_instance[flow](E, _, _).
 of_host_class[walk](E) :- new[walk](E, CD), host_class[walk](CD).
@@ -143,7 +144,7 @@ plain_door[walk](U) :- guarded[walk](U), not of_a_kind[walk](U).
 doors_in[walk](gd(U), U) :- past_guard[walk](U, gd(U)).
 doors_in[walk](T, U) :- j_full[walk](T, V), doors_in[walk](V, U).
 shut[walk](gd(U)) :- of_a_kind[walk](U).
-shut[walk](gd(U)) :- by_fn_kind[walk](U).
+shut[walk](gd(U)) :- by_own_door[walk](U).
 does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), lets_fn[walk](F, U).
 fn_came[walk](F, T) :- does[walk](F, T), is_fn[walk](F), tok[walk](T).
 lets_fn[walk](F, U) :- by_kind[walk](U, How), of_fn_kind[walk](F, How).

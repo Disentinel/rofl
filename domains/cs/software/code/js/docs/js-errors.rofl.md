@@ -46,14 +46,14 @@ Reads:
 
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run), [runs_here](js-answers.rofl.md#runs_here)
 - from js-answers, in the walk: [ends](js-answers.rofl.md#ends)
-- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect), [promised](js-api-effects.rofl.md#promised)
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [runs](js-callgraph.rofl.md#runs)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
 - from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejects_with](js-controlflow.rofl.md#rejects_with)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [tried](js-dataflow.rofl.md#tried)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
-- from js-jsx, in the walk: [pkg_draws](js-jsx.rofl.md#pkg_draws)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-libraries, in the walk: [jobs](js-libraries.rofl.md#jobs)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -100,6 +100,37 @@ What this file calls a node, and what each word stands for:
 
 > WHAT FAILS OUTSIDE: the effects whose call fails when the world does, and the library calls that throw on bad input
 > the ES lattice does not hold (the host's)
+> what gives a promise when it is handed no callback: the member of a module or global, "" itself, "*" every member
+
+`api_promises` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "fs/promises" | "*" |
+| "fs.promises" | "*" |
+| "dns/promises" | "*" |
+| "dns.promises" | "*" |
+| "timers/promises" | "*" |
+| "stream/promises" | "*" |
+| "fetch" | "" |
+| "globalThis" | "fetch" |
+| "window" | "fetch" |
+| "self" | "fetch" |
+| "caches" | "*" |
+| "undici" | "fetch" |
+| "undici" | "request" |
+| "node-fetch" | "" |
+| "cross-fetch" | "" |
+| "axios" | "*" |
+| "axios" | "" |
+| "got" | "*" |
+| "got" | "" |
+| "ky" | "*" |
+| "ky" | "" |
+| "execa" | "" |
+| "execa" | "execa" |
+| "pg.Client" | "*" |
+| "pg.Pool" | "*" |
 
 `err_io_class` includes `disk`, `net`.
 
@@ -130,6 +161,7 @@ What this file calls a node, and what each word stands for:
 
 Declared as facts:
 
+- <a id="api_promises"></a>`api_promises` — rows in this file
 - <a id="err_io_class"></a>`err_io_class` — rows in this file
 - <a id="err_io_effect"></a>`err_io_effect` — rows in this file
 - <a id="err_throws"></a>`err_throws` — rows in this file
@@ -200,7 +232,25 @@ Declared as facts:
    - an invocation C [may run](js-answers.rofl.md#may_run) G;
 2. if [`io_promise`](#io_promise)(C).
 
-<a id="io_promise"></a>`io_promise`(C) if [`io_call`](#io_call)(C), unless [`sync_io`](#sync_io)(C), unless [`takes_fn`](#takes_fn)(C).
+> (`socket.write`, `server.listen`, `path.resolve` go outside too, and give none: only what is known to)
+
+<a id="io_promise"></a>`io_promise`(C) either:
+
+1. if all of:
+   - [`io_call`](#io_call)(C);
+   - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K;
+   - [`api_promises`](#api_promises)(R, K);
+   - unless [`takes_fn`](#takes_fn)(C);
+2. if all of:
+   - [`io_call`](#io_call)(C);
+   - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and some key;
+   - [`api_promises`](#api_promises)(R, "*");
+   - unless [`takes_fn`](#takes_fn)(C);
+3. if all of:
+   - [`io_call`](#io_call)(C);
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+   - a node N [holds the node](js-dataflow.rofl.md#node_of) X;
+   - [`promised`](js-api-effects.rofl.md#promised)(X, something).
 
 `rejecting`(C) either:
 

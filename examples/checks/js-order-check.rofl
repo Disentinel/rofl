@@ -1,0 +1,47 @@
+-- js-order-check.rofl — WHAT A MAP OR A FIELD HOLDS WHEN IT IS READ (world js_order), `@js_order` over the programs of
+-- examples/notebook/keyed, which say `use("tag", x)` where a value is read. `saw` is what V8 shows there (job `notebook` of CI
+-- runs them again, scripts/nb_check.ts `orderV8`), `never_there` what the order rules out, as examples/notebook/order.rofl.md says it.
+--   order_lost(T, V)    V8 has V at T and the model does not name it, but for the known (w_js_v8_order_of_a_field): must be empty
+--   order_found(T, V)   a known one it names now: its row goes, must be empty
+--   order_wrong(T, V)   the model names V at T, put later or taken out before: must be empty
+asks_at(T, A) :- callee[value](C, U), ref[value](U, "use"), argument_at[code](C, 0, L), literal[value](L, T), argument_at[code](C, 1, A).
+value_asked[flow](A) :- asks_at(_, A).
+seen(T, V) :- asks_at(T, A), read_holds_lit[flow](A, V).
+order_lost(T, V) :- saw(T, V), not seen(T, V), not order_known(T, V).
+order_found(T, V) :- order_known(T, V), seen(T, V).
+order_wrong(T, V) :- never_there(T, V), seen(T, V).
+alarm(order_lost).  alarm(order_found).  alarm(order_wrong).
+order_known("tally.loop", 7). order_known("loose.before", undefined). order_known("undef.ret", undefined).
+order_known("lack.param", undefined). order_known("deep.drop", undefined). order_known("lib.either", 26).
+
+saw("arrow.key", undefined). saw("await.once", undefined). saw("await.seq", undefined). saw("await.twice", 23).
+saw("await.twice", undefined). saw("batch.after", 5). saw("batch.before", undefined). saw("batch.then", undefined).
+saw("calls.after", 9). saw("calls.before", undefined). saw("calls.escaped", undefined). saw("ctor.mode", 28).
+saw("deep.again", 34). saw("deep.drop", undefined). saw("field.ctor", 12). saw("field.dropped", undefined).
+saw("field.early", undefined). saw("field.method", 11). saw("field.named", undefined). saw("field.noisy", 15).
+saw("field.note", 0). saw("field.public", 16). saw("field.quiet", undefined). saw("fset.early", "n").
+saw("fset.early", undefined). saw("fset.lent", 1). saw("fset.lent", undefined). saw("fset.set", "/p").
+saw("fset.super", "hi"). saw("fset.super", undefined). saw("heal.reset", 31). saw("heal.torn", undefined).
+saw("keys.called", undefined). saw("keys.const", undefined). saw("keys.let", undefined).
+saw("keys.param", undefined). saw("lack.after", 29). saw("lack.alias", undefined). saw("lack.before", undefined).
+saw("lack.field", undefined). saw("lack.has", 1). saw("lack.key", undefined). saw("lack.param", undefined).
+saw("lib.either", 26). saw("lib.field", undefined). saw("lib.slot", undefined). saw("loose.before", undefined).
+saw("open.after", 21). saw("order.before", undefined). saw("order.cleared", undefined).
+saw("order.gone", undefined). saw("order.later", undefined). saw("order.maybe", 3). saw("order.one", 1).
+saw("order.two", 2). saw("oset.const", "m"). saw("oset.deleted", undefined). saw("oset.fn", undefined).
+saw("prop.ctor", undefined). saw("ring.again", 36). saw("ring.drop", 37). saw("ring.drop", undefined).
+saw("tally.first", undefined). saw("tally.loop", 7). saw("tally.loop", undefined). saw("ts.after", 18).
+saw("ts.early", undefined). saw("undef.let", undefined). saw("undef.param", undefined).
+saw("undef.ret", undefined). saw("undef.void", undefined). saw("walk.each", 1). saw("walk.of", 1).
+
+never_there("order.before", 1). never_there("order.one", 2). never_there("order.one", undefined).
+never_there("order.two", undefined). never_there("lib.slot", 25). never_there("arrow.key", 27).
+never_there("calls.after", undefined). never_there("field.ctor", undefined). never_there("ctor.mode", undefined).
+never_there("lack.has", undefined). never_there("heal.reset", undefined). never_there("lack.after", undefined).
+never_there("fset.set", undefined). never_there("oset.const", undefined). never_there("deep.drop", 35).
+never_there("order.gone", 2). never_there("order.cleared", 3). never_there("tally.first", 7).
+never_there("calls.before", 9). never_there("keys.const", 1). never_there("keys.param", 2).
+never_there("keys.let", 3). never_there("keys.called", 4). never_there("walk.of", 2). never_there("walk.of", 3).
+never_there("walk.each", 2). never_there("field.early", 12). never_there("field.dropped", 13).
+never_there("field.named", 14). never_there("field.quiet", 20). never_there("await.once", 22).
+never_there("await.seq", 24). never_there("prop.ctor", 17). never_there("ts.early", 18).

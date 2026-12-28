@@ -503,6 +503,7 @@ converts_by[walk](N, X, symbol_has_instance) :- bin_op[code](N, "instanceof", _,
 edb(signs). signs("+"). signs("-"). signs("~").
 not_text[walk](X)          :- coerces[execution](_, X), not plain_text[walk](X).
 plain_text[walk](X)        :- literal[value](X, _).
+plain_text[walk](X)        :- no_object[walk](X).
 plain_text[walk](X)        :- template[value](X).
 plain_text[walk](X)        :- bin_op[code](X, _, _, _).
 plain_text[walk](X)        :- un_op[code](X, _, _).

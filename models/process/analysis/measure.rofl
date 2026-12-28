@@ -14,13 +14,14 @@
 --   judge(J, Catches, Cost, Words)         who can say it is wrong; Cost is kept (records there already), cheap or dear
 --   judges(L, Q, J)                        J speaks of the claim Q, and is built or proved by a trial: stands(L, Q, J, State)
 --   got(L, Q, Err, J, Right, Of, Day)      a measurement
+--   own(Q, Err, J, Right, Of, Day)         the same of @rust on the code of ROFL's own engine, rust/rofl
 --
 --   no_judge(L, Q, E)       a way to be wrong nobody is named for
 --   unmeasured(L, Q, E, J)  a judge is named, a number is not there
 --   next(L, Q, J, E)        the cheapest judge of each of these
 --   share(L, Q, E, P)       the worst part right, in tenths of a percent, of the measurements there are
 
-edb(claim). edb(judge). edb(judges). edb(got). edb(stands).
+edb(claim). edb(judge). edb(judges). edb(got). edb(own). edb(stands).
 
 -- THE CLAIMS
 claim(js, calls,    may,  "runs_now[code]",      "what a call runs").
@@ -41,7 +42,7 @@ claim(rust, errors,  may,  "early[error]",       "where an Err leaves through `?
 claim(rust, panics,  may,  "panic_at[error]",    "where the program may panic").
 claim(rust, taint,   may,  "tainted[taint]",     "where an outside input comes out").
 claim(rust, closed,  sure, "not value_open[flow]", "these are all the values an expression may hold").
-claim(rust, always,  sure, "guards",             "code that runs each time its function does").
+claim(rust, always,  sure, "guards",             "code that runs each time its function does, unless that panics").
 
 errs(may, miss). errs(may, extra). errs(sure, lie). errs(sure, shy).
 wrong_by(L, Q, E) :- claim(L, Q, S, _, _), errs(S, E).
@@ -111,8 +112,10 @@ got(js, values,  miss,  values, 33667, 33676, "2026-12-25").   -- the code the r
 got(js, taint,   miss,  vulns,    270,   300, "2026-12-28").   -- SecBench.js: a way from a parameter to the very line
 got(js, taint,   extra, repaired,  43,    56, "2026-12-28").   -- the way is gone from the repaired version, or fewer ways are
 got(js, always,  lie,   counts,   395,   396, "2026-12-28").   -- koa, avvio, mocha; 498 of 608 before what follows a conditional return was a may; fastify, read for no rule, 303 of 306
-got(js, dropped, lie,   hooks,     73,    74, "2026-12-28").   -- avvio and fastify with their tests
-got(js, dropped, shy,   hooks,     73,   201, "2026-12-28").   -- the same; of the 128 it does not say, about 100 are `fastify.close()`, a promise of a package not given
+got(js, dropped, lie,   hooks,    177,   181, "2026-12-28").   -- avvio, pino, async and fastify with their tests; 91 of 184 before by the same judge, which now also sees the calls that gave no promise at all
+got(js, dropped, shy,   hooks,    179,   300, "2026-12-28").   -- the same; 91 of 296 before; of the 121 it does not say 108 are `fastify.close()`, a promise of a package not given: with its code 286 of 300
+got(js, dropped, shy,   no_input,  1314, 1401, "2026-12-28"). -- 400 small programs, half of them in forms no rule was written after (685 of 772): a promise kept in a field, a Map or an outer name is not followed; 126 of 629 before on the first half
+got(js, dropped, lie,   no_input,  1085, 1085, "2026-12-28"). -- none is named where no promise ever is; 393 more calls are said to give one only sometimes
 got(js, values,  miss,  values, 22193, 22263, "2026-12-28").   -- koa and avvio with their tests, code no rule was mended on; half of the places are said open
 got(js, values,  extra, no_input, 10065, 12257, "2026-12-28"). -- the places whose values are named to the last one and no other beside, of 200 programs
 got(js, calls,   extra, no_input,  2148,  2148, "2026-12-28"). -- 200 small programs: what is false comes of the size of a program
@@ -121,7 +124,7 @@ got(js, errors,  extra, no_input,   175,   175, "2026-12-28"). -- no try is name
 got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs no test saw, three to a project; by their weight 42 % of all named are real
 got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
 got(js, races,   extra, sample,      7,     8, "2026-12-28").  -- every row of 25 projects: does another task write there; 2 of 7 before a constant nobody decides by was let go
-got(js, races,   miss,  closed_races, 4,   16, "2026-12-28").  -- 0 before callbacks were waits; of the 12 left 5 are inside a package not in the scan, 7 ask in which order events come
+got(js, races,   miss,  closed_races, 8,   16, "2026-12-28").  -- 0 before callbacks were waits, 4 before the order of turns (a flag left up, a port let go, a stream still read, a chain of promises); of the 8 left 5 are inside a package not in the scan
 got(js, always,  lie,   no_input,  437,   437, "2026-12-28").  -- 418 of 425 before
 got(js, always,  shy,   no_input,  437,   499, "2026-12-28").  -- 418 before the text of a test decided it; the 62 left hang on values the flow knows and the order does not ask
 got(js, dead,    lie,   no_input,   69,    69, "2026-12-28").
@@ -148,10 +151,26 @@ got(rust, panics,  miss,  messages,  122,   132, "2026-12-28").   -- a panic at 
 got(rust, errors,  extra, compiler, 4371,  5317, "2026-12-28").   -- only that a `?` sends on an Err and not a None: whether that Err ever comes is not judged
 got(rust, panics,  extra, optimiser, 3441,  4648, "2026-12-28").   -- lines of the code of 52 libraries, tests left out, that the optimiser did not prove impossible; 3443 of 4995 by the same count before panics.rofl; 2898 more are in functions the library alone does not compile (generic ones). Of the 1207 disproved 969 are an operation (index, division, library) and 299 what the author wrote
 got(rust, panics,  extra, sample,     12,    60, "2026-12-28").   -- of the 7021 not proved impossible: is there a call of the library that meets it; by their weight 16 % of all 8738 can happen. `assert!` and `panic!` 7 of 20, unwrap 3 of 9, an index 0 of 25; read before panics.rofl, which leaves all 12 named
-got(rust, always,  lie,   compiler, 34356, 35753, "2026-12-28").   -- 745 of the 1397 have nothing but a panic between; 54722 calls met no line of the compiler
-got(rust, always,  shy,   compiler, 34356, 34573, "2026-12-28").   -- the same calls: one the compiler folds away is counted for neither
+got(rust, always,  lie,   compiler, 34826, 34826, "2026-12-28").   -- 34851 of 35518 before; in 753 more only a panic stands between, which "always" does not count; 55954 calls met no line of the compiler
+got(rust, always,  shy,   compiler, 34826, 35069, "2026-12-28").   -- 210 said to be guarded, 33 not known, behind a macro nobody reads; one the compiler folds away is counted for neither
 got(rust, taint,   miss,  vulns,      43,    49, "2026-12-28").   -- closed holes of RustSec with a line, by the inputs the model knows itself; 47 where the input the notice names is one
 got(rust, taint,   extra, repaired,   17,    37, "2026-12-28").   -- the very input the notice names reaches a sink before the repair in 37 of 44 pairs, and after it in 17 no more; before the checks were read 1 of 25
+-- @rust on the engine itself, by its 105 commands and its tests; the main thing it is for (owner, 2026-12-23)
+own(calls,    miss,  record,   10083, 10083, "2026-12-28").   -- the tests of the engine under callgrind; 10079 before four were mended by it
+own(calls,    extra, record,   10419, 10444, "2026-12-28").   -- no run saw 361, of which the compiler wrote 113 and 223 go through a `dyn` or are inlined; 25 are left, all but a few of another platform
+own(always,   lie,   compiler, 13487, 13487, "2026-12-28").   -- 8 more were false before, each behind a `process::exit` or in the `..base` of a struct
+own(always,   shy,   compiler, 13487, 13744, "2026-12-28").   -- 196 of the 257 stand behind a call that may end the process
+own(errors,   miss,  compiler, 2215, 2497, "2026-12-28").   -- the kind of the error at a `?`; the 282 are said not to be known; 1063 right and 1027 of a wrong kind before
+own(panics,   miss,  compiler, 6287, 6289, "2026-12-28").   -- an index, a division, an unwrap, a call of the library that panics; 69 silent before
+own(panics,   extra, compiler, 5589, 5597, "2026-12-28").   -- divisions of floats and inserts of a set
+own(drops,    miss,  compiler, 203, 218, "2026-12-28").   -- types with one name in the crate only; ten of the 15 end what a `mem::swap`, an array or a chain held
+own(drops,    extra, compiler, 361, 382, "2026-12-28").
+own(effects,  miss,  calls_of_system, 2163, 2542, "2026-12-28").   -- 335 are said not to be known, 22 to be the business of who hands the function; of the 22 silent 14 are the engine's own allocator, which writes the disk on a `push`
+own(effects,  extra, sample,   43, 45, "2026-12-28").   -- calls of the library no run came to; the two write to a child process and are named as starting one
+own(values,   miss,  origin,   552, 694, "2026-12-28").   -- a text of the code at a place it came to straight from its literal; the 142 are said open
+own(values,   extra, all_ran,  720, 795, "2026-12-28").   -- at most: each place was watched its first 600 times
+own(closed,   lie,   shown,    610, 625, "2026-12-28").   -- an element or a `Cell` written later through an index or `set`
+
 -- a judge tried, whose answer was that the model says nothing: no row of dead_site at any call of 25 repositories
 silent_claim(js, dead).
 edb(silent_claim).
@@ -168,6 +187,8 @@ least(L, Q, E, M) :- costs(L, Q, E, _, _), M is min(P : costs(L, Q, E, _, P)).
 next(L, Q, J, E) :- least(L, Q, E, M), costs(L, Q, E, J, M).
 share(L, Q, E, P) :- measured(L, Q, E), P is min(X : part(L, Q, E, X)).
 part(L, Q, E, X) :- got(L, Q, E, _, R, N, _), N > 0, X is (1000 * R) / N.
+-- the engine's own code answered worse than the code of strangers, by the same judge
+own_worse(Q, E, J, A, B) :- own(Q, E, J, R, N, _), N > 0, A is (1000 * R) / N, got(rust, Q, E, J, R2, N2, _), N2 > 0, B is (1000 * R2) / N2, A < B.
 -- a judge named for a claim that cannot catch any of the ways it is wrong
 idle(L, Q, J) :- judges(L, Q, J), not of_use(L, Q, J).
 of_use(L, Q, J) :- can(L, Q, _, J).

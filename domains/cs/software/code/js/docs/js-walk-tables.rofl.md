@@ -16,25 +16,25 @@ default: walk
 Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [ctor_method](js-callgraph.rofl.md#ctor_method), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [class_slot](js-dataflow.rofl.md#class_slot), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [defaulted](js-guards.rofl.md#defaulted), [written](js-guards.rofl.md#written)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [spread](js-jsx.rofl.md#spread)
-- from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [class_else](js-named-calls.rofl.md#class_else), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [own_runtime](js-jsx.rofl.md#own_runtime), [spread](js-jsx.rofl.md#spread)
+- from js-modules, in the code: [depends](js-modules.rofl.md#depends)
+- from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [class_else](js-named-calls.rofl.md#class_else), [could_enter](js-named-calls.rofl.md#could_enter), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [inherits_call](js-prototypes.rofl.md#inherits_call), [proto](js-prototypes.rofl.md#proto)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
+- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [modm](js-text.rofl.md#modm), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of)
 - from js-walk: [holds_at](js-walk.rofl.md#holds_at), [tested_at](js-walk.rofl.md#tested_at)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [names_all](js-walk-derived.rofl.md#names_all)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
-- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [makes_list](js-walk-language.rofl.md#makes_list), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [given_el](js-walk-lists.rofl.md#given_el), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use), [made_whole](js-walk-lists.rofl.md#made_whole), [named_taker](js-walk-lists.rofl.md#named_taker), [of_rows](js-walk-lists.rofl.md#of_rows)
@@ -42,6 +42,8 @@ Reads:
 - from js-walk-objects: [meets](js-walk-objects.rofl.md#meets), [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-own-names: [in_names](js-walk-own-names.rofl.md#in_names)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in)
+- from outside these files, in the flow:
+  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
@@ -54,12 +56,14 @@ Reads:
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="extends"></a>`extends`
+  - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="spread_args"></a>`spread_args`
   - <a id="spread_elems"></a>`spread_elems`
+  - <a id="value"></a>`value`
 
 ## Words
 
@@ -522,7 +526,12 @@ Declared as facts:
    - [`writes_at`](#writes_at)(L);
    - [`written_name`](#written_name)(L, X);
    - [`param`](js-named-calls.rofl.md#param)(X, F, something);
-   - [`held_by_test`](#held_by_test)(F, G).
+   - [`held_by_test`](#held_by_test)(F, G);
+3. if all of:
+   - [`writes_at`](#writes_at)(L);
+   - [`written_name`](#written_name)(L, X);
+   - [`param`](js-named-calls.rofl.md#param)(X, G, something);
+   - [`test_body`](#test_body)(G).
 
 <a id="writes_at"></a>`writes_at`(L) either:
 
@@ -1063,7 +1072,7 @@ Among(Y) reads the key of a node X `early` if [`strewn`](#strewn)(something, som
 Ret(F) is filled from a node X if all of:
   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node C;
   - [`list_op`](js-walk-lists.rofl.md#list_op)(C, X, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - [`param`](js-named-calls.rofl.md#param)(X, F, something);
   - unless [`rest`](js-text.rofl.md#rest)(X, something, something);
   - unless [`of_the_code`](#of_the_code)(G).
@@ -1072,9 +1081,9 @@ Ret(F) is filled from a node X if all of:
 
 <a id="of_the_code"></a>`of_the_code`(G) either:
 
-1. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G), and some class [holds for its objects](js-prototypes.rofl.md#field) G and some node;
-2. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G) and [`has`](js-jsx.rofl.md#has)(something, G, something);
-3. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G) and [`modm`](js-text.rofl.md#modm)(something, G, something).
+1. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main, and some class [holds for its objects](js-prototypes.rofl.md#field) G and some node;
+2. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main and [`has`](js-jsx.rofl.md#has)(something, G, something);
+3. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main and [`modm`](js-text.rofl.md#modm)(something, G, something).
 
 F gives back a node X if all of:
   - [`ran_inside`](#ran_inside)(F, C, G);
@@ -1163,4 +1172,414 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 
 1. if [`array`](#array)(X);
 2. if [`logical`](#logical)(X, something, something, R) and [`array`](#array)(R).
+
+> A FUNCTION OF ONE TEST IS RUN ONLY FROM WHERE THAT TEST COMES. `test('text', () => drawText(() => ..))`, `test('page', () => drawPage(() => ..))`: both
+> renderers run what they are handed, and the walk names each function at both. So the way of each test is gone from its body, call by call, and a call that
+> lies off the way of the test a function stays in does not run it. A function written in another is there only once the other ran. (Only where another call that runs it is on the way: else the walk has lost the way, and nothing is said.)
+>   ran_always[walk](F)       the program runs F when it is loaded, whatever the test
+>   ran_file[walk](F, File)   the tests of File run F, all of them    ran_in[walk](F, G)  .. and this one, the test G
+>   off_its_test[walk](C, F)  the call C is not on the way of the test F stays in
+
+<a id="off_its_test"></a>`off_its_test`(C, F) if all of:
+  - [`doubted`](#doubted)(C, F, something);
+  - [`has_way`](#has_way)(F);
+  - unless [`along_test`](#along_test)(C, F);
+  - unless [`spared`](#spared)(C, F).
+
+<a id="has_way"></a>`has_way`(F) if [`along_test`](#along_test)(something, F).
+
+> (and where no call that runs it is on the way: `app.get('/', (c) => c.json({}))` in a test that only looks at types and asks nothing. The way may have been lost, so it is
+> gone once more with everything the test may reach: a function made there, a method it names and nobody saw run, `{ fetch: app.request }`, and all of an object
+> that is handed to nobody knows whom, `$app?.(this)`. Off that way too, nothing runs the function.)
+>   strayed[walk](F, G)   F stays in the test G, and none of its calls is on G's way      wide_in[walk](H, G)  H is on G's way, taken wide
+
+`off_its_test`(C, F) if all of:
+  - [`doubted`](#doubted)(C, F, G);
+  - [`strayed`](#strayed)(F, G);
+  - unless [`wide_met`](#wide_met)(F);
+  - unless [`spared`](#spared)(C, F).
+
+<a id="strayed"></a>`strayed`(F, G) if [`doubted`](#doubted)(something, F, G), unless [`has_way`](#has_way)(F).
+
+<a id="stray_test"></a>`stray_test`(G, File) if [`strayed`](#strayed)(something, G) and [`at`](#at)(G, File, something).
+
+<a id="wide_met"></a>`wide_met`(F) either:
+
+1. if [`strayed`](#strayed)(F, G), [`leads_fn`](#leads_fn)(H, F), and [`wide_in`](#wide_in)(H, G);
+2. if [`strayed`](#strayed)(F, something) and [`met_always`](#met_always)(F).
+
+<a id="wide_in"></a>`wide_in`(G, N) either:
+
+1. if [`stray_test`](#stray_test)(G, something) and N is G;
+2. if all of:
+   - [`stray_test`](#stray_test)(N, something);
+   - [`held_by_test`](#held_by_test)(G, N);
+   - [`test_body`](#test_body)(G);
+3. if [`stray_test`](#stray_test)(N, something) and [`ran_along`](#ran_along)(G, N);
+4. if [`wide_in`](#wide_in)(H, N) and [`leads_code`](#leads_code)(H, G);
+5. if [`wide_in`](#wide_in)(H, N), [`leads_home`](#leads_home)(H, G), and [`way_home`](#way_home)(N, G);
+6. if all of:
+   - [`wide_in`](#wide_in)(H, N);
+   - [`leads_wide`](#leads_wide)(H, G);
+   - unless [`in_tests`](#in_tests)(G);
+7. if [`wide_in`](#wide_in)(H, N), [`leads_wide`](#leads_wide)(H, G), and [`way_home`](#way_home)(N, G).
+
+<a id="leads_wide"></a>`leads_wide`(H, F) either:
+
+1. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`fn_in`](#fn_in)(F, H);
+   - unless [`class_part`](#class_part)(F);
+   - unless [`beside_tests`](#beside_tests)(F);
+2. if [`said_name`](#said_name)(H, K) and [`slot_named`](#slot_named)(K, F);
+3. if all of:
+   - [`hands_self`](#hands_self)(H, CD);
+   - [`class_slot`](js-dataflow.rofl.md#class_slot)(CD, P);
+   - [`slot_runs`](#slot_runs)(P, F).
+
+<a id="beside_tests"></a>`beside_tests`(F) if [`of_test_file`](#of_test_file)(F, File) and [`holds_tests`](#holds_tests)(File).
+
+<a id="any_stray"></a>`any_stray`(`yes`) if [`stray_test`](#stray_test)(something, something).
+
+<a id="said_name"></a>`said_name`(H, K) if all of:
+  - [`any_stray`](#any_stray)(`yes`);
+  - [`in_tests`](#in_tests)(H);
+  - H [is nearest to](#nearest_v) a node X;
+  - [`member`](#member)(X, something, K);
+  - unless [`runs_known`](#runs_known)(X).
+
+<a id="runs_known"></a>`runs_known`(X) if [`callee`](js-jsx.rofl.md#callee)(C, X) in the value and [`could_enter`](js-named-calls.rofl.md#could_enter)(C, something).
+
+<a id="slot_named"></a>`slot_named`(K, F) if all of:
+  - [`said_name`](#said_name)(something, K);
+  - a node P [spells](js-structure.rofl.md#key_name) K;
+  - [`slot_runs`](#slot_runs)(P, F).
+
+<a id="slot_runs"></a>`slot_runs`(P, N) either:
+
+1. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`key`](#key)(P, something);
+   - P [is a function](js-text.rofl.md#is_fn);
+   - N is P;
+2. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`key`](#key)(P, something);
+   - [`value`](#value)(P, N);
+   - N [is a function](js-text.rofl.md#is_fn).
+
+<a id="class_part"></a>`class_part`(F) if [`class_slot`](js-dataflow.rofl.md#class_slot)(something, P) and [`slot_runs`](#slot_runs)(P, F).
+
+<a id="hands_self"></a>`hands_self`(H, CD) if all of:
+  - [`any_stray`](#any_stray)(`yes`);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node T at some index;
+  - T [is the this of](js-text.rofl.md#this_of) M;
+  - [`class_slot`](js-dataflow.rofl.md#class_slot)(CD, M);
+  - H [is nearest to](#nearest_v) C;
+  - unless [`could_enter`](js-named-calls.rofl.md#could_enter)(C, something);
+  - unless C [calls the static](js-globals.rofl.md#es_static_call) some key of some name from some release.
+
+> (the same of a call written in a test: it runs only what is there in that test, and not a method of a class nobody makes an object of on its way)
+
+`off_its_test`(C, F) if all of:
+  - [`here_only`](#here_only)(C, F, something);
+  - [`some_here`](#some_here)(C);
+  - unless [`along_here`](#along_here)(C, F).
+
+<a id="here_only"></a>`here_only`(C, F, G) if all of:
+  - [`held_by_test`](#held_by_test)(C, G);
+  - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+  - [`needs_object`](#needs_object)(F, something).
+
+<a id="along_here"></a>`along_here`(C, F) if [`here_only`](#here_only)(C, F, G) and [`ran_along`](#ran_along)(F, G).
+
+<a id="some_here"></a>`some_here`(C) if [`along_here`](#along_here)(C, something).
+
+<a id="along_test"></a>`along_test`(C, F) if all of:
+  - [`doubted`](#doubted)(C, F, G);
+  - H [is nearest to](#nearest_v) a node C;
+  - [`ran_along`](#ran_along)(H, G).
+
+<a id="doubted"></a>`doubted`(C, F, G) if all of:
+  - [`kept_to`](#kept_to)(F, G);
+  - [`several_run`](#several_run)(F);
+  - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+  - some function [is nearest to](#nearest_v) a node C.
+
+<a id="several_run"></a>`several_run`(F) if [`kept_from`](#kept_from)(F, H), [`kept_from`](#kept_from)(F, K), and H differs from K.
+
+<a id="kept_from"></a>`kept_from`(F, H) if all of:
+  - [`stays_in`](#stays_in)(F);
+  - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+  - H [is nearest to](#nearest_v) a node C.
+
+> (`const add = produce((d, n) => ..)`: what a call of the test itself gives back, the test holds, and may run)
+
+<a id="spared"></a>`spared`(C, F) if [`doubted`](#doubted)(C, F, G), [`got_back`](#got_back)(G, H), and [`inside`](#inside)(H, C).
+
+<a id="got_back"></a>`got_back`(G, F) if all of:
+  - [`way_of`](#way_of)(G, something);
+  - [`held_by_test`](#held_by_test)(C, G);
+  - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, H);
+  - [`held_out`](#held_out)(H, F).
+
+<a id="held_out"></a>`held_out`(H, F) if all of:
+  - [`fn_in`](#fn_in)(F, H);
+  - H [gives back](js-text.rofl.md#ret) a node X;
+  - X [holds the node](js-dataflow.rofl.md#node_of) F.
+
+<a id="way_of"></a>`way_of`(G, File) either:
+
+1. if [`doubted`](#doubted)(something, something, G) and [`at`](#at)(G, File, something);
+2. if [`here_only`](#here_only)(something, something, G) and [`at`](#at)(G, File, something).
+
+> (a test written in another stands on what that one made)
+
+`way_of`(K, File) if [`way_of`](#way_of)(G, File) and [`held_by_test`](#held_by_test)(G, K).
+
+<a id="way_file"></a>`way_file`(File) if [`way_of`](#way_of)(something, File).
+
+<a id="ran_along"></a>`ran_along`(H, G) either:
+
+1. if [`way_of`](#way_of)(G, something) and [`ran_always`](#ran_always)(H);
+2. if [`way_of`](#way_of)(G, File) and [`ran_file`](#ran_file)(H, File);
+3. if [`ran_in`](#ran_in)(H, G);
+4. if [`within_way`](#within_way)(G, K) and [`ran_in`](#ran_in)(H, K).
+
+<a id="within_way"></a>`within_way`(G, K) if [`way_of`](#way_of)(G, something), [`held_by_test`](#held_by_test)(G, K), and K differs from G.
+
+> one step: what a function calls, and what is written in it and nobody is seen to run
+
+<a id="leads_fn"></a>`leads_fn`(H, F) either:
+
+1. if [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F) and H [is nearest to](#nearest_v) a node C;
+2. if all of:
+   - [`term_at`](#term_at)(C, X);
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+   - H [is nearest to](#nearest_v) a node X;
+3. if all of:
+   - [`fn_in`](#fn_in)(F, H);
+   - unless [`could_enter`](js-named-calls.rofl.md#could_enter)(something, F);
+   - unless [`test_body`](#test_body)(F).
+
+> (told apart: into the code, and into the files of tests)
+
+<a id="leads_code"></a>`leads_code`(H, F) if [`leads_fn`](#leads_fn)(H, F), unless [`in_tests`](#in_tests)(F).
+
+<a id="leads_home"></a>`leads_home`(H, F) if [`leads_fn`](#leads_fn)(H, F) and [`in_tests`](#in_tests)(F).
+
+<a id="fn_in"></a>`fn_in`(F, H) if a node F [is a function](js-text.rofl.md#is_fn) and H [is nearest to](#nearest_v) F.
+
+<a id="in_other"></a>`in_other`(F) if [`fn_in`](#fn_in)(F, something).
+
+<a id="some_test"></a>`some_test`(`yes`) if [`test_body`](#test_body)(something).
+
+> (what is there only once another ran: what is written in it, and the methods of a class whose objects it makes)
+
+<a id="there_by"></a>`there_by`(F, H) either:
+
+1. if [`fn_in`](#fn_in)(F, H);
+2. if [`needs_object`](#needs_object)(F, CD) and [`makes_one`](#makes_one)(CD, H).
+
+<a id="needs_maker"></a>`needs_maker`(F) if [`there_by`](#there_by)(F, something).
+
+<a id="needs_object"></a>`needs_object`(M, CD) if all of:
+  - [`some_test`](#some_test)(`yes`);
+  - a class CD [has the open method](js-dataflow.rofl.md#class_method) M;
+  - some node [is the this of](js-text.rofl.md#this_of) M;
+  - [`makes_one`](#makes_one)(CD, something);
+  - unless M [is a constructor](js-callgraph.rofl.md#ctor_method);
+  - unless [`made_free`](#made_free)(CD).
+
+<a id="makes_one"></a>`makes_one`(CD, H) if all of:
+  - [`some_test`](#some_test)(`yes`);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(C, D) in the flow;
+  - a class D [is said to stand on](js-walk-derived.rofl.md#above_said) a class CD;
+  - H [is nearest to](#nearest_v) a node C.
+
+<a id="made_free"></a>`made_free`(CD) if all of:
+  - [`some_test`](#some_test)(`yes`);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(C, D) in the flow;
+  - a class D [is said to stand on](js-walk-derived.rofl.md#above_said) a class CD;
+  - unless some function [is nearest to](#nearest_v) a node C.
+
+<a id="at_load"></a>`at_load`(F, File) either:
+
+1. if all of:
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+   - [`at`](#at)(C, File, something);
+   - unless some function [is nearest to](#nearest_v) a node C;
+2. if all of:
+   - [`of_test_file`](#of_test_file)(F, File);
+   - [`holds_tests`](#holds_tests)(File);
+   - unless [`in_other`](#in_other)(F);
+   - unless [`could_enter`](js-named-calls.rofl.md#could_enter)(something, F);
+   - unless [`test_body`](#test_body)(F).
+
+> (a call the walk made up, `cl(X, D)`, stands where X does, or nobody knows where; and a function of a file of tests is met by the tests of another only where that one imports it)
+
+<a id="term_at"></a>`term_at`(N, X) either:
+
+1. if all of:
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(cl(X, D), something);
+   - some function [is nearest to](#nearest_v) a node X;
+   - N is cl(X, D);
+2. if all of:
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(each(X), something);
+   - some function [is nearest to](#nearest_v) a node X;
+   - N is each(X).
+
+<a id="of_test_file"></a>`of_test_file`(F, File) if all of:
+  - [`of_tests_only`](#of_tests_only)(File);
+  - [`at`](#at)(F, File, something);
+  - F [is a function](js-text.rofl.md#is_fn).
+
+> (and so is a file that only tests import, `signal/index.ts`: in the tests of another file it is not even loaded)
+
+<a id="of_tests_only"></a>`of_tests_only`(File) either:
+
+1. if [`holds_tests`](#holds_tests)(File);
+2. if [`pulls_in`](#pulls_in)(something, File), unless [`lib_file`](#lib_file)(File).
+
+<a id="lib_file"></a>`lib_file`(X) if all of:
+  - [`pulls_in`](#pulls_in)(X, something);
+  - unless [`holds_tests`](#holds_tests)(X);
+  - unless [`pulls_in`](#pulls_in)(something, X).
+
+> (and the module a compiler imports by itself wherever there is JSX)
+
+`lib_file`(X) either:
+
+1. if [`some_test`](#some_test)(`yes`) and [`own_runtime`](js-jsx.rofl.md#own_runtime)(X);
+2. if all of:
+   - [`lib_file`](#lib_file)(Y);
+   - [`pulls_in`](#pulls_in)(Y, X);
+   - unless [`holds_tests`](#holds_tests)(X).
+
+<a id="any_way"></a>`any_way`(`yes`) if [`way_file`](#way_file)(something).
+
+<a id="pulls_in"></a>`pulls_in`(Y, X) if all of:
+  - [`any_way`](#any_way)(`yes`);
+  - a file Y [depends on](js-modules.rofl.md#depends) a file X;
+  - X differs from Y.
+
+<a id="in_tests"></a>`in_tests`(F) if [`of_test_file`](#of_test_file)(F, something).
+
+<a id="tied"></a>`tied`(File, N) either:
+
+1. if [`way_file`](#way_file)(File) and N is File;
+2. if [`tied`](#tied)(File, Y) and [`pulls`](#pulls)(Y, N).
+
+<a id="pulls"></a>`pulls`(Y, X) if all of:
+  - [`pulls_in`](#pulls_in)(Y, X);
+  - [`of_tests_only`](#of_tests_only)(Y);
+  - [`of_tests_only`](#of_tests_only)(X).
+
+<a id="home_fn"></a>`home_fn`(F, File) if [`tied`](#tied)(File, X) and [`of_test_file`](#of_test_file)(F, X).
+
+<a id="met_always"></a>`met_always`(F) either:
+
+1. if all of:
+   - [`at_load`](#at_load)(F, File);
+   - unless [`of_tests_only`](#of_tests_only)(File);
+   - unless [`in_tests`](#in_tests)(F);
+2. if all of:
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
+   - unless [`at`](#at)(C, something, something);
+   - unless [`term_at`](#term_at)(C, something);
+   - unless [`in_tests`](#in_tests)(F);
+3. if [`ran_always`](#ran_always)(H) and [`leads_code`](#leads_code)(H, F).
+
+<a id="ran_always"></a>`ran_always`(F) either:
+
+1. if [`met_always`](#met_always)(F), unless [`needs_maker`](#needs_maker)(F);
+2. if [`met_always`](#met_always)(F), [`there_by`](#there_by)(F, H), and [`ran_always`](#ran_always)(H).
+
+<a id="met_file"></a>`met_file`(F, File) either:
+
+1. if all of:
+   - [`tied`](#tied)(File, X);
+   - [`at_load`](#at_load)(F, X);
+   - unless [`in_tests`](#in_tests)(F);
+   - unless [`ran_always`](#ran_always)(F);
+2. if all of:
+   - [`ran_file`](#ran_file)(H, File);
+   - [`leads_code`](#leads_code)(H, F);
+   - unless [`ran_always`](#ran_always)(F);
+3. if [`tied`](#tied)(File, X), [`at_load`](#at_load)(F, X), and [`home_fn`](#home_fn)(F, File);
+4. if all of:
+   - [`ran_file`](#ran_file)(H, File);
+   - [`leads_home`](#leads_home)(H, F);
+   - [`home_fn`](#home_fn)(F, File);
+5. if all of:
+   - [`ran_always`](#ran_always)(H);
+   - [`leads_home`](#leads_home)(H, F);
+   - [`home_fn`](#home_fn)(F, File).
+
+<a id="ran_file"></a>`ran_file`(F, File) either:
+
+1. if [`met_file`](#met_file)(F, File), unless [`needs_maker`](#needs_maker)(F);
+2. if all of:
+   - [`met_file`](#met_file)(F, File);
+   - [`there_by`](#there_by)(F, H);
+   - [`ran_always`](#ran_always)(H);
+3. if all of:
+   - [`met_file`](#met_file)(F, File);
+   - [`there_by`](#there_by)(F, H);
+   - [`ran_file`](#ran_file)(H, File);
+4. if all of:
+   - [`met_unmade`](#met_unmade)(F);
+   - [`there_by`](#there_by)(F, H);
+   - [`ran_file`](#ran_file)(H, File).
+
+<a id="ran_in"></a>`ran_in`(G, G) if [`way_of`](#way_of)(G, something).
+
+<a id="met_in"></a>`met_in`(F, G) either:
+
+1. if all of:
+   - [`ran_in`](#ran_in)(H, G);
+   - [`leads_code`](#leads_code)(H, F);
+   - unless [`ran_always`](#ran_always)(F);
+2. if [`ran_in`](#ran_in)(H, G), [`leads_home`](#leads_home)(H, F), and [`way_home`](#way_home)(G, F).
+
+<a id="way_home"></a>`way_home`(G, F) if [`way_of`](#way_of)(G, File) and [`home_fn`](#home_fn)(F, File).
+
+<a id="new_in"></a>`new_in`(F, G) if all of:
+  - [`met_in`](#met_in)(F, G);
+  - [`way_of`](#way_of)(G, File);
+  - unless [`ran_file`](#ran_file)(F, File).
+
+`ran_in`(F, G) either:
+
+1. if [`new_in`](#new_in)(F, G), unless [`needs_maker`](#needs_maker)(F);
+2. if [`part_new`](#part_new)(F, G, H) and [`ran_along`](#ran_along)(H, G).
+
+<a id="part_new"></a>`part_new`(F, G, H) if [`new_in`](#new_in)(F, G) and [`fn_in`](#fn_in)(F, H).
+
+`ran_in`(M, G) if [`lacks_one`](#lacks_one)(M, G, CD) and [`one_was_made`](#one_was_made)(CD, G).
+
+<a id="lacks_one"></a>`lacks_one`(M, G, CD) if [`new_in`](#new_in)(M, G) and [`needs_object`](#needs_object)(M, CD).
+
+<a id="one_was_made"></a>`one_was_made`(CD, G) if [`makes_one`](#makes_one)(CD, H) and [`ran_along`](#ran_along)(H, G).
+
+> (met before the one it is written in ran)
+
+<a id="met_unmade"></a>`met_unmade`(F) if all of:
+  - [`met_always`](#met_always)(F);
+  - [`needs_maker`](#needs_maker)(F);
+  - unless [`ran_always`](#ran_always)(F).
+
+`ran_in`(F, G) either:
+
+1. if [`met_unmade`](#met_unmade)(F), [`there_by`](#there_by)(F, H), and [`ran_in`](#ran_in)(H, G);
+2. if all of:
+   - [`file_unmade`](#file_unmade)(F, File);
+   - [`there_by`](#there_by)(F, H);
+   - [`ran_in`](#ran_in)(H, G);
+   - [`way_of`](#way_of)(G, File).
+
+<a id="file_unmade"></a>`file_unmade`(F, File) if all of:
+  - [`met_file`](#met_file)(F, File);
+  - [`needs_maker`](#needs_maker)(F);
+  - unless [`ran_file`](#ran_file)(F, File).
 

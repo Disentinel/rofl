@@ -22,6 +22,7 @@ Reads:
 - from js-bundles: [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [hands_over](js-concurrency.rofl.md#hands_over)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
@@ -190,14 +191,14 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - N is F;
    - E is J;
 2. if all of:
-   - [`hands_over`](#hands_over)(C, F, G);
+   - [`hands_over`](js-concurrency.rofl.md#hands_over)(C, F, G) in the walk;
    - [`derives`](#derives)(G, Z, N, B, E);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index Z;
    - [`own_one`](#own_one)(X, F, I);
    - C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index B;
    - [`own_one`](#own_one)(Y, F, J).
 
-<a id="hands_over"></a>`hands_over`(C, M, G) if all of:
+`hands_over`(C, M, G), in the walk if all of:
   - [`derives`](#derives)(G, something, something, something, something);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
   - M [returns](js-dataflow.rofl.md#returns) C.
@@ -205,11 +206,11 @@ Phrases this file defines in one step, each by the sentence it stands for:
 <a id="own_one"></a>`own_one`(X, M, I) either:
 
 1. if all of:
-   - [`hands_over`](#hands_over)(something, M, something);
+   - [`hands_over`](js-concurrency.rofl.md#hands_over)(something, M, something) in the walk;
    - M [takes](js-dataflow.rofl.md#param_of) N at an index I;
    - M [uses](js-dataflow.rofl.md#param_use) N at a node X;
 2. if all of:
-   - [`hands_over`](#hands_over)(something, M, something);
+   - [`hands_over`](js-concurrency.rofl.md#hands_over)(something, M, something) in the walk;
    - a node X [is the this of](js-text.rofl.md#this_of) M;
    - I is -1.
 

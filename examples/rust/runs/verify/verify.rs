@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -131,6 +131,9 @@ fn main() {
     all!(only_named::two_traits_of_one_word(), only_named::made_by_the_package(), only_named::read_back_by_its_name());
     all!(promised::behind_a_promise(), promised::handed_and_promised(), promised::a_function_named_with_its_type(), promised::a_walk_by_its_name(),
         promised::asked_of_a_string());
+    all!(own_code::by_the_last_holder(), own_code::by_one_who_only_looks(), own_code::a_default_let_go(), own_code::shared_and_let_go(),
+        own_code::written_over(), own_code::a_part_made_in_vain(), own_code::an_error_by_its_name(),
+        own_code::rows_of_no_width(), own_code::each_widened(), own_code::taken_one_by_one(), own_code::what_went_well(), own_code::both_parts(), own_code::never_by_nought(), own_code::told_aloud());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

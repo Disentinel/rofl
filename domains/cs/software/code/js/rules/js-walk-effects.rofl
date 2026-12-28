@@ -32,11 +32,15 @@ does_too[walk](CD, M, CD) :- ctor[walk](CD, M).
 -- (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
 open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(H : whose_answer[walk](C, H)), N > 1.
 whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), class_says[walk](H, G).
-whose_answer[walk](C, G)  :- answer[walk](C, G), not class_says[walk](_, G).
+whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), wraps_it[walk](G, M), class_says[walk](H, M).
+whose_answer[walk](C, G)  :- answer[walk](C, G), not class_says[walk](_, G), not wraps_it[walk](G, _).
 whose_answer[walk](C, G)  :- answer[walk](C, G), not on_a_member[walk](C).
 on_a_member[walk](C)     :- loaned_call[walk](C), callee[walk](C, N), a_mem[walk](N).
 class_says[walk](CD, G)  :- field[walk](CD, _, G), is_fn[walk](G).
 class_says[walk](CD, G)  :- kept[walk](CD, _, G), of_class[walk](CD, G).
+-- (nor is `this.was = this.send; this.send = wrap.call(this)` another answer: what wrap gives back lies over the method it was put aside for)
+wraps_it[walk](G, M)    :- puts_aside[walk](CD, K, X), runs[walk](X, B), ret[walk](B, Y), node_of[flow](Y, G), look[walk](CD, K, M), M != G.
+puts_aside[walk](CD, K, X) :- sets_this[walk](CD, W, V), own_mem[walk](CD, V, K), W != K, sets_this[walk](CD, K, X), callee[walk](X, _).
 -- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
 answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G), not box_builds[walk](C, G).
@@ -127,7 +131,7 @@ param_given[walk](C, J, M, I) :- arg[walk](C, J, A), is_param[walk](A, M, I).
 run_arg[walk](B, I) :- param_run[walk](C, M, I), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
 run_arg[walk](B, I) :- param_given[walk](C, J, M, I), arg_runs[walk](C, J), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
 run_arg[walk](B, I) :- param_given[walk](C, J, M, I), own_cb[walk](C, J), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
-arg_runs[walk](C, J) :- enters[walk](C, M), run_arg[walk](M, J).
+arg_runs[walk](C, J) :- could_enter[walk](C, M), run_arg[walk](M, J).
 -- a callback M hands to the host to be run at once, or to `then`, is M's own body
 run_by[walk](M, M) :- is_param[walk](_, M, _).
 at_once_in[walk](M, M) :- is_param[walk](_, M, _).
@@ -158,7 +162,7 @@ run_by[walk](made(M, K), M) :- gives_out[walk](M, K, _).
 at_once_in[walk](G, made(M, K)) :- gives_out[walk](M, K, G).
 at_once_in[walk](H, B) :- at_once_in[walk](F, B), run_by[walk](B, _), x_fn[walk](X, F), handed_fn[walk](X, I, H), arg_runs[walk](X, I).
 run_made[walk](M, K, I) :- run_arg[walk](B, I), B = made(M, K).
-made_around[walk](W, K, I) :- run_made[walk](M, K, I), enters[walk](W, M).
+made_around[walk](W, K, I) :- run_made[walk](M, K, I), could_enter[walk](W, M).
 made_key[walk](W, K) :- made_around[walk](W, K, _).
 -- what is asked of the function under K: the walk's own answers about the call W
 made_ask[walk](W, "", J) :- made_key[walk](W, ""), asked_of[walk](W, J).
@@ -185,7 +189,7 @@ made_known[walk](X, H) :- runs_made[walk](X, W, K), enters[walk](W, M), gives_ou
 -- G, a listener put into the emitter O or an option O was made with. So neither C nor the method it stands in does what G
 -- does, but whoever runs that method on O has: `onSaved.fire()` runs the listeners of onSaved, and no other `fire` does.
 held_run[walk](O, C, G) :- ran_on[walk](O, C, G).
-held_run[walk](O, C, G) :- made_with[walk](O, CD, G), enters[walk](C, G), x_fn[walk](C, F), of_class[walk](CD, F).
+held_run[walk](O, C, G) :- made_with[walk](O, CD, G), could_enter[walk](C, G), x_fn[walk](C, F), of_class[walk](CD, F).
 made_with[walk](O, A, G) :- handed_fn[walk](E, _, G), new[walk](E, CD), obj_new[walk](E, O), above[walk](CD, A).
 -- made by a function that hands its own argument on: `derived(f)` is `new Derived(f)`
 made_with[walk](O, A, G) :- made_by[walk](O, C, E), param_given[walk](E, _, _, I), handed_fn[walk](C, I, G), new[walk](E, CD), above[walk](CD, A).
@@ -194,7 +198,7 @@ of_class[walk](CD, F) :- field[walk](CD, _, F), is_fn[walk](F).
 of_class[walk](CD, F) :- ctor[walk](CD, F).
 of_class[walk](CD, H) :- of_class[walk](CD, F), nearest_v[flow](F, H), is_fn[walk](H).
 leads_to_run[walk](F, C) :- held_run[walk](_, C, _), x_fn[walk](C, F).
-leads_to_run[walk](M, C) :- leads_to_run[walk](F, C), enters[walk](X, F), x_fn[walk](X, M), of_class[walk](CD, M), of_class[walk](CD, F).
+leads_to_run[walk](M, C) :- leads_to_run[walk](F, C), could_enter[walk](X, F), x_fn[walk](X, M), of_class[walk](CD, M), of_class[walk](CD, F).
 leads_to_run[walk](M, C) :- leads_to_run[walk](H, C), hruns[walk](X, I, H), own_cb[walk](X, I), x_fn[walk](X, M).
 -- the call X, on this very object, runs its listener G: who fires does not know who listens, so what G does is said apart
 heard[walk](X, G) :- acts_on[walk](O, X, M), leads_to_run[walk](M, C), held_run[walk](O, C, G).

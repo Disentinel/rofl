@@ -331,7 +331,7 @@ Into(T) is an element of a node X if all of:
 
 > `xss.flat()` holds what the lists in xss hold, and what in it is no list
 
-<a id="gives_list"></a>`gives_list` includes "flat".
+`gives_list` includes "flat".
 
 A node is asked at(`each`, fl(C)) if [`flat_asks`](#flat_asks)(C, it, something).
 

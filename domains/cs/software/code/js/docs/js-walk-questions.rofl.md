@@ -27,16 +27,16 @@ Reads:
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text: [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [modm](js-text.rofl.md#modm)
-- from js-walk: [door](js-walk.rofl.md#door), [host_class](js-walk.rofl.md#host_class), [host_door](js-walk.rofl.md#host_door), [kept_out](js-walk.rofl.md#kept_out), [let_in](js-walk.rofl.md#let_in), [no_list](js-walk.rofl.md#no_list), [of_a_kind](js-walk.rofl.md#of_a_kind), [past_guard](js-walk.rofl.md#past_guard)
-- from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call), [no_call](js-walk-arms.rofl.md#no_call), [socket](js-walk-arms.rofl.md#socket)
+- from js-walk: [by_own_door](js-walk.rofl.md#by_own_door), [door](js-walk.rofl.md#door), [host_class](js-walk.rofl.md#host_class), [host_door](js-walk.rofl.md#host_door), [kept_out](js-walk.rofl.md#kept_out), [let_in](js-walk.rofl.md#let_in), [no_list](js-walk.rofl.md#no_list), [of_a_kind](js-walk.rofl.md#of_a_kind), [past_guard](js-walk.rofl.md#past_guard)
+- from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call), [lets_fn](js-walk-arms.rofl.md#lets_fn), [no_call](js-walk-arms.rofl.md#no_call), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [pkg](js-walk-effects.rofl.md#pkg)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of)
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [read_open](js-walk-lists.rofl.md#read_open), [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind), [in_literal](js-walk-literals.rofl.md#in_literal), [per_call](js-walk-literals.rofl.md#per_call)
+- from js-walk-literals: [in_literal](js-walk-literals.rofl.md#in_literal), [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [brought](js-walk-objects.rofl.md#brought), [class_of](js-walk-objects.rofl.md#class_of), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
 - from js-walk-origins: [read_by](js-walk-origins.rofl.md#read_by)
-- from js-walk-rows: [row_apart](js-walk-rows.rofl.md#row_apart)
+- from js-walk-rows: [k_apart](js-walk-rows.rofl.md#k_apart), [row_apart](js-walk-rows.rofl.md#row_apart), [row_key](js-walk-rows.rofl.md#row_key)
 - from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -459,12 +459,19 @@ A node E is asked a job N either:
 
 1. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
+   - [`asks_by`](#asks_by)(T, K, R);
+   - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
+   - N is at(K, R);
+   - unless [`k_apart`](js-walk-rows.rofl.md#k_apart)(E, K);
+2. if all of:
+   - [`row_key`](js-walk-rows.rofl.md#row_key)(something, E, K);
+   - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
    - [`asks_by`](#asks_by)(T, K, R);
    - N is at(K, R);
    - unless [`per_call`](js-walk-literals.rofl.md#per_call)(E, K);
    - unless [`row_apart`](js-walk-rows.rofl.md#row_apart)(E, K, T);
-2. if all of:
+3. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`puts_in`](js-taint.rofl.md#puts_in)(T, K, V) in the walk;
    - N is put(K, V).
@@ -535,6 +542,7 @@ A node E is asked a job N either:
    - [`plain_door`](#plain_door)(U);
    - N is gu(U);
    - unless [`no_call`](js-walk-arms.rofl.md#no_call)(U);
+   - unless [`by_own_door`](js-walk.rofl.md#by_own_door)(U);
 7. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`array`](#array)(E);
@@ -557,19 +565,19 @@ A node E is asked a job N either:
 `shut`(N), in the walk either:
 
 1. if [`of_a_kind`](js-walk.rofl.md#of_a_kind)(U) and N is gd(U);
-2. if [`by_fn_kind`](js-walk-literals.rofl.md#by_fn_kind)(U) and N is gd(U).
+2. if [`by_own_door`](js-walk.rofl.md#by_own_door)(U) and N is gd(U).
 
 A node is asked gu(a node U) if all of:
   - [`fn_came`](#fn_came)(it, T);
   - a job T [holds the door](#doors_in) U;
-  - [`lets_fn`](#lets_fn)(it, U).
+  - [`lets_fn`](js-walk-arms.rofl.md#lets_fn)(it, U).
 
 <a id="fn_came"></a>`fn_came`(F, T) if all of:
   - a node F [is asked](js-bundles.rofl.md#does) a job T;
   - F [is a function](js-text.rofl.md#is_fn);
   - T [is a job of its own](#tok).
 
-<a id="lets_fn"></a>`lets_fn`(F, U) if [`by_kind`](#by_kind)(U, How) and [`of_fn_kind`](#of_fn_kind)(F, How).
+`lets_fn`(F, U) if [`by_kind`](#by_kind)(U, How) and [`of_fn_kind`](#of_fn_kind)(F, How).
 
 <a id="by_kind"></a>`by_kind`(U, How) either:
 

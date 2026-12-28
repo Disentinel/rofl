@@ -1164,6 +1164,7 @@ of its own and a manifest, `library.rofl`:
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
 | `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
+| `js_order` | `domains/cs/software/code/js/order/` | `js`: what a Map or a field holds at the moment of a read, by the order of its writes and deletes: `rofl ask 'read_holds_lit[flow](E, L)' @js_order code.rofl`; `@js` alone reads a collection whole, every value put under the key anywhere (examples/notebook/order.rofl.md) |
 | `twins` | `domains/cs/software/code/twins/` | the same code in two places of Rust or JS/TS, and what one copy asks and the other does not (*Code written twice*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
@@ -1394,6 +1395,8 @@ Where the model stops is said too: `effect_open[effect](F)` holds when F, or
 a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
+a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every
 call it makes is placed, or said by an `api_none` row to do nothing outside
 (`len`, `sprintf`, `tostring`, test assertions).
@@ -1538,7 +1541,14 @@ export, it is what `at_home` says. On excalidraw's 549 files: 647 exports, 268 `
 names each write W of a binding that lives outside its async function (a module's `let`, a closure's) made from what was
 read of it before the await A (`x += await f()`, `if (!c) c = await f()`): another task may write it during A.
 `floating[task](X)`: a promise nobody waits for (`load(p);`, `p.then(f)`; `.catch(f)`, `.then(f, g)` and `void p`
-are waited for). `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
+are waited for). A function that is not async and gives a promise back counts (`return new Promise(..)`, `return
+load(p)`), but not a call that hands it the callback it takes instead; a call that gives a promise at one end of its
+function and something else at another is `floating_sometimes[task](X)`. Outside calls are promises by a table
+(`api_promises[error]`: fs/promises, fetch, axios, pg ..), so `socket.write(..)` is none. By the tests of avvio, pino,
+async and fastify, watched by Node's own promise hooks: 179 of the 300 promises left alone are named (108 of the others
+are of a package not scanned), 4 of 181 named are not so. A function that gives back what the one handed to it gives
+(`invokeFunction(f)`) is a promise only where f is; `app[name](..)` and a callback that is async in one place alone are
+sometimes one. `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
 `serial[task](A, B)`: `const x = await f()` and right after it an await that reads none of what it declared, one
 `Promise.all`. `detached[task](F, C)`: an async callback whose caller drops its promise (`forEach`, `filter`, a timer,
 an outside call's callback). `task[task](F, How)` (async, microtask, macrotask, io), `thread[task](C)` (`new Worker`),
@@ -1550,8 +1560,12 @@ and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops E
 `no-await-in-loop` agree line by line.
 A callback run in a later turn is a wait too: `race[task](W, C)` with C the call that hands it on,
 `stale_use[task](Use, Test, C)` a place asked before the turn and used after it while another function writes it, and
-`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path. The order in which
-events come is not modelled (`w_js_races_by_the_order_of_events`).
+`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path, in a callback or in a later
+step of one chain of promises. Three answers ask in which order turns may come: `stuck_flag[task](W, C, A)`: W raises a
+flag only the timer C takes down, and the turn of A drops the timer and leaves it up (`this.busy = true; t = setTimeout(..)`, and
+elsewhere `clearTimeout(t)` alone); `port_let_go[task](R, C)`: R uses a port behind the close C of the server that held it;
+`reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Not
+followed: which of several objects of one pool a turn holds, and events of the program around (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:

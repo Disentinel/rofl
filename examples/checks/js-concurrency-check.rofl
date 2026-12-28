@@ -1,14 +1,16 @@
 -- js-concurrency-check.rofl — what runs apart and what two tasks share (world js_concurrency), over
 -- examples/checks/concurrency/src: each exported function is a case and the word before `_` in its name says what it
--- owes: `floating` a promise nobody waits for, `race` a write from a read made before an await, `loop` an await on
+-- owes: `floating` a promise nobody waits for, `some` a call that gives one only sometimes, `race` a write from a read made before an await, `loop` an await on
 -- every turn of a loop, `serial` two awaits that could be one, `detached` an async callback nobody waits for,
 -- `shared` a binding another task writes or touches, `thread` code started beside this one, `stale` a place asked before a
--- turn and used after it, `path` a file asked about in one turn and changed in a later one. Its twin owes the
--- absence: `awaited`, `atomic`, `carried`, `dependent`, `waited`, `alone`, `fresh`, `once`.
+-- turn and used after it, `path` a file asked about in one turn and changed in a later one, `stuck` a flag left up when its timer
+-- is dropped, `port` a port used after it was let go, `early` a place read while a stream still fills it. Its twin owes
+-- the absence: `awaited`, `atomic`, `carried`, `dependent`, `waited`, `alone`, `fresh`, `once`, `freed`, `held`, `late`.
 case_fn(F, Name) :- fn_name[code](F, Name), entry_point[code](F).
 owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
 in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
 found(Name, floating) :- floating[task](X), in_case(X, Name).
+found(Name, some) :- floating_sometimes[task](X), in_case(X, Name).
 found(Name, race) :- race[task](W, _), in_case(W, Name).
 found(Name, loop) :- loop_wait[task](A, _), in_case(A, Name).
 found(Name, serial) :- serial[task](A, _), in_case(A, Name).
@@ -19,11 +21,16 @@ found(Name, thread) :- thread[task](C), in_case(C, Name).
 in_case(N, Name) :- case_fn(F, Name), inside[tree](F, C), may_run[code](C, M), fn_name[code](M, _), inside[tree](M, N).
 found(Name, stale) :- stale_use[task](R, _, _), in_case(R, Name).
 found(Name, path) :- stale_path[task](_, A), in_case(A, Name).
-owes_word("floating", floating). owes_word("race", race). owes_word("loop", loop). owes_word("serial", serial).
+found(Name, stuck) :- stuck_flag[task](_, _, A), in_case(A, Name).
+found(Name, port) :- port_let_go[task](R, _), in_case(R, Name).
+found(Name, early) :- reads_unfilled[task](R, _), in_case(R, Name).
+owes_word("floating", floating). owes_word("some", some). owes_word("race", race). owes_word("loop", loop). owes_word("serial", serial).
 owes_word("detached", detached). owes_word("shared", shared). owes_word("thread", thread).
-twin("awaited", floating). twin("atomic", race). twin("carried", loop). twin("dependent", serial).
+twin("awaited", floating). twin("awaited", some). twin("floating", some). twin("some", floating). twin("atomic", race). twin("carried", loop). twin("dependent", serial).
 twin("waited", detached). twin("alone", shared).
 owes_word("stale", stale). owes_word("path", path). twin("fresh", stale). twin("once", path).
+owes_word("stuck", stuck). owes_word("port", port). owes_word("early", early).
+twin("freed", stuck). twin("held", port). twin("late", early).
 -- both must be empty
 conc_missing(Name, P) :- owes(Name, S), owes_word(S, P), not found(Name, P).
 conc_extra(Name, P) :- owes(Name, S), twin(S, P), found(Name, P).

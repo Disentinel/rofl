@@ -131,6 +131,7 @@ sets_down[walk](L, V)           :- assign[value](A, L, V), plain_assign[flow](A)
 sets_down[walk](X, V)           :- put_in[walk](X, V).
 of_the_test[walk](X, G)    :- writes_at[walk](L), written_name[walk](L, X), sees_binder[code](X, D), test_body[walk](G), inside[tree](G, D).
 of_the_test[walk](X, G)    :- writes_at[walk](L), written_name[walk](L, X), param[walk](X, F, _), held_by_test[walk](F, G).
+of_the_test[walk](X, G)    :- writes_at[walk](L), written_name[walk](L, X), param[walk](X, G, _), test_body[walk](G).
 writes_at[walk](L)         :- sets_down[walk](L, _), test_body[walk](G), inside[tree](G, L).
 writes_at[walk](L)         :- sets_down[walk](L, _), run_by_test[walk](H), inside[tree](H, L).
 run_by_test[walk](H)       :- in_a_test[walk](C), resolves[code](C, H).
@@ -296,3 +297,130 @@ map_gives[walk](C, A)      :- joins_list[walk](C, A), param[walk](A, _, _).
 joins_list[walk](C, A)     :- list_op[walk](C, X, "concat"), arg_at[flow](C, _, A), makes_list[walk](X).
 makes_list[walk](X)        :- array[value](X).
 makes_list[walk](X)        :- logical[value](X, _, _, R), array[value](R).
+
+-- A FUNCTION OF ONE TEST IS RUN ONLY FROM WHERE THAT TEST COMES. `test('text', () => drawText(() => ..))`, `test('page', () => drawPage(() => ..))`: both
+-- renderers run what they are handed, and the walk names each function at both. So the way of each test is gone from its body, call by call, and a call that
+-- lies off the way of the test a function stays in does not run it. A function written in another is there only once the other ran. (Only where another call that runs it is on the way: else the walk has lost the way, and nothing is said.)
+--   ran_always[walk](F)       the program runs F when it is loaded, whatever the test
+--   ran_file[walk](F, File)   the tests of File run F, all of them    ran_in[walk](F, G)  .. and this one, the test G
+--   off_its_test[walk](C, F)  the call C is not on the way of the test F stays in
+off_its_test[walk](C, F)    :- doubted[walk](C, F, _), not along_test[walk](C, F), not spared[walk](C, F), has_way[walk](F).
+has_way[walk](F)            :- along_test[walk](_, F).
+-- (and where no call that runs it is on the way: `app.get('/', (c) => c.json({}))` in a test that only looks at types and asks nothing. The way may have been lost, so it is
+-- gone once more with everything the test may reach: a function made there, a method it names and nobody saw run, `{ fetch: app.request }`, and all of an object
+-- that is handed to nobody knows whom, `$app?.(this)`. Off that way too, nothing runs the function.)
+--   strayed[walk](F, G)   F stays in the test G, and none of its calls is on G's way      wide_in[walk](H, G)  H is on G's way, taken wide
+off_its_test[walk](C, F)    :- doubted[walk](C, F, G), strayed[walk](F, G), not wide_met[walk](F), not spared[walk](C, F).
+strayed[walk](F, G)         :- doubted[walk](_, F, G), not has_way[walk](F).
+stray_test[walk](G, File)   :- strayed[walk](_, G), at[tree](G, File, _).
+wide_met[walk](F)           :- strayed[walk](F, G), leads_fn[walk](H, F), wide_in[walk](H, G).
+wide_met[walk](F)           :- strayed[walk](F, _), met_always[walk](F).
+wide_in[walk](G, G)         :- stray_test[walk](G, _).
+wide_in[walk](K, G)         :- stray_test[walk](G, _), held_by_test[walk](K, G), test_body[walk](K).
+wide_in[walk](H, G)         :- stray_test[walk](G, _), ran_along[walk](H, G).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_code[walk](H, F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_home[walk](H, F), way_home[walk](G, F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_wide[walk](H, F), not in_tests[walk](F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_wide[walk](H, F), way_home[walk](G, F).
+leads_wide[walk](H, F)      :- any_stray[walk](yes), fn_in[walk](F, H), not class_part[walk](F), not beside_tests[walk](F).
+leads_wide[walk](H, F)      :- said_name[walk](H, K), slot_named[walk](K, F).
+leads_wide[walk](H, F)      :- hands_self[walk](H, CD), class_slot[code](CD, P), slot_runs[walk](P, F).
+beside_tests[walk](F)       :- of_test_file[walk](F, File), holds_tests[walk](File).
+any_stray[walk](yes)        :- stray_test[walk](_, _).
+said_name[walk](H, K)       :- any_stray[walk](yes), in_tests[walk](H), nearest_v[flow](H, X), member[value](X, _, K), not runs_known[walk](X).
+runs_known[walk](X)         :- callee[value](C, X), could_enter[walk](C, _).
+slot_named[walk](K, F)      :- said_name[walk](_, K), key_name[code](P, K), slot_runs[walk](P, F).
+slot_runs[walk](P, P)       :- any_stray[walk](yes), key[value](P, _), is_fn[walk](P).
+slot_runs[walk](P, V)       :- any_stray[walk](yes), key[value](P, _), value[value](P, V), is_fn[walk](V).
+class_part[walk](F)         :- class_slot[code](_, P), slot_runs[walk](P, F).
+hands_self[walk](H, CD)     :- any_stray[walk](yes), arg_at[flow](C, _, T), this_of[walk](T, M), class_slot[code](CD, M), not could_enter[walk](C, _), not es_static_call[code](C, _, _, _), nearest_v[flow](H, C).
+-- (the same of a call written in a test: it runs only what is there in that test, and not a method of a class nobody makes an object of on its way)
+off_its_test[walk](C, F)    :- here_only[walk](C, F, _), not along_here[walk](C, F), some_here[walk](C).
+here_only[walk](C, F, G)    :- held_by_test[walk](C, G), could_enter[walk](C, F), needs_object[walk](F, _).
+along_here[walk](C, F)      :- here_only[walk](C, F, G), ran_along[walk](F, G).
+some_here[walk](C)          :- along_here[walk](C, _).
+along_test[walk](C, F)      :- doubted[walk](C, F, G), nearest_v[flow](H, C), ran_along[walk](H, G).
+doubted[walk](C, F, G)      :- kept_to[walk](F, G), several_run[walk](F), could_enter[walk](C, F), nearest_v[flow](_, C).
+several_run[walk](F)        :- kept_from[walk](F, H), kept_from[walk](F, K), H != K.
+kept_from[walk](F, H)       :- stays_in[walk](F), could_enter[walk](C, F), nearest_v[flow](H, C).
+-- (`const add = produce((d, n) => ..)`: what a call of the test itself gives back, the test holds, and may run)
+spared[walk](C, F)          :- doubted[walk](C, F, G), got_back[walk](G, H), inside[tree](H, C).
+got_back[walk](G, F)        :- way_of[walk](G, _), held_by_test[walk](C, G), could_enter[walk](C, H), held_out[walk](H, F).
+held_out[walk](H, F)        :- fn_in[walk](F, H), ret[walk](H, X), node_of[flow](X, F).
+way_of[walk](G, File)       :- doubted[walk](_, _, G), at[tree](G, File, _).
+way_of[walk](G, File)       :- here_only[walk](_, _, G), at[tree](G, File, _).
+-- (a test written in another stands on what that one made)
+way_of[walk](K, File)       :- way_of[walk](G, File), held_by_test[walk](G, K).
+way_file[walk](File)        :- way_of[walk](_, File).
+ran_along[walk](H, G)       :- way_of[walk](G, _), ran_always[walk](H).
+ran_along[walk](H, G)       :- way_of[walk](G, File), ran_file[walk](H, File).
+ran_along[walk](H, G)       :- ran_in[walk](H, G).
+ran_along[walk](H, G)       :- within_way[walk](G, K), ran_in[walk](H, K).
+within_way[walk](G, K)      :- way_of[walk](G, _), held_by_test[walk](G, K), K != G.
+-- one step: what a function calls, and what is written in it and nobody is seen to run
+leads_fn[walk](H, F)        :- could_enter[walk](C, F), nearest_v[flow](H, C).
+leads_fn[walk](H, F)        :- term_at[walk](C, X), could_enter[walk](C, F), nearest_v[flow](H, X).
+leads_fn[walk](H, F)        :- fn_in[walk](F, H), not could_enter[walk](_, F), not test_body[walk](F).
+-- (told apart: into the code, and into the files of tests)
+leads_code[walk](H, F)      :- leads_fn[walk](H, F), not in_tests[walk](F).
+leads_home[walk](H, F)      :- leads_fn[walk](H, F), in_tests[walk](F).
+fn_in[walk](F, H)           :- is_fn[walk](F), nearest_v[flow](H, F).
+in_other[walk](F)           :- fn_in[walk](F, _).
+some_test[walk](yes)        :- test_body[walk](_).
+-- (what is there only once another ran: what is written in it, and the methods of a class whose objects it makes)
+there_by[walk](F, H)        :- fn_in[walk](F, H).
+there_by[walk](M, H)        :- needs_object[walk](M, CD), makes_one[walk](CD, H).
+needs_maker[walk](F)        :- there_by[walk](F, _).
+needs_object[walk](M, CD)      :- some_test[walk](yes), class_method[code](CD, M), this_of[walk](_, M), not ctor_method[code](M), not made_free[walk](CD), makes_one[walk](CD, _).
+makes_one[walk](CD, H)      :- some_test[walk](yes), new_of[flow](C, D), above_said[walk](D, CD), nearest_v[flow](H, C).
+made_free[walk](CD)         :- some_test[walk](yes), new_of[flow](C, D), above_said[walk](D, CD), not nearest_v[flow](_, C).
+at_load[walk](F, File)      :- could_enter[walk](C, F), not nearest_v[flow](_, C), at[tree](C, File, _).
+at_load[walk](F, File)      :- of_test_file[walk](F, File), holds_tests[walk](File), not in_other[walk](F), not could_enter[walk](_, F), not test_body[walk](F).
+-- (a call the walk made up, `cl(X, D)`, stands where X does, or nobody knows where; and a function of a file of tests is met by the tests of another only where that one imports it)
+term_at[walk](cl(X, D), X)  :- could_enter[walk](cl(X, D), _), nearest_v[flow](_, X).
+term_at[walk](each(X), X)   :- could_enter[walk](each(X), _), nearest_v[flow](_, X).
+of_test_file[walk](F, File) :- of_tests_only[walk](File), at[tree](F, File, _), is_fn[walk](F).
+-- (and so is a file that only tests import, `signal/index.ts`: in the tests of another file it is not even loaded)
+of_tests_only[walk](File)   :- holds_tests[walk](File).
+of_tests_only[walk](File)   :- pulls_in[walk](_, File), not lib_file[walk](File).
+lib_file[walk](X)          :- pulls_in[walk](X, _), not holds_tests[walk](X), not pulls_in[walk](_, X).
+-- (and the module a compiler imports by itself wherever there is JSX)
+lib_file[walk](X)          :- some_test[walk](yes), own_runtime[walk](X).
+lib_file[walk](X)          :- lib_file[walk](Y), pulls_in[walk](Y, X), not holds_tests[walk](X).
+any_way[walk](yes)          :- way_file[walk](_).
+pulls_in[walk](Y, X)        :- any_way[walk](yes), depends[code](Y, X), X != Y.
+in_tests[walk](F)           :- of_test_file[walk](F, _).
+tied[walk](File, File)      :- way_file[walk](File).
+tied[walk](File, X)         :- tied[walk](File, Y), pulls[walk](Y, X).
+pulls[walk](Y, X)           :- pulls_in[walk](Y, X), of_tests_only[walk](Y), of_tests_only[walk](X).
+home_fn[walk](F, File)      :- tied[walk](File, X), of_test_file[walk](F, X).
+met_always[walk](F)         :- at_load[walk](F, File), not of_tests_only[walk](File), not in_tests[walk](F).
+met_always[walk](F)         :- could_enter[walk](C, F), not at[tree](C, _, _), not term_at[walk](C, _), not in_tests[walk](F).
+met_always[walk](F)         :- ran_always[walk](H), leads_code[walk](H, F).
+ran_always[walk](F)         :- met_always[walk](F), not needs_maker[walk](F).
+ran_always[walk](F)         :- met_always[walk](F), there_by[walk](F, H), ran_always[walk](H).
+met_file[walk](F, File)     :- tied[walk](File, X), at_load[walk](F, X), not in_tests[walk](F), not ran_always[walk](F).
+met_file[walk](F, File)     :- ran_file[walk](H, File), leads_code[walk](H, F), not ran_always[walk](F).
+met_file[walk](F, File)     :- tied[walk](File, X), at_load[walk](F, X), home_fn[walk](F, File).
+met_file[walk](F, File)     :- ran_file[walk](H, File), leads_home[walk](H, F), home_fn[walk](F, File).
+met_file[walk](F, File)     :- ran_always[walk](H), leads_home[walk](H, F), home_fn[walk](F, File).
+ran_file[walk](F, File)     :- met_file[walk](F, File), not needs_maker[walk](F).
+ran_file[walk](F, File)     :- met_file[walk](F, File), there_by[walk](F, H), ran_always[walk](H).
+ran_file[walk](F, File)     :- met_file[walk](F, File), there_by[walk](F, H), ran_file[walk](H, File).
+ran_file[walk](F, File)     :- met_unmade[walk](F), there_by[walk](F, H), ran_file[walk](H, File).
+ran_in[walk](G, G)          :- way_of[walk](G, _).
+met_in[walk](F, G)          :- ran_in[walk](H, G), leads_code[walk](H, F), not ran_always[walk](F).
+met_in[walk](F, G)          :- ran_in[walk](H, G), leads_home[walk](H, F), way_home[walk](G, F).
+way_home[walk](G, F)        :- way_of[walk](G, File), home_fn[walk](F, File).
+new_in[walk](F, G)          :- met_in[walk](F, G), way_of[walk](G, File), not ran_file[walk](F, File).
+ran_in[walk](F, G)          :- new_in[walk](F, G), not needs_maker[walk](F).
+ran_in[walk](F, G)          :- part_new[walk](F, G, H), ran_along[walk](H, G).
+part_new[walk](F, G, H)     :- new_in[walk](F, G), fn_in[walk](F, H).
+ran_in[walk](M, G)          :- lacks_one[walk](M, G, CD), one_was_made[walk](CD, G).
+lacks_one[walk](M, G, CD)   :- new_in[walk](M, G), needs_object[walk](M, CD).
+one_was_made[walk](CD, G)        :- makes_one[walk](CD, H), ran_along[walk](H, G).
+-- (met before the one it is written in ran)
+met_unmade[walk](F)         :- met_always[walk](F), needs_maker[walk](F), not ran_always[walk](F).
+ran_in[walk](F, G)          :- met_unmade[walk](F), there_by[walk](F, H), ran_in[walk](H, G).
+ran_in[walk](F, G)          :- file_unmade[walk](F, File), there_by[walk](F, H), ran_in[walk](H, G), way_of[walk](G, File).
+file_unmade[walk](F, File)  :- met_file[walk](F, File), needs_maker[walk](F), not ran_file[walk](F, File).

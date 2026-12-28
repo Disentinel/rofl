@@ -31,6 +31,7 @@ Reads:
 - from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem)
 - from js-callgraph, in the code: [alias_body](js-callgraph.rofl.md#alias_body), [alias_other](js-callgraph.rofl.md#alias_other), [arg_type](js-callgraph.rofl.md#arg_type), [cast](js-callgraph.rofl.md#cast), [export_fn_ret](js-callgraph.rofl.md#export_fn_ret), [fn_node](js-callgraph.rofl.md#fn_node), [fn_ret_at](js-callgraph.rofl.md#fn_ret_at), [imported_call](js-callgraph.rofl.md#imported_call), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [peel](js-callgraph.rofl.md#peel), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [type_at](js-callgraph.rofl.md#type_at), [type_decl](js-callgraph.rofl.md#type_decl), [type_name_at](js-callgraph.rofl.md#type_name_at), [type_word_at](js-callgraph.rofl.md#type_word_at), [union_parts](js-callgraph.rofl.md#union_parts)
 - from js-callgraph, in the flow: [any_key](js-callgraph.rofl.md#any_key), [declared](js-callgraph.rofl.md#declared), [declared_call](js-callgraph.rofl.md#declared_call), [declared_lib](js-callgraph.rofl.md#declared_lib), [field_init](js-callgraph.rofl.md#field_init), [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [method_ret_at](js-callgraph.rofl.md#method_ret_at), [names_lib](js-callgraph.rofl.md#names_lib), [names_type](js-callgraph.rofl.md#names_type), [type_base](js-callgraph.rofl.md#type_base), [type_owner](js-callgraph.rofl.md#type_owner)
+- from js-concurrency, in the task: [own_method](js-concurrency.rofl.md#own_method)
 - from js-dataflow, in the code: [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [any_value](js-dataflow.rofl.md#any_value), [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [field_of](js-dataflow.rofl.md#field_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
@@ -124,7 +125,7 @@ In the typed:
 
 > the method a value of class K runs for Key: its own, or the nearest a base class has
 
-<a id="own_method"></a>`own_method`(K, Key, M) if all of:
+`own_method`(K, Key, M), in the typed if all of:
   - a class K [has the method](js-dataflow.rofl.md#class_method_of) M;
   - [`key`](#key)(M, Key);
   - unless [`static`](#static)(M);
@@ -133,14 +134,14 @@ In the typed:
 
 <a id="impl"></a>`impl`(K, Key, M) either:
 
-1. if [`own_method`](#own_method)(K, Key, M);
+1. if [`own_method`](js-concurrency.rofl.md#own_method)(K, Key, M) in the typed;
 2. if all of:
    - K [is a class](js-dataflow.rofl.md#class_like);
    - [the super](js-dataflow.rofl.md#super_of) of K is a class B;
    - [`impl`](#impl)(B, Key, M);
    - unless [`owns_key`](#owns_key)(K, Key).
 
-<a id="owns_key"></a>`owns_key`(K, Key) if [`own_method`](#own_method)(K, Key, something).
+<a id="owns_key"></a>`owns_key`(K, Key) if [`own_method`](js-concurrency.rofl.md#own_method)(K, Key, something) in the typed.
 
 > what a guard says and what bounds a type parameter are written types too
 
@@ -764,7 +765,7 @@ In the typed:
 
 `written_in`(K, Key, M), in the typed either:
 
-1. if [`own_method`](#own_method)(K, Key, M);
+1. if [`own_method`](js-concurrency.rofl.md#own_method)(K, Key, M) in the typed;
 2. if [`impl`](#impl)(K, Key, M) and K [is an object literal](js-dataflow.rofl.md#obj_lit).
 
 <a id="owner_call"></a>`owner_call`(C, Q) either:
@@ -781,7 +782,7 @@ In the typed:
    - [`getkey`](js-walk.rofl.md#getkey)(Key);
    - X [holds the node](js-dataflow.rofl.md#node_of) made(something, CD);
    - [`impl`](#impl)(CD, Key, something);
-   - unless [`own_method`](#own_method)(CD, Key, something).
+   - unless [`own_method`](js-concurrency.rofl.md#own_method)(CD, Key, something) in the typed.
 
 <a id="heir_label"></a>`heir_label`(CD, Key, Q) if all of:
   - [`heir`](#heir)(CD, Key);
@@ -802,7 +803,7 @@ In the typed:
    - [`meets`](js-walk-objects.rofl.md#meets)(O, M, T);
    - an object O [is made of](js-walk-objects.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
-   - unless [`own_method`](#own_method)(CD, Key, M);
+   - unless [`own_method`](js-concurrency.rofl.md#own_method)(CD, Key, M) in the typed;
 2. if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).
 
 <a id="heir_key"></a>`heir_key`(K, M, CD, Key) if all of:
@@ -810,7 +811,7 @@ In the typed:
   - [`impl`](#impl)(CD, Key, M);
   - a class CD [stands on](js-walk-objects.rofl.md#above) a class K;
   - [`made_cls`](#made_cls)(CD);
-  - unless [`own_method`](#own_method)(CD, Key, M).
+  - unless [`own_method`](js-concurrency.rofl.md#own_method)(CD, Key, M) in the typed.
 
 <a id="met_any"></a>`met_any`(K, M) if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, something).
 
@@ -819,7 +820,7 @@ In the typed:
 `heir_at`(E, CD, "constructor") if all of:
   - a node E [makes an object of](js-jsx.rofl.md#new) a class CD;
   - [`impl`](#impl)(CD, "constructor", M);
-  - unless [`own_method`](#own_method)(CD, "constructor", M).
+  - unless [`own_method`](js-concurrency.rofl.md#own_method)(CD, "constructor", M) in the typed.
 
 `owner_call`(C, Q) if all of:
   - an invocation C [calls a declared member](js-callgraph.rofl.md#declared_call) of a node K Key;

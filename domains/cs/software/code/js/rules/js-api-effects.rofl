@@ -52,6 +52,7 @@ edb(promises_it).
 promises_it("util", "promisify"). promises_it("Promise", "denodeify"). promises_it("Promise", "promisify"). promises_it("bluebird", "promisify").
 promises_it("q", "denodeify"). promises_it("q", "nfbind"). promises_it("pify", ""). promises_it("es6-promisify", "promisify").
 promises_it("es6-promisify", ""). promises_it("promise", "denodeify"). promises_it("thenify", "").
+promises_it("when/callbacks", "lift"). promises_it("when/node", "lift"). promises_it("when/node/function", "lift").
 -- a package that is a module of node with promises
 lib_spec[effect](S, R) :- external_module[code](S), node_with_promises(S, R).
 edb(node_with_promises).

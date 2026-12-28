@@ -23,7 +23,7 @@ Reads:
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [given_back](js-concurrency.rofl.md#given_back)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [counts](js-dataflow.rofl.md#counts), [declarator_id](js-dataflow.rofl.md#declarator_id), [destructures_at](js-dataflow.rofl.md#destructures_at), [obj_method](js-dataflow.rofl.md#obj_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [ext_call](js-dataflow.rofl.md#ext_call), [is_param](js-dataflow.rofl.md#is_param), [key_at](js-dataflow.rofl.md#key_at), [lit_of](js-dataflow.rofl.md#lit_of), [member_at](js-dataflow.rofl.md#member_at), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
@@ -191,7 +191,7 @@ A node is asked at(el(a key K), T) if all of:
 
 > a list made of the elements of another
 
-A node is asked els(T) if [`picked`](#picked)(C, it) and [`given_back`](#given_back)(C, els(T)).
+A node is asked els(T) if [`picked`](#picked)(C, it) and [`given_back`](js-concurrency.rofl.md#given_back)(C, els(T)) in the walk.
 
 <a id="picked"></a>`picked`(C, X) if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key W;
@@ -207,18 +207,18 @@ A node L is asked a job N either:
 
 1. if all of:
    - [`grouped_by`](#grouped_by)(C, L, By);
-   - [`given_back`](#given_back)(C, at(K, U));
+   - [`given_back`](js-concurrency.rofl.md#given_back)(C, at(K, U)) in the walk;
    - a job U [hands on](js-libraries.rofl.md#jobs) els(T);
    - N is els(kt(K, By, T));
 2. if all of:
    - [`grouped_freely`](#grouped_freely)(C, L);
-   - [`given_back`](#given_back)(C, at(something, U));
+   - [`given_back`](js-concurrency.rofl.md#given_back)(C, at(something, U)) in the walk;
    - a job U [hands on](js-libraries.rofl.md#jobs) els(T);
    - N is els(T).
 
 Kt(K, By, T) hands on kept(K, By, T) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
 
-`looked`(R) if [`grouped`](#grouped)(C, something) and [`given_back`](#given_back)(C, at(something, R)).
+`looked`(R) if [`grouped`](#grouped)(C, something) and [`given_back`](js-concurrency.rofl.md#given_back)(C, at(something, R)) in the walk.
 
 <a id="grouped_by"></a>`grouped_by`(C, L, By) if all of:
   - [`grouped`](#grouped)(C, L);
@@ -285,7 +285,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 1. if [`callee`](js-jsx.rofl.md#callee)(C, F) in the value and [`ref`](#ref)(F, "groupBy");
 2. if [`callee`](js-jsx.rofl.md#callee)(C, F) in the value and a node F [names the key](js-structure.rofl.md#prop_name) of some node "groupBy".
 
-<a id="given_back"></a>`given_back`(C, J) either:
+`given_back`(C, J), in the walk either:
 
 1. if a node C [is asked](js-bundles.rofl.md#does) a job J and [`by_table`](#by_table)(C);
 2. if an invocation C [is asked of its result](js-jsx.rofl.md#result) J and [`by_table`](#by_table)(C).
@@ -325,10 +325,10 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
 > `kind.toLowerCase()` of a name is the name in small letters
 
-A node is asked what(C) if [`given_back`](#given_back)(C, what(something)) and [`small_of`](#small_of)(C, it).
+A node is asked what(C) if [`given_back`](js-concurrency.rofl.md#given_back)(C, what(something)) in the walk and [`small_of`](#small_of)(C, it).
 
 `value_of`(X, `lit`, K) if all of:
-  - [`given_back`](#given_back)(C, what(X));
+  - [`given_back`](js-concurrency.rofl.md#given_back)(C, what(X)) in the walk;
   - [`small_of`](#small_of)(C, something);
   - [`value_of`](#value_of)(C, `lit`, S);
   - `string` is type_of(S);
@@ -340,7 +340,7 @@ A node is asked what(C) if [`given_back`](#given_back)(C, what(something)) and [
 > a name with no capital in it is its own small form
 
 `value_of`(X, `lit`, S) if all of:
-  - [`given_back`](#given_back)(C, what(X));
+  - [`given_back`](js-concurrency.rofl.md#given_back)(C, what(X)) in the walk;
   - [`small_of`](#small_of)(C, something);
   - [`value_of`](#value_of)(C, `lit`, S);
   - `string` is type_of(a key S);
@@ -1391,7 +1391,7 @@ A node B is asked a job N either:
 
 Bd(an invocation C, B) is asked of its result J if [`bound_call`](#bound_call)(C, B) and C [is asked of its result](js-jsx.rofl.md#result) J.
 
-<a id="enters"></a>`enters`(C, F) if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk.
+<a id="could_enter"></a>`could_enter`(C, F) if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk.
 
 > A FUNCTION WRAPPED IN ANOTHER: `const map = awaitify(plain, 3)`, where awaitify gives back `(...args) => f.apply(this, args)`. What
 > `map(xs, cb)` is handed, `plain` gets, of that call alone: `wr(C)`, whose arguments are those of C. (That the wrapper runs
@@ -2345,7 +2345,7 @@ Tl(C) hands on run(em(C)) if [`tells`](js-guards.rofl.md#tells)(C, something, so
 2. if [`tells`](js-guards.rofl.md#tells)(bd(C, B), something, something) in the walk and N is em(bd(C, B));
 3. if [`told_at`](#told_at)(X, C), [`bound_call`](#bound_call)(X, B), and N is bd(X, B).
 
-`enters`(C, F) if [`told_at`](#told_at)(X, C) and [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk.
+`could_enter`(C, F) if [`told_at`](#told_at)(X, C) and [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk.
 
 > a listener with its first arguments said, `s.on('drain', this.drained.bind(this, s))`
 

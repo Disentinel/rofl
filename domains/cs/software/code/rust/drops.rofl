@@ -71,6 +71,10 @@ answer_part[rust](G, X) :- answer_part[rust](G, N), unary[type](N, _, X).
 guard_head[rust](R) :- callee[type](R, H), type_word[rust](H, W), rs_dv_guard(W).
 edb(rs_dv_guard).
 rs_dv_guard("Ref"). rs_dv_guard("RefMut"). rs_dv_guard("MutexGuard"). rs_dv_guard("RwLockReadGuard"). rs_dv_guard("RwLockWriteGuard"). rs_dv_guard("ManuallyDrop"). rs_dv_guard("PhantomData").
+-- `Heap::default()` of a derived `Default`, `Arc::clone(&x)`, `mem::take(&mut x)`
+hands_val[rust](C) :- path_call[rust](C, H, "default"), not crun_at[rust](C).
+hands_val[rust](C) :- path_call[rust](C, H, "clone"), rs_path_end[rust](H, W), rs_counted(W), not denoted[rust](H).
+hands_val[rust](C) :- path_call[rust](C, H, Name), rs_mem(Name), rs_path_end[rust](H, "mem"), not denoted[rust](H).
 edb(rs_dv_makes).
 rs_dv_makes("clone"). rs_dv_makes("to_owned"). rs_dv_makes("collect"). rs_dv_makes("cloned"). rs_dv_makes("pop"). rs_dv_makes("take"). rs_dv_makes("replace").
 rs_dv_makes("insert"). rs_dv_makes("remove"). rs_dv_makes("swap_remove"). rs_dv_makes("pop_front"). rs_dv_makes("pop_back"). rs_dv_makes("parse"). rs_dv_makes("into"). rs_dv_makes("unwrap_or_default").
@@ -193,6 +197,17 @@ drops[rust](X, G) :- ends_drop[rust](C), nth[tree](C, 0, X), owns_val[rust](X, D
 ends_drop[rust](C) :- callee[value](C, F), rs_path_end[rust](F, "drop"), not denoted[rust](F).
 -- `*x = new`, `self.f = new`: what stood there
 drops[rust](P, G) :- assign[value](_, P, V), stood_at[rust](P), owns_val[rust](V, D), drops_by[rust](D, G).
+-- and by the type its field is said to have: `self.f = None`
+drops[rust](P, G) :- over_field[rust](P, T), holds_ty[rust](T, D), drops_by[rust](D, G).
+over_field[rust](P, T) :- written_over[rust](P), member[value](P, X, Key), ty[rust](X, TX), head_of[rust](TX, S), field_type[rust](S, Key, T).
+written_over[rust](P) :- assign[value](_, P, _).
+written_over[rust](P) :- assign[value](_, L, _), rs_k[ast_rs](L, tuple_expression), nth[tree](L, _, P).      -- `(self.a, self.b) = (None, 0)`
+-- `Two { a: made()?, b: made()? }`, `f(made(), made()?)`: a part made goes where one after it leaves
+drops[rust](X, G) :- made_part[rust](P, I, X), may_leave[code](P, J), I < J, owns_val[rust](X, D), drops_by[rust](D, G).
+made_part[rust](P, I, X) :- part_of[code](P, I, X), made_now[rust](X).
+made_part[rust](P, I, X) :- part_of[code](P, I, S), rs_k[ast_rs](S, field_initializer), rs_c[ast_rs](S, value, 0, X), made_now[rust](X).
+made_now[rust](X) :- makes_here[rust](X).
+made_now[rust](X) :- rs_k[ast_rs](X, try_expression).
 -- what a call made for one look: `made().size`, `made().name()` where name takes `&self`
 drops[rust](X, G) :- looked_at[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
 looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), not callee_node[rust](N).

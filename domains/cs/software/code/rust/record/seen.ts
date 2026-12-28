@@ -6,7 +6,9 @@ import { execFileSync } from 'node:child_process';
 type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string; within?: string; self?: string };
 
 // the binaries that ran, there still or read once already
-export const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f) || fs.existsSync(path.join(log, '../asm', path.basename(f)))));
+// a script the run started has no code of the compiler in it
+const compiled = (f: string) => { const h = Buffer.alloc(4), d = fs.openSync(f, 'r'); fs.readSync(d, h, 0, 4, 0); fs.closeSync(d); return h.toString('latin1') === '\x7fELF'; };
+export const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => (fs.existsSync(f) ? compiled(f) : fs.existsSync(path.join(log, '../asm', path.basename(f))))));
 
 export function seen(log: string, dir: string, tree: string) {
   // the functions of the sources, by file and line
