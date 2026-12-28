@@ -85,6 +85,8 @@ export function seen(log: string, dir: string, tree: string) {
     return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
+  // `f::{closure#0}` is a closure, `f::<g::{closure#0}>` a function that was handed one
+  const isClosure = (key: string) => /\{closure(#\d+)?\}('\d+)?$/.test(key);
   const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
   const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>(), through = new Set<string>();
   for (const p of fs.readdirSync(log)) {
@@ -96,7 +98,7 @@ export function seen(log: string, dir: string, tree: string) {
         const w = s.split(' ', 1)[0];
         l = w === '*' ? l : w[0] === '+' ? l + +w.slice(1) : w[0] === '-' ? l - +w.slice(1) : +w;
         const key = fl + '\0' + fn;
-        if (n) { (goes.get(key) ?? goes.set(key, new Set()).get(key)!).add(cfl + '\0' + cfn); if (at === fl || inMacro(local(at), l)) calls.push([key, l, cfl + '\0' + cfn, n, at]); n = 0; }
+        if (n) { (goes.get(key) ?? goes.set(key, new Set()).get(key)!).add(cfl + '\0' + cfn); if (at === fl || inMacro(local(at), l)) calls.push([key, l, cfl + '\0' + cfn, n, at]); n = 0; cfl = ''; }
         else if ((at === fl || inMacro(local(at), l)) && l > 0) (lines.get(key) ?? lines.set(key, new Set()).get(key)!).add(l);
         continue;
       }
@@ -151,7 +153,7 @@ export function seen(log: string, dir: string, tree: string) {
           const k = todo.pop()!; if (/^<?(core::fmt::write|alloc::fmt::format|std::io::stdio|std::panicking|std::thread|test::|core::fmt::builders|hashbrown::raw::(RawTableInner|inner::RawTableInner))/.test(k.split('\0')[1])) continue;
           for (const b of goes.get(k) ?? []) {
             const g = own(b);
-            if (g) { if (!/\{closure/.test(b.split('\0')[1])) found.add(g.id); }
+            if (g) { if (!isClosure(b)) found.add(g.id); }
             else if (!met.has(b)) { met.add(b); todo.push(b); }
           }
         }
@@ -164,7 +166,7 @@ export function seen(log: string, dir: string, tree: string) {
       if (f && !g && !/^core::(ptr::drop_in_place|ptr::drop_glue|mem::drop)/.test(b.split('\0')[1])) for (const h of reach(b)) through.add(`"${f.id}", ${l}, "${h}"`);
       // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
-      if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
+      if (!f || !g || isClosure(b)) continue;
       if (f.id === g.id && (l === f.from || l === g.from)) continue;                    // the shim `#[test]` starts its function by
       const k = `"${f.id}", ${l}, "${g.id}"`;
       pairs.set(k, (pairs.get(k) ?? 0) + n);

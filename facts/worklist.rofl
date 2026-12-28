@@ -5965,3 +5965,38 @@ work(w_facts_given_of_a_view_are_lost,
   "FACTS GIVEN OF A VIEW BESIDE ITS RULES WERE LOST TO ITS READERS, AND NOTHING SAID SO (2026-12-28, found asking ROFL about the code of its models: es_writes_arg declared a view lost 14 facts). DONE: such a view keeps its rows, so every reader sees both, in both engines; a fact that comes to an evaluated, kept or live world turns the view.").
 work_state(w_facts_given_of_a_view_are_lost, done).
 work_closed_by(w_facts_given_of_a_view_are_lost, "examples/checks/view-facts.rofl").
+work(w_rust_the_kind_of_an_error_through_a_chain,
+  "THE MODEL DOES NOT SAY WHAT A `?` SENDS ON AFTER A CALL THAT TURNS ONE KIND INTO THE OTHER (2026-12-28, rustc's type at 5317 of them). 904 are said to be `none` where the compiler has a Result, 42 to be `err` where `.ok()` made an Option of it. Next: the 904 by the last call before the `?` (ok_or, ok_or_else, map_err, a function of another crate), the largest first.").
+work_state(w_rust_the_kind_of_an_error_through_a_chain, open).
+work(w_rust_a_foreign_macro_by_its_path_is_silent,
+  "A MACRO OF ANOTHER CRATE CALLED BY ITS PATH IS NOT SAID TO BE UNKNOWN (2026-12-28, strace over 17 crates). `insta::assert_snapshot!(..)` reads and writes files, and effect_of names nothing and says nothing of not knowing: about 54 of the 68 effects missed in silence, all in walkdir. The others: `RwLock::default()` calling a foreign Default 9, std::path::absolute 2, available_parallelism 1, lseek through ffi 1, `unwrap_or_else(env::temp_dir)` 1.").
+work_state(w_rust_a_foreign_macro_by_its_path_is_silent, open).
+work(w_rust_another_platforms_code_is_taken_for_this_one,
+  "CODE UNDER A cfg OF ANOTHER PLATFORM IS NAMED WITH THIS ONE'S (2026-12-28). Of 18 false effects among 60 read, 7 stand in a branch of Windows or in a module this build leaves out; some of 30 false calls among 60 are the same (hashbrown neon.rs beside sse2.rs, the twins of a width of a word). Next: a world told its target drops what its cfg turns off, and without one each row says which target it wants.").
+work_state(w_rust_another_platforms_code_is_taken_for_this_one, open).
+work(w_rust_always_is_said_of_what_a_guard_may_skip,
+  "WHAT THE RUST MODEL SAYS RUNS EACH TIME IS SKIPPED IN 652 PLACES OF 35 753 (2026-12-28, rustc's MIR). The call stands in a debug_assert 188, in the `if` of an arm of a match 149, after an argument with a `?` of its own 108, after a `?` earlier on the line 44, behind a macro that returns (`ok!`, `tri!`) and others 163. 745 more have only a panic of their own between: say whether always means also when the function panics.").
+work_state(w_rust_always_is_said_of_what_a_guard_may_skip, open).
+work(w_rust_drops_half_missed,
+  "NEARLY HALF OF THE DROPS A RUN MAKES ARE NOT NAMED, AND ONE OF TEN NAMED IS NOT THERE (2026-12-28). By the records 600 of 1057, by rustc's MIR 785 of 1105; 305 of the 457 missed are of bytes (a Bytes made by a foreign trait or handed through an iterator), then hashbrown raw.rs 23 and minijinja object.rs 20 at one line each. Too many: 93 of 958, a value moved into ManuallyDrop, into an into_* or into what is returned. First bytes, one line at a time.").
+work_state(w_rust_drops_half_missed, open).
+work(w_rust_taint_sinks_and_sources_missing,
+  "16 OF 49 CLOSED VULNERABILITIES OF RustSec ARE NOT NAMED (2026-12-28). Nine have no sink at the line: tokio::fs and other crates' own files, a call through ffi, std::os::unix::fs::symlink, open on OpenOptions built elsewhere. Seven have the sink and no way: what comes out of an archive or from a server is no source, a closure given to spawn_blocking is not followed. And 582 of 1258 sinks have a way at all, 26 of 29 repaired versions are still named: a check on the way changes nothing, as in w_js_taint_does_not_see_a_check.").
+work_state(w_rust_taint_sinks_and_sources_missing, open).
+work(w_rust_misses_the_mended_judge_shows,
+  "225 CALLS OF 59 FOREIGN CRATES ARE MISSED, HALF OF THEM NEVER SEEN BEFORE (2026-12-28, f_the_judge_of_rust_lost_a_quarter_of_the_calls; @rust of d904b9e, without the fifth round of w_rust_types_through_serde). winnow 24, ron 25, bytes 17, bigdecimal 17, itertools 16, petgraph 15. Next: ask the records again after that round and sort what is left by cause.").
+work_state(w_rust_misses_the_mended_judge_shows, open).
+work(w_rust_a_written_type_still_leaves_two_impls,
+  "WHERE THE TYPES ON THE LINE ARE KNOWN THE MODEL STILL NAMES THE IMPLS OF OTHERS (2026-12-28). Of the 2999 calls named and shown by neither a run nor the machine code 60 were read: 30 are false, most an operator, a comparison or a From whose impl is chosen by both types (`num / den` of bigdecimal, `==` of bitvec, `Value::from(\"a\")` taken for From<char>, DateTime::from). The other 30 are generic functions that another caller could send there.").
+work_state(w_rust_a_written_type_still_leaves_two_impls, open).
+work(w_rust_values_are_mostly_not_named,
+  "WHICH VALUES COME TO AN EXPRESSION IS THE WEAKEST ANSWER OF THE RUST MODEL (2026-12-28, 48 crates whose expressions print themselves). Of a text written in the crate and seen at a place 5967 of 20094 are named, and where they are not nothing says so: there is no open[flow] for Rust as there is for JS. Say first where the model does not know: that turns a silent miss into an honest one at every place at once.").
+work_state(w_rust_values_are_mostly_not_named, done).
+work_closed_by(w_rust_values_are_mostly_not_named, "domains/cs/software/code/rust/unknown.rofl").
+work(w_rust_a_literal_stands_where_its_type_cannot,
+  "THE MODEL NAMES A TEXT WHERE ANOTHER TEXT OF THE SAME KIND STANDS (2026-12-28). A literal of another type than the place, and a piece of a text named as the text, are refused now (kind_at, slice_piece, letter_of of domains/cs/software/code/rust/values.rofl): 2967 of 85 968 literals named are of a wrong type, where 12 187 of 69 609 were. What is left is mostly one thing: a function many tests call names the input of every one of them at each of its lines, those too that only an input of one shape reaches (chrono's parse and scan, fancy-regex's Parser: 42 889 of the 59 346 literals no run showed). Next: a value under a test of itself (`match`, `starts_with`) keeps only those that pass it.").
+work_state(w_rust_a_literal_stands_where_its_type_cannot, open).
+work(w_rust_scanner_loses_an_escape_by_its_number,
+  "THE SCANNER READS `\\u{29B6}` AS THE TEXT u{29B6} AND `\\x41` AS x41 (2026-12-28): cooked (domains/cs/software/code/rust/scanner/rs_tree/src/main.rs) knows the escapes of one letter only, so a character written by its number is a text that is nowhere in the program. quick-xml's table of entities and gimli's of letters are all so.").
+work_state(w_rust_scanner_loses_an_escape_by_its_number, done).
+work_closed_by(w_rust_scanner_loses_an_escape_by_its_number, "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs").

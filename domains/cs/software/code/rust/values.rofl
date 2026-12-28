@@ -2,9 +2,10 @@
 -- names.rofl, calls.rofl and flow.rofl. The words it gives are the JS model's (domains/cs/software/code/js/rules/js-dataflow.rofl):
 --
 --   may_be_lit[flow](E, V)   the expression E may hold the literal V (a string, true, false)
---   may_be_node[flow](E, O)  E may hold the object written at O (a struct literal)
+--   may_be_node[flow](E, O)  E may hold the object written at O (a struct literal, a struct or a variant made
+--                            by its constructor, a tuple)
 --
--- THE ABSTRACTION. A value is a literal lit(L), an object obj(O) (the struct literal at O), an instance inst(C, O)
+-- THE ABSTRACTION. A value is a literal lit(L), an object obj(O) (the struct literal, constructor call or tuple at O), an instance inst(C, O)
 -- (the object O the call C handed out, its fields filled by that call's arguments), or, inside a function, what the
 -- function was handed: in(F, I) (its I-th parameter, or `self`) and inf(F, I, K) (the field K of it). A function says
 -- once what it does in terms of its inputs, and a call puts its own arguments where the function says in(F, I): a
@@ -23,11 +24,56 @@ imports(flow, rust). imports(flow, value). imports(flow, tree).
 param_pat[rust](P)  :- param[value](_, _, P).
 v_edge[rust](X, Y) :- copy[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y).
 v_edge[rust](X, Y) :- wrap[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y),
-                      not keyed_read[rust](Y), not split_part[rust](Y).
--- a tuple written in place and taken apart by a tuple pattern: each part takes its own element, not the whole
-split[rust](X, E) :- assign[value](_, P, V), mark[value](V, array), pattern_elem[value](P, I, X), nth[tree](V, I, E).
-split_part[rust](X) :- split[rust](X, _).
-v_edge[rust](E, X) :- split[rust](X, E).
+                      not keyed_read[rust](Y), not is_tplace[rust](Y), not tupled[rust](Y), not slice_piece[rust](Y), not letter_of[rust](Y).
+-- `s[a..]` is a piece of the text s, which is not s; a piece of a list holds what the list does
+slice_piece[rust](N) :- text_slice[rust](N, O), kind_at[rust](O, text).
+slice_piece[rust](N) :- text_slice[rust](N, O), text_bytes[rust](O).
+text_slice[rust](N, O) :- member_expr[value](N, O, R), rs_k[ast_rs](R, range_expression), child[ast_rs](R, c, 0, _).
+-- A LITERAL OF ANOTHER TYPE THAN THE PLACE does not come there: a byte of a text (`s.as_bytes()[i]`, a pattern `[a, b, ..]`) is
+-- not the text. Told where the type of the place is known; a text of one letter may be a byte or a char.
+kind_at[rust](E, K) :- ty[rust](E, T), kind_of[rust](T, K), at[tree](E, _, _).
+-- one of the bytes or chars of a text: `s.as_bytes().get(i)`, whatever its type is known to be
+letter_of[rust](C) :- std_call[rust](C, R, Name), rs_takes_one(Name), text_bytes[rust](R).
+letter_of[rust](N) :- member_expr[value](N, R, I), text_bytes[rust](R), not rs_k[ast_rs](I, range_expression).
+text_bytes[rust](C) :- std_call[rust](C, _, Name), rs_gives_bytes(Name).
+text_bytes[rust](Y) :- text_bytes[rust](X), copy[rust](X, Y), at[tree](Y, _, _).
+edb(rs_takes_one). edb(rs_gives_bytes).
+rs_takes_one("get"). rs_takes_one("first"). rs_takes_one("last"). rs_takes_one("next"). rs_takes_one("peek"). rs_takes_one("nth"). rs_takes_one("next_back"). rs_takes_one("pop").
+rs_gives_bytes("as_bytes"). rs_gives_bytes("bytes"). rs_gives_bytes("chars"). rs_gives_bytes("into_bytes").
+kind_of[rust](s(W, none), number) :- rs_class(W, num), word_of[rust](s(W, none), W).
+kind_of[rust](s(W, none), truth)  :- word_of[rust](s(W, none), W), W = "bool".
+kind_of[rust](s(W, none), text)   :- word_of[rust](s(W, none), W), rs_text_word(W).
+kind_of[rust](m(W, X), K) :- word_of[rust](m(W, X), W), rs_one_in(W), kind_of[rust](X, K).
+edb(rs_text_word). edb(rs_one_in).
+rs_text_word("str"). rs_text_word("String").
+rs_one_in("Option"). rs_one_in("Result").
+lit_kind[rust](L, text)   :- literal[value](_, L), string is type_of(L), N is str_len(L), N > 1.
+lit_kind[rust](L, letter) :- literal[value](_, L), string is type_of(L), N is str_len(L), N <= 1.
+lit_kind[rust]("", letter).   -- `String::new()` gives it, and the program may write it nowhere
+lit_kind[rust](L, number) :- literal[value](_, L), int is type_of(L).
+lit_kind[rust](int(T), number)   :- literal[value](_, int(T)).
+lit_kind[rust](float(T), number) :- literal[value](_, float(T)).
+lit_kind[rust](B, truth)  :- const[rust](_, b(B)).
+rs_kind_no(number, text). rs_kind_no(number, truth). rs_kind_no(truth, text). rs_kind_no(truth, letter). rs_kind_no(truth, number).
+rs_kind_no(text, number). rs_kind_no(text, truth).
+edb(rs_kind_no).
+sorted[rust](E) :- kind_at[rust](E, _).
+may_take[rust](E, L) :- drawn[rust](E, L), not sorted[rust](E).
+may_take[rust](E, L) :- drawn[rust](E, L), kind_at[rust](E, K), lit_kind[rust](L, J), not rs_kind_no(K, J).
+-- A tuple is an object whose fields are its places: a table `[("a", 1), ("b", 2)]` read by `for (name, n) in ..` keeps
+-- the names and the numbers apart. `enumerate` and `zip` make such pairs of what they are called on.
+tupled[rust](A) :- rs_k[ast_rs](A, tuple_expression).
+tupled[rust](C) :- std_call[rust](C, _, "enumerate").
+tupled[rust](C) :- std_call[rust](C, _, "zip").
+tuple_has[rust](A, I, X) :- rs_k[ast_rs](A, tuple_expression), nth[tree](A, I, X).
+tuple_has[rust](C, 1, R) :- std_call[rust](C, R, "enumerate").
+tuple_has[rust](C, 0, R) :- std_call[rust](C, R, "zip").
+tuple_has[rust](C, 1, A) :- std_call[rust](C, _, "zip"), nth[tree](C, 0, A).
+-- tplace(X, O, I): X takes the I-th place of the tuple at O, by a pattern or by `o.0`
+tplace[rust](X, P, I) :- rs_k[ast_rs](P, tuple_pattern), pattern_elem[value](P, I, X).
+tplace[rust](N, O, I) :- member[value](N, O, I), int is type_of(I), not of_struct_field[rust](N).
+of_struct_field[rust](N) :- field_at[rust](N, _, _).
+is_tplace[rust](X) :- tplace[rust](X, _, _).
 
 -- ===================================================================== THE CALLS OF A LIBRARY, BY THEIR PATH
 -- `Router::new()` under `use axum::Router` is ("axum::Router", "new"); `get(h)` under `use axum::routing::get` is
@@ -38,24 +84,66 @@ ext_call[rust](C, Q, N) :- callee[value](C, R), ref[value](R, N), not member[val
 -- ===================================================================== WHERE A VALUE STARTS
 val[rust](X, lit(L))   :- literal[value](X, L), string is type_of(L).
 val[rust](X, lit(L))   :- literal[value](X, L), int is type_of(L).
+val[rust](X, lit(int(T)))   :- literal[value](X, int(T)).
+val[rust](X, lit(float(T))) :- literal[value](X, float(T)).
 val[rust](X, lit(B))   :- const[rust](X, b(B)).
-val[rust](O, obj(O))   :- makes_of[rust](O, _).
+val[rust](O, obj(O))   :- built[rust](O, _).
 val[rust](P, in(F, I)) :- param[value](F, I, P).
 val[rust](N, in(F, self)) :- ref[value](N, "self"), denotes[rust](N, F), fn_item[rust](F).
-val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y).
+val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y), not sorted[rust](Y).
+val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y), sorted[rust](Y), not told[rust](V).
+val[rust](Y, lit(L)) :- val[rust](X, lit(L)), v_edge[rust](X, Y), kind_at[rust](Y, K), lit_kind[rust](L, J), not rs_kind_no(K, J).
+told[rust](lit(L)) :- lit_kind[rust](L, _).
+val[rust](A, obj(A)) :- tupled[rust](A).
+fv[rust](obj(A), I, V) :- tuple_has[rust](A, I, X), val[rust](X, V).
+-- takes(X, Ob, K): X is the field K of the object Ob
+val[rust](X, V)            :- takes[rust](X, Ob, K), fv[rust](Ob, K, V).
+takes[rust](X, Ob, I)      :- tplace[rust](X, P, I), val[rust](P, Ob), is_obj[rust](Ob).
+val[rust](X, inf(F, J, I)) :- tplace[rust](X, P, I), val[rust](P, in(F, J)).
+-- The same of a struct or a variant: `Token::Text(s)` makes an object of the variant, and the pattern `Token::Text(x)`
+-- reads the field of the objects of that variant alone
+built[rust](O, S) :- makes_of[rust](O, S).
+built[rust](C, V) :- ctor_arg[rust](C, V, _, _).
+ctor_arg[rust](C, V, I, A) :- callee[value](C, F), denotes[rust](F, V), has_field[rust](V, I), nth[tree](C, I, A).
+fv[rust](obj(C), I, W) :- ctor_arg[rust](C, _, I, A), val[rust](A, W).
+part_of[rust](X, P, V, I) :- pattern_elem[value](P, I, X), crate_ctor[rust](P, V).
+part_of[rust](X, P, V, K) :- pattern_prop[value](P, K, X), crate_ctor[rust](P, V).
+takes[rust](X, Ob, K)      :- part_of[rust](X, P, V, K), val[rust](P, Ob), obj_type[rust](Ob, V).
+-- of an input: the field itself, Fd, which only an object of V has
+val[rust](X, inf(F, J, Fd)) :- own_part[rust](X, P, Fd), val[rust](P, in(F, J)).
+own_part[rust](X, P, Fd)   :- part_of[rust](X, P, V, K), has[type](V, Fd), key[type](Fd, K).
+own_field[rust](V, K, Fd)  :- part_of[rust](_, _, V, K), has[type](V, Fd), key[type](Fd, K).
+parted[rust](Ob, K, Fd)    :- own_field[rust](V, K, Fd), obj_type[rust](Ob, V).
+fv[rust](Ob, Fd, W)        :- parted[rust](Ob, K, Fd), fv[rust](Ob, K, W).
+deep_part[rust](X, V, K)   :- part_of[rust](X, P, V, K), val[rust](P, inf(_, _, _)).
+val[rust](X, W)            :- obj_type[rust](Ob, V), deep_part[rust](X, V, K), fv[rust](Ob, K, W).
+
+-- what is no tuple the model saw made (an entry of a map) gives itself to each part, as flow.rofl has it
+val[rust](X, lit(L))       :- tplace[rust](X, P, _), val[rust](P, lit(L)).
+val[rust](X, in(F, J))     :- tplace[rust](X, P, _), val[rust](P, in(F, J)).
+val[rust](X, inf(F, J, K)) :- tplace[rust](X, P, _), val[rust](P, inf(F, J, K)).
+val[rust](X, obj(O))       :- tplace[rust](X, P, _), val[rust](P, obj(O)), not tupled[rust](O).
+val[rust](X, inst(C, O))   :- tplace[rust](X, P, _), val[rust](P, inst(C, O)), not tupled[rust](O).
 
 concrete[rust](lit(L))     :- val[rust](_, lit(L)).
 concrete[rust](obj(O))     :- val[rust](_, obj(O)).
 concrete[rust](inst(C, O)) :- val[rust](_, inst(C, O)).
 is_obj[rust](obj(O))     :- val[rust](_, obj(O)).
 is_obj[rust](inst(C, O)) :- val[rust](_, inst(C, O)).
-obj_type[rust](obj(O), S)     :- makes_of[rust](O, S).
-obj_type[rust](inst(C, O), S) :- val[rust](_, inst(C, O)), makes_of[rust](O, S).
+obj_type[rust](obj(O), S)     :- built[rust](O, S).
+obj_type[rust](inst(C, O), S) :- val[rust](_, inst(C, O)), built[rust](O, S).
 
 -- ===================================================================== FIELDS, OBJECT BY OBJECT
 fread[rust](N, O, K) :- field_at[rust](N, _, K), member[value](N, O, K).
 -- a struct literal fills its fields; a write fills the field of every object its holder may be
 fv[rust](obj(O), K, V) :- makes_of[rust](O, _), has[value](O, M), key[value](M, K), value[value](M, X), val[rust](X, V).
+-- `S { a, ..b }`: the fields it does not name are those of `b`
+base_of[rust](O, X) :- makes_of[rust](O, _), spread_props[value](O, _, X).
+named_in[rust](O, K) :- base_of[rust](O, _), has[value](O, M), key[value](M, K).
+based[rust](O, Ob) :- base_of[rust](O, X), val[rust](X, Ob), is_obj[rust](Ob).
+fv[rust](obj(O), K, V) :- based[rust](O, Ob), fv[rust](Ob, K, V), not named_in[rust](O, K).
+fv[rust](obj(O), K, inf(F, J, K)) :- base_of[rust](O, X), val[rust](X, in(F, J)), makes_of[rust](O, S), has_field[rust](S, K),
+                                     not named_in[rust](O, K).
 fwrite[rust](O, K, X)  :- assign[value](_, T, X), fread[rust](T, O, K).
 fv[rust](Ob, K, V)     :- fwrite[rust](O, K, X), val[rust](O, Ob), is_obj[rust](Ob), val[rust](X, V).
 -- a write onto a field of what the function was handed lands, at each call, on the objects the argument may be
@@ -63,8 +151,15 @@ wput[rust](F, I, K, W) :- fwrite[rust](O, K, X), val[rust](O, in(F, I)), val[rus
 fv[rust](Ob, K, W) :- ran[rust](C, F), wput[rust](F, I, K, W), concrete[rust](W), argval[rust](C, I, Ob), is_obj[rust](Ob).
 fv[rust](Ob, K, V) :- ran[rust](C, F), wput[rust](F, I, K, in(F, J)), argval[rust](C, I, Ob), is_obj[rust](Ob),
                       argval[rust](C, J, V).
+-- what a call writes on the place A it is lent: a local, a field of an object, a field of what the caller was handed
+lent_gets[rust](A, W) :- writes_lent[rust](_, V, A), val[rust](V, W), concrete[rust](W).
+lent_gets[rust](A, W) :- writes_lent[rust](C, V, A), val[rust](V, in(G, J)), ran[rust](C, G), argval[rust](C, J, W).
+val[rust](B, W)     :- lent_gets[rust](A, W), place_of[rust](A, B), at[tree](B, _, _).
+lent_field[rust](A, O, K) :- unary[value](A, "&", N), fread[rust](N, O, K).
+fv[rust](Ob, K, W)  :- lent_gets[rust](A, W), lent_field[rust](A, O, K), val[rust](O, Ob), is_obj[rust](Ob).
+wput[rust](F, I, K, W) :- lent_gets[rust](A, W), lent_field[rust](A, O, K), val[rust](O, in(F, I)).
 -- a read: of an object, the field's values; of an input, a field of the input; deeper, every object of the type
-val[rust](N, V)            :- val[rust](O, Ob), fread[rust](N, O, K), fv[rust](Ob, K, V).
+takes[rust](N, Ob, K)      :- fread[rust](N, O, K), val[rust](O, Ob), is_obj[rust](Ob).
 val[rust](N, inf(F, I, K)) :- fread[rust](N, O, K), val[rust](O, in(F, I)).
 deep_read[rust](N, S, K)   :- fread[rust](N, O, K), val[rust](O, inf(_, _, _)), holds[rust](O, S).
 val[rust](N, V)            :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv[rust](Ob, K, V).
@@ -76,6 +171,7 @@ arg[rust](C, self, R) :- ran[rust](C, G), callee[value](C, M), member[value](M, 
                          not by_path_self[rust](C, G).
 arg[rust](C, self, A) :- by_path_self[rust](C, _), nth[tree](C, 0, A).
 arg[rust](C, J, A)    :- by_path_self[rust](C, _), nth[tree](C, I, A), I > 0, J is I - 1.
+arg[rust](C, 0, R)    :- by_wish[rust](C, _, R).
 argval[rust](C, I, V) :- arg[rust](C, I, A), val[rust](A, V).
 
 -- what a function gives back, in its own terms
@@ -95,7 +191,8 @@ sub[rust](C, inf(G, I, K), oncall(C)) :- ran[rust](C, G), rv[rust](G, inf(G, I, 
 deferred[rust](oncall(C2)) :- rv[rust](_, oncall(C2)).
 
 -- the objects a function hands out are its call's own: inst(C, O), with the fields the function's summary says
-born_in[rust](G, O) :- makes_of[rust](O, _), fn_around[rust](G, O).
+born_in[rust](G, O) :- built[rust](O, _), fn_around[rust](G, O).
+born_in[rust](G, O) :- tupled[rust](O), fn_around[rust](G, O).
 hands[rust](G, O, K, W) :- rv[rust](G, obj(O)), born_in[rust](G, O), fv[rust](obj(O), K, W).
 hands[rust](G, O, K, W) :- rv[rust](G, inst(C2, O)), fn_around[rust](G, C2), fv[rust](inst(C2, O), K, W).
 handed[rust](G, O) :- rv[rust](G, obj(O)), born_in[rust](G, O).
@@ -104,6 +201,9 @@ val[rust](C, inst(C, O)) :- ran[rust](C, G), handed[rust](G, O).
 fv[rust](inst(C, O), K, V) :- ran[rust](C, G), hands[rust](G, O, K, W), field_sub[rust](C, W, V).
 field_sub[rust](C, W, W) :- ran[rust](C, G), hands[rust](G, _, _, W), concrete[rust](W).
 field_sub[rust](C, in(G, I), V) :- ran[rust](C, G), hands[rust](G, _, _, in(G, I)), argval[rust](C, I, V).
+field_sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), hands[rust](G, _, _, inf(G, I, K)), argval[rust](C, I, Ob), is_obj[rust](Ob),
+                                       fv[rust](Ob, K, V).
+field_sub[rust](C, inf(G, I, K), inf(F, J, K)) :- ran[rust](C, G), hands[rust](G, _, _, inf(G, I, K)), argval[rust](C, I, in(F, J)).
 
 -- the rest of what it gives back
 val[rust](C, V) :- sub[rust](C, _, V).
@@ -209,15 +309,47 @@ keyed_key_unknown[audit](G) :- keyed_read[rust](G), not kget_known[rust](G).
 kget_known[rust](G) :- kget[rust](G, _, lit(_)).
 
 -- ===================================================================== AN INPUT, WHERE THE CALL IS NOT KNOWN
+-- parses(A, G): the parser G of nom or winnow is run on the input A, by itself or inside another
+parses[rust](A, G)  :- read_by[rust](C, E), names_fn[rust](E, G), nth[tree](C, 0, A).
+read_by[rust](C, E) :- runs_parser[rust](C, E, _).
+read_by[rust](C, E) :- method_at[rust](C, N, M), rs_runs_parser(M, _), asks_of[rust](N, E, _), names_fn[rust](E, _).
+read_by[rust](C, X) :- read_by[rust](C, E), parser_in[rust](E, X).
 -- inside a function its input may be every argument any call gives it
-in_lit[rust](F, I, L) :- ran[rust](C, F), argval[rust](C, I, lit(L)).
-in_lit[rust](F, I, L) :- ran[rust](C, F), argval[rust](C, I, in(F2, I2)), in_lit[rust](F2, I2, L).
-in_obj[rust](F, I, Ob) :- ran[rust](C, F), argval[rust](C, I, Ob), is_obj[rust](Ob).
-in_obj[rust](F, I, Ob) :- ran[rust](C, F), argval[rust](C, I, in(F2, I2)), in_obj[rust](F2, I2, Ob).
+entered[rust](F, I, V)    :- ran[rust](C, F), argval[rust](C, I, V).
+-- a parser is handed the input of the call that runs it, whichever combinator stands between
+entered[rust](F, 0, V)    :- parses[rust](A, F), val[rust](A, V).
+-- a function given by its name to one of the library that calls it: `r.map_err(Bad::into_err)`
+entered[rust](F, 0, V)    :- hands_to[rust](R, F), param[value](F, 0, _), not binds[value](F, "self"), val[rust](R, V).
+entered[rust](F, self, V) :- hands_to[rust](R, F), binds[value](F, "self"), val[rust](R, V).
+hands_to[rust](R, F) :- hands_by[rust](C, _, F), callee[value](C, M), member[value](M, R, _).
+hands_by[rust](C, Name, F) :- callee[value](C, M), member[value](M, _, Name), rs_hands_each(Name), nth[tree](C, _, A), names_fn[rust](A, F),
+                              not ran[rust](C, _).
+val[rust](C, W) :- hands_by[rust](C, Name, F), std_method(Name, from), rv[rust](F, W), concrete[rust](W).
+-- the inputs and the fields of inputs that are handed on
+entered_from[rust](F, I, F2, I2)     :- entered[rust](F, I, in(F2, I2)).
+entered_field[rust](F, I, F2, I2, K) :- entered[rust](F, I, inf(F2, I2, K)).
+into[rust](F, I, L)  :- entered[rust](F, I, lit(L)).
+into[rust](F, I, L)  :- entered_from[rust](F, I, F2, I2), in_lit[rust](F2, I2, L).
+into[rust](F, I, L)  :- entered_field[rust](F, I, F2, I2, K), in_field[rust](F2, I2, K, L).
+in_lit[rust](F, I, L) :- into[rust](F, I, L), not kind_in[rust](F, I).
+in_lit[rust](F, I, L) :- into[rust](F, I, L), param_kind[rust](F, I, K), lit_kind[rust](L, J), not rs_kind_no(K, J).
+param_kind[rust](F, I, K) :- param[value](F, I, P), kind_at[rust](P, K).
+kind_in[rust](F, I) :- param_kind[rust](F, I, _).
+in_obj[rust](F, I, Ob) :- entered[rust](F, I, Ob), is_obj[rust](Ob).
+in_obj[rust](F, I, Ob) :- entered_from[rust](F, I, F2, I2), in_obj[rust](F2, I2, Ob).
+entered_of[rust](Ob, K, F, I) :- entered_field[rust](F, I, F2, I2, K), in_obj[rust](F2, I2, Ob).
+in_obj[rust](F, I, Ob) :- entered_of[rust](Ob2, K, F, I), fv[rust](Ob2, K, Ob), is_obj[rust](Ob).
+asked_on[rust](Ob, K, F, I) :- asked_field[rust](F, I, K), in_obj[rust](F, I, Ob).
+in_field[rust](F, I, K, L) :- asked_on[rust](Ob, K, F, I), field_lit[rust](Ob, K, L).
+asked_field[rust](F, I, K) :- val[rust](_, inf(F, I, K)).
+field_lit[rust](Ob, K, L)  :- fv[rust](Ob, K, lit(L)).
+field_lit[rust](Ob, K, L)  :- field_from[rust](Ob, K, F, J), in_lit[rust](F, J, L).
+field_from[rust](Ob, K, F, J) :- fv[rust](Ob, K, in(F, J)).
 
 -- ===================================================================== THE WORDS OF THE MODEL
-may_be_lit[flow](E, L)  :- val[rust](E, lit(L)).
-may_be_lit[flow](E, L)  :- val[rust](E, in(F, I)), in_lit[rust](F, I, L).
-may_be_lit[flow](E, L)  :- val[rust](E, inf(F, I, K)), in_obj[rust](F, I, Ob), fv[rust](Ob, K, lit(L)).
+may_be_lit[flow](E, L)  :- may_take[rust](E, L).
+drawn[rust](E, L) :- val[rust](E, lit(L)).
+drawn[rust](E, L) :- val[rust](E, in(F, I)), in_lit[rust](F, I, L).
+drawn[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L).
 may_be_node[flow](E, O) :- val[rust](E, obj(O)).
 may_be_node[flow](E, O) :- val[rust](E, inst(_, O)).
