@@ -7203,10 +7203,11 @@ export class AggEval {
   /** Matches for one positive premise: store facts plus demand unfolding. */
   matchPremise(l: Lit, s: Subst, depth: number, only: Set<string> | null): [Subst, PremRef][] {
     if (l.temporal === 'init' && this.store.tick !== 0) return [];
-    // A QUESTION OF A VIEW (no rule reads one: each was unfolded) is each of its rules' bodies solved under it
+    // A QUESTION OF A VIEW (no rule reads one: each was unfolded) is each of its rules' bodies solved under it, beside
+    // the facts of its name in a book none of them concludes, which are stored
     const vw = this.views.get(l.rel);
     if (vw !== undefined) {
-      const out: [Subst, PremRef][] = [];
+      const out: [Subst, PremRef][] = this.storeAnswers(l, s, only);
       for (const c0 of vw) {
         const c = renameApart(c0);
         let u: Subst | null = unify(l.persp, c.head.persp, s);

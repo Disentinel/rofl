@@ -974,7 +974,7 @@ golden_state("unknown_past_unknown", "2c5cc0841fa4b0e5", 885).
 golden_state("unstratifiable", "43c82d555e410e5a", 664).
 golden_state("ux_talk", "a899dcab47e9182c", 2501).
 golden_state("ux_vadim", "ceb9c03428c0a663", 3206).
-golden_state("view_facts", "5244b9e46dd8d3a5", 1365).
+golden_state("view_facts", "4ffa5b847d20b970", 1363).
 golden_state("vscode_side_effects", "416ebc4f24f28edb", 227210).
 golden_state("vscode_surface_split", "7173e0c72f5b4f06", 247863).
 golden_state("want_checks", "5f12171344b6eb5d", 785).
@@ -155249,7 +155249,7 @@ golden_rel("ux_vadim", "whose[main]", 25).
 golden_rel("ux_vadim", "word[main]", 8).
 golden_rel("ux_vadim", "writes_to[$kernel]", 76).
 golden_rel("view_facts", "@other", 1).
-golden_rel("view_facts", "@wit", 188).
+golden_rel("view_facts", "@wit", 187).
 golden_rel("view_facts", "alarm[main]", 2).
 golden_rel("view_facts", "asserted_by[$kernel]", 32).
 golden_rel("view_facts", "authority[main]", 9).
@@ -155258,7 +155258,7 @@ golden_rel("view_facts", "concludes[$kernel]", 68).
 golden_rel("view_facts", "conclusion_lit[$kernel]", 68).
 golden_rel("view_facts", "conclusion_tense[$kernel]", 68).
 golden_rel("view_facts", "crossing[main]", 10).
-golden_rel("view_facts", "derived_by[$kernel]", 199).
+golden_rel("view_facts", "derived_by[$kernel]", 198).
 golden_rel("view_facts", "edb[main]", 50).
 golden_rel("view_facts", "flow[main]", 8).
 golden_rel("view_facts", "flows_to[main]", 15).
@@ -155287,11 +155287,9 @@ golden_rel("view_facts", "vf_b[doc]", 1).
 golden_rel("view_facts", "vf_b_u[code]", 2).
 golden_rel("view_facts", "vf_b_u[doc]", 1).
 golden_rel("view_facts", "vf_c[doc]", 1).
-golden_rel("view_facts", "vf_diff[main]", 1).
 golden_rel("view_facts", "vf_doc[main]", 1).
 golden_rel("view_facts", "vf_doc_u[main]", 1).
 golden_rel("view_facts", "vf_e[main]", 2).
-golden_rel("view_facts", "vf_lost[main]", 1).
 golden_rel("view_facts", "vf_n[main]", 3).
 golden_rel("view_facts", "vf_not[main]", 1).
 golden_rel("view_facts", "vf_not_u[main]", 1).
@@ -155299,7 +155297,7 @@ golden_rel("view_facts", "vf_over_read[main]", 2).
 golden_rel("view_facts", "vf_over_read_u[main]", 2).
 golden_rel("view_facts", "vf_read[main]", 3).
 golden_rel("view_facts", "vf_read_u[main]", 3).
-golden_rel("view_facts", "vf_two[main]", 2).
+golden_rel("view_facts", "vf_two[main]", 3).
 golden_rel("view_facts", "vf_two_u[main]", 3).
 golden_rel("view_facts", "vf_v[main]", 3).
 golden_rel("view_facts", "vf_v_u[main]", 3).
