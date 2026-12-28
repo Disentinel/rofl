@@ -132,6 +132,7 @@ ran[v8]("keys.js", "h1").
 ran[v8]("keys.js", "h2").
 ran[v8]("keys.js", "l1").
 ran[v8]("keys.js", "l2").
+ran[v8]("keys.js", "laid references").
 ran[v8]("keys.js", "left").
 ran[v8]("keys.js", "list").
 ran[v8]("keys.js", "neg").
@@ -140,6 +141,7 @@ ran[v8]("keys.js", "of list").
 ran[v8]("keys.js", "onBasic").
 ran[v8]("keys.js", "one").
 ran[v8]("keys.js", "open").
+ran[v8]("keys.js", "own references").
 ran[v8]("keys.js", "renamed").
 ran[v8]("keys.js", "shut").
 ran[v8]("keys.js", "slow").
@@ -666,6 +668,7 @@ saw[v8]("keys.js", "el", "p").
 saw[v8]("keys.js", "node", "Add").
 saw[v8]("keys.js", "sure", 1).
 saw[v8]("keys.js", "to", "b").
+saw[v8]("keys.js", "to", "users").
 saw[v8]("keys.js", "what", "Open").
 saw[v8]("kinds.js", "kd.p", "P").
 saw[v8]("kinds.js", "kd.pb", "P").
