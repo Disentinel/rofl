@@ -1392,6 +1392,8 @@ Where the model stops is said too: `effect_open[effect](F)` holds when F, or
 a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
+a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every
 call it makes is placed, or said by an `api_none` row to do nothing outside
 (`len`, `sprintf`, `tostring`, test assertions).

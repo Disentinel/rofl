@@ -2,6 +2,7 @@
 -- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
 shape_met(r07b464ae, 1, 30, 0).  -- rs_carries[rust](Y, arg(F, P), D) :- rs_carries[rust](X, arg(F, P), D), rs_on_in[rust](F, X, Y, D).
 shape_met(r181d2268, 0, 0, 0).  -- tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), not tc_worded[rust](A), tc_every[rust](D).
+shape_met(r18fafc70, 1, 21, 0).  -- bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not gives_out[error](X), not typed_good[error](Y), not is_try[error](Y), not of_no_kind[
 shape_met(r1a31ce81, 293, 1, 0).  -- tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), tc_word[rust](A, V), tc_wraps_word[rust](V), tc_every[rust](D).
 shape_met(r1b642397, 70, 1, 1).  -- at_least[error](N, B, K) :- under[error](N, _, G, H), test_part[error](G, H, T, V), floor_said[error](T, V, B, K).
 shape_met(r2a86bdf2, 22, 1, 0).  -- tc_or_in[rust](S, C) :- tc_arg_call[rust](C, _), inside[tree](S, C), rs_block[code](B), nth[tree](B, _, S).
@@ -27,9 +28,9 @@ shape_met(r5ef34591, 1, 1, 0).  -- rs_in[rust](F, F) :- binds[value](F, "self"),
 shape_met(r630a6e9f, 10, 25, 0).  -- bad_may[error](X, K) :- bad_at[error](X, of(P)), handed_fn[error](_, P, F), bad_at[error](res(F), K), bad_word_of(K).
 shape_met(r67d2e764, 1, 1, 0).  -- rs_first_param[rust](G, G) :- binds[value](G, "self"), fn_item[rust](G).
 shape_met(r67fcc7ef, 0, 0, 0).  -- rs_typed_text[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty), not rs_taint_num(Ty).
-shape_met(r6c0c3bc6, 1022, 1, 0).  -- bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not gives_out[error](X), not typed_good[error](Y), not is_try[error](Y).
 shape_met(r769a796e, 1, 1, 0).  -- tc_says[rust](P, X, matches, D) :- tc_subject[rust](_, P, T), pattern_elem[value](P, 0, A), pattern_elem[value](P, 1, N), ref[value](N, "None"), patte
 shape_met(r7aef5ed7, 7, 70, 0).  -- rs_carries[rust](Y, src(S), D) :- rs_carries[rust](X, src(S), D), rs_onward[rust](X, Y, D).
+shape_met(r8125afc1, 0, 0, 0).  -- made_now[rust](X) :- rs_k[ast_rs](X, try_expression).
 shape_met(r8524065d, 80, 1, 10).  -- len_of[error](E, B) :- ref[value](E, _), denotes[rust](E, L), steady[error](L), assign[value](_, L, V), len_call[error](V, B).
 shape_met(r865a4f42, 0, 0, 0).  -- may_fail_ty[error](p(P)) :- has_ty[rust](p(P)).
 shape_met(r88383d21, 0, 0, 0).  -- var_ty[rust](p(P)) :- has_ty[rust](p(P)).
@@ -49,9 +50,10 @@ shape_met(rb5808760, 1, 1, 0).  -- tc_spares[rust](A, B, D) :- mcall(C, R, N), r
 shape_met(rb5998ebf, 1, 1, 0).  -- tc_says[rust](T, X, No, flag) :- binary[value](T, Op, H, L), tc_same(Op, _, No), callee[value](L, S), ref[value](S, "Some"), nth[tree](L, 0, A), tc_li
 shape_met(rb628df90, 4, 1, 5).  -- rs_carries[rust](fld(K, Key), arg(F, P), D) :- rs_carries[rust](X, arg(F, P), D), rs_into_field[rust](X, K, Key, D).
 shape_met(rb649fd6c, 0, 0, 0).  -- tc_needle[rust](A, S) :- tc_lit[rust](A, S).
-shape_met(rb9537d33, 9, 1, 6).  -- under_len[error](N, I, B, 1) :- around[error](N, Bo), repeats[value](L, Bo), iterates[value](L, P, R), rs_k[ast_rs](P, tuple_pattern), child[ast_rs](P
+shape_met(rb9537d33, 9, 1, 9).  -- under_len[error](N, I, B, 1) :- around[error](N, Bo), repeats[value](L, Bo), iterates[value](L, P, R), rs_k[ast_rs](P, tuple_pattern), child[ast_rs](P
 shape_met(rba542f24, 1, 1, 0).  -- tc_says[rust](C, X, truthy, D) :- mcall(C, W, "all"), tc_part_walk[rust](W, I), nth[tree](C, 0, A), member[value](A, _, N), tc_tame_char(N), tc_parts_
 shape_met(rc05074b9, 0, 0, 0).  -- tc_set_from[rust](S, V) :- unary[value](S, "&", V).
+shape_met(rc0e8a555, 0, 0, 0).  -- is_try[error](N) :- rs_k[ast_rs](N, try_expression).
 shape_met(rd2269091, 0, 0, 0).  -- tc_whole[rust](X, Y) :- unary[value](X, "&", Y).
 shape_met(rd6ee8bcb, 2, 13, 1).  -- bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
 shape_met(rd71f0c97, 0, 0, 0).  -- tc_says[rust](C, X, truthy, D) :- tc_asks_each[rust](C, "all", I, F), tc_tells[rust](F, _, truthy, H), tc_parts_of[rust](I, X, K), tc_lifts(K, H, D).

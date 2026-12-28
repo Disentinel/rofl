@@ -18577,3 +18577,18 @@ addressed_by(f_js_what_is_composed_is_what_it_was_composed_on, "domains/cs/softw
 addressed_by(f_js_what_is_composed_is_what_it_was_composed_on, "domains/cs/software/code/js/rules/js-walk-lists.rofl").
 addressed_by(f_js_what_is_composed_is_what_it_was_composed_on, "examples/checks/v8/src/composed-object.js").
 addressed_by(f_js_what_is_composed_is_what_it_was_composed_on, "examples/checks/js-way-of-a-test-check.rofl").
+finding(f_rust_measured_on_the_engine_itself, measure).
+recorded(f_rust_measured_on_the_engine_itself, "2026-12-28").
+finding_note(f_rust_measured_on_the_engine_itself, "THE RUST MODEL ON THE ENGINE'S OWN CODE, EVERY ANSWER WITH ITS MISSES AND ITS EXTRAS (own(..) of models/process/analysis/measure.rofl). Calls: 10 083 of 10 083 the tests made are named, 25 of 10 444 named are false. A call said to run each time does: 13 487 of 13 487. The kind of the error at a `?`: 1027 were wrong, now none, and 282 are said not to be known. Panics: of 6289 places where the compiler wrote one the model is silent about 2, before about 69. Effects: 22 of 2542 pairs silent. Texts: none silent. What the engine taught it, and no foreign crate had shown: `|b| _ = f(b)` is read by the grammar as an assignment to a closure; a method of the program's own named like one of the library (`split_at`, `ok`) took the library's meaning; `process::exit` is an end of the function; a part of a struct made before a later `?` goes.").
+addressed_by(f_rust_measured_on_the_engine_itself, "domains/cs/software/code/rust/types.rofl").
+addressed_by(f_rust_measured_on_the_engine_itself, "domains/cs/software/code/rust/std/errors.rofl").
+addressed_by(f_rust_measured_on_the_engine_itself, "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs").
+addressed_by(f_rust_measured_on_the_engine_itself, "examples/rust/runs/src/own_code.rs").
+finding(f_rust_the_model_finds_faults_of_the_engine, measure).
+recorded(f_rust_the_model_finds_faults_of_the_engine, "2026-12-28").
+finding_note(f_rust_the_model_finds_faults_of_the_engine, "READ AGAINST THE RUN, THE MODEL OF THE ENGINE LED TO FOUR FAULTS IN IT, THREE SEEN IN A RUN: a damaged column file and a busy port end in a panic where a refusal is due, any fault of starting the workers is reported as want of memory, `explain --scale` loses a failed copy. They stand in facts/worklist.rofl (w_engine_a_damaged_column_file_ends_in_a_panic and the three after it) with the code that promises an error and never gives one. The way there was short: of 5589 named panics only those with an input from outside were read, and of the errors lost only those nobody reports.").
+addressed_by(f_rust_the_model_finds_faults_of_the_engine, "facts/worklist.rofl").
+finding(f_strace_loses_the_stack_of_a_large_binary, pitfall).
+recorded(f_strace_loses_the_stack_of_a_large_binary, "2026-12-28").
+finding_note(f_strace_loses_the_stack_of_a_large_binary, "`strace -k` CUTS THE STACKS OF A DEBUG BINARY OF 420 MB AFTER A FEW FRAMES, IN SILENCE: 91 functions of the engine had an effect by it, 704 by a library put before libc (LD_PRELOAD) that asks libgcc for the stack at each call and writes each stack once. The second is also some fifty times faster, so all tests fit in ten minutes. An allocator of the program's own is entered by the watcher too: guard it with a flag of the thread that allocates nothing.").
+addressed_by(f_strace_loses_the_stack_of_a_large_binary, "domains/cs/software/code/rust/std/std-effects.rofl").

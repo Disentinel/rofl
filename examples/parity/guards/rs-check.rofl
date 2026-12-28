@@ -1,6 +1,6 @@
 -- examples/parity/guards/rs-check.rofl — WHETHER CODE RUNS AT ALL, IN RUST (examples/parity/judge/check.rofl judges it).
--- Truth: the scene run twice, with no argument and with six (cargo build, 2026-12-28), and with none built for release, where a
--- `debug_assert!` is empty: a probe printed by all three has no truth (it runs), any other is `may_skip`.
+-- Truth: the scene run with no argument, with five and with six (cargo build, 2026-12-28), and with none built for release, where a
+-- `debug_assert!` is empty: a probe printed by all four has no truth (it runs), any other is `may_skip`.
 named("start"). named("before_try"). named("live"). named("middle"). named("after_continue").
 truth("then", may_skip). truth("else", may_skip). truth("one", may_skip). truth("many", may_skip).
 truth("and_rhs", may_skip). truth("or_rhs", may_skip). truth("loop_body", may_skip). truth("while_body", may_skip).
@@ -10,6 +10,7 @@ truth("after_never", may_skip). truth("end", may_skip).
 named("before_mark"). named("asserted"). named("first_if"). named("unread").
 truth("beside_mark", may_skip). truth("after_macro", may_skip). truth("debug_only", may_skip). truth("said_of_panic", may_skip).
 truth("arm_if", may_skip). truth("no_arm_if", may_skip). truth("matches_if", may_skip).
+truth("after_exit", may_skip). truth("rest_of_struct", may_skip).
 -- a macro with two definitions, one of them left out of the build, is not written out: whether its argument runs is not known
 general("unread", not_known, unread_macro).
 -- a loop's body may run no time; this one runs, its range is not evaluated

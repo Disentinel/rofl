@@ -88,6 +88,15 @@ fn unused() {
     probe("unused");
 }
 
+struct Two {
+    a: usize,
+    b: usize,
+}
+
+fn filled(n: usize) -> Option<Two> {
+    Some(Two { a: n.checked_sub(3)?, ..{ probe("rest_of_struct"); Two { a: 0, b: 0 } } })
+}
+
 fn main() {
     let n = std::env::args().count();
     probe("start");
@@ -135,10 +144,15 @@ fn main() {
         probe("after_continue");
     }
     probe("middle");
+    let _ = filled(n);
     if n > 6 {
         never();
     }
     probe("after_never");
+    if n > 5 {
+        std::process::exit(0);
+    }
+    probe("after_exit");
     if n > 4 {
         return;
     }

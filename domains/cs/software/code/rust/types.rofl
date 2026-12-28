@@ -532,7 +532,7 @@ rs_class("HashMap", map). rs_class("BTreeMap", map). rs_class("Map", map). rs_cl
 rs_class("AHashMap", map). rs_class("AHashSet", seq). rs_class("FxHashMap", map). rs_class("FxHashSet", seq). rs_class("FxIndexMap", map). rs_class("FxIndexSet", seq).
 rs_class("HashTable", table). rs_class("OccupiedEntry", taken). rs_class("SlotMap", slots). rs_class("DenseSlotMap", slots). rs_class("SecondaryMap", slots). rs_class("Option", opt). rs_class("Result", res). rs_class("*", ptr). rs_class("NonNull", nonnull). rs_class("io::Result", res). rs_class("fmt::Result", res). rs_class("LockResult", res).
 rs_class("String", str). rs_class("str", str). rs_class("RefCell", cell). rs_class("Cell", copy). rs_class("Mutex", lock). rs_class("RwLock", lock).
-rs_class("OnceCell", once). rs_class("OnceLock", once). rs_class("LazyLock", once). rs_class("Entry", entry). rs_class("JoinHandle", join). rs_class("ScopedJoinHandle", join).
+rs_class("Weak", weak). rs_class("OnceCell", once). rs_class("OnceLock", once). rs_class("LazyLock", once). rs_class("Entry", entry). rs_class("JoinHandle", join). rs_class("ScopedJoinHandle", join).
 rs_class("u8", num). rs_class("u16", num). rs_class("u32", num). rs_class("u64", num). rs_class("u128", num). rs_class("usize", num).
 rs_class("i8", num). rs_class("i16", num). rs_class("i32", num). rs_class("i64", num). rs_class("i128", num). rs_class("isize", num).
 rs_class("f32", num). rs_class("f64", num). rs_class("char", num). rs_class("bool", bool). rs_class("Duration", num). rs_class("Instant", num). rs_class("SystemTime", num).
@@ -1511,6 +1511,7 @@ ty[rust](C, m(O, T)) :- callee[value](C, F), member[value](F, P, Name), rs_let_g
 ty[rust](C, T) :- callee[value](C, F), member[value](F, P, "into_inner"), rs_path_end[rust](P, W), rs_erased(W), not rs_counted(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
 edb(rs_counted).
 rs_counted("Arc"). rs_counted("Rc").
+ty[rust](C, m("Weak", T)) :- callee[value](C, F), member[value](F, P, "downgrade"), rs_path_end[rust](P, W), rs_counted(W), not denoted[rust](F), nth[tree](C, 0, A), ty[rust](A, T).
 edb(rs_let_go).
 rs_let_go("into_inner", "Option"). rs_let_go("try_unwrap", "Result").
 ty[rust](C, T) :- callee[value](C, F), member[value](F, P, "map"), rs_path_end[rust](P, W), rs_erased(W), not denoted[rust](F), nth[tree](C, 1, Cl), body[value](Cl, B), ty[rust](B, T).
@@ -1589,7 +1590,7 @@ rs_gives(map, "len", word("usize")). rs_gives(map, "contains_key", word("bool"))
 rs_gives(entry, "or_insert", arg(0)). rs_gives(entry, "or_insert_with", arg(0)). rs_gives(entry, "or_default", arg(0)). rs_gives(entry, "and_modify", same).
 rs_gives(opt, "unwrap", arg(0)). rs_gives(opt, "expect", arg(0)). rs_gives(opt, "unwrap_or", arg(0)). rs_gives(opt, "unwrap_or_else", arg(0)).
 rs_gives(opt, "unwrap_or_default", arg(0)). rs_gives(opt, "unwrap_or", given(0)). rs_gives(opt, "ok_or", res_arg(0)). rs_gives(opt, "ok_or_else", res_arg(0)).
-rs_gives(opt, "take", same). rs_gives(opt, "cloned", same). rs_gives(opt, "copied", same). rs_gives(opt, "filter", same). rs_gives(opt, "or", same).
+rs_gives(opt, "take", same). rs_gives(opt, "take_if", same). rs_gives(opt, "cloned", same). rs_gives(opt, "copied", same). rs_gives(opt, "filter", same). rs_gives(opt, "or", same).
 rs_gives(opt, "or_else", same). rs_gives(opt, "as_deref", same). rs_gives(opt, "as_deref_mut", same). rs_gives(opt, "replace", same).
 rs_gives(opt, "get_or_insert_with", arg(0)). rs_gives(opt, "get_or_insert", arg(0)). rs_gives(opt, "insert", arg(0)). rs_gives(opt, "iter", iter).
 rs_gives(opt, "into_iter", iter). rs_gives(opt, "map", opt_fn). rs_gives(opt, "and_then", fn). rs_gives(opt, "map_or", fn). rs_gives(opt, "map_or_else", fn).
@@ -1604,7 +1605,7 @@ rs_gives(cell, "get_mut", arg(0)). rs_gives(cell, "replace", arg(0)). rs_gives(c
 rs_gives(lock, "lock", res_arg(0)). rs_gives(lock, "read", res_arg(0)). rs_gives(lock, "write", res_arg(0)). rs_gives(lock, "try_lock", res_arg(0)).
 rs_gives(lock, "into_inner", res_arg(0)). rs_gives(lock, "get_mut", res_arg(0)).
 rs_gives(once, "get", opt_arg(0)). rs_gives(once, "get_or_init", arg(0)). rs_gives(once, "get_mut", opt_arg(0)). rs_gives(once, "take", opt_arg(0)).
-rs_gives(join, "join", res_arg(0)).
+rs_gives(weak, "upgrade", opt_arg(0)). rs_gives(join, "join", res_arg(0)).
 rs_gives(local, "with", fn). rs_gives(local, "with_borrow", fn). rs_gives(local, "with_borrow_mut", fn). rs_gives(local, "try_with", res_fn).
 rs_gives(slots, "get", opt_arg(1)). rs_gives(slots, "get_mut", opt_arg(1)). rs_gives(slots, "remove", opt_arg(1)). rs_gives(slots, "insert", arg(0)).
 rs_gives(slots, "keys", iter_arg(0)). rs_gives(slots, "values", iter_arg(1)). rs_gives(slots, "values_mut", iter_arg(1)). rs_gives(slots, "len", word("usize")).
@@ -1741,6 +1742,23 @@ fn_gives[rust](C, X) :- std_op[rust](C, _, How), nth[tree](C, _, A), ty[rust](A,
 -- `opt.map(Arc::new)`, `it.map(Mutex::new)`: a holder's own function, given by its path, of what the method hands it
 fn_gives[rust](C, X)       :- to_holder[rust](C, W, X), rs_erased(W).
 fn_gives[rust](C, m(W, X)) :- to_holder[rust](C, W, X), rs_wraps(W).
+-- `it.map(Some)`; `.and_then(Result::ok)`, `.map(Option::unwrap)`: what the holder handed on has in it
+fn_gives[rust](C, m("Option", X)) :- to_holder[rust](C, "Option", X).
+holder_path[rust](C, "Option") :- nth[tree](C, _, A), rs_text[ast_rs](A, "Some"), ref[value](A, _), not denoted[rust](A).
+fn_gives[rust](C, m("Option", Y)) :- opened[rust](C, option, Y).
+fn_gives[rust](C, Y) :- opened[rust](C, itself, Y).
+opened[rust](C, How, Y) :- opens_of[rust](C, T, How, arg(I)), targ[rust](T, I, X), targ[rust](X, 0, Y).
+opened[rust](C, How, Y) :- opens_of[rust](C, T, How, elem), elem_in[rust](T, X), targ[rust](X, 0, Y).
+opens_of[rust](C, T, How, What) :- opener[rust](C, How), std_at[rust](C, T, K, Name), hands_by(K, Name, 0, What).
+opener[rust](C, How) :- nth[tree](C, 0, A), member[value](A, P, Name), rs_opens(Name, How), rs_path_end[rust](P, W), rs_opened(W), not denoted[rust](A).
+edb(rs_opens).
+rs_opens("ok", option). rs_opens("unwrap", itself). rs_opens("unwrap_or_default", itself).
+edb(rs_opened).
+rs_opened("Option"). rs_opened("Result").
+-- `.and_then(Arc::into_inner)`
+fn_gives[rust](C, m(O, X)) :- frees_by[rust](C, T, O, arg(I)), targ[rust](T, I, X).
+frees_by[rust](C, T, O, What) :- frees_path[rust](C, O), std_at[rust](C, T, K, Name), hands_by(K, Name, 0, What).
+frees_path[rust](C, O) :- nth[tree](C, 0, A), member[value](A, P, Frees), rs_let_go(Frees, O), rs_path_end[rust](P, W), rs_counted(W), not denoted[rust](A).
 to_holder[rust](C, W, X) :- holder_given[rust](C, T, W, arg(I)), targ[rust](T, I, X).
 to_holder[rust](C, W, X) :- holder_given[rust](C, T, W, elem), elem_in[rust](T, X).
 holder_given[rust](C, T, W, What) :- holder_path[rust](C, W), std_at[rust](C, T, K, Name), hands_by(K, Name, 0, What).
@@ -1775,7 +1793,7 @@ rs_hands(seq, "sort_by", 1, elem). rs_hands(seq, "sort_unstable_by", 1, elem). r
 rs_hands(seq, "dedup_by", 1, elem). rs_hands(seq, "reduce", 1, elem). rs_hands(seq, "chunk_by", 1, elem).
 rs_hands(seq, "fold", 1, elem). rs_hands(seq, "try_fold", 1, elem). rs_hands(seq, "fold", 0, given(0)). rs_hands(seq, "try_fold", 0, given(0)).
 rs_hands(opt, "map", 0, arg(0)). rs_hands(opt, "and_then", 0, arg(0)). rs_hands(opt, "is_some_and", 0, arg(0)). rs_hands(opt, "is_none_or", 0, arg(0)).
-rs_hands(opt, "filter", 0, arg(0)). rs_hands(opt, "map_or", 0, arg(0)). rs_hands(opt, "map_or_else", 0, arg(0)). rs_hands(opt, "inspect", 0, arg(0)).
+rs_hands(opt, "filter", 0, arg(0)). rs_hands(opt, "take_if", 0, arg(0)). rs_hands(opt, "map_or", 0, arg(0)). rs_hands(opt, "map_or_else", 0, arg(0)). rs_hands(opt, "inspect", 0, arg(0)).
 rs_hands(res, "map", 0, arg(0)). rs_hands(res, "and_then", 0, arg(0)). rs_hands(res, "is_ok_and", 0, arg(0)). rs_hands(res, "map_err", 0, arg(1)).
 rs_hands(res, "unwrap_or_else", 0, arg(1)). rs_hands(res, "or_else", 0, arg(1)). rs_hands(res, "map_or", 0, arg(0)).
 rs_hands(table, N, 0, elem) :- rs_probe(N).           -- hashbrown's table: what finds an entry by its hash asks the closure of each
@@ -1812,6 +1830,9 @@ given_back[rust](G, X) :- rs_k[ast_rs](R, return_expression), returns[value](R, 
 nearest in_closure[rust](Cl, N) of parent[tree](Cl, N) where is_closure[rust](Cl).
 is_closure[rust](Cl) :- rs_k[ast_rs](Cl, closure_expression).
 coerced[rust](X, E) :- tuple_lands[rust](X, T0), ty[rust](X, T), head_of[rust](T, D), derefs_into[rust](D, E, T0).
+-- `[&self.lent, &self.own]` where the function gives `[&[u64]; 2]`
+coerced[rust](X, E) :- array_lands[rust](X, T0), ty[rust](X, T), head_of[rust](T, D), derefs_into[rust](D, E, T0).
+array_lands[rust](X, Y) :- given_back[rust](G, N), rs_k[ast_rs](N, array_expression), declared[value](G, R), written[rust](R, T), elem_in[rust](T, Y), nth[tree](N, _, X).
 tuple_lands[rust](X, Y) :- given_back[rust](G, N), rs_k[ast_rs](N, tuple_expression), declared[value](G, R), written[rust](R, T), nth[tree](N, I, X), part[rust](T, I, Y).
 coerced[rust](A, E) :- arg_ty[rust](A, F, I, D), gen_arg[rust](F, I, T0), derefs_into[rust](D, E, T0).
 -- the same where what is called is a closure that says its parameter, or a parameter that says the function it is

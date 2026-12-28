@@ -25,6 +25,7 @@ imports(code, rust). imports(code, value). imports(code, tree). imports(code, as
 edb(diverging_macro).
 diverging_macro("panic!"). diverging_macro("unreachable!"). diverging_macro("todo!"). diverging_macro("unimplemented!").
 diverges[code](M) :- says_panic[rust](M).
+diverges[code](W) :- std_site[rust](W, exit).
 -- a call of the one function that never returns: `iter.fuse()` asks an iterator that panics for nothing
 diverges[code](W) :- asks_for[code](W, F), not asks_another[code](W, F), not sent[rust](W, F), always_throws[code](F).
 asks_for[code](W, F) :- ran[rust](W, F), callee[value](W, M), asked_name[code](M, Name), fn_name[rust](F, Name).
@@ -64,6 +65,7 @@ step_of[code](P, I, S) :- part_of[code](P, I, S).
 part_of[code](P, I, S) :- nth[tree](P, I, S), not rs_block[code](P).
 part_of[code](C, -1, F) :- callee[value](C, F).
 part_of[code](L, I, S) :- rs_k[ast_rs](L, field_initializer_list), rs_c[ast_rs](L, c, I, S).
+part_of[code](L, I, S) :- rs_k[ast_rs](L, field_initializer_list), rs_c[ast_rs](L, c, I, M), rs_k[ast_rs](M, base_field_initializer), rs_c[ast_rs](M, c, 0, S).
 may_leave[code](Bk, I) :- step_of[code](Bk, I, S), leaves_fn[code](S).
 may_leave[code](Bk, I) :- leaver[code](F, X), inside[tree](S, X), step_of[code](Bk, I, S), in_body[rust](F, S).
 leaver[code](F, X) :- leaves_fn[code](X), in_body[rust](F, X).
