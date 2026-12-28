@@ -25,17 +25,17 @@ deps_arg[react](C, F, X, L) :- api_call[effect](C, "react", K), react_deps_hook(
 -- one of the render that last changed the list
 dep_self[react](C, F, X, L) :- deps_arg[react](C, F, X, L), node[ast_oxc](X, identifier_reference, _), not dep_call[react](C, F, _, L).
 -- a read in G of a name F declares
-dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _),
-                           binder_of[react](R, D, N, O), inside[tree](F, O), O != G, not inside[tree](G, O),
+dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), in_render[react](F, G, O), binder_of[react](R, D, N, O), O != F, inside[tree](G, R),
+                           node[ast_oxc](R, identifier_reference, _),
                            not stable[react](D, N), not written[react](R), not inside[tree](D, C).
-dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _),
-                           binder_of[react](R, D, N, F), not stable[react](D, N), not written[react](R).
+dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), binder_of[react](R, D, N, F), inside[tree](G, R),
+                           node[ast_oxc](R, identifier_reference, _), not stable[react](D, N), not written[react](R).
 -- a name written, not read: `x = 1`, `x++`
 written[react](R) :- node[ast_oxc](A, assignment_expression, _), child[ast_oxc](A, left, 0, R).
 written[react](R) :- node[ast_oxc](U, update_expression, _), child[ast_oxc](U, argument, 0, R).
 -- a value of the render G assigns: lost after the render, the first fault of the hook, said before what it misses
-dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, R), written[react](R), binder_of[react](R, D, N, O),
-                         in_render[react](F, G, O).
+dep_lost[react](C, N) :- dep_call[react](C, F, G, _), in_render[react](F, G, O), binder_of[react](R, D, N, O), written[react](R),
+                         inside[tree](G, R).
 lost_call[react](C) :- dep_lost[react](C, _).-- the binder a name is read of, and where it is: a declaration, or a parameter of a function
 binder_of[react](R, D, N, D) :- sees_binder[code](R, D), attr[ast_oxc](R, name, N).
 binder_of[react](R, Fn, N, Fn) :- name_scope[code](R, N, _, S), child[ast_oxc](S, statements, _, Fn),
@@ -114,8 +114,8 @@ render_fn[react](F, Fn, Fn, N) :- dep_call[react](_, F, _, _), child[ast_oxc](F,
                                   node[ast_oxc](Fn, function, _), child[ast_oxc](Fn, id, 0, I), attr[ast_oxc](I, name, N).
 render_fn[react](F, Fn, V, N) :- dep_call[react](_, F, _, _), child[ast_oxc](F, body, 0, B), child[ast_oxc](B, statements, _, Dl),
                                  child[ast_oxc](Dl, declarations, _, V), decl_init[react](V, N, Fn), fn_node[code](Fn).
-captures[react](Fn, F) :- render_fn[react](F, Fn, _, _), inside[tree](Fn, R), node[ast_oxc](R, identifier_reference, _),
-                          binder_of[react](R, D, N, O), of_render[react](F, Fn, O), not kept0[react](D, N).
+captures[react](Fn, F) :- render_fn[react](F, Fn, _, _), of_render[react](F, Fn, O), binder_of[react](R, D, N, O),
+                          inside[tree](Fn, R), node[ast_oxc](R, identifier_reference, _), not kept0[react](D, N).
 of_render[react](F, Fn, O) :- render_fn[react](F, Fn, _, _), inside[tree](F, O), O != Fn, not inside[tree](Fn, O).
 of_render[react](F, Fn, F) :- render_fn[react](F, Fn, _, _).
 reassigned[react](V, N) :- node[ast_oxc](A, assignment_expression, _), child[ast_oxc](A, left, 0, L), attr[ast_oxc](L, name, N),
@@ -187,8 +187,7 @@ effect_loop[react](C, X) :- api_call[effect](C, "react", K), react_hook(K), dep_
                             dep_call[react](C, F, G, _), calls_far[react](G, H), nearest_v[flow](H, X), sets_new[react](X, P),
                             rerun[react](P, Fp), rerun[react](P, F).
 -- a call of a setter a component's useState or useReducer gives it, with a value made anew
-sets_new[react](X, P) :- state_setter[react](V, N, P), callee_of[code](X, R), attr[ast_oxc](R, name, N), binder_of[react](R, V, N, _),
-                         arg_at[flow](X, 0, A), new_value[react](A).
+sets_new[react](X, P) :- set_call[react](X, P), arg_at[flow](X, 0, A), new_value[react](A).
 state_setter[react](V, N, P) :- child[ast_oxc](V, id, 0, Ap), node[ast_oxc](Ap, array_pattern, _), child[ast_oxc](Ap, elements, 1, B),
                           attr[ast_oxc](B, name, N), child[ast_oxc](V, init, 0, I), api_call[effect](I, "react", K),
                           react_state_hook(K), nearest_v[flow](P, V).
@@ -202,7 +201,8 @@ calls_fn[react](Y, H) :- may_run[code](Y, H), fn_node[code](H).
 calls_fn[react](Y, H) :- callee_of[code](Y, R), item_node[react](R, H), fn_node[code](H).
 -- what renders again when P's state changes: P, what it renders, what those call while they render
 rerun[react](P, P) :- state_setter[react](_, _, P).
-rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v[flow](Y, E).
+rerun[react](P, X) :- rerun[react](P, Y), renders[react](Y, X).
+renders[react](Y, X) :- comp[react](E, X), nearest_v[flow](Y, E).
 rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_run[code](Z, X), fn_node[code](X).
 
 -- WHY A COMPONENT RENDERS AGAIN: a setter of a component's state called (with any value but the one it holds: React
@@ -211,12 +211,12 @@ rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_run[code](Z
 -- calls it), or after a render commits (an effect's function).
 --   renders_again[react](X, F, W)   the call X of a state setter renders F again, when W (user, load)
 renders_again[react](X, F, W) :- set_call[react](X, P), runs_when[react](X, W), rerun[react](P, F).
-set_call[react](X, P) :- state_setter[react](V, N, P), callee_of[code](X, R), attr[ast_oxc](R, name, N),
-                         binder_of[react](R, V, N, _).
+set_call[react](X, P) :- state_setter[react](V, N, P), binder_of[react](R, V, N, _), callee_of[code](X, R).
 runs_when[react](X, user) :- handler[react](E, H), host[react](E, _), reaches[react](H, G), nearest_v[flow](G, X), set_call[react](X, _).
 runs_when[react](X, load) :- hook_fn[react](_, H), reaches[react](H, G), nearest_v[flow](G, X), set_call[react](X, _).
 reaches[react](H, H) :- handler[react](E, H), host[react](E, _).
 reaches[react](H, H) :- hook_fn[react](_, H).
 reaches[react](H, G2) :- reaches[react](H, G), nearest_v[flow](G, Y), calls_fn[react](Y, G2).
 -- a function it makes runs later on its behalf (`fetch(..).then(() => setLoaded(true))`, a timer's callback)
-reaches[react](H, G2) :- reaches[react](H, G), fn_node[code](G2), parent[tree](P, G2), nearest_v[flow](G, P).
+reaches[react](H, G2) :- reaches[react](H, G), writes_fn[react](G, G2).
+writes_fn[react](G, G2) :- fn_node[code](G2), parent[tree](P, G2), nearest_v[flow](G, P).

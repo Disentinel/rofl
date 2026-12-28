@@ -35,6 +35,9 @@ edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a tran
 edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
 edb(lint_in).        -- lint_in(Rel, B): that is said of the relation in the book B, another model has one of the same name
 edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
+edb(lint_of_code).   -- lint_of_code(Rel, B): what Rel of the book B says is said of the function (the class, the place), whichever call showed it:
+                     -- an effect, an edge from function to function. A rule that concludes it loses no call; two such facts joined at
+                     -- one function are still named (instances_meet), and so is a declaration no rule needs (`lint_of_code_idle`)
 edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl): two equal ones tie nothing, they are only carried
 edb(lint_inside).    -- lint_inside(T, At, X): the term T of a rule holds X at the place At, `lint_inside(T, "lit/1.1", X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
@@ -213,7 +216,10 @@ cs_shut(A, X)         :- cs_holds(A, X), term is type_of(X), not cs_opened(X).
 lint_unopened(H, X)   :- cs_asks_inst(R), cs_slot(R, _, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).
 lint_unopened(H, X)   :- cs_asks_inst(R), cs_hslot(R, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).
 
-shape_hit(instance_lost, R) :- hit_instance_lost(R).
+lint_says_code(R)         :- cl_head(R, P, B), lint_of_code(P, B).
+lint_of_code_needed(P, B) :- hit_instance_lost(R), cl_head(R, P, B).
+lint_of_code_idle(P, B)   :- lint_of_code(P, B), not lint_of_code_needed(P, B), not lint_part(yes).
+shape_hit(instance_lost, R) :- hit_instance_lost(R), not lint_says_code(R).
 shape_hit(cross_product, R) :- hit_cross_product(R).
 shape_hit(closure_wide_end, R) :- hit_closure_wide_end(R).
 shape_hit(project_then_negate, R) :- hit_project_then_negate(R).

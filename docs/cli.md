@@ -2536,7 +2536,7 @@ Every known defect of the models by its class, one repair for a class and the wa
 ### The JS model against V8: `npm run js:v8`
 
 What the language itself does, by small programs. A program says `use('tag', x)` where a value is read and `hit('tag')`
-where a function runs; each file of the directory is run in V8, and what it showed is set beside what @js names there:
+where a function runs; each `.js` or `.ts` file of the directory is run in V8, and what it showed is set beside what @js names there:
 
 ```
 npm run js:v8                   # examples/checks/v8/src, the programs of the world js_v8

@@ -138,7 +138,6 @@ in_sight[walk](X)          :- rest[walk](X, _, _).
 -- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
 -- member is asked of what was written there, and of `base` too
 lands[walk](V, J)          :- outside_put[walk](C, K, V), asked_outside[walk](C, K, J).
-view asked_outside(C, K, J).
 asked_outside[walk](C, K, J) :- call[value](C), does[walk](C, at(K, J)).
 -- (nothing lies on a text: `value = path.slice(1)`)
 outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)), not a_piece[walk](C).
@@ -179,9 +178,8 @@ does[walk](P, made(K, V))  :- does[walk](P, made(copied, S)), node_of[flow](S, L
 lands[walk](V, J)          :- does[walk](O, made(K, V)), this_asks[walk](O, K, J).
 this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does[walk](T, at(K, J)).
 this_asks[walk](O, K, J)   :- in_literal[walk](X, O), of_this[walk](X, at(K, J)).
-this_asks[walk](O, K, R)   :- this_open[walk](O, T), asks_by[walk](T, K, R), does[walk](O, made(K, _)).
-this_open[walk](O, T)      :- in_literal[walk](X, O), does[walk](X, T), full[walk](T).
-this_open[walk](O, as(F, -1)) :- does[walk](O, as(F, -1)), full[walk](as(F, -1)).
+this_asks[walk](O, K, R)   :- lit_full[walk](O, T), asks_by[walk](T, K, R), does[walk](O, made(K, _)).
+this_asks[walk](O, K, R)   :- does[walk](O, as(F, -1)), does[walk](O, made(K, _)), full[walk](as(F, -1)), asks_by[walk](as(F, -1), K, R).
 rd_t[walk](rd(T, K))       :- this_asks[walk](_, K, rd(T, K)).
 -- the same where the object is there and is stood on `base` after: `Object.setPrototypeOf(instance, base)`
 does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P), not proto[walk](X, _), not own_layer[walk](X, P).

@@ -3,7 +3,7 @@
 -- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
 -- handlers a router keeps and its `match` gives back,
 -- functions that came in an object of options, of an object a cast names, or in a row of a table, functions kept in a list or a table that
--- somebody else made.
+-- somebody else made, what the program lays under a symbol of its own on a thing Node made.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("casts.ts", 6, "casts.ts", 12).  bn_ran("casts.ts", 7, "casts.ts", 13).  bn_ran("casts.ts", 11, "casts.ts", 13).
@@ -35,6 +35,11 @@ bn_ran("handler.js", 5, "handler.js", 4).  bn_ran("handler.js", 6, "handler.js",
 bn_ran("handler.js", 7, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 7).
 bn_ran("hooks.ts", 9, "hooks.ts", 5).  bn_ran("hooks.ts", 10, "hooks.ts", 3).  bn_ran("hooks.ts", 10, "hooks.ts", 4).
 bn_ran("hooks.ts", 12, "hooks.ts", 8).  bn_ran("hooks.ts", 13, "hooks.ts", 8).  bn_ran("hooks.ts", 14, "hooks.ts", 8).
+bn_ran("host-own.js", 10, "host-own.js", 13).  bn_ran("host-own.js", 13, "host-own.js", 7).  bn_ran("host-own.js", 13, "host-own.js", 8).
+bn_ran("host-own.js", 32, "host-own.js", 15).  bn_ran("host-own.js", 37, "host-own.js", 21).  bn_ran("host-own.js", 40, "host-own.js", 43).
+bn_ran("host-own.js", 45, "host-own.js", 18).  bn_ran("host-own.js", 49, "host-own.js", 19).  bn_ran("host-own.js", 55, "host-own.js", 15).
+bn_ran("host-own.js", 61, "host-own.js", 64).  bn_ran("host-own.js", 56, "host-own.js", 24).  bn_ran("host-own.js", 57, "host-own.js", 35).  bn_ran("host-own.js", 65, "host-own.js", 68).
+bn_ran("host-own.js", 68, "host-own.js", 60).  bn_ran("host-own.js", 68, "host-own.js", 61).
 bn_ran("method-by-name.js", 5, "method-by-name.js", 6).  bn_ran("method-by-name.js", 5, "method-by-name.js", 7).  bn_ran("method-by-name.js", 9, "method-by-name.js", 3).
 bn_ran("method-by-name.js", 9, "method-by-name.js", 4).  bn_ran("method-by-name.js", 9, "method-by-name.js", 5).
 bn_ran("options.js", 5, "options.js", 8).  bn_ran("options.js", 6, "options.js", 12).  bn_ran("options.js", 16, "options.js", 27).

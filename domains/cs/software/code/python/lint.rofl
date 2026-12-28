@@ -14,5 +14,3 @@ lint_inside(T, "fld/2.2", X) :- cs_part(T), T = fld(_, X).
 lint_inside(T, "res/1.1", X) :- cs_part(T), T = res(X).
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
-shape_owed(rf491bb07, cross_product, w_models_rules_that_read_much_for_little).  -- conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py
-shape_owed(r57fbc8e2, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child
