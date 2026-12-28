@@ -108,11 +108,12 @@ fv[rust](obj(C), I, W) :- ctor_arg[rust](C, _, I, A), val[rust](A, W).
 part_of[rust](X, P, V, I) :- pattern_elem[value](P, I, X), crate_ctor[rust](P, V).
 part_of[rust](X, P, V, K) :- pattern_prop[value](P, K, X), crate_ctor[rust](P, V).
 takes[rust](X, Ob, K)      :- part_of[rust](X, P, V, K), val[rust](P, Ob), obj_type[rust](Ob, V).
--- of an input: the field of(V, K), which only an object of V has
-val[rust](X, inf(F, J, of(V, K))) :- part_of[rust](X, P, V, K), val[rust](P, in(F, J)).
-part_key[rust](V, K) :- part_of[rust](_, _, V, K).
-parted[rust](Ob, K, V)     :- part_key[rust](V, K), obj_type[rust](Ob, V).
-fv[rust](Ob, of(V, K), W)  :- parted[rust](Ob, K, V), fv[rust](Ob, K, W).
+-- of an input: the field itself, Fd, which only an object of V has
+val[rust](X, inf(F, J, Fd)) :- own_part[rust](X, P, Fd), val[rust](P, in(F, J)).
+own_part[rust](X, P, Fd)   :- part_of[rust](X, P, V, K), has[type](V, Fd), key[type](Fd, K).
+own_field[rust](V, K, Fd)  :- part_of[rust](_, _, V, K), has[type](V, Fd), key[type](Fd, K).
+parted[rust](Ob, K, Fd)    :- own_field[rust](V, K, Fd), obj_type[rust](Ob, V).
+fv[rust](Ob, Fd, W)        :- parted[rust](Ob, K, Fd), fv[rust](Ob, K, W).
 deep_part[rust](X, V, K)   :- part_of[rust](X, P, V, K), val[rust](P, inf(_, _, _)).
 val[rust](X, W)            :- obj_type[rust](Ob, V), deep_part[rust](X, V, K), fv[rust](Ob, K, W).
 
@@ -335,8 +336,10 @@ param_kind[rust](F, I, K) :- param[value](F, I, P), kind_at[rust](P, K).
 kind_in[rust](F, I) :- param_kind[rust](F, I, _).
 in_obj[rust](F, I, Ob) :- entered[rust](F, I, Ob), is_obj[rust](Ob).
 in_obj[rust](F, I, Ob) :- entered_from[rust](F, I, F2, I2), in_obj[rust](F2, I2, Ob).
-in_obj[rust](F, I, Ob) :- entered_field[rust](F, I, F2, I2, K), in_obj[rust](F2, I2, Ob2), fv[rust](Ob2, K, Ob), is_obj[rust](Ob).
-in_field[rust](F, I, K, L) :- asked_field[rust](F, I, K), in_obj[rust](F, I, Ob), field_lit[rust](Ob, K, L).
+entered_of[rust](Ob, K, F, I) :- entered_field[rust](F, I, F2, I2, K), in_obj[rust](F2, I2, Ob).
+in_obj[rust](F, I, Ob) :- entered_of[rust](Ob2, K, F, I), fv[rust](Ob2, K, Ob), is_obj[rust](Ob).
+asked_on[rust](Ob, K, F, I) :- asked_field[rust](F, I, K), in_obj[rust](F, I, Ob).
+in_field[rust](F, I, K, L) :- asked_on[rust](Ob, K, F, I), field_lit[rust](Ob, K, L).
 asked_field[rust](F, I, K) :- val[rust](_, inf(F, I, K)).
 field_lit[rust](Ob, K, L)  :- fv[rust](Ob, K, lit(L)).
 field_lit[rust](Ob, K, L)  :- field_from[rust](Ob, K, F, J), in_lit[rust](F, J, L).

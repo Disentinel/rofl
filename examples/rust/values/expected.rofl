@@ -22,6 +22,7 @@ val_off(extra(T, V)) :- val_extra(T, V).
 val_new(W) :- val_off(W), not val_known(W).
 val_mended(W) :- val_known(W), not val_off(W).
 alarm(val_new). alarm(val_mended).
--- computed: the text cut, the sum, the count, the year after `+= 1`; the name of a Bad is one of every input `check` is given
+-- computed: the text cut, the sum, the count, the year after `+= 1`, a slice `s[n..]`
+-- that happened to be all of s; the name of a Bad is one of every input `check` is given
 val_known(unsure("counted", 0)). val_known(unsure("counted", 1)). val_known(unsure("cut", "padded")). val_known(unsure("lent_year", 2001)).
-val_known(unsure("sum", 9)). val_known(extra("cut", " padded ")). val_known(extra("lent_year", 2000)). val_known(extra("told", "good")).
+val_known(unsure("sum", 9)). val_known(unsure("left", "text")). val_known(extra("cut", " padded ")). val_known(extra("lent_year", 2000)). val_known(extra("told", "good")).

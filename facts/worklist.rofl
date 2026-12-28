@@ -5874,10 +5874,12 @@ work(w_rust_a_written_type_still_leaves_two_impls,
 work_state(w_rust_a_written_type_still_leaves_two_impls, open).
 work(w_rust_values_are_mostly_not_named,
   "WHICH VALUES COME TO AN EXPRESSION IS THE WEAKEST ANSWER OF THE RUST MODEL (2026-12-28, 48 crates whose expressions print themselves). Of a text written in the crate and seen at a place 5967 of 20094 are named, and where they are not nothing says so: there is no open[flow] for Rust as there is for JS. Say first where the model does not know: that turns a silent miss into an honest one at every place at once.").
-work_state(w_rust_values_are_mostly_not_named, open).
+work_state(w_rust_values_are_mostly_not_named, done).
+work_closed_by(w_rust_values_are_mostly_not_named, "domains/cs/software/code/rust/unknown.rofl").
 work(w_rust_a_literal_stands_where_its_type_cannot,
-  "15 981 OF 106 139 LITERALS NAMED ARE NOT OF THE TYPE OF THE PLACE (2026-12-28): a number at a text, a text at a bool. The model carries a value through a generic call without asking its type, though ty[rust] often has it. And of 60 of the right type read 31 are false: a text at the place that holds what is cut out of it (chrono's scan, quick-xml's `pat`) 25, an address told apart just before (fst) 1, the literal of another test handed to a parser of the same shape (winnow) 5. Next: refuse a literal where ty names another; a slice of a text is not that text.").
+  "THE MODEL NAMES A TEXT WHERE ANOTHER TEXT OF THE SAME KIND STANDS (2026-12-28). A literal of another type than the place, and a piece of a text named as the text, are refused now (kind_at, slice_piece, letter_of of domains/cs/software/code/rust/values.rofl): 2967 of 85 968 literals named are of a wrong type, where 12 187 of 69 609 were. What is left is mostly one thing: a function many tests call names the input of every one of them at each of its lines, those too that only an input of one shape reaches (chrono's parse and scan, fancy-regex's Parser: 42 889 of the 59 346 literals no run showed). Next: a value under a test of itself (`match`, `starts_with`) keeps only those that pass it.").
 work_state(w_rust_a_literal_stands_where_its_type_cannot, open).
 work(w_rust_scanner_loses_an_escape_by_its_number,
   "THE SCANNER READS `\\u{29B6}` AS THE TEXT u{29B6} AND `\\x41` AS x41 (2026-12-28): cooked (domains/cs/software/code/rust/scanner/rs_tree/src/main.rs) knows the escapes of one letter only, so a character written by its number is a text that is nowhere in the program. quick-xml's table of entities and gimli's of letters are all so.").
-work_state(w_rust_scanner_loses_an_escape_by_its_number, open).
+work_state(w_rust_scanner_loses_an_escape_by_its_number, done).
+work_closed_by(w_rust_scanner_loses_an_escape_by_its_number, "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs").

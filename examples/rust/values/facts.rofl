@@ -1,6 +1,3 @@
--- root: /home/user/rofl/examples/rust/values/src
--- reads: /home/user/rofl/examples/rust/values/src/main.rs
--- reads: /home/user/rofl/examples/rust/values/Cargo.toml
 file[ast_rs]("n1106a4e5c36612c2_root", "main.rs").
 has_manifest[ast_rs]("n1106a4e5c36612c2_root").
 feature_on[ast_rs]("n1106a4e5c36612c2_root", "default").

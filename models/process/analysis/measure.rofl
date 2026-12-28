@@ -39,6 +39,7 @@ claim(rust, effects, may,  "effect_of[effect]",  "what a function does outside")
 claim(rust, values,  may,  "value flow",         "which values come to an expression").
 claim(rust, errors,  may,  "?, panic",           "where an Err or a panic is taken").
 claim(rust, taint,   may,  "tainted[taint]",     "where an outside input comes out").
+claim(rust, closed,  sure, "not value_open[flow]", "these are all the values an expression may hold").
 claim(rust, always,  sure, "guards",             "code that runs each time its function does").
 
 errs(may, miss). errs(may, extra). errs(sure, lie). errs(sure, shy).
@@ -67,6 +68,8 @@ judge(compiler, shy,   cheap, "the same: a call on every way to the return, and 
 judge(messages, miss,  kept,  "a panic says its own file and line: the output of the tests").
 judge(shown,    miss,  cheap, "a copy of the crate whose every expression prints its value while its tests run").
 judge(shown,    extra, cheap, "the type the compiler gave the expression: a literal of another type cannot be there").
+judge(shown,    lie,   cheap, "the same copy: it held another value than the ones named").
+judge(origin,   miss,  cheap, "the same copy: a text whose address is that of a literal of the crate came straight from it").
 
 judges(js, calls, record).   judges(js, calls, every).     judges(js, calls, sample).
 judges(js, values, values).  judges(js, values, sample).
@@ -81,7 +84,8 @@ judges(js, dropped, hooks).
 judges(rust, calls, record).   judges(rust, calls, sample).
 judges(rust, drops, record).   judges(rust, drops, compiler).
 judges(rust, effects, calls_of_system). judges(rust, effects, sample).
-judges(rust, values, shown).   judges(rust, values, sample).
+judges(rust, values, shown).   judges(rust, values, sample).    judges(rust, values, origin).
+judges(rust, closed, shown).   judges(rust, closed, sample).
 judges(rust, errors, record). judges(rust, errors, compiler). judges(rust, errors, messages).
 judges(rust, always, compiler).
 judges(rust, taint, vulns).    judges(rust, taint, repaired).
@@ -106,9 +110,10 @@ got(rust, drops,   miss,  compiler,  785,  1105, "2026-12-28").   -- the same by
 got(rust, drops,   extra, compiler,  865,   958, "2026-12-28").   -- 16 more hang on a type parameter and are not judged
 got(rust, effects, miss,  calls_of_system, 1326, 2150, "2026-12-28").   -- of the 824 missed the model says of 756 that it does not know; 17 crates; not seen: arguments of the program, randomness
 got(rust, effects, extra, sample,     42,     60, "2026-12-28").   -- of the 268 no trace shows; by their weight 95 % of all 1594 named can happen
-got(rust, values,  miss,  shown,    5967, 20094, "2026-12-28").   -- a text written in the crate, at each place it was seen; with numbers, times and what is computed 20995 of 376653, and the model never says it does not know; 48 crates
-got(rust, values,  extra, shown,   90158, 106139, "2026-12-28").  -- only that the literal is of the type of the place: the rest cannot be there
-got(rust, values,  extra, sample,     29,     60, "2026-12-28").   -- of the 69493 of the right type no run showed; by their weight 51 % of all named can be there
+got(rust, values,  miss,  origin,   6685,  7668, "2026-12-28").   -- a text of the crate at a place it came to straight from its literal; of the 983 missed 982 are said open; 28 crates; before the rules of this day 4751, none said
+got(rust, values,  extra, shown,   83001, 85968, "2026-12-28").   -- only that the literal is of the type of the place: the rest cannot be there; before 57422 of 69609
+got(rust, closed,  lie,   shown,    2356,  2445, "2026-12-28").   -- 22253 more places are said open, of all 24698; the lies: what a foreign macro wrote, a compare under cfg, a value behind a reference that is written
+got(rust, values,  extra, sample,     29,     60, "2026-12-28").   -- of the 69493 of the right type no run showed; by their weight 51 % of all named can be there; read before the rules of this day, and not read again
 got(rust, errors,  miss,  record,    735,   828, "2026-12-28").   -- an Err on its way through `?`; of all 93 missed the model says it does not know
 got(rust, errors,  miss,  messages,  122,   132, "2026-12-28").   -- a panic at its line, from the crates' unit tests; 3 of the 10 are said not to be known
 got(rust, errors,  extra, compiler, 4371,  5317, "2026-12-28").   -- only that a `?` sends on an Err and not a None: whether that Err ever comes is not judged, nor any panic
