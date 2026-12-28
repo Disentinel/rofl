@@ -324,3 +324,19 @@ pub fn a_text_that_is_no_guide() -> bool {
     let _on = on("a_text_that_is_no_guide");
     read::<Guide>("Ada").is_err()
 }
+
+impl Bad {
+    fn len(&self) -> i64 {
+        let _on = on("Bad::len");
+        self.0.len() as i64
+    }
+}
+fn read_or_len<T: de::DeserializeOwned>(text: &str) -> Result<T, i64> {
+    let _on = on("read_or_len");
+    let mut from = In(text.split_whitespace().peekable());
+    T::deserialize(&mut from).map_err(|bad| bad.len())
+}
+pub fn a_fault_of_the_reader() -> i64 {
+    let _on = on("a_fault_of_the_reader");
+    read_or_len::<i32>("x").unwrap_err()
+}

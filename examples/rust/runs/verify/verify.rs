@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, chosen, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -102,7 +102,7 @@ fn main() {
     all!(ways::a_channel_that_says_its_type(), ways::a_channel_known_by_what_is_sent(), ways::a_thread_local(), ways::a_closure_that_takes_a_slice(),
         ways::a_closure_that_takes_a_closure(), ways::given_a_value_later(), ways::what_a_scope_gives(), ways::a_name_a_macro_gives(),
         ways::a_cell_by_its_whole_name(), ways::a_type_by_its_other_name());
-    all!(format::a_struct_written(), format::a_struct_read(), format::a_list_of_none(), format::a_text_that_is_no_guide());
+    all!(format::a_struct_written(), format::a_struct_read(), format::a_list_of_none(), format::a_text_that_is_no_guide(), format::a_fault_of_the_reader());
     all!(places::a_pair_for_a_parameter(), places::a_wrapper_in_a_wrapper(), places::what_it_holds_is_not_said(), places::by_how_many(),
         places::a_clone_of_its_own());
     all!(kin::by_the_supertrait(), kin::a_parameter_of_a_signature(), kin::by_the_other_s_iterator(), kin::a_field_of_what_self_is(),
@@ -136,6 +136,7 @@ fn main() {
         own_code::rows_of_no_width(), own_code::each_widened(), own_code::taken_one_by_one(), own_code::what_went_well(), own_code::both_parts(), own_code::never_by_nought(), own_code::told_aloud(),
         own_code::no_word_in_it(), own_code::none_of_a_closure(), own_code::words_among(),
         own_code::not_all_are_words(), own_code::an_error_kept_in_a_block());
+    all!(chosen::a_cow_beside_a_text(), chosen::an_error_by_its_whole_path(), chosen::a_text_made_owned(), chosen::a_name_that_is_no_text(), chosen::a_slice_beside_a_list(), chosen::a_box_beside_a_list(), chosen::an_operator_called_by_a_macro(), chosen::added_whole_and_lent(), chosen::by_the_bound_of_the_holder(), chosen::met_behind_its_lending(), chosen::a_walk_within_a_walk(), chosen::a_walk_promised_in_an_option(), chosen::taken_out_unchecked());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

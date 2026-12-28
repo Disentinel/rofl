@@ -93,13 +93,11 @@ lint_given(call_effect, effect, "the effects of the standard library, said by @r
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
 shape_owed(re7a6cf6e, instance_lost, w_js_every_caller_hands_one_set).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv
-shape_owed(r19c6a784, instances_meet, w_lint_both_sides_of_one_instance).  -- comes[rust](G, p(G), F, X) :- trait_fn[rust](G), sent[rust](C, G), ask
 shape_owed(r39fba901, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
 shape_owed(r57a5ff64, instances_meet, w_lint_both_sides_of_one_instance).  -- fits[rust](G, far, T0, Y) :- bound_open[rust](P, K, J, T0), stands[rus
 shape_owed(r5d021118, instances_meet, w_lint_both_sides_of_one_instance).  -- sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), rv[rust](G, inf(G, I
 shape_owed(r64956bd3, instances_meet, w_lint_both_sides_of_one_instance).  -- binds_ty[rust](C, P, Y) :- binds_ty[rust](C, F, X), asks_with[rust](p(
 shape_owed(rb0de0be0, instances_meet, w_lint_both_sides_of_one_instance).  -- recv[rust](W, G, Ob) :- ran[rust](W, G), argval[rust](W, self, inf(F, 
-shape_owed(rc4ae6d36, instances_meet, w_lint_both_sides_of_one_instance).  -- called_on[rust](C, G, X) :- sent[rust](C, G), asked_of[rust](C, X, K, 
 shape_owed(r088ae8c6, instances_meet, w_lint_both_sides_of_one_instance).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_arou
 shape_owed(r1705e2e9, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, res(Cl)) :- rs_reach[rust](F, In, X), rs_edge[ru
 shape_owed(r426dccf8, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg

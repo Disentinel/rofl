@@ -46,8 +46,8 @@ export function seen(log: string, dir: string, tree: string) {
   const impls = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", (?:impl|trait)_item, /gm)].map((m) => m[1]));
   // and what it is given to the trait: `Index<StateID>`
   const life = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", lifetime, /gm)].map((m) => m[1]));
-  const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
-  const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
+  const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : ''), lent = (id: string | undefined): string => (id && !life.has(id) ? (kind.get(id) === 'reference_type' ? '& ' : '') + (text.get(id) ?? (kids.get(id) ?? []).map(lent).join(' ')) : '');
+  const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/&|\w+/g)?.join(' ') ?? '';
   // the type written whole, `Reg u8` of `<bits::Reg<u8>>::new`; `Reg` alone is of what its parameter is by default
   const wholeWord = (sym: string) => {
     const t = (/^<(.*?)>+(?: as .*)?::\w+(?:<.*)?$/.exec(sym)?.[1] ?? '').replace(/ as .*/, '').replace(/\[[0-9a-f]{16}\]/g, '').replace(/\w+::/g, '').match(/\w+/g) ?? [];
@@ -65,7 +65,7 @@ export function seen(log: string, dir: string, tree: string) {
     return ref + ('*['.includes(t[0]) ? t[0] : t[0] === '(' ? `(${commas + (/,\)$/.test(t) || t === '()' ? 0 : 1)}` : t.replace(/<.*/, '').split('::').pop()!);
   };
   const implOf = (id: string) => { let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!; return impl; };
-  const givenTo = (impl: string) => words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim();
+  const givenTo = (impl: string) => lent(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim();
   // the trait an impl is of, by its last word: `visit::EdgeIndexable`, `From<T>`
   const traitName = (impl: string) => { const n = traitOf.get(impl), t = typeOf.get(n ?? '') ?? n; return t && (text.get(t) ?? text.get(nameOf.get(t) ?? '')); };
   // a function declared in another's body is of no impl
