@@ -60,11 +60,11 @@ fn what_an_edit_does_not_move_is_not_evaluated_again() {
 /// or each edit is taken by delta.)
 #[test]
 fn a_hole_is_evaluated_again_and_no_layer_it_does_not_reach() {
-    let w = |more: &str, cond: &str| format!("edb(e).\nedb(z).\nsealed(provenance).\nbad(R) :- hole[$kernel](R, _).\ne(a, 2).\ne(b, 0).\nz(c).\n{more}\nper(X, V) :- e(X, N), V is 10 / N.\nbig(X) :- per(X, V), V > 1.\nsome(X) :- big(X), e(X, _).\nplain(X) :- e(X, _){cond}.\nnext(X) :- plain(X), e(X, _).\nlast(X) :- next(X), not z(X).\nboth(X) :- last(X), some(X).\n");
+    let w = |more: &str, cond: &str| format!("edb(e).\nedb(z).\nsealed(provenance).\nbad(R) :- hole[$kernel](R, _).\ne(a, 2).\ne(b, 0).\nz(c).\n{more}\nper(X, V) :- e(X, N), V is 10 / N.\nbig(X) :- per(X, V), V > 1.\nsome(X) :- big(X), e(X, _).\nmany(1) :- at_least(1, X : big(X)).\nplain(X) :- e(X, _){cond}.\nnext(X) :- plain(X), e(X, _).\nlast(X) :- next(X), not z(X).\nboth(X) :- last(X), some(X).\n");
     let asked = &["both(X)", "--state"];
     let said = steps("hole", &[w("", ""), w("", ", X != q"), w("", ""), w("z(d).", ""), w("e(d, 0).", ""), w("e(d, 1).", ""), w("", "")], asked);
     let again = |i: usize| said[i].split(" relation").next().and_then(|x| x.rsplit(' ').next()).and_then(|x| x.parse::<usize>().ok()).unwrap_or_else(|| panic!("{}", said[i]));
-    // (`plain`, and the five a hole reaches: per, bad, big, some, both)
+    // (the quorum of what may be is why no delta takes it; `plain` is evaluated again, and what a hole reaches)
     assert_eq!((again(1), again(2)), (6, 6), "{said:?}");
     assert!(again(4) > 6, "{said:?}");
 }
