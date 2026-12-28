@@ -142,8 +142,8 @@ got(rust, errors,  miss,  messages,  122,   132, "2026-12-28").   -- a panic at 
 got(rust, errors,  extra, compiler, 4371,  5317, "2026-12-28").   -- only that a `?` sends on an Err and not a None: whether that Err ever comes is not judged, nor any panic
 got(rust, always,  lie,   compiler, 34356, 35753, "2026-12-28").   -- 745 of the 1397 have nothing but a panic between; 54722 calls met no line of the compiler
 got(rust, always,  shy,   compiler, 34356, 34573, "2026-12-28").   -- the same calls: one the compiler folds away is counted for neither
-got(rust, taint,   miss,  vulns,      33,    49, "2026-12-28").   -- closed holes of RustSec with a line; races and rights left out before the count
-got(rust, taint,   extra, repaired,    3,    29, "2026-12-28").   -- fell silent on the repaired version; 582 of all 1258 sinks have a way, so naming one says little
+got(rust, taint,   miss,  vulns,      43,    49, "2026-12-28").   -- closed holes of RustSec with a line, by the inputs the model knows itself; 47 where the input the notice names is one
+got(rust, taint,   extra, repaired,   17,    37, "2026-12-28").   -- the very input the notice names reaches a sink before the repair in 37 of 44 pairs, and after it in 17 no more; before the checks were read 1 of 25
 -- a judge tried, whose answer was that the model says nothing: no row of dead_site at any call of 25 repositories
 silent_claim(js, dead).
 edb(silent_claim).

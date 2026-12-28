@@ -8318,6 +8318,8 @@ check_file("rust_taint", "domains/cs/software/code/rust/summaries.rofl").
 check_file("rust_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/taint-sinks.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/taint-checks.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/std/taint.rofl").
 check_file("rust_taint", "domains/cs/software/code/rust/std/taint-oracle.rofl").
 check_file("rust_taint", "examples/rust/taint/expected.rofl").
@@ -8344,6 +8346,8 @@ check_file("checks_rust", "domains/cs/software/code/rust/drops.rofl").
 check_file("checks_rust", "domains/cs/software/code/graph/effects/vocabulary.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/taint-sinks.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/taint-checks.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/taint.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/checks/checks.rofl").

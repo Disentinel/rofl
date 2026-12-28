@@ -153,6 +153,7 @@ shape_met(r5f10f348, 6, 1, 0).  -- gives_by[rust](C, V, K, J, p(P), P) :- gives_
 shape_met(r5fc652b1, 6, 138, 0).  -- elem_method[rust](Key, Name, G) :- field_type[rust](_, Key, Tn), tyarg[rust](Tn, 0, A), denotes[rust](A, D), own_fn[rust](D, Name, G).
 shape_met(r607cd866, 8, 1, 0).  -- dyn_stands[rust](D, P, X) :- dyn_open[rust](D, P, U), stands_any[rust](U, X).
 shape_met(r60f4b645, 0, 0, 0).  -- over_at[rust](G, 0) :- over_of[rust](_, _, _, G), not over_later[rust](G, _).
+shape_met(r61b4f497, 2, 1, 1).  -- path_text[rust](B, T) :- import_leaf[rust](B), in_import[rust](_, X), assign[value](X, B, P), path_text[rust](P, T).
 shape_met(r61ebac32, 1048, 1, 0).  -- ty[rust](X, T) :- taken_part[rust](T0, I, X), part[rust](T0, I, T).
 shape_met(r62fc8dd0, 453, 1, 1).  -- spec_kin[rust](D, W, Name, G, J, X) :- impl_type[rust](I, D), impl_word[rust](I, W), impl_fn[rust](I, Name, G), declared[value](I, Tn), tyarg[rust](Tn
 shape_met(r63496311, 264, 1, 0).  -- wanted_in[rust](X, T) :- wanted_in[rust](C, T), method_at[rust](C, N, M), rs_same_value(M), asks_of[rust](N, X, _).

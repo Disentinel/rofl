@@ -5,4 +5,5 @@ lint_inside(T, "arg/2.1", X) :- cs_part(T), T = arg(X, _).
 lint_inside(T, "arg/2.2", X) :- cs_part(T), T = arg(_, X).
 lint_inside(T, "src/1.1", X) :- cs_part(T), T = src(X).
 lint_inside(T, "of/1.1", X) :- cs_part(T), T = of(X).
+lint_inside(T, "part/1.1", X) :- cs_part(T), T = part(X).
 

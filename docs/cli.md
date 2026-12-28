@@ -1909,10 +1909,17 @@ iterator's closures, a field of its type), by `+`, a macro (`format!`, an inline
 effect (`Command::new(x)`, `.arg(x)`, `.trim()`), into the value it is called on where that value keeps it (a type std
 makes `Extend`, a method answering its own type: `c.arg(x)`), and across a call of the crate by what its function says
 of its parameters (its result, a sink, a field). A number carries nothing: a method every return of which std's surface
-types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number. Ask `rofl ask
+types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number.
+**A check stops the danger it speaks of, and no other** (`taint-checks.rofl`): a path climbs (`..`), is absolute, or is
+a link in a listed folder; a command is another program, a flag, a text a shell reads. `cut[taint](X, Danger)` is where
+one ends: `contains("..")` left by a `return`, `components()` that are all `Normal`, `canonicalize` with `starts_with`,
+`file_name()`, a set of allowed characters or words, a `--` before the argument, `is_symlink` skipped, and the same in a
+function of the crate that answers yes, `Ok` or `Some` only then. The text of an error carries nothing. The calls of
+tokio, async_std, smol and fs_err that repeat std's, `OpenOptions`, `symlink`, the second path of a copy, and the
+requests of reqwest, ureq and curl are sinks too (`taint-sinks.rofl`). Ask `rofl ask
 'tainted[taint](S, Src, K)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_taint` (`examples/rust/taint`:
-the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 20, 0,
-0 of 20, no path from 10 clean cases).
+the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 40, 0,
+0 of 40, no path from 28 clean cases).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.

@@ -5985,7 +5985,13 @@ work(w_rust_drops_the_library_makes,
 work_state(w_rust_drops_the_library_makes, open).
 work(w_rust_taint_sinks_and_sources_missing,
   "16 OF 49 CLOSED VULNERABILITIES OF RustSec ARE NOT NAMED (2026-12-28). Nine have no sink at the line: tokio::fs and other crates' own files, a call through ffi, std::os::unix::fs::symlink, open on OpenOptions built elsewhere. Seven have the sink and no way: what comes out of an archive or from a server is no source, a closure given to spawn_blocking is not followed. And 582 of 1258 sinks have a way at all, 26 of 29 repaired versions are still named: a check on the way changes nothing, as in w_js_taint_does_not_see_a_check.").
-work_state(w_rust_taint_sinks_and_sources_missing, open).
+work_state(w_rust_taint_sinks_and_sources_missing, done).
+work(w_rust_taint_checks_it_cannot_read,
+  "19 OF 37 REPAIRED VERSIONS OF RustSec CRATES ARE STILL NAMED (2026-12-28). A list checked as a whole and used elsewhere (mozwire, uncbv), a check inside a loop over a constant list (afire), a closure folded over the parts (hyper-staticfile), an enum that answers (gix 0.41), a file opened and judged by its handle (rio-vt, sequoia), a check that stands only under one arm (tar 0.4.15), an alias of a number (sudo-rs, libc::uid_t), a policy of allowed addresses (astral, webpage), a program looked up in PATH by the crate itself (grep-cli, git-delta). webbrowser 0.8.3 is rightly named: $BROWSER is still open there. Next: the alias of a number and the loop over a constant list, one rule each.").
+work_state(w_rust_taint_checks_it_cannot_read, open).
+work(w_rust_taint_ways_not_followed,
+  "IN 7 OF 44 PAIRS THE INPUT THE NOTICE NAMES DOES NOT REACH A SINK (2026-12-28), and 6 lines of 49 are named by no input the model knows itself. A handler built of filters (warp), an entry a C library writes into (compress-tools), a module placed by #[cfg_attr(.., path = ..)] (webbrowser 1.2.1), a program looked up in PATH (grep-cli). Three are the price of the checks: tar 0.4.35, tar 0.4.44 and static-web-server clean the name of the entry, and the hole is a link made earlier, which no rule sees.").
+work_state(w_rust_taint_ways_not_followed, open).
 work(w_rust_misses_the_mended_judge_shows,
   "225 CALLS OF 59 FOREIGN CRATES ARE MISSED, HALF OF THEM NEVER SEEN BEFORE (2026-12-28, f_the_judge_of_rust_lost_a_quarter_of_the_calls; @rust of d904b9e, without the fifth round of w_rust_types_through_serde). winnow 24, ron 25, bytes 17, bigdecimal 17, itertools 16, petgraph 15. Next: ask the records again after that round and sort what is left by cause.").
 work_state(w_rust_misses_the_mended_judge_shows, open).
