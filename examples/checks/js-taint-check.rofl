@@ -30,4 +30,8 @@ field_sink("show"). field_sink("count"). field_sink("first"). field_calm("calm")
 sink_in(Name) :- sinks_arg[taint](_, _, S, command), at[tree](S, "src/fields.js", _), inside[tree](F, S), fn_name[code](F, Name).
 taint_missing(Name) :- field_sink(Name), not sink_in(Name).
 taint_extra(Name) :- field_calm(Name), sink_in(Name).
+-- the environment in an object: its other keys are no settings
+taint_extra("mode") :- config_read[taint]("mode", _).
+taint_missing(Name) :- case_fn(F, Name), Name = "job_mode", not job_home(F).
+job_home(F) :- config_read[taint]("HOME_OF_JOB", M), inside[tree](F, M).
 alarm(taint_missing).  alarm(taint_extra).
