@@ -34,14 +34,15 @@ impl TextOrder {
         let mut t = Texts::default();
         let vals: Vec<(u32, Val)> = vals.into_iter().map(|v| (t.add(v), v)).collect();
         let rank = |sep: u8| -> HashMap<Val, u32> {
-            let mut ix = vals.clone();
-            ix.sort_unstable_by(|a, b| t.cmp(a.0, b.0, sep));
+            let mut ix: Vec<(Head, u32, Val)> = vals.iter().map(|&(at, v)| (t.head(at, sep), at, v)).collect();
+            let cmp = |a: &(Head, u32, Val), b: &(Head, u32, Val)| a.0.cmp(b.0).unwrap_or_else(|| t.cmp(a.1, b.1, sep));
+            ix.sort_unstable_by(cmp);
             let mut r = 0u32;
-            ix.iter().enumerate().map(|(n, &(at, v))| {
-                if n > 0 && t.cmp(ix[n - 1].0, at, sep) != Ordering::Equal {
+            ix.iter().enumerate().map(|(n, x)| {
+                if n > 0 && cmp(&ix[n - 1], x) != Ordering::Equal {
                     r += 1;
                 }
-                (v, r)
+                (x.2, r)
             }).collect()
         };
         TextOrder { mid: rank(b','), last: rank(b')') }
@@ -70,6 +71,19 @@ struct Way {
     jump: u32,
     label: u64,
     sum: u64,
+}
+
+/// The first eight signs of a value's text and how many of them it has: most pairs are told apart by these, with no
+/// node read.
+#[derive(Clone, Copy)]
+struct Head(u64, u8);
+
+impl Head {
+    /// None where the signs both have are the same.
+    fn cmp(self, o: Head) -> Option<Ordering> {
+        let same = (self.0 ^ o.0).leading_zeros() / 8;
+        (same < self.1.min(o.1) as u32).then(|| self.0.cmp(&o.0))
+    }
 }
 
 const FIRST: usize = 0;
@@ -142,6 +156,19 @@ impl Texts {
             let ways = [t.way(FIRST, first, name), t.way(LAST, last, but_last)];
             t.put(Node { val: v, text, name, args: (from, t.args.len()), ways })
         })
+    }
+
+    /// The head of `n`'s text and then `sep`; a term's goes as far as its first bracket.
+    fn head(&self, n: u32, sep: u8) -> Head {
+        let n = &self.nodes[n as usize];
+        let end = if n.args.0 == n.args.1 { sep } else { b'(' };
+        let mut b = [0u8; 8];
+        let mut len = 0;
+        for (to, &c) in b.iter_mut().zip(self.bytes.as_bytes()[n.text.0..n.text.1].iter().chain(std::iter::once(&end))) {
+            *to = c;
+            len += 1;
+        }
+        Head(u64::from_be_bytes(b), len)
     }
 
     fn written(&mut self, f: impl FnOnce(&mut String)) -> (usize, usize) {
