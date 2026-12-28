@@ -1,0 +1,7 @@
+-- expect-refusal: and each waits for the other: neither can be settled first
+-- hs_a asks for the very hole it leaves, which only the hole of hs_b, said late, makes it leave.
+edb(hs_w).
+hs_w(a, 3). hs_w(b, 2).
+hs_p(X, M) :- hs_w(X, N), M is 6 / (N - 3).
+hs_b(X, Y) :- hs_p(X, Y), hole[$kernel](_, arith_zero_divisor).
+hs_a(X, Y) :- hs_p(X, Y), hole[$kernel](_, support_withdrawn).

@@ -1,0 +1,7 @@
+-- expect-refusal: and each waits for the other: neither can be settled first
+-- hh_a asks for the hole hh_b leaves and hh_b for the one hh_a leaves: whichever ran first would miss the other's.
+edb(hh_w).
+hh_w(f, 3).
+hh_p(X, M) :- hh_w(X, N), M is 6 / (N - 3).
+hh_a(X, Y) :- hh_p(X, Y), not hole[$kernel](_, support_withdrawn).
+hh_b(X, Y) :- hh_a(X, Y), hole[$kernel](_, support_withdrawn).

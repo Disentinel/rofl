@@ -1242,7 +1242,7 @@ pub fn scanned_facts(src: &str) -> usize {
     for l in src.lines() {
         if skip > 0 { skip -= 1; continue; }
         let num = |l: &str, k: usize| l.split(' ').nth(k).and_then(|x| x.parse::<usize>().ok()).unwrap_or(0);
-        if l.starts_with("T ") { skip = num(l, 1); } else if l.starts_with("R ") { n += num(l, 4); skip = num(l, 3); } else if fact(l) { n += 1; }
+        if l.starts_with("T ") { skip = num(l, 1); } else if l.starts_with("R ") { n = num(l, 4).saturating_add(n); skip = num(l, 3); } else if fact(l) { n += 1; }
     }
     n
 }
@@ -1259,13 +1259,14 @@ pub fn columns(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
 /// A text of columns read a block at a time, so a load of millions of facts never holds a clause of each.
 pub struct Columns<'a> {
     lines: std::iter::Enumerate<std::str::Lines<'a>>,
+    size: usize,
     table: Vec<Term>,
     text: String,
 }
 
 impl<'a> Columns<'a> {
     pub fn new(src: &'a str) -> Self {
-        Columns { lines: src.lines().enumerate(), table: Vec::new(), text: String::new() }
+        Columns { lines: src.lines().enumerate(), size: src.len(), table: Vec::new(), text: String::new() }
     }
 
     /// The clauses up to the end of the next block of rows, or of the text.
@@ -1284,10 +1285,10 @@ impl<'a> Columns<'a> {
                 Some("T") => {
                     let Some(size) = w.next().and_then(|x| x.parse::<usize>().ok()) else { return Some(Err(bad(n, "T takes the number of terms"))) };
                     self.table.clear();
-                    self.table.reserve(size);
+                    self.table.reserve(size.min(self.size));
                     for _ in 0..size {
                         let Some((n, t)) = self.lines.next() else { return Some(Err(bad(n, "the table ends early"))) };
-                        let (k, v) = t.split_at(t.len().min(2));
+                        let (k, v) = t.split_at_checked(2).unwrap_or_default();
                         self.table.push(match k {
                             "a " => Term::atom(h.intern(v)),
                             "s " => Term::str(h.intern(&unescape_col(v))),
@@ -1300,9 +1301,10 @@ impl<'a> Columns<'a> {
                     let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Some(Err(bad(n, "R takes REL BOOK ARITY ROWS"))) };
                     let Ok(arity) = arity.parse::<usize>() else { return Some(Err(bad(n, "arity"))) };
                     let Ok(rows) = rows.parse::<usize>() else { return Some(Err(bad(n, "rows"))) };
+                    let Some(cells) = cells(arity, rows, self.size) else { return Some(Err(bad(n, "a block of more rows than the text holds"))) };
                     let rel = h.intern(rel);
                     let book = if book == "-" { Book::Bare } else { Book::Named(h.intern(book)) };
-                    let mut args = vec![Term::atom(rel); rows * arity];
+                    let mut args = vec![Term::atom(rel); if arity == 0 { 0 } else { cells }];
                     for j in 0..arity {
                         let Some((n, col)) = self.lines.next() else { return Some(Err(bad(n, "the block ends early"))) };
                         let Some(xs) = base36(col, rows) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
@@ -1332,6 +1334,11 @@ impl<'a> Columns<'a> {
         }
         (!out.is_empty()).then_some(Ok((None, out)))
     }
+}
+
+/// The cells of a block of the column form; None where a text of `size` bytes cannot hold them.
+pub fn cells(arity: usize, rows: usize, size: usize) -> Option<usize> {
+    rows.checked_mul(arity.max(1)).filter(|&n| n <= size)
 }
 
 /// The first `most` words of a column line, each a number in base 36, a space between; None at a word that is none.

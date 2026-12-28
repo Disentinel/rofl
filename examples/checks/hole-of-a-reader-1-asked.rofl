@@ -1,0 +1,19 @@
+-- examples/checks/hole-of-a-reader-1-asked.rofl: a rule that asks for a hole and leaves one is asked before the rules that
+-- ask for its own. hr_q passes on what hr_p left unknown and hr_t meets a fault, each only where a hole is; hr_why must
+-- see both, hr_s the fault of hr_t, and hr_fine must not say that nothing was left out. hr_no leaves nothing: what it
+-- negates is there, whatever hr_p is.
+edb(hr_n). edb(hr_w).
+hr_n(c).
+hr_w(f, 3). hr_w(g, 5).
+hr_p(X, M) :- hr_w(X, N), M is 6 / (N - 3).
+hr_q(X, Y) :- hr_p(X, Y), hole[$kernel](_, arith_zero_divisor).
+hr_t(X, Y) :- hr_n(X), hole[$kernel](_, arith_zero_divisor), Y is X + 1.
+hr_s(X, Y) :- hr_p(X, Y), hole[$kernel](_, arith_type_error).
+hr_no(X, Y) :- hr_p(X, Y), not hole[$kernel](_, arith_zero_divisor).
+hr_why(X, W) :- hr_n(X), hole[$kernel](_, W).
+hr_fine(X) :- hr_n(X), not hole[$kernel](_, support_withdrawn).
+-- expect-row: hr_why[main](c,arith_zero_divisor)
+-- expect-row: hr_why[main](c,arith_type_error)
+-- expect-row: hr_why[main](c,support_withdrawn)
+-- expect-row: hr_s[main](g,3)
+-- expect-no-row: hr_fine[main](c)
