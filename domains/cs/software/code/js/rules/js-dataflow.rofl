@@ -1054,6 +1054,73 @@ decided[code](E, true)  :- logic_op[code](E, "||", L, _), decided[code](L, true)
 decided[code](E, true)  :- logic_op[code](E, "||", _, R), decided[code](R, true).
 decided[code](E, B)     :- logic_op[code](E, "||", L, R), decided[code](L, false), decided[code](R, B).
 
+-- ...and a test the text around it decides (`3 > 4`, `const DEBUG = false; if (DEBUG)`, `!(a ? true : true)`): asked of
+-- the tests down to what they are made of, and only a name nothing writes again is read through
+settled_way(true, truthy). settled_way(false, falsy).
+fold_ask[code](E) :- executes_if[value](_, E, How), lit_how(How).
+fold_ask[code](X) :- fold_ask[code](E), un_op[code](E, "!", X).
+fold_ask[code](X) :- fold_ask[code](E), passes[value](E, X).
+fold_ask[code](X) :- fold_ask[code](E), gives[value](E, X), not assign[value](E, _, _).
+fold_ask[code](X) :- fold_ask[code](E), bin_op[code](E, Op, X, _), fold_op(Op, _).
+fold_ask[code](X) :- fold_ask[code](E), bin_op[code](E, Op, _, X), fold_op(Op, _).
+fold_ask[code](X) :- fold_ask[code](E), fold_into[code](E, X).
+edb(fold_op).
+fold_op("<", order). fold_op(">", order). fold_op("<=", order). fold_op(">=", order).
+fold_op("===", same). fold_op("!==", same). fold_op("==", same). fold_op("!=", same).
+edb(settled_decl).
+settled_decl(const). settled_decl(let).
+fold_into[code](E, X) :- fold_ask[code](E), sees_binder[code](E, D), decl[value](D, K), settled_decl(K), binder[code](D, _, X, _),
+                         not reassigned[flow](D), not apart_writes[code](D).
+-- a function called where it is written gives what its first statement returns
+fold_into[code](E, X) :- fold_ask[code](E), call[value](E), callee[value](E, W), called_there[code](W, F), sync_body[code](F),
+                         gives_at_once[code](F, X).
+called_there[code](F, F) :- callee[value](_, F), fn_node[code](F).
+called_there[code](W, F) :- called_there[code](X, F), passes[value](W, X).
+gives_at_once[code](F, X) :- called_there[code](_, F), returns[value](F, X).
+gives_at_once[code](F, X) :- called_there[code](_, F), body[value](F, B), seq_at[code](B, 0, S), returns[value](S, X).
+-- `[a] = v`, `({ a } = v)`, `for (a of vs)`: a write the plain assignments do not show
+apart_writes[code](D) :- taken_apart[code](I), sees_binder[code](I, D).
+taken_apart[code](I) :- pattern_elem[value](_, _, I). taken_apart[code](I) :- pattern_prop[value](_, _, I).
+taken_apart[code](I) :- rest_elems[value](_, _, I).   taken_apart[code](I) :- rest_props[value](_, I).
+taken_apart[code](I) :- iterates[value](_, I, _).     taken_apart[code](I) :- enumerates[value](_, I, _).
+
+fold[code](E, V) :- fold_ask[code](E), literal[value](E, V).
+fold[code](E, B) :- fold_ask[code](E), un_op[code](E, "!", X), decided[code](X, C), truth_not(C, B).
+fold[code](E, V) :- fold_from[code](E, X), fold[code](X, V).
+-- where the value of E is that of X
+fold_from[code](E, X) :- fold_ask[code](E), passes[value](E, X).
+fold_from[code](E, X) :- fold_into[code](E, X).
+fold_from[code](E, X) :- fold_ask[code](E), gives[value](E, X), executes_if[value](X, T, How), decided[code](T, B), settled_way(B, How),
+                         not logical[value](E, _, _, _).
+fold_from[code](E, R) :- fold_ask[code](E), logic_op[code](E, "&&", L, R), decided[code](L, true).
+fold_from[code](E, L) :- fold_ask[code](E), logic_op[code](E, "&&", L, _), decided[code](L, false).
+fold_from[code](E, R) :- fold_ask[code](E), logic_op[code](E, "||", L, R), decided[code](L, false).
+fold_from[code](E, L) :- fold_ask[code](E), logic_op[code](E, "||", L, _), decided[code](L, true).
+fold_two[code](E, Op, V, W) :- fold_ask[code](E), bin_op[code](E, Op, L, R), fold_op(Op, _), fold[code](L, V), fold[code](R, W).
+fold_ints[code](E, Op, V, W) :- fold_two[code](E, Op, V, W), int is type_of(V), int is type_of(W).
+fold[code](E, true)  :- fold_ints[code](E, "<", V, W), V < W.    fold[code](E, false) :- fold_ints[code](E, "<", V, W), V >= W.
+fold[code](E, true)  :- fold_ints[code](E, ">", V, W), V > W.    fold[code](E, false) :- fold_ints[code](E, ">", V, W), V <= W.
+fold[code](E, true)  :- fold_ints[code](E, "<=", V, W), V <= W.  fold[code](E, false) :- fold_ints[code](E, "<=", V, W), V > W.
+fold[code](E, true)  :- fold_ints[code](E, ">=", V, W), V >= W.  fold[code](E, false) :- fold_ints[code](E, ">=", V, W), V < W.
+edb(same_op).
+same_op("===", true, false). same_op("!==", false, true). same_op("==", true, false). same_op("!=", false, true).
+fold[code](E, B)     :- fold_two[code](E, Op, V, V), same_op(Op, B, _).
+fold[code](E, B)     :- fold_two[code](E, Op, V, W), same_op(Op, _, B), V != W, T is type_of(V), T is type_of(W), fold_kind(T).
+edb(fold_kind).
+fold_kind(int). fold_kind(string).
+
+decided[code](E, false) :- fold[code](E, V), falsy_value(V).
+decided[code](E, true)  :- fold[code](E, V), not falsy_value(V).
+decided[code](E, B)     :- fold_from[code](E, X), decided[code](X, B).
+decided[code](E, true)  :- fold_ask[code](E), mark[value](E, M), always_true(M).
+decided[code](E, true)  :- fold_ask[code](E), fn_node[code](E).
+edb(always_true).
+always_true(object). always_true(array). always_true(regexp). always_true(class). always_true(construct).
+
+-- WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
+left_for_good[code](B, I) :- completes_abruptly[code](S), seq_at[code](B, I, S), not repeats[value](B, S), not label_escaped[code](S).
+dead_arm[code](S) :- left_for_good[code](B, I), seq_at[code](B, J, S), I < J, not finalizes[value](S, _), not hoisted[value](S, _).
+
 dead_arm[code](A) :- decided[code](T, false), arm_under[code](A, T, truthy).
 dead_arm[code](A) :- decided[code](T, true), arm_under[code](A, T, falsy).
 dead_arm[code](A) :- decided[code](T, false), logical[value](_, "&&", T, A).

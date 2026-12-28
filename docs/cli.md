@@ -1532,6 +1532,10 @@ and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops E
 2 serial pairs, 10 floating promises, 6 shared bindings). Checked by `npm test` as `js_concurrency` over
 `examples/checks/concurrency/src`: each case owes what its name says, and ESLint's `require-atomic-updates` and
 `no-await-in-loop` agree line by line.
+A callback run in a later turn is a wait too: `race[task](W, C)` with C the call that hands it on,
+`stale_use[task](Use, Test, C)` a place asked before the turn and used after it while another function writes it, and
+`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path. The order in which
+events come is not modelled (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
