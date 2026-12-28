@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 106 | 52 | 8 | 43 | 1 | 205 | 25 | 1 | 6 | 0 |
+| [js-answers](js-answers.rofl.md) | 106 | 52 | 8 | 43 | 1 | 206 | 25 | 1 | 6 | 0 |
 | [js-api-effects](js-api-effects.rofl.md) | 250 | 71 | 4 | 57 | 2 | 383 | 31 | 5 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
@@ -39,15 +39,15 @@
 | [js-text](js-text.rofl.md) | 278 | 123 | 15 | 101 | 3 | 421 | 40 | 2 | 26 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
-| [js-walk-arms](js-walk-arms.rofl.md) | 305 | 131 | 2 | 123 | 0 | 581 | 46 | 4 | 20 | 0 |
+| [js-walk-arms](js-walk-arms.rofl.md) | 327 | 144 | 2 | 136 | 0 | 629 | 53 | 4 | 20 | 0 |
 | [js-walk-closures](js-walk-closures.rofl.md) | 162 | 84 | 4 | 80 | 3 | 466 | 29 | 0 | 4 | 0 |
 | [js-walk-container](js-walk-container.rofl.md) | 41 | 29 | 5 | 24 | 0 | 93 | 5 | 0 | 2 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 39 | 23 | 0 | 23 | 0 | 99 | 8 | 0 | 3 | 0 |
 | [js-walk-derived](js-walk-derived.rofl.md) | 90 | 58 | 7 | 51 | 0 | 268 | 19 | 0 | 0 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 246 | 108 | 5 | 103 | 0 | 584 | 47 | 0 | 3 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 233 | 100 | 5 | 95 | 0 | 546 | 45 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 76 | 40 | 7 | 32 | 0 | 177 | 11 | 0 | 8 | 0 |
 | [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
-| [js-walk-language](js-walk-language.rofl.md) | 750 | 236 | 18 | 188 | 5 | 1358 | 104 | 9 | 38 | 0 |
+| [js-walk-language](js-walk-language.rofl.md) | 751 | 236 | 18 | 188 | 5 | 1359 | 104 | 9 | 38 | 0 |
 | [js-walk-lists](js-walk-lists.rofl.md) | 281 | 125 | 10 | 113 | 0 | 607 | 45 | 0 | 6 | 0 |
 | [js-walk-literals](js-walk-literals.rofl.md) | 131 | 65 | 2 | 61 | 0 | 287 | 21 | 0 | 9 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 8 | 37 | 0 | 186 | 8 | 0 | 3 | 0 |
@@ -58,16 +58,16 @@
 | [js-walk-paths](js-walk-paths.rofl.md) | 90 | 46 | 5 | 41 | 0 | 210 | 20 | 0 | 2 | 0 |
 | [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 100 | 4 | 0 | 2 | 0 |
 | [js-walk-proxy](js-walk-proxy.rofl.md) | 168 | 73 | 6 | 65 | 0 | 426 | 35 | 1 | 10 | 0 |
-| [js-walk-questions](js-walk-questions.rofl.md) | 256 | 75 | 15 | 60 | 0 | 515 | 44 | 0 | 2 | 0 |
+| [js-walk-questions](js-walk-questions.rofl.md) | 256 | 75 | 15 | 60 | 0 | 516 | 44 | 0 | 2 | 0 |
 | [js-walk-rows](js-walk-rows.rofl.md) | 112 | 64 | 5 | 59 | 0 | 275 | 20 | 0 | 9 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 174 | 73 | 15 | 57 | 0 | 443 | 33 | 0 | 9 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 238 | 133 | 9 | 121 | 0 | 593 | 50 | 0 | 15 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 300 | 171 | 9 | 159 | 0 | 736 | 64 | 0 | 16 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 117 | 38 | 4 | 34 | 0 | 249 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 162 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
-| [js-walk](js-walk.rofl.md) | 248 | 92 | 15 | 75 | 0 | 491 | 50 | 0 | 18 | 0 |
+| [js-walk](js-walk.rofl.md) | 255 | 95 | 15 | 78 | 0 | 502 | 52 | 0 | 18 | 0 |
 
-3193 heads without a phrase across these files.
+3238 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2184,6 +2184,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `if_test` in the taint and in the walk
 - `fallen_into` in the gate and in the walk
 - `stands` in the taint and in the walk
+- `guard` in the race and in the walk
 - `handed_in` in the flow and in the walk
 - `lets_out` in the error and in the walk
 - `turned` in the task and in the walk
@@ -2197,7 +2198,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `gives_handed` in the taint and in the walk
 - `handed_fn` in the flow and in the walk
 - `heard` in the effect and in the walk
-- `may` in the gate and in the walk
 - `piece` in the flow and in the walk
 - `shape` in the code and in the walk
 - `unsaid` in the gate and in the walk
@@ -2215,7 +2215,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `own_key` in the flow and in the walk
 - `open_key` in the flow and in the walk
 - `comes_to` in the gate and in the walk
-- `guard` in the race and in the walk
 - `plain` in the gate and in the walk
 - `own_param` in the typed and in the walk
 - `own_run` in the task and in the walk

@@ -376,7 +376,7 @@ lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J i
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
 handed_far[walk](F, J, A)  :- lent[walk](X, J, A), runs_plain[walk](X, F).
 result[walk](bd(C, B), J)  :- bound_call[walk](C, B), result[walk](C, J).
-enters[walk](C, F)         :- runs[walk](bd(C, _), F).
+could_enter[walk](C, F)         :- runs[walk](bd(C, _), F).
 
 -- A FUNCTION WRAPPED IN ANOTHER: `const map = awaitify(plain, 3)`, where awaitify gives back `(...args) => f.apply(this, args)`. What
 -- `map(xs, cb)` is handed, `plain` gets, of that call alone: `wr(C)`, whose arguments are those of C. (That the wrapper runs
@@ -661,7 +661,7 @@ lent[walk](em(bd(C, B)), J, A) :- tells[walk](bd(C, B), _, _), lent[walk](bd(C, 
 told_at[walk](em(C), C)    :- tells[walk](C, _, _), member_call[flow](C, _, _).
 told_at[walk](em(bd(C, B)), C) :- tells[walk](bd(C, B), _, _).
 told_at[walk](bd(X, B), C) :- told_at[walk](X, C), bound_call[walk](X, B).
-enters[walk](C, F)         :- told_at[walk](X, C), runs[walk](X, F).
+could_enter[walk](C, F)         :- told_at[walk](X, C), runs[walk](X, F).
 -- a listener with its first arguments said, `s.on('drain', this.drained.bind(this, s))`
 bound_call[walk](em(C), B) :- bind_asks[walk](B, T), jobs_in[walk](T, run(em(C))).
 bound_call[walk](em(C), B) :- does[walk](B, run(em(C))), says_args[walk](B, _, _).

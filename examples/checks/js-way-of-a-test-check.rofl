@@ -1,0 +1,14 @@
+-- js-way-of-a-test-check.rofl — a function of one test is run only by the calls on the way of that test (world js_way_of_a_test, over
+-- examples/checks/way-of-a-test/src): `draw.js` has an arm that is taken only where `signal.js` is loaded, and only one file of tests loads it.
+--   wt_ran(N, L)  the function N of a test is run by the call at the line L of draw.js
+wt_ran(N, X)     :- wt_named(F, N), enters[walk](C, F), wt_arm(C, X).
+wt_named(F, N)   :- fn_name[code](F, N), wt_of(N, _).
+wt_arm(C, around) :- arg_at[flow](C, 0, A), literal[value](A, 1).
+wt_arm(C, bare)   :- arg_at[flow](C, 0, A), literal[value](A, 2).
+wt_arm(C, page)   :- arg_at[flow](C, 0, A), literal[value](A, 3).
+edb(wt_of). wt_of("text", bare). wt_of("page", page). wt_of("both", bare). wt_of("both", page). wt_of("shown", around).
+-- (the test of `signal` never comes to the other arm; which of two arms a test takes the model does not say)
+edb(wt_open). wt_open("shown", bare).
+wt_missing(N, X) :- wt_of(N, X), not wt_ran(N, X).
+wt_extra(N, X)   :- wt_ran(N, X), not wt_of(N, X), not wt_open(N, X).
+alarm(wt_missing).  alarm(wt_extra).

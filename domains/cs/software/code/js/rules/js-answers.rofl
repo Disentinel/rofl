@@ -8,7 +8,7 @@ walked[code](C, F) :- runs[walk](C, F), news_one[walk](C), not dead_site[code](C
 news_one[walk](C) :- new[walk](C, _).
 -- `x.size` where size is a getter runs it
 walked[code](N, G) :- read_runs[walk](N, G), not dead_site[code](N).
-read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), not only_written[code](N).
+read_runs[walk](N, G) :- could_enter[walk](N, G), getter[walk](G), a_mem[walk](N), not only_written[code](N).
 read_runs[walk](N, S) :- sets[walk](N, S).
 callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
 callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
@@ -31,7 +31,7 @@ defined[code](N, D) :- given_name[code](W, N, D), given_fn[code](W, _).
 nn_name[code](N) :- given_name[code](_, N, _), string is type_of(N).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
-runs_here[code](C, F) :- walked[code](C, F).
+runs_here[code](C, F) :- walked[code](C, F), not off_its_test[walk](C, F).
 direct_effect[effect](F, E) :- de[walk](F, E), fn_or_file[walk](F).
 transitive_effect[effect](F, E) :- te[walk](F, E), fn_or_file[walk](F).
 effect_of[effect](F, E) :- direct_effect[effect](F, E).
