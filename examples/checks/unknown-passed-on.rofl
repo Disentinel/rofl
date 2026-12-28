@@ -1,0 +1,16 @@
+-- examples/checks/unknown-passed-on.rofl: what is unknown is asked once every rule has said it. up_q and up_r only pass on what
+-- up_p left unknown, and leave a hole each; what asks for the reason they give must see it (up_why), and must not
+-- conclude that nobody gave it (up_fine, which holds nowhere).
+edb(up_n). edb(up_w).
+up_n(c).
+up_w(f, 3).
+up_p(X, M) :- up_w(X, N), M is 6 / (N - 3).
+up_q(X, Y) :- up_p(X, Y).
+up_r(X) :- up_q(X, _).
+up_why(X, W) :- up_n(X), hole[$kernel](_, W).
+up_fine(X) :- up_n(X), not hole[$kernel](_, support_withdrawn).
+up_sure(X) :- up_n(X), not hole[$kernel](_, arith_overflow).
+-- expect-row: up_why[main](c,arith_zero_divisor)
+-- expect-row: up_why[main](c,support_withdrawn)
+-- expect-row: up_sure[main](c)
+-- expect-no-row: up_fine[main](c)
