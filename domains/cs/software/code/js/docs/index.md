@@ -61,13 +61,13 @@
 | [js-walk-questions](js-walk-questions.rofl.md) | 262 | 76 | 15 | 60 | 0 | 460 | 43 | 4 | 2 | 0 |
 | [js-walk-rows](js-walk-rows.rofl.md) | 121 | 72 | 5 | 66 | 0 | 282 | 19 | 1 | 9 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 175 | 74 | 15 | 57 | 0 | 432 | 32 | 1 | 9 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 321 | 184 | 9 | 172 | 0 | 782 | 66 | 0 | 16 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 345 | 197 | 9 | 185 | 0 | 843 | 70 | 0 | 18 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 118 | 39 | 4 | 34 | 0 | 242 | 27 | 1 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 162 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 261 | 98 | 15 | 79 | 0 | 490 | 51 | 4 | 18 | 0 |
 
-3187 heads without a phrase across these files.
+3200 heads without a phrase across these files.
 
 ## Proposed renames
 
