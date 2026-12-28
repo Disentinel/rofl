@@ -6068,7 +6068,16 @@ work_closed_by(w_rust_misses_the_mended_judge_shows, "domains/cs/software/code/r
 work_closed_by(w_rust_misses_the_mended_judge_shows, "examples/rust/runs/src/chosen.rs").
 work(w_rust_a_written_type_still_leaves_two_impls,
   "WHERE THE TYPES ON THE LINE ARE KNOWN THE MODEL STILL NAMES THE IMPLS OF OTHERS (2026-12-28). Of the 2999 calls named and shown by neither a run nor the machine code 60 were read: 30 are false, most an operator, a comparison or a From whose impl is chosen by both types (`num / den` of bigdecimal, `==` of bitvec, `Value::from(\"a\")` taken for From<char>, DateTime::from). The other 30 are generic functions that another caller could send there.").
-work_state(w_rust_a_written_type_still_leaves_two_impls, open).
+work_state(w_rust_a_written_type_still_leaves_two_impls, done).
+work_closed_by(w_rust_a_written_type_still_leaves_two_impls, "domains/cs/software/code/rust/types.rofl").
+work_closed_by(w_rust_a_written_type_still_leaves_two_impls, "domains/cs/software/code/rust/asked.rofl").
+work_closed_by(w_rust_a_written_type_still_leaves_two_impls, "examples/rust/runs/src/impls.rs").
+work(w_rust_code_this_build_leaves_out,
+  "THE MODEL NAMES CALLS OF CODE THIS BUILD DOES NOT HAVE (2026-12-28). Five of the nine false names left of the sixty read: a `cfg` said by a build script (im: has_specialisation; serde_json tests: fast_arithmetic, 32 rows), the vector code of another processor (hashbrown neon), a branch of a macro its default never takes (globset: `if let Some(casei) = $options.casei`, some 88 rows). To know it takes what the build said, a record of rustc's own --cfg, and not the text.").
+work_state(w_rust_code_this_build_leaves_out, open).
+work(w_rust_an_impl_by_what_a_walk_gives,
+  "AN impl CHOSEN BY THE ITEMS OF A WALK IS NOT CHOSEN (2026-12-28). `bv.extend(self.splice.by_ref())` of an `I: Iterator<Item = bool>` names Extend<BitRef> too (bitvec, bytes, minijinja: some 25 rows); only a list written in place is told by its items (`from_iter([(\"a\", 42)])`). Beside it a plain `1` in such a list stands for no type, so what `T: Into<Any>` runs for it is lost: write i32 where nothing says more. Left of the sixty as well: `Box<dyn Streamer>` of fst, the parameter of a closure a package's macro writes (petgraph defmac), a macro of the crate inside a macro of another (tera).").
+work_state(w_rust_an_impl_by_what_a_walk_gives, open).
 work(w_rust_values_are_mostly_not_named,
   "WHICH VALUES COME TO AN EXPRESSION IS THE WEAKEST ANSWER OF THE RUST MODEL (2026-12-28, 48 crates whose expressions print themselves). Of a text written in the crate and seen at a place 5967 of 20094 are named, and where they are not nothing says so: there is no open[flow] for Rust as there is for JS. Say first where the model does not know: that turns a silent miss into an honest one at every place at once.").
 work_state(w_rust_values_are_mostly_not_named, done).

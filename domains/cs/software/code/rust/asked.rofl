@@ -296,7 +296,15 @@ rs_gathers("collect", "FromIterator", "from_iter"). rs_gathers("sum", "Sum", "su
 asks_tr[rust](C, X, w("FromIterator"), "from_iter") :- method_at[rust](C, _, "collect"), made_as[rust](C, T), targ[rust](T, 0, X), std_kind[rust](T, res), word_has[rust]("FromIterator", "from_iter").
 
 -- ===================================================================== AN OPERATOR WITH ONE SIDE
-implicit[rust](N, G, operator) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, Tr, G).
+implicit[rust](N, G, operator) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, Tr, G), not one_side_else[rust](N, G).
+-- `-x` of `impl Neg for Dec` and `impl Neg for &Dec`: the one for what X is
+one_side_else[rust](N, G) :- one_side[rust](N, X, Tr), val_shape[rust](X, S), one_shape[rust](D, Tr, G, S1), S1 != S, one_shape[rust](D, Tr, _, S).
+one_side[rust](N, X, Tr) :- unary[value](N, Op, X), rs_one_side(Op, Tr), one_formed[rust](Tr).
+one_formed[rust](Tr) :- one_type[rust](_, Tr, _, N), lent_type[rust](N).
+one_type[rust](D, Tr, G, N) :- rs_one_side(_, Tr), op_impl[rust](D, Tr, G), has[value](I, G), declared[value](I, N).
+one_shape[rust](D, Tr, G, S) :- one_type[rust](D, Tr, G, N), type_shape[rust](N, S).
+shape_asked[rust](N) :- one_type[rust](_, _, _, N).
+shaped_arg[rust](X) :- one_side[rust](_, X, _).
 asks_tr[rust](N, V, w(Tr), Name) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, V), var_ty[rust](V), word_has[rust](Tr, Name).
 called_on[rust](N, G, T) :- unary[value](N, Op, X), rs_one_side(Op, _), implicit[rust](N, G, operator), ty[rust](X, T).
 edb(rs_one_side).

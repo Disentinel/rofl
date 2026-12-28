@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, chosen, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, chosen, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, impls, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -137,6 +137,7 @@ fn main() {
         own_code::no_word_in_it(), own_code::none_of_a_closure(), own_code::words_among(),
         own_code::not_all_are_words(), own_code::an_error_kept_in_a_block());
     all!(chosen::a_cow_beside_a_text(), chosen::an_error_by_its_whole_path(), chosen::a_text_made_owned(), chosen::a_name_that_is_no_text(), chosen::a_slice_beside_a_list(), chosen::a_box_beside_a_list(), chosen::an_operator_called_by_a_macro(), chosen::added_whole_and_lent(), chosen::by_the_bound_of_the_holder(), chosen::met_behind_its_lending(), chosen::a_walk_within_a_walk(), chosen::a_walk_promised_in_an_option(), chosen::taken_out_unchecked());
+    all!(impls::compared_whole_and_lent(), impls::compared_lent_and_whole(), impls::compared_both_lent(), impls::compared_once_unwrapped(), impls::cut_by_all(), impls::cut_by_a_pair(), impls::parted_by_a_number(), impls::parted_by_a_whole_number(), impls::parted_by_a_name(), impls::turned_whole_and_lent(), impls::gathered_from_pairs(), impls::gathered_from_ones(), impls::made_for_the_type_named(), impls::the_type_s_own_first(), impls::the_trait_s_when_named());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }
