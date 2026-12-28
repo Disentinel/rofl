@@ -274,7 +274,9 @@ unknown in turn; a lattice that reads one holds it as the cell's fault
 machinery of "What a hole reaches is a hole" below). It is carried once its
 relation has closed, so a conclusion that also holds by another rule, even one
 a stratum higher, is known and decides nothing. A positive rule that reads one
-leaves its conclusion out, and says so (`hole($rule(R), support_withdrawn)`). A negation over it
+leaves its conclusion out, and says so (`hole($rule(R), support_withdrawn)`). A rule that asks for
+`hole` runs once every hole it asks for is said, that of a rule which asks for one itself too; where two
+such rules wait for each other's hole, and one is left, the world is refused by their names. A negation over it
 is undecided ("Holes, as built"). A fault met past a fact that is not known is no fault: whether it is met
 at all is what is not known, and the rule's hole says that. A threshold stays monotone. As for an inner fault, the
 aggregate is holed per correlation, not per group: a grouped aggregate with no

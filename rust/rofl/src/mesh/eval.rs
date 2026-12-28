@@ -2519,9 +2519,12 @@ impl Cx {
     /// Past the layer of `hole` every hole of the change is said: those said before it and not again go.
     fn holes_gone(&mut self, prog: &Program, s: u32, t: u64) {
         let Some(h) = prog.hole.filter(|&h| prog.rels[h].stratum < s) else { return };
-        let gone: Vec<usize> = prog.stale_holes.lock().unwrap().iter().filter_map(|row| self.sets[h].find(row)).collect();
+        // (the hole of a rule that reads holes is said later)
+        let said = |row: &[Val; 2]| hole_rule(row[0]).and_then(|r| prog.holes_late.get(&r)).is_none_or(|&l| l <= s);
+        let gone: Vec<usize> = prog.stale_holes.lock().unwrap().iter().filter(|row| said(row)).filter_map(|row| self.sets[h].find(row)).collect();
         for i in gone {
             let row = [self.sets[h].row(i)[0], self.sets[h].row(i)[1]];
+            unsettled(prog, row[0], row[1], t);
             prog.stale_holes.lock().unwrap().remove(&row);
             self.kill_hole(prog, h, i, next_round(t));
             if brk!("hole_gone_unread" => false; true) {
@@ -3103,6 +3106,7 @@ impl Cx {
                 return;
             }
             let why = val::dict().atom(why);
+            unsettled(prog, at, why, cur);
             if tick() > 0 {
                 prog.holed_now.lock().unwrap().insert((at, why));
             }
@@ -3999,6 +4003,28 @@ fn said_again(prog: &Program, at: Val) -> bool {
         Some("$lattice") => cell_of(prog, at).is_some_and(|(r, key)| !key.is_empty() && prog.deep.get(r) == Some(&false)),
         _ => false,
     }
+}
+
+/// The rule whose hole `at` is.
+fn hole_rule(at: Val) -> Option<Val> {
+    let d = val::dict();
+    let Some(val::Entry::Func(f, args)) = d.get(at) else { return None };
+    matches!(d.text(f).as_deref(), Some("$rule" | "$cell")).then(|| args[0])
+}
+
+/// A hole said, or gone, where what asks for it had to be settled before: a change is evaluated whole, and a whole
+/// evaluation refused, for the answer would be silent.
+fn unsettled(prog: &Program, at: Val, why: Val, cur: u64) {
+    if prog.hole_ring.is_empty() || brk!("hole_ring_unrefused" => true; false) {
+        return;
+    }
+    let Some(rid) = hole_rule(at) else { return };
+    use crate::mesh::shrug::fits;
+    let Some((_, says)) = prog.hole_ring.get(&rid).into_iter().flatten().find(|(a, _)| fits(&a[0], at) && fits(&a[1], why)) else { return };
+    if epoch_of(cur) > 0 {
+        crate::mesh::declined("a rule asks for a hole that waits for it");
+    }
+    crate::mesh::quit(2, format!("refused: {says}"));
 }
 
 /// The lattice cell of this tick that `at` names, by its relation and its key: no key where every cell of it is meant.

@@ -510,6 +510,11 @@ pub struct Program {
     pub holes_given: crate::mesh::HashSet<[Val; 2]>,
     /// The holes said before the change at hand and not yet said by it, where a rule reads holes.
     pub stale_holes: std::sync::Mutex<crate::mesh::HashSet<[Val; 2]>>,
+    /// The holes of rules that read holes themselves, by the rule: the first layer past the one that says them. A fault is
+    /// said by the rule's own layer, an unknown left out by the next.
+    pub holes_late: crate::mesh::HashMap<Val, u32>,
+    /// Per rule of those, the holes asked for by rules not settled after it, and how the world is refused if one is said.
+    pub hole_ring: crate::mesh::HashMap<Val, Vec<(Vec<T>, String)>>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
@@ -2034,6 +2039,9 @@ impl Program {
                     edges.push((hr, a.into, 1));
                 }
             }
+            if read && brk!("hole_of_reader_unlayered" => false; true) {
+                self.holes_of_readers(hr, &reads, &mut edges);
+            }
             hole_to = Some(edges.len());
         }
         // each component of the reading graph a layer of its own, after every one it reads: a rule whose premises
@@ -2076,10 +2084,75 @@ impl Program {
         for r in &mut self.rules {
             r.stratum = s[r.head.rel];
         }
-        self.strata = s.iter().copied().max().unwrap_or(0) + 1;
+        // (a hole the last layer leaves is known gone past the one that says it)
+        self.strata = s.iter().copied().max().unwrap_or(0) + 1 + self.holes_late.values().copied().max().unwrap_or(0);
+        for r in &self.rules {
+            if let Some(l) = self.holes_late.get_mut(&r.rid) {
+                *l += r.stratum;
+            }
+        }
         self.naive = vec![Vec::new(); self.strata as usize];
         (self.reads, self.unread) = (edges, hole_from..hole_to);
         Ok(())
+    }
+
+    /// A rule that reads holes (`reads`) may leave one: a rule that asks for such a hole is layered above it, and where each
+    /// waits for the other the pair is kept (`hole_ring`), for the hole to be refused if it is said.
+    fn holes_of_readers(&mut self, hr: usize, reads: &[bool], edges: &mut Vec<(usize, usize, u32)>) {
+        let n = self.rels.len();
+        let faults = |r: &Rule| self.rels[r.head.rel].lat.is_some() || r.body.iter().any(|b| matches!(b, B::Agg(..)) || matches!(b, B::Op(op, ..) if op != "=" && op != "!="));
+        // the relations a row of which may be left unknown
+        let mut unk: Vec<bool> = self.rels.iter().map(|r| r.open).collect();
+        self.rules.iter().filter(|r| faults(r)).for_each(|r| unk[r.head.rel] = true);
+        loop {
+            let more: Vec<usize> = edges.iter().filter(|e| unk[e.1] && !unk[e.0] && e.0 != hr).map(|e| e.0).collect();
+            if more.is_empty() {
+                break;
+            }
+            more.into_iter().for_each(|h| unk[h] = true);
+        }
+        let withdrawn = crate::mesh::val::dict().atom("support_withdrawn");
+        let mut late = Vec::new();
+        for r in self.rules.iter().filter(|r| reads[r.head.rel]) {
+            let left = r.body.iter().any(|b| match b {
+                B::Pos(a) | B::Neg(a) => unk[a.rel],
+                B::Agg(..) => true,
+                B::Op(..) => false,
+            });
+            if left || faults(r) {
+                late.push((r.rid, r.head.rel, left, faults(r)));
+            }
+        }
+        let mut asks = Vec::new();
+        for r in &self.rules {
+            for a in r.body.iter().filter_map(|b| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == hr).then_some(b)) {
+                let (B::Pos(a) | B::Neg(a)) = a else { continue };
+                for &(rid, head, left, fault) in &late {
+                    if match &a.args[1] { T::Const(w) => if *w == withdrawn { left } else { fault }, _ => true } {
+                        asks.push((r.head.rel, head, r.rid, rid, a.args.clone(), 1 + left as u32));
+                    }
+                }
+            }
+        }
+        let comp = components(n, &edges.iter().copied().chain(asks.iter().map(|a| (a.0, a.1, 1))).collect::<Vec<_>>());
+        self.holes_late = late.iter().map(|l| (l.0, 1 + l.2 as u32)).collect();
+        self.hole_ring.clear();
+        // (a rule's copies, `r…_v5`, are the rule)
+        let id = |r: Val| crate::mesh::val::dict().text(r).map(|t| t.split("_v").next().unwrap_or_default().to_string()).unwrap_or_default();
+        let named = |ids: std::collections::BTreeSet<String>| format!("rule{} {}", if ids.len() > 1 { "s" } else { "" }, ids.into_iter().collect::<Vec<_>>().join(", "));
+        for (reader, head, _, rid, args, after) in &asks {
+            if comp[*reader] != comp[*head] {
+                edges.push((*reader, *head, *after));
+                continue;
+            }
+            let ring = || asks.iter().filter(|a| comp[a.0] == comp[*head] && comp[a.1] == comp[*head]);
+            let says = format!(
+                "program rejected: hole is asked for by {} and left by {}, and each waits for the other: neither can be settled first",
+                named(ring().map(|a| id(a.2)).collect()),
+                named(ring().map(|a| id(a.3)).collect()),
+            );
+            self.hole_ring.entry(*rid).or_default().push((args.clone(), says));
+        }
     }
 
     /// The last layer that reads each store, where that is a rule's looks alone and before its relation's: the store may
@@ -2127,8 +2200,13 @@ impl Program {
             v.dedup();
             v
         };
-        let (low, high) = (place(true), place(false));
+        let (low, mut high) = (place(true), place(false));
+        // (a hole a rule of these leaves is said by a layer after its own, one that may be of no relation)
+        if !self.holes_late.is_empty() && brk!("hole_layer_folded" => false; true) {
+            high = (high.first().copied().unwrap_or(self.strata)..self.strata).collect();
+        }
         let at = low.len() as u32;
+        self.holes_late.values_mut().for_each(|l| *l = at + 1 + high.partition_point(|x| x < l) as u32);
         let now: Vec<u32> = self.rels.iter().zip(kept).map(|(r, &k)| if k { low.partition_point(|&x| x < r.stratum) as u32 } else { at + 1 + high.partition_point(|&x| x < r.stratum) as u32 }).collect();
         for (r, &s) in self.rels.iter_mut().zip(&now) {
             (r.stratum, r.last_read) = (s, s);

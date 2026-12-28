@@ -6043,4 +6043,5 @@ work(w_rust_an_index_is_named_a_panic_like_an_assert,
 work_state(w_rust_an_index_is_named_a_panic_like_an_assert, open).
 work(w_a_hole_said_by_a_reader_of_holes,
   "A HOLE SAID BY A RULE THAT READS HOLES IS NOT SURELY SEEN BY ANOTHER READER (2026-12-28). `q(X, Y) :- p(X, Y), hole[$kernel](_, arith_zero_divisor)` over an unknown p, then `r(X) :- q(X, _)`: r leaves support_withdrawn, and `u(X, W) :- n(X), hole[$kernel](_, W)` misses it on mesh, where TypeScript has it; `not hole` beside it concludes what does not hold. Next: order two readers of `hole` where one may leave a hole (it reads a relation that may be unknown) and the other cannot, and refuse by name the ring where each may.").
-work_state(w_a_hole_said_by_a_reader_of_holes, open).
+work_state(w_a_hole_said_by_a_reader_of_holes, done).
+work_closed_by(w_a_hole_said_by_a_reader_of_holes, "examples/checks/hole-of-a-reader-1-asked.rofl").

@@ -3520,6 +3520,12 @@ check_file("unknown_past_unknown", "examples/checks/unknown-past-unknown.rofl").
 check_world("unknown_passed_on").
 check_file("unknown_passed_on", "examples/checks/unknown-passed-on.rofl").
 
+-- A HOLE LEFT BY A RULE THAT ASKS FOR ONE is seen by what asks for it, and a ring of such rules is refused.
+check_world("hole_of_a_reader").
+check_file("hole_of_a_reader", "examples/checks/hole-of-a-reader-1-asked.rofl").
+check_file("hole_of_a_reader", "examples/checks/hole-of-a-reader-2-ring.rofl").
+check_opt("hole_of_a_reader", together, 1).
+
 -- A LATTICE'S CELL OFF ITS CARRIER names its fault, met over its own value too.
 check_world("lattice_off_carrier_ring").
 check_file("lattice_off_carrier_ring", "examples/checks/lattice-off-carrier-ring.rofl").

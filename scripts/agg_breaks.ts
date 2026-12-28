@@ -99,6 +99,55 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "hole_of_reader_unlayered",
+  "what": "mesh: a rule that reads holes and leaves one is layered beside the rules that ask for its hole, and they miss it",
+  "expect": {
+   "hole_of_a_reader": "hr_why[main](c,support_withdrawn)"
+  }
+ },
+ {
+  "id": "hole_ring_unrefused",
+  "what": "mesh: two rules that each ask for the hole the other leaves are answered, not refused",
+  "expect": {
+   "hole_of_a_reader": "each waits for the other"
+  }
+ },
+ {
+  "id": "hole_layer_folded",
+  "what": "mesh: layers taken from a kept world drop the one that says the hole of a rule that reads holes",
+  "expect": {
+   "kept_random_asks": "seed 30092"
+  }
+ },
+ {
+  "id": "ts_hole_of_reader_unlayered",
+  "what": "the same in the TypeScript evaluator: neither layered nor refused",
+  "edits": [
+   [
+    "src/aggeval.ts",
+    "    holesOfReaders();\n",
+    ""
+   ]
+  ],
+  "expect": {
+   "hole_of_a_reader": "hr_why[main](c,support_withdrawn)"
+  }
+ },
+ {
+  "id": "ts_hole_reader_unlevelled",
+  "what": "a rule of the TypeScript evaluator that reads a hole and an unknown meets the unknown before the hole is said, and is not asked again",
+  "edits": [
+   [
+    "src/aggeval.ts",
+    "b.t === 'pos' && b.lit.rel === V.hole)",
+    "false)"
+   ]
+  ],
+  "expect": {
+   "hole_of_a_reader": "hole[$kernel]"
+  }
+ },
+ {
   "id": "known_asked_of_one",
   "what": "mesh: whether a row left unknown is known is asked of the first worker's table, not of the one that holds it",
   "expect": {
@@ -6043,6 +6092,7 @@ export const TESTS: Record<string, string> = {
   unknown_cell: 'unknown a_lattice_cell_left_unknown_is_derived_again_by_a_change',
   unknown_asked: 'unknown what_rules_ask_of_the_unknown_goes_and_comes_with_a_change',
   unknown_late: 'unknown what_is_unknown_is_asked_once_every_rule_has_said_it',
+  kept_random_asks: 'kept_random worlds_whose_rules_ask_what_is_unknown',
   one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
   demand_scale: 'demand_scale',
   demand_query_ask: 'demand_query',
