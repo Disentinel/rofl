@@ -13,7 +13,7 @@
 -- every function that hands them on, with no bound. A method that reaches into a field of its own `self` and calls
 -- on it (`self.inner.get()`) is walked object by object: `run(G, Ob, V)`, what G gives when `self` is Ob, asked only
 -- for the receivers that occur (`want_run`). What the abstraction keeps general, and says so: a field of a field of
--- an input that is not `self`, a write onto an input's field, the order of writes; there a field is read of every
+-- an input that is not `self`, a write onto an input's field, the order of writes onto fields (of locals: order.rofl); there a field is read of every
 -- object of its type, as flow.rofl reads it.
 
 imports(flow, rust). imports(flow, value). imports(flow, tree).
@@ -22,7 +22,9 @@ imports(flow, rust). imports(flow, value). imports(flow, tree).
 -- flow.rofl's copies and wraps between two nodes, less those that cross a call (an argument into a parameter,
 -- a receiver into `self`); results and fields are terms there and are read here by their own rules
 param_pat[rust](P)  :- param[value](_, _, P).
-v_edge[rust](X, Y) :- copy[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y).
+v_edge[rust](X, Y) :- copy[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y),
+                      not out_of_order[rust](X, Y).
+v_edge[rust](V, N) :- met_later[rust](V, N).
 v_edge[rust](X, Y) :- wrap[rust](X, Y), at[tree](X, _, _), at[tree](Y, _, _), not param_pat[rust](Y), not fn_item[rust](Y),
                       not keyed_read[rust](Y), not is_tplace[rust](Y), not tupled[rust](Y), not slice_piece[rust](Y), not letter_of[rust](Y).
 -- `s[a..]` is a piece of the text s, which is not s; a piece of a list holds what the list does
@@ -72,6 +74,7 @@ tuple_has[rust](C, 1, A) :- std_call[rust](C, _, "zip"), nth[tree](C, 0, A).
 -- tplace(X, O, I): X takes the I-th place of the tuple at O, by a pattern or by `o.0`
 tplace[rust](X, P, I) :- rs_k[ast_rs](P, tuple_pattern), pattern_elem[value](P, I, X).
 tplace[rust](N, O, I) :- member[value](N, O, I), int is type_of(I), not of_struct_field[rust](N).
+tplace[rust](B, V, I) :- spread[rust](V, I, B).
 of_struct_field[rust](N) :- field_at[rust](N, _, _).
 is_tplace[rust](X) :- tplace[rust](X, _, _).
 
@@ -351,5 +354,8 @@ may_be_lit[flow](E, L)  :- may_take[rust](E, L).
 drawn[rust](E, L) :- val[rust](E, lit(L)).
 drawn[rust](E, L) :- val[rust](E, in(F, I)), in_lit[rust](F, I, L).
 drawn[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L).
+-- of a local itself: all it holds from its declaration to its end
+drawn[rust](B, L) :- held_later[rust](B, V), drawn[rust](V, L).
+may_be_node[flow](B, O) :- held_later[rust](B, V), may_be_node[flow](V, O).
 may_be_node[flow](E, O) :- val[rust](E, obj(O)).
 may_be_node[flow](E, O) :- val[rust](E, inst(_, O)).

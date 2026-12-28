@@ -20,10 +20,12 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param)
+- from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [has](js-jsx.rofl.md#has)
 - from js-named-calls: [copies](js-named-calls.rofl.md#copies), [put_in](js-named-calls.rofl.md#put_in)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
-- from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
+- from js-taint-checks, in the taint: [put_back](js-taint-checks.rofl.md#put_back)
+- from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [in_bag](js-walk-lists.rofl.md#in_bag)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param)
@@ -136,7 +138,7 @@ Reads:
   - [`pure_copy`](#pure_copy)(F);
   - unless [`laid_back`](#laid_back)(C).
 
-<a id="laid_back"></a>`laid_back`(C) if [`put_back`](#put_back)(C, something).
+<a id="laid_back"></a>`laid_back`(C) if [`put_back`](js-taint-checks.rofl.md#put_back)(C, something) in the walk.
 
 `born`(C) if [`copy_call`](#copy_call)(C, something).
 
@@ -161,7 +163,7 @@ Reads:
    - [`put_in`](js-named-calls.rofl.md#put_in)(X, V);
    - unless [`renamed`](#renamed)(X, V).
 
-<a id="put_back"></a>`put_back`(C, X) if [`copied_again`](#copied_again)(C, X, something, something).
+`put_back`(C, X), in the walk if [`copied_again`](#copied_again)(C, X, something, something).
 
 <a id="empty_object"></a>`empty_object`(C) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "create".
 
@@ -169,7 +171,7 @@ Reads:
 
 `born`(B) if [`bag`](js-walk-lists.rofl.md#bag)(B).
 
-`lands`(V, J), in the walk if [`asked`](js-concurrency.rofl.md#asked)(B, nth(something), J) in the walk and [`written`](js-text.rofl.md#written)(B, `each`, V).
+`lands`(V, J), in the walk if [`asked`](js-concurrency.rofl.md#asked)(B, nth(something), J) in the walk and [`written`](js-guards.rofl.md#written)(B, `each`, V) in the walk.
 
 > A TREE REBUILT NODE BY NODE, `out[key] = build(desc[key])`, `build` going on into itself: what lies under a name nobody said is asked of what
 > the call was handed, and not of whatever `build` ever gave back. There every node would be every other, under any name

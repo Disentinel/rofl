@@ -297,6 +297,9 @@ saw_fine("a_variant_by_hand").
 saw_fine("a_visitor_that_gives_what_is_asked").
 saw_fine("a_visitor_that_is_its_seed").
 saw_fine("an_entry_by_the_name_of_the_trait").
+saw_fine("a_macro_by_the_caller_s_path").
+saw_fine("a_pointer_of_a_package").
+saw_fine("a_value_of_a_strategy").
 saw_call("&G::count", "&G::count").
 saw_call("&G::count", "Graph::count").
 saw_call("&G::nodes", "Web::nodes").
@@ -330,6 +333,7 @@ saw_call("Grown::into_iter", "Boxed::into_iter").
 saw_call("Guide::deserialize", "In::deserialize_str").
 saw_call("Guide::serialize", "Out::serialize_str").
 saw_call("GuideVisitor::visit_str", "Bad::custom").
+saw_call("Held::seen", "Seal::mark").
 saw_call("Held::weigh", "Square::area").
 saw_call("Holds::fmt", "Shown::fmt").
 saw_call("In::deserialize_enum", "Items::newtype_variant_seed").
@@ -505,6 +509,7 @@ saw_call("a_list_of_none", "written").
 saw_call("a_list_of_one", "Name::clone").
 saw_call("a_local", "Guard::drop").
 saw_call("a_local", "made").
+saw_call("a_macro_by_the_caller_s_path", "Rights::said").
 saw_call("a_macro_in_a_macro", "seen").
 saw_call("a_macro_of_a_block", "thrice").
 saw_call("a_macro_of_a_block", "twice").
@@ -529,6 +534,7 @@ saw_call("a_path_of_two_supers", "Item::hit").
 saw_call("a_path_of_two_supers", "from_the_top").
 saw_call("a_pointer_moved_on", "Far::looks").
 saw_call("a_pointer_moved_on", "Near::looks").
+saw_call("a_pointer_of_a_package", "Held::seen").
 saw_call("a_pointer_to_read", "*const T::written").
 saw_call("a_pointer_to_write", "*mut T::written").
 saw_call("a_raw_name", "plain").
@@ -567,6 +573,8 @@ saw_call("a_type_in_angles", "Item::new").
 saw_call("a_type_renamed", "Item::hit").
 saw_call("a_value_behind_a_trait", "Brick::size").
 saw_call("a_value_behind_a_trait", "plain_brick").
+saw_call("a_value_of_a_strategy", "Sack::from").
+saw_call("a_value_of_a_strategy", "Sack::size").
 saw_call("a_variant_by_hand", "taken").
 saw_call("a_visitor_that_gives_what_is_asked", "taken").
 saw_call("a_visitor_that_is_its_seed", "Pairs::next_key_seed").

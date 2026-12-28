@@ -21,6 +21,8 @@ Reads:
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-named-calls: [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
+- from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
+- from js-taint-checks, in the taint: [says](js-taint-checks.rofl.md#says), [settles](js-taint-checks.rofl.md#settles)
 - from js-text: [dropped](js-text.rofl.md#dropped), [is_fn](js-text.rofl.md#is_fn), [keyed_set](js-text.rofl.md#keyed_set), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [stored_at](js-text.rofl.md#stored_at), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_iter](js-text.rofl.md#x_iter), [x_nargs](js-text.rofl.md#x_nargs), [x_refuse](js-text.rofl.md#x_refuse), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [hruns](js-walk.rofl.md#hruns)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
@@ -102,7 +104,7 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
    - [`x_fn`](js-text.rofl.md#x_fn)(L, T);
    - unless [`tried`](js-dataflow.rofl.md#tried)(L) in the walk.
 
-<a id="comes"></a>`comes`(X, F) either:
+`comes`(X, F), in the walk either:
 
 1. if all of:
    - [`enters`](js-named-calls.rofl.md#enters)(X, F);
@@ -132,9 +134,9 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 `up`(T, F), in the walk either:
 
-1. if [`comes`](#comes)(X, F) and [`x_try`](js-text.rofl.md#x_try)(X, T);
+1. if [`comes`](js-taint.rofl.md#comes)(X, F) in the walk and [`x_try`](js-text.rofl.md#x_try)(X, T);
 2. if all of:
-   - [`comes`](#comes)(X, F);
+   - [`comes`](js-taint.rofl.md#comes)(X, F) in the walk;
    - [`x_fn`](js-text.rofl.md#x_fn)(X, T);
    - unless [`tried`](js-dataflow.rofl.md#tried)(X) in the walk.
 
@@ -150,12 +152,12 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 `starts`(R, C) either:
 
-1. if [`settles`](#settles)(R, C, 1);
+1. if [`settles`](js-taint-checks.rofl.md#settles)(R, C, 1) in the walk;
 2. if [`x_refuse`](js-text.rofl.md#x_refuse)(R) and C is R.
 
 <a id="refuses"></a>`refuses`(C) either:
 
-1. if [`settles`](#settles)(something, C, 1);
+1. if [`settles`](js-taint-checks.rofl.md#settles)(something, C, 1) in the walk;
 2. if [`x_refuse`](js-text.rofl.md#x_refuse)(C).
 
 > a promise nobody takes: the call stands alone as a statement
@@ -363,22 +365,22 @@ A node is asked wait(Y) if all of:
   - [`hruns`](js-walk.rofl.md#hruns)(C, 0, E);
   - [`param`](js-named-calls.rofl.md#param)(N, E, K).
 
-<a id="settles"></a>`settles`(R, C, K) if [`settler`](#settler)(N, C, K) and a node N [is asked](js-bundles.rofl.md#does) run(R).
+`settles`(R, C, K), in the walk if [`settler`](#settler)(N, C, K) and a node N [is asked](js-bundles.rofl.md#does) run(R).
 
 A node is asked wait(Y) if all of:
   - [`waited`](#waited)(C, Y);
-  - [`settles`](#settles)(R, C, 0);
+  - [`settles`](js-taint-checks.rofl.md#settles)(R, C, 0) in the walk;
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 it.
 
 > what it is rejected with is what a handler or a catch was given
 
-<a id="says"></a>`says`(R, C, X) if [`settles`](#settles)(R, C, 1) and an invocation R [gets](js-jsx.rofl.md#arg) at 0 a node X.
+`says`(R, C, X), in the walk if [`settles`](js-taint-checks.rofl.md#settles)(R, C, 1) in the walk and an invocation R [gets](js-jsx.rofl.md#arg) at 0 a node X.
 
-`says`(R, C, Y) if [`says`](#says)(R, C, X) and a node X [is the value of](js-bundles.rofl.md#takes) a node Y.
+`says`(R, C, Y), in the walk if [`says`](js-taint-checks.rofl.md#says)(R, C, X) in the walk and a node X [is the value of](js-bundles.rofl.md#takes) a node Y.
 
 <a id="passed"></a>`passed`(T, Y) if all of:
   - [`waited`](#waited)(C, Y);
-  - [`says`](#says)(something, C, X);
+  - [`says`](js-taint-checks.rofl.md#says)(something, C, X) in the walk;
   - [`x_use`](js-text.rofl.md#x_use)(X, P);
   - [`x_catch`](js-text.rofl.md#x_catch)(T, P).
 
@@ -391,7 +393,7 @@ A node X is asked a job Y either:
 
 1. if all of:
    - [`waited`](#waited)(C, Z);
-   - [`says`](#says)(something, C, E);
+   - [`says`](js-taint-checks.rofl.md#says)(something, C, E) in the walk;
    - [`param`](js-named-calls.rofl.md#param)(E, H, 0);
    - [`hruns`](js-walk.rofl.md#hruns)(M, I, H);
    - [`on_reject`](#on_reject)(M, X, I);

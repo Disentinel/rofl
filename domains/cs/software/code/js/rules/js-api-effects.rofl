@@ -43,6 +43,20 @@ gives_global[effect](V, Name) :- gives[value](V, X), gives_global[effect](X, Nam
 -- a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), api_root[effect](P, R, ""),
                                binder_read[code](D, Local, File, E).
+-- `util.promisify(exec)` is exec, awaited, and so under the names the libraries that do it give it
+api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), api_root[effect](X, R, K).
+api_root[effect](E, R, K) :- node_of[flow](E, C), promised[effect](C, X), member[value](X, O, K), api_root[effect](O, R, "").
+promised[effect](C, X) :- callee[value](C, N), api_root[effect](N, R, K), promises_it(R, K), argument_at[code](C, 0, X).
+promised[effect](C, X) :- callee[value](C, N), member[value](N, O, K), api_root[effect](O, R, ""), promises_it(R, K), argument_at[code](C, 0, X).
+edb(promises_it).
+promises_it("util", "promisify"). promises_it("Promise", "denodeify"). promises_it("Promise", "promisify"). promises_it("bluebird", "promisify").
+promises_it("q", "denodeify"). promises_it("q", "nfbind"). promises_it("pify", ""). promises_it("es6-promisify", "promisify").
+promises_it("es6-promisify", ""). promises_it("promise", "denodeify"). promises_it("thenify", "").
+-- a package that is a module of node with promises
+lib_spec[effect](S, R) :- external_module[code](S), node_with_promises(S, R).
+edb(node_with_promises).
+node_with_promises("mz/child_process", "child_process"). node_with_promises("mz/fs", "fs"). node_with_promises("child-process-promise", "child_process").
+node_with_promises("promisify-child-process", "child_process"). node_with_promises("child-process-es6-promise", "child_process").
 -- a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
