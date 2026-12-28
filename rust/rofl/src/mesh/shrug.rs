@@ -596,7 +596,7 @@ fn reads(b: &RB, rel: &str, under: bool, out: &mut Vec<Vec<crate::mesh::plan::T>
     }
 }
 
-fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
+pub fn fits(t: &crate::mesh::plan::T, v: Val) -> bool {
     use crate::mesh::plan::T;
     let d = val::dict();
     match t {

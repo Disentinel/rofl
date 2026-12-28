@@ -83,6 +83,13 @@ impl Asked {
         if (kept.0, &kept.1) == (fresh.0, &fresh.1) {
             return None;
         }
+        // (the kept world is the whole one, refused for a rule the question alone never runs)
+        if kept.0 == Some(2) && kept.2.contains("each waits for the other") && !args.contains(&"--state") {
+            let whole: Vec<&str> = ["ask", "e(X, Y)", "--state"].into_iter().chain(args.iter().copied().filter(|a| a.ends_with(".rofl"))).collect();
+            if self.run("fresh", &whole, ENDS).2.contains("each waits for the other") {
+                return None;
+            }
+        }
         let only = |a: &str, b: &str| a.lines().filter(|l| !b.lines().any(|x| x == *l)).take(4).collect::<Vec<_>>().join(" | ");
         Some(format!("{}: {args:?}\n  exit {:?}, from the files {:?}\n  the kept world alone: {}\n  the files alone: {}\n  it said: {}", self.dir.display(), kept.0, fresh.0, only(&kept.1, &fresh.1), only(&fresh.1, &kept.1), kept.2.trim()))
     }
@@ -199,7 +206,7 @@ fn holed(r: &mut Rng) -> String {
 fn asking(r: &mut Rng) -> String {
     let why = r.of(&["arith_type_error", "support_withdrawn", "W"]);
     let b = format!("p{}", r.below(6));
-    match r.below(9) {
+    match r.below(13) {
         0 => format!("u0(X, {}) :- hole[$kernel](_, {why}), n(X).", if why == "W" { "W" } else { "0" }),
         1 => format!("u0(X, Y) :- {b}(X, Y), hole[$kernel](_, {why})."),
         2 | 3 => format!("u1(X, Y) :- e(X, Y), not hole[$kernel](_, {}).", if why == "W" { "_" } else { why }),
@@ -207,7 +214,12 @@ fn asking(r: &mut Rng) -> String {
         5 => format!("u2(X, Y) :- u0(X, Y), not {b}(X, _)."),
         6 => "u2(X, Y) :- u1(X, Y), n(X).".into(),
         7 => "u2(X, Z) :- u1(X, Y), u2(Y, Z).".into(),
-        _ => "u2(X, W) :- e(X, _), not u0(X, _), hole[$kernel](_, W).".into(),
+        8 => "u2(X, W) :- e(X, _), not u0(X, _), hole[$kernel](_, W).".into(),
+        // (one that asks and itself leaves a hole: a fault, or an unknown passed on)
+        9 => format!("{b}(X, Y) :- e(X, Y), hole[$kernel](_, arith_zero_divisor), X != Y."),
+        10 => "u1(X, Y) :- n(X), hole[$kernel](_, arith_zero_divisor), Y is X + 1.".into(),
+        11 => format!("u1(X, Y) :- p0(X, Y), {}hole[$kernel](_, {}).", r.of(&["", "not "]), r.of(&["arith_zero_divisor", "arith_type_error"])),
+        _ => format!("u2(X, Y) :- e(X, Y), not u1({}, _).", r.of(&["X", "Y"])),
     }
 }
 
@@ -334,6 +346,10 @@ fn worlds_whose_lattice_cells_are_unknown() {
 #[test]
 fn worlds_whose_rules_ask_what_is_unknown() {
     made(Of::Asks, 8040, 40);
+    // (a hole said by a layer of no relation of its own, a ring a change breaks or mends)
+    for seed in [30092, 40043, 70076] {
+        made(Of::Asks, seed, 1);
+    }
 }
 
 #[test]

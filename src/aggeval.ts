@@ -524,6 +524,8 @@ export interface Peel {
   pos: Map<string, Set<string>>; neg: Map<string, Set<string>>; soft: Set<string>; demoted: [string, number][];
   /** Per round, the relations that settled in it. */
   layers: string[][];
+  /** Per rule that may leave a hole, the holes asked for by rules not settled after it, and how the world is refused if one is said. */
+  ring: Map<string, [Term[], string][]>;
   /** The one-hop relation dependency graph the peel was taken over, keyed on the head. */
   deps: { pos: Map<string, Set<string>>; neg: Map<string, Set<string>> };
 }
@@ -618,6 +620,7 @@ export function peelRounds(rules: PeelRule[], lattices: string[], domEdges: [str
   const aggEdges: [string, string, string][] = [];
   const soft = new Set<string>();
   const demoted: [string, number][] = [];
+  const ring: Peel['ring'] = new Map();
   const P = (h: string) => { let s = pos.get(h); if (!s) { s = new Set(); pos.set(h, s); } return s; };
   const N = (h: string) => { let s = neg.get(h); if (!s) { s = new Set(); neg.set(h, s); } return s; };
   const reflected = [V.agg_cell, V.agg_member, V.agg_member_prem, V.agg_sealed, V.hole];
@@ -671,6 +674,47 @@ export function peelRounds(rules: PeelRule[], lattices: string[], domEdges: [str
     }
     const below = [...heads].filter((h) => !readers.has(h));
     heads.add(V.hole); P(V.hole); for (const b of below) N(V.hole).add(b);
+    for (const h of readers) N(V.hole).delete(h);
+    holesOfReaders();
+  }
+  /** A rule that reads holes may leave one: what asks for such a hole settles after it, and where each waits for the other the
+   *  pair is kept (rust/rofl/src/mesh/plan.rs `holes_of_readers`). */
+  function holesOfReaders(): void {
+    const now = rules.filter((r) => r.clause.head.temporal !== 'next');
+    const faults = (r: PeelRule) => lattices.includes(r.clause.head.rel)
+      || r.clause.body.some((b) => (b.t === 'agg' && b.op !== 'at_least') || (b.t === 'bi' && b.op !== '=' && b.op !== '!='));
+    const unk = new Set(now.filter(faults).flatMap((r) => books.lit(r.clause.head)));
+    for (;;) {
+      const more = [...heads].filter((h) => h !== V.hole && !unk.has(h) && readsIn(h, unk));
+      if (more.length === 0) break;
+      for (const m of more) unk.add(m);
+    }
+    const reading = new Set<string>([V.hole]);
+    for (let n = 0; n !== reading.size;) { n = reading.size; for (const h of heads) if (readsIn(h, reading)) reading.add(h); }
+    const asks: { reader: string; head: string; by: string; rule: string; args: Term[] }[] = [];
+    for (const l of now) {
+      const head = books.head(l.clause.head), fault = faults(l);
+      const left = l.clause.body.some((b) => (b.t === 'agg' && b.op !== 'at_least') || litsOf(b).some((x) => books.lit(x).some((n) => unk.has(n))));
+      if (!reading.has(head) || !(left || fault)) continue;
+      for (const r of now) {
+        for (const x of r.clause.body.flatMap(litsOf)) {
+          const w = x.args[1];
+          if (x.rel !== V.hole || !(w.k !== 'a' || (w.name === 'support_withdrawn' ? left : fault))) continue;
+          asks.push({ reader: books.head(r.clause.head), head, by: r.id, rule: l.id, args: x.args });
+        }
+      }
+    }
+    const nodes = [...new Set([...heads, ...[...pos.values(), ...neg.values()].flatMap((x) => [...x])])], at = new Map(nodes.map((h, i) => [h, i]));
+    const succ = nodes.map((h) => [...(pos.get(h) ?? []), ...(neg.get(h) ?? [])].map((x) => at.get(x)!));
+    for (const a of asks) succ[at.get(a.reader)!].push(at.get(a.head)!);
+    const comp = tarjan(succ), of = (h: string) => comp[at.get(h)!];
+    const named = (ids: string[]) => { const x = [...new Set(ids)].sort(); return `rule${x.length > 1 ? 's' : ''} ${x.join(', ')}`; };
+    for (const a of asks) {
+      if (of(a.reader) !== of(a.head)) { N(a.reader).add(a.head); continue; }
+      const all = asks.filter((x) => of(x.reader) === of(a.head) && of(x.head) === of(a.head));
+      ring.set(a.rule, [...(ring.get(a.rule) ?? []), [a.args,
+        `program rejected: hole is asked for by ${named(all.map((x) => x.by))} and left by ${named(all.map((x) => x.rule))}, and each waits for the other: neither can be settled first`]]);
+    }
   }
   const un = IFACE.unknown, sh = 'shrug';
   if ([...heads].some((h) => readsIn(h, new Set([un, sh])))) {
@@ -702,12 +746,12 @@ export function peelRounds(rules: PeelRule[], lattices: string[], domEdges: [str
       if (cand.size === before) break;
     }
     if (cand.size === 0) {
-      return { round, rounds: n - 1, stalled: true, stuck: [...all].filter((r) => !settled.has(r)).sort(), aggEdges, pos, neg, soft, demoted, layers, deps };
+      return { round, rounds: n - 1, stalled: true, stuck: [...all].filter((r) => !settled.has(r)).sort(), aggEdges, pos, neg, soft, demoted, layers, ring, deps };
     }
     for (const rel of cand) { settled.add(rel); round.set(rel, n); }
     layers.push([...cand].sort());
   }
-  return { round, rounds: n, stalled: false, stuck: [], aggEdges, pos, neg, soft, demoted, layers, deps };
+  return { round, rounds: n, stalled: false, stuck: [], aggEdges, pos, neg, soft, demoted, layers, ring, deps };
 }
 
 /** THE COMPONENTS A DATA-LEVEL STRATIFICATION MAY TAKE, from a peel that stalled (`data_demotable`): a strongly connected
@@ -1011,6 +1055,7 @@ export class AggEval {
   /** What each `unknown(A)` noted says is unknown: of what holds after all it says nothing. */
   private metaFrom = new Map<string, Unknown>();
   private metaLate: string | null = null;
+  private holeRing: Peel['ring'] = new Map();
   private unkEdges: [Node, Node][] = [];
   private carrySrc: Node | null = null;
   private carryMore: Node[] = [];
@@ -1915,7 +1960,8 @@ export class AggEval {
     this.seedNarrowing();
     // a relation served from the previous evaluation must not also be derived in this one: a second firing of the same rule would add a support the scratch run never had
     const safeRules = this.rules.filter((r) => r.safe && !plan.hits.has(r.clause.head.rel));
-    const readers = new Set(this.shrugReaders);
+    // (what reads a hole and an unknown is solved against the unknown at its level alone)
+    const readers = new Set([...this.shrugReaders, ...this.rules.filter((r) => r.clause.body.some((b) => b.t === 'pos' && b.lit.rel === V.hole)).map((r) => r.id)]);
     const compared = new Set([...this.subs].filter(([, x]) => x.reads.length > 0).map(([p]) => p));
     const stratified = (r: ERule) => readers.has(r.id) || (compared.has(r.clause.head.rel) && r.clause.head.temporal !== 'next')
       || r.hasNeg || r.hasAgg || r.latticeOuter.length > 0 || r.demandStrict;
@@ -1952,6 +1998,7 @@ export class AggEval {
             : `program rejected: round ${peel.rounds + 1} settled nothing while ${peel.stuck.join(', ')} remained`);
         }
         this.roundOf = this.books.rounds(peel.round);
+        this.holeRing = peel.ring;
         this.planned = true;
         levels = levelSplit(stratRules, (r) => (r.clause.head.temporal === 'next' ? Infinity : this.roundOf.get(this.books.head(r.clause.head)) ?? Infinity));
       }
@@ -2555,6 +2602,16 @@ export class AggEval {
     return fresh;
   }
 
+  /** A hole said where what asks for it had to be settled before refuses the world: the answer would be silent. */
+  private holesSettled(): void {
+    for (const [target, why] of this.holesNow) {
+      if (target.k !== 'f' || (target.name !== RULE_HOLE && target.name !== '$cell')) continue;
+      const rule = target.args[0].k === 'a' ? target.args[0].name : '';
+      const met = this.holeRing.get(rule)?.find(([a]) => unifyAll(a, [target, mka(why)], new Map()) !== null);
+      if (met) throw new Rejected(met[1], 'ask what is unknown from a rule that nothing unknown waits for');
+    }
+  }
+
   /** THE SHRUG ROWS, written after every evaluation from what it met. */
   /** `cut`: a wall fell, so the rows are not final and what moved since the
    *  readers fired is the wall's, which its hole already says; no reader is
@@ -2566,6 +2623,7 @@ export class AggEval {
       throw new Rejected(`program rejected: unknown is read under not or in an aggregate of ${what}, which itself reads unknown`,
         'a shrug of a relation that reads unknown arrives after its readers fired; read it positively, or from a world above');
     }
+    if (!cut && this.holeRing.size > 0) this.holesSettled();
     const rows = this.shrugRows();
     const snap = cut ? null : this.shrugSnap;
     this.shrugSnap = null;
@@ -6304,7 +6362,7 @@ export class AggEval {
           }
         } else if (b.t === 'neg') {
           const args = b.lit.args.map((a) => resolve(a, s));
-          const undecided = args.some((a) => holdsUnknown(a) || !isGround(a)) || this.readsUndefined(b.lit, s);
+          const undecided = args.some(holdsUnknown) || this.readsUndefined(b.lit, s);
           const s3 = undecided ? unsure(s) : this.negHolds(b.lit, s, 0) ? new Map(s) : null;
           if (s3 !== null) { const us = this.unknownsRead(b.lit, s); for (const u of us) this.noteAsked(b.lit, s, u); next.push(s3); met.set(s3, us); }
         } else if (b.t === 'bi') {
