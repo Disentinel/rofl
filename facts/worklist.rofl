@@ -5520,8 +5520,11 @@ work_state(w_rust_types_through_serde, done).
 work_closed_by(w_rust_types_through_serde, "domains/cs/software/code/rust/serde.rofl").
 work_closed_by(w_rust_types_through_serde, "examples/rust/runs/src/read_in.rs").
 work(w_rust_what_a_package_writes,
-  "WHAT A MACRO OR A GENERIC METHOD OF ANOTHER PACKAGE WRITES IS NOT READ (2026-12-27): 14 of the 114 misses. `bitflags!` of ron's tests (7) writes the methods that run, `radium::if_atomic!` of bitvec (2) the impl for AtomicU8, `prop_filter(move |m| m.len() >= n)` of im (4) takes the value of a strategy of proptest, `write_bit` of bitvec's pointer (1) goes through the crate wyz. far.rs reads signatures of a package, not its macro_rules nor its associated types. Next: expand a macro_rules of a package where the crate calls it, as expand.rs does with the crate's own.").
-work_state(w_rust_what_a_package_writes, open).
+  "WHAT A MACRO OR A GENERIC METHOD OF ANOTHER PACKAGE WRITES IS NOT READ (2026-12-27): 14 of the 114 misses. `bitflags!` of ron's tests (7) writes the methods that run, `radium::if_atomic!` of bitvec (2) the impl for AtomicU8, `prop_filter(move |m| m.len() >= n)` of im (4) takes the value of a strategy of proptest, `write_bit` of bitvec's pointer (1) goes through the crate wyz. far.rs reads signatures of a package, not its macro_rules nor its associated types. Next: expand a macro_rules of a package where the crate calls it, as expand.rs does with the crate's own. CLOSED 2026-12-28 (f_rust_half_the_misses_of_a_package_were_the_judge_s): all 14. The macros were expanded already; eight of the nine rows of `bitflags!` and `if_atomic!` were the judge taking one type for another of its name.").
+work_state(w_rust_what_a_package_writes, done).
+work_closed_by(w_rust_what_a_package_writes, "domains/cs/software/code/rust/scanner/rs_tree/src/far.rs").
+work_closed_by(w_rust_what_a_package_writes, "domains/cs/software/code/rust/record/seen.ts").
+work_closed_by(w_rust_what_a_package_writes, "examples/rust/runs/src/by_package.rs").
 work(w_rust_record_a_line_of_the_compiler,
   "SOME CALLS ARE RECORDED ON A LINE THAT DOES NOT CALL (2026-12-27): 10 of the 114 misses are of rs:record, not of the model. bigdecimal 9: a call of a macro laid on `self` and on `type Output = BigDecimal;` (impl_ops_mul.rs:46 and 60), a test named by `paste!` said to call another test (multiplication.tests.rs:516). bitvec 1: slice/tests.rs:257. The debug information gives them the line of another expansion. Next: in record/seen.ts drop a pair whose caller's line has no call in the text and whose callee the same function calls on another line.").
 work_state(w_rust_record_a_line_of_the_compiler, open).

@@ -1879,7 +1879,8 @@ names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. `paste!` is written out too. What a function
 of another package gives, and what it hands a closure, is read from its signature in the same sources: of the packages
 Cargo.toml names, the names the tree says (`far_fn[ast_rs](Owner, Name, In, What)`, `far_hands[ast_rs](Owner, Name, I, J, What)`,
-an alias that is a borrow of its own J-th argument is `far_alias[ast_rs](Name, J)`; `scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
+an alias that is a borrow of its own J-th argument is `far_alias[ast_rs](Name, J)`, and what a method of a trait gives has for a type of that trait, `Value` of a strategy of
+proptest, `far_part[ast_rs](Trait, Name, Part, What)`, handed to a closure by `far_hands_part[ast_rs](Trait, Name, I, J, Part)`; `scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
 machine has no sources of gives no type, and the calls after it are said as unknown. Against the calls rustc lists for this engine, 10 305
 of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 338
 of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 155 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 494 of 3 523 (f_rust_a_value_after_a_chain, f_rust_a_type_said_by_a_trait, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model

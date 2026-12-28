@@ -1380,9 +1380,21 @@ sig_says[rust](C, T, At, X) :- sig_call[rust](C, W, _, T), not far_trait[ast_rs]
 sig_says[rust](C, p(P), At, X) :- sig_call[rust](C, W, _, p(P)), far_bound[rust](P, W, J, X), rs_at(At, J).
 far_bound[rust](P, W, J, X) :- bounded[rust](P, U), type_word[rust](U, W), far_trait[ast_rs](W), tyarg[rust](U, J, A), written[rust](A, X).
 sig_says[rust](C, T, What, s(What, none)) :- sig_call[rust](C, W, Name, T), sig_word[rust](W, Name, What).
-sig_says[rust](C, T, Out, X) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, Cl), is_closure[rust](Cl), body[value](Cl, B), ty[rust](B, X).
-sig_says[rust](C, T, Out, X) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, A), named_arg[rust](A, H), declared[value](H, R), written[rust](R, X), not open_ty[rust](X).
-sig_says[rust](C, T, Out, sub(T0, P, unk)) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, A), named_arg[rust](A, H), declared[value](H, R), written[rust](R, T0), speaks_of[rust](T0, P).
+sig_says[rust](C, T, Out, X) :- sig_call[rust](C, _, _, T), rs_out(Out, I), arg_gives[rust](C, I, X).
+-- what a function handed to such a call gives: a closure what its body is, a function what it declares
+arg_gives[rust](C, I, X) :- hands_fn[rust](C, I, Cl), is_closure[rust](Cl), body[value](Cl, B), ty[rust](B, X).
+arg_gives[rust](C, I, X) :- hands_fn[rust](C, I, A), named_arg[rust](A, H), declared[value](H, R), written[rust](R, X), not open_ty[rust](X).
+arg_gives[rust](C, I, sub(T0, P, unk)) :- hands_fn[rust](C, I, A), named_arg[rust](A, H), declared[value](H, R), written[rust](R, T0), speaks_of[rust](T0, P).
+hands_fn[rust](C, I, A) :- sig_call[rust](C, _, _, _), rs_out(_, I), nth[tree](C, I, A).
+hands_fn[rust](C, I, A) :- part_call[rust](C, W, Name), far_part[ast_rs](W, Name, _, Out), rs_out(Out, I), nth[tree](C, I, A).
+-- `strategy.prop_map(HashMap::from).prop_filter("..", |m| ..)`: an adapter of a package's trait is a type that says what
+-- its `Self::Value` is, and the next one hands that to its closure
+part_call[rust](C, W, Name) :- far_part[ast_rs](W, Name, _, _), method_at[rust](C, _, Name), not std_method(Name, _), not said_std[rust](Name), not crate_method[rust](Name).
+part_call[rust](C, W, Name) :- far_hands_part[ast_rs](W, Name, _, _, _), method_at[rust](C, _, Name), not std_method(Name, _), not said_std[rust](Name), not crate_method[rust](Name).
+part_of[rust](C, As, X) :- part_call[rust](C, W, Name), far_part[ast_rs](W, Name, As, Out), rs_out(Out, I), arg_gives[rust](C, I, X).
+part_of[rust](C, As, X) :- part_call[rust](C, W, Name), far_part[ast_rs](W, Name, As, "Self"), method_at[rust](C, N, Name), asks_of[rust](N, R, _), part_of[rust](R, As, X).
+ty[rust](Q, X) :- part_call[rust](C, W, Name), far_hands_part[ast_rs](W, Name, I, J, As), method_at[rust](C, N, Name), asks_of[rust](N, R, _), part_of[rust](R, As, X),
+                  nth[tree](C, I, Cl), param[value](Cl, J, Q), untold[rust](Q).
 sig_says[rust](C, T, Out, X) :- sig_call[rust](C, W, Name, T), rs_out(Out, I), nth[tree](C, I, A), kept_by[rust](A), far_hands[ast_rs](W, Name, I, 0, What), sig_says[rust](C, T, What, X).
 sig_says[rust](C, T, Out, s(W, K)) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, A), member[value](A, P, Name), rs_makes(Name), written[rust](P, s(W, K)), not rs_erased(W), not denoted[rust](A).      -- `n.pipe(Vec::<T>::with_capacity)`
 kept_by[rust](A) :- member[value](A, P, Name), rs_keeps(Name), rs_path_end[rust](P, W), rs_erased(W), not denoted[rust](A).      -- `x.pipe(ManuallyDrop::new)`
@@ -1396,6 +1408,10 @@ ty[rust](C, X) :- of_pointer[rust](C, "cast"), given_ty[rust](C, 0, A), not is_h
 of_pointer[rust](C, Name) :- method_at[rust](C, N, Name), asks_of[rust](N, X, _), gives_ptr[rust](X).
 gives_ptr[rust](X) :- method_at[rust](X, _, Name), rs_gives_ptr(Name).
 gives_ptr[rust](X) :- member[value](X, O, F), mark[value](O, this), in_impl[rust](I, X), impl_type[rust](I, D), field_type[rust](D, F, N), rs_k[ast_rs](N, pointer_type).
+-- `Address<M, T>` of a package, whose `to_const` gives `*const T`: a pointer in all but its name
+gives_ptr[rust](X) :- asks_of[rust](_, X, "cast"), ty[rust](X, T), word_of[rust](T, W), far_ptr[rust](W).
+far_ptr[rust](W) :- far_fn[ast_rs](W, Name, "", At), rs_at(At, _), rs_gives_ptr(Name).
+ty[rust](C, X) :- method_at[rust](C, N, Name), rs_gives_ptr(Name), asks_of[rust](N, P, _), of_pointer[rust](P, "cast"), ty[rust](P, X).
 gives_ptr[rust](X) :- rs_k[ast_rs](X, type_cast_expression), child[ast_rs](X, type, 0, T), rs_k[ast_rs](T, pointer_type).
 edb(rs_gives_ptr).
 rs_gives_ptr("as_ptr"). rs_gives_ptr("as_mut_ptr"). rs_gives_ptr("to_const"). rs_gives_ptr("to_mut"). rs_gives_ptr("cast_mut"). rs_gives_ptr("cast_const").
