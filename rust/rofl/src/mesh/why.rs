@@ -160,9 +160,8 @@ pub struct Why<'a> {
     places: HashMap<usize, Option<Vec<usize>>>,
     /// The fact the next body told concludes: what its head binds.
     head: Option<u64>,
-    /// An aggregate's or a threshold's members by their group: (relation, group width) to the group's hash and a
-    /// member's id and place, sorted.
-    groups: HashMap<(usize, usize), Vec<(u64, u64, (u32, u32))>>,
+    /// An aggregate's or a threshold's members by their group.
+    groups: HashMap<cells::Key, cells::By>,
     /// The heights settled: of what was asked and all it stands on.
     settled: Settled,
     /// The facts settled so far in a world with join lattices, where each cover is chosen again over all of them.
@@ -178,6 +177,8 @@ pub struct Why<'a> {
     apart: (u64, HashSet<u64>),
     /// Every fact's height settled at once.
     whole: bool,
+    /// No lattice stands on itself: a premise of a value is never held up by it.
+    alone: bool,
     /// Where the plan's `site[fixpointplan]` places each value: `File:Line`.
     sites: Option<HashMap<val::Val, (val::Val, val::Val)>>,
     /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
@@ -219,8 +220,10 @@ macro_rules! call {
     }};
 }
 
+mod cells;
 mod first;
 mod paradox;
+pub use cells::Cells;
 pub use first::First;
 
 impl<'a> Why<'a> {
@@ -460,12 +463,17 @@ fn named_whole(want: &str) -> bool {
 }
 
 impl<'a> Why<'a> {
+    /// The sets it walks.
+    pub fn sets(&self) -> &'a [Shard<'a>] {
+        self.sets
+    }
+
     pub fn new(prog: &'a Program, sets: &'a [Shard<'a>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why::with(prog, sets, At::of_shards(sets), session)
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), reflected: false, past: None, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), session, agg_text: None, shared: HashMap::default(), ranked: 0, rounds: None, query: String::new(), reflected: false, past: None, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, alone: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -920,81 +928,13 @@ impl<'a> Why<'a> {
                   let members = members.get(g).map_or(&[][..], Vec::as_slice);
                   let cells: Vec<(Vec<val::Val>, Option<val::Val>)> = match &ag.share {
                       None => vec![(g.to_vec(), *v)],
-                      Some((_, at)) => shared.iter().filter(|(k, _)| rest(k) == g).cloned().map(|(k, holed)| {
-                          let p = val::as_int(k[*at]);
-                          let v = if holed { None } else { v.zip(p).and_then(|(h, p)| crate::mesh::eval::shared_value(&ag.op, h, p)).map(val::int) };
-                          (k, v)
-                      }).collect(),
+                      Some(_) => shared.iter().filter(|(k, _)| rest(k) == g).cloned().map(|(k, holed)| self.shared_cell(ai, k, holed, *v)).collect(),
                   };
                   // (a cell without a value stages nothing: the tick after does not know it)
                   for (full, v) in cells.iter().filter(|c| !next || c.1.is_some()) {
                     let c = crate::mesh::eval::cell_term(cell, full);
-                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().map(|(row, f)| {
-                        let proj = row[ag.group + ag.params..].to_vec();
-                        let mut s = String::from("(");
-                        for (k, x) in proj.iter().enumerate() {
-                            if k > 0 {
-                                s.push(',');
-                            }
-                            d.show(*x, &mut s);
-                        }
-                        s.push(')');
-                        (0, s, proj, *f)
-                    }).collect();
-                    for m in &mut ms {
-                        m.0 = self.height(m.3);
-                    }
-                    // an extreme's members are the derivations that reach its value, each its own
-                    let mut ties: HashMap<(u64, usize), (Vec<String>, Vec<String>)> = HashMap::default();
-                    let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
-                        let mut out = Vec::new();
-                        for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
-                            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                            let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
-                            for (wi, wt) in wits.iter().enumerate() {
-                                // the same derivation found twice is one
-                                if wits[..wi].contains(wt) {
-                                    continue;
-                                }
-                                out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
-                                ties.insert((f, wi), (self.prem_rules(wt), Self::said(&self.prem_terms(ag.skip, wt))));
-                            }
-                        }
-                        out
-                    } else {
-                        ms.into_iter().map(|(h, s, p, f)| (h, s, p, f, 0)).collect()
-                    };
-                    // a rank over a tuple lists them in its order, each key its own way
-                    ms.sort_by(|a, b| {
-                        let keys = a.2.iter().zip(&b.2).enumerate().map(|(i, (&x, &y))| {
-                            let c = term_key(x).cmp(&term_key(y));
-                            if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
-                        });
-                        brk!("order_proj" => std::cmp::Ordering::Equal; a.0.cmp(&b.0)).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4))))
-                    });
-                    let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
-                    if let Some(v) = v {
-                        out[0].extend([c, *v, val::int(h as i64)]);
-                    }
-                    for r in ag.reads.iter().filter(|_| brk!("no_seal" => false; !unsealed.contains(&c))) {
-                        let n = self.stratum(r);
-                        out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
-                    }
-                    let keep = brk!("one_member" => 1; usize::MAX);
-                    for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
-                        let n = val::int(k as i64 + 1);
-                        let list = d.list(&proj);
-                        out[2].extend([c, n, list, val::int(h as i64)]);
-                        let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
-                        // one derivation of a member stands for it: the one reached, or the least by its premises' keys
-                        let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
-                        if let Some(ps) = brk!("first_rep" => pick.into_iter().next(); pick.into_iter().min_by_key(|ps| Self::said(ps))) {
-                            for p in ps {
-                                out[3].extend([c, n, p]);
-                            }
-                        }
-                    }
+                    let sealed = brk!("no_seal" => false; !unsealed.contains(&c));
+                    self.cell_said(ai, c, *v, members, sealed, &mut out);
                   }
                 }
             }
@@ -1041,29 +981,114 @@ impl<'a> Why<'a> {
                     }
                 }
                 for row in quorums.into_iter().chain(zero) {
-                    let (g, n) = (&row[..def.group], val::as_int(row[def.group]).unwrap_or(0).max(0) as usize);
-                    let mut key = def.cell.2.clone();
-                    key.push(def.group);
-                    let c = crate::mesh::eval::cell_term(&(def.cell.0, def.cell.1, key), &row);
-                    let ms: Vec<_> = self.thr_members(t, g).into_iter().take(n).collect();
-                    let h = ms.last().map(|m| m.0).unwrap_or(0);
-                    out[0].extend([c, d.atom("true"), val::int(h as i64)]);
-                    for (k, (h, proj, f)) in ms.into_iter().enumerate() {
-                        let k = val::int(k as i64 + 1);
-                        let list = d.list(&proj);
-                        out[2].extend([c, k, list, val::int(h as i64)]);
-                        let Some((mw, mr, mi)) = self.at.get(f) else { continue };
-                        // the member's lowest derivation, the first by its premises' text
-                        let wits = self.sets[mw as usize].wits(mr as usize, mi as usize);
-                        let ps = wits.iter().filter(|w| (w[0] & 0xffff_ffff) < FOLDED).map(|w| (self.member_height(w, def.skip), self.prem_terms(def.skip, w))).min_by_key(|(h, ps)| (*h, Self::said(ps)));
-                        for p in ps.into_iter().flat_map(|x| x.1) {
-                            out[3].extend([c, k, p]);
-                        }
-                    }
+                    let c = cells::quorum_cell(def, &row);
+                    self.quorum_said(t, c, &row, &mut out);
                 }
             }
         }
         out
+    }
+
+    /// The cell `full` of an aggregate whose group's cells share it, its value read off the group's, `v`.
+    fn shared_cell(&self, ai: usize, full: Vec<val::Val>, holed: bool, v: Option<val::Val>) -> (Vec<val::Val>, Option<val::Val>) {
+        let ag = &self.prog.aggs[ai];
+        let p = ag.share.as_ref().and_then(|s| val::as_int(full[s.1]));
+        let v = if holed { None } else { v.zip(p).and_then(|(h, p)| crate::mesh::eval::shared_value(&ag.op, h, p)).map(val::int) };
+        (full, v)
+    }
+
+    /// The cell `c` of aggregate `ai`, its value `v` and its members, said into `out`.
+    fn cell_said(&mut self, ai: usize, c: val::Val, v: Option<val::Val>, members: &[(Vec<val::Val>, u64)], sealed: bool, out: &mut [Vec<val::Val>; 4]) {
+        let ag = &self.prog.aggs[ai];
+        let d = val::dict();
+        let mut ms: Vec<(u32, String, Vec<val::Val>, u64)> = members.iter().map(|(row, f)| {
+            let proj = row[ag.group + ag.params..].to_vec();
+            let mut s = String::from("(");
+            for (k, x) in proj.iter().enumerate() {
+                if k > 0 {
+                    s.push(',');
+                }
+                d.show(*x, &mut s);
+            }
+            s.push(')');
+            (0, s, proj, *f)
+        }).collect();
+        for m in &mut ms {
+            m.0 = self.height(m.3);
+        }
+        // an extreme's members are the derivations that reach its value, each its own
+        let mut ties: HashMap<(u64, usize), (Vec<String>, Vec<String>)> = HashMap::default();
+        let mut ms: Vec<(u32, String, Vec<val::Val>, u64, usize)> = if extreme_of(&ag.op) && v.is_some() {
+            let mut out = Vec::new();
+            for (_, s, proj, f) in ms.into_iter().filter(|m| m.2.first() == v.as_ref()) {
+                let Some((mw, mr, mi)) = self.at.get(f) else { continue };
+                let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
+                for (wi, wt) in wits.iter().enumerate() {
+                    // the same derivation found twice is one
+                    if wits[..wi].contains(wt) {
+                        continue;
+                    }
+                    out.push((self.wit_height(wt), s.clone(), proj.clone(), f, wi));
+                    ties.insert((f, wi), (self.prem_rules(wt), Self::said(&self.prem_terms(ag.skip, wt))));
+                }
+            }
+            out
+        } else {
+            ms.into_iter().map(|(h, s, p, f)| (h, s, p, f, 0)).collect()
+        };
+        // a rank over a tuple lists them in its order, each key its own way
+        ms.sort_by(|a, b| {
+            let keys = a.2.iter().zip(&b.2).enumerate().map(|(i, (&x, &y))| {
+                let c = term_key(x).cmp(&term_key(y));
+                if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
+            });
+            brk!("order_proj" => std::cmp::Ordering::Equal; a.0.cmp(&b.0)).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(ties.get(&(a.3, a.4)).cmp(&ties.get(&(b.3, b.4))))
+        });
+        let h = ms.iter().map(|m| m.0).max().unwrap_or(0);
+        if let Some(v) = v {
+            out[0].extend([c, v, val::int(h as i64)]);
+        }
+        for r in ag.reads.iter().filter(|_| sealed) {
+            let n = self.stratum(r);
+            out[1].extend([c, d.atom(r.split('[').next().unwrap_or(r)), val::int(n as i64)]);
+        }
+        let keep = brk!("one_member" => 1; usize::MAX);
+        for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
+            let n = val::int(k as i64 + 1);
+            let list = d.list(&proj);
+            out[2].extend([c, n, list, val::int(h as i64)]);
+            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
+            let wits: Vec<Vec<u64>> = self.sets[mw as usize].wits(mr as usize, mi as usize);
+            // one derivation of a member stands for it: the one reached, or the least by its premises' keys
+            let pick: Vec<Vec<val::Val>> = wits.iter().enumerate().filter(|(i, w)| !w.is_empty() && (w[0] & 0xffff_ffff) < FOLDED && (extreme_of(&ag.op) == (*i == wi) || !extreme_of(&ag.op))).map(|(_, w)| self.prem_terms(ag.skip, w)).collect();
+            if let Some(ps) = brk!("first_rep" => pick.into_iter().next(); pick.into_iter().min_by_key(|ps| Self::said(ps))) {
+                for p in ps {
+                    out[3].extend([c, n, p]);
+                }
+            }
+        }
+    }
+
+    /// The cell `c` of threshold `t` for the quorum `row`, its first members, said into `out`.
+    fn quorum_said(&mut self, t: usize, c: val::Val, row: &[val::Val], out: &mut [Vec<val::Val>; 4]) {
+        let def = &self.prog.thrs[t];
+        let d = val::dict();
+        let (g, n) = (&row[..def.group], val::as_int(row[def.group]).unwrap_or(0).max(0) as usize);
+        let ms: Vec<_> = self.thr_members(t, g).into_iter().take(n).collect();
+        let h = ms.last().map(|m| m.0).unwrap_or(0);
+        out[0].extend([c, d.atom("true"), val::int(h as i64)]);
+        for (k, (h, proj, f)) in ms.into_iter().enumerate() {
+            let k = val::int(k as i64 + 1);
+            let list = d.list(&proj);
+            out[2].extend([c, k, list, val::int(h as i64)]);
+            let Some((mw, mr, mi)) = self.at.get(f) else { continue };
+            // the member's lowest derivation, the first by its premises' text
+            let wits = self.sets[mw as usize].wits(mr as usize, mi as usize);
+            let ps = wits.iter().filter(|w| (w[0] & 0xffff_ffff) < FOLDED).map(|w| (self.member_height(w, def.skip), self.prem_terms(def.skip, w))).min_by_key(|(h, ps)| (*h, Self::said(ps)));
+            for p in ps.into_iter().flat_map(|x| x.1) {
+                out[3].extend([c, k, p]);
+            }
+        }
     }
 
     /// Each value given to a front that holds another in its place, with the member that dominates it, the last word
@@ -1095,7 +1120,7 @@ impl<'a> Why<'a> {
         // a subsumptive value dominated is no member: its firings are the cell's history
         let beaten: HashSet<(usize, Vec<val::Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
         let mut facts: Vec<Fact> = Vec::new();
-        for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
+        for (rel, r) in prog.rels.iter().enumerate().filter(|(r, _)| cells::said_lattice(prog, *r)) {
             let (name, book) = val::book_of(&r.name);
             for w in 0..self.sets.len() {
                 let set = &self.sets[w][rel];
@@ -1107,8 +1132,7 @@ impl<'a> Why<'a> {
                     if beaten.contains(&(rel, row.clone())) {
                         continue;
                     }
-                    let list = d.list(&row);
-                    let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
+                    let fact = cells::lattice_fact(prog, rel, &row);
                     // a join's value is one member: the join of every contribution, each said as a fact of its own
                     if matches!(r.lat.as_deref(), Some("union" | "hull" | "bitor")) {
                         let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
@@ -1150,35 +1174,7 @@ impl<'a> Why<'a> {
                         }
                         continue;
                     }
-                    // a derivation that reads the fact itself gives it nothing
-                    let me = crate::mesh::eval::fid(rel, &row);
-                    let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
-                    // nor one that read a value the lattice has since improved on, unless the value was reached only
-                    // through the cell's own earlier values
-                    let key = &row[..r.own.unwrap_or(row.len())];
-                    let own_past = |s: &Self, p: u64| s.at.get(p).is_some_and(|(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
-                    let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.selfish(p, me))).cloned().collect();
-                    let wits: Vec<Vec<u64>> = if fresh.is_empty() {
-                        let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.selfish(p, me) })).cloned().collect();
-                        // a value reached only through another lattice's earlier value keeps that history
-                        if past.is_empty() {
-                            wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.selfish(p, me))).collect()
-                        } else {
-                            past
-                        }
-                    } else {
-                        fresh
-                    };
-                    let mut ms: Vec<Member> = wits.iter().map(|wt| self.member(wt)).collect();
-                    ms.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-                    ms.dedup_by(|a, b| a.1 == b.1 && a.2 == b.2);
-                    // the lowest derivation that does not read the fact itself: where the members chosen above cite
-                    // each other round, one of them is said by it
-                    let mut all: Vec<Member> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED && !Self::prems(x).contains(&me)).map(|wt| self.member(&wt)).collect();
-                    all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-                    let mut shown = String::new();
-                    d.show(fact, &mut shown);
-                    facts.push((fact, me, shown, ms, all.into_iter().next()));
+                    facts.push(self.lattice_told(rel, set, i, &row));
                 }
             }
         }
@@ -1260,6 +1256,41 @@ impl<'a> Why<'a> {
         out
     }
 
+    /// The lattice fact in row `i` of `set`, with the derivations that give it its value.
+    fn lattice_told(&mut self, rel: usize, set: &Set, i: usize, row: &[val::Val]) -> Fact {
+        let (d, r) = (val::dict(), &self.prog.rels[rel]);
+        let fact = cells::lattice_fact(self.prog, rel, row);
+        // a derivation that reads the fact itself gives it nothing
+        let me = crate::mesh::eval::fid(rel, row);
+        let wits: Vec<Vec<u64>> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED).collect();
+        // nor one that read a value the lattice has since improved on, unless the value was reached only
+        // through the cell's own earlier values
+        let key = &row[..r.own.unwrap_or(row.len())];
+        let own_past = |s: &Self, p: u64| s.at.get(p).is_some_and(|(pw, pr, pi)| pr as usize == rel && s.sets[pw as usize][rel].row(pi as usize).starts_with(key));
+        let fresh: Vec<Vec<u64>> = wits.iter().filter(|x| !Self::prems(x).iter().any(|&p| self.stale(p) || self.selfish(p, me))).cloned().collect();
+        let wits: Vec<Vec<u64>> = if fresh.is_empty() {
+            let past: Vec<Vec<u64>> = wits.iter().filter(|x| Self::prems(x).iter().all(|&p| if self.stale(p) { own_past(self, p) } else { !self.selfish(p, me) })).cloned().collect();
+            // a value reached only through another lattice's earlier value keeps that history
+            if past.is_empty() {
+                wits.into_iter().filter(|x| Self::prems(x).iter().all(|&p| self.stale(p) || !self.selfish(p, me))).collect()
+            } else {
+                past
+            }
+        } else {
+            fresh
+        };
+        let mut ms: Vec<Member> = wits.iter().map(|wt| self.member(wt)).collect();
+        ms.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+        ms.dedup_by(|a, b| a.1 == b.1 && a.2 == b.2);
+        // the lowest derivation that does not read the fact itself: where the members chosen above cite
+        // each other round, one of them is said by it
+        let mut all: Vec<Member> = set.witnesses(i).into_iter().filter(|x| !x.is_empty() && (x[0] & 0xffff_ffff) < FOLDED && !Self::prems(x).contains(&me)).map(|wt| self.member(&wt)).collect();
+        all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+        let mut shown = String::new();
+        d.show(fact, &mut shown);
+        (fact, me, shown, ms, all.into_iter().next())
+    }
+
     /// A derivation's premises by their text, in its order: what one of several is chosen by.
     fn said(ps: &[val::Val]) -> Vec<String> {
         let mut out: Vec<String> = ps.iter().map(|&p| {
@@ -1286,7 +1317,7 @@ impl<'a> Why<'a> {
     /// Whether premise `p` of a derivation of `me` is self-support: `me` itself, or a fact higher than `me` every
     /// derivation of which uses `me`, judged by existence and not by which derivation is lowest.
     fn selfish(&mut self, p: u64, me: u64) -> bool {
-        p == me || (self.height(p) > self.height(me) && !self.founded_apart(me, p))
+        p == me || (!self.alone && self.height(p) > self.height(me) && !self.founded_apart(me, p))
     }
 
     fn live(&self, f: u64) -> bool {
@@ -1784,21 +1815,7 @@ impl<'a> Why<'a> {
     fn thr_members(&mut self, t: usize, g: &[val::Val]) -> Vec<(u32, Vec<val::Val>, u64)> {
         let def = &self.prog.thrs[t];
         let (of, n) = (def.of, def.group);
-        let mut ms = Vec::new();
-        for (w, sh) in self.sets.iter().enumerate() {
-            let set = &sh[of];
-            for j in 0..set.n {
-                if set.dead(j) {
-                    continue;
-                }
-                let row = set.row(j);
-                if &row[..n] == g {
-                    let f = crate::mesh::eval::fid(of, row);
-                    self.at.meet(f, (w as u32, of as u32, j as u32));
-                    ms.push((0, row[n..].to_vec(), f));
-                }
-            }
-        }
+        let mut ms: Vec<(u32, Vec<val::Val>, u64)> = self.group(of, n, g).into_iter().filter_map(|f| Some((0, self.row(f)?[n..].to_vec(), f))).collect();
         for m in &mut ms {
             m.0 = self.height(m.2);
         }
@@ -1910,22 +1927,9 @@ impl<'a> Why<'a> {
     /// The members of an aggregate's or a threshold's group: the facts of `of` whose first `n` values are `g`.
     fn group(&mut self, of: usize, n: usize, g: &[val::Val]) -> Vec<u64> {
         let sets = self.sets;
-        let by = self.groups.entry((of, n)).or_insert_with(|| {
-            let mut by: Vec<(u64, u64, (u32, u32))> = Vec::new();
-            for (w, sh) in sets.iter().enumerate() {
-                let s = &sh[of];
-                for j in (0..s.n).filter(|&j| !s.dead(j)) {
-                    let r = if s.w == 0 { &[][..] } else { s.row(j) };
-                    by.push((val::hash_row(0, &r[..n]), crate::mesh::eval::fid(of, r), (w as u32, j as u32)));
-                }
-            }
-            // (stable: a group's members stay in the order the workers hold them)
-            by.sort_by_key(|x| x.0);
-            by
-        });
-        let h = val::hash_row(0, g);
-        let from = by.partition_point(|x| x.0 < h);
-        by[from..].iter().take_while(|x| x.0 == h).map(|&(_, f, (w, j))| {
+        let key = (of, n, usize::MAX);
+        let by = self.groups.entry(key).or_insert_with(|| cells::By::of(sets, key));
+        by.under(val::hash_row(0, g)).filter(|&(_, (w, j))| !sets[w as usize][of].dead(j as usize)).map(|(f, (w, j))| {
             self.at.meet(f, (w, of as u32, j));
             f
         }).collect()

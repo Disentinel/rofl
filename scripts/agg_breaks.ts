@@ -64,6 +64,27 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "held_cell_keeps_its_value",
+  "what": "mesh: a lattice's cell a change leaves a hole keeps the value it held",
+  "expect": {
+   "unknown_cell": "assertion `left == right` failed"
+  }
+ },
+ {
+  "id": "cell_held_no_more_lost",
+  "what": "mesh: a lattice's cell a change holds unknown no more is not derived again",
+  "expect": {
+   "unknown_cell": "assertion `left == right` failed"
+  }
+ },
+ {
+  "id": "passed_on_unasked",
+  "what": "mesh: a rule that only passes on what another left unknown may say its hole after the rules that read holes ran",
+  "expect": {
+   "unknown_late": "arith_zero_divisor"
+  }
+ },
+ {
   "id": "known_asked_of_one",
   "what": "mesh: whether a row left unknown is known is asked of the first worker's table, not of the one that holds it",
   "expect": {
@@ -6004,7 +6025,9 @@ function proofReports(b: Break, bin: string, control: boolean): Verdict {
 /** A proof that is no world and no report: a cargo test of rust/rofl/tests (a guard on a counter or the clock, which no
  *  canonical state shows), passing with no fault and failing, with the sign in its output, with one planted. */
 export const TESTS: Record<string, string> = {
-  unknown_fold: 'unknown an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew',
+  unknown_fold: 'unknown an_unknown_in_an_aggregate_is_folded_again_and_read_as_a_fact_evaluated_anew',
+  unknown_cell: 'unknown a_lattice_cell_left_unknown_is_derived_again_by_a_change',
+  unknown_late: 'unknown what_is_unknown_is_asked_once_every_rule_has_said_it',
   one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
   demand_scale: 'demand_scale',
   demand_query_ask: 'demand_query',

@@ -5758,7 +5758,8 @@ work(w_cells_read_as_facts_keep_no_world_live,
 work_state(w_cells_read_as_facts_keep_no_world_live, done).
 work(w_cells_after_an_edit_cost_the_world,
   "THE CELLS OF A LIVE WORLD ARE READ ANEW OFF ALL IT HOLDS AFTER EACH EDIT (2026-12-27, after f_a_world_did_not_know_which_cells_it_was_asked): 10 ms at 1 000 facts, 195 at 20 000, where the edit itself is 2. A cell says the heights of its members, and a height moves without its fact moving, wherever a derivation below it came or went. Next: the heights that moved found from the facts whose derivations moved, up through the arrangements the change is found by, and only the groups with such a member said again. Few worlds read their cells: worth it only for one that does and is large.").
-work_state(w_cells_after_an_edit_cost_the_world, open).
+work_state(w_cells_after_an_edit_cost_the_world, done).
+work_closed_by(w_cells_after_an_edit_cost_the_world, "rust/rofl/src/mesh/why/cells.rs").
 work(w_who_dominates_differs_by_run,
   "THE WORLD agg_sub_order_witness SAYS OTHERWISE FROM RUN TO RUN ON TWO WORKERS, EVALUATED FROM NOTHING (2026-12-27): `rofl mesh -w 2 --world --state` over its files gave three states in five runs, on one worker one. The rows that move are `dominated_by`, read as `aow_by`: of several values that dominate a row, the one named is the one met first. So the sweep of scripts/mesh_hold.ts, on two workers, is red by it with no change at fault. Next: one dominator named whatever the order, as a witness is chosen (mesh/eval.rs `dominated_by`).").
 work_state(w_who_dominates_differs_by_run, done).
@@ -5832,8 +5833,11 @@ work(w_js_made_for_a_name_is_not_found_by_it,
   "WHAT IS MADE FOR EACH NAME OF A TABLE IS NOT FOUND UNDER THAT NAME (2026-12-27). `for (const k in t) out[k] = wrapped(t[k])`, then `out.one()`: the function wrapped is known to run, the call of `out.one` has no name (evCopied, hbOne of examples/checks/v8/src/own-names.js). Tried: what is put under a name the loop walks lies in `out` under any name: zod with its caller did not end in 120 s, since every shape is made of another so. Next: the pair (name, function) of the one table the call hands.").
 work_state(w_js_made_for_a_name_is_not_found_by_it, open).
 work(w_an_unknown_in_a_lattice_takes_no_delta,
-  "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-27, scripts/mesh_hold.ts over the tree: 114 worlds of 687 decline, 69 of them for an unknown). An aggregate folds again with the members it has now; not so a lattice cell (18 worlds), a rule that reads `hole` or `shrug` (30, nearly all the checks of the aggregates), a relation answered on demand (7), a threshold, a walked closure, and a fold shared between rules or into percents. Next: the lattice, whose cell keeps the values it passed through, so an unknown that goes must bring back what it had stood over.").
-work_state(w_an_unknown_in_a_lattice_takes_no_delta, open).
+  "A LATTICE CELL WITH AN UNKNOWN AMONG ITS VALUES WAS EVALUATED WHOLE AFTER EVERY EDIT (2026-12-27, scripts/mesh_hold.ts: 115 worlds of 708 declined, 70 of them for an unknown). DONE 2026-12-28: the cell is derived again from what is left and held unknown by a change of its own (f_a_cell_left_a_hole_is_a_change_of_its_own); 107 decline.").
+work_state(w_an_unknown_in_a_lattice_takes_no_delta, done).
+work(w_a_rule_that_reads_holes_takes_no_delta,
+  "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-28, scripts/mesh_hold.ts, 62 worlds). 41 of them have a rule that reads `hole` or `shrug`; most of these are the checks of the aggregates. The others: a threshold, a walked closure, a fold shared between rules, `unknown(A)` read as a fact, a cell read as a fact. Next: the rows of `hole` told to their readers as rows that went and rows that came: a change unsays them all at its start and each layer says its own late, so what reads them wants a layer past all that say them.").
+work_state(w_a_rule_that_reads_holes_takes_no_delta, open).
 work(w_an_unknown_brings_several_processes_to_one,
   "A WORLD WITH AN UNKNOWN IS EVALUATED TWICE ON SEVERAL PROCESSES (2026-12-27). Two processes answer as one now: where the world they evaluated together holds an unknown the first evaluates it again alone, says so on stderr, and the others end. Right, and no help for a world larger than one machine: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process. Next: the unknown rows travel as the known ones do.").
 work_state(w_an_unknown_brings_several_processes_to_one, open).
@@ -5848,7 +5852,6 @@ work(w_checks_promise_handed_two_calls_deep,
 work_state(w_checks_promise_handed_two_calls_deep, open).
 work(w_a_rule_edit_of_a_served_world_grows_with_it,
   "A RULE IN OR OUT OF A WORLD HELD BY rofl serve STILL COSTS IN PROPORTION TO THE WORLD, though no longer all of it (2026-12-27, after f_an_edit_of_a_served_world_cost_the_world): FKTS test/perf/subscribe-rules, 66 ms at N = 10 and 731 ms at N = 100 000, 11 times where the test allows 10; 1.8.1 took 27 and 130 ms. A change of facts keeps the program and its arrangements; a rule makes the program anew, and with it every arrangement (eval::rebuild), the front session is forked whole, and the rows of a watched relation are read again to be compared. Wanted: the arrangements of rules that did not change go on, and a watcher is told what the round moved, as a change of facts tells it.").
-work_state(w_a_rule_edit_of_a_served_world_grows_with_it, open).
 work(w_js_rules_said_twice,
   "39 RELATIONS OF @js ARE ANOTHER NAME FOR THE SAME ROWS (2026-12-27, `npm run model:map -- js`). `is_fn[walk]` for fn_value[flow] for fn_node[code], `x_ret[walk]` for returns[flow]: they cost little and make a reader look for a difference that is not there. The five rules another rule already said are out. Next: fold the names nobody outside asks.").
 work_state(w_js_rules_said_twice, open).
@@ -6033,3 +6036,6 @@ work_closed_by(w_rust_scanner_loses_an_escape_by_its_number, "domains/cs/softwar
 work(w_rust_an_index_is_named_a_panic_like_an_assert,
   "panic_at[error] SAYS `a[i]` AND `assert!(..)` IN ONE BREATH (2026-12-28, f_a_panic_is_disproved_by_the_optimiser): half of the lines it names are an index, and of 25 read none can come, while of 20 lines of `assert!`, `panic!` and `unreachable!` 7 can. Who asks where a library may panic reads six lines for one. Next: leave out an index the text itself proves (a constant into an array of a known length, `i` of `for i in 0..a.len()`, under a guard `i < a.len()`, `x % N` into N), and say apart a panic a caller can bring (a condition on a parameter of a public function) from one that guards the inside. The judge is ready: rust-measure/panics of the shared folder, a minute and a half for 52 libraries.").
 work_state(w_rust_an_index_is_named_a_panic_like_an_assert, open).
+work(w_a_hole_said_by_a_reader_of_holes,
+  "A HOLE SAID BY A RULE THAT READS HOLES IS NOT SURELY SEEN BY ANOTHER READER (2026-12-28). `q(X, Y) :- p(X, Y), hole[$kernel](_, arith_zero_divisor)` over an unknown p, then `r(X) :- q(X, _)`: r leaves support_withdrawn, and `u(X, W) :- n(X), hole[$kernel](_, W)` misses it on mesh, where TypeScript has it; `not hole` beside it concludes what does not hold. Next: order two readers of `hole` where one may leave a hole (it reads a relation that may be unknown) and the other cannot, and refuse by name the ring where each may.").
+work_state(w_a_hole_said_by_a_reader_of_holes, open).

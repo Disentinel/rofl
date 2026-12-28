@@ -3518,6 +3518,10 @@ check_opt("ds_tree_unknown_edge_sealed", together, 1).
 check_world("unknown_past_unknown").
 check_file("unknown_past_unknown", "examples/checks/unknown-past-unknown.rofl").
 
+-- WHAT IS UNKNOWN IS ASKED once every rule has said it, one that only passes it on too.
+check_world("unknown_passed_on").
+check_file("unknown_passed_on", "examples/checks/unknown-passed-on.rofl").
+
 -- A LATTICE'S CELL OFF ITS CARRIER names its fault, met over its own value too.
 check_world("lattice_off_carrier_ring").
 check_file("lattice_off_carrier_ring", "examples/checks/lattice-off-carrier-ring.rofl").

@@ -354,6 +354,17 @@ pub fn reach(deps: &[Vec<usize>], from: usize, to: usize) -> bool {
 /// A fault of a lattice's contribution: its cell, the rule, the reason, the lattice values it read, the cell by its key.
 pub type LatFault = (Val, Val, &'static str, Vec<(usize, Vec<Val>)>, (usize, Vec<Val>));
 
+/// The lattice cells change `at` holds unknown, as the whole evaluation is repeated with the cells it left holes held: every
+/// value of those come to be held goes, one held no more is derived again; and the faults of the change before that stand.
+#[derive(Default)]
+pub struct Hold {
+    pub at: u64,
+    pub cells: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    pub come: Vec<(usize, Vec<Val>)>,
+    pub back: Vec<(usize, Vec<Val>)>,
+    pub faults: Vec<Val>,
+}
+
 #[derive(Default)]
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
@@ -473,6 +484,10 @@ pub struct Program {
     /// The lattice cells an evaluation before this one left holes: they take no known value, as the current
     /// engine withdraws a holed cell's value from every reader.
     pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// The lattice cells the change at hand said are holes (each with whether by a type error), and what the change after
+    /// it holds.
+    pub cells_said: std::sync::Mutex<crate::mesh::HashSet<(usize, Vec<Val>, bool)>>,
+    pub hold: std::sync::Mutex<std::sync::Arc<Hold>>,
     /// The rows of `hole` of the faults an evaluation before this one met round a recursion it now holds.
     pub ring_faults: Vec<Val>,
     /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
@@ -1678,6 +1693,7 @@ impl Program {
         }
         self.trees.iter_mut().for_each(|t| t.ix = Default::default());
         *self.said_anew.get_mut().unwrap() = 0;
+        *self.hold.get_mut().unwrap() = Default::default();
     }
 
     /// The last layer whose plans read each store, None where none does; never where an aggregate folds it or a tree
@@ -1947,8 +1963,8 @@ impl Program {
                 }
             }
         }
-        // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
-        // reads holes itself
+        // a hole is read once every rule that may write it is done, unless it reads holes itself: any rule may, for one
+        // that reads what another left unknown leaves out what it would conclude
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
         // (where no rule reads `unknown` what a hole left out is a shrug's to say)
         let unknown_read = edges.iter().any(|e| self.rels[e.1].name.starts_with("unknown["));
@@ -2005,8 +2021,9 @@ impl Program {
                     break;
                 }
             }
+            let read = edges.iter().any(|e| e.1 == hr) && brk!("passed_on_unasked" => false; true);
             for r in &self.rules {
-                if !reads[r.head.rel] && r.body.iter().any(|b| !matches!(b, B::Pos(_))) {
+                if !reads[r.head.rel] && (read || r.body.iter().any(|b| !matches!(b, B::Pos(_)))) {
                     edges.push((hr, r.head.rel, 1));
                 }
             }
