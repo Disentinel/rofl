@@ -252,6 +252,13 @@ means_of[taint](P, K) :- says[taint](_, X, _, K), place[taint](X, P).
 in_test[taint](X) :- read_at[taint](X, _), logic_op[code](_, _, X, _).
 in_test[taint](X) :- read_at[taint](X, _), executes_if[value](_, X, _).
 in_test[taint](X) :- read_at[taint](X, _), un_op[code](_, "!", X).
+-- a name that has a value only where the check has passed: `let f; if (ok(p)) f = open(p); if (!f) return;`
+means[taint](T, P, truthy, K) :- keeps_check[taint](D, N, P, K), binder_read[code](D, N, _, T).
+keeps_check[taint](D, N, P, K) :- set_under[taint](_, D, P, K), named_empty[taint](D, N), not set_loose[taint](D, P, K).
+set_under[taint](W, D, P, K) :- says[taint](T, X, How, K), place[taint](X, P), arm_under[code](A, T, How), inside[tree](A, W), write_of[flow](D, W).
+set_under[taint](A, D, P, K) :- says[taint](T, X, How, K), place[taint](X, P), arm_under[code](A, T, How), write_of[flow](D, A).
+set_loose[taint](D, P, K) :- set_under[taint](_, D, P, K), write_of[flow](D, W), not set_under[taint](W, D, P, K).
+named_empty[taint](D, N) :- set_under[taint](_, D, _, _), binds_name[code](D, N, _), not decl_value[flow](D, _).
 means[taint](T, P, How, K) :- un_op[code](T, "!", Y), means[taint](Y, P, H, K), taint_turned(H, How).
 means[taint](T, P, How, K) :- passes[value](T, Y), means[taint](Y, P, How, K).
 means[taint](T, P, How, K) :- fixed_read[code](T, Y), means[taint](Y, P, How, K).
@@ -302,9 +309,11 @@ put_later[taint](A, E)     :- put_at[taint](A, L, _), place[taint](L, P), read_a
                               at[tree](A, _, LA), at[tree](E, _, LE), LE <= LA.
 
 -- A CALL THAT TAKES THE DANGER OUT
-cleaned[taint](C, K) :- api_at[effect](C, R, M), taint_clean_call(R, M, K).
+cleaned[taint](C, K) :- api_at[effect](C, R, M), taint_clean_call(R, M, K), not written_elsewhere[taint](C, M).
 cleaned[taint](C, K) :- callee[value](C, N), free_global[code](N, G, _), taint_clean_call(G, "", K).
-cleaned[taint](C, K) :- member_call[flow](C, O, M), free_global[code](O, G, _), taint_clean_call(G, M, K).
+cleaned[taint](C, K) :- member_call[flow](C, O, M), free_global[code](O, G, _), taint_clean_call(G, M, K), not written_elsewhere[taint](C, M).
+-- (a text of the language is one where it is put into the code at once: handed on, it may end between backticks)
+written_elsewhere[taint](C, "stringify") :- arg_at[flow](X, _, C), may_run[code](X, _), member_call[flow](C, _, "stringify").
 taint_clean_call("path", "basename", path).
 taint_clean_call("encodeURIComponent", "", path). taint_clean_call("encodeURIComponent", "", command).
 taint_clean_call("encodeURIComponent", "", request).

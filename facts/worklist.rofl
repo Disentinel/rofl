@@ -5849,10 +5849,12 @@ work_state(w_js_taint_does_not_see_a_check, done).
 work_spawned(w_js_taint_does_not_see_a_check, f_a_check_is_read_by_what_it_lets_through).
 work(w_js_taint_a_check_in_the_caller,
   "A CHECK THAT STANDS IN THE CALLER IS NOT PUT TO THE FUNCTION IT GUARDS (2026-12-28). sinks_arg says what a function does with whatever it is handed, and three repaired packages of SecBench.js (@vivaxy/here, hangersteak, node-srv) test the path where they call it: the inner function still takes anything, so the row stays, rightly for the function and wrongly for the package. Next: a second question over the entries of the package alone, a way from what the outside hands in (a parameter of an export, a request) to the sink with every check on it, and the judge to ask that one.").
-work_state(w_js_taint_a_check_in_the_caller, open).
+work_state(w_js_taint_a_check_in_the_caller, done).
+work_spawned(w_js_taint_a_check_in_the_caller, f_a_function_is_as_open_as_its_callers).
 work(w_js_taint_through_fields_of_an_instance,
   "AN INPUT PUT IN A FIELD OF `this` BY ONE METHOD AND READ BY ANOTHER IS LOST (2026-12-28). wifiscanner, pdf-image, pdfinfojs and file-static-server of SecBench.js keep the name of the file or the interface in the instance, and the vulnerable line is a sink no way leads to. The settings already go by cfg_field; the same for arg(F, I) and src(S) was the dear part in Rust (arg labels riding the fields: 2.36 billion steps). Next: a summary of the class, which parameter of the constructor its field holds, asked only where the field is at a sink.").
-work_state(w_js_taint_through_fields_of_an_instance, open).
+work_state(w_js_taint_through_fields_of_an_instance, done).
+work_spawned(w_js_taint_through_fields_of_an_instance, f_a_function_is_as_open_as_its_callers).
 work(w_js_taint_sinks_of_other_packages,
   "A SINK INSIDE A PACKAGE THAT IS NOT IN THE CORPUS IS NOT SEEN (2026-12-28): async-execute, exec-limiter, platform-command start a process for async-git, gry and lycwed of SecBench.js, generate-function runs the text is-my-json-valid builds. A row each in js-effects.rofl would hold five packages; what is general is to scan the dependency beside the program. Two more are lost because the file has no extension (`#!/usr/bin/env node`: http-live-simulator, public) and the scanner takes no such file. Next: the scanner reads what package.json names under bin, whatever its name.").
 work_state(w_js_taint_sinks_of_other_packages, open).
