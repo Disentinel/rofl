@@ -219,9 +219,27 @@ jobs:
       - { run: npm run conform, if: '!cancelled()' }
       # the demos by their stdout: a change of what an explanation says is blessed with `npm run bless -- --hosts`
       - { run: npm run test:hosts, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
-      # one world asked by every way there is to ask it: worlds made at random, then the tree's on one worker and on four
+      # one world asked by every way there is to ask it: worlds made at random; the tree's are the job `doors`
       - { run: npm run test:doors, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
-      - { run: npm run test:doors -- --tree, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+
+  # the worlds of the tree on one worker and on four: ten minutes, a job of its own so that `checks` keeps clear of its limit
+  doors:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: whycheck, save-if: false }
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: npm run test:doors -- --tree
+        env: { ROFL_JOBS: 4 }
 
   # ONE NOTEBOOK, TWO READERS. Every .rofl.md read and run by the TypeScript kernel and by the Rust binary, byte for byte; the
   # guide's pages against what their notebooks answer now; a run cut short, and English said in a notebook.
