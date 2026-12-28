@@ -19,6 +19,7 @@ Reads:
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [handed_fn](js-callgraph.rofl.md#handed_fn)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [own_key](js-dataflow.rofl.md#own_key)
+- from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
@@ -718,6 +719,66 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`held_run`](#held_run)(o(`top`, W, E), something, something);
    - [`does_it`](#does_it)(E, F);
    - O is o(`top`, W, E).
+
+> WHO MADE THE OBJECT AND PUT INTO IT KNOWS WHAT IT RUNS: `const app = new App(); app.get(g)`, then `app.fire()`, in the maker or in
+> a function written in it. (One made at the top of a file is everybody's, a registry of commands: putting into it runs nothing.)
+> Who `fire` runs is open for `fire`; where one of the open does E and what was put into this very app
+> does E, the call does E. `may[walk](M, E)`: below M is a call that runs one of several, or what it was handed, and that one does E
+
+`may`(M, E), in the walk either:
+
+1. if all of:
+   - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - [`answer`](#answer)(C, G);
+   - [`fe`](#fe)(G, E);
+   - [`does_it`](#does_it)(C, M);
+2. if all of:
+   - [`handed_run`](js-answers.rofl.md#handed_run)(C, G) in the walk;
+   - [`fe`](#fe)(G, E);
+   - [`does_it`](#does_it)(C, M);
+3. if all of:
+   - [`may`](js-guards.rofl.md#may)(G, E) in the walk;
+   - [`enters`](js-named-calls.rofl.md#enters)(C, G);
+   - [`does_it`](#does_it)(C, M);
+4. if [`may`](js-guards.rofl.md#may)(G, E) in the walk and [`does_too`](#does_too)(something, M, G).
+
+<a id="on_local"></a>`on_local`(X, O) if all of:
+  - an invocation X [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - N [reads the key](js-bundles.rofl.md#mem) of a node Y some key;
+  - [`local_new`](#local_new)(Y, O).
+
+<a id="local_new"></a>`local_new`(Y, O) if all of:
+  - some node [reads the key](js-bundles.rofl.md#mem) of a node Y some key;
+  - Y [is the value of](js-bundles.rofl.md#takes) a node O;
+  - O [makes an object of](js-jsx.rofl.md#new) some class;
+  - [`does_it`](#does_it)(O, F);
+  - F [is a function](js-text.rofl.md#is_fn).
+
+<a id="might"></a>`might`(Y, O, E) if all of:
+  - [`on_local`](#on_local)(Y, O);
+  - [`enters`](js-named-calls.rofl.md#enters)(Y, M);
+  - [`may`](js-guards.rofl.md#may)(M, E) in the walk.
+
+<a id="might_at"></a>`might_at`(O) if [`might`](#might)(something, O, something).
+
+<a id="put_into"></a>`put_into`(O, G) if all of:
+  - [`might_at`](#might_at)(O);
+  - [`on_local`](#on_local)(X, O);
+  - [`hands_in`](#hands_in)(X, G);
+  - unless [`hands_run`](#hands_run)(X, G).
+
+<a id="hands_in"></a>`hands_in`(X, G) either:
+
+1. if [`handed_fn`](js-callgraph.rofl.md#handed_fn)(X, something, G) in the walk;
+2. if all of:
+   - X [gets](js-jsx.rofl.md#arg) at some index a node Y;
+   - [`runs`](js-callgraph.rofl.md#runs)(Y, H) in the walk;
+   - [`x_ret`](js-text.rofl.md#x_ret)(H, G);
+   - G [is a function](js-text.rofl.md#is_fn).
+
+<a id="put_does"></a>`put_does`(O, E) if [`put_into`](#put_into)(O, G) and [`fe`](#fe)(G, E).
+
+`te`(F, E) if [`might`](#might)(Y, O, E), [`put_does`](#put_does)(O, E), and [`does_it`](#does_it)(Y, F).
 
 > a method taken off its object and called later (`queue.push(effect.run.bind(effect))`, then `job()`) is run on that object
 

@@ -44,7 +44,7 @@
 | [js-walk-container](js-walk-container.rofl.md) | 41 | 29 | 5 | 24 | 0 | 93 | 5 | 0 | 2 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 39 | 23 | 0 | 23 | 0 | 99 | 8 | 0 | 3 | 0 |
 | [js-walk-derived](js-walk-derived.rofl.md) | 90 | 58 | 7 | 51 | 0 | 268 | 19 | 0 | 0 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 233 | 100 | 5 | 95 | 0 | 546 | 45 | 0 | 3 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 246 | 108 | 5 | 103 | 0 | 584 | 47 | 0 | 3 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 76 | 40 | 7 | 32 | 0 | 177 | 11 | 0 | 8 | 0 |
 | [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 750 | 236 | 18 | 188 | 5 | 1358 | 104 | 9 | 38 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 247 | 91 | 15 | 74 | 0 | 490 | 50 | 0 | 18 | 0 |
 
-3185 heads without a phrase across these files.
+3192 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2197,6 +2197,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `gives_handed` in the taint and in the walk
 - `handed_fn` in the flow and in the walk
 - `heard` in the effect and in the walk
+- `may` in the gate and in the walk
 - `piece` in the flow and in the walk
 - `shape` in the code and in the walk
 - `unsaid` in the gate and in the walk

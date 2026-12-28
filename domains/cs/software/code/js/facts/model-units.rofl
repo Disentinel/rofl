@@ -4277,6 +4277,14 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", leads_t
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", heard).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", heard_own).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", may).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", on_local).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", local_new).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might_at).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", put_into).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", hands_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", put_does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", acts_on).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", taken_off).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", busy).
