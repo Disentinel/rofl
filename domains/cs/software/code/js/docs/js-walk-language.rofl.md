@@ -1822,7 +1822,18 @@ A node X is asked a job N either:
   - N is the number of I such that ([`elem_at`](js-dataflow.rofl.md#elem_at)(Y, I, something) in the walk);
   - unless [`grows`](#grows)(Y).
 
-`operates`(C, "isArray", 0, X) if a call C [calls the static](js-globals.rofl.md#es_static_call) "isArray" of "Array" from some release and C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
+`static_operand` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 | arg 5 |
+|---|---|---|---|---|
+| "isArray" | 0 | "Array" | "isArray" | 0 |
+| "holds" | 0 | "Object" | "hasOwn" | 1 |
+| "holds" | 1 | "Object" | "hasOwn" | 0 |
+
+`operates`(C, Name, Part, X) if all of:
+  - [`static_operand`](#static_operand)(Name, Part, Obj, Method, Place);
+  - a call C [calls the static](js-globals.rofl.md#es_static_call) Method of Obj from some release;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at Place.
 
 `worth`(C, E) either:
 
@@ -1836,6 +1847,7 @@ A node X is asked a job N either:
 Declared as facts:
 
 - <a id="finds_place"></a>`finds_place` — rows in this file
+- <a id="static_operand"></a>`static_operand` — rows in this file
 
 > `Array.from({ length: 3 }, (_, i) => ..)`
 
@@ -2466,21 +2478,11 @@ Declared as facts:
 1. if [`bin_op`](js-dataflow.rofl.md#bin_op)(E, "in", K, something), N is "holds", and X is 0;
 2. if [`bin_op`](js-dataflow.rofl.md#bin_op)(E, "in", something, K), N is "holds", and X is 1;
 3. if all of:
-   - E [calls the static](js-globals.rofl.md#es_static_call) "hasOwn" of "Object" from some release;
-   - E [passes](js-dataflow.rofl.md#arg_at) K at 1;
-   - N is "holds";
-   - X is 0;
-4. if all of:
-   - E [calls the static](js-globals.rofl.md#es_static_call) "hasOwn" of "Object" from some release;
-   - E [passes](js-dataflow.rofl.md#arg_at) K at 0;
-   - N is "holds";
-   - X is 1;
-5. if all of:
    - E [calls a member](js-callgraph.rofl.md#member_call) of some node "hasOwnProperty";
    - E [passes](js-dataflow.rofl.md#arg_at) K at 0;
    - N is "holds";
    - X is 0;
-6. if all of:
+4. if all of:
    - E [calls a member](js-callgraph.rofl.md#member_call) of K "hasOwnProperty";
    - N is "holds";
    - X is 1.
@@ -2631,7 +2633,9 @@ In the walk:
   - unless [`spread_args`](#spread_args)(C, something, something);
   - unless [`hands_oddly`](#hands_oddly)(C).
 
-<a id="hands_oddly"></a>`hands_oddly`(C) if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node "call" or "apply" or "bind".
+`calls_oddly` includes "call", "apply", "bind".
+
+<a id="hands_oddly"></a>`hands_oddly`(C) if [`calls_oddly`](#calls_oddly)(Method) and an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node Method.
 
 `defaulted`(F, I), in the walk if [`x_pdef`](js-text.rofl.md#x_pdef)(F, I, something).
 
@@ -2640,6 +2644,10 @@ In the walk:
   - [`param`](js-named-calls.rofl.md#param)(E, F, I);
   - unless [`answer_comes`](#answer_comes)(as(F, I));
   - unless [`defaulted`](js-guards.rofl.md#defaulted)(F, I) in the walk.
+
+Declared as facts:
+
+- <a id="calls_oddly"></a>`calls_oddly` — rows in this file
 
 > WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold.
 > It is one value for the whole program: asked what it is and nothing else, or what one place writes into it another would read out of it

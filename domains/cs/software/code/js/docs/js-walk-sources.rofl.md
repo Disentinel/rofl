@@ -19,6 +19,7 @@ Reads:
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [imports_name](js-dataflow.rofl.md#imports_name), [rest_at](js-dataflow.rofl.md#rest_at)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [own_key](js-dataflow.rofl.md#own_key), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
@@ -746,40 +747,24 @@ Lo(F) hands on a job J if all of:
 
 Lo(F) is a door if some node [is made with no call at hand by](#made_loose) F.
 
-`free`(N) either:
+`kind_at` lists:
 
-1. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) at(K, T);
-   - N is at(K, T);
-2. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) back(T);
-   - N is back(T);
-3. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) put(K, V);
-   - N is put(K, V);
-4. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) hrun(M, I);
-   - N is hrun(M, I);
-5. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) wait(A);
-   - N is wait(A);
-6. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) run(C);
-   - N is run(C);
-7. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) what(A);
-   - N is what(A);
-8. if all of:
-   - some node [is made with no call at hand by](#made_loose) F;
-   - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) els(T);
-   - N is els(T).
+| arg 1 | arg 2 |
+|---|---|
+| `made_loose` | `at` |
+| `made_loose` | `back` |
+| `made_loose` | `put` |
+| `made_loose` | `hrun` |
+| `made_loose` | `wait` |
+| `made_loose` | `run` |
+| `made_loose` | `what` |
+| `made_loose` | `els` |
+
+`free`(J) if all of:
+  - some node [is made with no call at hand by](#made_loose) F;
+  - F [is asked with no call at hand](js-walk-closures.rofl.md#loose) J;
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`made_loose`, Kind).
 
 > a call whose result a function gives back, and the call that function was run by: the frame
 > the frame matters only to a function handed on by that call: it may take things from the function around it

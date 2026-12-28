@@ -89,7 +89,7 @@ Declared as facts:
 | arg 1 | arg 2 |
 |---|---|
 | `command` | ";" |
-| `command` | "|" |
+| `command` | "\|" |
 | `command` | "&" |
 | `command` | "$" |
 | `command` | "`" |
@@ -124,7 +124,7 @@ Declared as facts:
 | arg 1 | arg 2 |
 |---|---|
 | `command` | ";" |
-| `command` | "|" |
+| `command` | "\|" |
 | `command` | "&" |
 | `command` | "$" |
 | `command` | "`" |
@@ -879,7 +879,7 @@ Declared as facts:
 | arg 1 | arg 2 |
 |---|---|
 | "&&" | `truthy`/`falsy` |
-| "||" | `falsy`/`truthy` |
+| "\|\|" | `falsy`/`truthy` |
 
 Declared as facts:
 
