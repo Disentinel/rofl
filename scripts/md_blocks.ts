@@ -25,7 +25,7 @@ export function parseMd(md: string): Block[] {
     if (/^```/.test(l)) { flush(); const c: string[] = []; i++; while (i < lines.length && !/^```/.test(lines[i])) c.push(lines[i++]); blocks.push({ type: 'code', text: c.join('\n') }); continue; }
     if (/^\|/.test(l)) {
       flush(); const rows: string[][] = [], at = i;
-      for (; i < lines.length && /^\|/.test(lines[i]); i++) { const c = lines[i].replace(/^\||\|$/g, '').split('|').map((s) => s.trim()); if (!c.every((x) => /^:?-+:?$/.test(x))) rows.push(c); }
+      for (; i < lines.length && /^\|/.test(lines[i]); i++) { const c = lines[i].replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((s) => s.trim().replaceAll('\\|', '|')); if (!c.every((x) => /^:?-+:?$/.test(x))) rows.push(c); }
       push(at, { type: 'table', head: rows[0], rows: rows.slice(1) }); i--; continue;
     }
     if ((m = /^( {0,3})(-|\d+\.) (.*)$/.exec(l))) {

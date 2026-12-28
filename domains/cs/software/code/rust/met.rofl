@@ -213,7 +213,7 @@ shape_met(r7a497576, 1, 138, 5).  -- brought[rust](G, C, I, V) :- began[rust](G,
 shape_met(r7a501cd6, 8, 1, 0).  -- lent_by[rust](p(P), Name, A) :- bounded[rust](P, U), callee[type](U, H), type_word[rust](H, W), rs_lends(W, Name), tyarg[rust](U, 0, A).
 shape_met(r7ab37d52, 0, 0, 0).  -- concrete[rust](inst(C, O)) :- val[rust](_, inst(C, O)).
 shape_met(r7af5ce56, 0, 0, 0).  -- roled[tree](N) :- unary[type](N, _, _).
-shape_met(r7bec4ea8, 13273, 1, 0).  -- same_as[rust](X, N) :- unary[value](N, Op, X), rs_through_op(Op).
+shape_met(r7bec4ea8, 13276, 1, 0).  -- same_as[rust](X, N) :- unary[value](N, Op, X), rs_through_op(Op).
 shape_met(r7cefd980, 15, 1, 0).  -- env[rust](T, Q, Y) :- env[rust](T, P, X), bound_binds[rust](P, As, p(Q)), says[rust](X, As, Y).
 shape_met(r7d6c6c15, 1, 2, 0).  -- param_at_impl[rust](I, J, P) :- impl_for[rust](I, Tn), tyarg[rust](Tn, J, A), written[rust](A, p(P)).
 shape_met(r7dbb825f, 117, 1, 0).  -- ty[rust](E, sub(T0, P, X)) :- read_of[rust](E, T0, P, Rv), env[rust](Rv, P, X).
@@ -332,7 +332,7 @@ shape_met(rb94baefa, 251, 830, 0).  -- rs_reach[rust](F, In, Y) :- rs_reach[rust
 shape_met(rb9dd0168, 17, 17, 1).  -- rival[rust](S, K, Name, G) :- said_for[rust](I, S), impl_key[rust](I, K), by_args[rust](I), for_every[rust](Ie, _), impl_key[rust](Ie, K), by_args[rus
 shape_met(rb9ee1419, 3, 52, 0).  -- asked_as[rust](X, A) :- asked_as[rust](P, N), cl_in[rust](P, X, I), holds_cl[rust](X), tyarg[rust](N, I, A), not rs_k[ast_rs](P, tuple_expression).
 shape_met(rba0dc564, 158, 2, 0).  -- arg_by[rust](X, K, J, Y) :- answers_by[rust](X, K, I), impl_arg[rust](I, J, p(Q)), part_asks[rust](I, A, K2, J2, Q), part_is[rust](X, I, A, Xa), arg_b
-shape_met(rbae514f0, 274, 4, 0).  -- into[rust](F, I, L) :- entered_free[rust](F, I, F2, I2), in_lit[rust](F2, I2, L).
+shape_met(rbae514f0, 275, 4, 0).  -- into[rust](F, I, L) :- entered_free[rust](F, I, F2, I2), in_lit[rust](F2, I2, L).
 shape_met(rbba3613e, 0, 0, 0).  -- composed[flow](C) :- by_form[rust](C).
 shape_met(rbe1501e4, 28, 1, 0).  -- over_fits[rust](C, G) :- over_may[rust](C, G), over_arg[rust](C, G, A), arg_sort[rust](A, S), over_takes[rust](G, S), not over_twin[rust](G).
 shape_met(rbea39cf6, 302, 1, 0).  -- fld_in[rust](D, W, A) :- fld_in[rust](D, W, G), callee[type](G, H), std_word[rust](H, Wd), not rs_shuts(Wd, W), tyarg[rust](G, _, A).
@@ -343,7 +343,7 @@ shape_met(rc047e2ab, 13, 1, 8).  -- box_of[rust](N, W, D) :- rs_k[ast_rs](N, bra
 shape_met(rc0b83629, 0, 0, 0).  -- roled[tree](N) :- assign[value](_, _, N).
 shape_met(rc0f71bde, 17, 2, 1).  -- env_in[rust](T, P, Y, J2) :- want_env[rust](T, P), head_of[rust](T, D), dparam_in[rust](D, P, J, J2), targ[rust](T, J, Y).
 shape_met(rc0ffd196, 8, 1, 0).  -- put[rust](trait, as(Tr, As), Y) :- said_for_trait[rust](X, As, Tr), says[rust](X, As, Y0), solid_at[rust](Y0, Y).
-shape_met(rc15c1020, 13273, 1, 0).  -- copy[rust](X, N) :- unary[value](N, Op, X), rs_through_op(Op).
+shape_met(rc15c1020, 13276, 1, 0).  -- copy[rust](X, N) :- unary[value](N, Op, X), rs_through_op(Op).
 shape_met(rc1a30609, 0, 0, 0).  -- stood_at[rust](P) :- member[value](P, _, _).
 shape_met(rc2cc08e0, 1, 331, 3).  -- asks_tr[rust](A, X, K, Name) :- each_takes[rust](C, H, A, K, Name, elem), std_at[rust](C, T, H, _), elem_in[rust](T, X).
 shape_met(rc2f90f95, 0, 0, 0).  -- pat_inside[rust](P, X) :- pattern_prop[value](P, _, X).
@@ -413,8 +413,8 @@ shape_met(re6e4c815, 172, 1, 1).  -- ty[rust](C, V) :- asks_unseen[rust](C, V, K
 shape_met(re6edc4af, 0, 0, 0).  -- body_owner[rust](F) :- body[value](F, _).
 shape_met(re70d42a9, 0, 0, 0).  -- abrupt[code](X) :- diverges[code](X).
 shape_met(re7123cdb, 1, 16, 0).  -- split_piece[rust](Y, N) :- split_piece[rust](X, N), v_edge[rust](X, Y).
-shape_met(re76dd909, 2902, 1, 0).  -- wrap[rust](R, P) :- std_call[rust](C, R, Name), rs_hands_each(Name), nth[tree](C, _, Cl), param[value](Cl, _, P).
-shape_met(re7a6cf6e, 717, 86, 0).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv[rust](Ob, K, V).
+shape_met(re76dd909, 2903, 1, 0).  -- wrap[rust](R, P) :- std_call[rust](C, R, Name), rs_hands_each(Name), nth[tree](C, _, Cl), param[value](Cl, _, P).
+shape_met(re7a6cf6e, 719, 86, 0).  -- val[rust](N, V) :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv[rust](Ob, K, V).
 shape_met(re89dc723, 0, 0, 0).  -- roled[tree](N) :- iterates[value](_, _, N).
 shape_met(re8bee361, 20, 1, 0).  -- sig_says[rust](C, T, Out, s(W, K)) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, A), member[value](A, P, Name), rs_makes(Name), writt
 shape_met(re968ba1d, 5500, 1, 17).  -- asks_tr[rust](N, V, w(Tr), Name) :- unary[value](N, Op, X), rs_one_side(Op, Tr), ty[rust](X, V), var_ty[rust](V), word_has[rust](Tr, Name).

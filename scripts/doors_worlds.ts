@@ -122,7 +122,7 @@ class Maker {
     if (two.length && r.chance(0.5)) {
       const h = r.of(two), low = [...this.rels].filter(([, x]) => x.arity === 2 && x.level < this.rels.get(h)!.level).map(([n]) => n);
       const [n, w, e] = ['n', 'w', 'e'].map((x) => this.at(x));
-      if (this.feature === 'strings') return `${this.at(h)}(X, S) :- ${this.at(r.of(low))}(X, Y), S is ${r.of(['concat(X, "-")', 'concat(X, Y)', 'str_len(X)', 'str_char(X, 0)', 'str_seg(X, "/", 1)', 'str_segs(X, "/")', 'str_pre(X, "/")', 'str_sub(X, 0, 1)', 'type_of(X)', 'atom_of(X)', 'hash(X, 100)'])}.`;
+      if (this.feature === 'strings') return `${this.at(h)}(X, S) :- ${this.at(r.of(low))}(X, Y), S is ${r.of(['concat(X, "-")', 'concat(X, Y)', 'str_len(X)', 'str_char(X, 0)', 'str_seg(X, "/", 1)', 'str_segs(X, "/")', 'str_pre(X, "/")', 'str_sub(X, 0, 1)', 'type_of(X)', 'functor_of(X)', 'atom_of(X)', 'hash(X, 100)'])}.`;
       if (this.feature === 'holistic') return `${this.at(h)}(X, M) :- ${n}(X), M is ${r.of([`median(V ; K : ${w}(K, V))`, `median(V ; K : ${w}(K, V), ${e}(X, K))`, `quantile(50, V ; K : ${w}(K, V))`, `rank(X : ${w}(X, _))`, `rank(X : ${e}(_, X))`, `count(K, V : ${w}(K, V))`, `sum(V ; K : ${w}(K, V), ${e}(X, K))`])}.`;
       if (this.feature === 'sets') return r.chance(0.6) ? `${this.at(h)}(X, M) :- ${n}(X), M is union(Y : ${e}(X, Y)).` : `${this.at(h)}(X, Y) :- ${this.at(h)}(X, S), Y in S.`;
       // a negation whose variable only the question may give

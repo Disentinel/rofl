@@ -328,20 +328,10 @@ does[walk](S, at(K, J))    :- written[walk](O, copied, S), asked_in_place[walk](
 does[walk](S, at(K, J))    :- put_on[walk](O, copied, S), asked_in_place[walk](O, K, J).
 at_copy[walk](O, K, J)     :- written[walk](O, copied, _), asked[walk](O, K, J).
 at_copy[walk](O, K, J)     :- put_on[walk](O, copied, _), need[walk](O, K, J).
-asked_in_place[walk](O, K, to(N)) :- at_copy[walk](O, K, to(N)).
-asked_in_place[walk](O, K, back(T)) :- at_copy[walk](O, K, back(T)).
-asked_in_place[walk](O, K, rs(C)) :- at_copy[walk](O, K, rs(C)).
-asked_in_place[walk](O, K, th(W, T)) :- at_copy[walk](O, K, th(W, T)).
-asked_in_place[walk](O, K, ea(T)) :- at_copy[walk](O, K, ea(T)).
-asked_in_place[walk](O, K, fr(C)) :- at_copy[walk](O, K, fr(C)).
-asked_in_place[walk](O, K, by(X)) :- at_copy[walk](O, K, by(X)).
-asked_in_place[walk](O, K, fm(A, B)) :- at_copy[walk](O, K, fm(A, B)).
-asked_in_place[walk](O, K, ob(A, B)) :- at_copy[walk](O, K, ob(A, B)).
-asked_in_place[walk](O, K, cp(A, B)) :- at_copy[walk](O, K, cp(A, B)).
-asked_in_place[walk](O, K, ks(A, B)) :- at_copy[walk](O, K, ks(A, B)).
-asked_in_place[walk](O, K, as(A, B)) :- at_copy[walk](O, K, as(A, B)).
-asked_in_place[walk](O, K, rt(A)) :- at_copy[walk](O, K, rt(A)).
-asked_in_place[walk](O, K, fd(A)) :- at_copy[walk](O, K, fd(A)).
+kind_at(copied, to). kind_at(copied, back). kind_at(copied, rs). kind_at(copied, th). kind_at(copied, ea).
+kind_at(copied, fr). kind_at(copied, by). kind_at(copied, fm). kind_at(copied, ob). kind_at(copied, cp).
+kind_at(copied, ks). kind_at(copied, as). kind_at(copied, rt). kind_at(copied, fd).
+asked_in_place[walk](O, K, J) :- at_copy[walk](O, K, J), Kind is functor_of(J), kind_at(copied, Kind).
 copied_on[walk](E)         :- does[walk](E, put(copied, _)), born[walk](E).
 all_at[walk](E, R)         :- copied_on[walk](E), ends_at[walk](E, R).
 

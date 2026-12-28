@@ -931,23 +931,26 @@ In the effect:
 
 `gate_open_mod` includes "fs", "fs/promises", "fs.promises".
 
+`open_flag_does` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `disk_read` | `r` |
+| `disk_write` | `w` |
+| `disk_read` | `rw` |
+| `disk_write` | `rw` |
+
 In the main:
 
-`api_arg_guard`(M, N, X, V, Y) either:
+`api_arg_guard`(M, N, X, V, E) either:
 
 1. if all of:
+   - [`open_flag_does`](#open_flag_does)(E, Way);
    - [`gate_open_mod`](#gate_open_mod)(M);
-   - [`open_flag`](#open_flag)(V, `r` or `rw`);
+   - [`open_flag`](#open_flag)(V, Way);
    - N is "open";
    - X is 1;
-   - Y is `disk_read`;
-2. if all of:
-   - [`gate_open_mod`](#gate_open_mod)(M);
-   - [`open_flag`](#open_flag)(V, `w` or `rw`);
-   - N is "open";
-   - X is 1;
-   - Y is `disk_write`;
-3. if [`api_arg_guard`](#api_arg_guard)("fs", "open", 1, V, Y), M is "fs", N is "openSync", and X is 1.
+2. if [`api_arg_guard`](#api_arg_guard)("fs", "open", 1, V, E), M is "fs", N is "openSync", and X is 1.
 
 `open_flag` lists:
 
@@ -977,12 +980,16 @@ In the main:
 
 `gate_fd_write` includes "write", "writeSync", "writeFile", "writeFileSync", "appendFile", "appendFileSync".
 
-`api_arg_guard`(N, K, E, X, Y) either:
+`fd_stream` lists:
 
-1. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is 1, and Y is `stdout`;
-2. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is 2, and Y is `stderr`;
-3. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is "/dev/stdout", and Y is `stdout`;
-4. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is "/dev/stderr", and Y is `stderr`.
+| arg 1 | arg 2 |
+|---|---|
+| 1 | `stdout` |
+| 2 | `stderr` |
+| "/dev/stdout" | `stdout` |
+| "/dev/stderr" | `stderr` |
+
+`api_arg_guard`("fs", K, 0, Fd, Stream) if [`fd_stream`](#fd_stream)(Fd, Stream) and [`gate_fd_write`](#gate_fd_write)(K).
 
 `gate_fd_read` includes "read", "readSync", "readFile", "readFileSync".
 
@@ -1021,8 +1028,10 @@ Declared as facts:
 
 - <a id="api_arg_guard"></a>`api_arg_guard` — rows in this file
 - <a id="gate_open_mod"></a>`gate_open_mod` — rows in this file
+- <a id="open_flag_does"></a>`open_flag_does` — rows in this file
 - <a id="open_flag"></a>`open_flag` — rows in this file
 - <a id="gate_fd_write"></a>`gate_fd_write` — rows in this file
+- <a id="fd_stream"></a>`fd_stream` — rows in this file
 - <a id="gate_fd_read"></a>`gate_fd_read` — rows in this file
 
 > the argument is one value, and a row says it

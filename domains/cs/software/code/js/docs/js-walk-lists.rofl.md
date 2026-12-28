@@ -19,6 +19,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [fixed_read](js-dataflow.rofl.md#fixed_read), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [direct](js-guards.rofl.md#direct), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
@@ -417,12 +418,19 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
    - [`j_tok`](js-walk-questions.rofl.md#j_tok)(J, U);
    - [`takes_el`](#takes_el)(U).
 
-<a id="list_deep"></a>`list_deep`(N) either:
+`kind_at` lists:
 
-1. if as(F, I) [is a door](#tok_b) and N is as(F, I);
-2. if rt(F) [is a door](#tok_b) and N is rt(F);
-3. if fd(P) [is a door](#tok_b) and N is fd(P);
-4. if lo(F) [is a door](#tok_b) and N is lo(F).
+| arg 1 | arg 2 |
+|---|---|
+| `list_deep` | `as` |
+| `list_deep` | `rt` |
+| `list_deep` | `fd` |
+| `list_deep` | `lo` |
+
+<a id="list_deep"></a>`list_deep`(J) if all of:
+  - a job J [is a door](#tok_b);
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`list_deep`, Kind).
 
 <a id="ea_of"></a>`ea_of`(J) either:
 
@@ -1042,16 +1050,26 @@ A node is asked at(`each`, J) if all of:
 
 A node is asked at(`each`, T) if [`el_does`](#el_does)(C, T) and [`mapped`](#mapped)(C, it, something).
 
-A job N hands on a job E either:
+`kind_at` lists:
 
-1. if [`el_does`](#el_does)(something, run(C)), N is run(C), and E is run(C);
-2. if [`el_does`](#el_does)(something, run_on(O, C)), N is run_on(O, C), and E is run_on(O, C);
-3. if [`el_does`](#el_does)(something, own(O, T)), N is own(O, T), and E is own(O, T);
-4. if [`el_does`](#el_does)(something, hrun(M, I)), N is hrun(M, I), and E is hrun(M, I);
-5. if [`el_does`](#el_does)(something, at(K, T)), N is at(K, T), and E is at(K, T);
-6. if [`el_does`](#el_does)(something, put(K, V)), N is put(K, V), and E is put(K, V);
-7. if [`el_does`](#el_does)(something, back(T)), N is back(T), and E is back(T);
-8. if [`el_does`](#el_does)(something, gd(bk(C, How))), N is gd(bk(C, How)), and E is gd(bk(C, How)).
+| arg 1 | arg 2 |
+|---|---|
+| `el_does` | `run` |
+| `el_does` | `run_on` |
+| `el_does` | `own` |
+| `el_does` | `hrun` |
+| `el_does` | `at` |
+| `el_does` | `put` |
+| `el_does` | `back` |
+
+A job J hands on a job N either:
+
+1. if all of:
+   - [`el_does`](#el_does)(something, J);
+   - Kind is functor_of(J);
+   - [`kind_at`](js-dataflow.rofl.md#kind_at)(`el_does`, Kind);
+   - N is J;
+2. if [`el_does`](#el_does)(something, gd(bk(C, How))), J is gd(bk(C, How)), and N is gd(bk(C, How)).
 
 `lands`(N, T), in the walk either:
 

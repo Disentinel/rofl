@@ -84,11 +84,9 @@ val[walk](T) :- kept_tok[walk](_, T).
 val[walk](U) :- val[walk](T), j_tok[walk](T, U).
 tok[walk](val(T)) :- val[walk](T).
 jobs[walk](val(T), val(U)) :- val[walk](T), j_tok[walk](T, U).
-jobs[walk](val(T), run(C)) :- val[walk](T), jobs[walk](T, run(C)).
-jobs[walk](val(T), at(K, J)) :- val[walk](T), jobs[walk](T, at(K, J)).
-jobs[walk](val(T), back(J)) :- val[walk](T), jobs[walk](T, back(J)).
-jobs[walk](val(T), put(K, V)) :- val[walk](T), jobs[walk](T, put(K, V)).
-jobs[walk](val(T), what(A)) :- val[walk](T), jobs[walk](T, what(A)).
+kind_at(val, run). kind_at(val, at). kind_at(val, back). kind_at(val, put).
+kind_at(val, what).
+jobs[walk](val(T), J) :- val[walk](T), jobs[walk](T, J), Kind is functor_of(J), kind_at(val, Kind).
 -- all of a list
 jobs[walk](all(A), wait(A)) :- waited[walk](C, A), x_comb[walk](C, _).
 does[walk](X, at(each, all(A))) :- waited[walk](C, A), x_comb[walk](C, K), K != "resolve", arg[walk](C, 0, X).

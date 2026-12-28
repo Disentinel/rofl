@@ -64,6 +64,7 @@ feature("op:>", language).
 feature("op:>=", language).
 feature("op:atom_of", language).
 feature("op:concat", language).
+feature("op:functor_of", language).
 feature("op:hash", language).
 feature("op:is", language).
 feature("op:max", language).
@@ -140,6 +141,7 @@ demo_uses("checks", "op:=").
 demo_uses("checks", "op:>").
 demo_uses("checks", "op:>=").
 demo_uses("checks", "op:concat").
+demo_uses("checks", "op:functor_of").
 demo_uses("checks", "op:in").
 demo_uses("checks", "op:is").
 demo_uses("checks", "op:max").
@@ -610,4 +612,4 @@ demo_uses("wtf", "tense:now").
 demo_uses("yak", "api:run").
 
 
--- 67 features, 42 demos, 27 checks, 34 guard rows.
+-- 68 features, 42 demos, 27 checks, 34 guard rows.

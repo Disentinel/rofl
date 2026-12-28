@@ -1482,7 +1482,7 @@ impl<'a> R<'a> {
         let _ = writeln!(out, "|{}", "---|".repeat(arity));
         for c in group {
             let cells: Vec<String> = c.head.args.iter().map(|a| self.term(*a, None, &mut ctx)).collect();
-            let _ = writeln!(out, "| {} |", cells.join(" | "));
+            let _ = writeln!(out, "| {} |", cells.iter().map(|c| c.replace('|', "\\|")).collect::<Vec<_>>().join(" | "));
         }
         out.push('\n');
         items.push(Item::Block(out));

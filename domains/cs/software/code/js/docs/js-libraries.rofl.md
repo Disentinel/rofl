@@ -24,6 +24,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
 - from js-walk: [hruns](js-walk.rofl.md#hruns)
@@ -327,20 +328,19 @@ A key M is asked for if [`lib_key`](#lib_key)(M).
 
 <a id="looked"></a>`looked`(T) if [`member_met`](#member_met)(something, T).
 
-A node V is asked a job N either:
+`kind_at` lists:
 
-1. if all of:
-   - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C));
-   - N is run(C);
-2. if all of:
-   - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, back(J));
-   - N is back(J);
-3. if all of:
-   - [`member_met`](#member_met)(V, T);
-   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, hrun(C, I));
-   - N is hrun(C, I).
+| arg 1 | arg 2 |
+|---|---|
+| `member_met` | `run` |
+| `member_met` | `back` |
+| `member_met` | `hrun` |
+
+A node is asked a job J if all of:
+  - [`member_met`](#member_met)(it, T);
+  - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, J);
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`member_met`, Kind).
 
 > a thunk
 

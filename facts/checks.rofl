@@ -3186,6 +3186,8 @@ check_opt("strata_boot_canon", together, 1).
 -- the first character of a string is its first code point, never a lone surrogate (f_a_first_character_is_cut_inside_a_surrogate_pair)
 check_world("str_first_code_point").
 check_file("str_first_code_point", "examples/checks/str-first-code-point.rofl").
+check_world("functor_of").
+check_file("functor_of", "examples/checks/functor-of.rofl").
 
 -- LABELED UNKNOWNS (w_labeled_unknowns, docs/aggregates.md, "Labeled
 -- unknowns"): an unknown value with a name and a condition. The answers
@@ -10379,7 +10381,6 @@ check_opt("js_strings", one_engine, rust).
 whycheck_owes("agg_count_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_datastrat_below", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_datastrat_below_sum", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
-whycheck_owes("agg_datastrat_budget", 1, "the budget cuts the two runs at another step; both say `partial`").
 whycheck_owes("agg_datastrat_chain", 1, "the budget cuts the two runs at another step; both say `partial`").
 whycheck_owes("agg_empty_holes", 3, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_empty_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
