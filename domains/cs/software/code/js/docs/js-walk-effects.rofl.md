@@ -738,7 +738,7 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`does_it`](#does_it)(C, M);
 3. if all of:
    - [`may`](js-guards.rofl.md#may)(G, E) in the walk;
-   - [`enters`](js-named-calls.rofl.md#enters)(C, G);
+   - [`enters`](js-walk.rofl.md#enters)(C, G);
    - [`does_it`](#does_it)(C, M);
 4. if [`may`](js-guards.rofl.md#may)(G, E) in the walk and [`does_too`](#does_too)(something, M, G).
 
@@ -756,7 +756,7 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 
 <a id="might"></a>`might`(Y, O, E) if all of:
   - [`on_local`](#on_local)(Y, O);
-  - [`enters`](js-named-calls.rofl.md#enters)(Y, M);
+  - [`enters`](js-walk.rofl.md#enters)(Y, M);
   - [`may`](js-guards.rofl.md#may)(M, E) in the walk.
 
 <a id="might_at"></a>`might_at`(O) if [`might`](#might)(something, O, something).
