@@ -7535,7 +7535,7 @@ A node may be as `node` a class SD if all of:
 
 | arg 1 | arg 2 |
 |---|---|
-| "||" | `truthy` |
+| "\|\|" | `truthy` |
 | "&&" | `falsy` |
 | "??" | `truthy` |
 
