@@ -106,7 +106,7 @@ judges(rust, taint, vulns).    judges(rust, taint, repaired).
 -- (js: 25 kept repositories, one record each, @js of 83f34e7. The rest of a line is what the number leaves out.)
 got(js, calls,   miss,  record, 77674, 80449, "2026-12-27").
 got(js, errors,  miss,  record,   525,   601, "2026-12-27").
-got(js, effects, miss,  record,  5181,  5830, "2026-12-28").   -- 4756 the day before; 462 more are said of who handed the function over (effect_elsewhere) and not counted; of the 649 missed 390 are "one of several" (effect_unsure)
+got(js, effects, miss,  record,  5231,  5829, "2026-12-28").   -- 5181 the day before; 463 more are said of who handed the function over (effect_elsewhere) and not counted; of the 598 missed 336 are "one of several" (effect_unsure)
 got(js, calls,   extra, every,  17570, 25508, "2026-12-27").   -- hono, each route of each application asked: the rest is nearly all false
 got(js, values,  miss,  values, 33667, 33676, "2026-12-25").   -- the code the rules were mended on
 got(js, taint,   miss,  vulns,    270,   300, "2026-12-28").   -- SecBench.js: a way from a parameter to the very line

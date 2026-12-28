@@ -18637,3 +18637,8 @@ finding_note(f_rust_an_impl_is_chosen_by_what_the_argument_is, "A TYPE THAT KEEP
 addressed_by(f_rust_an_impl_is_chosen_by_what_the_argument_is, "domains/cs/software/code/rust/types.rofl").
 addressed_by(f_rust_an_impl_is_chosen_by_what_the_argument_is, "domains/cs/software/code/rust/record/seen.ts").
 addressed_by(f_rust_an_impl_is_chosen_by_what_the_argument_is, "examples/rust/runs/src/chosen.rs").
+finding(f_js_a_default_is_a_choice_where_it_is_written, measure).
+recorded(f_js_a_default_is_a_choice_where_it_is_written, "2026-12-28").
+finding_note(f_js_a_default_is_a_choice_where_it_is_written, "WHAT STANDS AFTER `??` IS THE CODE'S OWN CHOICE ONLY FOR A THING THE CALLER COULD BRING, AND ONLY IN THE FILE THAT WRITES IT. A call of one of several does, where nobody says otherwise, what its default does. Taken for every `a ?? b` the walk leads to the call, the rule closed 69 missed effects of 25 repositories, passed all of them, and over src/vs named 6750 effects, most false: a menu's own `options.actionRunner ?? new ActionRunner()` said of every action bar, `cache.get(k) ?? find(k)`, which looks in two places and chooses nothing, `this._request ?? this.response`, a state. With the left side a parameter or a key of one, and the default in the file of the call, 53 are closed and src/vs gains 60 rows, each read and right by the code. A caller who hands a thing of his own is not told of the default.").
+addressed_by(f_js_a_default_is_a_choice_where_it_is_written, "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+addressed_by(f_js_a_default_is_a_choice_where_it_is_written, "examples/checks/emitters/src/default.ts").

@@ -1412,7 +1412,7 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"one of several does"` (the call runs what the function was handed or keeps,
-`d.dispose()`, and one of the functions it may be has What), `"one of its heirs does"` (the call runs a method that has What
+`d.dispose()`, and one of the functions it may be has What), `"does unless handed another"` (what is written there as the default has What: `load(url, agent = shared())`), `"one of its heirs does"` (the call runs a method that has What
 on objects of some class, and which object it is the call does not say), `"what it was handed does"` (the call runs a function its
 caller, or the maker of its object, gave), `"later does"` (`p.then(g)`, g has What), `"a listener does"` (the object it is
 called on holds a listener that has What), `"nothing outside"` (What the API or the function of the program, which
@@ -1428,7 +1428,9 @@ another function lent (`getLogger()?.info()`, `this.withProvider(uri)`), of an e
 of a method heirs say each in its own way (`this.save()`). Who knows which it is hears it: `store.close()`, where close calls
 `this.save()`, does for a caller who has a `FileStore` what a `FileStore` does; `flush(store)` is told of by the one who hands the
 store on; the method `close` itself is said to do what any of its heirs does; and where the class filled a field with things
-of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. The rest is
+of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. Where the caller may bring his own and need
+not (`load(url, agent = shared())`, `opts.fetch ?? fetch`, `this.lookup = opts.lookup ?? this.#ask`), the call does what the default written
+in that file does, every one of them where it may be several, and a caller who hands a thing of his own is not told of it. The rest is
 `by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
 `unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it; who hands over a function whose effects are not
 known is told so, and who was handed it is not blamed for it at every caller. A method of the language on a value known to be of it
