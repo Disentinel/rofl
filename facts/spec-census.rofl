@@ -212,6 +212,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", t
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_lattice_cells_are_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_edited_in_short_memory", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_of_plain_rules", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "a_lattice_cell_falls_back_to_a_value_it_held", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_whose_rules_read_their_cells", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_lattice", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_with_a_tree", test).
