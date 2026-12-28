@@ -54,7 +54,8 @@ has_table[seen](H, K)    :- did[ran](_, H, K, _), table[seen](H, T), api_none(ja
 has_table[seen]("", K)   :- did[ran](_, "", K, _), api_none(javascript, K, "").
 did_e[seen](F, E, How)   :- did[ran](F, H, K, How), host_does[seen](H, K, E).
 shown[seen](effect_found, F, E)  :- did_e[seen](F, E, direct), effect_of[effect](F, E).
-shown[seen](effect_missed, F, E) :- did_e[seen](F, E, direct), not effect_of[effect](F, E).
+unsaid[seen](F, E)               :- did_e[seen](F, E, direct), not effect_of[effect](F, E).
+shown[seen](effect_missed, F, E) :- unsaid[seen](F, E), not elsewhere[seen](F, E).
 -- of the missed: said at a call of F as done by code F does not name; or the nearest call below F that nobody knows is said
 shown[seen](effect_by_other, F, E) :- shown[seen](effect_missed, F, E), by_other[effect](F, _, E).
 shown[seen](effect_open, F, E)     :- shown[seen](effect_missed, F, E), not by_other[effect](F, _, E), unknown_below[effect](F, _).
@@ -72,14 +73,23 @@ could[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), near
 could[seen](F, E)         :- could[seen](G, E), run[ran](C, G, _), nearest_v[flow](F, C).
 could[seen](F, E)         :- could[seen](G, E), by_itself[ran](F, G, _).
 shown[seen](effect_by_a_call, F, E) :- shown[seen](effect_missed, F, E), could[seen](F, E).
--- ...and those of which the model names every call on a way that ran: the last of them runs what it was handed, so the
--- effect is said of the one who handed it (js-walk-effects.rofl), and of F that it does another's work or runs what is not
--- known. Not a hole: two ways to put the same work.
+-- SAID OF ANOTHER: the run counts what a function does as done by everybody above it, the model says it of the one who
+-- handed that function over (js-walk-effects.rofl) and not of those who only run it. So an effect of F not said of F is no
+-- hole where the model names every call on a way from F to it, the last of them runs a function G it does not take for F's
+-- own (handed over, a listener, one of several), G has the effect, and somebody who handed G on has it too. It is counted apart, neither found nor missed.
+-- `effect_unsure`, of the missed: every call on a way is named, and nobody the model knows has the effect: it says one of several.
 step[seen](F, G)          :- run[ran](C, G, _), runs_now[code](C, G), nearest_v[flow](F, C).
-leads[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), nearest_v[flow](F, C).
-leads[seen](F, E)         :- leads[seen](G, E), step[seen](F, G).
-shown[seen](effect_lent, F, E) :- leads[seen](F, E), shown[seen](effect_by_other, F, E).
-shown[seen](effect_lent, F, E) :- leads[seen](F, E), shown[seen](effect_open, F, E).
+leads[seen](F, E)         :- did_e[seen](F, E, direct), call_effect[effect](C, E), nearest_v[flow](F, C).
+leads[seen](F, E)         :- did_e[seen](F, E, direct), leads[seen](G, E), step[seen](F, G).
+given_too[seen](G, E)     :- handed_fn[walk](X, _, G), does_it[walk](X, H), effect_of[effect](H, E), is_effect[seen](E).
+elsewhere[seen](F, E)      :- unsaid[seen](F, E), lent_step[seen](F, G), did_e[seen](G, E, direct), effect_of[effect](G, E), given_too[seen](G, E).
+elsewhere[seen](F, E)      :- unsaid[seen](F, E), step[seen](F, G), elsewhere[seen](G, E).
+lent_step[seen](F, G)     :- run[ran](C, G, _), runs_now[code](C, G), nearest_v[flow](F, C), not_its_own[seen](C, G).
+not_its_own[seen](C, G)   :- open_call[walk](C), enters[walk](C, G).
+not_its_own[seen](C, G)   :- handed_run[walk](C, G).
+not_its_own[seen](C, G)   :- heard[walk](C, G).
+shown[seen](effect_elsewhere, F, E) :- elsewhere[seen](F, E).
+shown[seen](effect_unsure, F, E)    :- shown[seen](effect_missed, F, E), leads[seen](F, E).
 
 -- WHY A CALL WAS MISSED, by its form and by the form of the function it ran
 shown[seen](missed_site, C, C) :- shown[seen](call_missed, C, _).

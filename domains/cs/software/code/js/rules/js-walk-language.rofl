@@ -512,6 +512,13 @@ has[walk](O, as_number, V) :- obj_prop[code](O, P, V), key_name[code](P, "toStri
 has[walk](O, as_number, M) :- obj_method[code](O, M), key_name[code](M, "toString"), not own_value[walk](O).
 own_value[walk](O)         :- key_name[code](P, "valueOf"), obj_prop[code](O, P, _).
 own_value[walk](O)         :- key_name[code](M, "valueOf"), obj_method[code](O, M).
+-- `class R extends Readable { _read() {..} }`: node's own `read` runs the method the heir writes, so for the walk that is what
+-- the class says under `read`. stream_runs(K, P): the host's K runs the heir's P at once
+stream_runs("write", "_write"). stream_runs("write", "_transform"). stream_runs("end", "_final"). stream_runs("end", "_flush").
+stream_runs("read", "_read"). stream_runs("destroy", "_destroy").
+field[walk](CD, K, M)      :- class_method[code](CD, M), key_name[code](M, P), stream_runs(K, P), on_a_host[walk](CD), not names_method[walk](CD, K).
+on_a_host[walk](CD)        :- extends[value](CD, _), not super_of[flow](CD, _).
+names_method[walk](CD, K)  :- class_method[code](CD, M), key_name[code](M, K), stream_runs(K, _).
 field[walk](CD, Q, M)      :- class_method[code](CD, M), key_name[code](M, K), for_text(K, Q).
 field[walk](CD, as_number, M) :- class_method[code](CD, M), key_name[code](M, "toString").
 edb(for_text). for_text("toString", as_text). for_text("valueOf", as_number). for_text(symbol_to_primitive, as_text). for_text(symbol_to_primitive, as_number).
