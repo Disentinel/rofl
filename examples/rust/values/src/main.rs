@@ -300,6 +300,112 @@ fn by_length(text: &str) {
         at("gate_length", text);
     }
 }
+// what the text itself answers: a letter in it, none at all, one of the texts named above
+fn asked(text: &str) {
+    if !text.contains('\t') {
+        at("ask_no_tab", text);
+    } else {
+        at("ask_tab", text);
+    }
+    if text.is_empty() || text == "none" {
+        at("ask_none", text);
+    }
+    if text.starts_with("a") && text.len() >= 3 {
+        at("ask_long_a", text);
+    }
+    match text {
+        "none" => at("ask_arm", text),
+        _ => at("ask_other", text),
+    }
+}
+// and what it does not: a guard, a piece that may be another one, a text changed on the way
+fn half_asked(text: &str, n: usize) {
+    match text {
+        "a" if n > 1 => at("ask_guard", text),
+        _ => at("ask_unguarded", text),
+    }
+    if &text[1..] == "a" {
+        at("ask_piece", text);
+    }
+    let mut other = text;
+    other = if n > 0 { "swapped" } else { other };
+    if other.contains('w') {
+        at("ask_swapped", text);
+    }
+    for part in text.split(',') {
+        at("ask_part", part);
+    }
+}
+// none of the arms above, the `else` of an `if let`, a `let .. else`; an arm that takes some of a kind leaves the rest
+fn not_these(text: &str, want: Want) {
+    match &want {
+        Want::Short => at("rest_short", text),
+        Want::Exact(Kind::Plain) => at("rest_plain", text),
+        _ => at("rest_else", text),
+    }
+    if let Want::Short = &want {
+        at("rest_if", text);
+    } else {
+        at("rest_if_else", text);
+    }
+    let Want::Exact(_) = &want else {
+        at("rest_let_else", text);
+        return;
+    };
+}
+// a method is reached by the texts its caller let through
+struct Scan<'a> {
+    text: &'a str,
+}
+impl Scan<'_> {
+    fn scan(&self) {
+        match self.text.as_bytes()[0] {
+            b'(' => self.group(),
+            _ => at("scan_plain", self.text),
+        }
+    }
+    fn group(&self) {
+        at("scan_group", self.text);
+    }
+}
+struct Fed<'a> {
+    fed: &'a str,
+}
+impl Fed<'_> {
+    fn feed(&mut self) {
+        self.fed = "(fed)";
+        if self.fed.contains('(') {
+            self.eat();
+        }
+    }
+    fn eat(&self) {
+        at("scan_fed", self.fed);
+    }
+}
+fn from_bytes(bytes: &[u8]) {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => at("ask_utf8", text),
+        Err(_) => {}
+    }
+}
+fn conditions() {
+    for text in ["", "none", "ab", "abc", "a\tb"] {
+        asked(text);
+    }
+    asked("whole");
+    half_asked("a", 1);
+    half_asked("ba", 2);
+    half_asked("ca,cb", 0);
+    not_these("a short one", Want::Short);
+    not_these("a long one", Want::Long);
+    not_these("a plain one", exact(Kind::Plain));
+    not_these("a fancy one", exact(Kind::Fancy));
+    Scan { text: "(in)" }.scan();
+    Scan { text: "out" }.scan();
+    Scan { text: "f(x)" }.scan();
+    Fed { fed: "raw" }.feed();
+    from_bytes("bytes".as_bytes());
+}
 // one call runs whatever function it is asked on
 trait Run {
     fn run(&self, text: &str);
@@ -360,5 +466,6 @@ fn main() {
     in_turn("whole", true);
     in_turn("whole", false);
     branches();
+    conditions();
     at("escaped", "tab\there \u{41}");
 }

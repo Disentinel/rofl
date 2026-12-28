@@ -4,7 +4,7 @@
 --
 --   value_unsure[flow](E, L)   may_be_lit[flow] names L at E, and whether L gets there hangs on a condition the model does not read:
 --                              "do not know", where a name taken out would be a guess and a name left alone would be a claim
---   barred[rust](R, I, L)      no call that brings the text L as the I-th parameter opens the branch R; values.rofl reads it
+--   barred[rust](R, F, I, L)   no call that brings the text L as the I-th parameter of F opens the branch R; values.rofl reads it
 --   brought[rust](F, K, I, V)  in the runs of F that began with the call K, its I-th parameter is V. K is the first call on the way
 --                              that hands on nothing it was itself handed: `check("Tue, 20 Jan", &[Fixed(Rfc)])` of a test
 --   gate[rust](R, F, J, Fd, P) the branch R of F runs only where the J-th parameter (Fd is `whole`), or its field Fd, passes the pattern P;
@@ -13,8 +13,9 @@
 --
 -- That it does not is a claim, so all of it has to be read: the test, and every value K brings to the parameter tested. Where one of
 -- them is not (made by a computation, taken from a field, handed by code nobody reads), the branch is open to all K brings, and what
--- it brings is unsure there. The tests read: a variant (`Fixed(Rfc)`, one level into it), a text, a flag. An `else`, an arm `_`, a
--- comparison and a `return` above are not read.
+-- it brings is unsure there. The tests read: a variant (`Fixed(Rfc)`, one level into it), a text, a flag; none of the
+-- arms above (`_`, the `else` of an `if let`, a `let .. else`); what the text itself answers (texts.rofl). A comparison of numbers that are not
+-- the length of a text, a guard, and a `return` above are not read.
 
 imports(rust, value). imports(rust, tree). imports(rust, ast_rs).
 short_by[fixpointplan](may_be_lit, flow, "value_unsure[flow]($1, $2)", "whether it gets there hangs on a condition the model does not read").
@@ -50,6 +51,26 @@ rs_lends_whole("to_owned"). rs_lends_whole("as_slice"). rs_lends_whole("as_str")
 tests[rust](R, S, P) :- executes_if[value](R, P, matches), assign[value](_, P, S).
 tests[rust](R, S, P) :- executes_if[value](R, G, truthy), rs_k[ast_rs](G, let_condition), assign[value](G, P, S).
 tests[rust](R, X, Q) :- tests[rust](R, S, P), rs_k[ast_rs](S, tuple_expression), rs_k[ast_rs](P, tuple_pattern), nth[tree](S, I, X), pattern_elem[value](P, I, Q).
+-- an arm that takes any, the `else` of an `if let`, a `let .. else`: what no arm above surely takes. G stands for the pattern
+tests[rust](R, S, G) :- executes_if[value](R, G, falsy), rs_k[ast_rs](G, let_condition), assign[value](G, _, S).
+tests[rust](R, S, D) :- executes_if[value](R, D, unmatched), assign[value](D, _, S).
+rest_after[rust](G, Q) :- executes_if[value](_, G, falsy), rs_k[ast_rs](G, let_condition), assign[value](G, Q, _).
+rest_after[rust](D, Q) :- executes_if[value](_, D, unmatched), assign[value](D, Q, _).
+rest_after[rust](P, Q) :- any_arm[rust](M, I, V), arm_no[rust](M, I, P, V), arm_no[rust](M, I2, Q, W), I2 < I, not guarded_arm[rust](W).
+is_rest[rust](G) :- rest_after[rust](G, _).
+rest_of_enum[rust](G, E) :- rest_after[rust](G, Q), variant_said[rust](Q, V), variant_of[rust](V, E).
+variant_said[rust](Q, V) :- rest_choice[rust](Q, X), crate_ctor[rust](X, V).
+variant_said[rust](Q, V) :- rest_choice[rust](Q, X), const[rust](X, v(V)).
+rest_choice[rust](Q, Q) :- rest_after[rust](_, Q).
+rest_choice[rust](Q, Q) :- arm_no[rust](_, _, Q, W), guarded_arm[rust](W).
+rest_choice[rust](Q, X) :- rest_choice[rust](Q, Y), side_of[rust](Y, X).
+rest_takes[rust](G, V) :- rest_after[rust](G, Q), rest_choice[rust](Q, X), crate_ctor[rust](X, V), not picks_in[rust](X).
+rest_takes[rust](G, V) :- rest_after[rust](G, Q), rest_choice[rust](Q, X), const[rust](X, v(V)).
+lets[rust](G, V) :- rest_of_enum[rust](G, E), variant_of[rust](V, E), not rest_takes[rust](G, V), not half_taken[rust](G, V).
+-- an arm above takes some of them: `Exact(Kind::Plain) => .., _ =>`, or it has a guard
+half_taken[rust](G, V) :- rest_after[rust](G, Q), variant_said[rust](Q, V), not rest_takes[rust](G, V).
+half_taken[rust](P, V) :- alternative[rust](P, Q), says_variant[rust](Q, V), picks_in[rust](Q).
+half_taken[rust](P, V) :- any_arm[rust](M, I, W0), arm_no[rust](M, I, P, W0), arm_no[rust](M, I2, Q, W), I2 < I, guarded_arm[rust](W), variant_said[rust](Q, V), not rest_takes[rust](P, V).
 gate[rust](R, F, J, whole, P)     :- tests[rust](R, S, P), is_input[rust](S, F, J), all_read[rust](P).
 gate[rust](R, F, J, Fd, P) :- tests[rust](R, S, P), part_input[rust](S, F, J, Fd), all_read[rust](P).
 gate[rust](R, F, J, whole, B)     :- executes_if[value](R, G, How), rs_flag(How, B), is_input[rust](G, F, J).
@@ -122,10 +143,17 @@ strange[rust](P) :- strange[rust](B), arg[rust](C, J, B), ran[rust](C, G), write
 came_as[rust](F, J, V) :- brought[rust](F, _, J, V).
 gate_on[rust](F, J, Fd, P) :- gate[rust](_, F, J, Fd, P).
 asked_val[rust](Fd, P, V) :- gate_on[rust](F, J, Fd, P), came_as[rust](F, J, V).
-passes_test[rust](whole, P, Ob) :- asked_val[rust](whole, P, Ob), obj_type[rust](Ob, V), lets[rust](P, V).
+passes_test[rust](whole, P, Ob) :- asked_val[rust](whole, P, Ob), obj_type[rust](Ob, V), lets[rust](P, V), not half_taken[rust](P, V).
 passes_test[rust](whole, P, lit(L)) :- asked_val[rust](whole, P, lit(L)), lets_text[rust](P, L).
+-- `_` after arms of texts takes what they do not
+passes_test[rust](whole, P, lit(L)) :- asked_val[rust](whole, P, lit(L)), rest_of_texts[rust](P), lit_kind[rust](L, _), not text_above[rust](P, L).
+rest_of_texts[rust](P) :- any_arm[rust](M, I, V), arm_no[rust](M, I, P, V), arm_text[rust](M, I2, _, _), I2 < I, not after_unread[rust](V).
+text_above[rust](P, L) :- any_arm[rust](M, I, V), arm_no[rust](M, I, P, V), arm_text[rust](M, I2, _, L), I2 < I.
+lets_some[rust](P) :- rest_of_texts[rust](P), not under_guard[rust](P).
+under_guard[rust](P) :- any_arm[rust](M, I, V), arm_no[rust](M, I, P, V), arm_no[rust](M, I2, _, W), I2 < I, guarded_arm[rust](W).
+all_read[rust](P) :- rest_of_texts[rust](P).
 passes_test[rust](whole, B, lit(B)) :- asked_val[rust](whole, B, lit(B)).
-passes_test[rust](Fd, P, Ob) :- part_asked[rust](Fd, P, Ob, W), obj_type[rust](W, V), lets[rust](P, V).
+passes_test[rust](Fd, P, Ob) :- part_asked[rust](Fd, P, Ob, W), obj_type[rust](W, V), lets[rust](P, V), not half_taken[rust](P, V).
 part_asked[rust](Fd, P, Ob, W) :- asked_val[rust](Fd, P, Ob), Fd != whole, fv[rust](Ob, Fd, W).
 -- a value the test does not tell about: of another type than the variants it asks for
 not_told_by[rust](whole, P, V) :- asked_val[rust](whole, P, V), not told_by[rust](P, V).
@@ -141,7 +169,8 @@ opened[rust](R, K) :- not_told_by[rust](Fd, P, V), gate[rust](R, F, J, Fd, P), b
 opened[rust](R, K) :- gate[rust](R, F, J, _, _), unread_in[rust](F, K, J).
 enum_asked[rust](P, E) :- lets[rust](P, V), variant_of[rust](V, E).
 of_sort[rust](Ob, E) :- obj_type[rust](Ob, V), variant_of[rust](V, E).
-told_by[rust](P, Ob) :- put_to[rust](P, Ob), of_sort[rust](Ob, E), enum_asked[rust](P, E).
+told_by[rust](P, Ob) :- put_to[rust](P, Ob), of_sort[rust](Ob, E), enum_asked[rust](P, E), not half_told[rust](P, Ob).
+half_told[rust](P, Ob) :- put_to[rust](P, Ob), obj_type[rust](Ob, V), half_taken[rust](P, V).
 told_by[rust](P, lit(L)) :- put_to[rust](P, lit(L)), lets_some[rust](P), lit_kind[rust](L, _).
 lets_some[rust](P) :- lets_text[rust](P, _).
 told_by[rust](B, V) :- rs_other(B, _), put_to[rust](B, V), flag_said[rust](V).
@@ -164,7 +193,8 @@ brings_text[rust](F, K, I, L) :- brought[rust](F, K, I, lit(L)).
 gate_of[rust](R, F) :- gate[rust](R, F, _, _, _).
 let_in[rust](R, I, L) :- kept_out[rust](R, F, I, L), brings_text[rust](F, K, I, L), not turned_off[rust](R, K).
 kept_out[rust](R, F, I, L) :- turned_off[rust](R, K), gate_of[rust](R, F), brings_text[rust](F, K, I, L).
-barred[rust](R, I, L) :- kept_out[rust](R, F, I, L), not let_in[rust](R, I, L), not loose[rust](F, I).
+barred[rust](R, F, I, L) :- kept_out[rust](R, F, I, L), not let_in[rust](R, I, L), not loose[rust](F, I).
+barred[rust](R, F, I, L) :- text_shut[rust](R, F, I, whole, L).
 -- a text may come to the parameter by a way not followed here
 loose[rust](F, I) :- parses[rust](_, F), param[value](F, I, _).
 loose[rust](F, I) :- hands_to[rust](_, F), param[value](F, I, _).
@@ -190,10 +220,10 @@ given_so[rust](C, F, I, L) :- runs_own[rust](C, G, J), ran[rust](C, F), fn_came[
 own_call[rust](C) :- runs_own[rust](C, _, _).
 
 -- what stands in a branch
-bars_some[rust](R) :- barred[rust](R, _, _).
+bars_some[rust](R) :- barred[rust](R, _, _, _).
 in_gate[rust](R, R) :- bars_some[rust](R).
 in_gate[rust](R, N) :- bars_some[rust](R), inside[tree](R, N).
-not_here[rust](N, I, L) :- barred[rust](R, I, L), in_gate[rust](R, N).
+not_here[rust](N, F, I, L) :- barred[rust](R, F, I, L), in_gate[rust](R, N).
 gated_call[rust](C) :- in_gate[rust](_, C), ran[rust](C, _).
 
 -- ===================================================================== WHERE THE CONDITION IS NOT READ
@@ -205,18 +235,39 @@ under_test[rust](E, R) :- tested[rust](R), inside[tree](R, E), from_input[rust](
 under_test[rust](R, R) :- tested[rust](R), from_input[rust](R).
 tested[rust](R) :- executes_if[value](R, _, How), How != next.
 is_gate[rust](R) :- gate[rust](R, _, _, _, _).
-hangs[rust](E) :- under_test[rust](E, R), not is_gate[rust](R).
-let_pass[rust](R, I, L) :- passed[rust](R, K), gate_of[rust](R, F), brings_text[rust](F, K, I, L).
+hangs[rust](E) :- under_test[rust](E, R), not is_gate[rust](R), not opened_by_text[rust](R).
+hangs[rust](E) :- under_test[rust](E, R), guarded_arm[rust](R).
+opened_by_text[rust](R) :- text_open[rust](R, _, _, _, _).
+-- a branch some texts are known to open: of the others it is not known. Under two such it is asked of each
+text_hangs[rust](E, F, I, K, L) :- under_test[rust](E, R), opened_by_text[rust](R), not is_gate[rust](R), text_at_place[rust](E, F, I, K, L), not text_open[rust](R, F, I, K, L).
+text_at_place[rust](E, F, I, whole, L) :- by_text[rust](E), val[rust](E, in(F, I)), in_lit[rust](F, I, L).
+text_at_place[rust](E, F, I, K, L) :- by_text[rust](E), val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L).
+text_at_place[rust](C, F, I, whole, L) :- by_text[rust](C), handed_by[rust](C, _, _, F, I), in_lit[rust](F, I, L).
+by_text[rust](E) :- under_test[rust](E, R), opened_by_text[rust](R).
+let_pass[rust](R, I, L) :- passed[rust](R, K), gate_of[rust](R, F), brings_text[rust](F, K, I, L), not rest_of_lent[rust](R).
+-- what is lent for writing holds more than was brought: that an arm above did not take it is no certainty
+rest_of_lent[rust](R) :- gate[rust](R, F, J, _, G), is_rest[rust](G), param[value](F, J, P), by_mut[rust](P).
+rest_of_lent[rust](R) :- gate[rust](R, F, self, _, G), is_rest[rust](G), by_mut[rust](F).
 kept_off[rust](E, I, L) :- under_test[rust](E, R), gate_of[rust](R, F), in_lit[rust](F, I, L), not let_pass[rust](R, I, L).
+-- a piece of a text cut by a letter the text has is not the text: `text.split('\n')`
+split_by[rust](C, N) :- std_call[rust](C, _, Name), rs_splits_by(Name), nth[tree](C, 0, A), val[rust](A, lit(N)), string is type_of(N), N != "".
+split_by[rust](C, "\n") :- std_call[rust](C, _, "lines").
+edb(rs_splits_by).
+rs_splits_by("split"). rs_splits_by("rsplit"). rs_splits_by("splitn"). rs_splits_by("rsplitn"). rs_splits_by("split_terminator"). rs_splits_by("split_inclusive").
+split_piece[rust](C, N) :- split_by[rust](C, N).
+split_piece[rust](Y, N) :- split_piece[rust](X, N), v_edge[rust](X, Y).
+split_text[rust](E, F, I, L) :- split_piece[rust](E, N), val[rust](E, in(F, I)), in_lit[rust](F, I, L), string is type_of(L), M is str_segs(L, N), M > 1.
+split_on[rust](C, J, F, I, L) :- arg[rust](C, J, A), split_text[rust](A, F, I, L).
 sure_in[rust](F, I, L) :- entered[rust](F, I, lit(L)).
 sure_in[rust](F, I, L) :- entered_apart[rust](F, I, F2, I2), sure_in[rust](F2, I2, L).
 sure_in[rust](F, I, L) :- entered_field[rust](F, I, F2, I2, K), in_field[rust](F2, I2, K, L), not field_hangs[rust](F, I, F2, I2, K).
-sure_in[rust](F, I, L) :- handed_by[rust](C, F, I, F2, I2), sure_in[rust](F2, I2, L), not hangs[rust](C), not own_call[rust](C), not kept_off[rust](C, I2, L).
-sure_in[rust](F, I, L) :- given_so[rust](C, F, I2, L), handed_by[rust](C, F, I, F2, I2), sure_in[rust](F2, I2, L), not hangs[rust](C), not kept_off[rust](C, I2, L).
-field_goes[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), not hangs[rust](C).
+sure_in[rust](F, I, L) :- handed_by[rust](C, F, I, F2, I2), sure_in[rust](F2, I2, L), not hangs[rust](C), not own_call[rust](C), not kept_off[rust](C, I2, L), not text_hangs[rust](C, F2, I2, whole, L), not split_on[rust](C, I, F2, I2, L).
+sure_in[rust](F, I, L) :- given_so[rust](C, F, I2, L), handed_by[rust](C, F, I, F2, I2), sure_in[rust](F2, I2, L), not hangs[rust](C), not kept_off[rust](C, I2, L), not text_hangs[rust](C, F2, I2, whole, L), not split_on[rust](C, I, F2, I2, L).
+field_goes[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), not hangs[rust](C), not by_text[rust](C).
 field_hangs[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), hangs[rust](C), not field_goes[rust](F, I, F2, I2, K).
+field_hangs[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), by_text[rust](C), not field_goes[rust](F, I, F2, I2, K).
 sure_at[rust](E, L) :- val[rust](E, lit(L)).
-sure_at[rust](E, L) :- val[rust](E, in(F, I)), sure_in[rust](F, I, L), not hangs[rust](E), not kept_off[rust](E, I, L).
-sure_at[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L), not hangs[rust](E).
+sure_at[rust](E, L) :- val[rust](E, in(F, I)), sure_in[rust](F, I, L), not hangs[rust](E), not kept_off[rust](E, I, L), not text_hangs[rust](E, F, I, whole, L), not split_text[rust](E, F, I, L).
+sure_at[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L), not hangs[rust](E), not text_hangs[rust](E, F, I, K, L).
 sure_at[rust](B, L) :- held_later[rust](B, V), sure_at[rust](V, L).
 value_unsure[flow](E, L) :- may_be_lit[flow](E, L), not sure_at[rust](E, L).

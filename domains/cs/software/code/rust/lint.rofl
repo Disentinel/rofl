@@ -105,6 +105,8 @@ shape_owed(r1705e2e9, instances_meet, w_lint_both_sides_of_one_instance).  -- rs
 shape_owed(r426dccf8, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
 shape_owed(r7a071729, instances_meet, w_lint_both_sides_of_one_instance).  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_
 shape_owed(rb94baefa, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, Y) :- rs_reach[rust](F, In, X), rs_edge[rust](X,
+shape_owed(r471b79ac, instances_meet, w_lint_both_sides_of_one_instance).  -- might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2), might[rust](F2, I2, whole, L).
+shape_owed(r6b4fa61f, instances_meet, w_lint_both_sides_of_one_instance).  -- might[rust](F, I, whole, L) :- fed_by_field[rust](F, I, K), field_text[rust](K, L).
 shape_owed(r44a90a93, run_untold, w_models_rules_that_read_much_for_little).  -- comes[rust](G, p(P), F, X) :- box_goes[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
 shape_owed(r0148c534, run_untold, w_models_rules_that_read_much_for_little).  -- sd_arg[rust](F, "Deserialize", "deserialize", 0, X) :- sd_path[rust](C, F, _), nth[tree](C, 0, A), ty[rust](A, X).
 shape_owed(r417aabe8, run_untold, w_models_rules_that_read_much_for_little).  -- sd_far[rust](F, T, "Serialize", "serialize") :- sd_format[rust](C, F, write), nth[tree](C, _, A), ty[rust](A, T).

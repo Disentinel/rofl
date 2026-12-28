@@ -1,5 +1,32 @@
 -- seen.rofl — what each place held when src/ was run: `cd examples/rust/values && cargo run | sort -u`
 edb(seen).
+seen("ask_arm", "none").
+seen("ask_long_a", "a\tb").
+seen("ask_long_a", "abc").
+seen("ask_no_tab", "").
+seen("ask_no_tab", "ab").
+seen("ask_no_tab", "abc").
+seen("ask_no_tab", "none").
+seen("ask_no_tab", "whole").
+seen("ask_none", "").
+seen("ask_none", "none").
+seen("ask_other", "").
+seen("ask_other", "a\tb").
+seen("ask_other", "ab").
+seen("ask_other", "abc").
+seen("ask_other", "whole").
+seen("ask_part", "a").
+seen("ask_part", "ba").
+seen("ask_part", "ca").
+seen("ask_part", "cb").
+seen("ask_piece", "ba").
+seen("ask_swapped", "a").
+seen("ask_swapped", "ba").
+seen("ask_tab", "a\tb").
+seen("ask_unguarded", "a").
+seen("ask_unguarded", "ba").
+seen("ask_unguarded", "ca,cb").
+seen("ask_utf8", "bytes").
 seen("built_indent", "  ").
 seen("built_next", "same").
 seen("built_wide", false).
@@ -40,6 +67,20 @@ seen("looked", "again").
 seen("looked", "made").
 seen("own_first", "to first").
 seen("own_second", "to second").
+seen("rest_else", "a fancy one").
+seen("rest_else", "a long one").
+seen("rest_if", "a short one").
+seen("rest_if_else", "a fancy one").
+seen("rest_if_else", "a long one").
+seen("rest_if_else", "a plain one").
+seen("rest_let_else", "a long one").
+seen("rest_let_else", "a short one").
+seen("rest_plain", "a plain one").
+seen("rest_short", "a short one").
+seen("scan_fed", "(fed)").
+seen("scan_group", "(in)").
+seen("scan_plain", "f(x)").
+seen("scan_plain", "out").
 seen("struct_times", 9).
 seen("struct_who", "ann").
 seen("sum", 9).

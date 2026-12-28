@@ -1,0 +1,244 @@
+-- texts.rofl — WHAT A CONDITION SAYS OF A TEXT. `if !s.contains('\t') { return keep(s) }`: of all the texts that come to `s` those with
+-- a tab do not reach `keep`, and that is counted on the text itself. values.rofl and entries.rofl read here.
+--
+--   text_shut[rust](R, F, J, K, L)  the branch R is closed to the text L, handed as the J-th parameter of F (K is `whole`) or as its field K
+--   text_open[rust](R, F, J, K, L)  L opens R, whatever else the function was handed
+--
+-- A condition may ask of the text itself, and then its answer is known both ways: `==`, `contains`, `starts_with`, `is_empty`, `len`
+-- beside a number, an arm `_` after arms of texts, and `!`, `&&`, `||` of these. Or it asks of a piece of it (`s[i..]`, a byte, what
+-- `trim` leaves): then one answer alone is known, that a text without the letter asked for has no such piece.
+-- A field that is never written anew holds one text through all the methods of its object, so what was asked of it on the way to
+-- a method holds in the method: field_shut[rust](F, J, K, L).
+
+imports(rust, value). imports(rust, tree). imports(rust, ast_rs).
+
+-- ===================================================================== THE CONDITIONS THAT ASK OF A TEXT
+edb(rs_told_when).
+rs_told_when(truthy, true). rs_told_when(falsy, false). rs_told_when(unmatched, false).
+cond_at[rust](G) :- executes_if[value](_, G, How), rs_told_when(How, _).
+cond_at[rust](X) :- cond_at[rust](G), unary[value](G, "!", X).
+cond_at[rust](X) :- cond_at[rust](G), passes[value](G, X), rs_k[ast_rs](G, parenthesized_expression).
+cond_at[rust](X) :- cond_at[rust](G), rs_binary(G, Op, X, _), rs_joins_conds(Op, _, _).
+cond_at[rust](X) :- cond_at[rust](G), rs_binary(G, Op, _, X), rs_joins_conds(Op, _, _).
+edb(rs_joins_conds).   -- the answer of one side that settles it, and the one both must give
+rs_joins_conds("&&", false, true). rs_joins_conds("||", true, false).
+
+-- asks_text(G, X, Op, N): G is true where the text X stands so to N
+edb(rs_asks_text). edb(rs_finds_text). edb(rs_len_ops).
+rs_asks_text("contains", has). rs_asks_text("starts_with", starts). rs_asks_text("ends_with", ends).
+rs_finds_text("find", has). rs_finds_text("rfind", has). rs_finds_text("split_once", has). rs_finds_text("rsplit_once", has).
+rs_finds_text("strip_prefix", starts). rs_finds_text("strip_suffix", ends).
+rs_len_ops("<"). rs_len_ops(">"). rs_len_ops("<="). rs_len_ops(">="). rs_len_ops("=="). rs_len_ops("!=").
+asks_text[rust](G, X, Op, N) :- cond_at[rust](G), std_call[rust](G, X, Name), rs_asks_text(Name, Op), nth[tree](G, 0, A), needle_at[rust](A, N).
+asks_text[rust](G, X, is, "") :- cond_at[rust](G), std_call[rust](G, X, "is_empty").
+asks_text[rust](G, X, is, N)  :- cond_at[rust](G), binary[value](G, "==", X, A), needle_at[rust](A, N).
+asks_text[rust](G, X, is, N)  :- cond_at[rust](G), binary[value](G, "==", A, X), needle_at[rust](A, N).
+asks_text[rust](G, X, not_is, N) :- cond_at[rust](G), binary[value](G, "!=", X, A), needle_at[rust](A, N).
+asks_text[rust](G, X, not_is, N) :- cond_at[rust](G), binary[value](G, "!=", A, X), needle_at[rust](A, N).
+asks_text[rust](G, X, Op, N) :- cond_at[rust](G), assign[value](G, P, S), std_call[rust](S, X, Name), rs_finds_text(Name, Op), nth[tree](S, 0, A),
+                                needle_at[rust](A, N), destructs[value](P, D), ref[value](D, "Some"), not picks_in[rust](P).
+asks_len[rust](G, X, Op, N)  :- cond_at[rust](G), binary[value](G, Op, C, A), rs_len_ops(Op), std_call[rust](C, X, "len"), literal[value](A, N), int is type_of(N).
+needle_at[rust](A, N) :- literal[value](A, N), string is type_of(N).
+needle_at[rust](A, N) :- unary[value](A, "&", X), literal[value](X, N), string is type_of(N).
+
+-- a pattern inside P that not every value passes
+edb(rs_takes_any).
+rs_takes_any(identifier). rs_takes_any(wildcard). rs_takes_any(remaining_field_pattern). rs_takes_any(ref_pattern). rs_takes_any(mut_pattern).
+rs_takes_any(tuple_pattern). rs_takes_any(shorthand_field_identifier). rs_takes_any(reference_pattern).
+pat_inside[rust](P, X) :- pattern_elem[value](P, _, X).
+pat_inside[rust](P, X) :- pattern_prop[value](P, _, X).
+picks_in[rust](P) :- pat_inside[rust](P, X), picks_at[rust](X).
+picks_in[rust](P) :- pat_inside[rust](P, X), picks_in[rust](X).
+picks_at[rust](X) :- pat_inside[rust](_, X), rs_k[ast_rs](X, Kd), not rs_takes_any(Kd), not of_struct[rust](X).
+of_struct[rust](X) :- pat_inside[rust](_, X), crate_ctor[rust](X, S), not variant_of[rust](S, _).
+picks_at[rust](X) :- pat_inside[rust](_, X), const[rust](X, _).
+
+-- an arm or a `let` that asks for letters: needs_one(P, N), a value passes P only with one of the N in it
+poked[rust](R, S, P) :- tests[rust](R, S, P).
+poked[rust](R, S, Q) :- poked[rust](R, S, P), pattern_elem[value](P, _, Q).
+poked[rust](R, S, Q) :- poked[rust](R, S, P), unary[value](P, "&", Q).
+text_choice[rust](P, P) :- poked[rust](_, _, P).
+text_choice[rust](P, Q) :- text_choice[rust](P, X), side_of[rust](X, Q).
+text_choice[rust](P, Q) :- text_choice[rust](P, X), unary[value](X, "&", Q).
+needs_one[rust](P, N) :- text_choice[rust](P, Q), literal[value](Q, N), string is type_of(N).
+needs_unread[rust](P) :- text_choice[rust](P, Q), not rs_k[ast_rs](Q, or_pattern), not unary[value](Q, "&", _), not says_letters[rust](Q).
+says_letters[rust](Q) :- text_choice[rust](_, Q), literal[value](Q, N), string is type_of(N).
+needs_text[rust](R, S, P) :- poked[rust](R, S, P), needs_one[rust](P, _), not needs_unread[rust](P).
+
+-- ===================================================================== WHOSE PIECE IT IS
+-- piece_from(Y, X): the text at Y is X's or a piece of it; asked from the conditions up
+wants_text[rust](X) :- asks_text[rust](_, X, _, _).
+wants_text[rust](X) :- asks_len[rust](_, X, _, _).
+wants_text[rust](S) :- needs_text[rust](_, S, _).
+wants_text[rust](X) :- reads_utf8[rust](_, X).
+wants_text[rust](X) :- wants_text[rust](Y), piece_from[rust](Y, X).
+piece_from[rust](N, X) :- wants_text[rust](N), std_call[rust](N, X, Name), rs_cuts_text(Name).
+piece_from[rust](N, X) :- wants_text[rust](N), member_expr[value](N, X, _).
+piece_from[rust](N, X) :- wants_text[rust](N), unary[value](N, Op, X), rs_through_op(Op).
+piece_from[rust](N, X) :- wants_text[rust](N), passes[value](N, X).
+piece_from[rust](N, B) :- wants_text[rust](N), ref[value](N, _), denotes[rust](N, B), not fn_item[rust](B).
+piece_from[rust](B, V) :- wants_text[rust](B), assign[value](_, B, V).
+piece_from[rust](B, V) :- wants_text[rust](B), resets[rust](_, B, V).
+piece_from[rust](B, V) :- wants_text[rust](B), iterates[value](_, B, V).
+piece_from[rust](X, P) :- wants_text[rust](X), pat_inside[rust](P, X).
+edb(rs_cuts_text).
+rs_cuts_text("trim"). rs_cuts_text("trim_start"). rs_cuts_text("trim_end"). rs_cuts_text("trim_start_matches"). rs_cuts_text("trim_end_matches"). rs_cuts_text("trim_matches").
+rs_cuts_text("as_bytes"). rs_cuts_text("bytes"). rs_cuts_text("chars"). rs_cuts_text("char_indices"). rs_cuts_text("as_str"). rs_cuts_text("as_ref"). rs_cuts_text("to_string").
+rs_cuts_text("to_owned"). rs_cuts_text("clone"). rs_cuts_text("copied"). rs_cuts_text("cloned"). rs_cuts_text("iter"). rs_cuts_text("rev"). rs_cuts_text("peekable").
+rs_cuts_text("next"). rs_cuts_text("next_back"). rs_cuts_text("peek"). rs_cuts_text("first"). rs_cuts_text("last"). rs_cuts_text("get"). rs_cuts_text("nth"). rs_cuts_text("unwrap").
+rs_cuts_text("split"). rs_cuts_text("splitn"). rs_cuts_text("rsplit"). rs_cuts_text("rsplitn"). rs_cuts_text("split_once"). rs_cuts_text("rsplit_once"). rs_cuts_text("split_at").
+rs_cuts_text("split_whitespace"). rs_cuts_text("lines"). rs_cuts_text("strip_prefix"). rs_cuts_text("strip_suffix"). rs_cuts_text("borrow"). rs_cuts_text("deref").
+-- what the function F was handed, where the way ends
+text_root[rust](P, F, J, whole) :- param[value](F, J, P), wants_text[rust](P).
+text_root[rust](N, F, J, K) :- wants_text[rust](N), fread[rust](N, O, K), is_input[rust](O, F, J), holds[rust](O, S), not field_moves[rust](S, K),
+                               not some_field_moves[rust](K).
+field_moves[rust](S, K) :- field_written[rust](O, K), holds[rust](O, S).
+some_field_moves[rust](K) :- field_written[rust](O, K), not held_known[rust](O).
+held_known[rust](O) :- field_written[rust](O, _), holds[rust](O, _).
+field_written[rust](O, K) :- fwrite[rust](O, K, _).
+field_written[rust](O, K) :- written_through[rust](N), fread[rust](N, O, K).
+rooted[rust](Y, F, J, K) :- text_root[rust](Y, F, J, K).
+rooted[rust](Y, F, J, K) :- piece_from[rust](Y, X), rooted[rust](X, F, J, K).
+-- some of it comes from elsewhere, or it is added to
+astray[rust](Y) :- wants_text[rust](Y), not is_text_root[rust](Y), not has_source[rust](Y).
+astray[rust](Y) :- wants_text[rust](Y), grows_at[rust](Y).
+astray[rust](Y) :- wants_text[rust](Y), given_away[rust](Y).
+astray[rust](Y) :- piece_from[rust](Y, X), astray[rust](X).
+astray[rust](Y) :- rooted[rust](Y, F, J, _), rooted[rust](Y, F, J2, _), J != J2.
+astray[rust](Y) :- rooted[rust](Y, F, J, K), rooted[rust](Y, F, J, K2), K != K2.
+has_source[rust](Y) :- piece_from[rust](Y, _).
+is_text_root[rust](Y) :- text_root[rust](Y, _, _, _).
+piece_in[rust](Y, F, J, K) :- rooted[rust](Y, F, J, K), not astray[rust](Y).
+-- the text itself
+itself[rust](X, F, J, whole) :- wants_text[rust](X), is_input[rust](X, F, J).
+itself[rust](N, F, J, K) :- text_root[rust](N, F, J, K), K != whole.
+itself[rust](Y, F, J, K) :- itself[rust](X, F, J, K), same_as[rust](X, Y), wants_text[rust](Y).
+
+-- ===================================================================== THE TEXTS THAT MAY COME
+-- to a parameter or a field some condition asks of: all of them, before any branch closes
+slot_asked[rust](F, J)   :- wants_text[rust](Y), piece_in[rust](Y, F, J, whole).
+slot_asked[rust](F2, I2) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2).
+slot_asked[rust](F, J)   :- field_asked[rust](K), field_from[rust](_, K, F, J).
+field_asked[rust](K)     :- wants_text[rust](Y), piece_in[rust](Y, _, _, K), K != whole.
+field_asked[rust](K)     :- fed_by_field[rust](_, _, K).
+might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered[rust](F, I, lit(L)), string is type_of(L).
+might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2), might[rust](F2, I2, whole, L).
+might[rust](F, I, whole, L) :- fed_by_field[rust](F, I, K), field_text[rust](K, L).
+fed_by_field[rust](F, I, K) :- slot_asked[rust](F, I), entered_field[rust](F, I, _, _, K).
+field_text[rust](K, L) :- field_asked[rust](K), fv[rust](_, K, lit(L)), string is type_of(L).
+field_text[rust](K, L) :- field_asked[rust](K), field_from[rust](_, K, F, J), might[rust](F, J, whole, L).
+might[rust](F, J, K, L) :- reads_field[rust](F, J, K), field_text[rust](K, L).
+reads_field[rust](F, J, K) :- piece_in[rust](_, F, J, K), K != whole.
+
+-- ===================================================================== THE ANSWER FOR A TEXT
+asked_text[rust](Op, N, L) :- asks_text[rust](_, X, Op, N), piece_in[rust](X, F, J, K), might[rust](F, J, K, L).
+asked_text[rust](has, N, L) :- needs_text[rust](_, S, P), needs_one[rust](P, N), piece_in[rust](S, F, J, K), might[rust](F, J, K, L).
+asked_text[rust](has, N, L) :- asked_text[rust](_, N, L).
+stands_so[rust](has, N, L)    :- asked_text[rust](has, N, L), N != "", M is str_segs(L, N), M > 1.
+stands_so[rust](has, "", L)   :- asked_text[rust](has, "", L).
+stands_so[rust](starts, N, L) :- asked_text[rust](starts, N, L), M is str_len(N), Z is str_len(L), Z >= M, N is str_sub(L, 0, M).
+stands_so[rust](ends, N, L)   :- asked_text[rust](ends, N, L), M is str_len(N), Z is str_len(L), Z >= M, I is Z - M, N is str_sub(L, I, M).
+stands_so[rust](is, L, L)     :- asked_text[rust](is, L, L).
+stands_so[rust](not_is, N, L) :- asked_text[rust](not_is, N, L), N != L.
+text_says[rust](G, F, J, K, true, L)  :- asks_text[rust](G, X, Op, N), itself[rust](X, F, J, K), might[rust](F, J, K, L), stands_so[rust](Op, N, L).
+text_says[rust](G, F, J, K, false, L) :- asks_text[rust](G, X, Op, N), itself[rust](X, F, J, K), might[rust](F, J, K, L), not stands_so[rust](Op, N, L).
+text_says[rust](G, F, J, K, false, L) :- asks_text[rust](G, X, Op, N), Op != not_is, piece_in[rust](X, F, J, K), might[rust](F, J, K, L), not stands_so[rust](has, N, L).
+text_says[rust](G, F, J, K, true, L)  :- asks_text[rust](G, X, not_is, N), piece_in[rust](X, F, J, K), might[rust](F, J, K, L), not stands_so[rust](has, N, L).
+-- the length is of bytes: a letter of ASCII is one, another up to four. A control character stands in the text by its number, \u{1b},
+-- and of such a text the length is not told
+asked_long[rust](L) :- asks_len[rust](_, X, _, _), itself[rust](X, F, J, K), might[rust](F, J, K, L), 1 is str_segs(L, "\\u{").
+edb(rs_ascii).
+rs_ascii(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\n\t\r").
+letter_in[rust](L, 0) :- asked_long[rust](L), L != "".
+letter_in[rust](L, I) :- letter_in[rust](L, H), Z is str_len(L), I is H + 1, I < Z.
+wide_text[rust](L) :- letter_in[rust](L, I), C is str_char(L, I), rs_ascii(All), 1 is str_segs(All, C).
+bytes_of[rust](L, A, A) :- asked_long[rust](L), not wide_text[rust](L), A is str_len(L).
+bytes_of[rust](L, A, B) :- wide_text[rust](L), A is str_len(L), B is 4 * A.
+long_as[rust](G, F, J, K, L, Op, N, A, B) :- asks_len[rust](G, X, Op, N), itself[rust](X, F, J, K), might[rust](F, J, K, L), bytes_of[rust](L, A, B).
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, "<", N, _, B), B < N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, "<", N, A, _), A >= N.
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, "<=", N, _, B), B <= N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, "<=", N, A, _), A > N.
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, ">", N, A, _), A > N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, ">", N, _, B), B <= N.
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, ">=", N, A, _), A >= N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, ">=", N, _, B), B < N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, "==", N, A, _), A > N.
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, "==", N, _, B), B < N.
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, "==", N, N, N).
+text_says[rust](G, F, J, K, false, L) :- long_as[rust](G, F, J, K, L, "!=", N, N, N).
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, "!=", N, A, _), A > N.
+text_says[rust](G, F, J, K, true, L)  :- long_as[rust](G, F, J, K, L, "!=", N, _, B), B < N.
+-- `!`, brackets, `&&`, `||`
+text_says[rust](G, F, J, K, T, L) :- turns_round[rust](G, X), text_says[rust](X, F, J, K, T0, L), rs_other(T0, T).
+turns_round[rust](G, X) :- cond_at[rust](G), unary[value](G, "!", X).
+text_says[rust](G, F, J, K, T, L) :- cond_at[rust](G), passes[value](G, X), text_says[rust](X, F, J, K, T, L).
+text_says[rust](G, F, J, K, T, L) :- side_settles[rust](G, X, T), text_says[rust](X, F, J, K, T, L).
+text_says[rust](G, F, J, K, T, L) :- both_give[rust](G, X, Y, T), text_says[rust](X, F, J, K, T, L), text_says[rust](Y, F, J, K, T, L).
+side_settles[rust](G, X, T) :- cond_at[rust](G), rs_binary(G, Op, X, _), rs_joins_conds(Op, T, _).
+side_settles[rust](G, X, T) :- cond_at[rust](G), rs_binary(G, Op, _, X), rs_joins_conds(Op, T, _).
+both_give[rust](G, X, Y, T) :- cond_at[rust](G), rs_binary(G, Op, X, Y), rs_joins_conds(Op, _, T).
+
+text_shut[rust](R, F, J, K, L) :- executes_if[value](R, G, How), rs_told_when(How, T0), rs_other(T0, T), text_says[rust](G, F, J, K, T, L).
+text_open[rust](R, F, J, K, L) :- executes_if[value](R, G, How), rs_told_when(How, T), text_says[rust](G, F, J, K, T, L), not is_arm[rust](R).
+is_arm[rust](R) :- executes_if[value](R, _, matches).
+-- an arm of texts, or of letters of one
+text_shut[rust](R, F, J, K, L) :- needs_text[rust](R, S, P), piece_in[rust](S, F, J, K), might[rust](F, J, K, L), not has_needed[rust](P, L).
+has_needed[rust](P, L) :- needs_text[rust](_, _, P), needs_one[rust](P, N), stands_so[rust](has, N, L).
+-- an arm that takes any: closed to the texts an arm above has taken, open to those none may take
+arm_text[rust](M, I, P, N) :- arm_no[rust](M, I, P, _), needs_one[rust](P, N), not needs_unread[rust](P).
+arm_no[rust](M, I, P, V)   :- rs_arm(M, I, Arm), rs_c[ast_rs](Arm, pattern, 0, P), rs_c[ast_rs](Arm, value, 0, V).
+guarded_arm[rust](V)       :- arm_no[rust](_, _, _, V), executes_if[value](V, _, truthy).
+any_arm[rust](M, I, V)     :- arm_no[rust](M, I, P, V), rs_k[ast_rs](P, wildcard).
+any_arm[rust](M, I, V)     :- arm_no[rust](M, I, P, V), rs_k[ast_rs](P, identifier), local[rust](P).
+after_text[rust](V, S, N, Sure) :- any_arm[rust](M, I, V), arm_text[rust](M, I2, P, N), I2 < I, arm_no[rust](M, I2, P, W), arm_sure[rust](W, Sure), gives_scrutinee[rust](M, S).
+gives_scrutinee[rust](M, S) :- rs_k[ast_rs](M, match_expression), rs_c[ast_rs](M, value, 0, S).
+arm_sure[rust](W, yes) :- arm_no[rust](_, _, _, W), not guarded_arm[rust](W).
+arm_sure[rust](W, no)  :- guarded_arm[rust](W).
+after_unread[rust](V) :- any_arm[rust](M, I, V), arm_no[rust](M, I2, P, _), I2 < I, needs_unread[rust](P).
+text_shut[rust](V, F, J, K, N) :- after_text[rust](V, S, N, yes), itself[rust](S, F, J, K), might[rust](F, J, K, N).
+taken_above[rust](V, N) :- after_text[rust](V, _, N, _).
+text_open[rust](V, F, J, K, L) :- after_text[rust](V, S, _, _), itself[rust](S, F, J, K), might[rust](F, J, K, L), not taken_above[rust](V, L), not after_unread[rust](V),
+                                  not guarded_arm[rust](V).
+text_shut[rust](V, F, J, K, L) :- arm_text[rust](M, _, P, _), arm_no[rust](M, _, P, V), gives_scrutinee[rust](M, S), itself[rust](S, F, J, K), might[rust](F, J, K, L),
+                                  not needs_one[rust](P, L).
+text_open[rust](V, F, J, K, L) :- arm_text[rust](M, I, P, L), arm_no[rust](M, I, P, V), gives_scrutinee[rust](M, S), itself[rust](S, F, J, K), might[rust](F, J, K, L),
+                                  not guarded_arm[rust](V), not first_taken[rust](M, I, L).
+first_taken[rust](M, I, L) :- arm_text[rust](M, I, _, L), arm_text[rust](M, I2, _, L), I2 < I.
+-- `str::from_utf8` of a text that is one
+text_open[rust](V, F, J, whole, L) :- arm_no[rust](M, _, P, V), destructs[value](P, D), ref[value](D, "Ok"), not picks_in[rust](P), not guarded_arm[rust](V),
+                                      gives_scrutinee[rust](M, S), reads_utf8[rust](S, X), itself[rust](X, F, J, whole), might[rust](F, J, whole, L).
+reads_utf8[rust](S, X) :- callee[value](S, D), member[value](D, _, "from_utf8"), nth[tree](S, 0, X).
+
+-- ===================================================================== A FIELD ASKED ON THE WAY TO A METHOD
+shut_field[rust](K) :- text_shut[rust](_, _, _, K, _), K != whole.
+field_shut_at[rust](X, F, J, K, L) :- shuts_way[rust](R, X), text_shut[rust](R, F, J, K, L), K != whole.
+shuts_way[rust](R, X) :- shuts_field[rust](R), inside[tree](R, X), needs_way[rust](X).
+shuts_field[rust](R) :- text_shut[rust](R, _, _, K, _), K != whole.
+field_shut_at[rust](R, F, J, K, L) :- text_shut[rust](R, F, J, K, L), K != whole, needs_way[rust](R).
+needs_way[rust](C) :- handed_by[rust](C, _, _, _, _).
+needs_way[rust](X) :- shut_field[rust](K), val[rust](X, inf(_, _, K)), at[tree](X, _, _).
+way_down[rust](G, I, K) :- field_shut_at[rust](C, F, J, K, _), handed_by[rust](C, G, I, F, J).
+way_down[rust](G, I, K) :- way_down[rust](F, J, K), handed_by[rust](_, G, I, F, J).
+gets_there[rust](G, I, K, L) :- way_down[rust](G, I, K), field_text[rust](K, L), set_anew[rust](G, I).
+gets_there[rust](G, I, K, L) :- way_down[rust](G, I, K), handed_by[rust](C, G, I, F, J), not way_down[rust](F, J, K), field_text[rust](K, L), not field_shut_at[rust](C, F, J, K, L).
+gets_there[rust](G, I, K, L) :- way_down[rust](G, I, K), handed_by[rust](C, G, I, F, J), gets_there[rust](F, J, K, L), not field_shut_at[rust](C, F, J, K, L).
+set_anew[rust](G, I) :- way_down[rust](G, I, _), arg[rust](C, I, _), ran[rust](C, G), not hands_some[rust](C, G, I).
+set_anew[rust](G, I) :- way_down[rust](G, I, _), argval[rust](C, I, V), ran[rust](C, G), not hands_as_is[rust](V).
+set_anew[rust](G, I) :- way_down[rust](G, I, _), parses[rust](_, G).
+set_anew[rust](G, I) :- way_down[rust](G, I, _), hands_to[rust](_, G).
+hands_some[rust](C, G, I) :- handed_by[rust](C, G, I, _, _).
+hands_as_is[rust](in(F, J)) :- val[rust](_, in(F, J)).
+field_shut[rust](G, I, K, L) :- way_down[rust](G, I, K), field_text[rust](K, L), not gets_there[rust](G, I, K, L).
+
+-- ===================================================================== WHAT DOES NOT COME TO A PLACE
+no_text_here[rust](X, F, J, K, L) :- field_shut_at[rust](X, F, J, K, L).
+no_text_here[rust](X, F, J, K, L) :- val[rust](X, inf(F, J, K)), field_shut[rust](F, J, K, L).
+-- the field handed to a function: closed where every call that hands it is
+brings_field[rust](C, F, I, F2, I2, K) :- val[rust](A, inf(F2, I2, K)), shut_field[rust](K), arg[rust](C, I, A), ran[rust](C, F).
+field_barred[rust](F, I, F2, I2, K, L) :- brings_field[rust](C, F, I, F2, I2, K), field_text[rust](K, L), field_gone[rust](C, F2, I2, K, L), not field_let[rust](F, I, F2, I2, K, L).
+field_let[rust](F, I, F2, I2, K, L) :- brings_field[rust](C, F, I, F2, I2, K), field_text[rust](K, L), not field_gone[rust](C, F2, I2, K, L).
+field_let[rust](F, I, F2, I2, K, L) :- brings_field[rust](_, F, I, F2, I2, K), comes_apart[rust](F, I, inf(F2, I2, K)), field_text[rust](K, L).
+field_gone[rust](C, F, J, K, L) :- brings_field[rust](C, _, _, F, J, K), text_shut[rust](R, F, J, K, L), inside[tree](R, C).
+field_gone[rust](C, F, J, K, L) :- brings_field[rust](C, _, _, F, J, K), text_shut[rust](C, F, J, K, L).
+field_gone[rust](C, F, J, K, L) :- brings_field[rust](C, _, _, F, J, K), field_shut[rust](F, J, K, L).
