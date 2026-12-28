@@ -653,6 +653,7 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     if img.aged && whys.iter().chain(whynots).any(|(q, _)| delta::told_by_history(prog, q)) {
         return Err("a lattice keeps the history of its changes, which the question goes through".into());
     }
+    img.whole_for(&questions.iter().map(String::as_str).collect::<Vec<_>>())?;
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
     if let Some(r) = img.lacks(prog) {
         return Err(format!("{r} is not whole there: it was kept for another question"));
@@ -677,11 +678,6 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     whynot::vias(s, prog, &shards);
     whynot::marks(s, prog);
     let told = tell_whys(s, prog, &shards, at, whys).map_err(|q| format!("why of {q} is not told in place"))?;
-    drop(shards);
-    drop(workers);
-    if !view.is_none_or(resume::View::whole) || sought.is_some_and(|s| !s.whole(&img)) {
-        return Err("a part of it read is damaged".into());
-    }
     *HANDED_WHY.lock().unwrap() = told;
     *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native).collect();
     *HANDED_ASK.lock().unwrap() = asked;
@@ -2378,15 +2374,15 @@ pub fn main(args: Vec<String>) {
     // world is raised from its state, its files read whole)
     if let (Some(f), true) = (resume_from.as_deref(), in_place_tried) {
         let eligible = !fill && !hand_state && propose.is_none() && !explain && ticks == 0 && staged.is_none() && wfs.is_none() && (if whys.is_empty() && whynots.is_empty() { prog.wit || sought } else { prog.wit && (!sought || sought::refused(&rules, &lattices).is_none()) }) && resume::refused(&prog).is_none() && std::env::var_os("ROFL_NODE").is_none() && !facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
-        match if eligible { in_place(f, &prog, &questions, &whys, &whynots, &bounds, &mut session) } else { Err("the run asks more than a walk".into()) } {
+        match if eligible { resume::walked(|| in_place(f, &prog, &questions, &whys, &whynots, &bounds, &mut session)) } else { Err("the run asks more than a walk".into()) } {
             Ok(()) => {
                 *RESUMED.lock().unwrap() = Some(Ok(IN_PLACE.into()));
                 *HANDED.lock().unwrap() = session.take();
                 return;
             }
             Err(e) => {
-                if eval::trace() {
-                    eprintln!("not walked in place: {e}");
+                if eval::trace() || e.contains("damaged") {
+                    eprintln!("{f} is not walked in place: {e}");
                 }
                 let again = given_args.into_iter().map(|a| if a == "--raise" { "--resume".to_string() } else { a }).collect();
                 return main(again);
@@ -2426,16 +2422,23 @@ pub fn main(args: Vec<String>) {
             let img = image::read(f)?;
             aged = img.aged;
             img.define_labelled();
-            // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
+            if resume::is_rows(ws) {
+                if prog.wit {
+                    return Err("it keeps no derivations, and a question asks them".into());
+                }
+                resume::of_rows(&prog, workers, &img)?
+            } else {
+            // (the state summed whole beside its reading)
             std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
-                let st = if resume::is_rows(ws) && prog.wit { Err("it keeps no derivations, and a question asks them".to_string()) } else if resume::is_rows(ws) { resume::of_rows(&prog, workers, &img) } else { resume::decode(&prog, workers, ws, Some(img.state_in_place())) };
+                let kept = resume::read(&prog, ws, Some(img.state_in_place()));
                 if !whole.join().unwrap_or(false) {
                     return Err("the state kept is damaged: its bytes are not the ones written".to_string());
                 }
-                st
+                resume::fit(&prog, workers, kept?)
             })?
+            }
             };
             st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
