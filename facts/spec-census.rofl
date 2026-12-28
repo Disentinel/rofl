@@ -1152,6 +1152,7 @@ check[checks]("facts/goldens.rofl", "agg_widen_why", world).
 check[checks]("facts/goldens.rofl", "agg_widen_witness", world).
 check[checks]("facts/goldens.rofl", "alarms_unheard", world).
 check[checks]("facts/goldens.rofl", "analysis_matrix", world).
+check[checks]("facts/goldens.rofl", "analysis_measure", world).
 check[checks]("facts/goldens.rofl", "args_are_terms", world).
 check[checks]("facts/goldens.rofl", "asks", world).
 check[checks]("facts/goldens.rofl", "asks_asked_cells", world).
