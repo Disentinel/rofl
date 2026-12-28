@@ -5900,7 +5900,6 @@ work_state(w_js_taint_sinks_that_run_text, done).
 work_spawned(w_js_taint_sinks_that_run_text, f_a_check_is_read_by_what_it_lets_through).
 work(w_js_taint_does_not_see_a_check,
   "A CHECK OR AN ESCAPE ON THE WAY OF AN INPUT CHANGES NOTHING IN tainted AND sinks_arg (2026-12-27). Of 50 packages of SecBench.js whose vulnerable line the model names and whose repaired version is on npm, 34 name as many ways in the repaired version: the repair tests the text or escapes it, and the way stays. Next: read the 34 and say which repairs are of one form (a test that throws, a list of allowed names, execFile instead of exec, path.normalize with startsWith); some repairs only change what a caller passes and no way will go.").
-work_state(w_js_taint_does_not_see_a_check, open).
 work(w_js_a_throw_at_the_top_of_a_file,
   "throw_caught SAYS NOTHING OF A throw WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `try { throw new Error('x') } catch (e) {}` at the top of a file. throw_fn (js-errors.rofl) names the function of the throw, and there is none. 161 of 175 throws of 200 programs without input are missed so, and no throw within a function. Next: the file takes the place of the function, as effect_when does by top_call; then `js:record` over the programs (measure.rofl, no_input).").
 work_state(w_js_a_throw_at_the_top_of_a_file, done).

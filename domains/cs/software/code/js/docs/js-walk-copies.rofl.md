@@ -17,6 +17,7 @@ Reads:
 - from js-bundles: [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param)
 - from js-jsx: [has](js-jsx.rofl.md#has)
@@ -26,7 +27,6 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [in_bag](js-walk-lists.rofl.md#in_bag)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -170,7 +170,7 @@ Reads:
 
 `born`(B) if [`bag`](js-walk-lists.rofl.md#bag)(B).
 
-`lands`(V, J), in the walk if [`asked`](js-walk-literals.rofl.md#asked)(B, nth(something), J) and [`written`](js-text.rofl.md#written)(B, `each`, V).
+`lands`(V, J), in the walk if [`asked`](js-concurrency.rofl.md#asked)(B, nth(something), J) in the walk and [`written`](js-text.rofl.md#written)(B, `each`, V).
 
 > A TREE REBUILT NODE BY NODE, `out[key] = build(desc[key])`, `build` going on into itself: what lies under a name nobody said is asked of what
 > the call was handed, and not of whatever `build` ever gave back. There every node would be every other, under any name

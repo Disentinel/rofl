@@ -17,6 +17,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
@@ -31,7 +32,6 @@ Reads:
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [by_caller](js-walk-language.rofl.md#by_caller)
 - from js-walk-lists: [host_list](js-walk-lists.rofl.md#host_list), [list_call](js-walk-lists.rofl.md#list_call), [list_op](js-walk-lists.rofl.md#list_op)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject)
 - from outside these files, in the value:
@@ -216,7 +216,7 @@ A node is asked at(K, to(a node N)) if [`lies_under`](#lies_under)(N, it, K) and
   - F [is a function value](js-surface.rofl.md#fn_value).
 
 `lands`(V, J), in the walk if all of:
-  - [`asked`](js-walk-literals.rofl.md#asked)(O, `each`, J);
+  - [`asked`](js-concurrency.rofl.md#asked)(O, `each`, J) in the walk;
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
   - [`written`](js-text.rofl.md#written)(O, `by_name`, V);
   - unless [`by_written_key`](#by_written_key)(J).

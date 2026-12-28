@@ -24,6 +24,7 @@ Reads:
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
 - from js-named-calls: [element_of](js-named-calls.rofl.md#element_of), [enters](js-named-calls.rofl.md#enters), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
+- from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
@@ -229,11 +230,11 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 > (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
 
 <a id="open_class"></a>`open_class`(C) if all of:
-  - [`brought_in`](#brought_in)(C);
+  - [`brought_in`](js-taint.rofl.md#brought_in)(C) in the walk;
   - N is the number of D such that ([`on_class`](#on_class)(C, something, D));
   - N > 1.
 
-<a id="brought_in"></a>`brought_in`(C) either:
+`brought_in`(C), in the walk either:
 
 1. if [`on_class`](#on_class)(C, something, something) and [`param_run`](#param_run)(C, something, something);
 2. if all of:

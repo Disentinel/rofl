@@ -22,10 +22,9 @@ Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts)
 - from js-callgraph, in the code: [expr_class](js-callgraph.rofl.md#expr_class), [resolves](js-callgraph.rofl.md#resolves)
-- from js-callgraph, in the flow: [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-dataflow, in the code: [binder](js-dataflow.rofl.md#binder), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
@@ -68,7 +67,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`made_promise`](#made_promise)(X, N);
    - D [binds](js-dataflow.rofl.md#binder) some name to a node X in some file;
    - C [sees](js-dataflow.rofl.md#sees_binder) D;
-   - unless [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - unless [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
 7. if all of:
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
    - F [returns](js-dataflow.rofl.md#returns) a node E;
