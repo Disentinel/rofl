@@ -1548,8 +1548,12 @@ and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops E
 `no-await-in-loop` agree line by line.
 A callback run in a later turn is a wait too: `race[task](W, C)` with C the call that hands it on,
 `stale_use[task](Use, Test, C)` a place asked before the turn and used after it while another function writes it, and
-`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path. The order in which
-events come is not modelled (`w_js_races_by_the_order_of_events`).
+`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path, in a callback or in a later
+step of one chain of promises. Three answers ask in which order turns may come: `stuck_flag[task](W, C, A)`: W raises a
+flag only the timer C takes down, and the turn of A drops the timer and leaves it up (`this.busy = true; t = setTimeout(..)`, and
+elsewhere `clearTimeout(t)` alone); `port_let_go[task](R, C)`: R uses a port behind the close C of the server that held it;
+`reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Not
+followed: which of several objects of one pool a turn holds, and events of the program around (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
