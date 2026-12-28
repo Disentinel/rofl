@@ -139,9 +139,11 @@ number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).
 -- ACROSS A CALL OF THE CORPUS, by the callee's summary: the parameters its result carries, and the inputs it returns
 ret_arg[taint](F, I) :- returns[flow](F, E), carries[taint](E, arg(F, I)).
 ret_for[taint](F, I, K) :- returns[flow](F, E), carries[taint](E, only(K, arg(F, I))).
-comes[taint](C, L) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
-comes[taint](C, only(K, L)) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A), carries[taint](A, L), said_of_all[taint](L).
-comes[taint](C, only(K, L)) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A), carries[taint](A, only(K, L)).
+back_from[taint](C, A) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A).
+back_for[taint](C, A, K) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A).
+comes[taint](C, L) :- back_from[taint](C, A), carries[taint](A, L).
+comes[taint](C, only(K, L)) :- back_for[taint](C, A, K), carries[taint](A, L), said_of_all[taint](L).
+comes[taint](C, only(K, L)) :- back_for[taint](C, A, K), carries[taint](A, only(K, L)).
 comes[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, src(S)), not handed_run[taint](C, F).
 comes[taint](C, only(K, src(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, only(K, src(S))), not handed_run[taint](C, F).
 -- (a function the code was handed, as a parameter or in a field, `derived(f)`: what f gives stays where it is called, `held`,
@@ -178,9 +180,11 @@ held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, arg
 held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, only(_, arg(F, I))).
 own_call[taint](C, CD, M) :- own_this[taint](O, CD), member_call[flow](C, O, _), may_run[code](C, M).
 own_call[taint](R, CD, M) :- own_this[taint](O, CD), object_of[code](R, O), selects[flow](R, K), field[walk](CD, K, M), getter[value](M, M).
-comes[taint](C, arg(F, I)) :- own_call[taint](C, CD, M), held_in[taint](CD, F, I), F != M, returns[flow](M, E), carries[taint](E, arg(F, I)).
-comes[taint](C, only(K, arg(F, I))) :- own_call[taint](C, CD, M), held_in[taint](CD, F, I), F != M, returns[flow](M, E),
-                                       carries[taint](E, only(K, arg(F, I))).
+comes[taint](C, arg(F, I)) :- far_back[taint](M, F, I), own_call[taint](C, CD, M), held_in[taint](CD, F, I).
+-- (what a method gives back that another of its class was handed: few, where a class holds much and is called much)
+far_back[taint](M, F, I) :- returns[flow](M, E), carries[taint](E, arg(F, I)), F != M.
+comes[taint](C, only(K, arg(F, I))) :- far_for[taint](M, F, I, K), own_call[taint](C, CD, M), held_in[taint](CD, F, I).
+far_for[taint](M, F, I, K) :- returns[flow](M, E), carries[taint](E, only(K, arg(F, I))), F != M.
 comes[taint](C, held(S)) :- own_call[taint](C, _, M), returns[flow](M, E), carries[taint](E, held(S)).
 comes[taint](C, only(K, held(S))) :- own_call[taint](C, _, M), returns[flow](M, E), carries[taint](E, only(K, held(S))).
 
@@ -216,14 +220,11 @@ hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, only(K, L)).
 
 tainted[taint](S, Src, K) :- hit[taint](S, L, K), input_of[taint](L, Src).
 sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
-sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
-                                carries[taint](A, arg(G, J)).
-sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
-                                carries[taint](A, only(K, arg(G, J))).
-tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
-                             carries[taint](A, L), input_of[taint](L, Src).
-tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
-                             carries[taint](A, only(K, L)), input_of[taint](L, Src).
+into_sink[taint](A, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A).
+sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, arg(G, J)).
+sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, only(K, arg(G, J))).
+tainted[taint](S, Src, K) :- into_sink[taint](A, S, K), carries[taint](A, L), input_of[taint](L, Src).
+tainted[taint](S, Src, K) :- into_sink[taint](A, S, K), carries[taint](A, only(K, L)), input_of[taint](L, Src).
 
 -- FROM THE OUTSIDE OF THE PROGRAM. `sinks_arg` says what a function does with whatever it is handed, and a check in its
 -- caller changes nothing there. `way_in[taint](F, I, S, K)` leaves out the function that every caller found hands a
