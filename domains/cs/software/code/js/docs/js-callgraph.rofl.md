@@ -2691,15 +2691,28 @@ In the code:
 
 <a id="param_defaulted"></a>`param_defaulted`(F, I) if [`param_wrap`](js-dataflow.rofl.md#param_wrap)(F, I, something, something).
 
+`logic_word` includes "&&", "||", "??".
+
 <a id="param_test"></a>`param_test`(B, T) either:
 
-1. if a node B [is a logical operation](js-dataflow.rofl.md#logic_op) by "&&" or "||" or "??" of a node T and some node;
-2. if [`unary`](#unary)(B, "!", T);
-3. if [`executes_if`](#executes_if)(something, T, `truthy` or `falsy` or `matches`) and [`parent`](#parent)(B, T).
+1. if [`logic_word`](#logic_word)(Op), and a node B [is a logical operation](js-dataflow.rofl.md#logic_op) by an operator Op of a node T and some node;
+2. if [`unary`](#unary)(B, "!", T).
+
+`truth_word` includes `truthy`, `falsy`, `matches`.
+
+`param_test`(B, T) if all of:
+  - [`truth_word`](#truth_word)(Truth);
+  - [`executes_if`](#executes_if)(something, T, Truth);
+  - [`parent`](#parent)(B, T).
 
 In the flow:
 
 <a id="param_tested"></a>`param_tested`(F, Name) if F [uses](js-dataflow.rofl.md#param_use) Name at a node T and [`param_test`](#param_test)(something, T).
+
+Declared as facts:
+
+- <a id="logic_word"></a>`logic_word` — rows in this file
+- <a id="truth_word"></a>`truth_word` — rows in this file
 
 > the callee's side, published: parameter I of F is read through, untested, at DefFile:DefLine
 
