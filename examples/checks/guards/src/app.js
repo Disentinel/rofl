@@ -27,6 +27,61 @@ function legacy() {
 function maybe(opts) {
   if (opts.mode === 'w') fs.writeFileSync('x', '');
 }
+function asked(opts) {
+  if (pick(opts.mode)) fs.writeFileSync('x', '');
+}
+function unless(level) {
+  if (level !== 'quiet') fs.appendFileSync('log', level);
+}
+function does(what) {
+  switch (what) {
+    case 'look': return 1;
+    case 'reset': what.trim();
+    case 'wipe': fs.rmSync('d'); break;
+    default: fs.rmSync('e');
+  }
+}
+function only(what) {
+  switch (what) {
+    case 'log': fs.appendFileSync('log', what); break;
+    case 'nothing': break;
+  }
+}
+function traced(on) {
+  if (on === 1 || on === 2) debugLog('m');
+}
+function middle(what) {
+  switch (what) {
+    case 'a': return 1;
+    default: fs.rmSync('e'); break;
+    case 'b': return 2;
+  }
+}
+const NOW = 'now';
+function named(what) {
+  switch (what) {
+    case NOW: fs.rmSync('n'); break;
+    case 'never': break;
+  }
+}
+function loosely(n) {
+  if (n == 1) fs.rmSync('1');
+}
+function guessed(x, y) {
+  if (typeof x === 'string' && y) fs.rmSync('g');
+}
+function deeper(n, x) {
+  if (n === 1 || n === 2) clean('d', pick(x));
+}
+function both(o) {
+  if (o.force) { if (o.mode === 'w') fs.writeFileSync('x', ''); }
+}
+function either(now, later) {
+  if (now || later) fs.writeFileSync('x', '');
+}
+function dryly(dry = true) {
+  if (!dry) fs.rmSync('d');
+}
 function readIf(opts) {
   if (opts && opts.sync) fs.readFileSync('a');
 }
@@ -58,7 +113,48 @@ export function if_debug() { debugLog('m'); }
 // an argument the model cannot read
 export function open_clean(x) { clean('d', pick(x)); }
 // a test the model cannot read is no condition
-export function always_maybe() { maybe({ mode: 'r' }); }
+export function always_asked() { asked({ mode: 'r' }); }
+// a test against a literal, `===` and `!==`
+export function off_maybe() { maybe({ mode: 'r' }); }
+export function on_maybe() { maybe({ mode: 'w' }); }
+export function off_unless() { unless('quiet'); }
+export function on_unless() { unless('loud'); }
+export function if_maybe(o) { maybe(o); }
+// a `switch`, its cases falling into one another, its default
+export function off_does() { does('look'); }
+export function on_does() { does('wipe'); }
+export function on_does_fallen() { does('reset'); }
+export function on_does_default() { does('other'); }
+export function if_only(what) { only(what); }
+export function off_only() { only('nothing'); }
+export function if_traced() { traced(2); }
+export function off_traced() { traced(3); }
+// two tests at once, `||`, a parameter with a default
+export function off_both() { both({ force: true, mode: 'r' }); }
+export function on_both() { both({ force: true, mode: 'w' }); }
+export function off_either() { either(false, 0); }
+export function on_either() { either(false, 1); }
+export function off_dry() { dryly(); }
+export function on_dry() { dryly(false); }
+export function on_either_first() { either(1, 0); }
+export function on_object() { save('a', 'b', { write: {} }); }
+export function off_unlike_object() { both({ force: true, mode: {} }); }
+// a default between the cases, a case the model cannot read, `==`, `typeof`, an argument written as `c ? a : b`
+export function off_middle() { middle('b'); }
+export function on_middle() { middle('c'); }
+export function on_named() { named('now'); }
+export function on_loosely() { loosely('1'); }
+export function on_guessed() { guessed('s', 1); }
+export function on_deeper() { deeper(1, 0); }
+export function off_deeper() { deeper(3, 0); }
+export function on_ternary(t) { does(t ? 'look' : 'wipe'); }
+export function off_ternary(t) { does(t ? 'look' : 'look'); }
+// a function handed to another one is given its arguments there
+export function on_handed() { ['w'].forEach((m) => { if (m === 'w' && m) fs.rmSync(m); }); }
+// what a call hides from the eye turns nothing off
+export function on_through_call() { maybe.call(null, { mode: 'w' }); }
+export function on_spread() { maybe({ mode: 'r', ...{ mode: 'w' } }); }
+export function on_reassigned() { let m = 'r'; m = pick('w'); maybe({ mode: m }); }
 // a literal test: nothing under it runs
 export function dead_legacy() { return legacy(); }
 

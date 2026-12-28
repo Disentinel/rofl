@@ -5951,7 +5951,9 @@ work(w_js_a_global_no_table_knows_is_undefined,
 work_state(w_js_a_global_no_table_knows_is_undefined, open).
 work(w_js_a_flag_compared_is_no_condition,
   "AN EFFECT UNDER `if (mode === 'w')` OR A switch ON A FLAG IS SAID TO COME ALWAYS (2026-12-28): effect_off names 275 of 626 calls whose literal argument shuts the effect off, and is never wrong. js-guards.rofl says it reads no comparison. Next: a test against a literal is a condition as `truthy` is, with the literal; the programs are in js-measure/flags of the project files.").
-work_state(w_js_a_flag_compared_is_no_condition, open).
+work_state(w_js_a_flag_compared_is_no_condition, done).
+work_closed_by(w_js_a_flag_compared_is_no_condition, "domains/cs/software/code/js/rules/js-guards.rofl").
+work_closed_by(w_js_a_flag_compared_is_no_condition, "examples/checks/guards/src/app.js").
 work(w_js_scan_stops_at_a_dead_link,
   "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. Next: name the link among the files refused and go on.").
 work_state(w_js_scan_stops_at_a_dead_link, open).

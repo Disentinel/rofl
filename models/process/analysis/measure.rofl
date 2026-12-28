@@ -125,8 +125,9 @@ got(js, always,  lie,   no_input,  437,   437, "2026-12-28").  -- 418 of 425 bef
 got(js, always,  shy,   no_input,  437,   499, "2026-12-28").  -- 418 before the text of a test decided it; the 62 left hang on values the flow knows and the order does not ask
 got(js, dead,    lie,   no_input,   69,    69, "2026-12-28").
 got(js, dead,    shy,   no_input,   32,    56, "2026-12-28").  -- calls never run in functions that ran; 17 before
-got(js, when,    lie,   turned,    275,   275, "2026-12-28").  -- 80 programs of functions under flags, each call run by itself
-got(js, when,    shy,   turned,    275,   626, "2026-12-28").  -- it reads a flag, `!`, `&&`, `||`; a flag compared with `===` or by `switch` it leaves as always
+got(js, when,    lie,   turned,    538,   538, "2026-12-28").  -- 80 programs of functions under flags, each call run by itself
+got(js, when,    shy,   turned,    538,   626, "2026-12-28").  -- of the 88 left 54 are effects the function never has, and no effect is said of the call; 275 before a comparison was a condition
+--   (and none false over 720 programs the rules were not mended on, with bind, spread, defaults, functions handed on; before, 265 false in 1200 calls that hand a function on)
 -- (rust: the kept records of 59 foreign crates, @rust of d904b9e, mended on their calls and on nothing else of theirs.
 -- How each was taken: f_rust_measured_by_every_judge.)
 got(rust, calls,   miss,  record, 100711, 100936, "2026-12-28").   -- the calls the rules were mended on; what no test ran is not here

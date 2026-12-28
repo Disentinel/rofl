@@ -1539,7 +1539,7 @@ events come is not modelled (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
-`always`, or only when a value is `truthy` or `falsy`: F's parameter Who (Key `""`) or its option field Key
+`always`, or only when a value is `truthy` or `falsy`, or How is `is(V)` or `isnt(V)`, a literal it is compared with (`===`, `!==`, a `switch` case): F's parameter Who (Key `""`) or its option field Key
 (`if (opts.write) fs.writeFileSync(...)`, `if (dry) return;` before it, `if (!o.silent)`, `opts && opts.sync`), or the
 environment variable Who (`if (process.env.DEBUG)`); `open` where a callee's condition takes an argument the model
 cannot read. A call carries its callee's ways: a literal argument decides (`save(p, d, { write: false })`), the
@@ -1549,8 +1549,10 @@ callee may have; `rofl why` names the argument. `effect_dead[gate](C, E)`: an ou
 (`if (false)`), which js-dataflow.rofl now reads as a dead arm. Of the outside calls, an argument decides the effect
 where Node says so (`api_arg_guard` in js-api-effects.rofl): `fs.open`'s flags (`'r'` reads, `'w'`/`'a'` write, `+`
 both, none `'r'`), a descriptor written 1, 2 or 0 (`fs.writeSync(1, s)` is standard output, `fs.readFileSync(0)`
-standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. A test the model cannot read
-(`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
+standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. Several tests over one site
+(`a || b`, an `if` in an `if`, cases that fall into one another, a parameter with a default) are weighed at each call that
+writes its arguments in place. A test the model cannot read (a call, `typeof x`) is no condition: the way stays `always`; an
+argument it cannot follow (`f.call(o, x)`, a spread, a function handed on to be called) leaves the effect `open`, never off. It costs +1.8 % steps and no memory over `@js` without it
 (webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
 `examples/checks/guards/src`: each case owes what its name says.
 **Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:

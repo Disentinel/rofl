@@ -8,17 +8,18 @@
 --
 --   effect_when[gate](F, E, Kind, Who, Key, How)   a way F has E: `always`, or only when the value Kind names
 --                                                  (`param` Who its index and Key the option field or ""; `env` Who
---                                                  the variable) is `truthy` or `falsy`; `open`: under an argument the
---                                                  model cannot read
+--                                                  the variable) is `truthy` or `falsy`, or is(V), isnt(V) a literal;
+--                                                  `open`: under an argument the model cannot read
 --   effect_if[gate](F, E)                          F has E only under a condition: no way of it is `always` or `open`
 --   effect_at[gate](S, E)                          the call S of a function of the program has E, as S calls it
 --   effect_off[gate](S, E)                         the call S does not have E that its callee may: S's arguments turn
 --                                                  it off
 --   effect_dead[gate](C, E)                        the outside call C has E but sits where nothing runs (`if (false)`)
 --
--- `rofl why 'effect_off(S, E)'` and `rofl whynot 'effect_at(S, E)'` say which argument turned it off. A test the model
--- cannot read (`opts.mode === 'w'`, a call) is no condition: the effect stays a way `always` there, a MAY as the
--- effects are.
+-- `rofl why 'effect_off(S, E)'` and `rofl whynot 'effect_at(S, E)'` say which argument turned it off. Tests taken
+-- together (`a || b`, a `switch` whose cases fall into one another, an `if` in an `if`) are weighed at each call that
+-- writes its arguments in place (`comes_to`). A test the model cannot read (a call, `typeof x`) is no condition: the
+-- effect stays a way `always` there, a MAY as the effects are.
 
 imports(gate, effect). imports(gate, code). imports(gate, flow). imports(gate, value). imports(gate, tree).
 imports(gate, main). imports(main, gate).
@@ -38,8 +39,23 @@ gate_root[gate](T0, H0, X, falsy)  :- gate_root[gate](T0, H0, T, falsy), logic_o
 gate_root[gate](T0, H0, X, falsy)  :- gate_root[gate](T0, H0, T, falsy), logic_op[code](T, "||", _, X).
 gate_on[gate](T0, H0, F, param, I, "", How) :- gate_root[gate](T0, H0, T, How), param_read[flow](F, I, T), nearest_v[flow](F, T0).
 gate_on[gate](T0, H0, F, param, I, K, How)  :- gate_root[gate](T0, H0, T, How), member[value](T, O, K), param_read[flow](F, I, O),
-                                               nearest_v[flow](F, T0).
+                                               nearest_v[flow](F, T0), not field_put[gate](F, K).
 gate_on[gate](T0, H0, F, env, N, "", How)   :- gate_root[gate](T0, H0, T, How), env_read[flow](T, N), nearest_v[flow](F, T0).
+
+-- a test against a literal, `opts.mode === 'w'`, is the condition `is(V)`, and `isnt(V)` where it does not hold; `== null`
+-- takes `undefined` too and is read where a call decides (`may`, below). A case nobody falls into from above is `is(V)`.
+gate_on[gate](T0, H0, F, param, I, K, is(V))   :- gate_root[gate](T0, H0, T, H), compares[gate](T, X, V, H, same), leaf[gate](F, I, K, X),
+                                                  nearest_v[flow](F, T0).
+gate_on[gate](T0, H0, F, param, I, K, isnt(V)) :- gate_root[gate](T0, H0, T, H), compares[gate](T, X, V, H, other), leaf[gate](F, I, K, X),
+                                                  nearest_v[flow](F, T0).
+compares[gate](T, X, V, H, same)  :- against[gate](T, Op, X, V), strict_eq(Op, B), settled_way(B, H).
+compares[gate](T, X, V, H, other) :- against[gate](T, Op, X, V), strict_eq(Op, B), settled_way(B, H2), gate_flip(H2, H).
+against[gate](T, Op, X, V) :- bin_op[code](T, Op, X, R), literal[value](R, V).
+against[gate](T, Op, X, V) :- bin_op[code](T, Op, L, X), literal[value](L, V).
+-- what a test reads of the function's arguments: the parameter itself (Key "") or a field of it, none of them written there
+leaf[gate](F, I, "", E) :- param_read[flow](F, I, E).
+leaf[gate](F, I, K, E)  :- member[value](E, O, K), param_read[flow](F, I, O), not field_put[gate](F, K).
+field_put[gate](F, K)   :- assign[value](_, L, _), member[value](L, _, K), nearest_v[flow](F, L).
 
 -- the statements after `if (T) return` (or throw, break, continue) run only when T is falsy
 after_return[gate](S, T, falsy) :- seq_at[code](B, I, S1), executes_if[value](A, T, truthy), parent[tree](S1, A),
@@ -52,6 +68,8 @@ site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), arm_under[code](A, 
 site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), arm_under[code](X, T, H0), gate_on[gate](T, H0, F, Kind, W, K, How).
 site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), after_return[gate](S, T, H0), inside[tree](S, X), gate_on[gate](T, H0, F, Kind, W, K, How).
 site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), after_return[gate](X, T, H0), gate_on[gate](T, H0, F, Kind, W, K, How).
+site_gate[gate](X, param, I, K, is(V)) :- site_case[gate](X, C), not fallen_into[gate](C), case_reads[gate](C, D), leaf[gate](F, I, K, D),
+                                       case_of[gate](_, C, V), nearest_v[flow](F, X).
 site_gated[gate](X) :- site_gate[gate](X, _, _, _, _).
 -- a site is asked of only where it has an effect: an outside call that has one, or a call of a function of the program
 gate_src[gate](X, F) :- call_effect[effect](X, _), nearest_v[flow](F, X).
@@ -64,16 +82,17 @@ own_way[gate](X, E, Kind, W, K, How) :- site_way[gate](X, E), site_gate[gate](X,
 own_way[gate](X, E, always, 0, "", always) :- site_free[gate](X, E), not site_gated[gate](X).
 site_way[gate](X, E) :- site_free[gate](X, E).
 site_way[gate](X, E) :- runs_now[code](X, H), fn_kept[gate](H, E), not dead_site[code](X).
-fn_kept[gate](H, E) :- effect_when[gate](H, E, Kind, _, _, _), gate_kept(Kind).
+fn_kept[gate](H, E) :- plain_when[gate](H, E, Kind, _, _, _), gate_kept(Kind).
 site_free[gate](X, E) :- call_effect[effect](X, E), not dead_site[code](X).
-site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, always, _, _, _), not dead_site[code](X).
-site_free[gate](X, E) :- lets[gate](X, H, J, K, How), effect_when[gate](H, E, param, J, K, How).
+site_free[gate](X, E) :- runs_now[code](X, H), plain_when[gate](H, E, always, _, _, _), not dead_site[code](X).
+site_free[gate](X, E) :- lets[gate](X, H, J, K, How), plain_when[gate](H, E, param, J, K, How).
 -- a condition on an argument is met at the site that gives it, once for all the effects under it: the site lets the way
 -- through (`lets`), cannot say (`dim`), or hands its own caller's argument on (`carries_on`); what it shuts is not written
-lets[gate](X, H, J, K, How)      :- asks_at[gate](X, H, J, K), arg_on[gate](X, J, K, How).
+lets[gate](X, H, J, K, How)      :- asks_at[gate](X, H, J, K), straight[gate](X, H), arg_on[gate](X, J, K, How).
+dim[gate](X, H, J, K)            :- asks_at[gate](X, H, J, K), arg_bent[gate](X, H).
 dim[gate](X, H, J, K)            :- asks_at[gate](X, H, J, K), arg_opaque[gate](X, J).
 dim[gate](X, H, J, K)            :- asks_at[gate](X, H, J, K), field_opaque[gate](X, J, K).
-carries_on[gate](X, H, J, K, I, K2) :- asks_at[gate](X, H, J, K), arg_from[gate](X, J, K, I, K2).
+carries_on[gate](X, H, J, K, I, K2) :- asks_at[gate](X, H, J, K), straight[gate](X, H), arg_from[gate](X, J, K, I, K2).
 -- (by the call first: joined on the parameter's number alone, every site would meet every function's condition on it)
 asks_at[gate](X, H, J, K) :- runs_now[code](X, H), fn_asks[gate](H, J, K), not dead_site[code](X).
 edb(gate_kept).
@@ -81,17 +100,138 @@ gate_kept(env). gate_kept(open).
 way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
 -- a condition of the callee's that the site does not decide stays one: the environment's, or the argument the model
 -- cannot read (open), or the caller's own parameter the site hands on (carried)
-way_at[gate](X, E, env, N, "", How) :- runs_now[code](X, H), effect_when[gate](H, E, env, N, _, How), not dead_site[code](X).
-way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, open, _, _, _), not dead_site[code](X).
-way_at[gate](X, E, open, 0, "", open) :- dim[gate](X, H, J, K), effect_when[gate](H, E, param, J, K, _).
-way_at[gate](X, E, param, I, K2, How) :- carries_on[gate](X, H, J, K, I, K2), effect_when[gate](H, E, param, J, K, How).
+way_at[gate](X, E, env, N, "", How) :- runs_now[code](X, H), plain_when[gate](H, E, env, N, _, How), not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), plain_when[gate](H, E, open, _, _, _), not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- dim[gate](X, H, J, K), plain_when[gate](H, E, param, J, K, _).
+way_at[gate](X, E, param, I, K2, How) :- carries_on[gate](X, H, J, K, I, K2), plain_when[gate](H, E, param, J, K, How).
+plain_when[gate](F, E, Kind, W, K, How) :- nearest_fn[code](F, X), way_at[gate](X, E, Kind, W, K, How), not weighed[gate](X).
+
+-- A SITE UNDER MORE THAN ONE TEST, or under one a single condition does not say (`a || b`, a comparison, a `switch`, a
+-- parameter with a default), is weighed at each call of its function: the call's arguments, where they are written
+-- there, say what each test may give (`may`), and where a test cannot go the site's way the call does not come to it
+-- (`shut`). The ways of a site it may come to pass as any other's.
+comes_to[gate](S, X) :- weighed[gate](X), nearest_fn[code](H, X), runs_now[code](S, H), not shut[gate](S, X), not dead_site[code](S).
+site_free[gate](S, E) :- comes_to[gate](S, X), way_at[gate](X, E, always, _, _, _).
+site_free[gate](S, E) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, How), nearest_fn[code](H, X), lets[gate](S, H, J, K, How).
+way_at[gate](S, E, env, N, "", How) :- comes_to[gate](S, X), way_at[gate](X, E, env, N, _, How).
+way_at[gate](S, E, open, 0, "", open) :- comes_to[gate](S, X), way_at[gate](X, E, open, _, _, _).
+way_at[gate](S, E, open, 0, "", open) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, _), nearest_fn[code](H, X), dim[gate](S, H, J, K).
+way_at[gate](S, E, param, I, K2, How) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, How), nearest_fn[code](H, X), carries_on[gate](S, H, J, K, I, K2).
+
+-- the tests over a site, in its own function
+site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](A, T, How), inside[tree](A, X), gate_flip(How, _), nearest_v[flow](F, T).
+site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](X, T, How), gate_flip(How, _), nearest_v[flow](F, T).
+site_test[gate](X, T, How) :- gate_src[gate](X, F), after_return[gate](S, T, How), inside[tree](S, X), nearest_v[flow](F, T).
+site_test[gate](X, T, How) :- gate_src[gate](X, F), after_return[gate](X, T, How), nearest_v[flow](F, T).
+site_case[gate](X, C) :- gate_src[gate](X, F), case_in[gate](_, C), inside[tree](C, X), nearest_v[flow](F, C).
+weighed[gate](X) :- site_test[gate](X, T, _), tells[gate](T).
+weighed[gate](X) :- site_case[gate](X, C), case_reads[gate](C, D), arg_leaf[gate](_, _, _, D).
+-- a test some argument may decide
+tells[gate](T) :- arg_leaf[gate](_, _, _, T).
+tells[gate](T) :- under_test[gate](T, X), tells[gate](X).
+under_test[gate](T, X) :- un_op[code](T, "!", X).
+under_test[gate](T, X) :- logic_op[code](T, _, X, _).
+under_test[gate](T, X) :- logic_op[code](T, _, _, X).
+under_test[gate](T, X) :- against[gate](T, _, X, _).
+-- as `leaf`, and a parameter with a default
+arg_leaf[gate](F, I, K, E)  :- leaf[gate](F, I, K, E).
+arg_leaf[gate](F, I, "", E) :- defaulted[gate](F, I, _, E).
+defaulted[gate](F, I, Def, E) :- param_wrap[code](F, I, W, P), assign[value](W, P, Def), binds[value](P, Name), param_use[flow](F, Name, E),
+                                 not param_assigned[flow](F, Name), not sees_binder[code](E, _), E != P.
+
+-- what each test may give at a call that names its callee and writes its arguments in place
+direct[gate](S, H) :- straight[gate](S, H).
+hands_on[gate](S) :- callee[value](S, N), member[value](N, _, K), hands_key(K).
+edb(hands_key).
+hands_key("call"). hands_key("apply"). hands_key("bind").
+asked[gate](S, T) :- direct[gate](S, H), nearest_fn[code](H, X), site_test[gate](X, T, _), tells[gate](T).
+asked[gate](S, X) :- asked[gate](S, T), under_test[gate](T, X).
+asked[gate](S, D) :- direct[gate](S, H), nearest_fn[code](H, X), site_case[gate](X, C), case_reads[gate](C, D), arg_leaf[gate](_, _, _, D).
+gives_there[gate](S, D, V) :- asked[gate](S, D), leaf[gate](_, I, K, D), written[gate](S, I, K, V).
+gives_there[gate](S, D, V) :- asked[gate](S, D), defaulted[gate](_, I, _, D), written[gate](S, I, "", V), V != undefined.
+gives_there[gate](S, D, V) :- asked[gate](S, D), defaulted[gate](_, I, Def, D), written[gate](S, I, "", undefined), plain[gate](Def, V).
+written[gate](S, I, "", V) :- asks_of[gate](S, I, ""), arg_at[flow](S, I, A), not blind[gate](A), followed[gate](A, X), stands_for[gate](X, V).
+written[gate](S, I, "", undefined) :- asks_of[gate](S, I, ""), not call_passes[code](S, I).
+written[gate](S, I, K, V) :- asks_of[gate](S, I, K), argument_at[code](S, I, O), obj_lit[code](O), not part_hidden[gate](O), has[value](O, P),
+                             key[value](P, K), value[value](P, E), not blind[gate](E), followed[gate](E, X), stands_for[gate](X, V).
+written[gate](S, I, K, undefined) :- asks_of[gate](S, I, K), K != "", argument_at[code](S, I, O), obj_lit[code](O), not part_hidden[gate](O),
+                                     not may_have[gate](O, K).
+stands_for[gate](X, V) :- followed[gate](_, X), plain[gate](X, V).
+stands_for[gate](X, V) :- ends_well[gate](X), lit_of[flow](X, V).
+may_have[gate](O, K) :- has[value](O, P), key[value](P, K).
+asks_of[gate](S, I, K) :- asked[gate](S, D), arg_leaf[gate](_, I, K, D).
+plain[gate](E, V) :- literal[value](E, V).
+plain[gate](E, undefined) :- free_global[code](E, "undefined", _).
+plain[gate](E, an_object) :- obj_lit[code](E).
+plain[gate](E, an_object) :- array[value](E).
+plain[gate](E, an_object) :- fn_node[code](E).
+
+edb(either).
+either(true). either(false).
+may[gate](S, D, true)  :- gives_there[gate](S, D, V), not falsy_value(V).
+may[gate](S, D, false) :- gives_there[gate](S, D, V), falsy_value(V).
+may[gate](S, D, B) :- unsaid[gate](S, D), either(B).
+unsaid[gate](S, D) :- asked[gate](S, D), arg_leaf[gate](_, _, _, D), not gives_there[gate](S, D, _).
+may[gate](S, D, B) :- asked[gate](S, D), not reads_test[gate](D), either(B).
+reads_test[gate](D) :- arg_leaf[gate](_, _, _, D).
+reads_test[gate](D) :- un_op[code](D, "!", _).
+reads_test[gate](D) :- logic_op[code](D, Op, _, _), two_way(Op).
+reads_test[gate](D) :- against[gate](D, Op, X, _), eq_op(Op), arg_leaf[gate](_, _, _, X).
+edb(two_way).
+two_way("&&"). two_way("||").
+edb(eq_op).
+eq_op("==="). eq_op("!=="). eq_op("=="). eq_op("!=").
+may[gate](S, T, B) :- asked[gate](S, T), un_op[code](T, "!", X), may[gate](S, X, C), truth_not(C, B).
+may[gate](S, T, true)  :- asked[gate](S, T), logic_op[code](T, "&&", L, R), may[gate](S, L, true), may[gate](S, R, true).
+may[gate](S, T, false) :- asked[gate](S, T), logic_op[code](T, "&&", X, _), may[gate](S, X, false).
+may[gate](S, T, false) :- asked[gate](S, T), logic_op[code](T, "&&", _, X), may[gate](S, X, false).
+may[gate](S, T, true)  :- asked[gate](S, T), logic_op[code](T, "||", X, _), may[gate](S, X, true).
+may[gate](S, T, true)  :- asked[gate](S, T), logic_op[code](T, "||", _, X), may[gate](S, X, true).
+may[gate](S, T, false) :- asked[gate](S, T), logic_op[code](T, "||", L, R), may[gate](S, L, false), may[gate](S, R, false).
+may[gate](S, T, B) :- asked[gate](S, T), against[gate](T, Op, X, V), gives_there[gate](S, X, V), eq_gives(Op, B, _).
+may[gate](S, T, B) :- asked[gate](S, T), against[gate](T, Op, X, V), gives_there[gate](S, X, W), V != W, eq_gives(Op, _, B).
+-- `==` between two kinds turns one into the other: not said
+may[gate](S, T, B) :- asked[gate](S, T), against[gate](T, Op, X, V), gives_there[gate](S, X, W), V != W, loose_eq(Op), either(B).
+may[gate](S, T, B) :- asked[gate](S, T), against[gate](T, _, X, _), unsaid[gate](S, X), either(B).
+edb(eq_gives).
+eq_gives("===", true, false). eq_gives("!==", false, true). eq_gives("==", true, false). eq_gives("!=", false, true).
+edb(loose_eq).
+loose_eq("=="). loose_eq("!=").
+
+-- A switch: the call comes to a case whose literal the value may be, to the default where it may be none of them, and to
+-- a case the one above falls into
+case_in[gate](Sw, C) :- executes_if[value](C, T, matches), parent[tree](Sw, C), parent[tree](C, T).
+case_in[gate](Sw, C) :- executes_if[value](C, _, unmatched), parent[tree](Sw, C).
+case_of[gate](Sw, C, V) :- case_in[gate](Sw, C), executes_if[value](C, T, matches), literal[value](T, V).
+case_unread[gate](Sw) :- case_in[gate](Sw, C), executes_if[value](C, T, matches), not literal[value](T, _).
+case_lit[gate](Sw, V) :- case_of[gate](Sw, _, V).
+switched[gate](Sw, D) :- case_in[gate](Sw, _), nth[tree](Sw, 0, D).
+case_reads[gate](C, D) :- case_in[gate](Sw, C), switched[gate](Sw, D).
+falls_into[gate](A, B) :- case_in[gate](Sw, A), case_in[gate](Sw, B), case_no[gate](A, I), case_no[gate](B, J), I < J, not completes_abruptly[code](A).
+-- the tests of a switch are numbered after what it asks, 1 on, and the number of its default is the one no test has: the
+-- one missing between two, or past the last
+case_no[gate](C, J) :- case_in[gate](Sw, C), executes_if[value](C, T, matches), nth[tree](Sw, J, T).
+case_no[gate](C, J) :- default_of[gate](Sw, C), missing_no[gate](Sw, J).
+case_no[gate](C, J) :- default_of[gate](Sw, C), not missing_no[gate](Sw, _), nth[tree](Sw, I, _), J is I + 1, not nth[tree](Sw, J, _).
+default_of[gate](Sw, C) :- case_in[gate](Sw, C), executes_if[value](C, _, unmatched).
+missing_no[gate](Sw, J) :- default_of[gate](Sw, _), nth[tree](Sw, I, _), J is I + 1, nth[tree](Sw, K, _), K is J + 1, not nth[tree](Sw, J, _).
+fallen_into[gate](B) :- falls_into[gate](_, B).
+matched[gate](S, C) :- asked[gate](S, D), switched[gate](Sw, D), case_of[gate](Sw, C, V), gives_there[gate](S, D, V).
+matched[gate](S, C) :- asked[gate](S, D), switched[gate](Sw, D), executes_if[value](C, D, unmatched), gives_there[gate](S, D, V), not case_lit[gate](Sw, V).
+matched[gate](S, C) :- asked[gate](S, D), switched[gate](Sw, D), case_in[gate](Sw, C), unsaid[gate](S, D).
+matched[gate](S, C) :- asked[gate](S, D), switched[gate](Sw, D), case_in[gate](Sw, C), case_unread[gate](Sw).
+matched[gate](S, B) :- matched[gate](S, A), falls_into[gate](A, B).
+
+shut[gate](S, X) :- asked[gate](S, T), site_test[gate](X, T, How), settled_way(B, How), not may[gate](S, T, B), direct[gate](S, H), nearest_fn[code](H, X).
+shut[gate](S, X) :- asked[gate](S, D), site_case[gate](X, C), case_reads[gate](C, D), not matched[gate](S, C), direct[gate](S, H), nearest_fn[code](H, X).
 
 -- WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
 -- its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
 -- write, it is `undefined`.
 arg_val[gate](X, J, "", V) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), lit_of[flow](A, V).
 arg_val[gate](X, J, K, V)  :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), member_value[flow](O, K, N), lit_of[flow](N, V).
-arg_val[gate](X, J, "", true) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), node_of[flow](A, O), obj_lit[code](O).
+arg_val[gate](X, J, "", an_object) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), followed[gate](A, O), plain[gate](O, an_object).
+arg_val[gate](X, J, K, an_object) :- gate_arg[gate](X, J, K), K != "", object_at[gate](X, J, O), member_value[flow](O, K, V), followed[gate](V, N), plain[gate](N, an_object).
 arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), not call_passes[code](X, J), not call_spreads[code](X).
 arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), obj_lit[code](O),
                                      not member_value[flow](O, K, _), not spread_props[value](O, _, _).
@@ -104,21 +244,52 @@ arg_from[gate](X, J, K, I, K2) :- gate_arg[gate](X, J, K), K != "", argument_at[
                                   key[value](P, K), value[value](P, V), member[value](V, O, K2), param_read[flow](F, I, O),
                                   nearest_v[flow](F, X).
 -- what the model cannot read, said of every argument and field and not only of the ones a condition asks (the
--- condition is the conclusion the reading feeds): an argument that is no literal, no object written in place and no
--- parameter of the caller's; a field written in place whose value is none of these either
-arg_known[gate](A) :- lit_of[flow](A, _).
-arg_known[gate](A) :- node_of[flow](A, O), obj_lit[code](O).
-arg_known[gate](A) :- param_read[flow](_, _, A).
-arg_known[gate](A) :- member[value](A, O, _), param_read[flow](_, _, O).
-arg_opaque[gate](X, J) :- arg_at[flow](X, J, A), runs_now[code](X, _), not arg_known[gate](A).
-field_opaque[gate](X, J, K) :- argument_at[code](X, J, A), runs_now[code](X, _), obj_lit[code](A), has[value](A, P), key[value](P, K),
-                               value[value](P, V), not arg_known[gate](V).
+-- condition is the conclusion the reading feeds). An argument is followed back in its own function: through a name to
+-- all that is put under it, through `c ? a : b` to both. Where every road ends at a literal, an object written there or
+-- a name of a constant, the values are all there; a parameter of the caller's, or a field of one, stands for itself.
+followed[gate](A, A) :- runs_now[code](X, H), has_effect[gate](H), arg_at[flow](X, _, A).
+followed[gate](V, V) :- followed[gate](_, O), obj_lit[code](O), has[value](O, P), value[value](P, V).
+followed[gate](V, V) :- followed[gate](_, O), obj_lit[code](O), member_value[flow](O, _, V).
+followed[gate](A, Y) :- followed[gate](A, X), gives[value](X, Y).
+followed[gate](A, Y) :- followed[gate](A, X), passes[value](X, Y).
+followed[gate](A, Y) :- followed[gate](A, X), sees_binder[code](X, D), binder[code](D, _, Y, _).
+followed[gate](A, Y) :- followed[gate](A, X), sees_binder[code](X, D), assign_binder[code](W, D), assign[value](W, _, Y).
+leads_on[gate](X) :- followed[gate](_, X), gives[value](X, _).
+leads_on[gate](X) :- followed[gate](_, X), passes[value](X, _).
+leads_on[gate](X) :- followed[gate](_, X), sees_binder[code](X, D), binder[code](D, _, _, _), not cw_binder[code](_, D), not apart_writes[code](D).
+ends_well[gate](X) :- followed[gate](_, X), plain[gate](X, _).
+ends_well[gate](X) :- followed[gate](_, X), has_lit[flow](X), not call_like[code](X), not name_here[gate](X).
+name_here[gate](X) :- followed[gate](_, X), sees_binder[code](X, _).
+name_here[gate](X) :- followed[gate](_, X), param_use[flow](_, _, X).
+own_arg[gate](A) :- followed[gate](A, A), param_read[flow](_, _, A).
+own_arg[gate](A) :- followed[gate](A, A), member[value](A, O, _), param_read[flow](_, _, O).
+blind[gate](A) :- followed[gate](A, X), not leads_on[gate](X), not ends_well[gate](X), not own_arg[gate](A).
+-- the object an argument is, and one whose fields are not all written by name
+object_at[gate](X, J, O) :- runs_now[code](X, H), has_effect[gate](H), arg_at[flow](X, J, A), followed[gate](A, O), obj_lit[code](O).
+part_hidden[gate](O) :- obj_lit[code](O), spread_props[value](O, _, _).
+part_hidden[gate](O) :- obj_lit[code](O), has[value](O, P), key_expr[value](P, _).
+arg_opaque[gate](X, J) :- runs_now[code](X, H), has_effect[gate](H), arg_at[flow](X, J, A), blind[gate](A).
+field_opaque[gate](X, J, K) :- gate_arg[gate](X, J, K), K != "", object_at[gate](X, J, O), part_hidden[gate](O).
+field_opaque[gate](X, J, K) :- gate_arg[gate](X, J, K), K != "", object_at[gate](X, J, O), member_value[flow](O, K, V), blind[gate](V).
+-- a call whose arguments do not stand where its callee takes them: `f.call(o, x)`, a bound function, a spread, a function
+-- handed to be called back
+arg_bent[gate](X, H) :- runs_now[code](X, H), not straight[gate](X, H).
+straight[gate](X, H) :- called_itself[gate](X, H), has_effect[gate](H), not call_spreads[code](X), not hands_on[gate](X), not bound_with_args[flow](_, H),
+                        not calls_back[code](X, H, _), not behind[walk](X, H).
+-- H is what the callee names, and not a function the call X was handed (`xs.forEach(h)`)
+called_itself[gate](X, H) :- resolves[code](X, H), callee[value](X, _).
+called_itself[gate](X, H) :- runs[walk](X, H), callee[value](X, _).
 -- a function's conditions on its arguments once each, and not once for each effect they stand over
 fn_asks[gate](H, J, K) :- effect_when[gate](H, _, param, J, K, _).
 gate_arg[gate](X, J, K) :- asks_at[gate](X, _, J, K).
 -- the argument lets the way through: a literal of the truth the condition asks
 arg_on[gate](X, J, K, truthy) :- arg_val[gate](X, J, K, V), not falsy_value(V).
 arg_on[gate](X, J, K, falsy)  :- arg_val[gate](X, J, K, V), falsy_value(V).
+arg_on[gate](X, J, K, is(V))   :- asks_lit[gate](X, J, K, is(V)), arg_val[gate](X, J, K, V).
+arg_on[gate](X, J, K, isnt(V)) :- asks_lit[gate](X, J, K, isnt(V)), arg_val[gate](X, J, K, W), V != W.
+asks_lit[gate](X, J, K, How) :- runs_now[code](X, H), fn_asks_lit[gate](H, J, K, How), not dead_site[code](X).
+fn_asks_lit[gate](H, J, K, is(V))   :- effect_when[gate](H, _, param, J, K, is(V)).
+fn_asks_lit[gate](H, J, K, isnt(V)) :- effect_when[gate](H, _, param, J, K, isnt(V)).
 
 -- A FUNCTION'S WAYS are its sites' ways; code at a file's top is the file's
 effect_when[gate](F, E, Kind, W, K, How) :- nearest_fn[code](F, X), way_at[gate](X, E, Kind, W, K, How).
@@ -130,7 +301,7 @@ effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_free_wa
 effect_at[gate](S, E) :- effect_site[gate](S), way_at[gate](S, E, _, _, _, _).
 effect_site[gate](S)  :- runs_now[code](S, H), has_effect[gate](H).
 fn_may[gate](H, E) :- effect_when[gate](H, E, _, _, _, _).
-effect_off[gate](S, E) :- runs_now[code](S, H), fn_may[gate](H, E), not effect_at[gate](S, E), not dead_site[code](S).
+effect_off[gate](S, E) :- runs_now[code](S, H), fn_may[gate](H, E), effect_of[effect](H, E), not effect_at[gate](S, E), not dead_site[code](S).
 effect_dead[gate](C, E) :- call_effect[effect](C, E), dead_site[code](C).
 -- an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
 effect_dead_in[gate](F, E) :- effect_of[effect](F, E), not effect_when[gate](F, E, _, _, _, _).
