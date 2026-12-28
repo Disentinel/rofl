@@ -13,17 +13,19 @@ Reads:
 
 - from js-answers, in the code: [given_run](js-answers.rofl.md#given_run)
 - from js-answers, in the effect: [handed_run](js-answers.rofl.md#handed_run), [open_call](js-answers.rofl.md#open_call)
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [promised](js-api-effects.rofl.md#promised)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [handed_fn](js-callgraph.rofl.md#handed_fn)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [own_key](js-dataflow.rofl.md#own_key)
+- from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
 - from js-named-calls: [element_of](js-named-calls.rofl.md#element_of), [enters](js-named-calls.rofl.md#enters), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
+- from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
@@ -87,9 +89,9 @@ A key K is asked for either:
 
 > `promisify(read)` is read
 
-A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked](js-bundles.rofl.md#does) J.
+A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) in the walk and a node P [is asked](js-bundles.rofl.md#does) J.
 
-<a id="promised"></a>`promised`(P, X) if all of:
+`promised`(P, X), in the walk if all of:
   - an invocation P [calls what is at](js-jsx.rofl.md#callee) a node N;
   - [`e_root`](js-text.rofl.md#e_root)(N, "util.promisify");
   - P [gets](js-jsx.rofl.md#arg) at 0 a node X.
@@ -229,11 +231,11 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 > (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
 
 <a id="open_class"></a>`open_class`(C) if all of:
-  - [`brought_in`](#brought_in)(C);
+  - [`brought_in`](js-taint.rofl.md#brought_in)(C) in the walk;
   - N is the number of D such that ([`on_class`](#on_class)(C, something, D));
   - N > 1.
 
-<a id="brought_in"></a>`brought_in`(C) either:
+`brought_in`(C), in the walk either:
 
 1. if [`on_class`](#on_class)(C, something, something) and [`param_run`](#param_run)(C, something, something);
 2. if all of:
@@ -290,30 +292,30 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
   - [`runs_under`](#runs_under)(G, J, K, S);
   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
 
-<a id="hands_key"></a>`hands_key`(X, Y, K, S) if [`asks_under`](#asks_under)(X, I, K, S) and an invocation X [gets](js-jsx.rofl.md#arg) at an index I a node Y.
+`hands_key`(X, Y, K, S), in the walk if [`asks_under`](#asks_under)(X, I, K, S) and an invocation X [gets](js-jsx.rofl.md#arg) at an index I a node Y.
 
 `heir_says`(X, D, H) if all of:
-  - [`hands_key`](#hands_key)(X, Y, K, S);
+  - [`hands_key`](js-guards.rofl.md#hands_key)(X, Y, K, S) in the walk;
   - a node Y [is the this of the class](js-prototypes.rofl.md#in_class) CD;
   - a class D [stands on](js-walk-objects.rofl.md#above) CD;
   - [`look`](js-walk-objects.rofl.md#look)(D, K, H);
   - [`enters`](js-named-calls.rofl.md#enters)(S, H).
 
 `given_run`(X, D, H), in the walk if all of:
-  - [`hands_key`](#hands_key)(X, Y, K, S);
+  - [`hands_key`](js-guards.rofl.md#hands_key)(X, Y, K, S) in the walk;
   - [`given_new`](#given_new)(Y, D);
   - [`look`](js-walk-objects.rofl.md#look)(D, K, H);
   - [`enters`](js-named-calls.rofl.md#enters)(S, H).
 
 <a id="given_new"></a>`given_new`(X, D) either:
 
-1. if [`hands_key`](#hands_key)(something, X, something, something) and [`new_of`](js-callgraph.rofl.md#new_of)(X, D) in the flow;
+1. if [`hands_key`](js-guards.rofl.md#hands_key)(something, X, something, something) in the walk and [`new_of`](js-callgraph.rofl.md#new_of)(X, D) in the flow;
 2. if all of:
-   - [`hands_key`](#hands_key)(something, X, something, something);
+   - [`hands_key`](js-guards.rofl.md#hands_key)(something, X, something, something) in the walk;
    - X [is the value of](js-bundles.rofl.md#takes) a node Y;
    - [`new_of`](js-callgraph.rofl.md#new_of)(Y, D) in the flow;
 3. if all of:
-   - [`hands_key`](#hands_key)(something, X, something, something);
+   - [`hands_key`](js-guards.rofl.md#hands_key)(something, X, something, something) in the walk;
    - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and Q;
    - CD [keeps](js-walk-language.rofl.md#kept) Q and V;
    - [`new_of`](js-callgraph.rofl.md#new_of)(V, D) in the flow.
@@ -376,10 +378,10 @@ A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked
 
 <a id="gets_back"></a>`gets_back`(C, X) if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - [`gives_handed`](#gives_handed)(F, I);
+  - [`gives_handed`](js-taint.rofl.md#gives_handed)(F, I) in the walk;
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
-<a id="gives_handed"></a>`gives_handed`(F, I) if [`x_ret`](js-text.rofl.md#x_ret)(F, Y) and [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
+`gives_handed`(F, I), in the walk if [`x_ret`](js-text.rofl.md#x_ret)(F, Y) and [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
 
 > `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers.
 > `run_arg(M, I)`: M itself runs its parameter I, or a function under a key of it, before the call of M is over; so does

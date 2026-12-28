@@ -9612,6 +9612,7 @@ check_file("js_by_name", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_by_name", "examples/checks/js-by-name-facts.rofl").
 check_file("js_by_name", "examples/checks/js-by-name-check.rofl").
 check_opt("js_by_name", one_engine, rust).
+check_opt("js_by_name", space, 1000000).
 -- the model against a run (npm run js:record): what only the tests brought stands apart from what the model missed; and
 -- calls of the outside that go by another name
 check_world("js_record").

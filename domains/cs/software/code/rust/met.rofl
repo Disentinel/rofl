@@ -113,7 +113,6 @@ shape_met(r4900e0b0, 0, 0, 0).  -- sd_falls[rust](N, V, Name, To) :- sd_on[rust]
 shape_met(r49496863, 79, 1, 0).  -- raw[rust](G, t(D, G)) :- callee[type](G, H), denotes[rust](H, D), own_type[rust](D).
 shape_met(r4a274087, 0, 0, 0).  -- said[rust](Y) :- literal[value](Y, _).
 shape_met(r4ac98511, 0, 0, 0).  -- roled[tree](N) :- assign[value](_, N, _).
-shape_met(r4af508c9, 763, 1, 17).  -- sig_says[rust](C, T, Out, X) :- sig_call[rust](C, _, _, T), rs_out(Out, I), nth[tree](C, I, Cl), is_closure[rust](Cl), body[value](Cl, B), ty[rust](B,
 shape_met(r4b224b90, 1, 38, 7).  -- sd_own[rust](C, N, V, W, M, Seed, J) :- method_at[rust](C, N, M), rs_serde_own(W, M, Seed, J), at_ty[rust](N, V), head_of[rust](V, D), op_impl[rust](D
 shape_met(r4ca773c0, 1113, 1, 1).  -- handed_far[rust](C, A) :- std_at[rust](C, _, _, M), rs_takes_iter(M), nth[tree](C, _, A).
 shape_met(r4cf0dc01, 2, 1, 0).  -- hands_to[rust](R, F) :- hands_by[rust](C, _, F), callee[value](C, M), member[value](M, R, _).

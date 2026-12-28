@@ -25,13 +25,14 @@ Reads:
 - from js-dataflow, in the main: [copies_argument](js-dataflow.rofl.md#copies_argument)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
+- from js-guards, in the gate: [stands_for](js-guards.rofl.md#stands_for), [written](js-guards.rofl.md#written)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries, in the main: [lib_lays](js-libraries.rofl.md#lib_lays)
 - from js-libraries: [lib_here](js-libraries.rofl.md#lib_here), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
+- from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
 - from js-walk-literals: [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
@@ -85,7 +86,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="proto_read"></a>`proto_read`(P, X) if a node P [reads a key of](js-structure.rofl.md#object_of) a node X and P [names the key](js-structure.rofl.md#prop_name) of some node "prototype".
 
-<a id="stands_for"></a>`stands_for`(X, CD) either:
+`stands_for`(X, CD), in the walk either:
 
 1. if all of:
    - [`proto_read`](#proto_read)(something, X);
@@ -110,7 +111,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - C [passes](js-dataflow.rofl.md#arg_at) a node Z at an index I.
 
-<a id="proto"></a>`proto`(P, CD) if [`proto_read`](#proto_read)(P, X) and [`stands_for`](#stands_for)(X, CD).
+<a id="proto"></a>`proto`(P, CD) if [`proto_read`](#proto_read)(P, X) and [`stands_for`](js-guards.rofl.md#stands_for)(X, CD) in the walk.
 
 `proto`(E, CD) if all of:
   - [`proto`](#proto)(P, CD);
@@ -747,5 +748,8 @@ A node P is asked a job N either:
    - a node O [is asked](js-bundles.rofl.md#does) N;
    - N [waits on a key](js-libraries.rofl.md#rd_t);
 4. if [`stood_on`](#stood_on)(O, P), [`has`](js-jsx.rofl.md#has)(O, K, V), and N is made(K, V);
-5. if [`stood_on`](#stood_on)(O, P), [`written`](js-text.rofl.md#written)(O, K, V), and N is made(K, V).
+5. if all of:
+   - [`stood_on`](#stood_on)(O, P);
+   - [`written`](js-guards.rofl.md#written)(O, K, V) in the walk;
+   - N is made(K, V).
 

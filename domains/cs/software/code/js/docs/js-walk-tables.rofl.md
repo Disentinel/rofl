@@ -22,13 +22,14 @@ Reads:
 - from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
+- from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
-- from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [modm](js-text.rofl.md#modm), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
+- from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [modm](js-text.rofl.md#modm), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of)
 - from js-walk: [holds_at](js-walk.rofl.md#holds_at)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [names_all](js-walk-derived.rofl.md#names_all)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
@@ -243,11 +244,11 @@ A node is asked at(`own`, to(a node U)) if [`own_led`](#own_led)(U, it) and U [i
 2. if all of:
    - [`asked`](js-concurrency.rofl.md#asked)(O, `own`, J) in the walk;
    - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
-   - [`written`](js-text.rofl.md#written)(O, `each`, V);
+   - [`written`](js-guards.rofl.md#written)(O, `each`, V) in the walk;
 3. if all of:
    - [`asked`](js-concurrency.rofl.md#asked)(O, `own`, J) in the walk;
    - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
-   - [`written`](js-text.rofl.md#written)(O, K, V);
+   - [`written`](js-guards.rofl.md#written)(O, K, V) in the walk;
    - `string` is type_of(K).
 
 > WHICH THINGS OF A LIST COME PAST A TEST OF ITS LENGTH: `const f = task[task.length - 1]; if (task.length > 1) f(done, cb); else f(cb)`. A function
