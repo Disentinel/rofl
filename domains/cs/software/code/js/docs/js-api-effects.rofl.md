@@ -37,6 +37,7 @@ Reads:
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
+- from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from js-text, in the walk: [x_await](js-text.rofl.md#x_await)
 - from js-walk, in the walk: [hruns](js-walk.rofl.md#hruns)
@@ -186,6 +187,72 @@ Declared as facts:
   - [`pattern_prop`](#pattern_prop)(P, Key, T);
   - [`api_root`](#api_root)(P, R, "");
   - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at a node E.
+
+> `util.promisify(exec)` is exec, awaited, and so under the names the libraries that do it give it
+
+`api_root`(E, R, K) either:
+
+1. if all of:
+   - a node E [holds the node](js-dataflow.rofl.md#node_of) C;
+   - [`promised`](#promised)(C, X);
+   - [`api_root`](#api_root)(X, R, K);
+2. if all of:
+   - a node E [holds the node](js-dataflow.rofl.md#node_of) C;
+   - [`promised`](#promised)(C, X);
+   - [`member`](#member)(X, O, K);
+   - [`api_root`](#api_root)(O, R, "").
+
+<a id="promised"></a>`promised`(C, X) either:
+
+1. if all of:
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+   - [`api_root`](#api_root)(N, R, K);
+   - [`promises_it`](#promises_it)(R, K);
+   - an invocation C [is given](js-structure.rofl.md#argument_at) at 0 a node X;
+2. if all of:
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+   - [`member`](#member)(N, O, K);
+   - [`api_root`](#api_root)(O, R, "");
+   - [`promises_it`](#promises_it)(R, K);
+   - an invocation C [is given](js-structure.rofl.md#argument_at) at 0 a node X.
+
+`promises_it` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "util" | "promisify" |
+| "Promise" | "denodeify" |
+| "Promise" | "promisify" |
+| "bluebird" | "promisify" |
+| "q" | "denodeify" |
+| "q" | "nfbind" |
+| "pify" | "" |
+| "es6-promisify" | "promisify" |
+| "es6-promisify" | "" |
+| "promise" | "denodeify" |
+| "thenify" | "" |
+
+Declared as facts:
+
+- <a id="promises_it"></a>`promises_it` — rows in this file
+
+> a package that is a module of node with promises
+
+`lib_spec`(S, R) if a module S [is an external module](js-dataflow.rofl.md#external_module) and [`node_with_promises`](#node_with_promises)(S, R).
+
+`node_with_promises` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "mz/child_process" | "child_process" |
+| "mz/fs" | "fs" |
+| "child-process-promise" | "child_process" |
+| "promisify-child-process" | "child_process" |
+| "child-process-es6-promise" | "child_process" |
+
+Declared as facts:
+
+- <a id="node_with_promises"></a>`node_with_promises` — rows in this file
 
 > a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 

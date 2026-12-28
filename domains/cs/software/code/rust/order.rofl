@@ -1,0 +1,70 @@
+-- order.rofl — WHICH OF THE VALUES WRITTEN TO A LOCAL A READ OF IT MEETS. `s = number(s)?; space(s)?`: the second read has what
+-- `number` left, not the text the function was called with. The edges of flow.rofl have one place for a local, whatever the
+-- order; values.rofl reads here, for a local that is `by_order`:
+--
+--   met_first[rust](B, N)     the read N may meet what B was given where it was declared (its `let`, its parameter)
+--   met_later[rust](V, N)     the read N may meet the value V of an assignment `B = V`
+--   held_later[rust](B, V)    V is assigned to B somewhere: B itself is said to hold every value it ever does
+--
+-- The order is read off the tree. An assignment that surely runs in an earlier step of a block the read stands in takes out what
+-- was written before it. One that stands after the read meets it only through a loop around both. Where the tree does not say (an
+-- assignment under a condition, in another arm) the value is kept. A local written by a call, a closure, a pattern or in part is
+-- not in order: every read of it meets every value, as before.
+
+imports(rust, value). imports(rust, tree). imports(rust, ast_rs).
+
+resets[rust](D, B, V) :- rs_k[ast_rs](D, assignment_expression), assign[value](D, T, V), ref[value](T, _), denotes[rust](T, B), local[rust](B).
+reset_node[rust](D, B) :- resets[rust](D, B, _).
+is_reset[rust](B) :- resets[rust](_, B, _).
+target_of[rust](T) :- resets[rust](D, _, _), assign[value](D, T, _).
+reads_it[rust](N, B) :- is_reset[rust](B), denotes[rust](N, B), ref[value](N, _), not target_of[rust](N).
+
+-- what else writes on it
+by_order[rust](B) :- is_reset[rust](B), not written_else[rust](B).
+written_else[rust](B) :- is_reset[rust](B), wrap[rust](_, B).
+written_else[rust](B) :- is_reset[rust](B), grows_at[rust](B).
+grows_at[rust](B) :- pushes[rust](_, R, _), place_of[rust](R, B).
+written_else[rust](B) :- reads_it[rust](N, B), assign[value](D, N, _), rs_k[ast_rs](D, compound_assignment_expr).
+written_else[rust](B) :- reads_it[rust](N, B), unary[value](R, "&", N), rs_k[ast_rs](R, reference_expression), attr[ast_rs](R, token, "mut").
+written_else[rust](B) :- reads_it[rust](N, B), std_call[rust](_, N, Name), rs_writes(Name).
+written_else[rust](B) :- reads_it[rust](N, B), out_of_sight[rust](N, B).
+written_else[rust](B) :- reset_node[rust](D, B), out_of_sight[rust](D, B).
+-- in a closure that B is declared outside of: when it runs, the tree does not say
+out_of_sight[rust](N, B) :- of_local[rust](N, B), up_to[rust](N, Cl), rs_k[ast_rs](Cl, closure_expression), not up_to[rust](B, Cl).
+
+-- what stands around a read, a write and the declaration
+of_local[rust](N, B) :- reads_it[rust](N, B).
+of_local[rust](D, B) :- reset_node[rust](D, B).
+up_to[rust](N, N) :- of_local[rust](N, _).
+up_to[rust](B, B) :- is_reset[rust](B).
+up_to[rust](N, P) :- up_to[rust](N, X), parent[tree](P, X).
+in_nth[rust](N, Bk, I) :- up_to[rust](N, S), nth[tree](Bk, I, S), rs_k[ast_rs](Bk, block).
+-- the steps a write surely runs in, where the step runs
+sure_up[rust](D, D) :- reset_node[rust](D, _).
+sure_up[rust](D, P) :- sure_up[rust](D, X), parent[tree](P, X), not executes_if[value](X, _, _), not repeats[value](P, X).
+sure_step[rust](D, Bk, I) :- sure_up[rust](D, S), nth[tree](Bk, I, S), rs_k[ast_rs](Bk, block).
+
+-- X stands in a step before the one Y stands in
+stands_before[rust](X, Y) :- of_local[rust](X, B), in_nth[rust](X, Bk, I), in_nth[rust](Y, Bk, J), I < J, of_local[rust](Y, B).
+-- the write D surely ran before the read N, in the same run of a block around both
+wiped[rust](D, N) :- reset_node[rust](D, B), sure_step[rust](D, Bk, I), in_nth[rust](N, Bk, J), I < J, reads_it[rust](N, B).
+met_first[rust](B, N) :- reads_it[rust](N, B), by_order[rust](B), not some_took[rust](N).
+some_took[rust](N) :- wiped[rust](_, N).
+-- D, and after it another write that surely ran before N
+overwritten[rust](D, N) :- wiped[rust](D2, N), stands_before[rust](D, D2).
+overwritten[rust](D, N) :- wiped[rust](D2, N), up_to[rust](D, D2), reset_node[rust](D, _), D != D2.
+not_yet[rust](D, N) :- reset_node[rust](D, _), stands_before[rust](N, D).
+not_yet[rust](D, N) :- reset_node[rust](D, _), up_to[rust](N, D).
+met_later[rust](V, N) :- resets[rust](D, B, V), by_order[rust](B), reads_it[rust](N, B), not not_yet[rust](D, N), not overwritten[rust](D, N).
+-- round a loop
+in_round[rust](N, L) :- up_to[rust](N, L), repeats[value](L, _).
+met_later[rust](V, N) :- resets[rust](D, B, V), by_order[rust](B), in_round[rust](D, L), in_round[rust](N, L), reads_it[rust](N, B),
+                         not in_round[rust](B, L), not taken_in[rust](L, N).
+taken_in[rust](L, N) :- wiped[rust](D, N), in_round[rust](D, L).
+
+-- the edges of flow.rofl this stands for
+held_later[rust](B, V) :- resets[rust](_, B, V), by_order[rust](B).
+out_of_order[rust](V, B) :- held_later[rust](B, V).
+met_later[rust](V, T) :- resets[rust](D, B, V), by_order[rust](B), assign[value](D, T, _).
+out_of_order[rust](B, T) :- target_of[rust](T), denotes[rust](T, B), by_order[rust](B).
+out_of_order[rust](B, N) :- reads_it[rust](N, B), by_order[rust](B), not met_first[rust](B, N).

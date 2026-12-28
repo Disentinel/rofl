@@ -9,6 +9,7 @@ owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
 in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
 found(Name, "off") :- effect_off[gate](S, _), in_case(S, Name).
 found(Name, "on") :- effect_at[gate](S, _), runs_now[code](S, H), effect_if[gate](H, _), in_case(S, Name).
+found(Name, "on") :- effect_at[gate](S, _), comes_to[gate](S, _), in_case(S, Name).
 found(Name, "if") :- effect_if[gate](F, _), case_fn(F, Name).
 found(Name, "open") :- effect_when[gate](F, _, open, _, _, _), case_fn(F, Name).
 found(Name, "always") :- effect_when[gate](F, _, always, _, _, _), case_fn(F, Name).

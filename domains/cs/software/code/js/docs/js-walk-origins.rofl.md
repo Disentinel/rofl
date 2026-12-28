@@ -23,13 +23,14 @@ Reads:
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [dead_site](js-dataflow.rofl.md#dead_site), [destructures_at](js-dataflow.rofl.md#destructures_at), [name_scope](js-dataflow.rofl.md#name_scope), [own_symbol](js-dataflow.rofl.md#own_symbol), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
+- from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-named-calls: [by_description](js-named-calls.rofl.md#by_description), [gives_fn](js-named-calls.rofl.md#gives_fn), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [reads_by](js-named-calls.rofl.md#reads_by), [reads_name](js-named-calls.rofl.md#reads_name)
 - from js-prototypes: [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [is_descriptor](js-prototypes.rofl.md#is_descriptor), [walks_all](js-prototypes.rofl.md#walks_all), [wants_name](js-prototypes.rofl.md#wants_name)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
-- from js-text: [elof](js-text.rofl.md#elof), [keyed](js-text.rofl.md#keyed), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
+- from js-text: [elof](js-text.rofl.md#elof), [keyed](js-text.rofl.md#keyed), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
@@ -356,7 +357,7 @@ A node is asked a job J if all of:
 > the class would hold what is written to any)
 
 An invocation gets at 0 a node V if all of:
-  - [`written`](js-text.rofl.md#written)(it);
+  - [`written`](js-guards.rofl.md#written)(it) in the walk;
   - it [reads the key](js-bundles.rofl.md#mem) of some node a key K;
   - [`laid_key`](#laid_key)(K);
   - [`assign`](#assign)(X, it, V);

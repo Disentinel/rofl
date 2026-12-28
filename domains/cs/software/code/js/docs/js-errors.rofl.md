@@ -58,10 +58,11 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-text, in the walk: [x_fn](js-text.rofl.md#x_fn), [x_refuse](js-text.rofl.md#x_refuse), [x_try](js-text.rofl.md#x_try)
 - from js-types, in the typed: [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
-- from js-walk-throws, in the walk: [comes](js-walk-throws.rofl.md#comes), [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
+- from js-walk-throws, in the walk: [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
@@ -462,12 +463,12 @@ Declared as facts:
 1. if all of:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
-   - [`comes`](js-walk-throws.rofl.md#comes)(C, F);
+   - [`comes`](js-taint.rofl.md#comes)(C, F) in the walk;
    - [`x_try`](js-text.rofl.md#x_try)(C, N);
 2. if all of:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
-   - [`comes`](js-walk-throws.rofl.md#comes)(C, F);
+   - [`comes`](js-taint.rofl.md#comes)(C, F) in the walk;
    - [`x_fn`](js-text.rofl.md#x_fn)(C, N);
    - unless [`tried`](js-dataflow.rofl.md#tried)(C) in the walk;
 3. if all of:

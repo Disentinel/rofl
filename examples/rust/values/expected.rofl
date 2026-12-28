@@ -23,6 +23,9 @@ val_new(W) :- val_off(W), not val_known(W).
 val_mended(W) :- val_known(W), not val_off(W).
 alarm(val_new). alarm(val_mended).
 -- computed: the text cut, the sum, the count, the year after `+= 1`, a slice `s[n..]`
--- that happened to be all of s; the name of a Bad is one of every input `check` is given
+-- that happened to be all of s, a slice of a literal; the name of a Bad is one of every input `check` is given
 val_known(unsure("counted", 0)). val_known(unsure("counted", 1)). val_known(unsure("cut", "padded")). val_known(unsure("lent_year", 2001)).
 val_known(unsure("sum", 9)). val_known(unsure("left", "text")). val_known(extra("cut", " padded ")). val_known(extra("lent_year", 2000)). val_known(extra("told", "good")).
+-- a local a closure writes, or a tuple is written into, is not read by the order; a loop may run no time
+val_known(unsure("turn_rest", "hole")). val_known(extra("turn_closure", "one")). val_known(extra("turn_done", "first")). val_known(extra("turn_pair", "z")).
+val_known(extra("turn_pair_old", "a")).

@@ -423,7 +423,7 @@ F gives back a node X if F [yields](js-dataflow.rofl.md#yields) X and [`delegate
 
 <a id="setter"></a>`setter`(F) if [`setter`](#setter)(F, something) in the value.
 
-<a id="written"></a>`written`(N) if a member N [is written](js-controlflow.rofl.md#written_member).
+`written`(N), in the walk if a member N [is written](js-controlflow.rofl.md#written_member).
 
 <a id="dead"></a>`dead`(C) if [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 

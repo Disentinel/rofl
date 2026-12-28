@@ -6,6 +6,7 @@ pub mod asked_far;
 pub mod traits;
 pub mod borne;
 pub mod builds;
+pub mod by_package;
 pub mod calls;
 pub mod chains;
 pub mod drops;
