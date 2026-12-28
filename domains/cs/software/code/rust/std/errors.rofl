@@ -155,7 +155,6 @@ may_leave[error](N) :- is_try[error](N), passes[value](N, E), bad_may[error](E, 
 leaves[error](N, K) :- sends_kind[error](N, K), passes[value](N, E), not is_ran[error](E).
 is_ran[error](C) :- ran[rust](C, _).
 asks_later[error](B) :- rs_k[ast_rs](B, async_block).
-asks_later[error](B) :- rs_k[ast_rs](B, try_block).
 nearest in_later[error](B, N) of parent[tree](B, N) where asks_later[error](B).
 in_later_here[error](B, N) :- is_try[error](N), in_later[error](B, N), in_body[rust](F, N), in_body[rust](F, B).
 of_later[error](N) :- in_later_here[error](_, N).
