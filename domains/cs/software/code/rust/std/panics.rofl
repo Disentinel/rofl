@@ -1,0 +1,242 @@
+-- panics.rofl — WHICH PANICS THE TEXT ITSELF RULES OUT, AND WHO WROTE THE ONES THAT STAY. errors.rofl says where a program may
+-- panic (panic_at[error]); an `assert!` is a doubt its author wrote down, `a[i]` is one the operation always has.
+--
+--   ruled_out[error](N, Why)    an index, a division or a call of the library that cannot panic at N, by what the code says:
+--                               whole (`a[..]`), array (an index under the length of its array's type), guard (a test around it or
+--                               before it: `if i < a.len()`, `for i in 0..a.len()`, `if a.is_empty() { return }`), nonzero (a
+--                               divisor or a size of chunks), set (`insert` into a set)
+--   panic_by[error](How, Who)   Who is author (`panic!`, `assert!`, `unwrap`) or operation (an index, a division, the library)
+--   panic_from[error](N, Who)   the panic at N by who brought it in
+--   panics_by[error](F, Who)    running F may panic so, in F or in what it calls
+--
+-- `rofl why 'ruled_out[error](N, Why)'` is the proof. What is not ruled out is not shown to come: an index no test of this code speaks
+-- of stays. A length is trusted only of a place that cannot change it: a binding with no `mut`, not behind a `&mut Vec`.
+
+imports(error, tree). imports(error, code).
+edb(panic_word).
+panic_word(macro, author). panic_word(unwrap, author). panic_word(outside, author).
+panic_word(index, operation). panic_word(divide, operation). panic_word(library, operation).
+panic_by[error](How, Who)  :- panic_word(How, Who).
+panic_from[error](N, Who)  :- panic_at[error](N, How), panic_word(How, Who).
+panics_by[error](F, Who)   :- panics[error](F, How), panic_word(How, Who).
+
+-- ===================================================================== NUMBERS THE CODE SAYS
+num0[error](E, K) :- literal[value](E, K), int is type_of(K).
+num0[error](E, K) :- rs_k[ast_rs](E, integer_literal), attr[ast_rs](E, text, W), rs_mask(W, K).
+edb(rs_mask).
+rs_mask("0x1", 1). rs_mask("0x3", 3). rs_mask("0x7", 7). rs_mask("0xf", 15). rs_mask("0xF", 15). rs_mask("0x01", 1). rs_mask("0x03", 3).
+rs_mask("0x07", 7). rs_mask("0x0f", 15). rs_mask("0x0F", 15). rs_mask("0x1f", 31). rs_mask("0x1F", 31). rs_mask("0x3f", 63). rs_mask("0x3F", 63).
+rs_mask("0x7f", 127). rs_mask("0x7F", 127). rs_mask("0xff", 255). rs_mask("0xFF", 255). rs_mask("0x10", 16). rs_mask("0x20", 32).
+rs_mask("0x40", 64). rs_mask("0x80", 128). rs_mask("0x100", 256).
+rs_mask("0b1", 1). rs_mask("0b11", 3). rs_mask("0b111", 7). rs_mask("0b1111", 15). rs_mask("0b0011_1111", 63). rs_mask("0b0001_1111", 31).
+rs_mask("0b0000_1111", 15). rs_mask("0b0000_0111", 7).
+const_num[error](C, V) :- hoisted[value](C, _), assign[value](C, _, V), rs_k[ast_rs](C, const_item).
+num1[error](E, K) :- num0[error](E, K).
+num1[error](E, K) :- ref[value](E, _), denotes[rust](E, C), const_num[error](C, V), num0[error](V, K).
+num2[error](E, K) :- num1[error](E, K).
+num2[error](E, K) :- binary[value](E, "+", L, R), num1[error](L, A), num1[error](R, B), K is A + B.
+num2[error](E, K) :- binary[value](E, "*", L, R), num1[error](L, A), num1[error](R, B), K is A * B.
+num2[error](E, K) :- binary[value](E, "-", L, R), num1[error](L, A), num1[error](R, B), K is A - B.
+num[error](E, K) :- num2[error](E, K).
+num[error](E, K) :- ref[value](E, _), denotes[rust](E, C), const_num[error](C, V), num2[error](V, K).
+
+-- ===================================================================== A PLACE THAT STAYS AS IT IS
+-- `x` with no `mut`: a `let`, a name of a pattern, a parameter
+steady[error](B) :- local[rust](B), not says_mut[error](B), not is_reset[rust](B).
+says_mut[error](B) :- child[ast_rs](P, pattern, 0, B), attr[ast_rs](P, token, "mut").
+says_mut[error](B) :- child[ast_rs](P, _, _, B), rs_k[ast_rs](P, mut_pattern).
+says_mut[error](B) :- child[ast_rs](P, pattern, 0, B), child[ast_rs](P, _, _, M), rs_k[ast_rs](M, mutable_specifier).
+says_mut[error](B) :- child[ast_rs](P, _, _, B), child[ast_rs](P, _, _, M), rs_k[ast_rs](M, mutable_specifier).
+-- its length too: not through a `&mut Vec`
+may_grow[error](B) :- let_of[error](B, V), rs_k[ast_rs](V, reference_expression), attr[ast_rs](V, token, "mut"), unary[value](V, _, X), not member_expr[value](X, _, _).
+may_grow[error](B) :- std_call[rust](_, X, Name), rs_shrinks(Name), place_of[rust](X, B), local[rust](B).
+edb(rs_shrinks).
+rs_shrinks("clear"). rs_shrinks("truncate"). rs_shrinks("pop"). rs_shrinks("remove"). rs_shrinks("swap_remove"). rs_shrinks("drain"). rs_shrinks("retain").
+rs_shrinks("dedup"). rs_shrinks("split_off"). rs_shrinks("resize"). rs_shrinks("pop_front"). rs_shrinks("pop_back"). rs_shrinks("append").
+long_as_is[error](B) :- steady[error](B), not may_grow[error](B).
+may_grow[error](B) :- local[rust](B), declared[value](B, T), unary[type](T, "&mut", X), not rs_k[ast_rs](X, array_type).
+
+-- a list or an array, known to be one and nothing else: a text may be cut inside a letter
+is_list[error](X) :- member_expr[value](_, X, _), ty[rust](X, T), no_text[error](T), not is_not_list[error](X).
+is_not_list[error](X) :- member_expr[value](_, X, _), ty[rust](X, T), not no_text[error](T).
+no_text[error](T) :- is_slice[rust](T).
+no_text[error](T) :- word_of[rust](T, W), rs_list_word(W).
+edb(rs_list_word).   -- what `as_bytes()` gives is said by its items, and no iterator has places
+rs_list_word("Vec"). rs_list_word("Iter"). rs_list_word("Chunk"). rs_list_word("[N]"). rs_list_word("[]").
+
+-- ===================================================================== TESTS THAT HOLD WHERE THE INDEX STANDS
+around[error](N, N) :- member_expr[value](N, _, _).
+around[error](N, N) :- binary[value](N, Op, _, _), rs_divides(Op).
+around[error](N, P) :- around[error](N, X), parent[tree](P, X), not fn_item[rust](X), not rs_k[ast_rs](X, closure_expression).
+-- the part R runs only with the test G so
+under[error](N, R, G, How) :- around[error](N, R), executes_if[value](R, G, How), rs_yes_no(How, _).
+edb(rs_yes_no).
+rs_yes_no(truthy, falsy). rs_yes_no(falsy, truthy).
+-- `if G { return }` in an earlier step of a block around, `assert!(G)` too
+after_step[error](N, G, falsy, Bk, I, J, X)  :- goes_past[error](N, S, Bk, I, J, X), exit_test[error](S, G).
+after_step[error](N, G, truthy, Bk, I, J, X) :- goes_past[error](N, S, Bk, I, J, X), callee[value](S, M), ref[value](M, "assert!"), nth[tree](S, 0, G).
+after_test[error](N, G, How) :- after_step[error](N, G, How, _, _, _, _).
+goes_past[error](N, S, Bk, I, J, X) :- around[error](N, X), nth[tree](Bk, J, X), rs_k[ast_rs](Bk, block), nth[tree](Bk, I, S), I < J.
+exit_test[error](S, G) :- executes_if[value](C, G, truthy), parent[tree](S, C), rs_k[ast_rs](S, if_expression), not child[ast_rs](S, alternative, 0, _),
+                          completes_abruptly[code](C).
+-- the tests inside a test: both sides of `&&` when it holds, of `||` when it does not
+test_of[error](G, G, How) :- under[error](_, _, G, How).
+test_of[error](G, G, How) :- after_test[error](_, G, How).
+test_part[error](G, How, G, How) :- test_of[error](G, G, How).
+test_part[error](G, H0, X, truthy) :- test_part[error](G, H0, T, truthy), logical[value](T, "&&", X, _).
+test_part[error](G, H0, X, truthy) :- test_part[error](G, H0, T, truthy), logical[value](T, "&&", _, X).
+test_part[error](G, H0, X, falsy)  :- test_part[error](G, H0, T, falsy), logical[value](T, "||", X, _).
+test_part[error](G, H0, X, falsy)  :- test_part[error](G, H0, T, falsy), logical[value](T, "||", _, X).
+test_part[error](G, H0, X, V2)     :- test_part[error](G, H0, T, V), unary[value](T, "!", X), rs_yes_no(V, V2).
+-- what a test says: below(T, V, A, B, D), A + D <= B
+says_below[error](T, V, A, B, D) :- binary[value](T, Op, A, B), rs_below(Op, V, D).
+says_below[error](T, V, B, A, D) :- binary[value](T, Op, A, B), rs_above(Op, V, D).
+edb(rs_below). edb(rs_above).
+rs_below("<", truthy, 1). rs_below("<=", truthy, 0). rs_below("==", truthy, 0). rs_below("!=", falsy, 0). rs_below(">", falsy, 0). rs_below(">=", falsy, 1).
+rs_above(">", truthy, 1). rs_above(">=", truthy, 0). rs_above("==", truthy, 0). rs_above("!=", falsy, 0). rs_above("<", falsy, 0). rs_above("<=", falsy, 1).
+-- the length of a place that keeps it: `b.len()`, or `n` of `let n = b.len()`
+len_call[error](E, B) :- std_call[rust](E, X, "len"), place_of[rust](X, B), long_as_is[error](B).
+len_of[error](E, B) :- len_call[error](E, B).
+len_of[error](E, B) :- ref[value](E, _), denotes[rust](E, L), steady[error](L), assign[value](_, L, V), len_call[error](V, B).
+-- so many there are at least
+floor_said[error](T, V, B, K) :- says_below[error](T, V, A, L, D), len_of[error](L, B), num[error](A, K0), K is K0 + D.
+floor_said[error](T, falsy, B, 1) :- std_call[rust](T, X, "is_empty"), place_of[rust](X, B), long_as_is[error](B).
+at_least[error](N, B, K) :- under[error](N, _, G, H), test_part[error](G, H, T, V), floor_said[error](T, V, B, K).
+at_least[error](N, B, K) :- after_test[error](N, G, H), test_part[error](G, H, T, V), floor_said[error](T, V, B, K).
+-- `let b = &x[i..i + 8]`, `for b in x.chunks_exact(8)`
+at_least[error](N, B, K) :- index_of[error](N, B), long_as_is[error](B), cut_long[error](B, K).
+index_of[error](N, B) :- member_expr[value](N, X, _), place_of[rust](X, B).
+cut_long[error](B, K) :- let_of[error](B, V), unary[value](V, "&", C), cut_size[error](C, K).
+cut_long[error](B, K) :- iterates[value](_, B, C), chunk_size[error](C, K).
+chunk_size[error](C, K) :- std_call[rust](C, _, Name), rs_whole_chunk(Name), nth[tree](C, 0, A), num[error](A, K).
+edb(rs_whole_chunk).
+rs_whole_chunk("chunks_exact"). rs_whole_chunk("windows").
+cut_size[error](C, K) :- member_expr[value](C, _, R), unary[value](R, "..", E), num[error](E, K), attr[ast_rs](R, open, "start").
+cut_size[error](C, K) :- member_expr[value](C, _, R), rs_k[ast_rs](R, range_expression), binary[value](R, "..", A, E0), bare[error](E0, E), at_offset[error](E, I, K), place_of[rust](A, I).
+range_end[error](E) :- binary[value](_, "..", _, E).
+bare[error](E, E) :- range_end[error](E), not rs_k[ast_rs](E, parenthesized_expression).
+bare[error](E, X) :- range_end[error](E), rs_k[ast_rs](E, parenthesized_expression), passes[value](E, X).
+-- `match b.len() { 3 => b[2] }`
+at_least[error](N, B, K) :- around[error](N, R), len_arm[error](R, B, K).
+len_arm[error](R, B, K) :- executes_if[value](R, P, matches), num0[error](P, K), assign[value](_, P, X), len_of[error](X, B).
+-- a name under the length: `if i < b.len()`, `while i + 2 < b.len()`: I + D <= len(B)
+under_len[error](N, I, B, D) :- holds_here[error](N, T, V, I), var_below[error](T, V, I, B, D).
+var_below[error](T, V, I, B, D) :- says_below[error](T, V, A, L, D0), at_offset[error](A, I, C), len_of[error](L, B), D is D0 + C.
+at_offset[error](E, I, 0) :- count_at[error](E, I).
+count_at[error](E, I) :- place_of[rust](E, I), local[rust](I), not lent_in[error](I).
+lent_in[error](I) :- local[rust](I), declared[value](I, T), unary[type](T, "&mut", _).
+at_offset[error](E, I, C) :- binary[value](E, "+", L, R), count_at[error](L, I), num[error](R, C).
+-- a name no higher than K: `while i < 8`
+top_here[error](N, I, K) :- holds_here[error](N, T, V, I), var_top[error](T, V, I, K).
+var_top[error](T, V, I, K) :- says_below[error](T, V, A, L, D), count_at[error](A, I), num[error](L, K0), K is K0 - D.
+test_names[error](G, H, T, V, I) :- test_part[error](G, H, T, V), var_below[error](T, V, I, _, _).
+test_names[error](G, H, T, V, I) :- test_part[error](G, H, T, V), var_top[error](T, V, I, _).
+-- what a test said of a name still holds at N: nothing wrote the name since
+holds_here[error](N, T, V, I) :- under[error](N, R, G, H), test_names[error](G, H, T, V, I), not writ_early[error](N, R, I), not lent_out[error](I).
+holds_here[error](N, T, V, I) :- after_step[error](N, G, H, Bk, S, J, X), test_names[error](G, H, T, V, I), not writ_early[error](N, X, I), not lent_out[error](I), not writ_between[error](Bk, S, J, I).
+writ_between[error](Bk, S, J, I) :- after_step[error](_, _, _, Bk, S, J, _), write_step[error](W, Bk, K), S < K, K < J, var_write[error](W, I).
+part_of[error](N, R) :- under[error](N, R, _, _).
+part_of[error](N, X) :- after_step[error](N, _, _, _, _, _, X).
+writ_early[error](N, R, I) :- part_of[error](N, R), write_at[error](W, R), var_write[error](W, I), not writ_later[error](N, W).
+-- a loop inside R goes round both
+writ_early[error](N, R, I) :- part_of[error](N, R), loop_under[error](R, L), around[error](N, L), write_at[error](W, L), var_write[error](W, I).
+loop_under[error](R, L) :- repeats[value](_, L), around[error](_, L), parent[tree](R, L).
+loop_under[error](R, L) :- loop_under[error](P, L), parent[tree](R, P), not fn_item[rust](P).
+writ_later[error](N, W) :- write_step[error](W, Bk, J), nth[tree](Bk, I, Y), around[error](N, Y), I < J.
+-- the test and the subject of a `match` run before what they choose
+writ_later[error](N, W) :- write_at[error](W, R), rs_first[error](R, G), around[error](N, G).
+writ_later[error](N, W) :- write_at[error](W, R), assign[value](R, _, G), rs_k[ast_rs](R, match_arm), around[error](N, G).
+rs_first[error](R, G) :- executes_if[value](R, G, How), rs_yes_no(How, _).
+write_step[error](W, Bk, J) :- var_write[error](W, _), write_at[error](W, X), nth[tree](Bk, J, X), rs_k[ast_rs](Bk, block).
+write_at[error](W, W) :- var_write[error](W, _).
+write_at[error](W, P) :- write_at[error](W, X), parent[tree](P, X), not fn_item[rust](X).
+var_write[error](W, I) :- rs_k[ast_rs](W, assignment_expression), assign[value](W, T, _), place_of[rust](T, I).
+var_write[error](W, I) :- rs_k[ast_rs](W, compound_assignment_expr), assign[value](W, T, _), place_of[rust](T, I).
+lent_out[error](I) :- rs_k[ast_rs](R, reference_expression), attr[ast_rs](R, token, "mut"), place_of[rust](R, I).
+-- `for i in 0..b.len()`, `for (i, x) in b.iter().enumerate()`
+under_len[error](N, I, B, 1) :- around[error](N, Bo), repeats[value](L, Bo), iterates[value](L, I, R0), forth[error](R0, R), rs_k[ast_rs](R, range_expression),
+                                binary[value](R, "..", _, E), len_of[error](E, B), steady[error](I).
+under_len[error](N, I, B, 1) :- around[error](N, Bo), repeats[value](L, Bo), iterates[value](L, P, R), rs_k[ast_rs](P, tuple_pattern), child[ast_rs](P, c, 0, I),
+                                std_call[rust](R, It, "enumerate"), std_call[rust](It, X, Name), rs_each(Name), place_of[rust](X, B), long_as_is[error](B), steady[error](I).
+edb(rs_each).
+rs_each("iter"). rs_each("iter_mut").
+forth[error](R, R) :- iterates[value](_, _, R).
+forth[error](R, X) :- iterates[value](_, _, R), std_call[rust](R, X, "rev").
+forth[error](R, X) :- iterates[value](_, _, R), std_call[rust](R, P, "rev"), passes[value](P, X), rs_k[ast_rs](P, parenthesized_expression).
+
+-- ===================================================================== HOW BIG AN INDEX MAY BE
+top[error](E, K) :- num[error](E, K).
+top[error](E, K) :- ty[rust](E, s(W, none)), rs_most(W, K), not wider[error](E).
+edb(rs_most).
+rs_most("u8", 255). rs_most("bool", 1). rs_most("u16", 65535).
+wider[error](E) :- ty[rust](E, s(W, none)), rs_class(W, num), not rs_most(W, _).
+top[error](E, K) :- binary[value](E, "%", _, R), num[error](R, M), K is M - 1, not signed[error](E).
+top[error](E, K) :- binary[value](E, "&", _, R), num[error](R, K).
+top[error](E, K) :- binary[value](E, "&", L, _), num[error](L, K).
+top[error](E, K) :- std_call[rust](E, _, "min"), nth[tree](E, 0, A), num[error](A, K).
+top[error](E, K) :- binary[value](E, ">>", L, R), ty[rust](L, s("u8", none)), num[error](R, S), rs_shifted(S, K).
+edb(rs_shifted).
+rs_shifted(1, 127). rs_shifted(2, 63). rs_shifted(3, 31). rs_shifted(4, 15). rs_shifted(5, 7). rs_shifted(6, 3). rs_shifted(7, 1).
+signed[error](E) :- binary[value](E, "%", L, _), ty[rust](L, s(W, none)), rs_signed(W).
+edb(rs_signed).
+rs_signed("i8"). rs_signed("i16"). rs_signed("i32"). rs_signed("i64"). rs_signed("i128"). rs_signed("isize").
+top[error](E, K) :- rs_k[ast_rs](E, type_cast_expression), passes[value](E, X), top[error](X, K).
+top[error](E, K) :- callee[value](E, F), member[value](F, P, "from"), ref[value](P, "usize"), nth[tree](E, 0, A), top[error](A, K).
+top[error](E, K) :- ref[value](E, _), denotes[rust](E, B), steady[error](B), let_of[error](B, V), top[error](V, K).
+let_of[error](B, V) :- assign[value](L, B, V), rs_k[ast_rs](L, let_declaration).
+top[error](E, K) :- ref[value](E, _), denotes[rust](E, I), steady[error](I), iterates[value](_, I, R0), forth[error](R0, R), rs_k[ast_rs](R, range_expression), binary[value](R, "..", _, Z),
+                    num[error](Z, M), K is M - 1.
+top[error](E, K) :- ref[value](E, _), denotes[rust](E, I), steady[error](I), iterates[value](_, I, R0), forth[error](R0, R), rs_k[ast_rs](R, range_expression), binary[value](R, "..=", _, Z),
+                    num[error](Z, K).
+
+-- the length an array has by its type
+size_of[error](X, K) :- member_expr[value](_, X, _), ty[rust](X, a(N)), rs_k[ast_rs](N, array_type), child[ast_rs](N, length, 0, Z), num[error](Z, K), not is_not_list[error](X).
+size_of[error](X, K) :- member_expr[value](_, X, _), ref[value](X, _), denotes[rust](X, B), local[rust](B), let_of[error](B, V), rs_k[ast_rs](V, array_expression),
+                        child[ast_rs](V, length, 0, Z), num[error](Z, K).
+-- `let b = n.to_le_bytes()`
+size_of[error](X, K) :- member_expr[value](_, X, _), ref[value](X, _), denotes[rust](X, B), local[rust](B), let_of[error](B, V), callee[value](V, M), member[value](M, O, Name),
+                        rs_to_bytes(Name), ty[rust](O, s(W, none)), rs_wide(W, K).
+edb(rs_to_bytes). edb(rs_wide).
+rs_to_bytes("to_le_bytes"). rs_to_bytes("to_be_bytes"). rs_to_bytes("to_ne_bytes").
+rs_wide("u8", 1). rs_wide("u16", 2). rs_wide("u32", 4). rs_wide("u64", 8). rs_wide("u128", 16).
+rs_wide("i8", 1). rs_wide("i16", 2). rs_wide("i32", 4). rs_wide("i64", 8). rs_wide("i128", 16).
+unsized[error](X) :- member_expr[value](_, X, _), ty[rust](X, a(N)), not child[ast_rs](N, length, 0, _).
+
+-- ===================================================================== WHAT CANNOT PANIC
+is_cut[error](N) :- member_expr[value](N, _, R), rs_k[ast_rs](R, range_expression).
+ruled_out[error](N, whole) :- member_expr[value](N, _, R), rs_k[ast_rs](R, range_expression), not nth[tree](R, 0, _), not has_end[error](R).
+has_end[error](R) :- rs_k[ast_rs](R, range_expression), child[ast_rs](R, c, _, _).
+ruled_out[error](N, array) :- member_expr[value](N, X, I), not is_cut[error](N), size_of[error](X, K), not unsized[error](X), top[error](I, T), T < K.
+ruled_out[error](N, array) :- member_expr[value](N, X, I), not is_cut[error](N), size_of[error](X, K), not unsized[error](X), index_name[error](I, V), top_here[error](N, V, T), T < K.
+index_name[error](I, V) :- member_expr[value](_, _, I), place_of[rust](I, V).
+index_name[error](I, V) :- member_expr[value](_, _, I), rs_k[ast_rs](I, type_cast_expression), passes[value](I, X), place_of[rust](X, V).
+ruled_out[error](N, array) :- is_cut[error](N), member_expr[value](N, X, R), size_of[error](X, K), not unsized[error](X), cut_ends[error](R, T), T <= K.
+-- the highest place a cut names, where it names them in order
+cut_ends[error](R, T) :- unary[value](R, "..", E), num[error](E, T).
+cut_ends[error](R, T) :- unary[value](R, "..=", E), num[error](E, T0), T is T0 + 1.
+cut_ends[error](R, T) :- rs_k[ast_rs](R, range_expression), binary[value](R, "..", A, E), num[error](A, S), num[error](E, T), S <= T.
+ruled_out[error](N, guard) :- member_expr[value](N, X, I), not is_cut[error](N), is_list[error](X), place_of[rust](X, B), num[error](I, K), at_least[error](N, B, M), K < M.
+ruled_out[error](N, guard) :- is_cut[error](N), member_expr[value](N, X, R), is_list[error](X), place_of[rust](X, B), cut_ends[error](R, K), at_least[error](N, B, M), K <= M.
+ruled_out[error](N, guard) :- member_expr[value](N, X, I), not is_cut[error](N), is_list[error](X), place_of[rust](X, B), at_offset[error](I, V, C), under_len[error](N, V, B, D), C < D.
+ruled_out[error](N, guard) :- member_expr[value](N, X, R), unary[value](R, "..", I), rs_k[ast_rs](R, range_expression), is_list[error](X), place_of[rust](X, B), at_offset[error](I, V, C),
+                              under_len[error](N, V, B, D), C <= D.
+ruled_out[error](N, guard) :- member_expr[value](N, X, R), unary[value](R, "..", L), rs_k[ast_rs](R, range_expression), is_list[error](X), place_of[rust](X, B), len_of[error](L, B).
+-- `b[b.len() - 1]` where there is one
+ruled_out[error](N, guard) :- member_expr[value](N, X, I), not is_cut[error](N), is_list[error](X), place_of[rust](X, B), binary[value](I, "-", L, R), len_of[error](L, B),
+                              num[error](R, K), K > 0, at_least[error](N, B, M), K <= M.
+ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), num[error](R, K), K > 0.
+ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), place_of[rust](R, D), steady[error](D), not of_signed[error](N), under[error](N, _, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
+ruled_out[error](N, nonzero) :- binary[value](N, Op, _, R), rs_divides(Op), place_of[rust](R, D), steady[error](D), not of_signed[error](N), after_test[error](N, G, H), test_part[error](G, H, T, V), not_zero[error](T, V, D).
+-- a signed one may still overflow: `MIN / -1`
+of_signed[error](N) :- binary[value](N, Op, L, _), rs_divides(Op), ty[rust](L, s(W, none)), rs_signed(W).
+of_signed[error](N) :- binary[value](N, Op, _, R), rs_divides(Op), ty[rust](R, s(W, none)), rs_signed(W).
+not_zero[error](T, truthy, D) :- binary[value](T, "!=", A, Z), place_of[rust](A, D), num[error](Z, 0).
+not_zero[error](T, falsy, D)  :- binary[value](T, "==", A, Z), place_of[rust](A, D), num[error](Z, 0).
+not_zero[error](T, V, D) :- says_below[error](T, V, Z, A, E), place_of[rust](A, D), num[error](Z, K), K + E > 0, K >= 0.
+ruled_out[error](C, nonzero) :- std_call[rust](C, _, Name), rs_by_size(Name), nth[tree](C, 0, A), num[error](A, K), K > 0.
+edb(rs_by_size).
+rs_by_size("chunks"). rs_by_size("chunks_exact"). rs_by_size("windows").
+ruled_out[error](C, set) :- std_call[rust](C, R, Name), rs_of_set(Name), ty[rust](R, T), word_of[rust](T, W), rs_set_word(W).
+edb(rs_of_set). edb(rs_set_word).
+rs_of_set("insert"). rs_of_set("remove").
+rs_set_word("HashSet"). rs_set_word("BTreeSet"). rs_set_word("IndexSet"). rs_set_word("BinaryHeap").
