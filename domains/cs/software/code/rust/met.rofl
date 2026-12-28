@@ -68,6 +68,7 @@ shape_met(r2bcd251c, 0, 0, 0).  -- parser_kept[rust](E, X) :- in_parsers[rust](C
 shape_met(r2c0b40cc, 0, 0, 0).  -- names_val[rust](B) :- pattern_elem[value](_, _, B).
 shape_met(r2ce5b5fa, 434, 1, 2).  -- implicit[rust](N, G, operator) :- op_open[rust](S, Tr, G), operates[rust](N, L, R, Tr), sort_at[rust](L, S), sort_at[rust](R, S2), not op_said[rust](S
 shape_met(r2e019434, 1, 148, 1).  -- field_hangs[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), by_text[rust](C), not field_goes[rust](F, I, F2, I2, K).
+shape_met(r2e0a41b5, 0, 0, 0).  -- asked_name[code](M, Name) :- ref[value](M, Name).
 shape_met(r2ef773c9, 10, 1, 0).  -- fn_moves[rust](M, N) :- put_ty[rust](V, T), fn_type_in[rust](T, N), member[value](V, _, _), ty[rust](V, T0), fn_type_in[rust](T0, M), M != N.
 shape_met(r2f7ad216, 3891, 1, 6).  -- tcall[rust](C, G) :- tmay[rust](C, G), spec[rust](G), at_ty[rust](N, T), method_at[rust](C, N, _), spec_for[rust](T, G), not held_else[rust](C, G), no
 shape_met(r2f91fd36, 4, 1, 18).  -- fn_gives[rust](C, X) :- each_path[rust](C, _, A, _, _), std_op[rust](C, _, How), rs_by_fn(How), ty[rust](A, X).
@@ -193,6 +194,7 @@ shape_met(r7351323f, 0, 0, 0).  -- parser_in[rust](E, X) :- in_tuple[rust](E, _,
 shape_met(r7428dc06, 0, 0, 0).  -- part_of_pat[rust](P, X) :- pattern_elem[value](P, _, X).
 shape_met(r745ad42b, 0, 0, 0).  -- rs_path_end[rust](P, W) :- ref[value](P, W).
 shape_met(r7477d8c5, 1858, 1, 0).  -- fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
+shape_met(r7484cab0, 0, 0, 0).  -- asked_name[code](M, Name) :- member[value](M, _, Name).
 shape_met(r74bf5ce5, 369, 1, 1).  -- env[rust](T, P, X) :- want_env[rust](T, P), aparam[rust](P), std_kind[rust](T, seq), elem_in[rust](T, X).
 shape_met(r759cc98e, 0, 0, 0).  -- starts[rust](F) :- main_fn[code](F).
 shape_met(r75b3fcdc, 18, 1, 1).  -- read_at[rust](fill(A), T0, T) :- in_variant[rust](C, N, A), written[rust](N, T0), open_ty[rust](T0), expects[rust](C, T).

@@ -1,6 +1,8 @@
 -- guards.rofl — WHETHER RUST CODE RUNS AT ALL, in the words of the JS model's js-controlflow.rofl:
 --
 --   guarded[code](N)              N may not run when the code around it runs (a MAY: never "never runs")
+--   guard_open[code](N)           whether N runs is not known: a macro nobody reads here is given it, or comes before it and may leave
+--                         (`ensure!(..)`). What is in neither runs each time, unless an operation or an assertion before it panics
 --   completes_abruptly[code](X)   X never completes normally: it returns, breaks, continues or diverges
 --   always_throws[code](F)        the function F never returns: its body diverges (`panic!`, a call of such a function)
 --   after_abrupt[code](S)         S follows, in its block, a step that completes abruptly: it never runs
@@ -13,7 +15,9 @@
 -- roles), the body of a closure (it runs when called), and, unlike js-controlflow, every step after one that MAY
 -- leave its block: a `return`, a `?`, a diverging call, a `break` or `continue` of a loop around the block, anywhere in
 -- the step but inside a closure of its own. js-controlflow guards only after a step that surely leaves; a step that
--- may (`if c { return }`) is then a guard too small, and the MAY reads it.
+-- may (`if c { return }`) is then a guard too small, and the MAY reads it. The same order holds inside one expression:
+-- in `f(a()?, b())` neither b nor f runs when a leaves. So are guarded the `if` of an arm, unless it is the first and its
+-- pattern fits everything, what a `debug_assert!` is given, and the message of an `assert!`.
 
 imports(code, rust). imports(code, value). imports(code, tree). imports(code, ast_rs).
 
@@ -21,7 +25,12 @@ imports(code, rust). imports(code, value). imports(code, tree). imports(code, as
 edb(diverging_macro).
 diverging_macro("panic!"). diverging_macro("unreachable!"). diverging_macro("todo!"). diverging_macro("unimplemented!").
 diverges[code](M) :- says_panic[rust](M).
-diverges[code](W) :- ran[rust](W, F), always_throws[code](F).
+-- a call of the one function that never returns: `iter.fuse()` asks an iterator that panics for nothing
+diverges[code](W) :- asks_for[code](W, F), not asks_another[code](W, F), not sent[rust](W, F), always_throws[code](F).
+asks_for[code](W, F) :- ran[rust](W, F), callee[value](W, M), asked_name[code](M, Name), fn_name[rust](F, Name).
+asked_name[code](M, Name) :- ref[value](M, Name).
+asked_name[code](M, Name) :- member[value](M, _, Name).
+asks_another[code](W, F) :- asks_for[code](W, F), asks_for[code](W, G), F != G.
 abrupt[code](X) :- exits[value](X, _).
 abrupt[code](X) :- diverges[code](X).
 
@@ -34,7 +43,10 @@ completes_abruptly[code](If) :- executes_if[value](C, G, truthy), parent[tree](I
 diverges[code](P) :- diverges[code](X), parent[tree](P, X), not executes_if[value](X, _, _), not repeats[value](P, X),
                               not own_body[code](P, X).
 own_body[code](F, B) :- body[value](F, B).
-always_throws[code](F) :- fn_item[rust](F), body[value](F, B), diverges[code](B).
+always_throws[code](F) :- fn_item[rust](F), body[value](F, B), diverges[code](B), not may_return[code](F).
+-- `let e = match r { Ok(v) => return v, Err(e) => e }; panic!("{e}")`
+may_return[code](F) :- exits[value](X, return), in_body[rust](F, X).
+may_return[code](F) :- passes[value](T, E), returns[value](T, E), in_body[rust](F, T).
 
 -- ===================================================================== WHAT MAY LEAVE A BLOCK
 rs_block[code](Bk) :- rs_k[ast_rs](Bk, block).
@@ -47,6 +59,11 @@ leaves_loop[code](X) :- exits[value](X, break).
 leaves_loop[code](X) :- exits[value](X, continue).
 -- the step S of the block Bk may leave it: something in S leaves the function S is in, or a loop around Bk
 step_of[code](Bk, I, S) :- rs_block[code](Bk), nth[tree](Bk, I, S).
+-- and the parts of an expression are its steps: `f(a()?, b())` runs `b` after the `?`, and itself after both
+step_of[code](P, I, S) :- part_of[code](P, I, S).
+part_of[code](P, I, S) :- nth[tree](P, I, S), not rs_block[code](P).
+part_of[code](C, -1, F) :- callee[value](C, F).
+part_of[code](L, I, S) :- rs_k[ast_rs](L, field_initializer_list), rs_c[ast_rs](L, c, I, S).
 may_leave[code](Bk, I) :- step_of[code](Bk, I, S), leaves_fn[code](S).
 may_leave[code](Bk, I) :- leaver[code](F, X), inside[tree](S, X), step_of[code](Bk, I, S), in_body[rust](F, S).
 leaver[code](F, X) :- leaves_fn[code](X), in_body[rust](F, X).
@@ -61,13 +78,59 @@ guard_root[code](A) :- executes_if[value](A, _, _).
 guard_root[code](B) :- body[value](Cl, B), rs_k[ast_rs](Cl, closure_expression).
 guard_root[code](T) :- after_leave[code](T).
 guard_root[code](T) :- after_abrupt[code](T).
+-- the `if` of an arm, and of `matches!`, is asked once the pattern fits; the first arm's always, where its pattern is a name
+guard_root[code](G) :- rs_k[ast_rs](Mp, match_pattern), rs_c[ast_rs](Mp, condition, 0, G), not fits_all[code](Mp).
+fits_all[code](Mp) :- rs_arm(_, 0, Arm), child[ast_rs](Arm, pattern, 0, Mp), rs_c[ast_rs](Mp, c, 0, P), rs_k[ast_rs](P, identifier), binds[value](P, _).
+fits_all[code](Mp) :- rs_arm(_, 0, Arm), child[ast_rs](Arm, pattern, 0, Mp), rs_c[ast_rs](Mp, c, 0, P), rs_k[ast_rs](P, wildcard).
+-- a release build has no `debug_assert!`, and the words of an `assert!` are made when it fails
+guard_root[code](A) :- callee[value](M, N), rs_k[ast_rs](M, macro_invocation), ref[value](N, W), asks_until(W, From), nth[tree](M, I, A), I >= From.
+edb(asks_until).
+asks_until("debug_assert!", 0). asks_until("debug_assert_eq!", 0). asks_until("debug_assert_ne!", 0).
+asks_until("assert!", 1). asks_until("assert_eq!", 2). asks_until("assert_ne!", 2).
+-- `a && let Some(x) = f(a) && g(x)`
+guard_root[code](S) :- rs_k[ast_rs](L, let_chain), rs_c[ast_rs](L, c, I, S), I > 0.
 guarded[code](A) :- guard_root[code](A).
 guarded[code](N) :- guard_root[code](A), inside[tree](A, N).
+-- the call itself, and not its parts, comes after what may leave among them
+guarded[code](P) :- may_leave[code](P, _), does_last[code](P).
+does_last[code](P) :- rs_does_last(K), rs_k[ast_rs](P, K), not expanded[ast_rs](P).
+edb(rs_does_last).
+rs_does_last(call_expression). rs_does_last(macro_invocation). rs_does_last(binary_expression). rs_does_last(unary_expression). rs_does_last(index_expression).
+rs_does_last(compound_assignment_expr).
+
+-- ===================================================================== NOT KNOWN
+-- a macro of another package, or one of the crate that rs_tree did not write out
+unread[code](M) :- rs_k[ast_rs](M, macro_invocation), not expanded[ast_rs](M), callee[value](M, N), asked_name[code](N, W), not rs_plain_macro(W), not rs_logs(W).
+open_root[code](A) :- unread[code](M), nth[tree](M, _, A).
+open_root[code](T) :- open_leave[code](P, I), step_of[code](P, J, T), I < J.
+open_leave[code](P, I) :- step_of[code](P, I, M), unread_in[code](_, M).
+open_leave[code](P, I) :- unread_in[code](F, M), inside[tree](S, M), step_of[code](P, I, S), in_body[rust](F, S).
+unread_in[code](F, M) :- unread[code](M), in_body[rust](F, M).
+in_open[code](A) :- open_root[code](A).
+in_open[code](N) :- open_root[code](A), inside[tree](A, N).
+in_open[code](P) :- open_leave[code](P, _), does_last[code](P).
+guard_open[code](N) :- in_open[code](N), not guarded[code](N).
+-- a line of a log is made when its level is on
+guard_root[code](A) :- rs_k[ast_rs](M, macro_invocation), not expanded[ast_rs](M), callee[value](M, N), asked_name[code](N, W), rs_logs(W), nth[tree](M, _, A).
+edb(rs_logs).
+rs_logs("trace!"). rs_logs("debug!"). rs_logs("info!"). rs_logs("warn!"). rs_logs("error!"). rs_logs("log!").
+edb(rs_plain_macro).
+rs_plain_macro("assert!"). rs_plain_macro("assert_eq!"). rs_plain_macro("assert_ne!"). rs_plain_macro("debug_assert!"). rs_plain_macro("debug_assert_eq!").
+rs_plain_macro("debug_assert_ne!"). rs_plain_macro("vec!"). rs_plain_macro("format!"). rs_plain_macro("format_args!"). rs_plain_macro("print!").
+rs_plain_macro("println!"). rs_plain_macro("eprint!"). rs_plain_macro("eprintln!"). rs_plain_macro("write!"). rs_plain_macro("writeln!").
+rs_plain_macro("matches!"). rs_plain_macro("dbg!"). rs_plain_macro("panic!"). rs_plain_macro("unreachable!"). rs_plain_macro("todo!").
+rs_plain_macro("unimplemented!"). rs_plain_macro("concat!"). rs_plain_macro("stringify!"). rs_plain_macro("env!"). rs_plain_macro("option_env!").
+rs_plain_macro("cfg!"). rs_plain_macro("include!"). rs_plain_macro("include_str!"). rs_plain_macro("include_bytes!"). rs_plain_macro("line!").
+rs_plain_macro("column!"). rs_plain_macro("file!"). rs_plain_macro("module_path!"). rs_plain_macro("compile_error!"). rs_plain_macro("addr_of!").
+rs_plain_macro("addr_of_mut!"). rs_plain_macro("offset_of!"). rs_plain_macro("thread_local!"). rs_plain_macro("is_x86_feature_detected!"). rs_plain_macro("pin!").
+-- of packages, what works its arguments out and goes on, or panics: anyhow's `ensure!` and proptest's `prop_assert!` leave, and are not here
+rs_plain_macro("json!"). rs_plain_macro("assert_matches!"). rs_plain_macro("assert_snapshot!"). rs_plain_macro("assert_debug_snapshot!").
+rs_plain_macro("assert_data_eq!"). rs_plain_macro("smallvec!"). rs_plain_macro("indoc!"). rs_plain_macro("hashmap!"). rs_plain_macro("bitflags!").
 
 -- ===================================================================== REACHED FROM MAIN
 main_fn[code](F) :- fn_item[rust](F), target[value](F, N), binds[value](N, "main"), in_module[rust](M, F), crate_root[rust](M, M).
 reached[code](F) :- main_fn[code](F).
-reached[code](F) :- ran[rust](W, F), not guarded[code](W), fn_around[rust](G, W), reached[code](G).
+reached[code](F) :- ran[rust](W, F), not guarded[code](W), not guard_open[code](W), fn_around[rust](G, W), reached[code](G).
 may_not_be_reached[code](F) :- fn_item[rust](F), not reached[code](F).
 
 -- ===================================================================== WHAT NOTHING RUNS
