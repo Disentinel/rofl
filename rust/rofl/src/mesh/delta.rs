@@ -149,14 +149,31 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
 
 /// Per relation, whether a row of it left unknown is one a change can not say again: what is counted, walked or ordered
 /// over it, or folded for a value its members do not bind, keeps no such row apart, and a rule that reads holes would have to read those of the change.
+/// A lattice's cell it holds unknown and derives again (`Hold`), where each rule concluding one names what to derive it from.
 pub fn deep(prog: &Program) -> Vec<bool> {
-    let whole = !prog.held_holes.is_empty() || prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if matches!(prog.rels[a.rel].name.as_str(), "hole[$kernel]" | "shrug[$kernel]"))));
-    let mut deep: Vec<bool> = prog.rels.iter().enumerate().map(|(i, r)| whole || r.lat.is_some() || r.fin.is_some() || r.open || r.thr.is_some() || r.tree.is_some() || r.name.contains("@next[") || prog.meta_unk[i].is_some() || prog.doms.contains_key(&i)).collect();
+    let whole = prog.held_holes.iter().any(|c| c.1.is_empty()) || reads_holes(prog);
+    let mut deep: Vec<bool> = prog.rels.iter().enumerate().map(|(i, r)| whole || r.lat.is_some() && !derived_again(prog, i) || r.open || r.thr.is_some() || r.tree.is_some() || r.name.contains("@next[") || prog.meta_unk[i].is_some() || prog.doms.contains_key(&i)).collect();
     let apart = |a: &AggDef| a.share.is_none() && a.pct.is_none() && a.op != "dom" && a.read == a.into && !prog.asked_cells;
-    let folds = prog.aggs.iter().filter(|a| !apart(a)).flat_map(|a| [a.of, a.into, a.read]);
+    let folds = prog.aggs.iter().filter(|a| !apart(a) && prog.rels[a.of].fin != Some(a.into)).flat_map(|a| [a.of, a.into, a.read]);
     let others = prog.thrs.iter().map(|t| t.cnt).chain(prog.trees.iter().map(|t| t.of)).chain(prog.dom_reads.iter().map(|x| x.1));
     folds.chain(others).for_each(|r| deep[r] = true);
     deep
+}
+
+fn reads_holes(prog: &Program) -> bool {
+    prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if matches!(prog.rels[a.rel].name.as_str(), "hole[$kernel]" | "shrug[$kernel]"))))
+}
+
+/// Why a change does not say again what is unknown, where it can not.
+pub fn why_deep(prog: &Program) -> &'static str {
+    if reads_holes(prog) { "a rule reads hole or shrug, and something is unknown" } else { "an unknown reaches a threshold, a closure, a dominance, or a fold or a cell no change makes again" }
+}
+
+/// Whether a change derives a cell of lattice `rel` again from what is left of the world.
+fn derived_again(prog: &Program, rel: usize) -> bool {
+    let r = &prog.rels[rel];
+    let plain = r.lat.as_deref().is_some_and(|op| matches!(op, "min" | "max") || crate::mesh::join::Join::of(op).is_some());
+    plain && r.own == Some(r.arity - 1) && prog.widen.is_empty() && !crate::mesh::why::TAGS.lock().unwrap().contains_key(&r.name) && prog.rules.iter().enumerate().all(|(ri, x)| x.head.rel != rel || names_key(prog, ri).is_some())
 }
 
 /// Whether what the world holds unknown can not be said again by a change.
