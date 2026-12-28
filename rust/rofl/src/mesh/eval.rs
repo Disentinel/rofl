@@ -1493,7 +1493,7 @@ fn fault(t: &T, slots: &[Val]) -> &'static str {
     let d = val::dict();
     match t {
         T::Func(name, args) => {
-            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of", "atom_of"].contains(&n.as_str())) {
+            if let Some(n) = d.text(*name).filter(|n| ["str_len", "concat", "str_char", "str_pre", "str_segs", "str_sub", "str_seg", "type_of", "functor_of", "atom_of"].contains(&n.as_str())) {
                 if n == "atom_of" && str_text(&args[0], slots).is_some() {
                     return "atom_unwritable";
                 }
@@ -1584,7 +1584,7 @@ fn strop(t: &T, slots: &[Val]) -> Str {
     let T::Func(name, args) = t else { return Str::NotOne };
     let Some(n) = name_text(*name) else { return Str::NotOne };
     let want = match &*n {
-        "str_len" | "type_of" | "atom_of" => 1,
+        "str_len" | "type_of" | "functor_of" | "atom_of" => 1,
         "concat" | "str_char" | "str_pre" | "str_segs" | "hash" => 2,
         "str_sub" | "str_seg" => 3,
         _ => return Str::NotOne,
@@ -1593,6 +1593,9 @@ fn strop(t: &T, slots: &[Val]) -> Str {
         return Str::Refused;
     }
     let d = val::dict();
+    if &*n == "functor_of" {
+        return Str::Value(d.name_of(build(&args[0], slots)).unwrap_or_else(|| d.str("")));
+    }
     if &*n == "type_of" {
         let v = build(&args[0], slots);
         let name = if val::is_str(v) {

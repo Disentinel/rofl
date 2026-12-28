@@ -1,0 +1,26 @@
+-- examples/checks/functor-of.rofl: THE NAME OF A TERM, `functor_of(X)`: one rule over a table of names says what took a
+-- rule for each name, inside a recursion too. What is no term has the name "", which no term has.
+-- expect-row: fo_name[main](to(1),to)
+-- expect-row: fo_name[main](at(k,to(1)),at)
+-- expect-row: fo_name[main](to,"")
+-- expect-row: fo_name[main]("to(1)","")
+-- expect-row: fo_name[main](7,"")
+-- expect-row: fo_reach[main](d,to(1))
+-- expect-no-row: fo_reach[main](d,at(k,to(1)))
+-- expect-no-row: fo_differs[main](
+edb(fo_has). edb(fo_step). edb(fo_goes).
+fo_has(a, to(1)). fo_has(a, at(k, to(1))). fo_has(a, run(x, y)). fo_has(a, to). fo_has(a, "to(1)"). fo_has(a, 7).
+fo_step(a, b). fo_step(b, c). fo_step(c, d). fo_step(d, b).
+fo_name(X, N) :- fo_has(_, X), N is functor_of(X).
+
+-- which questions go on along a step
+fo_goes(to). fo_goes(run).
+fo_reach(S, X) :- fo_has(S, X).
+fo_reach(T, X) :- fo_reach(S, X), fo_step(S, T), N is functor_of(X), fo_goes(N).
+
+-- the same, a rule for each name
+fo_one(S, X) :- fo_has(S, X).
+fo_one(T, to(A)) :- fo_one(S, to(A)), fo_step(S, T).
+fo_one(T, run(A, B)) :- fo_one(S, run(A, B)), fo_step(S, T).
+fo_differs(S, X) :- fo_reach(S, X), not fo_one(S, X).
+fo_differs(S, X) :- fo_one(S, X), not fo_reach(S, X).
