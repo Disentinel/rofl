@@ -54,7 +54,8 @@ if (node) {
       }
       const r = cp.spawnSync(bin!, ['--no-start', ...columns ? ['--columns'] : [], dir, ...files.map(([, name]) => name)], { encoding: 'utf8', maxBuffer: 1 << 30 });
       if (r.status !== 0 && r.status !== 2) throw new Error(`oxc_scan: ${r.stderr.trim() || `exit ${r.status}`}`);
-      return r.stdout;
+      // (the files it says it read lay in `dir`, gone now and named anew each time: the same code is the same text)
+      return r.stdout.replace(/^(-- rofl columns 1\n)?(-- reads: .*\n)+/, '$1');
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   };
   if (bin) {

@@ -496,20 +496,31 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     if let Some(e) = given {
         // (beside it, what a round of it wrote: the answers, the profile)
         let mut s = crate::session::Session::of_eval(e);
+        // (a view this run asks has its rules prepared so)
+        let asked: Vec<String> = ASKED.lock().unwrap().iter().filter(|n| !s.eval.asked_views.contains(n)).cloned().collect();
+        if !asked.is_empty() {
+            s.eval.asked_views.extend(asked);
+            s.eval.reprepare();
+        }
         for f in files {
             let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
             s.load(&text, None).map_err(|e| format!("{f}: {}", e.join("; ")))?;
         }
         // (a session's facts in the order they were told: given in one order, as the same facts told otherwise are,
         // so that what is derived first, and so the history of a lattice's cell, is the facts' and not the telling's)
+        // (under a wall of steps or rows in the order told, for the wall to cut where it cuts the same texts loaded)
+        let walled = s.eval.budget < crate::engine::DEFAULT_BUDGET || s.eval.space < crate::engine::DEFAULT_SPACE;
         // (a world taken on by a session held says itself what its facts were, but those that moved)
         let on = super::GOES_ON.lock().unwrap();
-        let mut w = of_files(s, BTreeMap::new(), Vec::new(), tick, Vec::new(), on.as_ref())?;
+        let again = s.asks_gone().iter().filter_map(|q| again(&mut s, q)).collect();
+        let mut w = of_files(s, BTreeMap::new(), again, tick, Vec::new(), on.as_ref())?;
         drop(on);
-        for (_, a, rows) in w.facts.iter_mut().filter(|(_, a, _)| *a > 0) {
+        for (_, a, rows) in w.facts.iter_mut().filter(|(_, a, _)| *a > 0 && !walled) {
             let mut rs: Vec<&[Val]> = rows.chunks(*a).collect();
-            rs.sort_unstable();
-            *rows = rs.concat();
+            if !rs.is_sorted() {
+                rs.sort_unstable();
+                *rows = rs.concat();
+            }
         }
         return Ok(w);
     }
@@ -641,28 +652,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         super::eval::MEM_WALL.store(true, std::sync::atomic::Ordering::Relaxed);
     }
     // a fact retracted is a world without it, as `rofl load --retract` must leave it
-    // what a world asks names the rules it runs: taken out, the world is evaluated again, said in the kernel's book
-    let mut again: Vec<[crate::term::Term; 2]> = Vec::new();
+    let mut asked_no_more = Vec::new();
     let mut not_given = Vec::new();
-    // (a retraction writes every `asserted_by` row a load left noted, to find the fact's: a world with a fact out
-    // holds no more of them than one evaluated without it, or a kept world sees its base change by all of them; they
-    // are noted again, for a retraction from the world handed back to tell what the program declared)
-    let ab = s.eval.v.asserted_by;
-    let noted = (!retract.is_empty() && !s.eval.reads_assertions).then(|| (s.eval.store.rel_all(&s.eval.h, ab).into_iter().collect::<std::collections::HashSet<_>>(), s.eval.pending_assert.clone()));
     for q in retract.iter().filter(|_| brk!("retract_ignored" => false; true)) {
-        if let Ok(l) = s.eval.parse_lit(q) {
-            let name = s.eval.h.name(l.rel).to_string();
-            if (name == "asks" || name == "explain_request") && s.eval.h.is_ground(l.persp) {
-                let h = &mut s.eval.h;
-                let (fact, nil, cons, rt) = (h.intern("$fact"), h.intern("$nil"), h.intern("$cons"), h.intern("retract"));
-                let list = l.args.iter().rev().fold(crate::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
-                let rel = crate::term::Term::atom(l.rel);
-                let f = h.mkf(fact, &[rel, l.persp, list]);
-                let req = h.mkf(rt, &[f]);
-                let why = crate::term::Term::str(h.intern("asks names the rules the world runs"));
-                again.push([req, why]);
-            }
-        }
+        asked_no_more.extend(again(&mut s, q));
         if !take_out(&mut s.eval, q, &mut by) {
             match s.retract(q) {
                 Err(e) if e.starts_with("no such fact") => {
@@ -676,11 +669,6 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 }
             }
         }
-    }
-    if let Some((noted, pending)) = noted {
-        let written: Vec<_> = s.eval.store.rel_all(&s.eval.h, ab).into_iter().filter(|f| !noted.contains(f)).collect();
-        s.eval.store.remove_many(&written);
-        s.eval.pending_assert = pending;
     }
     // (a fact taken out, a file refused: the facts are not what the files state)
     let told = retract.is_empty() && tick.is_none() && refs.len() == texts.len();
@@ -704,7 +692,22 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
             Told { file: f, states, facts: l.facts }
         }).collect()
     };
-    Ok(World { not_given, ..of_files(s, by, again, tick, told, None)? })
+    Ok(World { not_given, ..of_files(s, by, asked_no_more, tick, told, None)? })
+}
+
+/// What a world asks names the rules it runs: `q`, one of those taken out, has the world evaluated again, which the
+/// kernel's book says.
+fn again(s: &mut crate::session::Session, q: &str) -> Option<[crate::term::Term; 2]> {
+    let l = s.eval.parse_lit(q).ok()?;
+    let h = &mut s.eval.h;
+    if !["asks", "explain_request"].contains(&h.name(l.rel)) || !h.is_ground(l.persp) {
+        return None;
+    }
+    let (fact, nil, cons, rt) = (h.intern("$fact"), h.intern("$nil"), h.intern("$cons"), h.intern("retract"));
+    let list = l.args.iter().rev().fold(crate::term::Term::atom(nil), |t, a| h.mkf(cons, &[*a, t]));
+    let rel = crate::term::Term::atom(l.rel);
+    let f = h.mkf(fact, &[rel, l.persp, list]);
+    Some([h.mkf(rt, &[f]), crate::term::Term::str(h.intern("asks names the rules the world runs"))])
 }
 
 /// A file read: what of it is told already, and the facts the session holds of it.
@@ -739,10 +742,24 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
     // (each relation's rows looked up once: a world has millions of facts of a few hundred relations)
     let mut slots: crate::mesh::HashMap<(crate::term::Sym, crate::term::Sym, usize), usize> = Default::default();
     let mut ents: Vec<((String, usize), Vec<Val>)> = Vec::new();
-    const TOLD: usize = usize::MAX;
+    // (what the change a world held goes on by tells is not read off the session)
+    let on = on.filter(|_| tick.is_none());
+    if let Some(on) = on {
+        ents.extend(on.tells().into_iter().map(|(n, a, rows)| ((n, a), rows)));
+    }
+    let facts = match on {
+        None => e.store.all_facts(),
+        Some(on) => {
+            let told: std::collections::HashSet<&str> = ents.iter().map(|x| x.0.0.as_str()).collect();
+            let who = on.asserted() || e.reads_assertions;
+            let groups = e.store.groups().into_iter().filter(|&(r, p)| (who || r != e.v.asserted_by) && !told.contains(rel_name(h.name(r), h.name(p)).as_str()));
+            groups.flat_map(|(r, p)| e.store.group(r, p)).collect()
+        }
+    };
+    ents.retain(|x| !x.1.is_empty());
     // where each fact of the session went, for what each file states
     let mut went: crate::mesh::HashMap<crate::store::FactId, (u32, u32)> = Default::default();
-    for f in e.store.all_facts() {
+    for f in facts {
         let r = e.store.rec(f);
         ticked |= tick.is_none() && r.flags() & crate::store::F_TICK != 0;
         // past a tick's boundary only the timeless facts stay
@@ -752,22 +769,10 @@ fn of_files(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Ve
         let args = e.store.args(f);
         let k = *slots.entry((r.rel, r.persp, args.len())).or_insert_with(|| {
             let key = (rel_name(h.name(r.rel), h.name(r.persp)), args.len());
-            if let Some(on) = on {
-                if let Some(rows) = on.stands(&key) {
-                    ents.push((key, rows.clone()));
-                    return TOLD;
-                }
-                if r.rel == e.v.asserted_by && !on.asserted() && !e.reads_assertions {
-                    return TOLD;
-                }
-            }
             let rows = by.remove(&key).unwrap_or_default();
             ents.push((key, rows));
             ents.len() - 1
         });
-        if k == TOLD {
-            continue;
-        }
         let ent = &mut ents[k].1;
         if !told.is_empty() {
             went.insert(f, (k as u32, ent.len() as u32));

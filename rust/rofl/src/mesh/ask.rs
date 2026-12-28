@@ -81,6 +81,9 @@ use crate::session::Answer;
 use super::wn::{fits, pat, Pat};
 use crate::term::{Heap, Sym, Term};
 
+/// The rows one thread tells the text of at a time, where a relation has more.
+const PART: usize = 1 << 12;
+
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
 /// lattice, an open answer, one of the kernel's), a set in the question, a question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
 /// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
@@ -120,29 +123,33 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
         d.canon(v, &mut s);
         s
     };
-    let (mut rows, mut keys, mut scanned) = (Vec::new(), Vec::new(), 0);
+    let (mut by, mut scanned): (Vec<(String, Vec<String>)>, usize) = (Vec::new(), 0);
     for r in asked {
-        let (n, vals) = (r.n, r.rows);
         if arity == 0 {
-            scanned += n.min(1);
-            if n > 0 {
-                rows.push(Vec::new());
-                keys.push(format!("{}()", r.name));
-            }
+            scanned += r.n.min(1);
+            by.extend((r.n > 0).then(|| (format!("{}()", r.name), Vec::new())));
             continue;
         }
-        for row in vals.chunks(arity) {
-            scanned += 1;
-            let mut bound = Vec::with_capacity(syms.len());
-            if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
-                continue;
-            }
-            rows.push(syms.iter().filter_map(|s| bound.iter().find(|b| b.0 == *s)).map(|b| text(b.1)).collect());
-            keys.push(format!("{}({})", r.name, row.iter().map(|&v| text(v)).collect::<Vec<_>>().join(",")));
+        scanned += r.rows.len() / arity;
+        let told = |rows: &[u64]| {
+            let mut told: Vec<(String, Vec<String>)> = rows.chunks(arity).filter_map(|row| {
+                let mut bound = Vec::with_capacity(syms.len());
+                if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
+                    return None;
+                }
+                let key = format!("{}({})", r.name, row.iter().map(|&v| text(v)).collect::<Vec<_>>().join(","));
+                Some((key, syms.iter().filter_map(|s| bound.iter().find(|b| b.0 == *s)).map(|b| text(b.1)).collect()))
+            }).collect();
+            told.sort();
+            told
+        };
+        let parts: Vec<&[u64]> = r.rows.chunks(PART * arity).collect();
+        match parts.as_slice() {
+            [one] => by.extend(told(one)),
+            _ => by.extend(super::image::threads(parts.len(), |i| told(parts[i])).into_iter().flatten()),
         }
     }
     // a value's number is the order the workers met it in, which runs need not share: the answer goes by its text
-    let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
     // (what the wall left out is said by the partial answer)
@@ -197,11 +204,14 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
             s
         }
     };
+    let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
+    if rows("site[fixpointplan]", 2).is_none_or(<[u64]>::is_empty) && rows("whole[fixpointplan]", 4).is_none_or(<[u64]>::is_empty) {
+        return Vec::new();
+    }
     // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
     // (a node a scanner names by a string, as rs_tree does, is said quoted)
     let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
     let want: std::collections::HashMap<u64, &String> = a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect();
-    let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();
     for s in &sites {
