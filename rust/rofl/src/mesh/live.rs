@@ -408,7 +408,7 @@ pub struct Live {
     pub session: Option<crate::session::Session>,
     pub shrugs: Shrugs,
     /// Its rules read the cells of its aggregates as facts: each change is followed by what it moved of them.
-    pub cells: Option<super::warm::Rounds>,
+    pub cells: Option<super::why::Cells>,
 }
 
 /// What the shrugs are written from beside the rows (`shrug::rows`).
@@ -870,8 +870,9 @@ impl Live {
             return Err(serde_json::json!({ "ok": false, "error": "the world reads its derivations as facts" }));
         }
         self.give(out, add)?;
-        if let Some(rounds) = &self.cells {
-            let moved = self.cells_moved(rounds);
+        if let Some(mut cells) = self.cells.take() {
+            let moved = self.cells_moved(&mut cells);
+            self.cells = Some(cells);
             if let Ok([out, add]) = &moved {
                 if !out.is_empty() || !add.is_empty() {
                     self.give(out, add)?;
@@ -887,21 +888,22 @@ impl Live {
 
     /// Its rules read the cells of its aggregates, and those it was given are the ones it holds.
     pub fn reads_cells(&mut self, rounds: super::warm::Rounds) -> Result<(), String> {
-        let [out, add] = self.cells_moved(&rounds)?;
+        let mut cells = super::why::Cells::new(rounds);
+        let [out, add] = self.cells_moved(&mut cells)?;
         if !out.is_empty() || !add.is_empty() {
             return Err("the cells of its aggregates are not told of what it holds".into());
         }
-        self.cells = Some(rounds);
+        self.cells = Some(cells);
         Ok(())
     }
 
-    fn cells_moved(&self, rounds: &super::warm::Rounds) -> Result<[Facts; 2], String> {
-        let sets = self.sets.lock().unwrap();
+    fn cells_moved(&self, cells: &mut super::why::Cells) -> Result<[Facts; 2], String> {
+        let mut sets = self.sets.lock().unwrap();
         // (an unknown holds back a cell its rule asks for: only an evaluation whole says which)
         if self.prog.hole.is_some_and(|h| sets.iter().any(|sh| sh[h].n > sh[h].dead_n)) {
             return Err("its rules read the cells of its aggregates, and it holds an unknown".into());
         }
-        Ok(super::warm::cells_moved(&self.prog, &sets, rounds))
+        Ok(cells.moved(&self.prog, &mut sets))
     }
 
     fn give(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {

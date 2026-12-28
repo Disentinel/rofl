@@ -60,6 +60,8 @@ pub struct Set {
     pub dead_n: usize,
     /// Per row, which derivation it stands on (eval::stand); 0 where it is not known. None where nothing asks.
     pub first: Option<Vec<u16>>,
+    /// The rows whose derivations came or went since it was asked, where what the cells are is told by them.
+    pub touched: Option<Vec<u32>>,
 }
 
 /// A fact given, an aggregate's fold: a derivation with nothing else to say.
@@ -468,14 +470,18 @@ impl Set {
         if bit(&self.dead, i) {
             return true;
         }
-        let Some(_) = self.lat else { return false };
-        if brk!("lattice_no_retire" => true; false) {
+        if self.lat.is_none() || brk!("lattice_no_retire" => true; false) {
             return false;
         }
-        let w = self.w;
-        let key = self.rows.key(i, w, w - 1);
-        let rows = &self.rows;
-        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).is_some_and(|&j| j as usize != i)
+        self.better(i).is_some()
+    }
+
+    /// The row a lattice cell went on to after row `i`, its last one, dead or not.
+    pub fn better(&self, i: usize) -> Option<usize> {
+        let (w, rows) = (self.w, &self.rows);
+        self.lat?;
+        let key = rows.key(i, w, w - 1);
+        self.cells.find(crate::mesh::val::hash_row(2, key), |&j| same(rows.key(j as usize, w, w - 1), key)).map(|&j| j as usize).filter(|&j| j != i)
     }
 
     /// Bytes held: (rows, table).
@@ -504,10 +510,18 @@ impl Set {
         self.wit_n
     }
 
+    #[inline]
+    fn touch(&mut self, i: usize) {
+        if let Some(t) = &mut self.touched {
+            t.push(i as u32);
+        }
+    }
+
     /// Row `i` was derived so (`w`: the rule, and its premises' ids or what its form keeps of them). Each derivation is
     /// found once: a layer's first pass reads only what no round of it brings as new.
     pub fn witness(&mut self, i: usize, w: &[u64]) {
         self.wit_n += 1;
+        self.touch(i);
         if self.heads.n <= i {
             self.heads.room(i + 1 - self.heads.n);
             (self.heads.n..=i).for_each(|_| self.heads.push(0));
@@ -633,6 +647,7 @@ impl Set {
             return;
         }
         self.wit_n -= places.len() - kept.len();
+        self.touch(i);
         self.heads.set(i, kept.first().copied().unwrap_or(0));
         for (k, &p) in kept.iter().enumerate().filter(|x| *x.1 >= SAID) {
             let a = (p - SAID) as usize;
@@ -672,6 +687,7 @@ impl Set {
         }
         set_bit(self.dead.vec(), i);
         self.dead_n += 1;
+        self.touch(i);
     }
 
     /// Its rows and those taken out, where both lie in a kept world's image as it was read.

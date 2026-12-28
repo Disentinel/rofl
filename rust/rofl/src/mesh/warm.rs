@@ -60,7 +60,7 @@ pub struct Warm {
     shards: Option<(Shards, u64)>,
     promises: Option<Arc<Vec<world::Promise>>>,
     /// Its rules read the cells of its aggregates as facts: each change is followed by what it moved of them.
-    cells: Option<Rounds>,
+    cells: Option<super::why::Cells>,
 }
 
 /// The round each relation is ranked in by the rules, by name, which a cell is said sealed at.
@@ -156,7 +156,7 @@ fn since(mut base: Facts, since: Vec<[Facts; 2]>) -> Facts {
 impl Warm {
     pub fn new(base: Facts, held: Vec<resume::Held>, books: world::Books, cells: Option<Rounds>) -> Warm {
         let given = base.iter().map(|f| (f.0.clone(), f.1)).collect();
-        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get(), cells }
+        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get(), cells: cells.map(super::why::Cells::new) }
     }
 }
 
@@ -304,8 +304,8 @@ impl Held {
         let was = stood(&self.sets.lock().unwrap());
         self.round(gone, come)?;
         let prog = Arc::clone(&self.prog);
-        if let Some(rounds) = self.warm.as_ref().and_then(|w| w.cells.as_ref()) {
-            let [gone, come] = cells_moved(&prog, &self.sets.lock().unwrap(), rounds);
+        if let Some(cells) = self.warm.as_mut().and_then(|w| w.cells.as_mut()) {
+            let [gone, come] = cells.moved(&prog, &mut self.sets.lock().unwrap());
             drop(prog);
             if !gone.is_empty() || !come.is_empty() {
                 self.round(&gone, &come).map_err(|e| match e {
@@ -371,29 +371,11 @@ pub(super) fn is_cell(rel: &str) -> bool {
     super::wfs::CELLS[..super::wfs::NOW].iter().any(|c| c.0 == rel)
 }
 
-/// The cells of the world `sets` hold, as facts: each relation of them with its rows.
-fn cells(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds) -> Vec<Vec<u64>> {
-    let shards = Shard::of(sets);
-    let asked = super::why::asked(prog, &shards);
-    let mut w = super::why::Why::new(prog, &shards, None).ranked(rounds.clone());
+/// The cells of the world `w` walks, as facts: each relation of them with its rows.
+pub(super) fn cells_whole(prog: &Program, w: &mut super::why::Why) -> Vec<Vec<u64>> {
+    let asked = super::why::asked(prog, w.sets());
     let now = w.cells(false, &asked);
     now.into_iter().chain(w.lattice_members()).chain([Vec::new()]).collect()
-}
-
-/// What the world `sets` hold gives of its cells beside what it was given of them.
-pub(super) fn cells_moved(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds) -> [Facts; 2] {
-    let mut out: [Facts; 2] = Default::default();
-    for ((n, a), now) in super::wfs::CELLS.iter().zip(cells(prog, sets, rounds)) {
-        let r = prog.rel_ix[&(n.to_string(), *a)];
-        let mut now: crate::mesh::HashSet<&[u64]> = now.chunks(*a).collect();
-        let gone: Vec<u64> = sets.iter().flat_map(|sh| sh[r].held()).filter(|row| !now.remove(*row)).flatten().copied().collect();
-        for (k, rows) in [gone, now.into_iter().flatten().copied().collect()].into_iter().enumerate() {
-            if !rows.is_empty() {
-                out[k].push((n.to_string(), *a, rows));
-            }
-        }
-    }
-    out
 }
 
 /// Whether the cells a world's rules read as facts are those of the world as they leave it, so that after a change they
@@ -420,7 +402,9 @@ pub(super) fn cells_given(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds, ga
         v.dedup();
         v
     };
-    super::wfs::CELLS.iter().zip(cells(prog, sets, rounds)).all(|((n, a), now)| {
+    let shards = Shard::of(sets);
+    let now = cells_whole(prog, &mut super::why::Why::new(prog, &shards, None).ranked(rounds.clone()));
+    super::wfs::CELLS.iter().zip(now).all(|((n, a), now)| {
         let given: Vec<u64> = gave.iter().filter(|f| f.0 == *n).flat_map(|f| f.2.iter().copied()).collect();
         let same = sorted(&now, *a) == sorted(&given, *a);
         if !same && eval::trace() {
