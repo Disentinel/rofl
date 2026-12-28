@@ -1458,16 +1458,27 @@ and the expression itself where none is known. Checked by `npm test` as `js_fiel
 `rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
 `rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
 (`env_read`, `disk_read`, `stdin`, `net_request`; `process.env`, `process.argv`; the parameters of a function handed to
-one, or to a server) is an input; the argument that says what a call does outside is a sink, `Kind` `command`
-(`proc_spawn`, every argument), `path` (`disk_*`), `request` (a URL, an SQL string: `net_request`, `net_connect`) or
-`code` (`eval`, `Function`). The value goes where the value layer reads it go, and through `+`, a template, a member
+one, or to a server) is an input; the argument that says what a call does outside is a sink, `Kind` `command` (what a
+shell reads, or the program started), `argument` (the list handed to a program started without a shell), `path`
+(`disk_*`), `request` (a URL, an SQL string: `net_request`, `net_connect`) or `code` (`eval`, also as `(0, eval)`,
+`Function`, `vm.*`). A module turned to promises keeps its rows (`util.promisify(exec)`, `mz/child_process`). The value goes where the value layer reads it go, and through `+`, a template, a member
 or a method of it, an object or array that holds it, and an outside function with no effect (`path.join`); a number
 (`Number`, `parseInt`, `Math`, `.length`, `a - b`) cuts it. `carries[taint](E, L)`: E carries `src(S)` or the parameter
-`arg(F, I)`; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
-in another file applies. Not followed: `this` and the fields of instances, an outside library with no row; a call that took an input there, or a list
+`arg(F, I)`, or `only(Kind, L)`, what a check has left of it; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
+in another file applies. Not followed: a field of an object read outside its class, an outside library with no row; a call that took an input there, or a list
 it was put in, is `input_lost[taint](Call, Source)`, said under the answer. It costs
-+2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
++2 % steps and +0.5 % memory over `@js` without it, and the checks +2.7 % steps more (webpack/lib). Checked by `npm test`
 as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one, and each `lost_*` case is named by `input_lost`.
+**What cleans an input on its way** is `domains/cs/software/code/js/rules/js-taint-checks.rofl`: where a test has passed
+(`/^\w+$/.test(x)` read character by character, `===` to a value written, a list of allowed names, `net.isIP`, no `..`
+in it, `startsWith` of a path put in order), under its arm, after an `if` that throws or returns, in a function of its own
+(`isName(x)`, `mustBeName(x)`), and by a call that takes the danger out (`path.basename`, `replace(/[^\w]/g, '')`). Each
+is good for a kind of sink and not for all: `cut[taint](E, Kind)` names the place E where an input stops being a danger to
+Kind, `rofl why 'cut[taint](E, Kind)'` the check. A pattern that lets the danger in (`/^[a-z]+.js$/m`, a dot nobody
+escaped) is no check. Not seen: one by a library with no row. A check in the caller changes nothing in `sinks_arg`, which speaks
+of the function alone; `way_in[taint](F, I, Sink, Kind)` leaves out a function whose every caller has checked what it hands
+it, itself or further up, and keeps what the package's entry or a file nobody imports gives out: ask it of a whole program.
+An input one method puts in a field of its object (`this.file = f`) goes on where another method of the class reads it.
 **Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
 part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
 `module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and
@@ -1542,7 +1553,7 @@ events come is not modelled (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
-`always`, or only when a value is `truthy` or `falsy`: F's parameter Who (Key `""`) or its option field Key
+`always`, or only when a value is `truthy` or `falsy`, or How is `is(V)` or `isnt(V)`, a literal it is compared with (`===`, `!==`, a `switch` case): F's parameter Who (Key `""`) or its option field Key
 (`if (opts.write) fs.writeFileSync(...)`, `if (dry) return;` before it, `if (!o.silent)`, `opts && opts.sync`), or the
 environment variable Who (`if (process.env.DEBUG)`); `open` where a callee's condition takes an argument the model
 cannot read. A call carries its callee's ways: a literal argument decides (`save(p, d, { write: false })`), the
@@ -1552,8 +1563,10 @@ callee may have; `rofl why` names the argument. `effect_dead[gate](C, E)`: an ou
 (`if (false)`), which js-dataflow.rofl now reads as a dead arm. Of the outside calls, an argument decides the effect
 where Node says so (`api_arg_guard` in js-api-effects.rofl): `fs.open`'s flags (`'r'` reads, `'w'`/`'a'` write, `+`
 both, none `'r'`), a descriptor written 1, 2 or 0 (`fs.writeSync(1, s)` is standard output, `fs.readFileSync(0)`
-standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. A test the model cannot read
-(`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
+standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. Several tests over one site
+(`a || b`, an `if` in an `if`, cases that fall into one another, a parameter with a default) are weighed at each call that
+writes its arguments in place. A test the model cannot read (a call, `typeof x`) is no condition: the way stays `always`; an
+argument it cannot follow (`f.call(o, x)`, a spread, a function handed on to be called) leaves the effect `open`, never off. It costs +1.8 % steps and no memory over `@js` without it
 (webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
 `examples/checks/guards/src`: each case owes what its name says.
 **Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
@@ -1822,13 +1835,14 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
 **Which values come to a Rust expression, and where the model does not know all of them**: `may_be_lit[flow](E, V)` and
 `may_be_node[flow](E, O)` of `@rust` (`domains/cs/software/code/rust/values.rofl`) name the literals written in the crate and the
-objects made there (a struct, a variant, a tuple) that may come to E; `value_open[flow](E)`
+objects made there (a struct, a variant, a tuple) that may come to E, a read of a local only what the writes before it left
+(`domains/cs/software/code/rust/order.rofl`); `value_open[flow](E)`
 (`domains/cs/software/code/rust/unknown.rofl`) says there may be more, and `unknown_from[rust](E, Why)` is a place where that
 starts: `call` (what it runs is not known), `computed`, `input` (nothing in the crate fills the parameter), `unread`,
 `written`. An E that is not open is a claim, these are all of them:
 `rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
 beside what 28 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
-(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 25, 6, 0, 3 of 31).
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 41, 7, 0, 7 of 48).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To
@@ -1880,7 +1894,8 @@ names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. `paste!` is written out too. What a function
 of another package gives, and what it hands a closure, is read from its signature in the same sources: of the packages
 Cargo.toml names, the names the tree says (`far_fn[ast_rs](Owner, Name, In, What)`, `far_hands[ast_rs](Owner, Name, I, J, What)`,
-an alias that is a borrow of its own J-th argument is `far_alias[ast_rs](Name, J)`; `scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
+an alias that is a borrow of its own J-th argument is `far_alias[ast_rs](Name, J)`, and what a method of a trait gives has for a type of that trait, `Value` of a strategy of
+proptest, `far_part[ast_rs](Trait, Name, Part, What)`, handed to a closure by `far_hands_part[ast_rs](Trait, Name, I, J, Part)`; `scanner/rs_tree/src/far.rs`), so `x.pipe(|l| l.into_bud()).small()` goes on where the package is not scanned; a package this
 machine has no sources of gives no type, and the calls after it are said as unknown. Against the calls rustc lists for this engine, 10 305
 of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 338
 of 32 391, of nineteen first seen after that 12 042 of 12 087, gimli 5 155 of 5 158, winnow 754 of 769, bitvec, nearly all of it associated types, 3 494 of 3 523 (f_rust_a_value_after_a_chain, f_rust_a_type_said_by_a_trait, f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model

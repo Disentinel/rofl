@@ -20,13 +20,14 @@ Reads:
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [private_binds](js-dataflow.rofl.md#private_binds), [private_method](js-dataflow.rofl.md#private_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
+- from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [free](js-named-calls.rofl.md#free), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [laid_o](js-prototypes.rofl.md#laid_o)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
-- from js-text: [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [sets_this](js-text.rofl.md#sets_this), [written](js-text.rofl.md#written)
+- from js-text: [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [sets_this](js-text.rofl.md#sets_this)
 - from js-walk: [no_object](js-walk.rofl.md#no_object)
 - from js-walk-arms: [in_arm](js-walk-arms.rofl.md#in_arm)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
@@ -125,7 +126,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 `lands`(V, R), in the walk if all of:
   - [`row_asked`](#row_asked)(something, P, K, R);
   - [`row_key`](#row_key)(P, E, K);
-  - [`written`](js-text.rofl.md#written)(E, K, V).
+  - [`written`](js-guards.rofl.md#written)(E, K, V) in the walk.
 
 <a id="row_open"></a>`row_open`(O, P, T) if an object O [is asked of the object](js-walk-language.rofl.md#of) P and T, and [`row_kept`](#row_kept)(P, something).
 

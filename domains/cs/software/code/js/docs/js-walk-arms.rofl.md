@@ -26,13 +26,15 @@ Reads:
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [free_global](js-dataflow.rofl.md#free_global), [lexical_binder](js-dataflow.rofl.md#lexical_binder), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [entry_misses](js-dataflow.rofl.md#entry_misses), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
+- from js-guards, in the gate: [fallen_into](js-guards.rofl.md#fallen_into), [hands_on](js-guards.rofl.md#hands_on), [switched](js-guards.rofl.md#switched)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
-- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_maker](js-named-calls.rofl.md#by_maker), [handed_far](js-named-calls.rofl.md#handed_far), [hands_on](js-named-calls.rofl.md#hands_on), [invokes](js-named-calls.rofl.md#invokes), [other_way](js-named-calls.rofl.md#other_way), [own_to](js-named-calls.rofl.md#own_to), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_maker](js-named-calls.rofl.md#by_maker), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [other_way](js-named-calls.rofl.md#other_way), [own_to](js-named-calls.rofl.md#own_to), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint-checks, in the taint: [if_test](js-taint-checks.rofl.md#if_test), [stands](js-taint-checks.rofl.md#stands)
 - from js-text, in the main: [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret)
 - from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [tested_at](js-walk.rofl.md#tested_at)
@@ -86,11 +88,11 @@ Reads:
 
 <a id="test_in"></a>`test_in`(S, F, O) if [`of_test`](#of_test)(S, F, O) and [`arm_param`](#arm_param)(O, F, something).
 
-<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](#if_test)(S, G).
+<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk.
 
 `of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`parent`](#parent)(G, X).
 
-<a id="if_test"></a>`if_test`(S, G) if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
+`if_test`(S, G), in the walk if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
 
 <a id="stands_in"></a>`stands_in`(F, K, S) if all of:
   - [`body`](#body)(F, B);
@@ -259,7 +261,7 @@ Reads:
 
 <a id="switch_on"></a>`switch_on`(S, O) if [`oxc_k`](#oxc_k)(S, `switch_statement`) and [`oxc_c`](#oxc_c)(S, `discriminant`, 0, O).
 
-<a id="switched"></a>`switched`(S, F, I) if [`switch_on`](#switch_on)(S, O) and [`only_param`](#only_param)(O, F, I).
+`switched`(S, F, I), in the walk if [`switch_on`](#switch_on)(S, O) and [`only_param`](#only_param)(O, F, I).
 
 <a id="case_word"></a>`case_word`(N, T, V) if all of:
   - [`switch_case`](#switch_case)(something, something, N);
@@ -268,7 +270,7 @@ Reads:
 
 <a id="case_tested"></a>`case_tested`(N) if [`switch_case`](#switch_case)(something, something, N) and [`oxc_c`](#oxc_c)(N, `test`, 0, something).
 
-<a id="fallen_into"></a>`fallen_into`(N) if all of:
+`fallen_into`(N), in the walk if all of:
   - [`switch_case`](#switch_case)(S, K, N);
   - J is K - 1;
   - [`switch_case`](#switch_case)(S, J, P);
@@ -290,28 +292,28 @@ Reads:
 `leaving` includes `break_statement`, `return_statement`, `throw_statement`, `continue_statement`.
 
 `test_of`(T, F, I, is(V), `yes`) if all of:
-  - [`switched`](#switched)(S, F, I);
+  - [`switched`](js-guards.rofl.md#switched)(S, F, I) in the walk;
   - [`switch_case`](#switch_case)(S, something, N);
   - [`case_word`](#case_word)(N, T, V).
 
 `arm_says`(N, F, I, E, X) either:
 
 1. if all of:
-   - [`switched`](#switched)(S, F, I);
+   - [`switched`](js-guards.rofl.md#switched)(S, F, I) in the walk;
    - [`switch_case`](#switch_case)(S, something, N);
    - [`case_word`](#case_word)(N, something, V);
    - E is is(V);
    - X is `yes`;
-   - unless [`fallen_into`](#fallen_into)(N);
+   - unless [`fallen_into`](js-guards.rofl.md#fallen_into)(N) in the walk;
 2. if all of:
-   - [`switched`](#switched)(S, F, I);
+   - [`switched`](js-guards.rofl.md#switched)(S, F, I) in the walk;
    - [`switch_case`](#switch_case)(S, something, N);
    - [`switch_case`](#switch_case)(S, something, M);
    - [`case_word`](#case_word)(M, something, V);
    - E is is(V);
    - X is `no`;
    - unless [`case_tested`](#case_tested)(N);
-   - unless [`fallen_into`](#fallen_into)(N).
+   - unless [`fallen_into`](js-guards.rofl.md#fallen_into)(N) in the walk.
 
 Declared as facts:
 
@@ -342,7 +344,7 @@ Declared as facts:
   - [`arm_param`](#arm_param)(E, F, J).
 
 <a id="set_anew"></a>`set_anew`(S, F, J, I, W, Held) if all of:
-  - [`if_test`](#if_test)(S, G);
+  - [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk;
   - [`left_so`](#left_so)(G, F, I, W, Held);
   - [`executes_if`](#executes_if)(N, G, `truthy`);
   - [`nth`](#nth)(N, something, X);
@@ -779,13 +781,13 @@ Declared as facts:
    - [`may_come`](#may_come)(C, E);
    - [`shown`](#shown)(C);
    - [`told_of`](#told_of)(E, I);
-   - [`stands`](#stands)(C, I, X);
+   - [`stands`](js-taint-checks.rofl.md#stands)(C, I, X) in the walk;
    - unless [`sorted_arg`](#sorted_arg)(X);
 2. if all of:
    - [`may_come`](#may_come)(C, E);
    - [`shown`](#shown)(C);
    - [`told_of`](#told_of)(E, I);
-   - [`stands`](#stands)(C, I, X);
+   - [`stands`](js-taint-checks.rofl.md#stands)(C, I, X) in the walk;
    - [`sort`](#sort)(X, S);
    - unless [`clash`](#clash)(E, I, S);
    - unless [`named_at`](#named_at)(E, I);
@@ -794,7 +796,7 @@ Declared as facts:
    - [`may_come`](#may_come)(C, E);
    - [`shown`](#shown)(C);
    - [`told_of`](#told_of)(E, I);
-   - [`stands`](#stands)(C, I, X);
+   - [`stands`](js-taint-checks.rofl.md#stands)(C, I, X) in the walk;
    - [`word`](#word)(X, V);
    - [`sort`](#sort)(X, S);
    - unless [`clash`](#clash)(E, I, S);
@@ -804,14 +806,14 @@ Declared as facts:
    - [`may_come`](#may_come)(C, E);
    - [`shown`](#shown)(C);
    - [`told_of`](#told_of)(E, I);
-   - [`stands`](#stands)(C, I, X);
+   - [`stands`](js-taint-checks.rofl.md#stands)(C, I, X) in the walk;
    - [`word`](#word)(X, V);
    - [`is_that`](#is_that)(E, I, V);
 5. if all of:
    - [`may_come`](#may_come)(C, E);
    - [`shown`](#shown)(C);
    - [`told_of`](#told_of)(E, I);
-   - [`stands`](#stands)(C, I, X);
+   - [`stands`](js-taint-checks.rofl.md#stands)(C, I, X) in the walk;
    - [`sort`](#sort)(X, S);
    - [`none_as`](#none_as)(S, V);
    - [`is_that`](#is_that)(E, I, V);
@@ -991,7 +993,7 @@ A node is asked run_on(O, C) if all of:
 >   laid[walk](X, C, I, A)      at the place I of C stands A, where X called the wrapper
 
 <a id="strings"></a>`strings`(C, D, W, P) if all of:
-  - [`hands_on`](js-named-calls.rofl.md#hands_on)(C, D, W, P);
+  - [`hands_on`](js-guards.rofl.md#hands_on)(C, D, W, P) in the walk;
   - [`spread_args`](#spread_args)(C, D, something);
   - unless [`strewn_more`](#strewn_more)(C);
   - unless an invocation C [runs through](js-named-calls.rofl.md#invokes) some node by some name.
@@ -1006,7 +1008,7 @@ A node is asked run_on(O, C) if all of:
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node P at an index I;
   - [`param`](js-named-calls.rofl.md#param)(P, W, J);
   - unless [`takes_more`](#takes_more)(P);
-  - unless [`hands_on`](js-named-calls.rofl.md#hands_on)(C, something, something, something).
+  - unless [`hands_on`](js-guards.rofl.md#hands_on)(C, something, something, something) in the walk.
 
 <a id="wrapped_in"></a>`wrapped_in`(C, W) either:
 
@@ -1073,9 +1075,9 @@ A node is asked run_on(O, C) if all of:
 
 `shown`(on(X, C)) if [`stem`](#stem)(on(X, C), R) and [`plain_site`](#plain_site)(R).
 
-<a id="stands"></a>`stands`(C, I, Y) if [`plain_site`](#plain_site)(C) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I.
+`stands`(C, I, Y), in the walk if [`plain_site`](#plain_site)(C) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I.
 
-`stands`(on(X, C), I, Y) if [`laid`](#laid)(X, C, I, Y).
+`stands`(on(X, C), I, Y), in the walk if [`laid`](#laid)(X, C, I, Y).
 
 <a id="held_at"></a>`held_at`(X, J, Z) if [`two`](#two)(X, something, something) and an invocation X [gets](js-jsx.rofl.md#arg) at an index J a node Z.
 

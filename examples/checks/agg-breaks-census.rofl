@@ -17,6 +17,8 @@ brk("held_cell_keeps_its_value"). brk_kind("held_cell_keeps_its_value", switch).
 brk_expects("held_cell_keeps_its_value", "unknown_cell").
 brk("cell_held_no_more_lost"). brk_kind("cell_held_no_more_lost", switch).
 brk_expects("cell_held_no_more_lost", "unknown_cell").
+brk("passed_on_unasked"). brk_kind("passed_on_unasked", switch).
+brk_expects("passed_on_unasked", "unknown_late").
 brk("known_asked_of_one"). brk_kind("known_asked_of_one", switch).
 brk_expects("known_asked_of_one", "door_workers").
 brk("lattice_first_stays"). brk_kind("lattice_first_stays", switch).
@@ -1533,6 +1535,7 @@ switch_site("order_proj", "rust/rofl/src/mesh/why.rs").
 switch_site("order_row_rule_first", "rust/rofl/src/program.rs").
 switch_site("order_row_unread", "rust/rofl/src/engine.rs").
 switch_site("order_unread", "rust/rofl/src/rofl_parse.rs").
+switch_site("passed_on_unasked", "rust/rofl/src/mesh/plan.rs").
 switch_site("permit_unguarded", "rust/rofl/src/adapter.rs").
 switch_site("phrase_apart_copy_bound", "rust/rofl/src/bin/rofl/render.rs").
 switch_site("phrase_apart_first_bound", "rust/rofl/src/bin/rofl/render.rs").
