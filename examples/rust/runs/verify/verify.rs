@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -128,6 +128,7 @@ fn main() {
     all!(read_in::by_the_functions_of_its_fields(), read_in::a_variant_by_hand(), read_in::a_visitor_that_gives_what_is_asked(),
         read_in::a_visitor_that_is_its_seed(), read_in::an_entry_by_the_name_of_the_trait());
     all!(by_package::a_macro_by_the_caller_s_path(), by_package::a_pointer_of_a_package(), by_package::a_value_of_a_strategy());
+    all!(only_named::two_traits_of_one_word(), only_named::made_by_the_package(), only_named::read_back_by_its_name());
     all!(promised::behind_a_promise(), promised::handed_and_promised(), promised::a_function_named_with_its_type(), promised::a_walk_by_its_name(),
         promised::asked_of_a_string());
     for (up, f) in rec::pairs() {

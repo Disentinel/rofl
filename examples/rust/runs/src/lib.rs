@@ -26,6 +26,7 @@ pub mod macros;
 pub mod parsers;
 pub mod picks;
 pub mod placed;
+pub mod only_named;
 pub mod places;
 pub mod said;
 pub mod shapes;

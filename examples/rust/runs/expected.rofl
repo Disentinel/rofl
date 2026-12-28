@@ -300,6 +300,9 @@ saw_fine("an_entry_by_the_name_of_the_trait").
 saw_fine("a_macro_by_the_caller_s_path").
 saw_fine("a_pointer_of_a_package").
 saw_fine("a_value_of_a_strategy").
+saw_fine("two_traits_of_one_word").
+saw_fine("made_by_the_package").
+saw_fine("read_back_by_its_name").
 saw_fine("behind_a_promise").
 saw_fine("handed_and_promised").
 saw_fine("a_function_named_with_its_type").
@@ -380,6 +383,7 @@ saw_call("Listed::visit_seq", "Row::next_element_seed").
 saw_call("Listed::visit_seq", "Set::from").
 saw_call("Loud::deserialize", "Word::deserialize_any").
 saw_call("Loud::serialize", "Out::serialize_str").
+saw_call("Many::arbitrary", "Step::arbitrary").
 saw_call("Mark::serialize", "Out::serialize_i32").
 saw_call("Mile::twice", "Mile::far").
 saw_call("Mile::twice", "Mile::made").
@@ -447,6 +451,7 @@ saw_call("Shelf::put", "Square::area").
 saw_call("Shell::index", "Row::index").
 saw_call("Size::twice", "Brick::size").
 saw_call("Skip::places", "pair::places").
+saw_call("Step::arbitrary", "Key::arbitrary").
 saw_call("String::read_twice", "String::read").
 saw_call("Swap::put", "Dir::put_at").
 saw_call("T::twice_name", "City::name").
@@ -888,6 +893,8 @@ saw_call("read", "Guide::deserialize").
 saw_call("read", "In::deserialize_struct").
 saw_call("read", "any").
 saw_call("read", "i16::digits").
+saw_call("read_back", "Fault::custom").
+saw_call("read_back_by_its_name", "Bolt::weight").
 saw_call("read_through", "Lid::deref").
 saw_call("run_by_the_library", "Word::len").
 saw_call("run_by_the_library", "word").
@@ -966,6 +973,8 @@ saw_call("twice", "named").
 saw_call("twice", "seen").
 saw_call("two_compared", "Name::eq").
 saw_call("two_compared", "a_card").
+saw_call("two_traits_of_one_word", "read_back").
+saw_call("two_traits_of_one_word", "written").
 saw_call("unless", "Guard::drop").
 saw_call("unwrapped", "first_of").
 saw_call("up_to_and_with", "Mile::far").
@@ -1002,6 +1011,7 @@ saw_call("whoever", "Name::from_byte").
 saw_call("whole", "Mile::sides").
 saw_call("word", "Word::of").
 saw_call("wrapped_by_a_path", "Notes::labelled").
+saw_call("written", "Fault::custom").
 saw_call("written", "Out::serialize_seq").
 saw_call("written", "Out::serialize_struct").
 saw_call("written", "Parts::end").

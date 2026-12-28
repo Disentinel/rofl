@@ -2701,6 +2701,15 @@ comes[rust](dyn, s(W, G), F, X) :- fits[rust](_, F, s(W, G), X), answers[rust](W
 fits[rust](G, F, T0, Z) :- of_open[rust](G, T0), called_on[rust](C, G, Z), fn_around[rust](F, C).
 -- every value made of D stands in one place, and each impl of D that the library runs reads that: the types made are not said again for every impl
 fits[rust](G, far, T0, Z) :- of_open[rust](G, T0), lib_fn[rust](D, G), made_of[rust](D, Z).
+-- `fn f(ops: Large<Vec<Op<Alpha, i8>>>)` of `impl<K: Arbitrary, V: Arbitrary> Arbitrary for Op<K, V>`: what the library makes
+-- by a function of the impl is never made here, and is of the types the crate says
+fits[rust](G, far, T0, Z) :- of_open[rust](G, T0), made_there[rust](D, G), said_of[rust](D, Z).
+made_there[rust](D, G) :- lib_fn[rust](D, G), says_self[rust](R), declared[value](G, R), not rs_self[ast_rs](G, _).
+said_of[rust](D, Z) :- made_there[rust](D, _), has_args[rust](Z, d(D)), written[rust](_, Z), not open_ty[rust](Z).
+-- `#[typetag::serde] impl Component for Lamp`: read back by its name, no line of the crate makes a Lamp
+comes[rust](dyn, t(Tr, none), far, t(D, none)) :- decorated[value](At, I), key[value](At, W), rs_reads_back(W), impl_key[rust](I, Tr), is_trait[rust](Tr), impl_type[rust](I, D).
+edb(rs_reads_back).
+rs_reads_back("typetag::serde"). rs_reads_back("typetag::deserialize").
 made_of[rust](D, Z) :- stands[rust](made, made(D), Z).
 comes[rust](made, made(D), F, Z) :- made_own[rust](F, D, Z).
 fits[rust](G, F, T0, X) :- goes[rust](C, G), call_arg[rust](C, G, I, A), fit_arg[rust](G, I, T0), ty[rust](A, X), fn_around[rust](F, C).
@@ -2883,8 +2892,15 @@ hands_fn[rust](G) :- hands_on[rust](_, _, _, G).
 -- `<Self as PartialEq<[_]>>::eq(self, o)`: a trait of the library asked by its whole name says the impl by itself, the type
 -- before `as` and what the trait is given; `_`, a parameter and what is not said fit any
 pcall[rust](C, G) :- path_call[rust](C, B, Name), whole_name[rust](B, Q, U, W), trait_word[rust](I, W), impl_fn[rust](I, Name, G),
-                     looks_so[rust](Q, K), impl_looks[rust](I, K), not other_gift[rust](U, I).
+                     looks_so[rust](Q, K), impl_looks[rust](I, K), not other_gift[rust](U, I), not other_home[rust](U, I).
 whole_name[rust](B, Q, U, W) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, N), child[ast_rs](N, alias, 0, U), child[ast_rs](N, type, 0, Q), type_word[rust](U, W), not denoted[rust](U).
+-- `<Error as SerError>::custom(m)` of `use serde::{de::Error as DeError, ser::Error as SerError}`: by the name it has there,
+-- and of two traits of one word that a type answers, the one of the same module
+whole_name[rust](B, Q, U, W) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, N), child[ast_rs](N, alias, 0, U), child[ast_rs](N, type, 0, Q), called_at[rust](U, B2), far_name[rust](B2, W).
+other_home[rust](U, I) :- whole_name[rust](_, _, U, W), home[rust](U, M), homed[rust](D, W, I2, M), homed[rust](D, W, I, M2), I != I2, M != M2.
+homed[rust](D, W, I, M) :- trait_word[rust](I, W), implements[value](I, Tn), home[rust](Tn, M), impl_type[rust](I, D).
+home[rust](U, M) :- member[type](U, P, _), rs_path_end[rust](P, M).
+home[rust](U, M) :- whole_name[rust](_, _, U, _), called_at[rust](U, B), renames[rust](B, Q), member[value](Q, P, _), rs_path_end[rust](P, M).
 -- `PartialEq::<&str>::eq(self, &other)`: the type is the first argument's
 pcall[rust](C, G) :- path_call[rust](C, B, Name), gift_name[rust](B, W), trait_word[rust](I, W), impl_fn[rust](I, Name, G), nth[tree](C, 0, A), ty[rust](A, T), sort_ty[rust](T, S),
                      said_for[rust](I, S), implements[value](I, Tn), tyarg[rust](Tn, 0, G2), gift_of[rust](B, G1), looks_so[rust](G1, K), looks_so[rust](G2, K).

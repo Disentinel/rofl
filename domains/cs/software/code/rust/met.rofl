@@ -9,6 +9,7 @@ shape_met(r02c4abec, 162, 2, 0).  -- own_field[rust](V, K, Fd) :- part_of[rust](
 shape_met(r03955de3, 17, 1, 0).  -- put[rust](G, pj(P, As), X) :- calls_by[rust](G, P, As, Y), says[rust](Y, As, X0), solid_at[rust](X0, X).
 shape_met(r03ac0cce, 1, 9, 0).  -- tuple_has[rust](A, I, X) :- rs_k[ast_rs](A, tuple_expression), nth[tree](A, I, X).
 shape_met(r03f815f9, 19, 1, 0).  -- from_far[rust](G, V, U) :- comes[rust](G, V, F, U), far_var[rust](F, U).
+shape_met(r0479cec2, 1, 1, 0).  -- made_there[rust](D, G) :- lib_fn[rust](D, G), says_self[rust](R), declared[value](G, R), not rs_self[ast_rs](G, _).
 shape_met(r07274f3f, 0, 0, 0).  -- is_proj[rust](T) :- path_says[rust](T, _, _).
 shape_met(r0791fafc, 0, 0, 0).  -- is_ref[rust](A) :- lends[rust](A).
 shape_met(r088ae8c6, 595, 876, 9).  -- asked_of[rust](C, X, K, Name) :- asks_tr[rust](C, V, K, Name), fn_around[rust](F, C), far_var[rust](F, V), stands_any[rust](V, X).
@@ -211,6 +212,7 @@ shape_met(r876e4c44, 0, 0, 0).  -- is_value[rust](N) :- ref[value](N, _).
 shape_met(r879558e4, 1, 13, 0).  -- owns_val[rust](B, D) :- begun[rust](B), ty[rust](B, T), has_in[rust](T, D).
 shape_met(r89cf4ef6, 0, 0, 0).  -- callee_node[rust](N) :- callee[value](_, N).
 shape_met(r8aa20336, 397, 5, 0).  -- piece[rust](C, I, D, node(X), open) :- clevel[rust](D), D > 0, ncomp[rust](C, I, M), M >= 2, comp_of[rust](C, I, X).
+shape_met(r8b557ef1, 1, 42, 0).  -- said_of[rust](D, Z) :- made_there[rust](D, _), has_args[rust](Z, d(D)), written[rust](_, Z), not open_ty[rust](Z).
 shape_met(r8c092211, 100, 7, 0).  -- fits[rust](G, F, T0, Y) :- bound_binds[rust](P, As, T0), stands[rust](G, p(P), X), says[rust](X, As, Y), F = far.
 shape_met(r8c9192d7, 7, 1, 2).  -- sort_asked[rust](K, S) :- wants_said[rust](X, N), key_assoc[rust](N, K), sort_ty[rust](X, S).
 shape_met(r8d21a946, 103, 4, 0).  -- drawn[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L).
