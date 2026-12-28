@@ -77,6 +77,8 @@ const spilt = (el: HTMLElement) => !el.isConnected ? [] : [...spills.get(el)?.()
 export const ELK = 'https://cdn.jsdelivr.net/npm/elkjs@0.9.3/lib/elk.bundled.js';
 const CDN: Record<string, string> = { [ELK]: 'sha384-KO35c6PFq7tFxAEx6FtATwL9vOBOmCzQYr7GM0iTr3oO22s7Jc9OkclOH4AV7jwK' };
 let loading: Promise<boolean> | undefined;
-export const graphLibs = (doc: Document, urls = Object.keys(CDN)): Promise<boolean> => loading ??= Promise.all(urls.map((src) => new Promise<boolean>((ok) => {
+const script = (doc: Document, src: string) => new Promise<boolean>((ok) => {
   const s = doc.createElement('script'); s.src = src; if (CDN[src]) { s.integrity = CDN[src]; s.crossOrigin = 'anonymous'; } s.onload = () => ok(true); s.onerror = () => ok(false); setTimeout(() => ok(false), 10000); doc.head.append(s);
-}))).then(() => 'ELK' in globalThis);
+});
+/** A load the network dropped is asked for once more: one failure would leave every graph of the page as text. */
+export const graphLibs = (doc: Document, urls = Object.keys(CDN)): Promise<boolean> => loading ??= Promise.all(urls.map(async (src) => await script(doc, src) || (await new Promise((f) => setTimeout(f, 1000)), script(doc, src)))).then(() => 'ELK' in globalThis);

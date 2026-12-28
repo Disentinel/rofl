@@ -8,10 +8,12 @@ lint_in(runs, rust).             -- a host and what it runs is `runs` too (domai
 lint_instance(by_path_self, 1, 2).
 lint_instance(tcall, 1, 2).
 lint_instance(implicit, 1, 2).
+lint_instance(sd_own, 1, 2).     -- a call of a method of serde and what it runs
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- ran[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- tcall[rust](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- sd_own[rust](C, F, _, _, _, _, _), nth[tree](C, _, A).
 lint_plant(F, A) :- implicit[rust](C, F, _), nth[tree](C, _, A).
 lint_plant(S, V) :- obj_type[rust](Ob, S), fv[rust](Ob, _, V).
 
