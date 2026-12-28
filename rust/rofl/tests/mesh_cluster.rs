@@ -177,3 +177,37 @@ fn a_verb_asks_a_world_on_several_processes() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("ROFL_STORE=lan"), "{}", String::from_utf8_lossy(&refused.stderr));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// A process that cannot take its place says at which address and why, never as want of memory.
+/// Planted: `listen` or the reading of the addresses in `node` left out, and a run ends with 5 or 70.
+#[test]
+fn a_process_that_cannot_take_its_place_says_which_address_and_why() {
+    let dir = std::env::temp_dir().join(format!("rofl-place-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("w.rofl");
+    std::fs::write(&file, "edge(a, b).\npath(X, Y) :- edge(X, Y).\n").unwrap();
+    let refused = |i: usize, addresses: &str, code: i32, says: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        c.args(["load", "--ask", "path(X, Y)"]).arg(&file).env("ROFL_NODE_WAIT", "2");
+        c.env("ROFL_NODE", format!("{i}/2/place")).env("ROFL_STORE", format!("tcp://{addresses}"));
+        let o = c.output().unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(code), "{addresses}: {err}");
+        assert!(err.contains(says) && !err.contains("memory"), "{addresses}: {err}");
+    };
+    let free = ports(2);
+    let (a, b) = (format!("127.0.0.1:{}", free[0]), format!("127.0.0.1:{}", free[1]));
+    let taken = std::net::TcpListener::bind(&a).unwrap();
+    refused(0, &format!("{a},{b}"), 3, &format!("cannot listen at {a}"));
+    refused(1, &format!("{b},{a}"), 3, &format!("cannot listen at {a}"));
+    drop(taken);
+    let after = format!("127.0.0.1:{}", free[0] + 1);
+    let taken = std::net::TcpListener::bind(&after).unwrap();
+    refused(0, &format!("{a},{b}"), 3, &format!("cannot listen at {after}, the port after its own"));
+    drop(taken);
+    refused(0, &format!("127.0.0.1,{b}"), 2, "ROFL_STORE names 127.0.0.1:");
+    refused(1, &format!("{a},127.0.0.1:47x"), 2, "ROFL_STORE names 127.0.0.1:47x:");
+    refused(0, &format!("no-host.invalid:{},{b}", free[0]), 3, "cannot listen at no-host.invalid:");
+    refused(1, &format!("no-host.invalid:{},{b}", free[0]), 3, "no-host.invalid:");
+    std::fs::remove_dir_all(&dir).ok();
+}

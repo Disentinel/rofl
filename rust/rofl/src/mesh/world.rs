@@ -365,7 +365,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>, states: &mut
     let mut lines = src.lines().enumerate();
     let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
     let term = |n: usize, t: &str| -> Result<Val, String> {
-        let (k, v) = t.split_at(t.len().min(2));
+        let (k, v) = t.split_at_checked(2).unwrap_or_default();
         Ok(match k {
             "a " => d.atom(v),
             "s " => d.str(&crate::rofl_parse::unescape_col(v)),
@@ -393,6 +393,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>, states: &mut
                 let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Err(bad(n, "R takes REL BOOK ARITY ROWS")) };
                 let arity: usize = arity.parse().map_err(|_| bad(n, "arity"))?;
                 let rows: usize = rows.parse().map_err(|_| bad(n, "rows"))?;
+                crate::rofl_parse::cells(arity, rows, src.len()).ok_or_else(|| bad(n, "a block of more rows than the text holds"))?;
                 // a relation given facts is `edb(R)`, as a load writes it
                 if rows > 0 {
                     by.entry((EDB.to_string(), 1)).or_default().push(d.atom(rel));
