@@ -267,10 +267,9 @@ api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_sai
 --   api_arg_guard(R, K, I, V, E)   arg I of R.K written V gives E ("" for V: left out)
 edb(api_arg_guard). edb(gate_open_mod).
 gate_open_mod("fs"). gate_open_mod("fs/promises"). gate_open_mod("fs.promises").
-api_arg_guard(M, "open", 1, V, disk_read) :- gate_open_mod(M), open_flag(V, r).
-api_arg_guard(M, "open", 1, V, disk_write) :- gate_open_mod(M), open_flag(V, w).
-api_arg_guard(M, "open", 1, V, disk_read) :- gate_open_mod(M), open_flag(V, rw).
-api_arg_guard(M, "open", 1, V, disk_write) :- gate_open_mod(M), open_flag(V, rw).
+edb(open_flag_does). open_flag_does(disk_read, r). open_flag_does(disk_write, w). open_flag_does(disk_read, rw).
+open_flag_does(disk_write, rw).
+api_arg_guard(M, "open", 1, V, E) :- open_flag_does(E, Way), gate_open_mod(M), open_flag(V, Way).
 api_arg_guard("fs", "openSync", 1, V, E) :- api_arg_guard("fs", "open", 1, V, E).
 edb(open_flag).
 open_flag("", r). open_flag("r", r). open_flag("rs", r). open_flag("sr", r).
@@ -280,10 +279,9 @@ open_flag("w+", rw). open_flag("wx+", rw). open_flag("xw+", rw). open_flag("a+",
 edb(gate_fd_write).
 gate_fd_write("write"). gate_fd_write("writeSync"). gate_fd_write("writeFile"). gate_fd_write("writeFileSync").
 gate_fd_write("appendFile"). gate_fd_write("appendFileSync").
-api_arg_guard("fs", K, 0, 1, stdout) :- gate_fd_write(K).
-api_arg_guard("fs", K, 0, 2, stderr) :- gate_fd_write(K).
-api_arg_guard("fs", K, 0, "/dev/stdout", stdout) :- gate_fd_write(K).
-api_arg_guard("fs", K, 0, "/dev/stderr", stderr) :- gate_fd_write(K).
+edb(fd_stream). fd_stream(1, stdout). fd_stream(2, stderr). fd_stream("/dev/stdout", stdout).
+fd_stream("/dev/stderr", stderr).
+api_arg_guard("fs", K, 0, Fd, Stream) :- fd_stream(Fd, Stream), gate_fd_write(K).
 edb(gate_fd_read).
 gate_fd_read("read"). gate_fd_read("readSync"). gate_fd_read("readFile"). gate_fd_read("readFileSync").
 api_arg_guard("fs", K, 0, 0, stdin) :- gate_fd_read(K).
