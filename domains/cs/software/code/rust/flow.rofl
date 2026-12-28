@@ -52,10 +52,19 @@ copy[rust](fld(V, I), X)   :- pattern_elem[value](P, I, X), crate_ctor[rust](P, 
 by_path_self[rust](C, G) :- calls[rust](C, G, path), binds[value](G, "self").
 ran[rust](C, G) :- sure_call[rust](C, G).
 ran[rust](C, G) :- by_name[rust](C, G).
-copy[rust](A, P) :- ran[rust](C, G), nth[tree](C, I, A), param[value](G, I, P), not by_path_self[rust](C, G).
-copy[rust](A, P) :- by_path_self[rust](C, G), nth[tree](C, I, A), I > 0, J is I - 1, param[value](G, J, P).
+copy[rust](A, P) :- copy_arg[rust](_, A, P).
 copy[rust](A, G) :- by_path_self[rust](C, G), nth[tree](C, 0, A).
 copy[rust](R, G) :- ran[rust](C, G), callee[value](C, M), member[value](M, R, _), binds[value](G, "self"), not by_path_self[rust](C, G).
+-- `x.into()` and `x.parse()` run a `from` that has no `self`: what they are called on is its first argument
+by_wish[rust](C, G, R) :- ran[rust](C, G), callee[value](C, M), member[value](M, R, _), rs_k[ast_rs](M, field_expression),
+                          not nth[tree](C, 0, _), not binds[value](G, "self").
+copy[rust](R, P) :- by_wish[rust](_, G, R), param[value](G, 0, P).
+-- `*p = v`, `p` a parameter: the value lands where the call lends a place to write on (`set(&mut self.day, 3)`). Which value
+-- a call writes there is its own (values.rofl, `lent_gets`), so this is no copy
+writes_lent[rust](C, V, A)  :- writes_param[rust](P, V), copy_arg[rust](C, A, P).
+writes_param[rust](P, V) :- assign[value](_, T, V), unary[value](T, "*", X), ref[value](X, _), denotes[rust](X, P), param_pat[rust](P).
+copy_arg[rust](C, A, P) :- ran[rust](C, G), nth[tree](C, I, A), param[value](G, I, P), not by_path_self[rust](C, G).
+copy_arg[rust](C, A, P) :- by_path_self[rust](C, G), nth[tree](C, I, A), I > 0, J is I - 1, param[value](G, J, P).
 -- results
 copy[rust](E, res(F)) :- returns[value](F, E), body[value](F, E).
 copy[rust](E, res(F)) :- returns[value](R, E), not body[value](R, _), not passes[value](R, E), in_body[rust](F, R).
@@ -103,18 +112,46 @@ std_method("map", from). std_method("and_then", from). std_method("filter_map", 
 std_method("unwrap_or_else", from). std_method("or_else", from). std_method("then", from).
 std_method("unwrap_or", gives). std_method("or_insert", gives). std_method("or", gives). std_method("get_or_insert", gives).
 std_method("entry", out).
+-- the same for the values alone; calls.rofl asks std_method which names are the library's own, and these may be the crate's
+rs_as_another("as_bytes"). rs_as_another("into_bytes"). rs_as_another("into_boxed_str"). rs_as_another("into_string"). rs_as_another("to_str"). rs_as_another("to_string_lossy"). rs_as_another("into_owned"). rs_as_another("into_vec"). rs_as_another("as_os_str"). rs_as_another("as_path"). rs_as_another("to_path_buf"). rs_as_another("into_boxed_slice"). rs_as_another("get_ref"). rs_as_another("into_inner"). rs_as_another("upgrade"). rs_as_another("downgrade").
+-- a text cut at its ends is that text where nothing stood to cut (unknown.rofl says it may be another)
+rs_as_another(Name) :- rs_trims(Name).
+edb(rs_trims).
+rs_trims("trim"). rs_trims("trim_start"). rs_trims("trim_end"). rs_trims("trim_matches"). rs_trims("trim_start_matches").
+rs_trims("trim_end_matches").
+rs_trims("split"). rs_trims("rsplit"). rs_trims("splitn"). rs_trims("rsplitn"). rs_trims("split_inclusive"). rs_trims("split_terminator").
+rs_trims("lines"). rs_trims("split_whitespace"). rs_trims("split_ascii_whitespace").
 
 std_call[rust](C, R, Name) :- callee[value](C, M), member[value](M, R, Name), not resolved[rust](C), not denoted[rust](M).
 place_of[rust](R, B) :- ref[value](R, _), denotes[rust](R, B), local[rust](B).
 place_of[rust](R, fld(S, Key)) :- field_at[rust](R, S, Key).
 place_of[rust](R, Pl) :- unary[value](R, Op, X), rs_through_op(Op), place_of[rust](X, Pl).
 wrap[rust](R, C)  :- std_call[rust](C, R, Name), std_method(Name, out).
+wrap[rust](R, C)  :- std_call[rust](C, R, Name), rs_as_another(Name).
 wrap[rust](A, Pl) :- std_call[rust](C, R, Name), std_method(Name, in), nth[tree](C, _, A), place_of[rust](R, Pl).
-wrap[rust](R, P)  :- std_call[rust](C, R, Name), std_method(Name, each), nth[tree](C, _, Cl), param[value](Cl, _, P).
+wrap[rust](R, P)  :- std_call[rust](C, R, Name), rs_hands_each(Name), nth[tree](C, _, Cl), param[value](Cl, _, P).
+rs_hands_each(Name) :- std_method(Name, each).
+rs_hands_each("map_err").
 wrap[rust](res(Cl), C) :- std_call[rust](C, _, Name), std_method(Name, from), nth[tree](C, _, Cl), body[value](Cl, _).
 wrap[rust](A, C)  :- std_call[rust](C, _, Name), std_method(Name, gives), nth[tree](C, _, A).
 wrap[rust](A, C)  :- callee[value](C, F), std_ctor[rust](F, _), nth[tree](C, _, A).
+-- a function of the library, by the last two words of its path, that gives its argument: `Cow::Borrowed(x)`, `str::from_utf8(x)`
+wrap[rust](A, C)  :- callee[value](C, F), member[value](F, P, N), rs_hands_on(W, N), path_end[rust](P, W), not resolved[rust](C),
+                     nth[tree](C, 0, A).
+wrap[rust](A, C)  :- callee[value](C, F), ref[value](F, N), rs_from_utf8(N), not denoted[rust](F), nth[tree](C, 0, A).   -- under `use std::str::from_utf8`
+edb(rs_from_utf8).
+rs_from_utf8("from_utf8"). rs_from_utf8("from_utf8_unchecked").
+path_end[rust](P, W) :- ref[value](P, W).
+path_end[rust](P, W) :- member[value](P, _, W).
+edb(rs_hands_on).
+rs_hands_on("Cow", "Borrowed"). rs_hands_on("Cow", "Owned"). rs_hands_on("Cow", "from"). rs_hands_on("Box", "new"). rs_hands_on("Box", "from").
+rs_hands_on("Rc", "new"). rs_hands_on("Rc", "from"). rs_hands_on("Rc", "clone"). rs_hands_on("Arc", "new"). rs_hands_on("Arc", "from").
+rs_hands_on("Arc", "clone"). rs_hands_on("Cell", "new"). rs_hands_on("RefCell", "new"). rs_hands_on("Mutex", "new"). rs_hands_on("RwLock", "new").
+rs_hands_on("String", "from"). rs_hands_on("String", "from_utf8"). rs_hands_on("String", "from_utf8_lossy").
+rs_hands_on("String", "from_utf8_unchecked"). rs_hands_on("str", "from_utf8"). rs_hands_on("str", "from_utf8_unchecked").
+rs_hands_on("Vec", "from"). rs_hands_on("Path", "new"). rs_hands_on("PathBuf", "from"). rs_hands_on("OsStr", "new"). rs_hands_on("OsString", "from").
 wrap[rust](X, A)  :- mark[value](A, array), nth[tree](A, _, X).
+wrap[rust](X, A)  :- macro_word[rust](A, "vec!"), nth[tree](A, _, X), not vec_count[rust](A, X).
 wrap[rust](O, N)  :- member_expr[value](N, O, _).
 wrap[rust](O, N)  :- member[value](N, O, Key), int is type_of(Key).
 wrap[rust](V, Pl) :- assign[value](_, T, V), member_expr[value](T, O, _), place_of[rust](O, Pl).

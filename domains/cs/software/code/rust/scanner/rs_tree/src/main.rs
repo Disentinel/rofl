@@ -160,7 +160,10 @@ fn q(s: &str) -> String {
             '"' => o.push_str("\\\""),
             '\\' => o.push_str("\\\\"),
             '\n' => o.push_str("\\n"),
-            c if c.is_control() => {}
+            '\t' => o.push_str("\\t"),
+            '\r' => o.push_str("\\r"),
+            // the other control characters are said by their number, as the source writes them
+            c if c.is_control() => o.push_str(&format!("\\\\u{{{:x}}}", c as u32)),
             c => o.push(c),
         }
     }
@@ -168,16 +171,24 @@ fn q(s: &str) -> String {
     o
 }
 
+fn numbered(hex: &str) -> Option<char> {
+    u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)
+}
+
 /// a string literal's text as it evaluates, for the escapes a name or a flag can hold
 fn cooked(raw: &str) -> String {
     let mut o = String::new();
-    let mut it = raw.chars();
+    let mut it = raw.chars().peekable();
     while let Some(c) = it.next() {
         if c != '\\' {
             o.push(c);
             continue;
         }
         match it.next() {
+            // a character by its number, `\x41` and `\u{29B6}`; a line broken in the text joins the next one's first word
+            Some('x') => o.extend(numbered(&it.by_ref().take(2).collect::<String>())),
+            Some('u') => o.extend(numbered(&it.by_ref().skip(1).take_while(|c| *c != '}').filter(|c| *c != '_').collect::<String>())),
+            Some('\n') => while it.next_if(|c| c.is_whitespace()).is_some() {},
             Some('n') => o.push('\n'),
             Some('t') => o.push('\t'),
             Some('r') => o.push('\r'),

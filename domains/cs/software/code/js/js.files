@@ -45,6 +45,7 @@ rules/js-walk-sources.rofl
 rules/js-walk-closures.rofl
 rules/js-walk-arms.rofl
 rules/js-walk-lists.rofl
+rules/js-walk-rows.rofl
 rules/js-walk-literals.rofl
 rules/js-walk-questions.rofl
 rules/js-walk-copies.rofl

@@ -569,7 +569,6 @@ whole_decl[flow](F)   :- class_or_namespace[code](F).
 many_binders[flow](E)   :- sees_binder[code](E, A), sees_binder[code](E, B), A != B.
 many_binders[flow](E)   :- sees_decl[code](E, A), sees_decl[code](E, B), A != B.
 many_binders[flow](E)   :- sees_binder[code](E, _), sees_decl[code](E, _).
-reassigned[flow](D)     :- assign_binder[code](_, D).
 
 -- The objects whose members can be known, and the classes whose prototype they read.
 receivable[flow](O) :- obj_lit[code](O).

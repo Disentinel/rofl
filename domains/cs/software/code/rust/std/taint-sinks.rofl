@@ -1,0 +1,65 @@
+-- taint-sinks.rofl — MORE CALLS WHERE AN INPUT OF RUST GOES OUT, beside the ones taint.rofl reads off std's effects: a file opened by an
+-- OpenOptions, the second path of a copy or a link, the same calls of a library that gives std's files and commands again
+-- (tokio, async-std, fs-err), the address an http client is given, and a foreign function called by its path.
+--
+--   rs_sink_arg[rust](C, A, K)     the call C hands its argument A to a sink of the kind K (path, command, request, ffi)
+--   rs_twin[rust](Q, R)            the path Q of a library is std's R again: "tokio::fs::File" is "File", "tokio::fs" "std::fs"
+--   rs_twin_val[rust](X, T)        the expression X is such a library's own T: an OpenOptions, a Command
+
+imports(rust, code). imports(rust, taint).
+
+edb(rs_twin_of). edb(rs_two_paths). edb(rs_twin_type). edb(rs_http_fn). edb(rs_http_m). edb(rs_http_type). edb(rs_opens_m).
+rs_twin_of("tokio", "fs"). rs_twin_of("async_std", "fs"). rs_twin_of("smol", "fs"). rs_twin_of("tokio", "process").
+rs_twin_of("async_std", "process"). rs_twin_of("smol", "process").
+rs_two_paths("std::fs", "copy"). rs_two_paths("std::fs", "rename"). rs_two_paths("std::fs", "hard_link").
+rs_two_paths("std::fs", "soft_link").
+rs_twin_type("OpenOptions"). rs_twin_type("Command"). rs_twin_type("File"). rs_twin_type("DirBuilder").
+rs_opens_m("OpenOptions", "open"). rs_opens_m("DirBuilder", "create").
+
+-- ===================================================================== STD'S FILES AND COMMANDS GIVEN AGAIN
+rs_twin[rust](Q, R) :- path_call(_, Q, _), rs_twin_seg[rust](Q, M, 2), R is concat("std::", M).
+rs_twin[rust](Q, T) :- path_call(_, Q, _), rs_twin_seg[rust](Q, _, 3), T is str_seg(Q, "::", 2).
+rs_twin[rust](Q, "std::fs") :- path_call(_, Q, _), Q = "fs_err".
+rs_twin[rust](Q, "std::fs") :- path_call(_, Q, _), Q = "fs_err::tokio".
+rs_twin_seg[rust](Q, M, N) :- path_call(_, Q, _), N is str_segs(Q, "::"), N > 1, L is str_seg(Q, "::", 0), M is str_seg(Q, "::", 1), rs_twin_of(L, M).
+rs_twin_call[rust](C, R, K) :- path_call(C, Q, K), rs_twin[rust](Q, R).
+rs_sink_arg[rust](C, A, path) :- rs_twin_call[rust](C, R, K), api_effect(rust, R, K, E), rs_taint_path(E), nth[tree](C, 0, A).
+rs_source[rust](C, file) :- rs_twin_call[rust](C, R, K), api_effect(rust, R, K, disk_read).
+-- a value of the library's type: made by its constructor, along a chain of its methods, by the name it was given
+rs_twin_val[rust](C, T) :- rs_twin_call[rust](C, T, _), rs_twin_type(T).
+rs_twin_val[rust](C, T) :- mcall(C, R, N), rs_twin_val[rust](R, T), std_ret(_, T, N, T).
+rs_twin_val[rust](N, T) :- ref[value](N, _), denotes[rust](N, B), rs_twin_held[rust](B, T).
+rs_twin_held[rust](B, T) :- assign[value](_, B, V), rs_twin_val[rust](V, T), local[rust](B).
+rs_twin_val[rust](X, T) :- unary[value](X, _, Y), rs_twin_val[rust](Y, T).
+rs_twin_val[rust](X, T) :- passes[value](X, Y), rs_twin_val[rust](Y, T).
+rs_made_of[rust](R, T) :- rs_twin_val[rust](R, T).
+rs_made_of[rust](R, T) :- mcall(_, R, _), rt(R, T), rs_twin_type(T).
+
+-- ===================================================================== A FILE OPENED, AND THE SECOND PATH OF TWO
+rs_sink_arg[rust](C, A, path) :- mcall(C, R, N), rs_opens_m(T, N), rs_made_of[rust](R, T), nth[tree](C, 0, A).
+rs_sink_arg[rust](C, A, path) :- call_at(C, R, K), rs_two_paths(R, K), nth[tree](C, 1, A).
+rs_sink_arg[rust](C, A, path) :- rs_twin_call[rust](C, R, K), rs_two_paths(R, K), nth[tree](C, 1, A).
+-- a link: the place it is made at, and where it leads
+rs_link_call[rust](C) :- path_call(C, Q, K), rs_link_fn(Q, K), not own_call(C).
+edb(rs_link_fn). rs_link_fn("std::os::unix::fs", "symlink"). rs_link_fn("std::os::windows::fs", "symlink_file").
+rs_link_fn("std::os::windows::fs", "symlink_dir"). rs_link_fn("tokio::fs", "symlink"). rs_link_fn("tokio::fs", "symlink_file").
+rs_link_fn("tokio::fs", "symlink_dir").
+rs_sink_arg[rust](C, A, path) :- rs_link_call[rust](C), nth[tree](C, _, A).
+-- a library's Command run
+rs_sink_arg[rust](C, R, command) :- mcall(C, R, N), rs_twin_val[rust](R, "Command"), api_effect(rust, "Command", N, proc_spawn).
+
+-- ===================================================================== AN ADDRESS HANDED TO AN HTTP CLIENT
+rs_http_fn("reqwest", "get"). rs_http_fn("reqwest::blocking", "get"). rs_http_fn("ureq", "get"). rs_http_fn("ureq", "post").
+rs_http_fn("ureq", "put"). rs_http_fn("ureq", "delete"). rs_http_fn("ureq", "head").
+rs_http_type("reqwest::Client"). rs_http_type("reqwest::blocking::Client"). rs_http_type("curl::easy::Easy").
+rs_http_type("ureq::Agent").
+rs_http_m("get"). rs_http_m("post"). rs_http_m("put"). rs_http_m("patch"). rs_http_m("delete"). rs_http_m("head"). rs_http_m("url").
+rs_sink_arg[rust](C, A, request) :- path_call(C, Q, K), rs_http_fn(Q, K), nth[tree](C, 0, A).
+rs_sink_arg[rust](C, A, request) :- mcall(C, R, N), rs_http_m(N), rs_http_val[rust](R), nth[tree](C, 0, A).
+rs_http_val[rust](C) :- path_call(C, Q, _), rs_http_type(Q).
+rs_http_val[rust](X) :- passes[value](X, Y), rs_http_val[rust](Y).
+rs_http_val[rust](N) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rs_http_val[rust](V), local[rust](B).
+
+-- ===================================================================== A FOREIGN FUNCTION CALLED BY ITS PATH: `ffi::write(p)`
+rs_sink_arg[rust](C, A, ffi) :- callee[value](C, F), member[value](F, _, Name), rs_k[ast_rs](F, scoped_identifier), rs_foreign_fn[rust](Name),
+                                not runs[rust](C, _), nth[tree](C, _, A).

@@ -233,6 +233,7 @@ check[checks]("rust/rofl/tests/lattice_scale.rs", "single_source_shortest_paths_
 check[checks]("rust/rofl/tests/lattice_scale.rs", "all_pairs_shortest_and_widest_paths_are_floyds", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "without_the_declaration_a_cycle_enumerates_until_the_budget", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "deep_zero_weight_ties_close_in_near_linear_time", test).
+check[checks]("rust/rofl/tests/lattice_scale.rs", "a_cell_that_improved_many_times_goes_in_linear_time", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "a_hole_withdraws_a_long_chain_in_linear_time", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "self_support_is_judged_by_existence_on_zero_weight_ties", test).
 check[checks]("rust/rofl/tests/lattice_scale.rs", "self_support_is_judged_by_existence_when_a_firing_reads_two_cells", test).
@@ -782,6 +783,7 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-paths", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-promises", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-proxy", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-questions", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-rows", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-sources", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-tables", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
@@ -1425,6 +1427,7 @@ check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).
+check[checks]("facts/goldens.rofl", "rust_values", world).
 check[checks]("facts/goldens.rofl", "safety_names", world).
 check[checks]("facts/goldens.rofl", "scan_requests", world).
 check[checks]("facts/goldens.rofl", "sealed_provenance", world).

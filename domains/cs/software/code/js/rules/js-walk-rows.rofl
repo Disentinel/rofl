@@ -1,0 +1,118 @@
+-- js-walk-rows.rofl — A ROW KEPT IN A LIST OF AN OBJECT IS THAT OBJECT'S. `add(path, handler) { this.routes.push({ path, handler }) }`, and later
+-- `app.routes.map(r => r.handler())`: what is run there was handed to `app.add` and to no other object of the class. A part of the walk (js-walk.rofl
+-- says what a job is).
+--   row_param[walk](E, K, M, I)      the row E holds under K the parameter I of M, the method that puts it there
+--   row_kept[walk](P, E)             E lies in the list of the place P, `key(CD, el(routes))`
+--   row_comes[walk](O, M, I, R)      the question R, asked of the rows of O, is of what M was handed at I when it ran on O
+
+row_kept[walk](key(A, el(K)), E) :- kept[walk](A, el(K), V), row_laid[walk](V, E), one_list[walk](A, K).
+row_laid[walk](V, V)         :- literal_obj[walk](V), kept[walk](_, el(_), V).
+row_laid[walk](V, E)         :- kept[walk](_, el(_), V), sees_binder[code](V, D), decl[value](D, const), decl_value[flow](D, E), literal_obj[walk](E).
+-- (a list that came from elsewhere, `this.routes = given ?? []`, holds the rows of others too)
+one_list[walk](A, K)         :- listed[walk](A, K), not list_from[walk](A, K).
+list_from[walk](A, K)        :- sets_this[walk](A, K, V), not fresh_list[walk](V).
+fresh_list[walk](V)          :- array[value](V).
+fresh_list[walk](V)          :- es_instance[flow](V, _, _), not made_of_list[walk](V).
+made_of_list[walk](V)        :- es_instance[flow](V, _, _), arg_at[flow](V, 0, A), not array[value](A).
+row_param[walk](E, K, M, I)  :- row_kept[walk](_, E), has[walk](E, K, V), param[walk](V, M, I), inside[tree](M, E), run_on_object[walk](M), not no_object[walk](V), not in_arm[walk](V).
+row_key[walk](P, E, K)       :- row_kept[walk](P, E), row_param[walk](E, K, _, _).
+-- what is run on an object: a method, and a function the class puts on `this`, `this.on = (path, handler) => ..`
+run_on_object[walk](M)       :- class_method[code](_, M), not a_ctor[walk](M).
+run_on_object[walk](M)       :- private_method[code](M).
+run_on_object[walk](F)       :- laid_on_this[walk](F).
+laid_on_this[walk](F)        :- in_class[walk](T, _), puts[walk](T, _, F), fn_value[flow](F).
+
+-- the row does not hand the question on by itself (js-walk-questions.rofl, `row_apart`): it goes by the object
+row_apart[walk](E, K, fd(P)) :- row_key[walk](P, E, K).
+row_comes[walk](O, M, I, R)  :- row_asked[walk](O, P, K, R), row_key[walk](P, E, K), row_param[walk](E, K, M, I).
+-- (what is written on the row later, `item.part = item.make()`, answers for it too)
+lands[walk](V, R)            :- row_asked[walk](_, P, K, R), row_key[walk](P, E, K), written[walk](E, K, V).
+row_open[walk](O, P, T)      :- of[walk](O, P, T), row_kept[walk](P, _).
+row_asked[walk](O, P, K, R)  :- row_open[walk](O, P, T), asks_by[walk](T, K, R).
+row_asked[walk](O, P, K, R)  :- row_open[walk](O, P, T), jobs[walk](T, at(K, R)), row_key[walk](P, _, K).
+row_asked[walk](O, P, K, R)  :- row_open[walk](O, P, T), jobs[walk](T, U), asks_by[walk](U, K, R).
+rd_t[walk](rd(T, K))         :- row_asked[walk](_, _, K, rd(T, K)).
+-- (what stands behind a question asked once, `rd(T, K)`)
+row_behind[walk](O, P, U)    :- row_open[walk](O, P, T), jobs[walk](T, U), rd_t[walk](U).
+read_open[walk](U)           :- row_behind[walk](_, _, U).
+row_asked[walk](O, P, K, R)  :- row_behind[walk](O, P, U), rd_at[walk](U, K, R), row_key[walk](P, _, K).
+row_asked[walk](O, P, K, R)  :- row_behind[walk](O, P, U), rd_un[walk](U, W), asks_by[walk](W, K, R).
+-- ...up to the method that called it on `this`
+row_comes[walk](O, N, L, R)  :- row_comes[walk](O, M, I, R), on_this_hands[walk](M, I, A), is_param[walk](A, N, L), run_on_object[walk](N).
+row_lands[walk](A, O, M, I)  :- row_comes[walk](O, M, I, _), on_this_hands[walk](M, I, A), not of_method[walk](A).
+of_method[walk](A)           :- is_param[walk](A, N, _), run_on_object[walk](N).
+of_method[walk](A)           :- rest_el[walk](A, N, _).
+-- (`parts.forEach(part => this.#add(path, part))`: what is asked of the row is asked of the element handed there)
+used_here[walk](A)           :- far_el[walk](A, _), row_into[walk](M, I), on_this_hands[walk](M, I, A).
+-- `on(path, ...handlers) { handlers.forEach(h => this.#add(path, h)) }`: one of all that `on` was handed from there on, and of what it puts in itself
+rest_el[walk](A, N, P)       :- far_el[walk](A, X), rest[walk](X, N, P), run_on_object[walk](N).
+row_comes[walk](O, N, rest, R) :- row_comes[walk](O, M, I, R), on_this_hands[walk](M, I, A), rest_el[walk](A, N, _).
+rest_put[walk](N, V)         :- rest_el[walk](_, N, P), rest[walk](X, N, P), put_in[walk](X, V).
+row_comes[walk](O, N, L, R)  :- row_comes[walk](O, N, rest, R), rest_put[walk](N, V), is_param[walk](V, N, L).
+row_lands[walk](V, O, N, rest) :- row_comes[walk](O, N, rest, _), rest_put[walk](N, V), not of_method[walk](V).
+row_lands[walk](A, O, N, rest) :- rows_ask[walk](O, N, rest), rest_el[walk](_, N, P), runs_for[walk](O, C, N), arg[walk](C, I, A), I >= P.
+-- WHAT LANDED THERE IS ASKED ONCE: `rw(O, M, I)`, all that the rows of O ask of what M was handed at I
+does[walk](A, rw(O, M, I))   :- row_lands[walk](A, O, M, I).
+rows_ask[walk](O, M, I)      :- row_comes[walk](O, M, I, _).
+tok_b[walk](rw(O, M, I))     :- rows_ask[walk](O, M, I).
+base_t[walk](rw(O, M, I))    :- rows_ask[walk](O, M, I).
+jobs[walk](rw(O, M, I), R)   :- row_comes[walk](O, M, I, R), rd_t[walk](R).
+jobs[walk](rw(O, M, I), J)   :- row_comes[walk](O, M, I, R), jobs[walk](R, J), free[walk](J).
+jobs[walk](rw(O, M, I), back(T)) :- row_comes[walk](O, M, I, back(T)).
+jobs[walk](rw(O, M, I), back(T)) :- row_comes[walk](O, M, I, R), jobs[walk](R, back(T)).
+does[walk](A, run(C))        :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, run(C)).
+does[walk](A, run_on(U, C))  :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, run_on(U, C)).
+does[walk](A, own(U, T))     :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, own(U, T)).
+on_this_hands[walk](M, I, A) :- hands_inside[walk](_, M, I, A).
+on_this_hands[walk](M, I, A) :- called_private[walk](S, M, T), of_scope[walk](T), arg[walk](S, I, A).
+called_private[walk](S, M, T) :- callee[walk](S, N), private_binds[code](N, M), private_method[code](M), object_of[code](N, T).
+-- (which object a call of such a method is made on is worked out for these methods alone)
+bound[walk](M)               :- row_into[walk](M, _).
+row_into[walk](M, I)         :- row_param[walk](_, _, M, I).
+row_into[walk](N, L)         :- row_into[walk](M, I), on_this_hands[walk](M, I, A), is_param[walk](A, N, L), run_on_object[walk](N).
+row_into[walk](N, rest)      :- row_into[walk](M, I), on_this_hands[walk](M, I, A), rest_el[walk](A, N, _).
+row_into[walk](N, L)         :- row_into[walk](N, rest), rest_put[walk](N, V), is_param[walk](V, N, L).
+-- the methods whose hands lead into the place P
+puts_to[walk](P, M)          :- row_key[walk](P, E, K), row_param[walk](E, K, M, _).
+puts_to[walk](P, N)          :- puts_to[walk](P, M), on_this_hands[walk](M, _, A), of_params[walk](A, N).
+rows_told[walk](O, M)         :- row_asked[walk](O, P, _, _), puts_to[walk](P, M).
+of_params[walk](A, N)        :- is_param[walk](A, N, _), run_on_object[walk](N).
+of_params[walk](A, N)        :- rest_el[walk](A, N, _).
+-- the calls C of M on the object O, `app.add(path, handler)`..
+row_lands[walk](A, O, M, I)  :- rows_ask[walk](O, M, I), runs_for[walk](O, C, M), arg[walk](C, I, A).
+runs_for[walk](O, C, M)      :- row_into[walk](M, _), runs_on[walk](O, C, M).
+runs_for[walk](O, C, F)      :- row_into[walk](F, _), ran[walk](O, C, F).
+-- (what the class asks of its own list, `for (const r of this.routes) r.handler()`, is asked of every object of it)
+runs_for[walk](any(CD), C, M) :- rows_told[walk](any(CD), M), runs[walk](C, M).
+-- (`sub.#add(path, handler)` on another object of the class: which one is not told)
+runs_for[walk](O, S, M)      :- rows_told[walk](O, M), called_private[walk](S, M, T), not of_scope[walk](T).
+-- `clone.routes = this.routes`: one list under two objects, and what is put in by the one lies in the other
+runs_for[walk](O, C, M)      :- rows_told[walk](O, M), runs_shared[walk](C, M).
+runs_shared[walk](C, M)      :- shares_list[walk](U), runs_for[walk](U, C, M).
+shares_list[walk](U)         :- lent_list[walk](O), obj_new[walk](E, O), obj_new[walk](E, U).
+lent_list[walk](O)           :- put_on[walk](O, K, V), listed[walk](_, K), not fresh_list[walk](V).
+lent_list[walk](O)           :- laid_o[walk](O, K, V), listed[walk](_, K), not fresh_list[walk](V).
+
+-- WHOSE LIST IS LENT. `clone() { const c = new App(); c.routes = this.routes; return c }`, `base(p) { const s = this.clone(); s.p = p; return s }`: what is
+-- asked of the list of such a copy is asked of the objects it was made from, `app.base('/x')`, and not of every object of the class.
+--   lender[walk](M, V)     the method M gives back a copy that was given V, a list of its own object
+--   lent_well[walk](V)    V goes to such copies alone, and each of them is given back or used where it was made
+lent_at[walk](V, M, X)       :- assign[value](A, L, V), plain_assign[flow](A), object_of[code](L, R), sees_binder[code](R, X), decl[value](X, const), decl_value[flow](X, E),
+                             construct[value](E), own_mem[walk](CD, V, K), listed[walk](CD, K), nearest_v[flow](M, A).
+lender[walk](M, V)            :- lent_at[walk](V, M, X), copy_out[walk](M, X).
+lender[walk](N, V)            :- lender[walk](M, V), calls_own[walk](S, N, M), call_returns[flow](N, S).
+lender[walk](N, V)            :- lender[walk](M, V), calls_own[walk](S, N, M), decl_value[flow](X, S), copy_out[walk](N, X).
+copy_out[walk](M, X)       :- copy_name[walk](X), sees_binder[code](U, X), call_returns[flow](M, U).
+copy_name[walk](X)           :- lent_at[walk](_, _, X).
+copy_name[walk](X)           :- lender[walk](M, _), calls_own[walk](S, _, M), decl_value[flow](X, S).
+calls_own[walk](S, N, M)     :- callee[value](S, Q), own_mem[walk](CD, Q, K), field[walk](CD, K, M), is_fn[walk](M), nearest_v[flow](N, S).
+calls_own[walk](S, N, M)     :- called_private[walk](S, M, T), in_class[walk](T, _), nearest_v[flow](N, S).
+lent_well[walk](V)           :- lender[walk](_, V), not lent_odd[walk](V).
+lent_odd[walk](V)            :- lent_at[walk](V, _, X), copy_strays[walk](X).
+lent_odd[walk](V)            :- lender[walk](M, V), calls_own[walk](S, _, M), decl_value[flow](X, S), copy_strays[walk](X).
+lent_odd[walk](V)            :- lender[walk](M, V), calls_own[walk](S, _, M), not decl_value[flow](_, S), not call_returns[flow](_, S).
+copy_strays[walk](X)         :- copy_name[walk](X), sees_binder[code](U, X), ref[value](U, _), not call_returns[flow](_, U), not object_of[code](_, U).
+need[walk](U, K, T)          :- need[walk](O, K, T), copy_holds[walk](O, K, V), lent_by[walk](U, V).
+copy_holds[walk](O, K, V)    :- lent_well[walk](V), put_on[walk](O, K, V).
+copy_holds[walk](O, K, V)    :- lent_well[walk](V), laid_o[walk](O, K, V).
+lent_by[walk](U, V)          :- lender[walk](M, V), runs[walk](C, M), not calls_own[walk](C, _, M), called[walk](U, C).
