@@ -7108,6 +7108,196 @@ attr[ast_oxc](n9e0f1d194902c204_0e32ero1b1u9d, generator, false).
 attr[ast_oxc](n9e0f1d194902c204_0e32ero1b1u9d, async, false).
 attr[ast_oxc](n9e0f1d194902c204_0e32ero1b1u9d, declare, false).
 child[ast_oxc](n9e0f1d194902c204_root, body, 56, n9e0f1d194902c204_0e32ero1b1u9d).
+node[ast_oxc](n9e0f1d194902c204_lj5inao332h89, function, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_lj5inao332h89, 295).
+end[ast_oxc](n9e0f1d194902c204_lj5inao332h89, 297).
+node[ast_oxc](n9e0f1d194902c204_j3tho8boilqa4, binding_identifier, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_j3tho8boilqa4, 295).
+attr[ast_oxc](n9e0f1d194902c204_j3tho8boilqa4, name, "clean_two_dots_and_more").
+child[ast_oxc](n9e0f1d194902c204_lj5inao332h89, id, 0, n9e0f1d194902c204_j3tho8boilqa4).
+node[ast_oxc](n9e0f1d194902c204_do1373vgqjn51, formal_parameters, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_do1373vgqjn51, 295).
+attr[ast_oxc](n9e0f1d194902c204_do1373vgqjn51, kind, "FormalParameter").
+child[ast_oxc](n9e0f1d194902c204_lj5inao332h89, params, 0, n9e0f1d194902c204_do1373vgqjn51).
+node[ast_oxc](n9e0f1d194902c204_suf6tvfdhen69, function_body, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_suf6tvfdhen69, 295).
+node[ast_oxc](n9e0f1d194902c204_0c78ulakqbihc, expression_statement, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_0c78ulakqbihc, 296).
+node[ast_oxc](n9e0f1d194902c204_7m8roj2jcg5d8, call_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_7m8roj2jcg5d8, 296).
+attr[ast_oxc](n9e0f1d194902c204_7m8roj2jcg5d8, optional, false).
+node[ast_oxc](n9e0f1d194902c204_es6kg51dh3nf9, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_es6kg51dh3nf9, 296).
+attr[ast_oxc](n9e0f1d194902c204_es6kg51dh3nf9, optional, false).
+node[ast_oxc](n9e0f1d194902c204_lgaornia9mv74, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_lgaornia9mv74, 296).
+attr[ast_oxc](n9e0f1d194902c204_lgaornia9mv74, name, "fs").
+child[ast_oxc](n9e0f1d194902c204_es6kg51dh3nf9, object, 0, n9e0f1d194902c204_lgaornia9mv74).
+node[ast_oxc](n9e0f1d194902c204_jt0voqd7gindd, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_jt0voqd7gindd, 296).
+attr[ast_oxc](n9e0f1d194902c204_jt0voqd7gindd, name, "readFileSync").
+child[ast_oxc](n9e0f1d194902c204_es6kg51dh3nf9, property, 0, n9e0f1d194902c204_jt0voqd7gindd).
+child[ast_oxc](n9e0f1d194902c204_7m8roj2jcg5d8, callee, 0, n9e0f1d194902c204_es6kg51dh3nf9).
+node[ast_oxc](n9e0f1d194902c204_3g9auhdhdgk99, binary_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_3g9auhdhdgk99, 296).
+attr[ast_oxc](n9e0f1d194902c204_3g9auhdhdgk99, operator, "Addition").
+node[ast_oxc](n9e0f1d194902c204_bsos47bbpch76, binary_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_bsos47bbpch76, 296).
+attr[ast_oxc](n9e0f1d194902c204_bsos47bbpch76, operator, "Addition").
+node[ast_oxc](n9e0f1d194902c204_vnu2p5bv4ofd8, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_vnu2p5bv4ofd8, 296).
+attr[ast_oxc](n9e0f1d194902c204_vnu2p5bv4ofd8, name, "ROOT").
+child[ast_oxc](n9e0f1d194902c204_bsos47bbpch76, left, 0, n9e0f1d194902c204_vnu2p5bv4ofd8).
+node[ast_oxc](n9e0f1d194902c204_0rrvg2e1ga28e, string_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_0rrvg2e1ga28e, 296).
+attr[ast_oxc](n9e0f1d194902c204_0rrvg2e1ga28e, value, "/").
+child[ast_oxc](n9e0f1d194902c204_bsos47bbpch76, right, 0, n9e0f1d194902c204_0rrvg2e1ga28e).
+child[ast_oxc](n9e0f1d194902c204_3g9auhdhdgk99, left, 0, n9e0f1d194902c204_bsos47bbpch76).
+node[ast_oxc](n9e0f1d194902c204_umorr755ab50d, call_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_umorr755ab50d, 296).
+attr[ast_oxc](n9e0f1d194902c204_umorr755ab50d, optional, false).
+node[ast_oxc](n9e0f1d194902c204_9a7ceeqheab55, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_9a7ceeqheab55, 296).
+attr[ast_oxc](n9e0f1d194902c204_9a7ceeqheab55, optional, false).
+node[ast_oxc](n9e0f1d194902c204_n11br74p5m3g6, computed_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_n11br74p5m3g6, 296).
+attr[ast_oxc](n9e0f1d194902c204_n11br74p5m3g6, optional, false).
+node[ast_oxc](n9e0f1d194902c204_fl7to732m3c23, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_fl7to732m3c23, 296).
+attr[ast_oxc](n9e0f1d194902c204_fl7to732m3c23, optional, false).
+node[ast_oxc](n9e0f1d194902c204_q8h8ua59dsih1, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_q8h8ua59dsih1, 296).
+attr[ast_oxc](n9e0f1d194902c204_q8h8ua59dsih1, name, "process").
+child[ast_oxc](n9e0f1d194902c204_fl7to732m3c23, object, 0, n9e0f1d194902c204_q8h8ua59dsih1).
+node[ast_oxc](n9e0f1d194902c204_u067vogrr62j5, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_u067vogrr62j5, 296).
+attr[ast_oxc](n9e0f1d194902c204_u067vogrr62j5, name, "argv").
+child[ast_oxc](n9e0f1d194902c204_fl7to732m3c23, property, 0, n9e0f1d194902c204_u067vogrr62j5).
+child[ast_oxc](n9e0f1d194902c204_n11br74p5m3g6, object, 0, n9e0f1d194902c204_fl7to732m3c23).
+node[ast_oxc](n9e0f1d194902c204_6lnhjbo07us0f, numeric_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_6lnhjbo07us0f, 296).
+attr[ast_oxc](n9e0f1d194902c204_6lnhjbo07us0f, value, 2).
+child[ast_oxc](n9e0f1d194902c204_n11br74p5m3g6, expression, 0, n9e0f1d194902c204_6lnhjbo07us0f).
+child[ast_oxc](n9e0f1d194902c204_9a7ceeqheab55, object, 0, n9e0f1d194902c204_n11br74p5m3g6).
+node[ast_oxc](n9e0f1d194902c204_pnj3ckidon1l9, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_pnj3ckidon1l9, 296).
+attr[ast_oxc](n9e0f1d194902c204_pnj3ckidon1l9, name, "replace").
+child[ast_oxc](n9e0f1d194902c204_9a7ceeqheab55, property, 0, n9e0f1d194902c204_pnj3ckidon1l9).
+child[ast_oxc](n9e0f1d194902c204_umorr755ab50d, callee, 0, n9e0f1d194902c204_9a7ceeqheab55).
+node[ast_oxc](n9e0f1d194902c204_j7iedc7vtk1bc, reg_exp_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_j7iedc7vtk1bc, 296).
+attr[ast_oxc](n9e0f1d194902c204_j7iedc7vtk1bc, regex_pattern_text, "\\.{2,}").
+attr[ast_oxc](n9e0f1d194902c204_j7iedc7vtk1bc, regex_flags, "G").
+child[ast_oxc](n9e0f1d194902c204_umorr755ab50d, arguments, 0, n9e0f1d194902c204_j7iedc7vtk1bc).
+node[ast_oxc](n9e0f1d194902c204_uo2tf2ppq0ldb, string_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_uo2tf2ppq0ldb, 296).
+attr[ast_oxc](n9e0f1d194902c204_uo2tf2ppq0ldb, value, "").
+child[ast_oxc](n9e0f1d194902c204_umorr755ab50d, arguments, 1, n9e0f1d194902c204_uo2tf2ppq0ldb).
+child[ast_oxc](n9e0f1d194902c204_3g9auhdhdgk99, right, 0, n9e0f1d194902c204_umorr755ab50d).
+child[ast_oxc](n9e0f1d194902c204_7m8roj2jcg5d8, arguments, 0, n9e0f1d194902c204_3g9auhdhdgk99).
+child[ast_oxc](n9e0f1d194902c204_0c78ulakqbihc, expression, 0, n9e0f1d194902c204_7m8roj2jcg5d8).
+child[ast_oxc](n9e0f1d194902c204_suf6tvfdhen69, statements, 0, n9e0f1d194902c204_0c78ulakqbihc).
+child[ast_oxc](n9e0f1d194902c204_lj5inao332h89, body, 0, n9e0f1d194902c204_suf6tvfdhen69).
+attr[ast_oxc](n9e0f1d194902c204_lj5inao332h89, type, "FunctionDeclaration").
+attr[ast_oxc](n9e0f1d194902c204_lj5inao332h89, generator, false).
+attr[ast_oxc](n9e0f1d194902c204_lj5inao332h89, async, false).
+attr[ast_oxc](n9e0f1d194902c204_lj5inao332h89, declare, false).
+child[ast_oxc](n9e0f1d194902c204_root, body, 57, n9e0f1d194902c204_lj5inao332h89).
+node[ast_oxc](n9e0f1d194902c204_pj13plun3clme, function, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_pj13plun3clme, 299).
+end[ast_oxc](n9e0f1d194902c204_pj13plun3clme, 301).
+node[ast_oxc](n9e0f1d194902c204_nsbetgp1n5src, binding_identifier, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_nsbetgp1n5src, 299).
+attr[ast_oxc](n9e0f1d194902c204_nsbetgp1n5src, name, "tainted_two_dots_and_a_letter").
+child[ast_oxc](n9e0f1d194902c204_pj13plun3clme, id, 0, n9e0f1d194902c204_nsbetgp1n5src).
+node[ast_oxc](n9e0f1d194902c204_o477klvbs09nc, formal_parameters, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_o477klvbs09nc, 299).
+attr[ast_oxc](n9e0f1d194902c204_o477klvbs09nc, kind, "FormalParameter").
+child[ast_oxc](n9e0f1d194902c204_pj13plun3clme, params, 0, n9e0f1d194902c204_o477klvbs09nc).
+node[ast_oxc](n9e0f1d194902c204_l937kdvdgemb4, function_body, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_l937kdvdgemb4, 299).
+node[ast_oxc](n9e0f1d194902c204_7pi0c5aacpb88, expression_statement, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_7pi0c5aacpb88, 300).
+node[ast_oxc](n9e0f1d194902c204_4i2m2hutouth4, call_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_4i2m2hutouth4, 300).
+attr[ast_oxc](n9e0f1d194902c204_4i2m2hutouth4, optional, false).
+node[ast_oxc](n9e0f1d194902c204_psvm651tfdaj5, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_psvm651tfdaj5, 300).
+attr[ast_oxc](n9e0f1d194902c204_psvm651tfdaj5, optional, false).
+node[ast_oxc](n9e0f1d194902c204_it6ufo2mim396, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_it6ufo2mim396, 300).
+attr[ast_oxc](n9e0f1d194902c204_it6ufo2mim396, name, "fs").
+child[ast_oxc](n9e0f1d194902c204_psvm651tfdaj5, object, 0, n9e0f1d194902c204_it6ufo2mim396).
+node[ast_oxc](n9e0f1d194902c204_uo5naavcl2kh6, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_uo5naavcl2kh6, 300).
+attr[ast_oxc](n9e0f1d194902c204_uo5naavcl2kh6, name, "readFileSync").
+child[ast_oxc](n9e0f1d194902c204_psvm651tfdaj5, property, 0, n9e0f1d194902c204_uo5naavcl2kh6).
+child[ast_oxc](n9e0f1d194902c204_4i2m2hutouth4, callee, 0, n9e0f1d194902c204_psvm651tfdaj5).
+node[ast_oxc](n9e0f1d194902c204_of2o4cs7sakcb, binary_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_of2o4cs7sakcb, 300).
+attr[ast_oxc](n9e0f1d194902c204_of2o4cs7sakcb, operator, "Addition").
+node[ast_oxc](n9e0f1d194902c204_53rkr3m1b2s7f, binary_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_53rkr3m1b2s7f, 300).
+attr[ast_oxc](n9e0f1d194902c204_53rkr3m1b2s7f, operator, "Addition").
+node[ast_oxc](n9e0f1d194902c204_qfeg1m1kq3oec, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_qfeg1m1kq3oec, 300).
+attr[ast_oxc](n9e0f1d194902c204_qfeg1m1kq3oec, name, "ROOT").
+child[ast_oxc](n9e0f1d194902c204_53rkr3m1b2s7f, left, 0, n9e0f1d194902c204_qfeg1m1kq3oec).
+node[ast_oxc](n9e0f1d194902c204_repuk5o1dtgjb, string_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_repuk5o1dtgjb, 300).
+attr[ast_oxc](n9e0f1d194902c204_repuk5o1dtgjb, value, "/").
+child[ast_oxc](n9e0f1d194902c204_53rkr3m1b2s7f, right, 0, n9e0f1d194902c204_repuk5o1dtgjb).
+child[ast_oxc](n9e0f1d194902c204_of2o4cs7sakcb, left, 0, n9e0f1d194902c204_53rkr3m1b2s7f).
+node[ast_oxc](n9e0f1d194902c204_avgsittensmna, call_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_avgsittensmna, 300).
+attr[ast_oxc](n9e0f1d194902c204_avgsittensmna, optional, false).
+node[ast_oxc](n9e0f1d194902c204_u32on4i34e1j2, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_u32on4i34e1j2, 300).
+attr[ast_oxc](n9e0f1d194902c204_u32on4i34e1j2, optional, false).
+node[ast_oxc](n9e0f1d194902c204_ojenot88psnk5, computed_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_ojenot88psnk5, 300).
+attr[ast_oxc](n9e0f1d194902c204_ojenot88psnk5, optional, false).
+node[ast_oxc](n9e0f1d194902c204_3otj1bonkrme6, static_member_expression, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_3otj1bonkrme6, 300).
+attr[ast_oxc](n9e0f1d194902c204_3otj1bonkrme6, optional, false).
+node[ast_oxc](n9e0f1d194902c204_a8fbttve2e6mf, identifier_reference, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_a8fbttve2e6mf, 300).
+attr[ast_oxc](n9e0f1d194902c204_a8fbttve2e6mf, name, "process").
+child[ast_oxc](n9e0f1d194902c204_3otj1bonkrme6, object, 0, n9e0f1d194902c204_a8fbttve2e6mf).
+node[ast_oxc](n9e0f1d194902c204_0gftvp7jee9p6, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_0gftvp7jee9p6, 300).
+attr[ast_oxc](n9e0f1d194902c204_0gftvp7jee9p6, name, "argv").
+child[ast_oxc](n9e0f1d194902c204_3otj1bonkrme6, property, 0, n9e0f1d194902c204_0gftvp7jee9p6).
+child[ast_oxc](n9e0f1d194902c204_ojenot88psnk5, object, 0, n9e0f1d194902c204_3otj1bonkrme6).
+node[ast_oxc](n9e0f1d194902c204_avihalnjbo2ja, numeric_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_avihalnjbo2ja, 300).
+attr[ast_oxc](n9e0f1d194902c204_avihalnjbo2ja, value, 2).
+child[ast_oxc](n9e0f1d194902c204_ojenot88psnk5, expression, 0, n9e0f1d194902c204_avihalnjbo2ja).
+child[ast_oxc](n9e0f1d194902c204_u32on4i34e1j2, object, 0, n9e0f1d194902c204_ojenot88psnk5).
+node[ast_oxc](n9e0f1d194902c204_hs841lr6n3l55, identifier_name, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_hs841lr6n3l55, 300).
+attr[ast_oxc](n9e0f1d194902c204_hs841lr6n3l55, name, "replace").
+child[ast_oxc](n9e0f1d194902c204_u32on4i34e1j2, property, 0, n9e0f1d194902c204_hs841lr6n3l55).
+child[ast_oxc](n9e0f1d194902c204_avgsittensmna, callee, 0, n9e0f1d194902c204_u32on4i34e1j2).
+node[ast_oxc](n9e0f1d194902c204_l3ik08gc86n49, reg_exp_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_l3ik08gc86n49, 300).
+attr[ast_oxc](n9e0f1d194902c204_l3ik08gc86n49, regex_pattern_text, "\\.{2}x").
+attr[ast_oxc](n9e0f1d194902c204_l3ik08gc86n49, regex_flags, "G").
+child[ast_oxc](n9e0f1d194902c204_avgsittensmna, arguments, 0, n9e0f1d194902c204_l3ik08gc86n49).
+node[ast_oxc](n9e0f1d194902c204_1r0dk2nmocav8, string_literal, "src/checks.js").
+line[ast_oxc](n9e0f1d194902c204_1r0dk2nmocav8, 300).
+attr[ast_oxc](n9e0f1d194902c204_1r0dk2nmocav8, value, "").
+child[ast_oxc](n9e0f1d194902c204_avgsittensmna, arguments, 1, n9e0f1d194902c204_1r0dk2nmocav8).
+child[ast_oxc](n9e0f1d194902c204_of2o4cs7sakcb, right, 0, n9e0f1d194902c204_avgsittensmna).
+child[ast_oxc](n9e0f1d194902c204_4i2m2hutouth4, arguments, 0, n9e0f1d194902c204_of2o4cs7sakcb).
+child[ast_oxc](n9e0f1d194902c204_7pi0c5aacpb88, expression, 0, n9e0f1d194902c204_4i2m2hutouth4).
+child[ast_oxc](n9e0f1d194902c204_l937kdvdgemb4, statements, 0, n9e0f1d194902c204_7pi0c5aacpb88).
+child[ast_oxc](n9e0f1d194902c204_pj13plun3clme, body, 0, n9e0f1d194902c204_l937kdvdgemb4).
+attr[ast_oxc](n9e0f1d194902c204_pj13plun3clme, type, "FunctionDeclaration").
+attr[ast_oxc](n9e0f1d194902c204_pj13plun3clme, generator, false).
+attr[ast_oxc](n9e0f1d194902c204_pj13plun3clme, async, false).
+attr[ast_oxc](n9e0f1d194902c204_pj13plun3clme, declare, false).
+child[ast_oxc](n9e0f1d194902c204_root, body, 58, n9e0f1d194902c204_pj13plun3clme).
 file[ast_oxc](n9e0f1d194902c204_root, "src/checks.js").
 node[ast_oxc](ne7da202685f38250_root, program, "src/clean.js").
 line[ast_oxc](ne7da202685f38250_root, 1).

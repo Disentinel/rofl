@@ -291,3 +291,11 @@ function tainted_shell_asked_for() {
 function argument_list() {
   execFile('ls', [process.env.DIR]);
 }
+
+function clean_two_dots_and_more() {
+  fs.readFileSync(ROOT + '/' + process.argv[2].replace(/\.{2,}/g, ''));
+}
+
+function tainted_two_dots_and_a_letter() {
+  fs.readFileSync(ROOT + '/' + process.argv[2].replace(/\.{2}x/g, ''));
+}

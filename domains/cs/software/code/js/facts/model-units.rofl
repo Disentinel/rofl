@@ -1945,6 +1945,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", put_bac
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", put_later).
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", cleaned).
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", taint_clean_call).
+unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", rx_two_up).
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", taint_all_dots).
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", replaces).
 unit_concludes("domains/cs/software/code/js/rules/js-taint-checks.rofl", taint_replaces).

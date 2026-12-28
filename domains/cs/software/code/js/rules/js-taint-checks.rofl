@@ -314,10 +314,13 @@ taint_clean_call("JSON", "stringify", code).
 cleaned[taint](C, K) :- replaces[taint](C, R), rx_all[taint](R), rx_is[taint](R, V), rx_one[taint](V), rx_not[taint](V), taint_kind(K), not rx_harms[taint](V, K).
 cleaned[taint](C, K) :- replaces[taint](C, R), rx_all[taint](R), rx_is[taint](R, V), rx_one[taint](V), rx_bad[taint](V, K).
 cleaned[taint](C, path) :- replaces[taint](C, R), rx_all[taint](R), rx_is[taint](R, V), taint_all_dots(V).
+cleaned[taint](C, path) :- replaces[taint](C, R), rx_all[taint](R), rx_is[taint](R, V), rx_two_up[taint](V).
+-- (two dots and more, by a count that has no upper end)
+rx_two_up[taint](V) :- rx_text[taint](V), N is str_len(V), N = 6, H is str_pre(V, "{2"), H = "\\.", E is str_char(V, 4), E != "}".
 cleaned[taint](C, path) :- replaces[taint](C, R), rx_is[taint](R, V), rx_climbs[taint](V), member_call[flow](C, X, _), in_order[taint](X).
 cleaned[taint](C, path) :- member_call[flow](C, _, "replaceAll"), arg_at[flow](C, 0, A), literal[value](A, "..").
 -- (`\.\.\/` taken out of `....//` leaves `../`)
-edb(taint_all_dots). taint_all_dots("\\.\\."). taint_all_dots("\\.{2,}"). taint_all_dots("\\.\\.+"). taint_all_dots("\\.+").
+edb(taint_all_dots). taint_all_dots("\\.\\."). taint_all_dots("\\.\\.+"). taint_all_dots("\\.+").
 replaces[taint](C, R) :- member_call[flow](C, _, K), taint_replaces(K), arg_at[flow](C, 0, A), rx_at[taint](A, R).
 edb(taint_replaces). taint_replaces("replace"). taint_replaces("replaceAll").
 -- node puts a path that starts at the root in order, and nothing climbs over the root: `path.normalize('/' + p)`, or of the

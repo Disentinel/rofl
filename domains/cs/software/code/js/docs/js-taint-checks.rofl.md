@@ -1208,20 +1208,40 @@ Declared as facts:
    - K is `path`;
 4. if all of:
    - [`replaces`](#replaces)(C, R);
+   - [`rx_all`](#rx_all)(R);
+   - [`rx_is`](#rx_is)(R, V);
+   - [`rx_two_up`](#rx_two_up)(V);
+   - K is `path`.
+
+> (two dots and more, by a count that has no upper end)
+
+<a id="rx_two_up"></a>`rx_two_up`(V) if all of:
+  - [`rx_text`](#rx_text)(V);
+  - N is the length of V;
+  - N is 6;
+  - H is the prefix of V before "{2";
+  - H is "\\.";
+  - E is the character 4 of V;
+  - E differs from "}".
+
+`cleaned`(C, N) either:
+
+1. if all of:
+   - [`replaces`](#replaces)(C, R);
    - [`rx_is`](#rx_is)(R, V);
    - [`rx_climbs`](#rx_climbs)(V);
-   - C [calls a member](js-callgraph.rofl.md#member_call) of a node X some key;
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X some key;
    - [`in_order`](#in_order)(X);
-   - K is `path`;
-5. if all of:
-   - C [calls a member](js-callgraph.rofl.md#member_call) of some node "replaceAll";
+   - N is `path`;
+2. if all of:
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node "replaceAll";
    - C [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
    - [`literal`](#literal)(Y, "..");
-   - K is `path`.
+   - N is `path`.
 
 > (`\.\.\/` taken out of `....//` leaves `../`)
 
-`taint_all_dots` includes "\\.\\.", "\\.{2,}", "\\.\\.+", "\\.+".
+`taint_all_dots` includes "\\.\\.", "\\.\\.+", "\\.+".
 
 <a id="replaces"></a>`replaces`(C, R) if all of:
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key K;
