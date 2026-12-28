@@ -6107,13 +6107,16 @@ work(w_js_a_handler_is_given_to_every_dispatcher,
 work_state(w_js_a_handler_is_given_to_every_dispatcher, open).
 work(w_engine_a_damaged_column_file_ends_in_a_panic,
   "A COLUMN FILE WITH A TERM THAT DOES NOT BEGIN IN ASCII ENDS THE ENGINE IN A PANIC INSTEAD OF A REFUSAL (2026-12-28, found by panic_at of @rust on the engine, seen in a run). `t.split_at(t.len().min(2))` cuts inside a letter: rust/rofl/src/mesh/world.rs:368 and src/rofl_parse.rs:1290, by reading also src/engine/volumes.rs:259 (`e.split_at(2)`). `rofl load` and `rofl ask` then end with 70. A header that promises 99999999999 rows ends as the memory limit reached (exit 5), and nobody is told that the file is damaged. Next: `split_at_checked` and the refusal of the file with its line, and the count of rows held against the length of the file.").
-work_state(w_engine_a_damaged_column_file_ends_in_a_panic, open).
+work_state(w_engine_a_damaged_column_file_ends_in_a_panic, done).
+work_closed_by(w_engine_a_damaged_column_file_ends_in_a_panic, "rust/rofl/tests/columns_damaged.rs").
 work(w_engine_a_busy_port_ends_in_a_panic,
   "NODE 0 OF SEVERAL ENGINES PANICS WHERE THE PORT NEXT TO ITS OWN IS TAKEN (2026-12-28, found by panic_at, seen in a run): `TcpListener::bind(port).expect(..)`, rust/rofl/src/mesh/mod.rs:5096, exit 70. Next: a refusal that names the address.").
-work_state(w_engine_a_busy_port_ends_in_a_panic, open).
+work_state(w_engine_a_busy_port_ends_in_a_panic, done).
+work_closed_by(w_engine_a_busy_port_ends_in_a_panic, "rust/rofl/tests/mesh_cluster.rs").
 work(w_engine_any_fault_of_the_workers_is_said_as_memory,
   "A NODE ADDRESS WITH A SLIP IN IT IS REPORTED AS THE MEMORY LIMIT (2026-12-28, found by the errors @rust says are lost, seen in a run). rust/rofl/src/mesh/mod.rs:3313 panics with \"no thread for the workers: {e}\" for every error of starting them, and src/bin/rofl/memory.rs:84 takes each such panic for a thread the system refused: \"failed to lookup address information\" comes out as \"the system refused the process one more thread\", exit 5. Next: tell the two apart by the kind of the error.").
-work_state(w_engine_any_fault_of_the_workers_is_said_as_memory, open).
+work_state(w_engine_any_fault_of_the_workers_is_said_as_memory, done).
+work_closed_by(w_engine_any_fault_of_the_workers_is_said_as_memory, "rust/rofl/tests/mesh_cluster.rs").
 work(w_engine_scale_measures_fewer_files_in_silence,
   "`rofl explain --scale` MEASURES FEWER FILES THAN IT SAYS WHERE A COPY FAILS (2026-12-28, found by lost_outside, by reading): `let _ = std::fs::copy(..)`, rust/rofl/src/bin/rofl/scale.rs:244 and :200. Next: hand the error on.").
 work_state(w_engine_scale_measures_fewer_files_in_silence, open).
