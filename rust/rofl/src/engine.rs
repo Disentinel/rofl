@@ -578,7 +578,16 @@ pub fn cores() -> usize {
 pub fn memory_said() -> String {
     use std::sync::atomic::Ordering::Relaxed;
     let whose = MEMORY_WHOSE.lock().unwrap().clone();
-    memory_sentence(if whose.is_empty() { "the memory this process may use" } else { &whose }, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
+    let whose = if whose.is_empty() { "the memory this process may use" } else { &whose };
+    let may = MEMORY_LIMIT.load(Relaxed);
+    if SPILL_DISK_FULL.load(Relaxed) {
+        let gb = |b: u64| b as f64 / (1u64 << 30) as f64;
+        return format!(
+            "THE DISK RAN OUT, THEN THE MEMORY: past {:.1} GB of memory the run goes on in {}, where {:.1} GB of it lay at most, and it leaves {:.1} GB there free; free more of that disk and ask again, ask over fewer files, or raise {whose}",
+            gb(may.max(0) as u64), spill_dir().display(), gb(SPILL_PEAK.load(Relaxed).max(0) as u64), gb(spill_reserve())
+        );
+    }
+    memory_sentence(whose, MEMORY_USED.load(Relaxed), may, MEMORY_OWN.load(Relaxed))
 }
 
 pub fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {

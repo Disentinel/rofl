@@ -198,6 +198,8 @@ fn a_world_past_its_budget_spills_and_answers_whole() {
     full.push(("ROFL_SPILL_FILES", "0".into()));
     let r = run(&file, &full);
     assert!(r.err.contains("is full too") && r.err.contains("memory wall"), "a full disk was not said: {}", r.err);
+    let end = r.err.lines().find(|l| l.contains("the world stopped at the memory wall")).unwrap_or_default();
+    assert!(end.contains("THE DISK RAN OUT, THEN THE MEMORY"), "the world's end blames the memory alone: {}", r.err);
     assert!(!r.err.contains("signal"), "a full disk killed the process: {}", r.err);
     assert!(r.rows.len() < base.rows.len(), "a full disk at once still answered whole");
     // some files first, then the disk full: whatever was spilled is read back, the rest stops
