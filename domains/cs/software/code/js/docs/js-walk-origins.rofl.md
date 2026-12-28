@@ -375,7 +375,7 @@ An invocation gets at 0 a node V if all of:
 
 <a id="read_by"></a>`read_by`(R) if [`got_asked`](#got_asked)(something, R).
 
-`enters`(N, G) if all of:
+`could_enter`(N, G) if all of:
   - [`got_asked`](#got_asked)(G, R);
   - [`reader`](js-walk-questions.rofl.md#reader)(R, N);
   - unless a member N [is only written](js-controlflow.rofl.md#only_written).
@@ -526,7 +526,7 @@ A node Y is asked a job N either:
   - [`goes_back`](#goes_back)(L, R);
   - [`rest`](js-text.rofl.md#rest)(R, F, P).
 
-`enters`(D, F) if [`step_run`](#step_run)(X, something, D, something) and [`runs`](js-callgraph.rofl.md#runs)(cl(X, D), F) in the walk.
+`could_enter`(D, F) if [`step_run`](#step_run)(X, something, D, something) and [`runs`](js-callgraph.rofl.md#runs)(cl(X, D), F) in the walk.
 
 In the code:
 

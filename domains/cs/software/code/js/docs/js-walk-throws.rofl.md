@@ -19,12 +19,12 @@ Reads:
 - from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls: [enters](js-named-calls.rofl.md#enters), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-taint-checks, in the taint: [says](js-taint-checks.rofl.md#says), [settles](js-taint-checks.rofl.md#settles)
 - from js-text: [dropped](js-text.rofl.md#dropped), [is_fn](js-text.rofl.md#is_fn), [keyed_set](js-text.rofl.md#keyed_set), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [stored_at](js-text.rofl.md#stored_at), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_iter](js-text.rofl.md#x_iter), [x_nargs](js-text.rofl.md#x_nargs), [x_refuse](js-text.rofl.md#x_refuse), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
-- from js-walk: [hruns](js-walk.rofl.md#hruns)
+- from js-walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
@@ -107,7 +107,7 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 `comes`(X, F), in the walk either:
 
 1. if all of:
-   - [`enters`](js-named-calls.rofl.md#enters)(X, F);
+   - [`enters`](js-walk.rofl.md#enters)(X, F);
    - [`sync`](#sync)(F);
    - unless [`pkg_draws`](js-jsx.rofl.md#pkg_draws)(X, something);
 2. if all of:

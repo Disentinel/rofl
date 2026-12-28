@@ -121,6 +121,10 @@ ran[v8]("heirs.js", "hr.b").
 ran[v8]("heirs.js", "sp.1").
 ran[v8]("heirs.js", "sp.2").
 ran[v8]("heirs.js", "sp.base").
+ran[v8]("key-or-itself.js", "inner").
+ran[v8]("key-or-itself.js", "late as text").
+ran[v8]("key-or-itself.js", "own").
+ran[v8]("key-or-itself.js", "wait on a page").
 ran[v8]("keys.js", "ab").
 ran[v8]("keys.js", "acd").
 ran[v8]("keys.js", "add").
@@ -314,6 +318,12 @@ ran[v8]("turned-past.js", "asked").
 ran[v8]("typed.ts", "t.lit").
 ran[v8]("typed.ts", "t.mine").
 ran[v8]("typed.ts", "t.said").
+ran[v8]("way-of-a-test.js", "by a helper").
+ran[v8]("way-of-a-test.js", "by a name").
+ran[v8]("way-of-a-test.js", "of both").
+ran[v8]("way-of-a-test.js", "of page").
+ran[v8]("way-of-a-test.js", "of text").
+ran[v8]("way-of-a-test.js", "run later").
 ran[v8]("wrapped.js", "bdMake").
 ran[v8]("wrapped.js", "bdPing").
 ran[v8]("wrapped.js", "bdSelf").
@@ -715,6 +725,12 @@ saw[v8]("iter.js", "sortCmp", 1).
 saw[v8]("iter.js", "sorted0", "a").
 saw[v8]("iter.js", "sumLen", 3).
 saw[v8]("iter.js", "uniq0", "u").
+saw[v8]("key-or-itself.js", "a node", "node").
+saw[v8]("key-or-itself.js", "its own", 3).
+saw[v8]("key-or-itself.js", "late", 5).
+saw[v8]("key-or-itself.js", "made", 4).
+saw[v8]("key-or-itself.js", "px", "none").
+saw[v8]("key-or-itself.js", "waits", 2).
 saw[v8]("keys.js", "el", "p").
 saw[v8]("keys.js", "node", "Add").
 saw[v8]("keys.js", "sure", 1).
@@ -1397,6 +1413,9 @@ saw[v8]("values.js", "unaryPlus", 3).
 saw[v8]("values.js", "upper", "AB").
 saw[v8]("values.js", "uri", "a%20b").
 saw[v8]("values.js", "url", "h.example").
+saw[v8]("way-of-a-test.js", "both", 1).
+saw[v8]("way-of-a-test.js", "page", 2).
+saw[v8]("way-of-a-test.js", "text", 1).
 saw[v8]("wrapped.js", "bdMadePing", "p").
 saw[v8]("wrapped.js", "bdSelfWrap", "w").
 saw[v8]("wrapped.js", "bdThis", "w").
