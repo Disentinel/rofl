@@ -114,11 +114,21 @@ fn a_world_of_one_project_is_not_turned_into_anothers() {
     let raised = ask("one.rofl").1;
     let (rows, said) = ask("two.rofl");
     // memory short, the world of the first makes room for a question of the second
-    let short = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "q(X)", "rules.rofl", "two.rofl"]).current_dir(&dir).env("HOME", &dir).env("ROFL_MEMORY", "1M").env_remove("XDG_CACHE_HOME").output().unwrap();
+    // (by a thread nothing waits for: a question that small may end before it lowers the world or says so, so others ask again)
+    let live = || -> Vec<_> { std::fs::read_dir(dir.join(".cache/rofl/worlds")).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "live")).collect() };
+    let first = raised.split_once("worlds/").and_then(|(_, r)| r.split_once(".live")).map(|(n, _)| dir.join(".cache/rofl/worlds").join(format!("{n}.live"))).expect("the first world says where it is live");
+    let stood = live().contains(&first);
+    let lowered = (0..50).any(|n| {
+        let f = format!("more-{n}.rofl");
+        std::fs::write(dir.join(&f), facts(2000 + n)).unwrap();
+        let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "q(X)", "rules.rofl", &f]).current_dir(&dir).env("HOME", &dir).env("ROFL_MEMORY", "1M").env_remove("XDG_CACHE_HOME").output().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        !live().contains(&first)
+    });
     let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("down").current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").output();
     let _ = std::fs::remove_dir_all(&dir);
     assert!(raised.contains("to stay live"), "{raised}");
-    assert!(String::from_utf8_lossy(&short.stderr).contains("asked longest ago is lowered"), "{}", String::from_utf8_lossy(&short.stderr));
+    assert!(stood && lowered, "stood {stood}, lowered {lowered}");
     assert_eq!(rows, 200, "{said}");
     assert!(!said.contains("come and gone") && !said.contains("by delta"), "{said}");
 }
