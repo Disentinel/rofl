@@ -250,6 +250,15 @@ Declared as facts:
 | "promisify-child-process" | "child_process" |
 | "child-process-es6-promise" | "child_process" |
 
+`api_root`(E, Key, "") if all of:
+  - a node D [binds in its pattern](js-dataflow.rofl.md#pat_local) Local at a node T in File;
+  - [`pattern_prop`](#pattern_prop)(P, Key, T);
+  - a node P [may be](#may_be) as `global` Name;
+  - [`global_object`](#global_object)(Name);
+  - [`api_table_root`](#api_table_root)(Key);
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at a node E;
+  - unless [`package_only`](#package_only)(Key).
+
 Declared as facts:
 
 - <a id="node_with_promises"></a>`node_with_promises` — rows in this file

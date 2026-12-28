@@ -23,8 +23,8 @@ Reads:
 - from js-concat, in the flow: [concat_wanted](js-concat.rofl.md#concat_wanted), [parts](js-concat.rofl.md#parts)
 - from js-dataflow, in the code: [this_read](js-dataflow.rofl.md#this_read)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
-- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_table](js-named-calls.rofl.md#by_table), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_table](js-named-calls.rofl.md#by_table), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [param](js-named-calls.rofl.md#param), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [one_name](js-prototypes.rofl.md#one_name)
 - from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
@@ -56,7 +56,7 @@ A node is asked a job J if all of:
   - [`this_asked`](#this_asked)(W, M, Q);
   - an invocation W [calls what is at](js-jsx.rofl.md#callee) a node N;
   - N [reads the key](js-bundles.rofl.md#mem) of it some key;
-  - me(M, W, Q) [hands on](js-named-calls.rofl.md#jobs) J.
+  - me(M, W, Q) [hands on](js-libraries.rofl.md#jobs) J.
 
 <a id="me"></a>`me`(M, W, Q) if [`this_asked`](#this_asked)(W, M, Q).
 
@@ -131,7 +131,7 @@ In the walk:
 1. if some node [is asked](js-bundles.rofl.md#does) what(A) and N is what(A);
 2. if [`kw`](#kw)(X) and N is what(X).
 
-<a id="j_what"></a>`j_what`(T, X) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) what(X).
+<a id="j_what"></a>`j_what`(T, X) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) what(X).
 
 <a id="lit_tok"></a>`lit_tok`(T) if [`j_what`](#j_what)(T, something).
 
@@ -141,8 +141,8 @@ In the walk:
 
 <a id="lit_job"></a>`lit_job`(X) either:
 
-1. if a job X [hands on](js-named-calls.rofl.md#jobs) what(something);
-2. if a job X [hands on](js-named-calls.rofl.md#jobs) a job U and [`lit_tok`](#lit_tok)(U).
+1. if a job X [hands on](js-libraries.rofl.md#jobs) what(something);
+2. if a job X [hands on](js-libraries.rofl.md#jobs) a job U and [`lit_tok`](#lit_tok)(U).
 
 `lit_k`(T, K) if a job T [holds the job](js-walk-questions.rofl.md#j_full) U and [`lit_k`](#lit_k)(U, K).
 
@@ -224,7 +224,7 @@ A node is asked what(X) if [`open_lit`](#open_lit)(it, T) and [`asks_what`](#ask
 
 <a id="asks_what"></a>`asks_what`(T, X) either:
 
-1. if [`wants_what`](#wants_what)(T) and a job T [hands on](js-named-calls.rofl.md#jobs) what(A);
+1. if [`wants_what`](#wants_what)(T) and a job T [hands on](js-libraries.rofl.md#jobs) what(A);
 2. if all of:
    - [`wants_what`](#wants_what)(T);
    - [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U);
