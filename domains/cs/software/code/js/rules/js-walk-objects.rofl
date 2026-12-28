@@ -202,7 +202,9 @@ self_asked[walk](else_this(T), J) :- apart_this[walk](T), from_self[walk](P, T),
 self_asked[walk](o(C, W, E), J) :- self_else[walk](T, _, I), from_self[walk](P, T), of[walk](o(C, W, E), P, J), not hands_object[walk](C, I).
 inst[walk](O, J) :- self_asked[walk](O, J).
 inst[walk](O, at(K, J)) :- self_asked[walk](O, cp(F, I)), jobs[walk](cp(F, I), at(K, J)).
-from_self[walk](key(A, K), T) :- src[walk](key(A, K), T), this_of[walk](T, _), in_class[walk](T, A).
+from_self[walk](key(A, K), T) :- src[walk](key(A, K), T), this_of[walk](T, _), in_class[walk](T, A), not told_by_heir[walk](T).
+-- (`this.context = context || this` of a class with heirs: whether an object holds itself is said in the `super(..)` of each heir, not followed)
+told_by_heir[walk](T) :- logical[value](_, _, P, T), param[walk](P, F, _), this_of[walk](T, F), in_class[walk](T, CD), has_heir[walk](CD).
 keyed[walk](key(A, K), J) :- of[walk](_, key(A, K), J).
 asks_f[walk](E, P) :- keyed[walk](P, _), from_else[walk](P, E).
 asks_f[walk](E, P) :- keyed[walk](P, _), from_new[walk](P, E).
