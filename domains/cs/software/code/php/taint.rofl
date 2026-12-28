@@ -96,7 +96,7 @@ pht_in[php](F, Y) :- phf_owner[php](F, Y).
 pht_in[php](F, elem(Y)) :- phf_owner[php](F, Y).
 pht_in[php](F, var(F, N)) :- phf_place[php](_, var(F, N)).
 pht_in[php](F, elem(var(F, N))) :- phf_place[php](_, var(F, N)).
-pht_in[php](F, res(F)) :- phs_fn[php](F).
+pht_in[php](F, res(F)) :- phf_body_fn[php](F).
 pht_carries[php](fld(C, K), lab(arg(F, P), Cut)) :- pht_carries[php](X, lab(arg(F, P), Cut)), flows[php](X, fld(C, K)).
 
 -- ===================================================================== WHAT IS MADE FROM IT

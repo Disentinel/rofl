@@ -17,6 +17,8 @@ shown[seen](handed_missed, C, F) :- run[ran](C, F, host), not runs_now[code](C, 
 shown[seen](getter_found, G, F)  :- by_itself[ran](G, F, direct), shape[ran](F, accessor), G != top, reads[seen](G, F).
 shown[seen](getter_missed, G, F) :- by_itself[ran](G, F, direct), shape[ran](F, accessor), G != top, not reads[seen](G, F).
 reads[seen](G, F) :- shape[ran](F, accessor), runs_now[code](N, F), nearest_v[flow](G, N).
+-- (in an object literal the run says the function, and the model the property that holds it)
+reads[seen](G, F) :- shape[ran](F, accessor), child[ast_oxc](P, value, _, F), runs_now[code](N, P), nearest_v[flow](G, N).
 
 -- WHAT THE MODEL NAMES AND THE RUN DID NOT SEE, at a call that ran. `strange`: the function did run in the tests, from
 -- elsewhere; `untried`: it never ran at all, so the tests say nothing of it.

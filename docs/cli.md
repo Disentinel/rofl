@@ -2493,6 +2493,12 @@ and what was measured last. `rofl ask 'next(L, Q, J, E)' models/process/analysis
 yet and its cheapest judge, `share(L, Q, E, P)` the measurements in tenths of a percent, `no_judge(L, Q, E)` the ways to be
 wrong nobody watches. A new measurement is a fact `got` there.
 
+A run of tests never shows that a name is false, since the tests may not have gone there. Programs without input do: one
+run is all they can do. `npm run js:v8 -- --random 200 --seed 7` writes such programs and compares the values; copied to a
+directory of their own, `npm run js:record -- DIR --src '*.js' --run 'for f in *.js; do node $f; done'` compares calls,
+getters and throws. They are small, so they find a form of writing the model does not know, and not what goes wrong by the
+size of a program: for that a sample of the rows no test saw is read by hand.
+
 ### The JS model against a run: `npm run js:record`
 
 What @js says of a repository, set against what the repository's own tests do. One command, on a repository whose
@@ -2545,7 +2551,7 @@ Every known defect of the models by its class, one repair for a class and the wa
 ### The JS model against V8: `npm run js:v8`
 
 What the language itself does, by small programs. A program says `use('tag', x)` where a value is read and `hit('tag')`
-where a function runs; each file of the directory is run in V8, and what it showed is set beside what @js names there:
+where a function runs; each `.js` or `.ts` file of the directory is run in V8, and what it showed is set beside what @js names there:
 
 ```
 npm run js:v8                   # examples/checks/v8/src, the programs of the world js_v8

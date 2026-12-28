@@ -772,6 +772,7 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-literals", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-made", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-objects", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-options", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-origins", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-own-names", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-paths", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-promises", world).
@@ -1419,6 +1420,7 @@ check[checks]("facts/goldens.rofl", "rust_package", world).
 check[checks]("facts/goldens.rofl", "rust_runs", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).
+check[checks]("facts/goldens.rofl", "rust_values", world).
 check[checks]("facts/goldens.rofl", "safety_names", world).
 check[checks]("facts/goldens.rofl", "scan_requests", world).
 check[checks]("facts/goldens.rofl", "sealed_provenance", world).

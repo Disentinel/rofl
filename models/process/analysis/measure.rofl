@@ -59,6 +59,12 @@ judge(repaired, extra, cheap, "the repaired version of the same package: the row
 judge(turned,   lie,   cheap, "the same call run with the argument turned over: the effect must come and go with it").
 judge(hooks,    lie,   cheap, "V8 tells of each promise whether anybody waited").
 judge(hooks,    shy,   cheap, "the same: a promise nobody waited for in any run and the model does not say").
+judge(no_input, miss,  cheap, "programs nobody wrote and that read nothing from outside (js:v8 --random): one run is all they can do").
+judge(no_input, extra, cheap, "the same: what is named and did not happen never can").
+judge(no_input, lie,   cheap, "the same: said always, or never").
+judge(no_input, shy,   cheap, "the same: it went so each time, and is not said").
+judge(turned,   shy,   cheap, "the same calls: the effect did not come, and the model does not say the argument shut it off").
+judge(closed_races, miss, cheap, "the races reported and mended in packages, with their code (the set of NodeRacer)").
 judge(delays,   miss,  dear,  "the order of ready tasks shuffled, seed by seed, until the write is lost (NodeRacer's way)").
 judge(calls_of_system, miss, cheap, "strace beside the callgrind record").
 judge(compiler, miss,  cheap, "rustc's own reading of the function (its MIR): each call, drop and `?` with its types").
@@ -72,13 +78,14 @@ judge(shown,    lie,   cheap, "the same copy: it held another value than the one
 judge(origin,   miss,  cheap, "the same copy: a text whose address is that of a literal of the crate came straight from it").
 
 judges(js, calls, record).   judges(js, calls, every).     judges(js, calls, sample).
-judges(js, values, values).  judges(js, values, sample).
-judges(js, errors, record).  judges(js, errors, sample).
+judges(js, calls, no_input).
+judges(js, values, values).  judges(js, values, sample).    judges(js, values, no_input).
+judges(js, errors, record).  judges(js, errors, sample).    judges(js, errors, no_input).
 judges(js, effects, record). judges(js, effects, sample).
 judges(js, taint, vulns).    judges(js, taint, repaired).
-judges(js, races, delays).   judges(js, races, sample).
-judges(js, always, counts).
-judges(js, dead, record).    judges(js, dead, sample).
+judges(js, races, delays).   judges(js, races, sample).     judges(js, races, closed_races).
+judges(js, always, counts).  judges(js, always, no_input).
+judges(js, dead, record).    judges(js, dead, sample).      judges(js, dead, no_input).
 judges(js, when, turned).
 judges(js, dropped, hooks).
 judges(rust, calls, record).   judges(rust, calls, sample).
@@ -100,7 +107,22 @@ got(js, values,  miss,  values, 33667, 33676, "2026-12-25").   -- the code the r
 got(js, taint,   miss,  vulns,    243,   286, "2026-12-27").   -- SecBench.js: a way from a parameter to the very line
 got(js, taint,   extra, repaired,  16,    50, "2026-12-27").   -- the way is gone from the repaired version, or fewer ways are
 got(js, always,  lie,   counts,   498,   608, "2026-12-27").   -- koa, avvio, mocha
-got(js, dropped, lie,   hooks,      5,     6, "2026-12-27").   -- avvio: the judge works, six rows are no number yet
+got(js, dropped, lie,   hooks,     73,    74, "2026-12-28").   -- avvio and fastify with their tests
+got(js, dropped, shy,   hooks,     73,   201, "2026-12-28").   -- the same; of the 128 it does not say, about 100 are `fastify.close()`, a promise of a package not given
+got(js, values,  miss,  values, 22193, 22263, "2026-12-28").   -- koa and avvio with their tests, code no rule was mended on; half of the places are said open
+got(js, values,  extra, no_input, 10065, 12257, "2026-12-28"). -- the places whose values are named to the last one and no other beside, of 200 programs
+got(js, calls,   extra, no_input,  2148,  2148, "2026-12-28"). -- 200 small programs: what is false comes of the size of a program
+got(js, errors,  miss,  no_input,    14,   175, "2026-12-28"). -- all 161 missed are thrown and caught at the top of a file, outside any function; within functions 14 of 14
+got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs no test saw, three to a project; by their weight 42 % of all named are real
+got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
+got(js, races,   extra, sample,      2,     7, "2026-12-28").  -- every row of 25 projects: does another task write there; it called none of them harmful
+got(js, races,   miss,  closed_races, 0,   16, "2026-12-28").  -- all of them between callbacks, and the model looks across an `await` alone
+got(js, always,  lie,   no_input,  418,   425, "2026-12-28").
+got(js, always,  shy,   no_input,  418,   499, "2026-12-28").
+got(js, dead,    lie,   no_input,   36,    36, "2026-12-28").
+got(js, dead,    shy,   no_input,   17,    56, "2026-12-28").  -- calls never run in functions that ran
+got(js, when,    lie,   turned,    275,   275, "2026-12-28").  -- 80 programs of functions under flags, each call run by itself
+got(js, when,    shy,   turned,    275,   626, "2026-12-28").  -- it reads a flag, `!`, `&&`, `||`; a flag compared with `===` or by `switch` it leaves as always
 -- (rust: the kept records of 59 foreign crates, @rust of d904b9e, mended on their calls and on nothing else of theirs.
 -- How each was taken: f_rust_measured_by_every_judge.)
 got(rust, calls,   miss,  record, 100711, 100936, "2026-12-28").   -- the calls the rules were mended on; what no test ran is not here
@@ -121,7 +143,7 @@ got(rust, always,  lie,   compiler, 34356, 35753, "2026-12-28").   -- 745 of the
 got(rust, always,  shy,   compiler, 34356, 34573, "2026-12-28").   -- the same calls: one the compiler folds away is counted for neither
 got(rust, taint,   miss,  vulns,      33,    49, "2026-12-28").   -- closed holes of RustSec with a line; races and rights left out before the count
 got(rust, taint,   extra, repaired,    3,    29, "2026-12-28").   -- fell silent on the repaired version; 582 of all 1258 sinks have a way, so naming one says little
--- a judge tried, whose answer was that the model says nothing: no row of dead_site at any call of 14 repositories
+-- a judge tried, whose answer was that the model says nothing: no row of dead_site at any call of 25 repositories
 silent_claim(js, dead).
 edb(silent_claim).
 

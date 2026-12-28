@@ -743,8 +743,9 @@ edb(rs_gives_own).
 rs_gives_own("clone"). rs_gives_own("to_owned"). rs_gives_own("collect"). rs_gives_own("cloned").
 -- of `impl IntoIterator for List`, `for &List` and `for &mut List` the one for what the text says is held
 held_else[rust](C, G) :- method_at[rust](C, N, Name), asks_of[rust](N, X, _), held[rust](X, K), kin_else[rust](K, Name, G).
-kin_else[rust](K, Name, G) :- kin_held[rust](G, K), said_held[rust](G, K1), K1 != K, fn_named[rust](G, Name).
-held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), said_held[rust](G, K1), K1 != K, kin_held[rust](G, K).
+kin_else[rust](K, Name, G) :- kin_not[rust](K, G), fn_named[rust](G, Name).
+kin_not[rust](K, G) :- kin_held[rust](G, K), said_held[rust](G, K1), K1 != K.
+held_else[rust](V, G) :- iterates[value](_, _, V), held[rust](V, K), kin_not[rust](K, G).
 said_held[rust](G, K) :- op_impl[rust](_, _, G), has[value](I, G), declared[value](I, N), unary[type](N, K, _), rs_lent_op(K).
 said_held[rust](G, own) :- op_impl[rust](_, _, G), has[value](I, G), declared[value](I, N), not lent_type[rust](N).
 kin_held[rust](G, K) :- op_impl[rust](D, Tr, G), op_impl[rust](D, Tr, G2), G != G2, said_held[rust](G2, K).
@@ -1769,7 +1770,8 @@ called_with[rust](C, I, N) :- makes_variant[rust](C, V, _), has[type](V, Fd), ke
 coerced[rust](A, E) :- makes_of[rust](O, S), has[value](O, F), key[value](F, Key), value[value](F, A), field_type[rust](S, Key, N), written[rust](N, T0), ty[rust](A, T), head_of[rust](T, D), derefs_into[rust](D, E, T0).      -- `Page { title: &self.name }`
 coerced[rust](A, E) :- assign[value](_, P, A), declared[value](P, N), written[rust](N, T0), ty[rust](A, T), head_of[rust](T, D), derefs_into[rust](D, E, T0).      -- `let s: &str = &name`
 -- `s.push_str(&text)`: a method of the library that takes a `&str`
-coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Name, I), nth[tree](C, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
+str_arg[rust](C, I) :- std_at[rust](C, _, str, Name), rs_takes_str(Name, I).
+coerced[rust](A, D) :- str_arg[rust](C, I), nth[tree](C, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
 edb(rs_takes_str).
 rs_takes_str("push_str", 0). rs_takes_str("insert_str", 1). rs_takes_str("eq_ignore_ascii_case", 0).
 arg_ty[rust](A, G, I, D) :- call_arg[rust](_, G, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
