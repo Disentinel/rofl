@@ -1,0 +1,74 @@
+-- models/engine/model-twice.rofl: WHAT A MODEL SAYS TWICE, read from its rules and no data (beside model-map.rofl).
+--   covered(S, G)      S concludes nothing that G does not: under one naming of its variables every premise of G is a premise of S
+--   alias(Q, P)        Q has one rule and it copies P, column by column: another name for the same rows
+--   written_twice(R)   the same rule text at two places
+written_twice(R)       :- rule_at(R, F, L, _), rule_at(R, F2, L2, _), F != F2.
+
+-- a rule whose premises are literals alone may cover another; one with arithmetic or a count is left to a reader
+tw_hard(R)             :- uses_builtin(R, _).
+tw_hard(R)             :- premise_agg(R, _).
+tw_item(R, K, i(Pol, P, B)) :- premise_lit(R, K, L), L = $lit(P, B, _, _), cs_lit(R, K, Pol, P, _).
+tw_item(R, K, i(neg, P, B)) :- premise_lit(R, K, $not(L)), L = $lit(P, B, _, _).
+tw_lacks(G, S)         :- tw_peer(G, S), tw_item(G, _, I), not tw_has(S, I).
+tw_has(S, I)           :- tw_item(S, _, I).
+tw_peer(G, S)          :- mm_head(G, Q), mm_head(S, Q), G != S, not tw_hard(G).
+tw_pair(G, S)          :- tw_peer(G, S), not tw_lacks(G, S).
+
+-- K of G stands on J of S: the constants agree
+tw_on(G, K, S, J)      :- tw_pair(G, S), tw_item(G, K, I), tw_item(S, J, I), not tw_apart(G, K, S, J).
+tw_try(G, K, S, J)     :- tw_pair(G, S), tw_item(G, K, I), tw_item(S, J, I).
+tw_apart(G, K, S, J)   :- tw_try(G, K, S, J), cs_slot(G, K, N, X), cs_slot(S, J, N, Y), tw_off(X, Y).
+-- `not p(X, _)` says more than `not p(X, Y)`: what is not named is matched by what is not named
+tw_apart(G, K, S, J)   :- tw_try(G, K, S, J), tw_item(G, K, i(neg, _, _)), cs_wild(G, K, N), not cs_wild(S, J, N).
+tw_apart(G, K, S, J)   :- tw_try(G, K, S, J), tw_item(G, K, i(neg, _, _)), cs_wild(S, J, N), not cs_wild(G, K, N).
+tw_off(X, Y)           :- tw_meets(X, Y), not tw_var(X), X != Y, not tw_same_make(X, Y).
+tw_off(X, Y)           :- tw_meets(X, Y), lint_inside(X, At, A), lint_inside(Y, At, C), tw_off(A, C).
+tw_meets(X, Y)         :- tw_try(G, K, S, J), cs_slot(G, K, N, X), cs_slot(S, J, N, Y).
+tw_meets(X, Y)         :- tw_head(G, S, N), cs_hslot(G, N, X), cs_hslot(S, N, Y).
+tw_meets(A, C)         :- tw_meets(X, Y), lint_inside(X, At, A), lint_inside(Y, At, C).
+tw_head(G, S, N)       :- tw_pair(G, S), cs_hslot(G, N, _).
+tw_var(X)              :- tw_meets(X, _), X = $var(_).
+tw_same_make(X, Y)     :- tw_meets(X, Y), lint_inside(X, At, _), lint_inside(Y, At, _).
+tw_nowhere(G, S)       :- tw_pair(G, S), tw_item(G, K, _), not tw_stands(G, K, S).
+tw_stands(G, K, S)     :- tw_on(G, K, S, _).
+tw_choice(G, K, S)     :- tw_on(G, K, S, J), tw_on(G, K, S, I), I != J.
+
+-- the naming: each variable of G is one thing in S
+tw_is(G, S, X, Y)      :- tw_on(G, K, S, J), not tw_choice(G, K, S), cs_slot(G, K, N, X), cs_slot(S, J, N, Y).
+tw_is(G, S, X, Y)      :- tw_head(G, S, N), cs_hslot(G, N, X), cs_hslot(S, N, Y).
+tw_is(G, S, A, C)      :- tw_is(G, S, X, Y), lint_inside(X, At, A), lint_inside(Y, At, C).
+tw_clash(G, S)         :- tw_is(G, S, X, Y), X = $var(_), tw_is(G, S, X, Z), Y != Z.
+tw_clash(G, S)         :- tw_head(G, S, N), cs_hslot(G, N, X), cs_hslot(S, N, Y), tw_off(X, Y).
+tw_may(G, S)           :- tw_pair(G, S), not tw_nowhere(G, S), not tw_clash(G, S).
+covered(S, G)          :- tw_may(G, S), not tw_open(G, S), not tw_longer(S, G), not tw_longer(G, S).
+maybe_covered(S, G)    :- tw_may(G, S), tw_open(G, S), not tw_longer(S, G), not tw_longer(G, S).
+-- (one name, another number of columns, is another relation)
+tw_longer(A, B)        :- tw_pair(A, B), cs_hslot(A, J, _), not tw_hslot(B, J).
+tw_longer(A, B)        :- tw_pair(B, A), cs_hslot(A, J, _), not tw_hslot(B, J).
+tw_open(G, S)          :- tw_choice(G, _, S).
+
+-- another name for the same rows
+tw_only(R, Q, P)       :- mm_head(R, Q), rules_of(Q, 1), tw_item(R, 1, i(pos, P0, B0)), P = r(P0, B0), not has_premise(R, 2), not tw_hard(R).
+tw_moved(R)            :- tw_only(R, _, _), cs_hslot(R, J, X), cs_slot(R, 1, J, Y), X != Y.
+tw_moved(R)            :- tw_only(R, _, _), cs_hslot(R, J, _), not tw_slot1(R, J).
+tw_moved(R)            :- tw_only(R, _, _), cs_slot(R, 1, J, _), not tw_hslot(R, J).
+tw_moved(R)            :- tw_only(R, _, _), cs_hslot(R, _, X), not cs_hvar(X).
+tw_moved(R)            :- tw_only(R, _, _), cs_hslot(R, I, X), cs_hslot(R, J, X), I != J.
+tw_slot1(R, J)         :- cs_slot(R, 1, J, _).
+tw_hslot(R, J)         :- cs_hslot(R, J, _).
+alias(Q, P)            :- tw_only(R, Q, P), not tw_moved(R).
+
+-- rules that differ in constants alone, in one file: one rule and a table would say them. A group is named by its first rule
+tw_like(A, B)          :- cs_same_shape(A, B), mm_head(A, Q), mm_head(B, Q), not tw_unlike(A, B), not tw_unlike(B, A).
+tw_unlike(A, B)        :- cs_same_shape(A, B), mm_rule(A), mm_rule(B), cs_pair(A, K, J, K2, J2), not cs_pair(B, K, J, K2, J2).
+tw_unlike(A, B)        :- cs_same_shape(A, B), mm_rule(A), mm_rule(B), cs_const(A, K, J), not cs_const(B, K, J).
+tw_unlike(A, B)        :- cs_same_shape(A, B), mm_rule(A), mm_rule(B), cs_hpos(A, HJ, K, J), not cs_hpos(B, HJ, K, J).
+tw_unlike(A, B)        :- cs_same_shape(A, B), mm_rule(A), mm_rule(B), tw_tab(A, I), not tw_tab(B, I).
+tw_tab(A, i(K, P, B))  :- cl_prem(A, K, P, B).
+tw_before(A, B)        :- tw_like(A, B), rule_at(A, F, L, _), rule_at(B, F, L2, _), L < L2.
+table_row(A, B)        :- tw_before(A, B), not tw_later(A).
+tw_later(B)            :- tw_before(_, B).
+table_of(Q, A, N)      :- table_row(A, _), mm_head(A, Q), N0 is count(B : table_row(A, B)), N is N0 + 1.
+covered_at(F, L, F2, L2) :- covered(S, G), rule_at(S, F, L, _), rule_at(G, F2, L2, _).
+twice_at(R, F, L)      :- written_twice(R), rule_at(R, F, L, _).
+table_at(Q, F, L, N)   :- table_of(Q, R, N), rule_at(R, F, L, _).
