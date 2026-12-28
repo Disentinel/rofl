@@ -365,21 +365,27 @@ Declared as facts:
 > there, say what each test may give (`may`), and where a test cannot go the site's way the call does not come to it
 > (`shut`). The ways of a site it may come to pass as any other's.
 
-<a id="comes_to"></a>`comes_to`(S, X) if all of:
+<a id="comes_to"></a>`comes_to`(S, X) if [`comes_in`](#comes_in)(S, something, X).
+
+<a id="comes_in"></a>`comes_in`(S, H, X) if all of:
   - [`weighed`](#weighed)(X);
   - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X;
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
   - unless [`shut`](#shut)(S, X);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(S).
 
+> (what the site S does with an argument, met with the sites of the callee it comes to before any effect is asked of them)
+
+<a id="comes_let"></a>`comes_let`(S, X, J, K, How) if [`lets`](#lets)(S, H, J, K, How) and [`comes_in`](#comes_in)(S, H, X).
+
+<a id="comes_dim"></a>`comes_dim`(S, X, J, K) if [`dim`](#dim)(S, H, J, K) and [`comes_in`](#comes_in)(S, H, X).
+
+<a id="comes_on"></a>`comes_on`(S, X, J, K, I, K2) if [`carries_on`](#carries_on)(S, H, J, K, I, K2) and [`comes_in`](#comes_in)(S, H, X).
+
 `site_free`(S, E) either:
 
 1. if [`comes_to`](#comes_to)(S, X) and [`way_at`](#way_at)(X, E, `always`, something, something, something);
-2. if all of:
-   - [`comes_to`](#comes_to)(S, X);
-   - [`way_at`](#way_at)(X, E, `param`, J, K, How);
-   - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X;
-   - [`lets`](#lets)(S, H, J, K, How).
+2. if [`way_at`](#way_at)(X, E, `param`, J, K, How) and [`comes_let`](#comes_let)(S, X, J, K, How).
 
 `way_at`(S, E, Y, N, Z, How) either:
 
@@ -396,19 +402,15 @@ Declared as facts:
    - Z is "";
    - How is `open`;
 3. if all of:
-   - [`comes_to`](#comes_to)(S, X);
    - [`way_at`](#way_at)(X, E, `param`, J, K, something);
-   - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X;
-   - [`dim`](#dim)(S, H, J, K);
+   - [`comes_dim`](#comes_dim)(S, X, J, K);
    - Y is `open`;
    - N is 0;
    - Z is "";
    - How is `open`;
 4. if all of:
-   - [`comes_to`](#comes_to)(S, X);
    - [`way_at`](#way_at)(X, E, `param`, J, K, How);
-   - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X;
-   - [`carries_on`](#carries_on)(S, H, J, K, N, Z);
+   - [`comes_on`](#comes_on)(S, X, J, K, N, Z);
    - Y is `param`.
 
 > the tests over a site, in its own function

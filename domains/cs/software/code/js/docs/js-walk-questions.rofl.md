@@ -18,7 +18,7 @@ Reads:
 - from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the flow: [elem_at](js-dataflow.rofl.md#elem_at)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
-- from js-guards, in the gate: [shut](js-guards.rofl.md#shut), [written](js-guards.rofl.md#written)
+- from js-guards, in the gate: [comes_in](js-guards.rofl.md#comes_in), [shut](js-guards.rofl.md#shut), [written](js-guards.rofl.md#written)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [class_k](js-named-calls.rofl.md#class_k), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
@@ -151,7 +151,7 @@ A job hands on it if it [waits on a key](js-libraries.rofl.md#rd_t).
 
 <a id="wants_run"></a>`wants_run`(T) if [`looked`](js-libraries.rofl.md#looked)(T).
 
-`wants_run`(R) if [`comes_in`](#comes_in)(R).
+`wants_run`(R) if [`comes_in`](js-guards.rofl.md#comes_in)(R) in the walk.
 
 `wants_run`(U) if [`in_job`](#in_job)(something, U).
 
@@ -182,7 +182,7 @@ A job hands on it if it [waits on a key](js-libraries.rofl.md#rd_t).
   - a job T [hands on](js-named-calls.rofl.md#jobs) a job R;
   - R [waits on a key](js-libraries.rofl.md#rd_t).
 
-<a id="comes_in"></a>`comes_in`(R) if [`looked_for`](#looked_for)(something, R).
+`comes_in`(R), in the walk if [`looked_for`](#looked_for)(something, R).
 
 `jobs_in`(T, J) if [`looked_for`](#looked_for)(T, R) and [`runs_in`](#runs_in)(R, J).
 
@@ -236,7 +236,7 @@ A node E ends at a job R either:
 
 `read_open`(R) either:
 
-1. if [`comes_in`](#comes_in)(R);
+1. if [`comes_in`](js-guards.rofl.md#comes_in)(R) in the walk;
 2. if [`at_this`](#at_this)(something, R).
 
 <a id="stood"></a>`stood`(T, K) if [`read_open`](js-walk-lists.rofl.md#read_open)(rd(T, K)).

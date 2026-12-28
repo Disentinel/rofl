@@ -2222,6 +2222,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", gate_kept).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", way_at).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", plain_when).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", comes_to).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", comes_in).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", comes_let).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", comes_dim).
+unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", comes_on).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_test).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", site_case).
 unit_concludes("domains/cs/software/code/js/rules/js-guards.rofl", weighed).

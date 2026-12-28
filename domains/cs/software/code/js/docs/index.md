@@ -22,7 +22,7 @@
 | [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 3 | 25 | 0 | 94 | 17 | 5 | 18 | 0 |
 | [js-fields](js-fields.rofl.md) | 52 | 22 | 1 | 18 | 0 | 93 | 10 | 1 | 5 | 0 |
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
-| [js-guards](js-guards.rofl.md) | 230 | 95 | 0 | 86 | 1 | 486 | 43 | 3 | 14 | 0 |
+| [js-guards](js-guards.rofl.md) | 234 | 99 | 0 | 90 | 1 | 487 | 43 | 3 | 14 | 0 |
 | [js-host](js-host.rofl.md) | 77 | 59 | 45 | 13 | 3 | 107 | 9 | 1 | 18 | 0 |
 | [js-jsx](js-jsx.rofl.md) | 67 | 36 | 8 | 24 | 1 | 67 | 4 | 1 | 6 | 0 |
 | [js-libraries](js-libraries.rofl.md) | 149 | 31 | 3 | 20 | 0 | 72 | 9 | 8 | 1 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 239 | 87 | 15 | 70 | 0 | 475 | 50 | 0 | 17 | 0 |
 
-3103 heads without a phrase across these files.
+3106 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2229,6 +2229,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `acts` in the flow and in the walk
 - `behind` in the task and in the walk
 - `puts_in` in the main and in the walk
+- `comes_in` in the gate and in the walk
 - `shut` in the gate and in the walk
 - `passes` in the field and in the walk
 - `own_new` in the effect and in the walk
