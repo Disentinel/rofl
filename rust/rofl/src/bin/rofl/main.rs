@@ -316,10 +316,21 @@ static SMALL_ARENAS: extern "C" fn() = {
 /// Whether what is freed stays with the process to be used again (under the memory it may use: a page given back is
 /// a page faulted in again, about 9 us each on a cloud VM) or goes back to the system at once (near it).
 pub fn hold_freed(hold: bool) {
-    unsafe { libmimalloc_sys::mi_option_set(PURGE_DELAY, if hold { -1 } else { 0 }) };
     if !hold {
-        unsafe { libmimalloc_sys::mi_collect(true) };
+        give_back();
     }
+    // SAFETY: an option the allocator reads by an atomic
+    unsafe { libmimalloc_sys::mi_option_set(PURGE_DELAY, if hold { HELD_MS } else { 0 }) };
+}
+
+/// How long what is freed is held. Not for ever, `-1`: the allocator notes what to give back only where there is a
+/// delay to it, and gives back only what it noted.
+const HELD_MS: libc::c_long = 3_600_000;
+
+/// What was freed and held given back to the system now.
+pub fn give_back() {
+    // SAFETY: the allocator's own call, of any thread
+    unsafe { libmimalloc_sys::mi_collect(true) };
 }
 
 fn main() {

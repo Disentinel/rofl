@@ -3051,15 +3051,15 @@ a `watch` is told. Measured with scripts/serve_edit.ts, one fact in or out of a 
 
 | | 10 000 facts | 200 000 facts | before, 200 000 |
 |---|---|---|---|
-| a fact in | 1.7 ms | 5 ms | 5900 ms |
-| a fact out | 2 ms | 11 ms | 6300 ms |
-| the first `ask`, `why`, `whynot` after it | 0.3, 0.2, 0.9 ms | 0.4, 0.3, 15 ms | 3, 15, 20 ms |
-| a rule in, a rule out | 34, 30 ms | 266, 90 ms | 6400, 7300 ms |
+| a fact in | 0.9 ms | 2 ms | 5900 ms |
+| a fact out | 1.3 ms | 5 ms | 6300 ms |
+| the first `ask`, `why`, `whynot` after it | 0.1, 0.1, 0.6 ms | 0.2, 0.2, 11 ms | 3, 15, 20 ms |
+| a rule in, a rule out | 29, 23 ms | 102, 45 ms | 6400, 7300 ms |
 
 The arrangements the changes are found by are made at the first edit and again every 250; a rule in or out makes the
-program anew and evaluates what it reaches, and a watch is told what that moved. It costs some 28 ms whatever the world
-holds (the kernel judges the program) and about 0.3-0.5 ms more for each 1 000 facts: 30 ms at 1 000 watched rows, 82 at
-100 000. The first one after the world is evaluated costs more, for it makes the arrangements. A `fork` takes a copy of the
+program anew and evaluates what it reaches, and a watch is told what that moved. It costs some 20 ms whatever the world
+holds (the kernel judges the program) and about 0.1-0.4 ms more for each 1 000 facts, the most where the new rule reads
+them all. The first one after the world is evaluated costs more, for it makes the arrangements. A `fork` takes a copy of the
 world held at its first change. What is still taken on whole or from a kept state, the reason in `full` where it
 is evaluated whole: a world that is named (its file is written at each `evaluate`), says `sealed(provenance)`, holds an
 unknown, was cut by a wall, has ticks, scans of the outside or a negation in a cycle; a change of more facts than the
@@ -3067,6 +3067,11 @@ world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`); 
 read the cells of its aggregates. `rows` of a relation that holds some,
 `fact`, `cell`, `holding` and `excise` still fill the session with the whole world at the first call after an edit: ask
 by `ask`.
+
+**What a served world holds in memory.** A world not named is held once, by the workers' sets and the session its facts
+were told to; its texts are kept only for a world with a `name`, whose file on disk is told by them. What an evaluation
+freed goes back to the system after it, and what requests freed once none comes for a second: 100 000 facts and the
+rules of an FKTS node rest at 190 MB, of 280 at the peak (rust/rofl/tests/serve_limit.rs).
 
 **A file edited, as one text for another.** `{"op":"edit","session":S,"was":OLD,"rofl":NEW}` swaps the facts of the
 text `OLD` (a file as it was) for those of `NEW` by delta: what `OLD` gives and `NEW` does not goes in one pass, then

@@ -44,3 +44,36 @@ fn a_runaway_stops_at_the_callers_clock_and_says_so() {
     let _ = child.kill();
     let _ = child.wait();
 }
+
+/// What a process holds of its own, and the most of it all it ever held, in kB.
+#[cfg(target_os = "linux")]
+fn held(pid: u32) -> (u64, u64) {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap();
+    let kb = |k: &str| status.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix(" kB")?.parse().ok()).unwrap();
+    (kb("RssAnon:"), kb("VmHWM:"))
+}
+
+/// A served world at rest holds what it is made of: what its worlds freed goes back to the system, not only to the
+/// allocator, which kept all of it.
+#[cfg(target_os = "linux")]
+#[test]
+fn what_a_served_world_freed_is_given_back() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let (mut inp, mut out) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
+    let mut send = |r: Value| -> Value {
+        writeln!(inp, "{r}").unwrap();
+        let mut line = String::new();
+        out.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap()
+    };
+    let facts: String = (0..60_000).map(|i| format!("e(\"{i:064}\", \"{}\").\n", i % 100)).collect();
+    let id = send(json!({ "op": "fresh" }))["session"].clone();
+    send(json!({ "op": "load", "session": id, "rofl": facts + "big(X) :- e(X, \"7\").\n" }));
+    assert_eq!(send(json!({ "op": "evaluate", "session": id }))["ok"], json!(true));
+    send(json!({ "op": "close", "session": id }));
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let (now, most) = held(child.id());
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(now * 2 < most, "{now} kB held at rest with no world, of the {most} it once held");
+}
