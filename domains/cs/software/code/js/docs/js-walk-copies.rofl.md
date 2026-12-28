@@ -92,7 +92,7 @@ Reads:
   - [`entry_write`](js-dataflow.rofl.md#entry_write)(L, Y);
   - [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
 
-<a id="gives_back"></a>`gives_back`(F, I) if [`copies`](js-named-calls.rofl.md#copies)(F, I).
+`gives_back`(F, I), in the walk if [`copies`](js-named-calls.rofl.md#copies)(F, I).
 
 > ...and where the function lays nothing of its own on it, the copy is an object made at the call C: what is written on it
 > (`Object.assign(clone(base), more)`) is written there, and the function is not told what is done with every copy

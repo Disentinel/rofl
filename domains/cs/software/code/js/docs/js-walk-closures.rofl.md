@@ -17,7 +17,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [export_member](js-callgraph.rofl.md#export_member), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [handed_in](js-callgraph.rofl.md#handed_in), [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [turned](js-concurrency.rofl.md#turned)
+- from js-concurrency, in the task: [ends_in](js-concurrency.rofl.md#ends_in), [turned](js-concurrency.rofl.md#turned)
 - from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the code: [given_out](js-dataflow.rofl.md#given_out), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use)
@@ -702,16 +702,16 @@ A node Y is asked a job J either:
    - unless [`spread_args`](#spread_args)(C, I, something);
 2. if all of:
    - [`spread_args`](#spread_args)(C, something, L);
-   - [`ends_in`](#ends_in)(L, X);
+   - [`ends_in`](js-concurrency.rofl.md#ends_in)(L, X) in the walk;
    - unless [`after_spread_any`](#after_spread_any)(C);
 3. if all of:
    - an invocation C [runs through](js-named-calls.rofl.md#invokes) some node by "apply";
    - C [passes](js-dataflow.rofl.md#arg_at) a node L at 1;
-   - [`ends_in`](#ends_in)(L, X).
+   - [`ends_in`](js-concurrency.rofl.md#ends_in)(L, X) in the walk.
 
 <a id="after_spread_any"></a>`after_spread_any`(C) if [`after_spread`](js-dataflow.rofl.md#after_spread)(C, something) in the code.
 
-<a id="ends_in"></a>`ends_in`(L, X) either:
+`ends_in`(L, X), in the walk either:
 
 1. if all of:
    - an invocation L [calls a member](js-callgraph.rofl.md#member_call) of some node "concat";

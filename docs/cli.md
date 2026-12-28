@@ -1536,7 +1536,14 @@ export, it is what `at_home` says. On excalidraw's 549 files: 647 exports, 268 `
 names each write W of a binding that lives outside its async function (a module's `let`, a closure's) made from what was
 read of it before the await A (`x += await f()`, `if (!c) c = await f()`): another task may write it during A.
 `floating[task](X)`: a promise nobody waits for (`load(p);`, `p.then(f)`; `.catch(f)`, `.then(f, g)` and `void p`
-are waited for). `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
+are waited for). A function that is not async and gives a promise back counts (`return new Promise(..)`, `return
+load(p)`), but not a call that hands it the callback it takes instead; a call that gives a promise at one end of its
+function and something else at another is `floating_sometimes[task](X)`. Outside calls are promises by a table
+(`api_promises[error]`: fs/promises, fetch, axios, pg ..), so `socket.write(..)` is none. By the tests of avvio, pino,
+async and fastify, watched by Node's own promise hooks: 179 of the 300 promises left alone are named (108 of the others
+are of a package not scanned), 4 of 181 named are not so. A function that gives back what the one handed to it gives
+(`invokeFunction(f)`) is a promise only where f is; `app[name](..)` and a callback that is async in one place alone are
+sometimes one. `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
 `serial[task](A, B)`: `const x = await f()` and right after it an await that reads none of what it declared, one
 `Promise.all`. `detached[task](F, C)`: an async callback whose caller drops its promise (`forEach`, `filter`, a timer,
 an outside call's callback). `task[task](F, How)` (async, microtask, macrotask, io), `thread[task](C)` (`new Worker`),

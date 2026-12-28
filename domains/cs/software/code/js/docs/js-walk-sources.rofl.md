@@ -17,6 +17,7 @@ Reads:
 - from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [type_decl](js-callgraph.rofl.md#type_decl)
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [names_type](js-callgraph.rofl.md#names_type)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
+- from js-concurrency, in the task: [gives_back](js-concurrency.rofl.md#gives_back)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [imports_name](js-dataflow.rofl.md#imports_name), [rest_at](js-dataflow.rofl.md#rest_at)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [own_key](js-dataflow.rofl.md#own_key), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
@@ -30,7 +31,7 @@ Reads:
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key)
 - from js-walk: [binds](js-walk.rofl.md#binds), [host_class](js-walk.rofl.md#host_class), [no_object](js-walk.rofl.md#no_object), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-closures: [by_path](js-walk-closures.rofl.md#by_path), [hung](js-walk-closures.rofl.md#hung), [inner_call](js-walk-closures.rofl.md#inner_call), [loose](js-walk-closures.rofl.md#loose)
-- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [of_tree](js-walk-copies.rofl.md#of_tree)
+- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [of_tree](js-walk-copies.rofl.md#of_tree)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
@@ -132,7 +133,7 @@ M is a member of a class if some class [has the open method](js-dataflow.rofl.md
 
 1. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`gives_back`](js-walk-copies.rofl.md#gives_back)(F, I);
+   - [`gives_back`](js-concurrency.rofl.md#gives_back)(F, I) in the walk;
    - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
    - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
 2. if all of:
@@ -150,7 +151,7 @@ M is a member of a class if some class [has the open method](js-dataflow.rofl.md
   - an invocation C [runs through](js-named-calls.rofl.md#invokes) some node by some name;
   - C [passes](js-dataflow.rofl.md#arg_at) a node R at 0.
 
-`gives_back`(F, I) if all of:
+`gives_back`(F, I), in the walk if all of:
   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
   - [`param`](js-named-calls.rofl.md#param)(E, F, I);
   - unless E [is no object](js-walk.rofl.md#no_object);
@@ -375,7 +376,7 @@ Declared as facts:
 
 > `append(parent, ...children)` that gives back `children[0]`: each call its own argument
 
-`gives_back`(F, I) if ret(F) [is filled from](js-walk-language.rofl.md#src) a node E and [`rest_at`](js-dataflow.rofl.md#rest_at)(E, F, I) in the walk.
+`gives_back`(F, I), in the walk if ret(F) [is filled from](js-walk-language.rofl.md#src) a node E and [`rest_at`](js-dataflow.rofl.md#rest_at)(E, F, I) in the walk.
 
 `rest_at`(E, F, I), in the walk if all of:
   - [`elof_at`](js-text.rofl.md#elof_at)(E, K);
@@ -667,7 +668,7 @@ A node is asked what(X) if [`text_for`](#text_for)(it, T) and [`asks_what`](js-w
 
 <a id="gives_text"></a>`gives_text`(F, I) either:
 
-1. if [`gives_back`](js-walk-copies.rofl.md#gives_back)(F, I) and a node F [is a plain value](js-walk.rofl.md#prim_at);
+1. if [`gives_back`](js-concurrency.rofl.md#gives_back)(F, I) in the walk and a node F [is a plain value](js-walk.rofl.md#prim_at);
 2. if all of:
    - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
    - [`param`](js-named-calls.rofl.md#param)(E, F, I);

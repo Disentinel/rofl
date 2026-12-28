@@ -16,6 +16,7 @@ default: task
 >                             queueMicrotask, nextTick), macrotask (a timer), io (a callback of an outside call)
 >   thread[task](C)           C starts code that runs beside this one (`new Worker`)
 >   floating[task](X)         the promise X is dropped: nobody waits for it, what follows runs before it is done
+>   floating_sometimes[task](X)  the same of a call that gives a promise at one end of its function and not at another
 >   race_at[race](W, A)       W writes a value another task may write, and the task read it before the await A
 >                             (`x += await f()`, `if (!c) c = await f()`), with the other roles of
 >                             ../../concurrency/races.rofl, which says race, race_kind, acts_twice and harms from them:
@@ -53,39 +54,54 @@ Reads:
 - from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-bundles, in the walk: [gives_name](js-bundles.rofl.md#gives_name)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [resolves](js-callgraph.rofl.md#resolves)
-- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
+- from js-callgraph, in the code: [call_site](js-callgraph.rofl.md#call_site), [call_spreads](js-callgraph.rofl.md#call_spreads), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves)
+- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
-- from js-dataflow, in the code: [cw_binder](js-dataflow.rofl.md#cw_binder), [sees_binder](js-dataflow.rofl.md#sees_binder), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
+- from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [bin_op](js-dataflow.rofl.md#bin_op), [cw_binder](js-dataflow.rofl.md#cw_binder), [dead_site](js-dataflow.rofl.md#dead_site), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [sees_binder](js-dataflow.rofl.md#sees_binder), [un_op](js-dataflow.rofl.md#un_op), [var_decl](js-dataflow.rofl.md#var_decl)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
 - from js-errors, in the error: [io_promise](js-errors.rofl.md#io_promise), [promise_call](js-errors.rofl.md#promise_call)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from js-prototypes, in the walk: [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [param_read](js-surface.rofl.md#param_read)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
+- from js-walk-language, in the walk: [leaves_bare](js-walk-language.rofl.md#leaves_bare), [names_a_use](js-walk-language.rofl.md#names_a_use), [pair_held](js-walk-language.rofl.md#pair_held), [pair_of](js-walk-language.rofl.md#pair_of)
 - from outside these files, in the flow:
-  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
+  - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
 - from outside these files, in the value:
+  - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
   - <a id="binary"></a>`binary`
+  - <a id="construct"></a>`construct`
   - <a id="discards"></a>`discards`
   - <a id="executes_if"></a>`executes_if`
   - <a id="exits"></a>`exits`
+  - <a id="generator"></a>`generator`
   - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
+  - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="ref"></a>`ref`
   - <a id="repeats"></a>`repeats`
+  - <a id="rest_params"></a>`rest_params`
+  - <a id="this"></a>`this`
   - <a id="unary"></a>`unary`
 
 ## Words
+
+What this file calls a node, and what each word stands for:
+
+| word | stands for |
+|---|---|
+| a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
@@ -152,13 +168,313 @@ Declared as facts:
 
 > A PROMISE: a call of an async function, a chain of `.then`/`.catch`/`.finally`, `new Promise` and its statics, an
 > outside call that waits on the world and takes no callback (`fs.promises.writeFile`, `fetch`)
+> (`xs.map(async f)` runs f and gives a list, and an object may have a `then` of its own that gives nothing)
 
 <a id="promise"></a>`promise`(C) either:
 
-1. if an invocation C [may run](js-answers.rofl.md#may_run) G and G [is async](js-controlflow.rofl.md#async_body);
-2. if [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something);
-3. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at some key;
-4. if [`io_promise`](js-errors.rofl.md#io_promise)(C).
+1. if [`runs_itself`](#runs_itself)(C, G) and G [is async](js-controlflow.rofl.md#async_body);
+2. if [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something), unless [`own_method`](#own_method)(C).
+
+<a id="runs_itself"></a>`runs_itself`(C, G) if all of:
+  - an invocation C [may run](js-answers.rofl.md#may_run) G;
+  - unless C [calls back](js-callgraph.rofl.md#calls_back) G some when;
+  - unless [`hands_over`](#hands_over)(C, G);
+  - unless [`behind`](#behind)(C, G) in the walk.
+
+<a id="hands_over"></a>`hands_over`(C, G) if all of:
+  - an invocation C [may run](js-answers.rofl.md#may_run) a node G;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+  - X [holds the node](js-dataflow.rofl.md#node_of) G.
+
+<a id="own_method"></a>`own_method`(C) if all of:
+  - [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something);
+  - [`runs_itself`](#runs_itself)(C, G);
+  - [`at`](#at)(G, something, something);
+  - unless [`hands_then_on`](#hands_then_on)(G).
+
+<a id="hands_then_on"></a>`hands_then_on`(G) if [`promise_call`](js-errors.rofl.md#promise_call)(E, something, something) and G [returns](js-dataflow.rofl.md#returns) a node E.
+
+`promise`(C) either:
+
+1. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at some key;
+2. if [`io_promise`](js-errors.rofl.md#io_promise)(C).
+
+> ..and a call of a function that is not async and gives a promise back: `return new Promise(..)`, `return load(p)`. One that
+> comes to its promise by a test may be told to call back instead (`if (cb) { ..; return } return new Promise(..)`): it
+> `wants_fn` at J, by itself or where it hands its own parameter on, and a call that may give it one is not said
+
+`promise`(C) if [`runs_giver`](#runs_giver)(C, something), unless [`cb_passed_on`](#cb_passed_on)(C).
+
+<a id="runs_giver"></a>`runs_giver`(C, G) if all of:
+  - [`runs_itself`](#runs_itself)(C, G);
+  - [`gives_promise`](#gives_promise)(G);
+  - unless [`told_call_back`](#told_call_back)(C);
+  - unless [`one_gives_none`](#one_gives_none)(C);
+  - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
+
+> one of the functions C may run never gives one
+
+<a id="one_gives_none"></a>`one_gives_none`(C) if all of:
+  - [`runs_itself`](#runs_itself)(C, G);
+  - G [runs its body at once](js-controlflow.rofl.md#sync_body);
+  - unless [`may_give`](#may_give)(G).
+
+<a id="may_give"></a>`may_give`(G) if G [returns](js-dataflow.rofl.md#returns) a node E, unless [`plain_value`](#plain_value)(E).
+
+<a id="wants_one"></a>`wants_one`(G) either:
+
+1. if [`wants_fn`](#wants_fn)(G, something);
+2. if [`wants_fn_from`](#wants_fn_from)(G, something).
+
+<a id="plain_value"></a>`plain_value`(E) either:
+
+1. if some function [returns](js-dataflow.rofl.md#returns) a node E and [`literal`](#literal)(E, something);
+2. if some function [returns](js-dataflow.rofl.md#returns) a node E and E [is an object literal](js-dataflow.rofl.md#obj_lit);
+3. if some function [returns](js-dataflow.rofl.md#returns) a node E and [`array`](#array)(E);
+4. if some function [returns](js-dataflow.rofl.md#returns) E and E is a [function](js-callgraph.rofl.md#fn_node);
+5. if some function [returns](js-dataflow.rofl.md#returns) a node E and [`un_op`](js-dataflow.rofl.md#un_op)(E, something, something);
+6. if some function [returns](js-dataflow.rofl.md#returns) a node E and [`bin_op`](js-dataflow.rofl.md#bin_op)(E, something, something, something);
+7. if some function [returns](js-dataflow.rofl.md#returns) a node E and [`this`](#this)(E);
+8. if all of:
+   - some function [returns](js-dataflow.rofl.md#returns) a node E;
+   - [`construct`](#construct)(E);
+   - unless E [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at some key.
+
+<a id="gives_promise"></a>`gives_promise`(G) if all of:
+  - G [returns](js-dataflow.rofl.md#returns) a node E;
+  - [`holds_promise`](#holds_promise)(E);
+  - G [runs its body at once](js-controlflow.rofl.md#sync_body);
+  - unless [`generator`](#generator)(G).
+
+<a id="holds_promise"></a>`holds_promise`(E) either:
+
+1. if all of:
+   - [`promise`](#promise)(E);
+   - unless [`handled`](#handled)(E);
+   - unless [`runs_own`](#runs_own)(something, something, E);
+2. if [`runs_giver`](#runs_giver)(E, something), unless [`runs_own`](#runs_own)(something, something, E);
+3. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value and [`holds_promise`](#holds_promise)(X);
+4. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`holds_promise`](#holds_promise)(X);
+5. if all of:
+   - [`own_binder`](#own_binder)(E, D);
+   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
+   - [`holds_promise`](#holds_promise)(X);
+6. if all of:
+   - [`own_binder`](#own_binder)(E, D);
+   - W [is written into](js-dataflow.rofl.md#assign_binder) D;
+   - [`assign`](#assign)(W, something, X);
+   - [`holds_promise`](#holds_promise)(X);
+7. if [`pair_held`](js-walk-language.rofl.md#pair_held)(something, E, "promise");
+8. if all of:
+   - [`pair_of`](js-walk-language.rofl.md#pair_of)(P, something);
+   - [`pattern_prop`](#pattern_prop)(P, "promise", T);
+   - [`names_a_use`](js-walk-language.rofl.md#names_a_use)(T, E).
+
+> a name of the same function: a promise kept outside it is somebody else's to wait for
+
+<a id="own_binder"></a>`own_binder`(E, D) if all of:
+  - G [returns](js-dataflow.rofl.md#returns) a node E;
+  - E [sees](js-dataflow.rofl.md#sees_binder) a node D;
+  - G [is nearest to](#nearest_v) D.
+
+> `invoke(fn) { return fn(this); }` gives what the function handed over gives, to each call by itself
+
+`promise`(C) either:
+
+1. if [`given_back`](#given_back)(C, F) and F [is async](js-controlflow.rofl.md#async_body);
+2. if [`given_back`](#given_back)(C, F) and [`gives_promise`](#gives_promise)(F).
+
+<a id="given_back"></a>`given_back`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
+  - [`runs_itself`](#runs_itself)(C, G);
+  - [`gives_back`](#gives_back)(G, J);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
+  - X [holds the node](js-dataflow.rofl.md#node_of) F.
+
+<a id="gives_back"></a>`gives_back`(G, J) either:
+
+1. if [`ends_in`](#ends_in)(G, E) and [`runs_own`](#runs_own)(G, J, E);
+2. if all of:
+   - [`ends_in`](#ends_in)(G, E);
+   - [`runs_itself`](#runs_itself)(E, H);
+   - [`gives_back`](#gives_back)(H, I);
+   - an invocation E [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - G [reads the parameter](js-surface.rofl.md#param_read) at J X.
+
+<a id="runs_own"></a>`runs_own`(G, J, E) if all of:
+  - [`callee`](js-jsx.rofl.md#callee)(E, N) in the value;
+  - G [reads the parameter](js-surface.rofl.md#param_read) at an index J a node N;
+  - G [is nearest to](#nearest_v) a node E.
+
+<a id="ends_in"></a>`ends_in`(G, E) if G [returns](js-dataflow.rofl.md#returns) a node E.
+
+`ends_in`(G, X) if [`ends_in`](#ends_in)(G, E) and [`gives`/`passes`](js-walk-effects.rofl.md#gives)(E, X) in the value.
+
+`ends_in`(G, X) if all of:
+  - [`ends_in`](#ends_in)(G, E);
+  - [`own_binder`](#own_binder)(E, D);
+  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X.
+
+> ..and G may end with a promise once and with something else another time (`if (a > 5) return wait(a); return a;`): the call
+> C of it is `sometimes` one, said apart from those that always are
+
+<a id="sometimes"></a>`sometimes`(C) if [`runs_giver`](#runs_giver)(C, G) and [`part_promise`](#part_promise)(G).
+
+> (`app[name](..)` runs any method of app, `done(e)` any callback given, and one of them gives none)
+
+`sometimes`(C) if all of:
+  - [`promise`](#promise)(C);
+  - [`runs_itself`](#runs_itself)(C, G);
+  - [`gives_no_promise`](#gives_no_promise)(G);
+  - unless [`given_back`](#given_back)(C, something);
+  - unless [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something).
+
+<a id="gives_no_promise"></a>`gives_no_promise`(G) if all of:
+  - G [runs its body at once](js-controlflow.rofl.md#sync_body);
+  - unless [`gives_promise`](#gives_promise)(G);
+  - unless [`gives_back`](#gives_back)(G, something).
+
+<a id="part_promise"></a>`part_promise`(G) either:
+
+1. if all of:
+   - [`gives_promise`](#gives_promise)(G);
+   - G [returns](js-dataflow.rofl.md#returns) a node E;
+   - unless [`wants_one`](#wants_one)(G);
+   - unless [`holds_promise`](#holds_promise)(E);
+2. if all of:
+   - [`gives_promise`](#gives_promise)(G);
+   - G [returns](js-dataflow.rofl.md#returns) a node E;
+   - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
+   - unless [`wants_one`](#wants_one)(G);
+   - unless [`holds_promise`](#holds_promise)(X);
+3. if all of:
+   - [`gives_promise`](#gives_promise)(G);
+   - [`leaves_bare`](js-walk-language.rofl.md#leaves_bare)(G);
+   - unless [`wants_one`](#wants_one)(G);
+4. if all of:
+   - [`gives_promise`](#gives_promise)(G);
+   - G [returns](js-dataflow.rofl.md#returns) a node E;
+   - [`comes_sometimes`](#comes_sometimes)(E).
+
+<a id="comes_sometimes"></a>`comes_sometimes`(E) either:
+
+1. if [`sometimes`](#sometimes)(E);
+2. if [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value and [`comes_sometimes`](#comes_sometimes)(X);
+3. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`comes_sometimes`](#comes_sometimes)(X);
+4. if all of:
+   - [`own_binder`](#own_binder)(E, D);
+   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
+   - [`comes_sometimes`](#comes_sometimes)(X).
+
+<a id="told_call_back"></a>`told_call_back`(C) either:
+
+1. if all of:
+   - [`cb_slot`](#cb_slot)(C, X);
+   - a node X [holds the node](js-dataflow.rofl.md#node_of) F;
+   - F [is a function value](js-surface.rofl.md#fn_value);
+2. if all of:
+   - [`cb_slot`](#cb_slot)(C, X);
+   - unless some function [reads the parameter](js-surface.rofl.md#param_read) at some index a node X;
+   - unless [`lit_or_object`](#lit_or_object)(X);
+3. if all of:
+   - C [may run](js-answers.rofl.md#may_run) G;
+   - [`wants_fn`](#wants_fn)(G, something);
+   - [`call_spreads`](js-callgraph.rofl.md#call_spreads)(C).
+
+> (`if (Array.isArray(data)) return data.map(..)`: a list is given a list)
+
+`told_call_back`(C) if all of:
+  - an invocation C [may run](js-answers.rofl.md#may_run) G;
+  - [`gives_list`](#gives_list)(G, J);
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
+  - [`array`](#array)(X).
+
+<a id="gives_list"></a>`gives_list`(G, J) if all of:
+  - [`by_test`](#by_test)(G);
+  - G [uses](js-dataflow.rofl.md#param_use) Name at a node X;
+  - an invocation T [passes](js-dataflow.rofl.md#arg_at) X at 0;
+  - T [is a callback site](js-callgraph.rofl.md#callback_site) of "Array" at "isArray";
+  - [`param_node`](js-dataflow.rofl.md#param_node)(G, J, Name, something).
+
+<a id="cb_passed_on"></a>`cb_passed_on`(C) if [`cb_slot`](#cb_slot)(C, X) and some function [reads the parameter](js-surface.rofl.md#param_read) at some index a node X.
+
+<a id="cb_slot"></a>`cb_slot`(C, X) either:
+
+1. if all of:
+   - an invocation C [may run](js-answers.rofl.md#may_run) G;
+   - [`wants_fn`](#wants_fn)(G, J);
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
+2. if all of:
+   - an invocation C [may run](js-answers.rofl.md#may_run) G;
+   - [`wants_fn_from`](#wants_fn_from)(G, R);
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
+   - J >= R.
+
+<a id="lit_or_object"></a>`lit_or_object`(X) either:
+
+1. if [`cb_slot`](#cb_slot)(something, X) and [`literal`](#literal)(X, something);
+2. if [`cb_slot`](#cb_slot)(something, X) and X [is an object literal](js-dataflow.rofl.md#obj_lit);
+3. if [`cb_slot`](#cb_slot)(something, X) and [`array`](#array)(X).
+
+<a id="wants_fn"></a>`wants_fn`(G, J) either:
+
+1. if all of:
+   - [`by_test`](#by_test)(G);
+   - G [uses](js-dataflow.rofl.md#param_use) Name at a node X;
+   - [`tried_out`](#tried_out)(X);
+   - [`param_node`](js-dataflow.rofl.md#param_node)(G, J, Name, something);
+2. if all of:
+   - G [returns](js-dataflow.rofl.md#returns) a node E;
+   - [`returns_call`](#returns_call)(E, C);
+   - [`cb_slot`](#cb_slot)(C, Y);
+   - G [reads the parameter](js-surface.rofl.md#param_read) at J a node Y.
+
+<a id="wants_fn_from"></a>`wants_fn_from`(G, J) if [`by_test`](#by_test)(G) and [`rest_params`](#rest_params)(G, J, something).
+
+<a id="tried_out"></a>`tried_out`(X) either:
+
+1. if [`callee`](js-jsx.rofl.md#callee)(something, X) in the value;
+2. if [`un_op`](js-dataflow.rofl.md#un_op)(something, something, X);
+3. if some node [is a logical operation](js-dataflow.rofl.md#logic_op) by some operator of X and some node;
+4. if [`bin_op`](js-dataflow.rofl.md#bin_op)(something, Op, X, something) and [`same_or_not`](#same_or_not)(Op).
+
+`same_or_not` includes "==", "===", "!=", "!==".
+
+`tried_out`(X) if [`executes_if`](#executes_if)(something, X, something).
+
+<a id="returns_call"></a>`returns_call`(E, N) either:
+
+1. if all of:
+   - some function [returns](js-dataflow.rofl.md#returns) a node E;
+   - E [is a call site](js-callgraph.rofl.md#call_site) in some file;
+   - N is E;
+2. if all of:
+   - some function [returns](js-dataflow.rofl.md#returns) a node E;
+   - [`gives`](js-walk-effects.rofl.md#gives)(E, N) in the value;
+   - N [is a call site](js-callgraph.rofl.md#call_site) in some file.
+
+Declared as facts:
+
+- <a id="same_or_not"></a>`same_or_not` — rows in this file
+
+> G ends in more than one way
+
+<a id="by_test"></a>`by_test`(G) either:
+
+1. if G [returns](js-dataflow.rofl.md#returns) a node E and [`gives`](js-walk-effects.rofl.md#gives)(E, something) in the value;
+2. if all of:
+   - G [returns](js-dataflow.rofl.md#returns) a node E;
+   - E [sees](js-dataflow.rofl.md#sees_binder) D;
+   - [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
+3. if all of:
+   - [`exits`](#exits)(R, `return`);
+   - G [is nearest to](#nearest_v) a node R;
+   - [`executes_if`](#executes_if)(X, something, something);
+   - [`inside`](#inside)(X, R);
+   - G [is nearest to](#nearest_v) a node X;
+4. if all of:
+   - [`exits`](#exits)(R, `return`);
+   - G [is nearest to](#nearest_v) a node R;
+   - [`executes_if`](#executes_if)(R, something, something).
 
 > a chain that ends in a handler (`.catch(f)`, `.then(f, g)`) is waited for by the handler
 
@@ -169,6 +485,12 @@ Declared as facts:
 
 <a id="floating"></a>`floating`(X) if all of:
   - [`promise`](#promise)(X);
+  - [`discards`](#discards)(something, X);
+  - unless [`sometimes`](#sometimes)(X);
+  - unless [`handled`](#handled)(X).
+
+<a id="floating_sometimes"></a>`floating_sometimes`(X) if all of:
+  - [`sometimes`](#sometimes)(X);
   - [`discards`](#discards)(something, X);
   - unless [`handled`](#handled)(X).
 

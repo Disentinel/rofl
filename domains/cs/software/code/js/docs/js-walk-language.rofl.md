@@ -27,7 +27,7 @@ Reads:
 - from js-callgraph, in the flow: [call_open](js-callgraph.rofl.md#call_open), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concat, in the code: [plus_operand](js-concat.rofl.md#plus_operand)
 - from js-concat, in the flow: [composed](js-concat.rofl.md#composed), [concat_wanted](js-concat.rofl.md#concat_wanted), [may_be_form](js-concat.rofl.md#may_be_form), [may_be_text](js-concat.rofl.md#may_be_text), [parts](js-concat.rofl.md#parts)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
 - from js-controlflow, in the flow: [rejected_need](js-controlflow.rofl.md#rejected_need), [then_call](js-controlflow.rofl.md#then_call), [thrown_need](js-controlflow.rofl.md#thrown_need)
 - from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [holds_break](js-dataflow.rofl.md#holds_break), [ident_in](js-dataflow.rofl.md#ident_in), [interpolated](js-dataflow.rofl.md#interpolated), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [obj_prop](js-dataflow.rofl.md#obj_prop), [own_name](js-dataflow.rofl.md#own_name), [param_wrap](js-dataflow.rofl.md#param_wrap), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_default](js-dataflow.rofl.md#pat_default), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [sw_case](js-dataflow.rofl.md#sw_case), [symbol_ref](js-dataflow.rofl.md#symbol_ref), [un_op](js-dataflow.rofl.md#un_op), [yield_back](js-dataflow.rofl.md#yield_back)
@@ -54,7 +54,6 @@ Reads:
 - from js-walk-closures: [captures](js-walk-closures.rofl.md#captures), [captures_this](js-walk-closures.rofl.md#captures_this)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
-- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [given_list](js-walk-lists.rofl.md#given_list)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds), [has_ctor](js-walk-literals.rofl.md#has_ctor), [ret_lit](js-walk-literals.rofl.md#ret_lit)
@@ -1756,7 +1755,7 @@ A node
 <a id="moves_list"></a>`moves_list`(C, X) if all of:
   - [`same`](js-libraries.rofl.md#same)(C, X);
   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key G;
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main.
 
 `born`(C) if [`moves_list`](#moves_list)(C, something).
 
@@ -2194,7 +2193,7 @@ A node is an element of a node X if all of:
 
 1. if [`host_src`](js-dataflow.rofl.md#host_src)(X, `same`, Y);
 2. if [`x_comb`](js-text.rofl.md#x_comb)(X, "all") and X [passes](js-dataflow.rofl.md#arg_at) Y at 0;
-3. if X [calls a member](js-callgraph.rofl.md#member_call) of Y a key G and [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
+3. if X [calls a member](js-callgraph.rofl.md#member_call) of Y a key G and [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main.
 
 > an arrow kept in a field and called by itself, `const { go } = new Task(); go()`: its `this` is the object that made it (asked what it is, as above)
 

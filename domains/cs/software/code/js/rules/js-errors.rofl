@@ -39,6 +39,14 @@ imports(error, main). imports(main, error).
 
 -- WHAT FAILS OUTSIDE: the effects whose call fails when the world does, and the library calls that throw on bad input
 -- the ES lattice does not hold (the host's)
+-- what gives a promise when it is handed no callback: the member of a module or global, "" itself, "*" every member
+edb(api_promises).
+api_promises("fs/promises", "*"). api_promises("fs.promises", "*"). api_promises("dns/promises", "*"). api_promises("dns.promises", "*").
+api_promises("timers/promises", "*"). api_promises("stream/promises", "*"). api_promises("fetch", ""). api_promises("globalThis", "fetch").
+api_promises("window", "fetch"). api_promises("self", "fetch"). api_promises("caches", "*"). api_promises("undici", "fetch").
+api_promises("undici", "request"). api_promises("node-fetch", ""). api_promises("cross-fetch", ""). api_promises("axios", "*"). api_promises("axios", "").
+api_promises("got", "*"). api_promises("got", ""). api_promises("ky", "*"). api_promises("ky", ""). api_promises("execa", "").
+api_promises("execa", "execa"). api_promises("pg.Client", "*"). api_promises("pg.Pool", "*").
 edb(err_io_class). edb(err_io_effect). edb(err_throws). edb(err_promise_key). edb(err_sync_suffix).
 err_io_class(disk). err_io_class(net).
 err_io_effect(proc_spawn).
@@ -76,7 +84,10 @@ fail_at[error](A, await) :- await_arg[code](A, X), rejecting[error](X).
 -- and any of `.then`/`.catch`/`.finally` rejects when its callback fails
 rejecting[error](C) :- may_fail[error](G), async_body[code](G), may_run[code](C, G).
 rejecting[error](C) :- io_promise[error](C).
-io_promise[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+-- (`socket.write`, `server.listen`, `path.resolve` go outside too, and give none: only what is known to)
+io_promise[error](C) :- io_call[error](C), api_at[effect](C, R, K), api_promises(R, K), not takes_fn[error](C).
+io_promise[error](C) :- io_call[error](C), api_at[effect](C, R, _), api_promises(R, "*"), not takes_fn[error](C).
+io_promise[error](C) :- io_call[error](C), callee[value](C, N), node_of[flow](N, X), promised[effect](X, _).
 rejecting[error](C) :- callback_site[code](C, "Promise", "reject").
 rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).

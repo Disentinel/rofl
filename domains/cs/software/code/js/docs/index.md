@@ -11,14 +11,14 @@
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 632 | 217 | 104 | 100 | 31 | 966 | 97 | 9 | 60 | 0 |
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
-| [js-concurrency](js-concurrency.rofl.md) | 236 | 115 | 3 | 100 | 0 | 453 | 41 | 2 | 16 | 0 |
+| [js-concurrency](js-concurrency.rofl.md) | 316 | 147 | 3 | 131 | 2 | 629 | 56 | 2 | 22 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 276 | 103 | 69 | 22 | 11 | 339 | 31 | 5 | 30 | 0 |
 | [js-dataflow](js-dataflow.rofl.md) | 1719 | 703 | 160 | 515 | 49 | 3255 | 307 | 19 | 77 | 0 |
 | [js-declared-host](js-declared-host.rofl.md) | 8 | 6 | 1 | 5 | 0 | 19 | 2 | 0 | 1 | 0 |
 | [js-effects](js-effects.rofl.md) | 243 | 137 | 112 | 20 | 6 | 346 | 26 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
-| [js-errors](js-errors.rofl.md) | 114 | 45 | 0 | 39 | 4 | 182 | 22 | 2 | 10 | 0 |
+| [js-errors](js-errors.rofl.md) | 142 | 46 | 0 | 39 | 4 | 191 | 23 | 3 | 10 | 0 |
 | [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 3 | 25 | 0 | 94 | 17 | 5 | 18 | 0 |
 | [js-fields](js-fields.rofl.md) | 52 | 22 | 1 | 18 | 0 | 93 | 10 | 1 | 5 | 0 |
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 261 | 98 | 15 | 79 | 0 | 484 | 51 | 4 | 18 | 0 |
 
-3288 heads without a phrase across these files.
+3314 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2153,6 +2153,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `default_of` in the walk and in the gate
 - `key_at` in the flow and in the walk
 - `lands` in the flow and in the walk
+- `given_back` in the task and in the walk
 - `asks_at` in the gate and in the walk
 - `hands_on` in the gate and in the walk
 - `member_at` in the flow and in the walk
@@ -2175,6 +2176,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
+- `own_method` in the task and in the typed
 - `place` in the taint and in the typed
 - `part_at` in the walk and in the typed
 - `written_in` in the error and in the typed
@@ -2188,9 +2190,12 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `handed_in` in the flow and in the walk
 - `lets_out` in the error and in the walk
 - `turned` in the task and in the walk
+- `ends_in` in the task and in the walk
 - `runs` in the code and in the walk
 - `open_call` in the effect and in the walk
+- `gives_back` in the task and in the walk
 - `put_back` in the taint and in the walk
+- `hands_over` in the task and in the walk
 - `promised` in the effect and in the walk
 - `brought_in` in the taint and in the walk
 - `hands_key` in the main and in the walk
@@ -2199,6 +2204,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `handed_fn` in the flow and in the walk
 - `heard` in the effect and in the walk
 - `may` in the gate and in the walk
+- `gives_list` in the task and in the main
 - `piece` in the flow and in the walk
 - `shape` in the code and in the walk
 - `unsaid` in the gate and in the walk

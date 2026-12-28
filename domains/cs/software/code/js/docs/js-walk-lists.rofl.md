@@ -16,7 +16,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call), [names_lib](js-callgraph.rofl.md#names_lib)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [fixed_read](js-dataflow.rofl.md#fixed_read), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
@@ -35,7 +35,6 @@ Reads:
 - from js-walk-copies: [empty_object](js-walk-copies.rofl.md#empty_object), [part_out](js-walk-copies.rofl.md#part_out)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives_out](js-walk-effects.rofl.md#gives_out)
-- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [keyed_by](js-walk-language.rofl.md#keyed_by), [of](js-walk-language.rofl.md#of), [other_key](js-walk-language.rofl.md#other_key), [spelled](js-walk-language.rofl.md#spelled), [src](js-walk-language.rofl.md#src), [stirred](js-walk-language.rofl.md#stirred), [sure_key](js-walk-language.rofl.md#sure_key), [used_here](js-walk-language.rofl.md#used_here), [walked_list](js-walk-language.rofl.md#walked_list)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [filled_by](js-walk-objects.rofl.md#filled_by), [out](js-walk-objects.rofl.md#out), [own_m](js-walk-objects.rofl.md#own_m), [own_mem](js-walk-objects.rofl.md#own_mem)
@@ -343,7 +342,7 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
 2. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`list_use`](#list_use)(Y, O, K);
 3. if [`cut_from`](#cut_from)(X, O, K).
 
-<a id="cut_from"></a>`cut_from`(C, O, K) if [`list_call`](#list_call)(C, G, O, K) and [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
+<a id="cut_from"></a>`cut_from`(C, O, K) if [`list_call`](#list_call)(C, G, O, K) and [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main.
 
 > what `get`, `shift` or `at` takes out of it may be a map or a list again, with a place of its own (one level: below it, all is one)
 
@@ -351,7 +350,7 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
   - [`list_call`](#list_call)(C, G, O, K);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
   - [`within`](#within)(K, W);
-  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
+  - unless [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main.
 
 > `this.on[ev] = []`, `this.on[ev].push(h)`: a list under each name
 
@@ -620,7 +619,7 @@ In the walk:
 `gives_out`(C, O, K) if all of:
   - [`list_call`](#list_call)(C, G, O, K);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
-  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G).
+  - unless [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main.
 
 > `this.now = this.next`: what lay in the list lies in it under the other name too
 
@@ -842,7 +841,7 @@ A node is asked at(nth(W), to(a node C)) if all of:
 `far_el`(C, X) if all of:
   - [`list_op`](#list_op)(C, X, G);
   - [`gives_el`](js-text.rofl.md#gives_el)(G);
-  - unless [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - unless [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - unless [`keyless`](#keyless)(C, G);
   - unless [`other_key`](js-walk-language.rofl.md#other_key)(C).
 
@@ -853,7 +852,7 @@ A node is asked at(nth(W), to(a node C)) if all of:
 1. if all of:
    - an invocation C [runs through](js-named-calls.rofl.md#invokes) a node M by "call";
    - M [names the key](js-structure.rofl.md#prop_name) of some node a key G;
-   - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+   - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
 2. if all of:
    - a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Array" at "from";
@@ -975,7 +974,7 @@ A node is asked at(`each`, to(a node U)) if all of:
 
 `same`(C, X) if all of:
   - [`list_op`](#list_op)(C, X, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - unless [`spelled`](js-walk-language.rofl.md#spelled)(X);
   - unless [`a_text`](#a_text)(X).
 
@@ -1015,14 +1014,14 @@ A node is asked at(`each`, to(a node U)) if all of:
 
 `given_list`(C) if all of:
   - [`list_op`](#list_op)(C, X, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - [`given_list`](#given_list)(X).
 
 > (`args.slice(-1)[0]`: what is first there need not be first in args)
 
 A node is asked at(`each`, J) if all of:
   - [`list_op`](#list_op)(C, it, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - a node C [is asked](js-bundles.rofl.md#does) at(nth(something), J).
 
 `same`(C, X) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "values" and C [passes](js-dataflow.rofl.md#arg_at) a node X at 0.
@@ -1092,7 +1091,7 @@ A job J hands on a job N either:
 
 `a_list`(C) if all of:
   - [`list_op`](#list_op)(C, something, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - [`given_list`](#given_list)(C).
 
 <a id="mapped"></a>`mapped`(C, X, G) if all of:

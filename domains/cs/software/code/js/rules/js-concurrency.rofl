@@ -8,6 +8,7 @@
 --                             queueMicrotask, nextTick), macrotask (a timer), io (a callback of an outside call)
 --   thread[task](C)           C starts code that runs beside this one (`new Worker`)
 --   floating[task](X)         the promise X is dropped: nobody waits for it, what follows runs before it is done
+--   floating_sometimes[task](X)  the same of a call that gives a promise at one end of its function and not at another
 --   race_at[race](W, A)       W writes a value another task may write, and the task read it before the await A
 --                             (`x += await f()`, `if (!c) c = await f()`), with the other roles of
 --                             ../../concurrency/races.rofl, which says race, race_kind, acts_twice and harms from them:
@@ -60,14 +61,106 @@ thread[task](C)      :- call_effect[effect](C, thread_start).
 
 -- A PROMISE: a call of an async function, a chain of `.then`/`.catch`/`.finally`, `new Promise` and its statics, an
 -- outside call that waits on the world and takes no callback (`fs.promises.writeFile`, `fetch`)
-promise[task](C) :- may_run[code](C, G), async_body[code](G).
-promise[task](C) :- promise_call[error](C, _, _).
+-- (`xs.map(async f)` runs f and gives a list, and an object may have a `then` of its own that gives nothing)
+promise[task](C) :- runs_itself[task](C, G), async_body[code](G).
+promise[task](C) :- promise_call[error](C, _, _), not own_method[task](C).
+runs_itself[task](C, G) :- may_run[code](C, G), not calls_back[code](C, G, _), not hands_over[task](C, G), not behind[walk](C, G).
+hands_over[task](C, G) :- may_run[code](C, G), arg_at[flow](C, _, A), node_of[flow](A, G).
+own_method[task](C) :- promise_call[error](C, _, _), runs_itself[task](C, G), at[tree](G, _, _), not hands_then_on[task](G).
+hands_then_on[task](G) :- promise_call[error](E, _, _), returns[flow](G, E).
 promise[task](C) :- callback_site[code](C, "Promise", _).
 promise[task](C) :- io_promise[error](C).
+-- ..and a call of a function that is not async and gives a promise back: `return new Promise(..)`, `return load(p)`. One that
+-- comes to its promise by a test may be told to call back instead (`if (cb) { ..; return } return new Promise(..)`): it
+-- `wants_fn` at J, by itself or where it hands its own parameter on, and a call that may give it one is not said
+promise[task](C) :- runs_giver[task](C, _), not cb_passed_on[task](C).
+runs_giver[task](C, G) :- runs_itself[task](C, G), gives_promise[task](G), not told_call_back[task](C), not one_gives_none[task](C),
+                             not dead_site[code](C).
+-- one of the functions C may run never gives one
+one_gives_none[task](C) :- runs_itself[task](C, G), sync_body[code](G), not may_give[task](G).
+may_give[task](G)  :- returns[flow](G, E), not plain_value[task](E).
+wants_one[task](G) :- wants_fn[task](G, _).
+wants_one[task](G) :- wants_fn_from[task](G, _).
+plain_value[task](E) :- returns[flow](_, E), literal[value](E, _).
+plain_value[task](E) :- returns[flow](_, E), obj_lit[code](E).
+plain_value[task](E) :- returns[flow](_, E), array[value](E).
+plain_value[task](E) :- returns[flow](_, E), fn_node[code](E).
+plain_value[task](E) :- returns[flow](_, E), un_op[code](E, _, _).
+plain_value[task](E) :- returns[flow](_, E), bin_op[code](E, _, _, _).
+plain_value[task](E) :- returns[flow](_, E), this[value](E).
+plain_value[task](E) :- returns[flow](_, E), construct[value](E), not callback_site[code](E, "Promise", _).
+gives_promise[task](G) :- returns[flow](G, E), holds_promise[task](E), sync_body[code](G), not generator[value](G).
+holds_promise[task](E) :- promise[task](E), not handled[task](E), not runs_own[task](_, _, E).
+holds_promise[task](E) :- runs_giver[task](E, _), not runs_own[task](_, _, E).
+holds_promise[task](E) :- gives[value](E, X), holds_promise[task](X).
+holds_promise[task](E) :- passes[value](E, X), holds_promise[task](X).
+holds_promise[task](E) :- own_binder[task](E, D), decl_value[flow](D, X), holds_promise[task](X).
+holds_promise[task](E) :- own_binder[task](E, D), assign_binder[code](W, D), assign[value](W, _, X), holds_promise[task](X).
+holds_promise[task](E) :- pair_held[walk](_, E, "promise").
+holds_promise[task](E) :- pair_of[walk](P, _), pattern_prop[value](P, "promise", T), names_a_use[walk](T, E).
+-- a name of the same function: a promise kept outside it is somebody else's to wait for
+own_binder[task](E, D) :- returns[flow](G, E), sees_binder[code](E, D), nearest_v[flow](G, D).
+-- `invoke(fn) { return fn(this); }` gives what the function handed over gives, to each call by itself
+promise[task](C) :- given_back[task](C, F), async_body[code](F).
+promise[task](C) :- given_back[task](C, F), gives_promise[task](F).
+given_back[task](C, F)   :- runs_itself[task](C, G), gives_back[task](G, J), arg_at[flow](C, J, A), node_of[flow](A, F), fn_node[code](F).
+gives_back[task](G, J)   :- ends_in[task](G, E), runs_own[task](G, J, E).
+gives_back[task](G, J)   :- ends_in[task](G, E), runs_itself[task](E, H), gives_back[task](H, I), arg_at[flow](E, I, A), param_read[flow](G, J, A).
+runs_own[task](G, J, E)  :- callee[value](E, N), param_read[flow](G, J, N), nearest_v[flow](G, E).
+ends_in[task](G, E) :- returns[flow](G, E).
+ends_in[task](G, X) :- ends_in[task](G, E), gives[value](E, X).
+ends_in[task](G, X) :- ends_in[task](G, E), passes[value](E, X).
+ends_in[task](G, X) :- ends_in[task](G, E), own_binder[task](E, D), decl_value[flow](D, X).
+-- ..and G may end with a promise once and with something else another time (`if (a > 5) return wait(a); return a;`): the call
+-- C of it is `sometimes` one, said apart from those that always are
+sometimes[task](C)    :- runs_giver[task](C, G), part_promise[task](G).
+-- (`app[name](..)` runs any method of app, `done(e)` any callback given, and one of them gives none)
+sometimes[task](C)    :- promise[task](C), runs_itself[task](C, G), gives_no_promise[task](G), not given_back[task](C, _), not promise_call[error](C, _, _).
+gives_no_promise[task](G) :- sync_body[code](G), not gives_promise[task](G), not gives_back[task](G, _).
+part_promise[task](G) :- gives_promise[task](G), not wants_one[task](G), returns[flow](G, E), not holds_promise[task](E).
+part_promise[task](G) :- gives_promise[task](G), not wants_one[task](G), returns[flow](G, E), gives[value](E, X), not holds_promise[task](X).
+part_promise[task](G) :- gives_promise[task](G), not wants_one[task](G), leaves_bare[walk](G).
+part_promise[task](G) :- gives_promise[task](G), returns[flow](G, E), comes_sometimes[task](E).
+comes_sometimes[task](E) :- sometimes[task](E).
+comes_sometimes[task](E) :- gives[value](E, X), comes_sometimes[task](X).
+comes_sometimes[task](E) :- passes[value](E, X), comes_sometimes[task](X).
+comes_sometimes[task](E) :- own_binder[task](E, D), decl_value[flow](D, X), comes_sometimes[task](X).
+
+told_call_back[task](C) :- cb_slot[task](C, A), node_of[flow](A, F), fn_value[flow](F).
+told_call_back[task](C) :- cb_slot[task](C, A), not param_read[flow](_, _, A), not lit_or_object[task](A).
+told_call_back[task](C) :- may_run[code](C, G), wants_fn[task](G, _), call_spreads[code](C).
+-- (`if (Array.isArray(data)) return data.map(..)`: a list is given a list)
+told_call_back[task](C) :- may_run[code](C, G), gives_list[task](G, J), arg_at[flow](C, J, A), array[value](A).
+gives_list[task](G, J)  :- by_test[task](G), param_use[flow](G, Name, X), arg_at[flow](T, 0, X), callback_site[code](T, "Array", "isArray"), param_node[flow](G, J, Name, _).
+cb_passed_on[task](C)  :- cb_slot[task](C, A), param_read[flow](_, _, A).
+cb_slot[task](C, A) :- may_run[code](C, G), wants_fn[task](G, J), arg_at[flow](C, J, A).
+cb_slot[task](C, A) :- may_run[code](C, G), wants_fn_from[task](G, R), arg_at[flow](C, J, A), J >= R.
+lit_or_object[task](A) :- cb_slot[task](_, A), literal[value](A, _).
+lit_or_object[task](A) :- cb_slot[task](_, A), obj_lit[code](A).
+lit_or_object[task](A) :- cb_slot[task](_, A), array[value](A).
+
+wants_fn[task](G, J) :- by_test[task](G), param_use[flow](G, Name, X), tried_out[task](X), param_node[flow](G, J, Name, _).
+wants_fn[task](F, I) :- returns[flow](F, E), returns_call[task](E, C), cb_slot[task](C, A), param_read[flow](F, I, A).
+wants_fn_from[task](G, J) :- by_test[task](G), rest_params[value](G, J, _).
+tried_out[task](X) :- callee[value](_, X).
+tried_out[task](X) :- un_op[code](_, _, X).
+tried_out[task](X) :- logic_op[code](_, _, X, _).
+tried_out[task](X) :- bin_op[code](_, Op, X, _), same_or_not(Op).
+edb(same_or_not).
+same_or_not("=="). same_or_not("==="). same_or_not("!="). same_or_not("!==").
+tried_out[task](X) :- executes_if[value](_, X, _).
+returns_call[task](E, E) :- returns[flow](_, E), call_site[code](E, _).
+returns_call[task](E, C) :- returns[flow](_, E), gives[value](E, C), call_site[code](C, _).
+-- G ends in more than one way
+by_test[task](G) :- returns[flow](G, E), gives[value](E, _).
+by_test[task](G) :- returns[flow](G, E), sees_binder[code](E, D), reassigned[flow](D).
+by_test[task](G) :- exits[value](R, return), nearest_v[flow](G, R), executes_if[value](A, _, _), inside[tree](A, R), nearest_v[flow](G, A).
+by_test[task](G) :- exits[value](R, return), nearest_v[flow](G, R), executes_if[value](R, _, _).
 -- a chain that ends in a handler (`.catch(f)`, `.then(f, g)`) is waited for by the handler
 handled[task](X) :- promise_call[error](X, _, "catch").
 handled[task](X) :- promise_call[error](X, _, "then"), arg_count[code](X, 2).
-floating[task](X) :- promise[task](X), discards[value](_, X), not handled[task](X).
+floating[task](X) :- promise[task](X), not sometimes[task](X), discards[value](_, X), not handled[task](X).
+floating_sometimes[task](X) :- sometimes[task](X), discards[value](_, X), not handled[task](X).
 
 -- A RACE: in the task F, a binding that lives outside F is read, F waits, and then writes it
 outside[task](D, F) :- write_of[flow](D, W), home_of[flow](W, F), not bhome[flow](D, F).

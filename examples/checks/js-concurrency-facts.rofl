@@ -9294,7 +9294,2491 @@ attr[ast_oxc](n5d3e13062933f1aa_psnst75c83ipd, declare, false).
 child[ast_oxc](n5d3e13062933f1aa_rso2ajrrihd3b, declaration, 0, n5d3e13062933f1aa_psnst75c83ipd).
 child[ast_oxc](n5d3e13062933f1aa_root, body, 36, n5d3e13062933f1aa_rso2ajrrihd3b).
 file[ast_oxc](n5d3e13062933f1aa_root, "src/order.js").
+node[ast_oxc](n608b1f0c25381dbf_root, program, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_root, 1).
+node[ast_oxc](n608b1f0c25381dbf_hd4poau1v16p4, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hd4poau1v16p4, 1).
+attr[ast_oxc](n608b1f0c25381dbf_hd4poau1v16p4, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 0, n608b1f0c25381dbf_hd4poau1v16p4).
+node[ast_oxc](n608b1f0c25381dbf_a53dp5rgshsj, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a53dp5rgshsj, 5).
+attr[ast_oxc](n608b1f0c25381dbf_a53dp5rgshsj, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 1, n608b1f0c25381dbf_a53dp5rgshsj).
+node[ast_oxc](n608b1f0c25381dbf_a2k85f56csn2c, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a2k85f56csn2c, 13).
+attr[ast_oxc](n608b1f0c25381dbf_a2k85f56csn2c, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 2, n608b1f0c25381dbf_a2k85f56csn2c).
+node[ast_oxc](n608b1f0c25381dbf_91uoi497ship9, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_91uoi497ship9, 31).
+attr[ast_oxc](n608b1f0c25381dbf_91uoi497ship9, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 3, n608b1f0c25381dbf_91uoi497ship9).
+node[ast_oxc](n608b1f0c25381dbf_pe1iknvm9e451, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pe1iknvm9e451, 43).
+attr[ast_oxc](n608b1f0c25381dbf_pe1iknvm9e451, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 4, n608b1f0c25381dbf_pe1iknvm9e451).
+node[ast_oxc](n608b1f0c25381dbf_8ca4h6lgnj812, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8ca4h6lgnj812, 48).
+attr[ast_oxc](n608b1f0c25381dbf_8ca4h6lgnj812, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 5, n608b1f0c25381dbf_8ca4h6lgnj812).
+node[ast_oxc](n608b1f0c25381dbf_8mcuspar8f8c2, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8mcuspar8f8c2, 105).
+attr[ast_oxc](n608b1f0c25381dbf_8mcuspar8f8c2, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 6, n608b1f0c25381dbf_8mcuspar8f8c2).
+node[ast_oxc](n608b1f0c25381dbf_rr55radvti6pa, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rr55radvti6pa, 110).
+attr[ast_oxc](n608b1f0c25381dbf_rr55radvti6pa, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 7, n608b1f0c25381dbf_rr55radvti6pa).
+node[ast_oxc](n608b1f0c25381dbf_l31vsibg8hus6, comment, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l31vsibg8hus6, 123).
+attr[ast_oxc](n608b1f0c25381dbf_l31vsibg8hus6, kind, "Line").
+child[ast_oxc](n608b1f0c25381dbf_root, comments, 8, n608b1f0c25381dbf_l31vsibg8hus6).
+node[ast_oxc](n608b1f0c25381dbf_100elf3n2fbb9, import_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_100elf3n2fbb9, 2).
+attr[ast_oxc](n608b1f0c25381dbf_100elf3n2fbb9, import_kind, "Value").
+node[ast_oxc](n608b1f0c25381dbf_me4i416nihgqb, import_default_specifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_me4i416nihgqb, 2).
+node[ast_oxc](n608b1f0c25381dbf_5ftc39m82a3v6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5ftc39m82a3v6, 2).
+attr[ast_oxc](n608b1f0c25381dbf_5ftc39m82a3v6, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_me4i416nihgqb, local, 0, n608b1f0c25381dbf_5ftc39m82a3v6).
+child[ast_oxc](n608b1f0c25381dbf_100elf3n2fbb9, specifiers, 0, n608b1f0c25381dbf_me4i416nihgqb).
+node[ast_oxc](n608b1f0c25381dbf_c2qp26o1lf7ba, string_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c2qp26o1lf7ba, 2).
+attr[ast_oxc](n608b1f0c25381dbf_c2qp26o1lf7ba, value, "node:fs").
+child[ast_oxc](n608b1f0c25381dbf_100elf3n2fbb9, source, 0, n608b1f0c25381dbf_c2qp26o1lf7ba).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 0, n608b1f0c25381dbf_100elf3n2fbb9).
+node[ast_oxc](n608b1f0c25381dbf_auaeu9phcq8v3, import_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_auaeu9phcq8v3, 3).
+attr[ast_oxc](n608b1f0c25381dbf_auaeu9phcq8v3, import_kind, "Value").
+node[ast_oxc](n608b1f0c25381dbf_k65gpn8e8gam9, import_default_specifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k65gpn8e8gam9, 3).
+node[ast_oxc](n608b1f0c25381dbf_a2ou3aerqo7f1, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a2ou3aerqo7f1, 3).
+attr[ast_oxc](n608b1f0c25381dbf_a2ou3aerqo7f1, name, "net").
+child[ast_oxc](n608b1f0c25381dbf_k65gpn8e8gam9, local, 0, n608b1f0c25381dbf_a2ou3aerqo7f1).
+child[ast_oxc](n608b1f0c25381dbf_auaeu9phcq8v3, specifiers, 0, n608b1f0c25381dbf_k65gpn8e8gam9).
+node[ast_oxc](n608b1f0c25381dbf_ethu4avkvk4od, string_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ethu4avkvk4od, 3).
+attr[ast_oxc](n608b1f0c25381dbf_ethu4avkvk4od, value, "node:net").
+child[ast_oxc](n608b1f0c25381dbf_auaeu9phcq8v3, source, 0, n608b1f0c25381dbf_ethu4avkvk4od).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 1, n608b1f0c25381dbf_auaeu9phcq8v3).
+node[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, 6).
+end[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, 8).
+node[ast_oxc](n608b1f0c25381dbf_nojl9cjikf2d3, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nojl9cjikf2d3, 6).
+attr[ast_oxc](n608b1f0c25381dbf_nojl9cjikf2d3, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, id, 0, n608b1f0c25381dbf_nojl9cjikf2d3).
+node[ast_oxc](n608b1f0c25381dbf_hcpc0rs5cugs8, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hcpc0rs5cugs8, 6).
+attr[ast_oxc](n608b1f0c25381dbf_hcpc0rs5cugs8, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_2gm1u96bm6f68, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2gm1u96bm6f68, 6).
+attr[ast_oxc](n608b1f0c25381dbf_2gm1u96bm6f68, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_2gm1u96bm6f68, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_lshk2ofrhpki3, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lshk2ofrhpki3, 6).
+attr[ast_oxc](n608b1f0c25381dbf_lshk2ofrhpki3, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_2gm1u96bm6f68, pattern, 0, n608b1f0c25381dbf_lshk2ofrhpki3).
+child[ast_oxc](n608b1f0c25381dbf_hcpc0rs5cugs8, items, 0, n608b1f0c25381dbf_2gm1u96bm6f68).
+child[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, params, 0, n608b1f0c25381dbf_hcpc0rs5cugs8).
+node[ast_oxc](n608b1f0c25381dbf_pg5i9jimqtg13, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pg5i9jimqtg13, 6).
+node[ast_oxc](n608b1f0c25381dbf_0a5nj3han9k2, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0a5nj3han9k2, 7).
+node[ast_oxc](n608b1f0c25381dbf_2b96ieqju14g7, new_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2b96ieqju14g7, 7).
+node[ast_oxc](n608b1f0c25381dbf_eb9qdh7gbvvp, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eb9qdh7gbvvp, 7).
+attr[ast_oxc](n608b1f0c25381dbf_eb9qdh7gbvvp, name, "Promise").
+child[ast_oxc](n608b1f0c25381dbf_2b96ieqju14g7, callee, 0, n608b1f0c25381dbf_eb9qdh7gbvvp).
+node[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, 7).
+end[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, 7).
+node[ast_oxc](n608b1f0c25381dbf_fu6vv0sp040m1, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fu6vv0sp040m1, 7).
+attr[ast_oxc](n608b1f0c25381dbf_fu6vv0sp040m1, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_6att0i34rv7ge, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6att0i34rv7ge, 7).
+attr[ast_oxc](n608b1f0c25381dbf_6att0i34rv7ge, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_6att0i34rv7ge, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_8crk04sah17a7, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8crk04sah17a7, 7).
+attr[ast_oxc](n608b1f0c25381dbf_8crk04sah17a7, name, "done").
+child[ast_oxc](n608b1f0c25381dbf_6att0i34rv7ge, pattern, 0, n608b1f0c25381dbf_8crk04sah17a7).
+child[ast_oxc](n608b1f0c25381dbf_fu6vv0sp040m1, items, 0, n608b1f0c25381dbf_6att0i34rv7ge).
+child[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, params, 0, n608b1f0c25381dbf_fu6vv0sp040m1).
+node[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, 7).
+attr[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_7c6ajpsel4v98, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7c6ajpsel4v98, 7).
+attr[ast_oxc](n608b1f0c25381dbf_7c6ajpsel4v98, name, "setTimeout").
+child[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, callee, 0, n608b1f0c25381dbf_7c6ajpsel4v98).
+node[ast_oxc](n608b1f0c25381dbf_cj4phbbk3lluc, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cj4phbbk3lluc, 7).
+attr[ast_oxc](n608b1f0c25381dbf_cj4phbbk3lluc, name, "done").
+child[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, arguments, 0, n608b1f0c25381dbf_cj4phbbk3lluc).
+node[ast_oxc](n608b1f0c25381dbf_65c3inltegev8, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_65c3inltegev8, 7).
+attr[ast_oxc](n608b1f0c25381dbf_65c3inltegev8, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_l4eab6v7l2k83, arguments, 1, n608b1f0c25381dbf_65c3inltegev8).
+child[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, body, 0, n608b1f0c25381dbf_l4eab6v7l2k83).
+attr[ast_oxc](n608b1f0c25381dbf_smt9t07ft2esa, async, false).
+child[ast_oxc](n608b1f0c25381dbf_2b96ieqju14g7, arguments, 0, n608b1f0c25381dbf_smt9t07ft2esa).
+child[ast_oxc](n608b1f0c25381dbf_0a5nj3han9k2, argument, 0, n608b1f0c25381dbf_2b96ieqju14g7).
+child[ast_oxc](n608b1f0c25381dbf_pg5i9jimqtg13, statements, 0, n608b1f0c25381dbf_0a5nj3han9k2).
+child[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, body, 0, n608b1f0c25381dbf_pg5i9jimqtg13).
+attr[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_ihgo0kbqd2n61, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 2, n608b1f0c25381dbf_ihgo0kbqd2n61).
+node[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, 9).
+end[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, 12).
+node[ast_oxc](n608b1f0c25381dbf_hf7hnl0omtuc5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hf7hnl0omtuc5, 9).
+attr[ast_oxc](n608b1f0c25381dbf_hf7hnl0omtuc5, name, "saved").
+child[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, id, 0, n608b1f0c25381dbf_hf7hnl0omtuc5).
+node[ast_oxc](n608b1f0c25381dbf_dqbfsj6kqjmm3, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dqbfsj6kqjmm3, 9).
+attr[ast_oxc](n608b1f0c25381dbf_dqbfsj6kqjmm3, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_am66avrpnjn1a, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_am66avrpnjn1a, 9).
+attr[ast_oxc](n608b1f0c25381dbf_am66avrpnjn1a, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_am66avrpnjn1a, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_11d2m0jl1dit6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_11d2m0jl1dit6, 9).
+attr[ast_oxc](n608b1f0c25381dbf_11d2m0jl1dit6, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_am66avrpnjn1a, pattern, 0, n608b1f0c25381dbf_11d2m0jl1dit6).
+child[ast_oxc](n608b1f0c25381dbf_dqbfsj6kqjmm3, items, 0, n608b1f0c25381dbf_am66avrpnjn1a).
+child[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, params, 0, n608b1f0c25381dbf_dqbfsj6kqjmm3).
+node[ast_oxc](n608b1f0c25381dbf_u5lea780oh996, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_u5lea780oh996, 9).
+node[ast_oxc](n608b1f0c25381dbf_avfskcu6419h7, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_avfskcu6419h7, 10).
+attr[ast_oxc](n608b1f0c25381dbf_avfskcu6419h7, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_avfskcu6419h7, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_bg4pbo5r0clu3, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bg4pbo5r0clu3, 10).
+node[ast_oxc](n608b1f0c25381dbf_8je6vi0v7v3d6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8je6vi0v7v3d6, 10).
+attr[ast_oxc](n608b1f0c25381dbf_8je6vi0v7v3d6, name, "work").
+child[ast_oxc](n608b1f0c25381dbf_bg4pbo5r0clu3, id, 0, n608b1f0c25381dbf_8je6vi0v7v3d6).
+node[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, 10).
+attr[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_m4ro3rceaegee, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m4ro3rceaegee, 10).
+attr[ast_oxc](n608b1f0c25381dbf_m4ro3rceaegee, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_pg4cfud5424d2, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pg4cfud5424d2, 10).
+attr[ast_oxc](n608b1f0c25381dbf_pg4cfud5424d2, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_172luolnfta29, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_172luolnfta29, 10).
+attr[ast_oxc](n608b1f0c25381dbf_172luolnfta29, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_pg4cfud5424d2, object, 0, n608b1f0c25381dbf_172luolnfta29).
+node[ast_oxc](n608b1f0c25381dbf_qk6jqb7j9iv5e, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qk6jqb7j9iv5e, 10).
+attr[ast_oxc](n608b1f0c25381dbf_qk6jqb7j9iv5e, name, "promises").
+child[ast_oxc](n608b1f0c25381dbf_pg4cfud5424d2, property, 0, n608b1f0c25381dbf_qk6jqb7j9iv5e).
+child[ast_oxc](n608b1f0c25381dbf_m4ro3rceaegee, object, 0, n608b1f0c25381dbf_pg4cfud5424d2).
+node[ast_oxc](n608b1f0c25381dbf_epip5nb5iqmk3, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_epip5nb5iqmk3, 10).
+attr[ast_oxc](n608b1f0c25381dbf_epip5nb5iqmk3, name, "writeFile").
+child[ast_oxc](n608b1f0c25381dbf_m4ro3rceaegee, property, 0, n608b1f0c25381dbf_epip5nb5iqmk3).
+child[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, callee, 0, n608b1f0c25381dbf_m4ro3rceaegee).
+node[ast_oxc](n608b1f0c25381dbf_mvf6fp76bnvc3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mvf6fp76bnvc3, 10).
+attr[ast_oxc](n608b1f0c25381dbf_mvf6fp76bnvc3, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, arguments, 0, n608b1f0c25381dbf_mvf6fp76bnvc3).
+node[ast_oxc](n608b1f0c25381dbf_fn2el9nsuomee, string_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fn2el9nsuomee, 10).
+attr[ast_oxc](n608b1f0c25381dbf_fn2el9nsuomee, value, "x").
+child[ast_oxc](n608b1f0c25381dbf_plavdjrsd1ued, arguments, 1, n608b1f0c25381dbf_fn2el9nsuomee).
+child[ast_oxc](n608b1f0c25381dbf_bg4pbo5r0clu3, init, 0, n608b1f0c25381dbf_plavdjrsd1ued).
+child[ast_oxc](n608b1f0c25381dbf_avfskcu6419h7, declarations, 0, n608b1f0c25381dbf_bg4pbo5r0clu3).
+child[ast_oxc](n608b1f0c25381dbf_u5lea780oh996, statements, 0, n608b1f0c25381dbf_avfskcu6419h7).
+node[ast_oxc](n608b1f0c25381dbf_3n9uhjoel26t7, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3n9uhjoel26t7, 11).
+node[ast_oxc](n608b1f0c25381dbf_iokoqf4rvdkp6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_iokoqf4rvdkp6, 11).
+attr[ast_oxc](n608b1f0c25381dbf_iokoqf4rvdkp6, name, "work").
+child[ast_oxc](n608b1f0c25381dbf_3n9uhjoel26t7, argument, 0, n608b1f0c25381dbf_iokoqf4rvdkp6).
+child[ast_oxc](n608b1f0c25381dbf_u5lea780oh996, statements, 1, n608b1f0c25381dbf_3n9uhjoel26t7).
+child[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, body, 0, n608b1f0c25381dbf_u5lea780oh996).
+attr[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_ur2lks5d8r7d2, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 3, n608b1f0c25381dbf_ur2lks5d8r7d2).
+node[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, 14).
+end[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, 17).
+node[ast_oxc](n608b1f0c25381dbf_i96h9r6vu53l3, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_i96h9r6vu53l3, 14).
+attr[ast_oxc](n608b1f0c25381dbf_i96h9r6vu53l3, name, "read").
+child[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, id, 0, n608b1f0c25381dbf_i96h9r6vu53l3).
+node[ast_oxc](n608b1f0c25381dbf_jb70khamr8nq8, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_jb70khamr8nq8, 14).
+attr[ast_oxc](n608b1f0c25381dbf_jb70khamr8nq8, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_k9em02ih8f7g, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k9em02ih8f7g, 14).
+attr[ast_oxc](n608b1f0c25381dbf_k9em02ih8f7g, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_k9em02ih8f7g, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_lcnj24mirsh2, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lcnj24mirsh2, 14).
+attr[ast_oxc](n608b1f0c25381dbf_lcnj24mirsh2, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_k9em02ih8f7g, pattern, 0, n608b1f0c25381dbf_lcnj24mirsh2).
+child[ast_oxc](n608b1f0c25381dbf_jb70khamr8nq8, items, 0, n608b1f0c25381dbf_k9em02ih8f7g).
+node[ast_oxc](n608b1f0c25381dbf_dg8m8k5si9bv, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dg8m8k5si9bv, 14).
+attr[ast_oxc](n608b1f0c25381dbf_dg8m8k5si9bv, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_dg8m8k5si9bv, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_8mfgre6t8vk19, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8mfgre6t8vk19, 14).
+attr[ast_oxc](n608b1f0c25381dbf_8mfgre6t8vk19, name, "done").
+child[ast_oxc](n608b1f0c25381dbf_dg8m8k5si9bv, pattern, 0, n608b1f0c25381dbf_8mfgre6t8vk19).
+child[ast_oxc](n608b1f0c25381dbf_jb70khamr8nq8, items, 1, n608b1f0c25381dbf_dg8m8k5si9bv).
+child[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, params, 0, n608b1f0c25381dbf_jb70khamr8nq8).
+node[ast_oxc](n608b1f0c25381dbf_dk58s4bcudcd5, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dk58s4bcudcd5, 14).
+node[ast_oxc](n608b1f0c25381dbf_l2oc7hltm0j2b, if_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l2oc7hltm0j2b, 15).
+node[ast_oxc](n608b1f0c25381dbf_vocg888mthuf8, unary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vocg888mthuf8, 15).
+attr[ast_oxc](n608b1f0c25381dbf_vocg888mthuf8, operator, "LogicalNot").
+node[ast_oxc](n608b1f0c25381dbf_inm0ghuqnpc5b, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_inm0ghuqnpc5b, 15).
+attr[ast_oxc](n608b1f0c25381dbf_inm0ghuqnpc5b, name, "done").
+child[ast_oxc](n608b1f0c25381dbf_vocg888mthuf8, argument, 0, n608b1f0c25381dbf_inm0ghuqnpc5b).
+child[ast_oxc](n608b1f0c25381dbf_l2oc7hltm0j2b, test, 0, n608b1f0c25381dbf_vocg888mthuf8).
+node[ast_oxc](n608b1f0c25381dbf_qar4h5f7b7ac6, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qar4h5f7b7ac6, 15).
+node[ast_oxc](n608b1f0c25381dbf_9eh5g94op9ne3, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9eh5g94op9ne3, 15).
+attr[ast_oxc](n608b1f0c25381dbf_9eh5g94op9ne3, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_tg0uotk69d573, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tg0uotk69d573, 15).
+attr[ast_oxc](n608b1f0c25381dbf_tg0uotk69d573, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_kuldm1hbgd1d6, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_kuldm1hbgd1d6, 15).
+attr[ast_oxc](n608b1f0c25381dbf_kuldm1hbgd1d6, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_gctmk6h9k4oo8, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gctmk6h9k4oo8, 15).
+attr[ast_oxc](n608b1f0c25381dbf_gctmk6h9k4oo8, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_kuldm1hbgd1d6, object, 0, n608b1f0c25381dbf_gctmk6h9k4oo8).
+node[ast_oxc](n608b1f0c25381dbf_bqbnld52p2d17, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bqbnld52p2d17, 15).
+attr[ast_oxc](n608b1f0c25381dbf_bqbnld52p2d17, name, "promises").
+child[ast_oxc](n608b1f0c25381dbf_kuldm1hbgd1d6, property, 0, n608b1f0c25381dbf_bqbnld52p2d17).
+child[ast_oxc](n608b1f0c25381dbf_tg0uotk69d573, object, 0, n608b1f0c25381dbf_kuldm1hbgd1d6).
+node[ast_oxc](n608b1f0c25381dbf_s3l0n2bofb7o6, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s3l0n2bofb7o6, 15).
+attr[ast_oxc](n608b1f0c25381dbf_s3l0n2bofb7o6, name, "readFile").
+child[ast_oxc](n608b1f0c25381dbf_tg0uotk69d573, property, 0, n608b1f0c25381dbf_s3l0n2bofb7o6).
+child[ast_oxc](n608b1f0c25381dbf_9eh5g94op9ne3, callee, 0, n608b1f0c25381dbf_tg0uotk69d573).
+node[ast_oxc](n608b1f0c25381dbf_rmprnt2kp6e55, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rmprnt2kp6e55, 15).
+attr[ast_oxc](n608b1f0c25381dbf_rmprnt2kp6e55, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_9eh5g94op9ne3, arguments, 0, n608b1f0c25381dbf_rmprnt2kp6e55).
+child[ast_oxc](n608b1f0c25381dbf_qar4h5f7b7ac6, argument, 0, n608b1f0c25381dbf_9eh5g94op9ne3).
+child[ast_oxc](n608b1f0c25381dbf_l2oc7hltm0j2b, consequent, 0, n608b1f0c25381dbf_qar4h5f7b7ac6).
+child[ast_oxc](n608b1f0c25381dbf_dk58s4bcudcd5, statements, 0, n608b1f0c25381dbf_l2oc7hltm0j2b).
+node[ast_oxc](n608b1f0c25381dbf_h1tncpn6por83, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_h1tncpn6por83, 16).
+node[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, 16).
+attr[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_b4fm9dfl6qb0b, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_b4fm9dfl6qb0b, 16).
+attr[ast_oxc](n608b1f0c25381dbf_b4fm9dfl6qb0b, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_1n08gqd2b7ure, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1n08gqd2b7ure, 16).
+attr[ast_oxc](n608b1f0c25381dbf_1n08gqd2b7ure, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_b4fm9dfl6qb0b, object, 0, n608b1f0c25381dbf_1n08gqd2b7ure).
+node[ast_oxc](n608b1f0c25381dbf_fr8t6u2843kkb, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fr8t6u2843kkb, 16).
+attr[ast_oxc](n608b1f0c25381dbf_fr8t6u2843kkb, name, "readFile").
+child[ast_oxc](n608b1f0c25381dbf_b4fm9dfl6qb0b, property, 0, n608b1f0c25381dbf_fr8t6u2843kkb).
+child[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, callee, 0, n608b1f0c25381dbf_b4fm9dfl6qb0b).
+node[ast_oxc](n608b1f0c25381dbf_mbv4q7u98fr42, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mbv4q7u98fr42, 16).
+attr[ast_oxc](n608b1f0c25381dbf_mbv4q7u98fr42, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, arguments, 0, n608b1f0c25381dbf_mbv4q7u98fr42).
+node[ast_oxc](n608b1f0c25381dbf_l12kq7bmbf8h1, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l12kq7bmbf8h1, 16).
+attr[ast_oxc](n608b1f0c25381dbf_l12kq7bmbf8h1, name, "done").
+child[ast_oxc](n608b1f0c25381dbf_g3lgbb5ebb872, arguments, 1, n608b1f0c25381dbf_l12kq7bmbf8h1).
+child[ast_oxc](n608b1f0c25381dbf_h1tncpn6por83, expression, 0, n608b1f0c25381dbf_g3lgbb5ebb872).
+child[ast_oxc](n608b1f0c25381dbf_dk58s4bcudcd5, statements, 1, n608b1f0c25381dbf_h1tncpn6por83).
+child[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, body, 0, n608b1f0c25381dbf_dk58s4bcudcd5).
+attr[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_tfgdkhjns0tt7, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 4, n608b1f0c25381dbf_tfgdkhjns0tt7).
+node[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, 18).
+end[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, 21).
+node[ast_oxc](n608b1f0c25381dbf_dd0iadsp7e07d, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dd0iadsp7e07d, 18).
+attr[ast_oxc](n608b1f0c25381dbf_dd0iadsp7e07d, name, "push").
+child[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, id, 0, n608b1f0c25381dbf_dd0iadsp7e07d).
+node[ast_oxc](n608b1f0c25381dbf_6mm8v4lerhdvb, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6mm8v4lerhdvb, 18).
+attr[ast_oxc](n608b1f0c25381dbf_6mm8v4lerhdvb, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_t71geb9srnng4, formal_parameter_rest, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t71geb9srnng4, 18).
+node[ast_oxc](n608b1f0c25381dbf_396ntvlldq475, binding_rest_element, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_396ntvlldq475, 18).
+node[ast_oxc](n608b1f0c25381dbf_qgh14mt51gf5e, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qgh14mt51gf5e, 18).
+attr[ast_oxc](n608b1f0c25381dbf_qgh14mt51gf5e, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_396ntvlldq475, argument, 0, n608b1f0c25381dbf_qgh14mt51gf5e).
+child[ast_oxc](n608b1f0c25381dbf_t71geb9srnng4, rest, 0, n608b1f0c25381dbf_396ntvlldq475).
+child[ast_oxc](n608b1f0c25381dbf_6mm8v4lerhdvb, rest, 0, n608b1f0c25381dbf_t71geb9srnng4).
+child[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, params, 0, n608b1f0c25381dbf_6mm8v4lerhdvb).
+node[ast_oxc](n608b1f0c25381dbf_o46aacjovp3ab, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o46aacjovp3ab, 18).
+node[ast_oxc](n608b1f0c25381dbf_eg1gp462shmo5, if_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eg1gp462shmo5, 19).
+node[ast_oxc](n608b1f0c25381dbf_3e0ftvb3v7hv5, binary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3e0ftvb3v7hv5, 19).
+attr[ast_oxc](n608b1f0c25381dbf_3e0ftvb3v7hv5, operator, "StrictEquality").
+node[ast_oxc](n608b1f0c25381dbf_jqcndrnitu8be, unary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_jqcndrnitu8be, 19).
+attr[ast_oxc](n608b1f0c25381dbf_jqcndrnitu8be, operator, "Typeof").
+node[ast_oxc](n608b1f0c25381dbf_es7c7sgjv8ho9, computed_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_es7c7sgjv8ho9, 19).
+attr[ast_oxc](n608b1f0c25381dbf_es7c7sgjv8ho9, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_bdvokuuaq9bbf, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bdvokuuaq9bbf, 19).
+attr[ast_oxc](n608b1f0c25381dbf_bdvokuuaq9bbf, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_es7c7sgjv8ho9, object, 0, n608b1f0c25381dbf_bdvokuuaq9bbf).
+node[ast_oxc](n608b1f0c25381dbf_0iutvuih0jmj6, binary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0iutvuih0jmj6, 19).
+attr[ast_oxc](n608b1f0c25381dbf_0iutvuih0jmj6, operator, "Subtraction").
+node[ast_oxc](n608b1f0c25381dbf_o5pt9lejp80g7, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o5pt9lejp80g7, 19).
+attr[ast_oxc](n608b1f0c25381dbf_o5pt9lejp80g7, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_sv44d4n4jrqv6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sv44d4n4jrqv6, 19).
+attr[ast_oxc](n608b1f0c25381dbf_sv44d4n4jrqv6, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_o5pt9lejp80g7, object, 0, n608b1f0c25381dbf_sv44d4n4jrqv6).
+node[ast_oxc](n608b1f0c25381dbf_fr2jnj4eb2215, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fr2jnj4eb2215, 19).
+attr[ast_oxc](n608b1f0c25381dbf_fr2jnj4eb2215, name, "length").
+child[ast_oxc](n608b1f0c25381dbf_o5pt9lejp80g7, property, 0, n608b1f0c25381dbf_fr2jnj4eb2215).
+child[ast_oxc](n608b1f0c25381dbf_0iutvuih0jmj6, left, 0, n608b1f0c25381dbf_o5pt9lejp80g7).
+node[ast_oxc](n608b1f0c25381dbf_ullpcboj4hq96, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ullpcboj4hq96, 19).
+attr[ast_oxc](n608b1f0c25381dbf_ullpcboj4hq96, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_0iutvuih0jmj6, right, 0, n608b1f0c25381dbf_ullpcboj4hq96).
+child[ast_oxc](n608b1f0c25381dbf_es7c7sgjv8ho9, expression, 0, n608b1f0c25381dbf_0iutvuih0jmj6).
+child[ast_oxc](n608b1f0c25381dbf_jqcndrnitu8be, argument, 0, n608b1f0c25381dbf_es7c7sgjv8ho9).
+child[ast_oxc](n608b1f0c25381dbf_3e0ftvb3v7hv5, left, 0, n608b1f0c25381dbf_jqcndrnitu8be).
+node[ast_oxc](n608b1f0c25381dbf_8hj89on2h2846, string_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8hj89on2h2846, 19).
+attr[ast_oxc](n608b1f0c25381dbf_8hj89on2h2846, value, "function").
+child[ast_oxc](n608b1f0c25381dbf_3e0ftvb3v7hv5, right, 0, n608b1f0c25381dbf_8hj89on2h2846).
+child[ast_oxc](n608b1f0c25381dbf_eg1gp462shmo5, test, 0, n608b1f0c25381dbf_3e0ftvb3v7hv5).
+node[ast_oxc](n608b1f0c25381dbf_s2ajvb5q6lf15, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s2ajvb5q6lf15, 19).
+node[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, 19).
+attr[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_0q4jt0c0n43kc, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0q4jt0c0n43kc, 19).
+attr[ast_oxc](n608b1f0c25381dbf_0q4jt0c0n43kc, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_gr8kr1o3tmji4, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gr8kr1o3tmji4, 19).
+attr[ast_oxc](n608b1f0c25381dbf_gr8kr1o3tmji4, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_r53v3n0ud47j4, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_r53v3n0ud47j4, 19).
+attr[ast_oxc](n608b1f0c25381dbf_r53v3n0ud47j4, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_gr8kr1o3tmji4, object, 0, n608b1f0c25381dbf_r53v3n0ud47j4).
+node[ast_oxc](n608b1f0c25381dbf_11u607m7jfulc, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_11u607m7jfulc, 19).
+attr[ast_oxc](n608b1f0c25381dbf_11u607m7jfulc, name, "pop").
+child[ast_oxc](n608b1f0c25381dbf_gr8kr1o3tmji4, property, 0, n608b1f0c25381dbf_11u607m7jfulc).
+child[ast_oxc](n608b1f0c25381dbf_0q4jt0c0n43kc, callee, 0, n608b1f0c25381dbf_gr8kr1o3tmji4).
+child[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, callee, 0, n608b1f0c25381dbf_0q4jt0c0n43kc).
+node[ast_oxc](n608b1f0c25381dbf_7tdgbgdr0gp37, null_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7tdgbgdr0gp37, 19).
+child[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, arguments, 0, n608b1f0c25381dbf_7tdgbgdr0gp37).
+node[ast_oxc](n608b1f0c25381dbf_0lpdjef42paqf, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0lpdjef42paqf, 19).
+attr[ast_oxc](n608b1f0c25381dbf_0lpdjef42paqf, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_vo59jlacsgfie, arguments, 1, n608b1f0c25381dbf_0lpdjef42paqf).
+child[ast_oxc](n608b1f0c25381dbf_s2ajvb5q6lf15, argument, 0, n608b1f0c25381dbf_vo59jlacsgfie).
+child[ast_oxc](n608b1f0c25381dbf_eg1gp462shmo5, consequent, 0, n608b1f0c25381dbf_s2ajvb5q6lf15).
+child[ast_oxc](n608b1f0c25381dbf_o46aacjovp3ab, statements, 0, n608b1f0c25381dbf_eg1gp462shmo5).
+node[ast_oxc](n608b1f0c25381dbf_0kmn14o9u9938, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0kmn14o9u9938, 20).
+node[ast_oxc](n608b1f0c25381dbf_uhf71kf4o62n2, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_uhf71kf4o62n2, 20).
+attr[ast_oxc](n608b1f0c25381dbf_uhf71kf4o62n2, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_7c58h00dgs1cf, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7c58h00dgs1cf, 20).
+attr[ast_oxc](n608b1f0c25381dbf_7c58h00dgs1cf, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_uhf71kf4o62n2, callee, 0, n608b1f0c25381dbf_7c58h00dgs1cf).
+node[ast_oxc](n608b1f0c25381dbf_lt52q50h3b71b, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lt52q50h3b71b, 20).
+attr[ast_oxc](n608b1f0c25381dbf_lt52q50h3b71b, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_53ru85mcmhoq3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_53ru85mcmhoq3, 20).
+attr[ast_oxc](n608b1f0c25381dbf_53ru85mcmhoq3, name, "args").
+child[ast_oxc](n608b1f0c25381dbf_lt52q50h3b71b, object, 0, n608b1f0c25381dbf_53ru85mcmhoq3).
+node[ast_oxc](n608b1f0c25381dbf_pvo3nb5lsvav3, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pvo3nb5lsvav3, 20).
+attr[ast_oxc](n608b1f0c25381dbf_pvo3nb5lsvav3, name, "length").
+child[ast_oxc](n608b1f0c25381dbf_lt52q50h3b71b, property, 0, n608b1f0c25381dbf_pvo3nb5lsvav3).
+child[ast_oxc](n608b1f0c25381dbf_uhf71kf4o62n2, arguments, 0, n608b1f0c25381dbf_lt52q50h3b71b).
+child[ast_oxc](n608b1f0c25381dbf_0kmn14o9u9938, argument, 0, n608b1f0c25381dbf_uhf71kf4o62n2).
+child[ast_oxc](n608b1f0c25381dbf_o46aacjovp3ab, statements, 1, n608b1f0c25381dbf_0kmn14o9u9938).
+child[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, body, 0, n608b1f0c25381dbf_o46aacjovp3ab).
+attr[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_fg9l157vu21f, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 5, n608b1f0c25381dbf_fg9l157vu21f).
+node[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, 22).
+end[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, 25).
+node[ast_oxc](n608b1f0c25381dbf_r06bho2bcfiu9, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_r06bho2bcfiu9, 22).
+attr[ast_oxc](n608b1f0c25381dbf_r06bho2bcfiu9, name, "closes").
+child[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, id, 0, n608b1f0c25381dbf_r06bho2bcfiu9).
+node[ast_oxc](n608b1f0c25381dbf_d96mcd7vl5vff, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d96mcd7vl5vff, 22).
+attr[ast_oxc](n608b1f0c25381dbf_d96mcd7vl5vff, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_uv6horqt170c, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_uv6horqt170c, 22).
+attr[ast_oxc](n608b1f0c25381dbf_uv6horqt170c, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_uv6horqt170c, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_f3nmet5rd3dt9, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f3nmet5rd3dt9, 22).
+attr[ast_oxc](n608b1f0c25381dbf_f3nmet5rd3dt9, name, "job").
+child[ast_oxc](n608b1f0c25381dbf_uv6horqt170c, pattern, 0, n608b1f0c25381dbf_f3nmet5rd3dt9).
+child[ast_oxc](n608b1f0c25381dbf_d96mcd7vl5vff, items, 0, n608b1f0c25381dbf_uv6horqt170c).
+child[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, params, 0, n608b1f0c25381dbf_d96mcd7vl5vff).
+node[ast_oxc](n608b1f0c25381dbf_nm1d2n1bk54de, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nm1d2n1bk54de, 22).
+node[ast_oxc](n608b1f0c25381dbf_spdnld4jdtt43, if_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_spdnld4jdtt43, 23).
+node[ast_oxc](n608b1f0c25381dbf_pg7csamrkubae, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pg7csamrkubae, 23).
+attr[ast_oxc](n608b1f0c25381dbf_pg7csamrkubae, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_npg68r3ul3gl, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_npg68r3ul3gl, 23).
+attr[ast_oxc](n608b1f0c25381dbf_npg68r3ul3gl, name, "job").
+child[ast_oxc](n608b1f0c25381dbf_pg7csamrkubae, object, 0, n608b1f0c25381dbf_npg68r3ul3gl).
+node[ast_oxc](n608b1f0c25381dbf_32d6khttbn51c, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_32d6khttbn51c, 23).
+attr[ast_oxc](n608b1f0c25381dbf_32d6khttbn51c, name, "now").
+child[ast_oxc](n608b1f0c25381dbf_pg7csamrkubae, property, 0, n608b1f0c25381dbf_32d6khttbn51c).
+child[ast_oxc](n608b1f0c25381dbf_spdnld4jdtt43, test, 0, n608b1f0c25381dbf_pg7csamrkubae).
+node[ast_oxc](n608b1f0c25381dbf_p0kpblqpcr5t1, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p0kpblqpcr5t1, 23).
+node[ast_oxc](n608b1f0c25381dbf_92quq636rr0fc, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_92quq636rr0fc, 23).
+attr[ast_oxc](n608b1f0c25381dbf_92quq636rr0fc, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_v325rv9aq8p6c, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_v325rv9aq8p6c, 23).
+attr[ast_oxc](n608b1f0c25381dbf_v325rv9aq8p6c, name, "job").
+child[ast_oxc](n608b1f0c25381dbf_92quq636rr0fc, object, 0, n608b1f0c25381dbf_v325rv9aq8p6c).
+node[ast_oxc](n608b1f0c25381dbf_4m9bnpl08nuje, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4m9bnpl08nuje, 23).
+attr[ast_oxc](n608b1f0c25381dbf_4m9bnpl08nuje, name, "count").
+child[ast_oxc](n608b1f0c25381dbf_92quq636rr0fc, property, 0, n608b1f0c25381dbf_4m9bnpl08nuje).
+child[ast_oxc](n608b1f0c25381dbf_p0kpblqpcr5t1, argument, 0, n608b1f0c25381dbf_92quq636rr0fc).
+child[ast_oxc](n608b1f0c25381dbf_spdnld4jdtt43, consequent, 0, n608b1f0c25381dbf_p0kpblqpcr5t1).
+child[ast_oxc](n608b1f0c25381dbf_nm1d2n1bk54de, statements, 0, n608b1f0c25381dbf_spdnld4jdtt43).
+node[ast_oxc](n608b1f0c25381dbf_bm4cj0hpuh6ee, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bm4cj0hpuh6ee, 24).
+node[ast_oxc](n608b1f0c25381dbf_14n6q71d6vv3f, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_14n6q71d6vv3f, 24).
+attr[ast_oxc](n608b1f0c25381dbf_14n6q71d6vv3f, value, 0).
+child[ast_oxc](n608b1f0c25381dbf_bm4cj0hpuh6ee, argument, 0, n608b1f0c25381dbf_14n6q71d6vv3f).
+child[ast_oxc](n608b1f0c25381dbf_nm1d2n1bk54de, statements, 1, n608b1f0c25381dbf_bm4cj0hpuh6ee).
+child[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, body, 0, n608b1f0c25381dbf_nm1d2n1bk54de).
+attr[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_bibt97gfc7jc2, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 6, n608b1f0c25381dbf_bibt97gfc7jc2).
+node[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, 26).
+end[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, 30).
+node[ast_oxc](n608b1f0c25381dbf_pngnk49q6pp13, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pngnk49q6pp13, 26).
+attr[ast_oxc](n608b1f0c25381dbf_pngnk49q6pp13, name, "signal").
+child[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, id, 0, n608b1f0c25381dbf_pngnk49q6pp13).
+node[ast_oxc](n608b1f0c25381dbf_ckeg1k0q2jujc, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ckeg1k0q2jujc, 26).
+attr[ast_oxc](n608b1f0c25381dbf_ckeg1k0q2jujc, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_tdq1qgl01rpb1, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tdq1qgl01rpb1, 26).
+attr[ast_oxc](n608b1f0c25381dbf_tdq1qgl01rpb1, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_tdq1qgl01rpb1, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_u82j2rrdda4t8, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_u82j2rrdda4t8, 26).
+attr[ast_oxc](n608b1f0c25381dbf_u82j2rrdda4t8, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_tdq1qgl01rpb1, pattern, 0, n608b1f0c25381dbf_u82j2rrdda4t8).
+child[ast_oxc](n608b1f0c25381dbf_ckeg1k0q2jujc, items, 0, n608b1f0c25381dbf_tdq1qgl01rpb1).
+child[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, params, 0, n608b1f0c25381dbf_ckeg1k0q2jujc).
+node[ast_oxc](n608b1f0c25381dbf_opbsrgs33k8ff, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_opbsrgs33k8ff, 26).
+node[ast_oxc](n608b1f0c25381dbf_seffcu1cuujk, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_seffcu1cuujk, 27).
+attr[ast_oxc](n608b1f0c25381dbf_seffcu1cuujk, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_seffcu1cuujk, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_ta4lmc1hr7646, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ta4lmc1hr7646, 27).
+node[ast_oxc](n608b1f0c25381dbf_shnosih1h8al9, object_pattern, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_shnosih1h8al9, 27).
+node[ast_oxc](n608b1f0c25381dbf_msenfrljs783b, binding_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_msenfrljs783b, 27).
+attr[ast_oxc](n608b1f0c25381dbf_msenfrljs783b, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_up1vlhm9gf4p8, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_up1vlhm9gf4p8, 27).
+attr[ast_oxc](n608b1f0c25381dbf_up1vlhm9gf4p8, name, "promise").
+child[ast_oxc](n608b1f0c25381dbf_msenfrljs783b, key, 0, n608b1f0c25381dbf_up1vlhm9gf4p8).
+node[ast_oxc](n608b1f0c25381dbf_n8hoedl375gde, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_n8hoedl375gde, 27).
+attr[ast_oxc](n608b1f0c25381dbf_n8hoedl375gde, name, "promise").
+child[ast_oxc](n608b1f0c25381dbf_msenfrljs783b, value, 0, n608b1f0c25381dbf_n8hoedl375gde).
+child[ast_oxc](n608b1f0c25381dbf_shnosih1h8al9, properties, 0, n608b1f0c25381dbf_msenfrljs783b).
+node[ast_oxc](n608b1f0c25381dbf_ahhuojfmnohd5, binding_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ahhuojfmnohd5, 27).
+attr[ast_oxc](n608b1f0c25381dbf_ahhuojfmnohd5, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_sotmi8t323q2, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sotmi8t323q2, 27).
+attr[ast_oxc](n608b1f0c25381dbf_sotmi8t323q2, name, "resolve").
+child[ast_oxc](n608b1f0c25381dbf_ahhuojfmnohd5, key, 0, n608b1f0c25381dbf_sotmi8t323q2).
+node[ast_oxc](n608b1f0c25381dbf_tsm6asc3s6t6b, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tsm6asc3s6t6b, 27).
+attr[ast_oxc](n608b1f0c25381dbf_tsm6asc3s6t6b, name, "resolve").
+child[ast_oxc](n608b1f0c25381dbf_ahhuojfmnohd5, value, 0, n608b1f0c25381dbf_tsm6asc3s6t6b).
+child[ast_oxc](n608b1f0c25381dbf_shnosih1h8al9, properties, 1, n608b1f0c25381dbf_ahhuojfmnohd5).
+child[ast_oxc](n608b1f0c25381dbf_ta4lmc1hr7646, id, 0, n608b1f0c25381dbf_shnosih1h8al9).
+node[ast_oxc](n608b1f0c25381dbf_cpo4ru671ajq3, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cpo4ru671ajq3, 27).
+attr[ast_oxc](n608b1f0c25381dbf_cpo4ru671ajq3, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_fb02p0vua5n8d, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fb02p0vua5n8d, 27).
+attr[ast_oxc](n608b1f0c25381dbf_fb02p0vua5n8d, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_2t3fmhd7li6ca, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2t3fmhd7li6ca, 27).
+attr[ast_oxc](n608b1f0c25381dbf_2t3fmhd7li6ca, name, "Promise").
+child[ast_oxc](n608b1f0c25381dbf_fb02p0vua5n8d, object, 0, n608b1f0c25381dbf_2t3fmhd7li6ca).
+node[ast_oxc](n608b1f0c25381dbf_nlbcai2ost4ac, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nlbcai2ost4ac, 27).
+attr[ast_oxc](n608b1f0c25381dbf_nlbcai2ost4ac, name, "withResolvers").
+child[ast_oxc](n608b1f0c25381dbf_fb02p0vua5n8d, property, 0, n608b1f0c25381dbf_nlbcai2ost4ac).
+child[ast_oxc](n608b1f0c25381dbf_cpo4ru671ajq3, callee, 0, n608b1f0c25381dbf_fb02p0vua5n8d).
+child[ast_oxc](n608b1f0c25381dbf_ta4lmc1hr7646, init, 0, n608b1f0c25381dbf_cpo4ru671ajq3).
+child[ast_oxc](n608b1f0c25381dbf_seffcu1cuujk, declarations, 0, n608b1f0c25381dbf_ta4lmc1hr7646).
+child[ast_oxc](n608b1f0c25381dbf_opbsrgs33k8ff, statements, 0, n608b1f0c25381dbf_seffcu1cuujk).
+node[ast_oxc](n608b1f0c25381dbf_b2aothbj5mig4, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_b2aothbj5mig4, 28).
+node[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, 28).
+attr[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_6i72ei6qklstb, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6i72ei6qklstb, 28).
+attr[ast_oxc](n608b1f0c25381dbf_6i72ei6qklstb, name, "setTimeout").
+child[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, callee, 0, n608b1f0c25381dbf_6i72ei6qklstb).
+node[ast_oxc](n608b1f0c25381dbf_k33jabl4a9v2, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k33jabl4a9v2, 28).
+attr[ast_oxc](n608b1f0c25381dbf_k33jabl4a9v2, name, "resolve").
+child[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, arguments, 0, n608b1f0c25381dbf_k33jabl4a9v2).
+node[ast_oxc](n608b1f0c25381dbf_f43ip3nv7np46, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f43ip3nv7np46, 28).
+attr[ast_oxc](n608b1f0c25381dbf_f43ip3nv7np46, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_hbrmaa85lnlnc, arguments, 1, n608b1f0c25381dbf_f43ip3nv7np46).
+child[ast_oxc](n608b1f0c25381dbf_b2aothbj5mig4, expression, 0, n608b1f0c25381dbf_hbrmaa85lnlnc).
+child[ast_oxc](n608b1f0c25381dbf_opbsrgs33k8ff, statements, 1, n608b1f0c25381dbf_b2aothbj5mig4).
+node[ast_oxc](n608b1f0c25381dbf_mh8diak88rdcc, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mh8diak88rdcc, 29).
+node[ast_oxc](n608b1f0c25381dbf_j8nn3nlbro8fe, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_j8nn3nlbro8fe, 29).
+attr[ast_oxc](n608b1f0c25381dbf_j8nn3nlbro8fe, name, "promise").
+child[ast_oxc](n608b1f0c25381dbf_mh8diak88rdcc, argument, 0, n608b1f0c25381dbf_j8nn3nlbro8fe).
+child[ast_oxc](n608b1f0c25381dbf_opbsrgs33k8ff, statements, 2, n608b1f0c25381dbf_mh8diak88rdcc).
+child[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, body, 0, n608b1f0c25381dbf_opbsrgs33k8ff).
+attr[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_7m8hiaidvdih7, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 7, n608b1f0c25381dbf_7m8hiaidvdih7).
+node[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, 32).
+end[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, 35).
+node[ast_oxc](n608b1f0c25381dbf_l437fugaia926, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l437fugaia926, 32).
+attr[ast_oxc](n608b1f0c25381dbf_l437fugaia926, name, "near").
+child[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, id, 0, n608b1f0c25381dbf_l437fugaia926).
+node[ast_oxc](n608b1f0c25381dbf_gbpcvi9ae5ugf, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gbpcvi9ae5ugf, 32).
+attr[ast_oxc](n608b1f0c25381dbf_gbpcvi9ae5ugf, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_dbgamkh5c7p44, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dbgamkh5c7p44, 32).
+attr[ast_oxc](n608b1f0c25381dbf_dbgamkh5c7p44, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_dbgamkh5c7p44, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_at1414k6bjtv6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_at1414k6bjtv6, 32).
+attr[ast_oxc](n608b1f0c25381dbf_at1414k6bjtv6, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_dbgamkh5c7p44, pattern, 0, n608b1f0c25381dbf_at1414k6bjtv6).
+child[ast_oxc](n608b1f0c25381dbf_gbpcvi9ae5ugf, items, 0, n608b1f0c25381dbf_dbgamkh5c7p44).
+child[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, params, 0, n608b1f0c25381dbf_gbpcvi9ae5ugf).
+node[ast_oxc](n608b1f0c25381dbf_di0r460464hv4, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_di0r460464hv4, 32).
+node[ast_oxc](n608b1f0c25381dbf_c9s4d3feicet4, if_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c9s4d3feicet4, 33).
+node[ast_oxc](n608b1f0c25381dbf_p0cm94peito9c, binary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p0cm94peito9c, 33).
+attr[ast_oxc](n608b1f0c25381dbf_p0cm94peito9c, operator, "GreaterThan").
+node[ast_oxc](n608b1f0c25381dbf_87rh7niomj714, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_87rh7niomj714, 33).
+attr[ast_oxc](n608b1f0c25381dbf_87rh7niomj714, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_p0cm94peito9c, left, 0, n608b1f0c25381dbf_87rh7niomj714).
+node[ast_oxc](n608b1f0c25381dbf_63lp1tsqldc12, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_63lp1tsqldc12, 33).
+attr[ast_oxc](n608b1f0c25381dbf_63lp1tsqldc12, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_p0cm94peito9c, right, 0, n608b1f0c25381dbf_63lp1tsqldc12).
+child[ast_oxc](n608b1f0c25381dbf_c9s4d3feicet4, test, 0, n608b1f0c25381dbf_p0cm94peito9c).
+node[ast_oxc](n608b1f0c25381dbf_fqo4p892vemje, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fqo4p892vemje, 33).
+node[ast_oxc](n608b1f0c25381dbf_1eksuqbvpqh22, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1eksuqbvpqh22, 33).
+attr[ast_oxc](n608b1f0c25381dbf_1eksuqbvpqh22, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_2m0fm9tdmv7i8, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2m0fm9tdmv7i8, 33).
+attr[ast_oxc](n608b1f0c25381dbf_2m0fm9tdmv7i8, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_1eksuqbvpqh22, callee, 0, n608b1f0c25381dbf_2m0fm9tdmv7i8).
+node[ast_oxc](n608b1f0c25381dbf_nc63cle1vsjr1, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nc63cle1vsjr1, 33).
+attr[ast_oxc](n608b1f0c25381dbf_nc63cle1vsjr1, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_1eksuqbvpqh22, arguments, 0, n608b1f0c25381dbf_nc63cle1vsjr1).
+child[ast_oxc](n608b1f0c25381dbf_fqo4p892vemje, argument, 0, n608b1f0c25381dbf_1eksuqbvpqh22).
+child[ast_oxc](n608b1f0c25381dbf_c9s4d3feicet4, consequent, 0, n608b1f0c25381dbf_fqo4p892vemje).
+child[ast_oxc](n608b1f0c25381dbf_di0r460464hv4, statements, 0, n608b1f0c25381dbf_c9s4d3feicet4).
+node[ast_oxc](n608b1f0c25381dbf_5uorp13mug0p4, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5uorp13mug0p4, 34).
+node[ast_oxc](n608b1f0c25381dbf_4enecjiossf16, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4enecjiossf16, 34).
+attr[ast_oxc](n608b1f0c25381dbf_4enecjiossf16, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_5uorp13mug0p4, argument, 0, n608b1f0c25381dbf_4enecjiossf16).
+child[ast_oxc](n608b1f0c25381dbf_di0r460464hv4, statements, 1, n608b1f0c25381dbf_5uorp13mug0p4).
+child[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, body, 0, n608b1f0c25381dbf_di0r460464hv4).
+attr[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_lioptba1i24j, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 8, n608b1f0c25381dbf_lioptba1i24j).
+node[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, 36).
+end[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, 42).
+node[ast_oxc](n608b1f0c25381dbf_rcqm51ak0iau8, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rcqm51ak0iau8, 36).
+attr[ast_oxc](n608b1f0c25381dbf_rcqm51ak0iau8, name, "opened").
+child[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, id, 0, n608b1f0c25381dbf_rcqm51ak0iau8).
+node[ast_oxc](n608b1f0c25381dbf_18f5g2uuc1gsd, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_18f5g2uuc1gsd, 36).
+attr[ast_oxc](n608b1f0c25381dbf_18f5g2uuc1gsd, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_r1nc9be5b46q2, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_r1nc9be5b46q2, 36).
+attr[ast_oxc](n608b1f0c25381dbf_r1nc9be5b46q2, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_r1nc9be5b46q2, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_e61l6vn0akcqa, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_e61l6vn0akcqa, 36).
+attr[ast_oxc](n608b1f0c25381dbf_e61l6vn0akcqa, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_r1nc9be5b46q2, pattern, 0, n608b1f0c25381dbf_e61l6vn0akcqa).
+child[ast_oxc](n608b1f0c25381dbf_18f5g2uuc1gsd, items, 0, n608b1f0c25381dbf_r1nc9be5b46q2).
+child[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, params, 0, n608b1f0c25381dbf_18f5g2uuc1gsd).
+node[ast_oxc](n608b1f0c25381dbf_sdu279eg92qn3, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sdu279eg92qn3, 36).
+node[ast_oxc](n608b1f0c25381dbf_en0kc589tj93a, try_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_en0kc589tj93a, 37).
+node[ast_oxc](n608b1f0c25381dbf_t3qhafkeo4ml3, block_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t3qhafkeo4ml3, 37).
+node[ast_oxc](n608b1f0c25381dbf_d00htduhu41e7, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d00htduhu41e7, 38).
+node[ast_oxc](n608b1f0c25381dbf_59cqnhsr6233a, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_59cqnhsr6233a, 38).
+attr[ast_oxc](n608b1f0c25381dbf_59cqnhsr6233a, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_f0o9aogchi3a3, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f0o9aogchi3a3, 38).
+attr[ast_oxc](n608b1f0c25381dbf_f0o9aogchi3a3, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_stpnthq4hp1b9, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_stpnthq4hp1b9, 38).
+attr[ast_oxc](n608b1f0c25381dbf_stpnthq4hp1b9, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_vh9sij9jsc4l7, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vh9sij9jsc4l7, 38).
+attr[ast_oxc](n608b1f0c25381dbf_vh9sij9jsc4l7, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_stpnthq4hp1b9, object, 0, n608b1f0c25381dbf_vh9sij9jsc4l7).
+node[ast_oxc](n608b1f0c25381dbf_ovgijpnggni81, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ovgijpnggni81, 38).
+attr[ast_oxc](n608b1f0c25381dbf_ovgijpnggni81, name, "promises").
+child[ast_oxc](n608b1f0c25381dbf_stpnthq4hp1b9, property, 0, n608b1f0c25381dbf_ovgijpnggni81).
+child[ast_oxc](n608b1f0c25381dbf_f0o9aogchi3a3, object, 0, n608b1f0c25381dbf_stpnthq4hp1b9).
+node[ast_oxc](n608b1f0c25381dbf_4uibvnehqdqu3, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4uibvnehqdqu3, 38).
+attr[ast_oxc](n608b1f0c25381dbf_4uibvnehqdqu3, name, "open").
+child[ast_oxc](n608b1f0c25381dbf_f0o9aogchi3a3, property, 0, n608b1f0c25381dbf_4uibvnehqdqu3).
+child[ast_oxc](n608b1f0c25381dbf_59cqnhsr6233a, callee, 0, n608b1f0c25381dbf_f0o9aogchi3a3).
+node[ast_oxc](n608b1f0c25381dbf_b7qf45710odmb, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_b7qf45710odmb, 38).
+attr[ast_oxc](n608b1f0c25381dbf_b7qf45710odmb, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_59cqnhsr6233a, arguments, 0, n608b1f0c25381dbf_b7qf45710odmb).
+child[ast_oxc](n608b1f0c25381dbf_d00htduhu41e7, argument, 0, n608b1f0c25381dbf_59cqnhsr6233a).
+child[ast_oxc](n608b1f0c25381dbf_t3qhafkeo4ml3, body, 0, n608b1f0c25381dbf_d00htduhu41e7).
+child[ast_oxc](n608b1f0c25381dbf_en0kc589tj93a, block, 0, n608b1f0c25381dbf_t3qhafkeo4ml3).
+node[ast_oxc](n608b1f0c25381dbf_itgui43omg7rd, catch_clause, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_itgui43omg7rd, 39).
+node[ast_oxc](n608b1f0c25381dbf_p47dpjubvavd9, catch_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p47dpjubvavd9, 39).
+node[ast_oxc](n608b1f0c25381dbf_4rbssich0iqbc, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4rbssich0iqbc, 39).
+attr[ast_oxc](n608b1f0c25381dbf_4rbssich0iqbc, name, "e").
+child[ast_oxc](n608b1f0c25381dbf_p47dpjubvavd9, pattern, 0, n608b1f0c25381dbf_4rbssich0iqbc).
+child[ast_oxc](n608b1f0c25381dbf_itgui43omg7rd, param, 0, n608b1f0c25381dbf_p47dpjubvavd9).
+node[ast_oxc](n608b1f0c25381dbf_8svj3oet2ran3, block_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8svj3oet2ran3, 39).
+node[ast_oxc](n608b1f0c25381dbf_49fj0srs54f68, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_49fj0srs54f68, 40).
+node[ast_oxc](n608b1f0c25381dbf_lsk6ttjq495jb, null_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lsk6ttjq495jb, 40).
+child[ast_oxc](n608b1f0c25381dbf_49fj0srs54f68, argument, 0, n608b1f0c25381dbf_lsk6ttjq495jb).
+child[ast_oxc](n608b1f0c25381dbf_8svj3oet2ran3, body, 0, n608b1f0c25381dbf_49fj0srs54f68).
+child[ast_oxc](n608b1f0c25381dbf_itgui43omg7rd, body, 0, n608b1f0c25381dbf_8svj3oet2ran3).
+child[ast_oxc](n608b1f0c25381dbf_en0kc589tj93a, handler, 0, n608b1f0c25381dbf_itgui43omg7rd).
+child[ast_oxc](n608b1f0c25381dbf_sdu279eg92qn3, statements, 0, n608b1f0c25381dbf_en0kc589tj93a).
+child[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, body, 0, n608b1f0c25381dbf_sdu279eg92qn3).
+attr[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_gf7s80tts6abe, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 9, n608b1f0c25381dbf_gf7s80tts6abe).
+node[ast_oxc](n608b1f0c25381dbf_3nenf453hu1ve, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3nenf453hu1ve, 44).
+attr[ast_oxc](n608b1f0c25381dbf_3nenf453hu1ve, kind, "Let").
+attr[ast_oxc](n608b1f0c25381dbf_3nenf453hu1ve, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_mjlp98fjulas6, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mjlp98fjulas6, 44).
+node[ast_oxc](n608b1f0c25381dbf_mijsg2ri3te47, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mijsg2ri3te47, 44).
+attr[ast_oxc](n608b1f0c25381dbf_mijsg2ri3te47, name, "ready").
+child[ast_oxc](n608b1f0c25381dbf_mjlp98fjulas6, id, 0, n608b1f0c25381dbf_mijsg2ri3te47).
+node[ast_oxc](n608b1f0c25381dbf_epsq7c97a99ec, null_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_epsq7c97a99ec, 44).
+child[ast_oxc](n608b1f0c25381dbf_mjlp98fjulas6, init, 0, n608b1f0c25381dbf_epsq7c97a99ec).
+child[ast_oxc](n608b1f0c25381dbf_3nenf453hu1ve, declarations, 0, n608b1f0c25381dbf_mjlp98fjulas6).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 10, n608b1f0c25381dbf_3nenf453hu1ve).
+node[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, 45).
+end[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, 45).
+node[ast_oxc](n608b1f0c25381dbf_9n1a1ge0ifanb, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9n1a1ge0ifanb, 45).
+attr[ast_oxc](n608b1f0c25381dbf_9n1a1ge0ifanb, name, "start").
+child[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, id, 0, n608b1f0c25381dbf_9n1a1ge0ifanb).
+node[ast_oxc](n608b1f0c25381dbf_07qngaqfg8j84, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_07qngaqfg8j84, 45).
+attr[ast_oxc](n608b1f0c25381dbf_07qngaqfg8j84, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, params, 0, n608b1f0c25381dbf_07qngaqfg8j84).
+node[ast_oxc](n608b1f0c25381dbf_t7jd0v8gkgr9a, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t7jd0v8gkgr9a, 45).
+node[ast_oxc](n608b1f0c25381dbf_p4mk91pkpsfqf, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p4mk91pkpsfqf, 45).
+node[ast_oxc](n608b1f0c25381dbf_lr8frvkiemcj, assignment_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lr8frvkiemcj, 45).
+attr[ast_oxc](n608b1f0c25381dbf_lr8frvkiemcj, operator, "Assign").
+node[ast_oxc](n608b1f0c25381dbf_79s5in12uis98, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_79s5in12uis98, 45).
+attr[ast_oxc](n608b1f0c25381dbf_79s5in12uis98, name, "ready").
+child[ast_oxc](n608b1f0c25381dbf_lr8frvkiemcj, left, 0, n608b1f0c25381dbf_79s5in12uis98).
+node[ast_oxc](n608b1f0c25381dbf_5bn7uq5c0vkof, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5bn7uq5c0vkof, 45).
+attr[ast_oxc](n608b1f0c25381dbf_5bn7uq5c0vkof, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_66uomi9n4doob, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_66uomi9n4doob, 45).
+attr[ast_oxc](n608b1f0c25381dbf_66uomi9n4doob, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_5bn7uq5c0vkof, callee, 0, n608b1f0c25381dbf_66uomi9n4doob).
+node[ast_oxc](n608b1f0c25381dbf_j4amd7q5smjc5, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_j4amd7q5smjc5, 45).
+attr[ast_oxc](n608b1f0c25381dbf_j4amd7q5smjc5, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_5bn7uq5c0vkof, arguments, 0, n608b1f0c25381dbf_j4amd7q5smjc5).
+child[ast_oxc](n608b1f0c25381dbf_lr8frvkiemcj, right, 0, n608b1f0c25381dbf_5bn7uq5c0vkof).
+child[ast_oxc](n608b1f0c25381dbf_p4mk91pkpsfqf, expression, 0, n608b1f0c25381dbf_lr8frvkiemcj).
+child[ast_oxc](n608b1f0c25381dbf_t7jd0v8gkgr9a, statements, 0, n608b1f0c25381dbf_p4mk91pkpsfqf).
+child[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, body, 0, n608b1f0c25381dbf_t7jd0v8gkgr9a).
+attr[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_lbd4fih98v1nd, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 11, n608b1f0c25381dbf_lbd4fih98v1nd).
+node[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, 46).
+end[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, 46).
+node[ast_oxc](n608b1f0c25381dbf_cshrcp1a3g2l2, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cshrcp1a3g2l2, 46).
+attr[ast_oxc](n608b1f0c25381dbf_cshrcp1a3g2l2, name, "whenReady").
+child[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, id, 0, n608b1f0c25381dbf_cshrcp1a3g2l2).
+node[ast_oxc](n608b1f0c25381dbf_jrhi61vacj5a4, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_jrhi61vacj5a4, 46).
+attr[ast_oxc](n608b1f0c25381dbf_jrhi61vacj5a4, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, params, 0, n608b1f0c25381dbf_jrhi61vacj5a4).
+node[ast_oxc](n608b1f0c25381dbf_qip2i6t274n4e, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qip2i6t274n4e, 46).
+node[ast_oxc](n608b1f0c25381dbf_35t6aqp0i1j3, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_35t6aqp0i1j3, 46).
+node[ast_oxc](n608b1f0c25381dbf_g2544ss7npts6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g2544ss7npts6, 46).
+attr[ast_oxc](n608b1f0c25381dbf_g2544ss7npts6, name, "ready").
+child[ast_oxc](n608b1f0c25381dbf_35t6aqp0i1j3, argument, 0, n608b1f0c25381dbf_g2544ss7npts6).
+child[ast_oxc](n608b1f0c25381dbf_qip2i6t274n4e, statements, 0, n608b1f0c25381dbf_35t6aqp0i1j3).
+child[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, body, 0, n608b1f0c25381dbf_qip2i6t274n4e).
+attr[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_f2bcokdaumgk4, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 12, n608b1f0c25381dbf_f2bcokdaumgk4).
+node[ast_oxc](n608b1f0c25381dbf_aa4dm6fe0u1ae, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_aa4dm6fe0u1ae, 47).
+node[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, 47).
+end[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, 47).
+node[ast_oxc](n608b1f0c25381dbf_t40d19iv14tp5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t40d19iv14tp5, 47).
+attr[ast_oxc](n608b1f0c25381dbf_t40d19iv14tp5, name, "use").
+child[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, id, 0, n608b1f0c25381dbf_t40d19iv14tp5).
+node[ast_oxc](n608b1f0c25381dbf_p9c6jnpsd09h9, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p9c6jnpsd09h9, 47).
+attr[ast_oxc](n608b1f0c25381dbf_p9c6jnpsd09h9, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, params, 0, n608b1f0c25381dbf_p9c6jnpsd09h9).
+node[ast_oxc](n608b1f0c25381dbf_2ck532lr4hu32, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2ck532lr4hu32, 47).
+node[ast_oxc](n608b1f0c25381dbf_mlv855gupnrl4, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mlv855gupnrl4, 47).
+node[ast_oxc](n608b1f0c25381dbf_6jfnj0q789hc8, await_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6jfnj0q789hc8, 47).
+node[ast_oxc](n608b1f0c25381dbf_hb393gh7ep69c, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hb393gh7ep69c, 47).
+attr[ast_oxc](n608b1f0c25381dbf_hb393gh7ep69c, name, "ready").
+child[ast_oxc](n608b1f0c25381dbf_6jfnj0q789hc8, argument, 0, n608b1f0c25381dbf_hb393gh7ep69c).
+child[ast_oxc](n608b1f0c25381dbf_mlv855gupnrl4, expression, 0, n608b1f0c25381dbf_6jfnj0q789hc8).
+child[ast_oxc](n608b1f0c25381dbf_2ck532lr4hu32, statements, 0, n608b1f0c25381dbf_mlv855gupnrl4).
+child[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, body, 0, n608b1f0c25381dbf_2ck532lr4hu32).
+attr[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, async, true).
+attr[ast_oxc](n608b1f0c25381dbf_sk3a600hs29p, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_aa4dm6fe0u1ae, declaration, 0, n608b1f0c25381dbf_sk3a600hs29p).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 13, n608b1f0c25381dbf_aa4dm6fe0u1ae).
+node[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, class, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, 49).
+end[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, 52).
+node[ast_oxc](n608b1f0c25381dbf_qb5mfr5q3fo, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qb5mfr5q3fo, 49).
+attr[ast_oxc](n608b1f0c25381dbf_qb5mfr5q3fo, name, "Steps").
+child[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, id, 0, n608b1f0c25381dbf_qb5mfr5q3fo).
+node[ast_oxc](n608b1f0c25381dbf_k8uf5cr1f3cmb, class_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k8uf5cr1f3cmb, 49).
+node[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, method_definition, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, 50).
+end[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, 50).
+attr[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, type, "MethodDefinition").
+attr[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, kind, "Constructor").
+attr[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, computed, false).
+attr[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, static, false).
+node[ast_oxc](n608b1f0c25381dbf_99vqpubhgqjl5, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_99vqpubhgqjl5, 50).
+attr[ast_oxc](n608b1f0c25381dbf_99vqpubhgqjl5, name, "constructor").
+child[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, key, 0, n608b1f0c25381dbf_99vqpubhgqjl5).
+node[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, 50).
+end[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, 50).
+node[ast_oxc](n608b1f0c25381dbf_hsf20dcscag2, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hsf20dcscag2, 50).
+attr[ast_oxc](n608b1f0c25381dbf_hsf20dcscag2, kind, "UniqueFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, params, 0, n608b1f0c25381dbf_hsf20dcscag2).
+node[ast_oxc](n608b1f0c25381dbf_3amdovlu0bgdf, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3amdovlu0bgdf, 50).
+node[ast_oxc](n608b1f0c25381dbf_1vcbctk7i21ia, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1vcbctk7i21ia, 50).
+node[ast_oxc](n608b1f0c25381dbf_at6fdlc7p3226, assignment_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_at6fdlc7p3226, 50).
+attr[ast_oxc](n608b1f0c25381dbf_at6fdlc7p3226, operator, "Assign").
+node[ast_oxc](n608b1f0c25381dbf_f9hdllrd3qq95, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f9hdllrd3qq95, 50).
+attr[ast_oxc](n608b1f0c25381dbf_f9hdllrd3qq95, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_5dattne7ge7n7, this_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5dattne7ge7n7, 50).
+child[ast_oxc](n608b1f0c25381dbf_f9hdllrd3qq95, object, 0, n608b1f0c25381dbf_5dattne7ge7n7).
+node[ast_oxc](n608b1f0c25381dbf_h8aeighb7e1i4, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_h8aeighb7e1i4, 50).
+attr[ast_oxc](n608b1f0c25381dbf_h8aeighb7e1i4, name, "list").
+child[ast_oxc](n608b1f0c25381dbf_f9hdllrd3qq95, property, 0, n608b1f0c25381dbf_h8aeighb7e1i4).
+child[ast_oxc](n608b1f0c25381dbf_at6fdlc7p3226, left, 0, n608b1f0c25381dbf_f9hdllrd3qq95).
+node[ast_oxc](n608b1f0c25381dbf_7jeep397kflma, array_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7jeep397kflma, 50).
+child[ast_oxc](n608b1f0c25381dbf_at6fdlc7p3226, right, 0, n608b1f0c25381dbf_7jeep397kflma).
+child[ast_oxc](n608b1f0c25381dbf_1vcbctk7i21ia, expression, 0, n608b1f0c25381dbf_at6fdlc7p3226).
+child[ast_oxc](n608b1f0c25381dbf_3amdovlu0bgdf, statements, 0, n608b1f0c25381dbf_1vcbctk7i21ia).
+child[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, body, 0, n608b1f0c25381dbf_3amdovlu0bgdf).
+attr[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, type, "FunctionExpression").
+attr[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_qfd2i935fatad, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, value, 0, n608b1f0c25381dbf_qfd2i935fatad).
+attr[ast_oxc](n608b1f0c25381dbf_ndf51egegg19c, optional, false).
+child[ast_oxc](n608b1f0c25381dbf_k8uf5cr1f3cmb, body, 0, n608b1f0c25381dbf_ndf51egegg19c).
+node[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, method_definition, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, 51).
+end[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, 51).
+attr[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, type, "MethodDefinition").
+attr[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, kind, "Method").
+attr[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, computed, false).
+attr[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, static, false).
+node[ast_oxc](n608b1f0c25381dbf_d81ljblgo2ve2, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d81ljblgo2ve2, 51).
+attr[ast_oxc](n608b1f0c25381dbf_d81ljblgo2ve2, name, "then").
+child[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, key, 0, n608b1f0c25381dbf_d81ljblgo2ve2).
+node[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, 51).
+end[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, 51).
+node[ast_oxc](n608b1f0c25381dbf_6pp4uuq3e79u, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6pp4uuq3e79u, 51).
+attr[ast_oxc](n608b1f0c25381dbf_6pp4uuq3e79u, kind, "UniqueFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_3ji1va03kjl92, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3ji1va03kjl92, 51).
+attr[ast_oxc](n608b1f0c25381dbf_3ji1va03kjl92, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_3ji1va03kjl92, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_8dusm1ohukj23, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8dusm1ohukj23, 51).
+attr[ast_oxc](n608b1f0c25381dbf_8dusm1ohukj23, name, "step").
+child[ast_oxc](n608b1f0c25381dbf_3ji1va03kjl92, pattern, 0, n608b1f0c25381dbf_8dusm1ohukj23).
+child[ast_oxc](n608b1f0c25381dbf_6pp4uuq3e79u, items, 0, n608b1f0c25381dbf_3ji1va03kjl92).
+child[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, params, 0, n608b1f0c25381dbf_6pp4uuq3e79u).
+node[ast_oxc](n608b1f0c25381dbf_crslbqm76dbtc, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_crslbqm76dbtc, 51).
+node[ast_oxc](n608b1f0c25381dbf_ds4j32ele0fs2, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ds4j32ele0fs2, 51).
+node[ast_oxc](n608b1f0c25381dbf_q8ik4cpe4ue26, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q8ik4cpe4ue26, 51).
+attr[ast_oxc](n608b1f0c25381dbf_q8ik4cpe4ue26, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_749k2s7vrbnv9, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_749k2s7vrbnv9, 51).
+attr[ast_oxc](n608b1f0c25381dbf_749k2s7vrbnv9, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_mkm09p20f9io2, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mkm09p20f9io2, 51).
+attr[ast_oxc](n608b1f0c25381dbf_mkm09p20f9io2, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_o56o0239fpq19, this_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o56o0239fpq19, 51).
+child[ast_oxc](n608b1f0c25381dbf_mkm09p20f9io2, object, 0, n608b1f0c25381dbf_o56o0239fpq19).
+node[ast_oxc](n608b1f0c25381dbf_9pm8sifr94ra7, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9pm8sifr94ra7, 51).
+attr[ast_oxc](n608b1f0c25381dbf_9pm8sifr94ra7, name, "list").
+child[ast_oxc](n608b1f0c25381dbf_mkm09p20f9io2, property, 0, n608b1f0c25381dbf_9pm8sifr94ra7).
+child[ast_oxc](n608b1f0c25381dbf_749k2s7vrbnv9, object, 0, n608b1f0c25381dbf_mkm09p20f9io2).
+node[ast_oxc](n608b1f0c25381dbf_0459d8mi1tv1d, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0459d8mi1tv1d, 51).
+attr[ast_oxc](n608b1f0c25381dbf_0459d8mi1tv1d, name, "push").
+child[ast_oxc](n608b1f0c25381dbf_749k2s7vrbnv9, property, 0, n608b1f0c25381dbf_0459d8mi1tv1d).
+child[ast_oxc](n608b1f0c25381dbf_q8ik4cpe4ue26, callee, 0, n608b1f0c25381dbf_749k2s7vrbnv9).
+node[ast_oxc](n608b1f0c25381dbf_27mo4adhrvdc9, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_27mo4adhrvdc9, 51).
+attr[ast_oxc](n608b1f0c25381dbf_27mo4adhrvdc9, name, "step").
+child[ast_oxc](n608b1f0c25381dbf_q8ik4cpe4ue26, arguments, 0, n608b1f0c25381dbf_27mo4adhrvdc9).
+child[ast_oxc](n608b1f0c25381dbf_ds4j32ele0fs2, expression, 0, n608b1f0c25381dbf_q8ik4cpe4ue26).
+child[ast_oxc](n608b1f0c25381dbf_crslbqm76dbtc, statements, 0, n608b1f0c25381dbf_ds4j32ele0fs2).
+child[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, body, 0, n608b1f0c25381dbf_crslbqm76dbtc).
+attr[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, type, "FunctionExpression").
+attr[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_4boflob3hg274, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, value, 0, n608b1f0c25381dbf_4boflob3hg274).
+attr[ast_oxc](n608b1f0c25381dbf_m1fc58ap7qso, optional, false).
+child[ast_oxc](n608b1f0c25381dbf_k8uf5cr1f3cmb, body, 1, n608b1f0c25381dbf_m1fc58ap7qso).
+child[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, body, 0, n608b1f0c25381dbf_k8uf5cr1f3cmb).
+attr[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, type, "ClassDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_5v272qmd1vle5, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 14, n608b1f0c25381dbf_5v272qmd1vle5).
+node[ast_oxc](n608b1f0c25381dbf_0pj23vedr1ivd, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0pj23vedr1ivd, 54).
+node[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, 54).
+end[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, 56).
+node[ast_oxc](n608b1f0c25381dbf_hga558hvv5n09, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hga558hvv5n09, 54).
+attr[ast_oxc](n608b1f0c25381dbf_hga558hvv5n09, name, "floating_by_hand").
+child[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, id, 0, n608b1f0c25381dbf_hga558hvv5n09).
+node[ast_oxc](n608b1f0c25381dbf_evmj22e81emef, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_evmj22e81emef, 54).
+attr[ast_oxc](n608b1f0c25381dbf_evmj22e81emef, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, params, 0, n608b1f0c25381dbf_evmj22e81emef).
+node[ast_oxc](n608b1f0c25381dbf_gfdo4mkqbklpb, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gfdo4mkqbklpb, 54).
+node[ast_oxc](n608b1f0c25381dbf_g7uc7kqftp6ff, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g7uc7kqftp6ff, 55).
+node[ast_oxc](n608b1f0c25381dbf_hg0f74c7o7v6, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hg0f74c7o7v6, 55).
+attr[ast_oxc](n608b1f0c25381dbf_hg0f74c7o7v6, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_v3snkqag8l53e, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_v3snkqag8l53e, 55).
+attr[ast_oxc](n608b1f0c25381dbf_v3snkqag8l53e, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_hg0f74c7o7v6, callee, 0, n608b1f0c25381dbf_v3snkqag8l53e).
+node[ast_oxc](n608b1f0c25381dbf_tpnf0mh4qvp08, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tpnf0mh4qvp08, 55).
+attr[ast_oxc](n608b1f0c25381dbf_tpnf0mh4qvp08, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_hg0f74c7o7v6, arguments, 0, n608b1f0c25381dbf_tpnf0mh4qvp08).
+child[ast_oxc](n608b1f0c25381dbf_g7uc7kqftp6ff, expression, 0, n608b1f0c25381dbf_hg0f74c7o7v6).
+child[ast_oxc](n608b1f0c25381dbf_gfdo4mkqbklpb, statements, 0, n608b1f0c25381dbf_g7uc7kqftp6ff).
+child[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, body, 0, n608b1f0c25381dbf_gfdo4mkqbklpb).
+attr[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_8fmun9ev93097, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_0pj23vedr1ivd, declaration, 0, n608b1f0c25381dbf_8fmun9ev93097).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 15, n608b1f0c25381dbf_0pj23vedr1ivd).
+node[ast_oxc](n608b1f0c25381dbf_2hkvrvif2dc64, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2hkvrvif2dc64, 57).
+node[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, 57).
+end[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, 59).
+node[ast_oxc](n608b1f0c25381dbf_itd1siu86f2se, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_itd1siu86f2se, 57).
+attr[ast_oxc](n608b1f0c25381dbf_itd1siu86f2se, name, "floating_by_name").
+child[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, id, 0, n608b1f0c25381dbf_itd1siu86f2se).
+node[ast_oxc](n608b1f0c25381dbf_k4rc22maq29qc, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k4rc22maq29qc, 57).
+attr[ast_oxc](n608b1f0c25381dbf_k4rc22maq29qc, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_18c94slgdlp43, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_18c94slgdlp43, 57).
+attr[ast_oxc](n608b1f0c25381dbf_18c94slgdlp43, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_18c94slgdlp43, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_s6088hi7n4bt8, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s6088hi7n4bt8, 57).
+attr[ast_oxc](n608b1f0c25381dbf_s6088hi7n4bt8, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_18c94slgdlp43, pattern, 0, n608b1f0c25381dbf_s6088hi7n4bt8).
+child[ast_oxc](n608b1f0c25381dbf_k4rc22maq29qc, items, 0, n608b1f0c25381dbf_18c94slgdlp43).
+child[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, params, 0, n608b1f0c25381dbf_k4rc22maq29qc).
+node[ast_oxc](n608b1f0c25381dbf_bb47lvapvb5v8, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bb47lvapvb5v8, 57).
+node[ast_oxc](n608b1f0c25381dbf_2thnap7eupb51, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2thnap7eupb51, 58).
+node[ast_oxc](n608b1f0c25381dbf_0jjo85ufbsd5f, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0jjo85ufbsd5f, 58).
+attr[ast_oxc](n608b1f0c25381dbf_0jjo85ufbsd5f, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_5uuq72g0gkgdc, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5uuq72g0gkgdc, 58).
+attr[ast_oxc](n608b1f0c25381dbf_5uuq72g0gkgdc, name, "saved").
+child[ast_oxc](n608b1f0c25381dbf_0jjo85ufbsd5f, callee, 0, n608b1f0c25381dbf_5uuq72g0gkgdc).
+node[ast_oxc](n608b1f0c25381dbf_mu0qdb6tglrsd, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mu0qdb6tglrsd, 58).
+attr[ast_oxc](n608b1f0c25381dbf_mu0qdb6tglrsd, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_0jjo85ufbsd5f, arguments, 0, n608b1f0c25381dbf_mu0qdb6tglrsd).
+child[ast_oxc](n608b1f0c25381dbf_2thnap7eupb51, expression, 0, n608b1f0c25381dbf_0jjo85ufbsd5f).
+child[ast_oxc](n608b1f0c25381dbf_bb47lvapvb5v8, statements, 0, n608b1f0c25381dbf_2thnap7eupb51).
+child[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, body, 0, n608b1f0c25381dbf_bb47lvapvb5v8).
+attr[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_5tje8p85ae9g7, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_2hkvrvif2dc64, declaration, 0, n608b1f0c25381dbf_5tje8p85ae9g7).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 16, n608b1f0c25381dbf_2hkvrvif2dc64).
+node[ast_oxc](n608b1f0c25381dbf_h0uqacmukv7e6, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_h0uqacmukv7e6, 60).
+node[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, 60).
+end[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, 62).
+node[ast_oxc](n608b1f0c25381dbf_eq1kt87k71637, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eq1kt87k71637, 60).
+attr[ast_oxc](n608b1f0c25381dbf_eq1kt87k71637, name, "floating_no_callback").
+child[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, id, 0, n608b1f0c25381dbf_eq1kt87k71637).
+node[ast_oxc](n608b1f0c25381dbf_31ras09a35ir6, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_31ras09a35ir6, 60).
+attr[ast_oxc](n608b1f0c25381dbf_31ras09a35ir6, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_0bmo655hmtgsa, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0bmo655hmtgsa, 60).
+attr[ast_oxc](n608b1f0c25381dbf_0bmo655hmtgsa, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_0bmo655hmtgsa, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_vnjheudeqtfs5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vnjheudeqtfs5, 60).
+attr[ast_oxc](n608b1f0c25381dbf_vnjheudeqtfs5, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_0bmo655hmtgsa, pattern, 0, n608b1f0c25381dbf_vnjheudeqtfs5).
+child[ast_oxc](n608b1f0c25381dbf_31ras09a35ir6, items, 0, n608b1f0c25381dbf_0bmo655hmtgsa).
+child[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, params, 0, n608b1f0c25381dbf_31ras09a35ir6).
+node[ast_oxc](n608b1f0c25381dbf_7eh4etojavdo1, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7eh4etojavdo1, 60).
+node[ast_oxc](n608b1f0c25381dbf_o22iktl3gfscc, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o22iktl3gfscc, 61).
+node[ast_oxc](n608b1f0c25381dbf_d73eu859hns2a, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d73eu859hns2a, 61).
+attr[ast_oxc](n608b1f0c25381dbf_d73eu859hns2a, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_n4ma8v1me7clb, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_n4ma8v1me7clb, 61).
+attr[ast_oxc](n608b1f0c25381dbf_n4ma8v1me7clb, name, "read").
+child[ast_oxc](n608b1f0c25381dbf_d73eu859hns2a, callee, 0, n608b1f0c25381dbf_n4ma8v1me7clb).
+node[ast_oxc](n608b1f0c25381dbf_8d5sqf892a7cd, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8d5sqf892a7cd, 61).
+attr[ast_oxc](n608b1f0c25381dbf_8d5sqf892a7cd, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_d73eu859hns2a, arguments, 0, n608b1f0c25381dbf_8d5sqf892a7cd).
+child[ast_oxc](n608b1f0c25381dbf_o22iktl3gfscc, expression, 0, n608b1f0c25381dbf_d73eu859hns2a).
+child[ast_oxc](n608b1f0c25381dbf_7eh4etojavdo1, statements, 0, n608b1f0c25381dbf_o22iktl3gfscc).
+child[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, body, 0, n608b1f0c25381dbf_7eh4etojavdo1).
+attr[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_ns10ilhlo5gt1, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_h0uqacmukv7e6, declaration, 0, n608b1f0c25381dbf_ns10ilhlo5gt1).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 17, n608b1f0c25381dbf_h0uqacmukv7e6).
+node[ast_oxc](n608b1f0c25381dbf_al73bf8etj3u8, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_al73bf8etj3u8, 63).
+node[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, 63).
+end[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, 65).
+node[ast_oxc](n608b1f0c25381dbf_1s0tlt4sulp21, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1s0tlt4sulp21, 63).
+attr[ast_oxc](n608b1f0c25381dbf_1s0tlt4sulp21, name, "floating_rest").
+child[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, id, 0, n608b1f0c25381dbf_1s0tlt4sulp21).
+node[ast_oxc](n608b1f0c25381dbf_capjlsp53g589, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_capjlsp53g589, 63).
+attr[ast_oxc](n608b1f0c25381dbf_capjlsp53g589, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, params, 0, n608b1f0c25381dbf_capjlsp53g589).
+node[ast_oxc](n608b1f0c25381dbf_7tmhv0g281n92, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7tmhv0g281n92, 63).
+node[ast_oxc](n608b1f0c25381dbf_8enq93c1tasj7, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8enq93c1tasj7, 64).
+node[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, 64).
+attr[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_5gda6qtkjn6b9, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5gda6qtkjn6b9, 64).
+attr[ast_oxc](n608b1f0c25381dbf_5gda6qtkjn6b9, name, "push").
+child[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, callee, 0, n608b1f0c25381dbf_5gda6qtkjn6b9).
+node[ast_oxc](n608b1f0c25381dbf_3775i336bate8, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3775i336bate8, 64).
+attr[ast_oxc](n608b1f0c25381dbf_3775i336bate8, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, arguments, 0, n608b1f0c25381dbf_3775i336bate8).
+node[ast_oxc](n608b1f0c25381dbf_cl7mfd7ohra26, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cl7mfd7ohra26, 64).
+attr[ast_oxc](n608b1f0c25381dbf_cl7mfd7ohra26, value, 2).
+child[ast_oxc](n608b1f0c25381dbf_1bgi521r44s8a, arguments, 1, n608b1f0c25381dbf_cl7mfd7ohra26).
+child[ast_oxc](n608b1f0c25381dbf_8enq93c1tasj7, expression, 0, n608b1f0c25381dbf_1bgi521r44s8a).
+child[ast_oxc](n608b1f0c25381dbf_7tmhv0g281n92, statements, 0, n608b1f0c25381dbf_8enq93c1tasj7).
+child[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, body, 0, n608b1f0c25381dbf_7tmhv0g281n92).
+attr[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_1usaggmqfuqi1, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_al73bf8etj3u8, declaration, 0, n608b1f0c25381dbf_1usaggmqfuqi1).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 18, n608b1f0c25381dbf_al73bf8etj3u8).
+node[ast_oxc](n608b1f0c25381dbf_frgek6javtaqd, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_frgek6javtaqd, 66).
+node[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, 66).
+end[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, 68).
+node[ast_oxc](n608b1f0c25381dbf_qvn2ug5u8jnn9, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qvn2ug5u8jnn9, 66).
+attr[ast_oxc](n608b1f0c25381dbf_qvn2ug5u8jnn9, name, "awaited_by_hand").
+child[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, id, 0, n608b1f0c25381dbf_qvn2ug5u8jnn9).
+node[ast_oxc](n608b1f0c25381dbf_32rvi1crd0jf1, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_32rvi1crd0jf1, 66).
+attr[ast_oxc](n608b1f0c25381dbf_32rvi1crd0jf1, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, params, 0, n608b1f0c25381dbf_32rvi1crd0jf1).
+node[ast_oxc](n608b1f0c25381dbf_gvrhfimp7pom3, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gvrhfimp7pom3, 66).
+node[ast_oxc](n608b1f0c25381dbf_a7d11u7hff2ta, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a7d11u7hff2ta, 67).
+node[ast_oxc](n608b1f0c25381dbf_ve3llvchr13v1, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ve3llvchr13v1, 67).
+attr[ast_oxc](n608b1f0c25381dbf_ve3llvchr13v1, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_edci9api8vi31, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_edci9api8vi31, 67).
+attr[ast_oxc](n608b1f0c25381dbf_edci9api8vi31, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_ve3llvchr13v1, callee, 0, n608b1f0c25381dbf_edci9api8vi31).
+node[ast_oxc](n608b1f0c25381dbf_e1kr3aaor1pqc, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_e1kr3aaor1pqc, 67).
+attr[ast_oxc](n608b1f0c25381dbf_e1kr3aaor1pqc, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_ve3llvchr13v1, arguments, 0, n608b1f0c25381dbf_e1kr3aaor1pqc).
+child[ast_oxc](n608b1f0c25381dbf_a7d11u7hff2ta, argument, 0, n608b1f0c25381dbf_ve3llvchr13v1).
+child[ast_oxc](n608b1f0c25381dbf_gvrhfimp7pom3, statements, 0, n608b1f0c25381dbf_a7d11u7hff2ta).
+child[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, body, 0, n608b1f0c25381dbf_gvrhfimp7pom3).
+attr[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_nbg9h6iao9p75, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_frgek6javtaqd, declaration, 0, n608b1f0c25381dbf_nbg9h6iao9p75).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 19, n608b1f0c25381dbf_frgek6javtaqd).
+node[ast_oxc](n608b1f0c25381dbf_vmudfplu1mat9, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vmudfplu1mat9, 69).
+node[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, 69).
+end[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, 71).
+node[ast_oxc](n608b1f0c25381dbf_26kcjfmejpfv1, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_26kcjfmejpfv1, 69).
+attr[ast_oxc](n608b1f0c25381dbf_26kcjfmejpfv1, name, "awaited_callback").
+child[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, id, 0, n608b1f0c25381dbf_26kcjfmejpfv1).
+node[ast_oxc](n608b1f0c25381dbf_v0a41tcoshmp6, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_v0a41tcoshmp6, 69).
+attr[ast_oxc](n608b1f0c25381dbf_v0a41tcoshmp6, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_2371hfmndjved, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2371hfmndjved, 69).
+attr[ast_oxc](n608b1f0c25381dbf_2371hfmndjved, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_2371hfmndjved, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_7gpf0pv0lfgq5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7gpf0pv0lfgq5, 69).
+attr[ast_oxc](n608b1f0c25381dbf_7gpf0pv0lfgq5, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_2371hfmndjved, pattern, 0, n608b1f0c25381dbf_7gpf0pv0lfgq5).
+child[ast_oxc](n608b1f0c25381dbf_v0a41tcoshmp6, items, 0, n608b1f0c25381dbf_2371hfmndjved).
+child[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, params, 0, n608b1f0c25381dbf_v0a41tcoshmp6).
+node[ast_oxc](n608b1f0c25381dbf_95ss27nff6rp1, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_95ss27nff6rp1, 69).
+node[ast_oxc](n608b1f0c25381dbf_dnme7u4pc1tc3, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dnme7u4pc1tc3, 70).
+node[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, 70).
+attr[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_5p69rhto8r0d, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5p69rhto8r0d, 70).
+attr[ast_oxc](n608b1f0c25381dbf_5p69rhto8r0d, name, "read").
+child[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, callee, 0, n608b1f0c25381dbf_5p69rhto8r0d).
+node[ast_oxc](n608b1f0c25381dbf_k3pkedhn6u9eb, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k3pkedhn6u9eb, 70).
+attr[ast_oxc](n608b1f0c25381dbf_k3pkedhn6u9eb, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, arguments, 0, n608b1f0c25381dbf_k3pkedhn6u9eb).
+node[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, 70).
+end[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, 70).
+node[ast_oxc](n608b1f0c25381dbf_olld6rq0li57, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_olld6rq0li57, 70).
+attr[ast_oxc](n608b1f0c25381dbf_olld6rq0li57, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_513uolpoc24b7, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_513uolpoc24b7, 70).
+attr[ast_oxc](n608b1f0c25381dbf_513uolpoc24b7, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_513uolpoc24b7, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_t0oj7uag66tnd, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t0oj7uag66tnd, 70).
+attr[ast_oxc](n608b1f0c25381dbf_t0oj7uag66tnd, name, "err").
+child[ast_oxc](n608b1f0c25381dbf_513uolpoc24b7, pattern, 0, n608b1f0c25381dbf_t0oj7uag66tnd).
+child[ast_oxc](n608b1f0c25381dbf_olld6rq0li57, items, 0, n608b1f0c25381dbf_513uolpoc24b7).
+node[ast_oxc](n608b1f0c25381dbf_8q2001njf85m2, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8q2001njf85m2, 70).
+attr[ast_oxc](n608b1f0c25381dbf_8q2001njf85m2, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_8q2001njf85m2, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_krvi2jbkfheo9, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_krvi2jbkfheo9, 70).
+attr[ast_oxc](n608b1f0c25381dbf_krvi2jbkfheo9, name, "text").
+child[ast_oxc](n608b1f0c25381dbf_8q2001njf85m2, pattern, 0, n608b1f0c25381dbf_krvi2jbkfheo9).
+child[ast_oxc](n608b1f0c25381dbf_olld6rq0li57, items, 1, n608b1f0c25381dbf_8q2001njf85m2).
+child[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, params, 0, n608b1f0c25381dbf_olld6rq0li57).
+node[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, 70).
+attr[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_bn1mtm066uum5, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bn1mtm066uum5, 70).
+attr[ast_oxc](n608b1f0c25381dbf_bn1mtm066uum5, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_18i07mqshmb5d, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_18i07mqshmb5d, 70).
+attr[ast_oxc](n608b1f0c25381dbf_18i07mqshmb5d, name, "console").
+child[ast_oxc](n608b1f0c25381dbf_bn1mtm066uum5, object, 0, n608b1f0c25381dbf_18i07mqshmb5d).
+node[ast_oxc](n608b1f0c25381dbf_jetkkv4os8g93, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_jetkkv4os8g93, 70).
+attr[ast_oxc](n608b1f0c25381dbf_jetkkv4os8g93, name, "log").
+child[ast_oxc](n608b1f0c25381dbf_bn1mtm066uum5, property, 0, n608b1f0c25381dbf_jetkkv4os8g93).
+child[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, callee, 0, n608b1f0c25381dbf_bn1mtm066uum5).
+node[ast_oxc](n608b1f0c25381dbf_lgqqfcjq9gfja, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lgqqfcjq9gfja, 70).
+attr[ast_oxc](n608b1f0c25381dbf_lgqqfcjq9gfja, name, "err").
+child[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, arguments, 0, n608b1f0c25381dbf_lgqqfcjq9gfja).
+node[ast_oxc](n608b1f0c25381dbf_cjtb248g0ajg, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cjtb248g0ajg, 70).
+attr[ast_oxc](n608b1f0c25381dbf_cjtb248g0ajg, name, "text").
+child[ast_oxc](n608b1f0c25381dbf_qiqu3ai4n75if, arguments, 1, n608b1f0c25381dbf_cjtb248g0ajg).
+child[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, body, 0, n608b1f0c25381dbf_qiqu3ai4n75if).
+attr[ast_oxc](n608b1f0c25381dbf_67lnqk3h37ive, async, false).
+child[ast_oxc](n608b1f0c25381dbf_u271jf5nquu74, arguments, 1, n608b1f0c25381dbf_67lnqk3h37ive).
+child[ast_oxc](n608b1f0c25381dbf_dnme7u4pc1tc3, expression, 0, n608b1f0c25381dbf_u271jf5nquu74).
+child[ast_oxc](n608b1f0c25381dbf_95ss27nff6rp1, statements, 0, n608b1f0c25381dbf_dnme7u4pc1tc3).
+child[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, body, 0, n608b1f0c25381dbf_95ss27nff6rp1).
+attr[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_f8ceebo01srgd, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_vmudfplu1mat9, declaration, 0, n608b1f0c25381dbf_f8ceebo01srgd).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 20, n608b1f0c25381dbf_vmudfplu1mat9).
+node[ast_oxc](n608b1f0c25381dbf_9h1vk52mum999, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9h1vk52mum999, 72).
+node[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, 72).
+end[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, 74).
+node[ast_oxc](n608b1f0c25381dbf_ls27a82to4a8e, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ls27a82to4a8e, 72).
+attr[ast_oxc](n608b1f0c25381dbf_ls27a82to4a8e, name, "awaited_rest").
+child[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, id, 0, n608b1f0c25381dbf_ls27a82to4a8e).
+node[ast_oxc](n608b1f0c25381dbf_k6dr0q80bi1bf, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k6dr0q80bi1bf, 72).
+attr[ast_oxc](n608b1f0c25381dbf_k6dr0q80bi1bf, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, params, 0, n608b1f0c25381dbf_k6dr0q80bi1bf).
+node[ast_oxc](n608b1f0c25381dbf_vl0blrrrlsuqa, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vl0blrrrlsuqa, 72).
+node[ast_oxc](n608b1f0c25381dbf_67kj98i9mge71, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_67kj98i9mge71, 73).
+node[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, 73).
+attr[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_slj6r6mcamldc, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_slj6r6mcamldc, 73).
+attr[ast_oxc](n608b1f0c25381dbf_slj6r6mcamldc, name, "push").
+child[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, callee, 0, n608b1f0c25381dbf_slj6r6mcamldc).
+node[ast_oxc](n608b1f0c25381dbf_5ubf77t95vp11, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5ubf77t95vp11, 73).
+attr[ast_oxc](n608b1f0c25381dbf_5ubf77t95vp11, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, arguments, 0, n608b1f0c25381dbf_5ubf77t95vp11).
+node[ast_oxc](n608b1f0c25381dbf_ll4dk603o7736, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ll4dk603o7736, 73).
+attr[ast_oxc](n608b1f0c25381dbf_ll4dk603o7736, value, 2).
+child[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, arguments, 1, n608b1f0c25381dbf_ll4dk603o7736).
+node[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, 73).
+end[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, 73).
+node[ast_oxc](n608b1f0c25381dbf_bqcrtp6e1o9la, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bqcrtp6e1o9la, 73).
+attr[ast_oxc](n608b1f0c25381dbf_bqcrtp6e1o9la, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_8h09q8buf6rb9, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8h09q8buf6rb9, 73).
+attr[ast_oxc](n608b1f0c25381dbf_8h09q8buf6rb9, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_8h09q8buf6rb9, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_9kf3esjooqh01, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9kf3esjooqh01, 73).
+attr[ast_oxc](n608b1f0c25381dbf_9kf3esjooqh01, name, "err").
+child[ast_oxc](n608b1f0c25381dbf_8h09q8buf6rb9, pattern, 0, n608b1f0c25381dbf_9kf3esjooqh01).
+child[ast_oxc](n608b1f0c25381dbf_bqcrtp6e1o9la, items, 0, n608b1f0c25381dbf_8h09q8buf6rb9).
+node[ast_oxc](n608b1f0c25381dbf_bngqbcornckq9, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bngqbcornckq9, 73).
+attr[ast_oxc](n608b1f0c25381dbf_bngqbcornckq9, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_bngqbcornckq9, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_utsl31q3c2ssc, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_utsl31q3c2ssc, 73).
+attr[ast_oxc](n608b1f0c25381dbf_utsl31q3c2ssc, name, "all").
+child[ast_oxc](n608b1f0c25381dbf_bngqbcornckq9, pattern, 0, n608b1f0c25381dbf_utsl31q3c2ssc).
+child[ast_oxc](n608b1f0c25381dbf_bqcrtp6e1o9la, items, 1, n608b1f0c25381dbf_bngqbcornckq9).
+child[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, params, 0, n608b1f0c25381dbf_bqcrtp6e1o9la).
+node[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, 73).
+attr[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_1dscejl3jcqh, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1dscejl3jcqh, 73).
+attr[ast_oxc](n608b1f0c25381dbf_1dscejl3jcqh, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_2h88479in02qc, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2h88479in02qc, 73).
+attr[ast_oxc](n608b1f0c25381dbf_2h88479in02qc, name, "console").
+child[ast_oxc](n608b1f0c25381dbf_1dscejl3jcqh, object, 0, n608b1f0c25381dbf_2h88479in02qc).
+node[ast_oxc](n608b1f0c25381dbf_d9p8ve69g5452, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d9p8ve69g5452, 73).
+attr[ast_oxc](n608b1f0c25381dbf_d9p8ve69g5452, name, "log").
+child[ast_oxc](n608b1f0c25381dbf_1dscejl3jcqh, property, 0, n608b1f0c25381dbf_d9p8ve69g5452).
+child[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, callee, 0, n608b1f0c25381dbf_1dscejl3jcqh).
+node[ast_oxc](n608b1f0c25381dbf_con4cteu1t2me, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_con4cteu1t2me, 73).
+attr[ast_oxc](n608b1f0c25381dbf_con4cteu1t2me, name, "err").
+child[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, arguments, 0, n608b1f0c25381dbf_con4cteu1t2me).
+node[ast_oxc](n608b1f0c25381dbf_boo91ntqpij5f, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_boo91ntqpij5f, 73).
+attr[ast_oxc](n608b1f0c25381dbf_boo91ntqpij5f, name, "all").
+child[ast_oxc](n608b1f0c25381dbf_0767u8pjilmjc, arguments, 1, n608b1f0c25381dbf_boo91ntqpij5f).
+child[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, body, 0, n608b1f0c25381dbf_0767u8pjilmjc).
+attr[ast_oxc](n608b1f0c25381dbf_cgstk78aoga7, async, false).
+child[ast_oxc](n608b1f0c25381dbf_hr0mt0brqpgi9, arguments, 2, n608b1f0c25381dbf_cgstk78aoga7).
+child[ast_oxc](n608b1f0c25381dbf_67kj98i9mge71, expression, 0, n608b1f0c25381dbf_hr0mt0brqpgi9).
+child[ast_oxc](n608b1f0c25381dbf_vl0blrrrlsuqa, statements, 0, n608b1f0c25381dbf_67kj98i9mge71).
+child[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, body, 0, n608b1f0c25381dbf_vl0blrrrlsuqa).
+attr[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_qdqa2emn5h6r6, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_9h1vk52mum999, declaration, 0, n608b1f0c25381dbf_qdqa2emn5h6r6).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 21, n608b1f0c25381dbf_9h1vk52mum999).
+node[ast_oxc](n608b1f0c25381dbf_9lkrg4r3up4n6, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9lkrg4r3up4n6, 75).
+node[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, 75).
+end[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, 77).
+node[ast_oxc](n608b1f0c25381dbf_issd22gihsq6b, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_issd22gihsq6b, 75).
+attr[ast_oxc](n608b1f0c25381dbf_issd22gihsq6b, name, "awaited_number").
+child[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, id, 0, n608b1f0c25381dbf_issd22gihsq6b).
+node[ast_oxc](n608b1f0c25381dbf_rdnj8ue04g72e, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rdnj8ue04g72e, 75).
+attr[ast_oxc](n608b1f0c25381dbf_rdnj8ue04g72e, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_okuemeo25g4j9, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_okuemeo25g4j9, 75).
+attr[ast_oxc](n608b1f0c25381dbf_okuemeo25g4j9, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_okuemeo25g4j9, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_5d48gj9iv83n8, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5d48gj9iv83n8, 75).
+attr[ast_oxc](n608b1f0c25381dbf_5d48gj9iv83n8, name, "job").
+child[ast_oxc](n608b1f0c25381dbf_okuemeo25g4j9, pattern, 0, n608b1f0c25381dbf_5d48gj9iv83n8).
+child[ast_oxc](n608b1f0c25381dbf_rdnj8ue04g72e, items, 0, n608b1f0c25381dbf_okuemeo25g4j9).
+child[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, params, 0, n608b1f0c25381dbf_rdnj8ue04g72e).
+node[ast_oxc](n608b1f0c25381dbf_0c5ulfa1fmsbf, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0c5ulfa1fmsbf, 75).
+node[ast_oxc](n608b1f0c25381dbf_7ukt1b132udef, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7ukt1b132udef, 76).
+node[ast_oxc](n608b1f0c25381dbf_c9cmrqmm2v3c4, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c9cmrqmm2v3c4, 76).
+attr[ast_oxc](n608b1f0c25381dbf_c9cmrqmm2v3c4, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_sc9lgfj71nbt, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sc9lgfj71nbt, 76).
+attr[ast_oxc](n608b1f0c25381dbf_sc9lgfj71nbt, name, "closes").
+child[ast_oxc](n608b1f0c25381dbf_c9cmrqmm2v3c4, callee, 0, n608b1f0c25381dbf_sc9lgfj71nbt).
+node[ast_oxc](n608b1f0c25381dbf_73qgjqagj64d2, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_73qgjqagj64d2, 76).
+attr[ast_oxc](n608b1f0c25381dbf_73qgjqagj64d2, name, "job").
+child[ast_oxc](n608b1f0c25381dbf_c9cmrqmm2v3c4, arguments, 0, n608b1f0c25381dbf_73qgjqagj64d2).
+child[ast_oxc](n608b1f0c25381dbf_7ukt1b132udef, expression, 0, n608b1f0c25381dbf_c9cmrqmm2v3c4).
+child[ast_oxc](n608b1f0c25381dbf_0c5ulfa1fmsbf, statements, 0, n608b1f0c25381dbf_7ukt1b132udef).
+child[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, body, 0, n608b1f0c25381dbf_0c5ulfa1fmsbf).
+attr[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_9cnp0kebv7t9e, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_9lkrg4r3up4n6, declaration, 0, n608b1f0c25381dbf_9cnp0kebv7t9e).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 22, n608b1f0c25381dbf_9lkrg4r3up4n6).
+node[ast_oxc](n608b1f0c25381dbf_2lp75aitshq7d, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2lp75aitshq7d, 78).
+node[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, 78).
+end[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, 81).
+node[ast_oxc](n608b1f0c25381dbf_gchljr3mqtgle, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gchljr3mqtgle, 78).
+attr[ast_oxc](n608b1f0c25381dbf_gchljr3mqtgle, name, "awaited_own_then").
+child[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, id, 0, n608b1f0c25381dbf_gchljr3mqtgle).
+node[ast_oxc](n608b1f0c25381dbf_lfoihi79nbj94, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lfoihi79nbj94, 78).
+attr[ast_oxc](n608b1f0c25381dbf_lfoihi79nbj94, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, params, 0, n608b1f0c25381dbf_lfoihi79nbj94).
+node[ast_oxc](n608b1f0c25381dbf_3ifpgn38mb7l5, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3ifpgn38mb7l5, 78).
+node[ast_oxc](n608b1f0c25381dbf_1m2e77n9cc32c, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1m2e77n9cc32c, 79).
+attr[ast_oxc](n608b1f0c25381dbf_1m2e77n9cc32c, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_1m2e77n9cc32c, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_eu1sjvtir1oqf, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eu1sjvtir1oqf, 79).
+node[ast_oxc](n608b1f0c25381dbf_juse8eavgog99, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_juse8eavgog99, 79).
+attr[ast_oxc](n608b1f0c25381dbf_juse8eavgog99, name, "steps").
+child[ast_oxc](n608b1f0c25381dbf_eu1sjvtir1oqf, id, 0, n608b1f0c25381dbf_juse8eavgog99).
+node[ast_oxc](n608b1f0c25381dbf_rjkn4i0619hta, new_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rjkn4i0619hta, 79).
+node[ast_oxc](n608b1f0c25381dbf_8k0gmgejj5bb9, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8k0gmgejj5bb9, 79).
+attr[ast_oxc](n608b1f0c25381dbf_8k0gmgejj5bb9, name, "Steps").
+child[ast_oxc](n608b1f0c25381dbf_rjkn4i0619hta, callee, 0, n608b1f0c25381dbf_8k0gmgejj5bb9).
+child[ast_oxc](n608b1f0c25381dbf_eu1sjvtir1oqf, init, 0, n608b1f0c25381dbf_rjkn4i0619hta).
+child[ast_oxc](n608b1f0c25381dbf_1m2e77n9cc32c, declarations, 0, n608b1f0c25381dbf_eu1sjvtir1oqf).
+child[ast_oxc](n608b1f0c25381dbf_3ifpgn38mb7l5, statements, 0, n608b1f0c25381dbf_1m2e77n9cc32c).
+node[ast_oxc](n608b1f0c25381dbf_61uoprmtnqkje, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_61uoprmtnqkje, 80).
+node[ast_oxc](n608b1f0c25381dbf_a3ido8a695fb9, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a3ido8a695fb9, 80).
+attr[ast_oxc](n608b1f0c25381dbf_a3ido8a695fb9, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_fao9979s03e99, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fao9979s03e99, 80).
+attr[ast_oxc](n608b1f0c25381dbf_fao9979s03e99, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_7lrgel4rd3cj8, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7lrgel4rd3cj8, 80).
+attr[ast_oxc](n608b1f0c25381dbf_7lrgel4rd3cj8, name, "steps").
+child[ast_oxc](n608b1f0c25381dbf_fao9979s03e99, object, 0, n608b1f0c25381dbf_7lrgel4rd3cj8).
+node[ast_oxc](n608b1f0c25381dbf_doua8rt1bmjj6, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_doua8rt1bmjj6, 80).
+attr[ast_oxc](n608b1f0c25381dbf_doua8rt1bmjj6, name, "then").
+child[ast_oxc](n608b1f0c25381dbf_fao9979s03e99, property, 0, n608b1f0c25381dbf_doua8rt1bmjj6).
+child[ast_oxc](n608b1f0c25381dbf_a3ido8a695fb9, callee, 0, n608b1f0c25381dbf_fao9979s03e99).
+node[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, 80).
+end[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, 80).
+node[ast_oxc](n608b1f0c25381dbf_ub67lsvlk3au8, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ub67lsvlk3au8, 80).
+attr[ast_oxc](n608b1f0c25381dbf_ub67lsvlk3au8, kind, "ArrowFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, params, 0, n608b1f0c25381dbf_ub67lsvlk3au8).
+node[ast_oxc](n608b1f0c25381dbf_l50d1ug2guc0f, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l50d1ug2guc0f, 80).
+attr[ast_oxc](n608b1f0c25381dbf_l50d1ug2guc0f, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, body, 0, n608b1f0c25381dbf_l50d1ug2guc0f).
+attr[ast_oxc](n608b1f0c25381dbf_ee0tsshqi24r5, async, false).
+child[ast_oxc](n608b1f0c25381dbf_a3ido8a695fb9, arguments, 0, n608b1f0c25381dbf_ee0tsshqi24r5).
+child[ast_oxc](n608b1f0c25381dbf_61uoprmtnqkje, expression, 0, n608b1f0c25381dbf_a3ido8a695fb9).
+child[ast_oxc](n608b1f0c25381dbf_3ifpgn38mb7l5, statements, 1, n608b1f0c25381dbf_61uoprmtnqkje).
+child[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, body, 0, n608b1f0c25381dbf_3ifpgn38mb7l5).
+attr[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_0vknfa95o2774, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_2lp75aitshq7d, declaration, 0, n608b1f0c25381dbf_0vknfa95o2774).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 23, n608b1f0c25381dbf_2lp75aitshq7d).
+node[ast_oxc](n608b1f0c25381dbf_1pbnmnd1kiub9, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1pbnmnd1kiub9, 82).
+node[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, 82).
+end[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, 85).
+node[ast_oxc](n608b1f0c25381dbf_hnjqev53magfd, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hnjqev53magfd, 82).
+attr[ast_oxc](n608b1f0c25381dbf_hnjqev53magfd, name, "awaited_socket").
+child[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, id, 0, n608b1f0c25381dbf_hnjqev53magfd).
+node[ast_oxc](n608b1f0c25381dbf_0h5rva2ft2j9d, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0h5rva2ft2j9d, 82).
+attr[ast_oxc](n608b1f0c25381dbf_0h5rva2ft2j9d, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_e6qrqivfcetud, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_e6qrqivfcetud, 82).
+attr[ast_oxc](n608b1f0c25381dbf_e6qrqivfcetud, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_e6qrqivfcetud, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_7c1mo87hcb073, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7c1mo87hcb073, 82).
+attr[ast_oxc](n608b1f0c25381dbf_7c1mo87hcb073, name, "port").
+child[ast_oxc](n608b1f0c25381dbf_e6qrqivfcetud, pattern, 0, n608b1f0c25381dbf_7c1mo87hcb073).
+child[ast_oxc](n608b1f0c25381dbf_0h5rva2ft2j9d, items, 0, n608b1f0c25381dbf_e6qrqivfcetud).
+child[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, params, 0, n608b1f0c25381dbf_0h5rva2ft2j9d).
+node[ast_oxc](n608b1f0c25381dbf_b11n0fbckp072, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_b11n0fbckp072, 82).
+node[ast_oxc](n608b1f0c25381dbf_cj65gbb85opd, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_cj65gbb85opd, 83).
+attr[ast_oxc](n608b1f0c25381dbf_cj65gbb85opd, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_cj65gbb85opd, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_oqs82449pt866, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_oqs82449pt866, 83).
+node[ast_oxc](n608b1f0c25381dbf_koqbjd53q6puc, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_koqbjd53q6puc, 83).
+attr[ast_oxc](n608b1f0c25381dbf_koqbjd53q6puc, name, "socket").
+child[ast_oxc](n608b1f0c25381dbf_oqs82449pt866, id, 0, n608b1f0c25381dbf_koqbjd53q6puc).
+node[ast_oxc](n608b1f0c25381dbf_hj1lteats4o1d, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hj1lteats4o1d, 83).
+attr[ast_oxc](n608b1f0c25381dbf_hj1lteats4o1d, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_5tl7c41sbte2b, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5tl7c41sbte2b, 83).
+attr[ast_oxc](n608b1f0c25381dbf_5tl7c41sbte2b, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_sinuv49ljloo1, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sinuv49ljloo1, 83).
+attr[ast_oxc](n608b1f0c25381dbf_sinuv49ljloo1, name, "net").
+child[ast_oxc](n608b1f0c25381dbf_5tl7c41sbte2b, object, 0, n608b1f0c25381dbf_sinuv49ljloo1).
+node[ast_oxc](n608b1f0c25381dbf_mjrcsavrm5is7, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_mjrcsavrm5is7, 83).
+attr[ast_oxc](n608b1f0c25381dbf_mjrcsavrm5is7, name, "connect").
+child[ast_oxc](n608b1f0c25381dbf_5tl7c41sbte2b, property, 0, n608b1f0c25381dbf_mjrcsavrm5is7).
+child[ast_oxc](n608b1f0c25381dbf_hj1lteats4o1d, callee, 0, n608b1f0c25381dbf_5tl7c41sbte2b).
+node[ast_oxc](n608b1f0c25381dbf_bega6ke540u75, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bega6ke540u75, 83).
+attr[ast_oxc](n608b1f0c25381dbf_bega6ke540u75, name, "port").
+child[ast_oxc](n608b1f0c25381dbf_hj1lteats4o1d, arguments, 0, n608b1f0c25381dbf_bega6ke540u75).
+child[ast_oxc](n608b1f0c25381dbf_oqs82449pt866, init, 0, n608b1f0c25381dbf_hj1lteats4o1d).
+child[ast_oxc](n608b1f0c25381dbf_cj65gbb85opd, declarations, 0, n608b1f0c25381dbf_oqs82449pt866).
+child[ast_oxc](n608b1f0c25381dbf_b11n0fbckp072, statements, 0, n608b1f0c25381dbf_cj65gbb85opd).
+node[ast_oxc](n608b1f0c25381dbf_77156je7usffd, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_77156je7usffd, 84).
+node[ast_oxc](n608b1f0c25381dbf_snn2bkt4gi29e, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_snn2bkt4gi29e, 84).
+attr[ast_oxc](n608b1f0c25381dbf_snn2bkt4gi29e, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_6o1hui5k28438, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6o1hui5k28438, 84).
+attr[ast_oxc](n608b1f0c25381dbf_6o1hui5k28438, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_i5l514jpmk023, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_i5l514jpmk023, 84).
+attr[ast_oxc](n608b1f0c25381dbf_i5l514jpmk023, name, "socket").
+child[ast_oxc](n608b1f0c25381dbf_6o1hui5k28438, object, 0, n608b1f0c25381dbf_i5l514jpmk023).
+node[ast_oxc](n608b1f0c25381dbf_895r6ri3m9tu, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_895r6ri3m9tu, 84).
+attr[ast_oxc](n608b1f0c25381dbf_895r6ri3m9tu, name, "write").
+child[ast_oxc](n608b1f0c25381dbf_6o1hui5k28438, property, 0, n608b1f0c25381dbf_895r6ri3m9tu).
+child[ast_oxc](n608b1f0c25381dbf_snn2bkt4gi29e, callee, 0, n608b1f0c25381dbf_6o1hui5k28438).
+node[ast_oxc](n608b1f0c25381dbf_gppnfgu0trck8, string_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gppnfgu0trck8, 84).
+attr[ast_oxc](n608b1f0c25381dbf_gppnfgu0trck8, value, "hello").
+child[ast_oxc](n608b1f0c25381dbf_snn2bkt4gi29e, arguments, 0, n608b1f0c25381dbf_gppnfgu0trck8).
+child[ast_oxc](n608b1f0c25381dbf_77156je7usffd, expression, 0, n608b1f0c25381dbf_snn2bkt4gi29e).
+child[ast_oxc](n608b1f0c25381dbf_b11n0fbckp072, statements, 1, n608b1f0c25381dbf_77156je7usffd).
+child[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, body, 0, n608b1f0c25381dbf_b11n0fbckp072).
+attr[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_qcpn48qhd8af, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_1pbnmnd1kiub9, declaration, 0, n608b1f0c25381dbf_qcpn48qhd8af).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 24, n608b1f0c25381dbf_1pbnmnd1kiub9).
+node[ast_oxc](n608b1f0c25381dbf_hueufl0d3c63b, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hueufl0d3c63b, 86).
+node[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, 86).
+end[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, 88).
+node[ast_oxc](n608b1f0c25381dbf_i0ufgdia3hisa, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_i0ufgdia3hisa, 86).
+attr[ast_oxc](n608b1f0c25381dbf_i0ufgdia3hisa, name, "awaited_map").
+child[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, id, 0, n608b1f0c25381dbf_i0ufgdia3hisa).
+node[ast_oxc](n608b1f0c25381dbf_1log86f30bh2b, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1log86f30bh2b, 86).
+attr[ast_oxc](n608b1f0c25381dbf_1log86f30bh2b, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_l1ol21jsp3c5c, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l1ol21jsp3c5c, 86).
+attr[ast_oxc](n608b1f0c25381dbf_l1ol21jsp3c5c, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_l1ol21jsp3c5c, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_p21m0ni7qfsbc, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p21m0ni7qfsbc, 86).
+attr[ast_oxc](n608b1f0c25381dbf_p21m0ni7qfsbc, name, "paths").
+child[ast_oxc](n608b1f0c25381dbf_l1ol21jsp3c5c, pattern, 0, n608b1f0c25381dbf_p21m0ni7qfsbc).
+child[ast_oxc](n608b1f0c25381dbf_1log86f30bh2b, items, 0, n608b1f0c25381dbf_l1ol21jsp3c5c).
+child[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, params, 0, n608b1f0c25381dbf_1log86f30bh2b).
+node[ast_oxc](n608b1f0c25381dbf_8ti2nkq9gbae3, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8ti2nkq9gbae3, 86).
+node[ast_oxc](n608b1f0c25381dbf_fh2s2pi2sjf8f, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fh2s2pi2sjf8f, 87).
+node[ast_oxc](n608b1f0c25381dbf_a1t3v0jlrcu6a, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a1t3v0jlrcu6a, 87).
+attr[ast_oxc](n608b1f0c25381dbf_a1t3v0jlrcu6a, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_10ugej244ap45, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_10ugej244ap45, 87).
+attr[ast_oxc](n608b1f0c25381dbf_10ugej244ap45, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_g000gjvjmsjb4, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g000gjvjmsjb4, 87).
+attr[ast_oxc](n608b1f0c25381dbf_g000gjvjmsjb4, name, "paths").
+child[ast_oxc](n608b1f0c25381dbf_10ugej244ap45, object, 0, n608b1f0c25381dbf_g000gjvjmsjb4).
+node[ast_oxc](n608b1f0c25381dbf_6tgufl7h9ecle, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6tgufl7h9ecle, 87).
+attr[ast_oxc](n608b1f0c25381dbf_6tgufl7h9ecle, name, "map").
+child[ast_oxc](n608b1f0c25381dbf_10ugej244ap45, property, 0, n608b1f0c25381dbf_6tgufl7h9ecle).
+child[ast_oxc](n608b1f0c25381dbf_a1t3v0jlrcu6a, callee, 0, n608b1f0c25381dbf_10ugej244ap45).
+node[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, 87).
+end[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, 87).
+node[ast_oxc](n608b1f0c25381dbf_tkrn0mtiq93be, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tkrn0mtiq93be, 87).
+attr[ast_oxc](n608b1f0c25381dbf_tkrn0mtiq93be, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_0vqrv4vabiuvf, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0vqrv4vabiuvf, 87).
+attr[ast_oxc](n608b1f0c25381dbf_0vqrv4vabiuvf, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_0vqrv4vabiuvf, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_b9bribu9oipf, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_b9bribu9oipf, 87).
+attr[ast_oxc](n608b1f0c25381dbf_b9bribu9oipf, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_0vqrv4vabiuvf, pattern, 0, n608b1f0c25381dbf_b9bribu9oipf).
+child[ast_oxc](n608b1f0c25381dbf_tkrn0mtiq93be, items, 0, n608b1f0c25381dbf_0vqrv4vabiuvf).
+child[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, params, 0, n608b1f0c25381dbf_tkrn0mtiq93be).
+node[ast_oxc](n608b1f0c25381dbf_uvgv31jsphtbc, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_uvgv31jsphtbc, 87).
+attr[ast_oxc](n608b1f0c25381dbf_uvgv31jsphtbc, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_itiusqe75ej3d, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_itiusqe75ej3d, 87).
+attr[ast_oxc](n608b1f0c25381dbf_itiusqe75ej3d, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_4f985c2tnhgh, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4f985c2tnhgh, 87).
+attr[ast_oxc](n608b1f0c25381dbf_4f985c2tnhgh, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_0ee0o9vl07mhe, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0ee0o9vl07mhe, 87).
+attr[ast_oxc](n608b1f0c25381dbf_0ee0o9vl07mhe, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_lhsacfcqt0a1b, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lhsacfcqt0a1b, 87).
+attr[ast_oxc](n608b1f0c25381dbf_lhsacfcqt0a1b, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_g3pb3mt803pm1, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g3pb3mt803pm1, 87).
+attr[ast_oxc](n608b1f0c25381dbf_g3pb3mt803pm1, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_lhsacfcqt0a1b, object, 0, n608b1f0c25381dbf_g3pb3mt803pm1).
+node[ast_oxc](n608b1f0c25381dbf_15vjvllkfibt2, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_15vjvllkfibt2, 87).
+attr[ast_oxc](n608b1f0c25381dbf_15vjvllkfibt2, name, "promises").
+child[ast_oxc](n608b1f0c25381dbf_lhsacfcqt0a1b, property, 0, n608b1f0c25381dbf_15vjvllkfibt2).
+child[ast_oxc](n608b1f0c25381dbf_0ee0o9vl07mhe, object, 0, n608b1f0c25381dbf_lhsacfcqt0a1b).
+node[ast_oxc](n608b1f0c25381dbf_tp2s5k3q0kfn3, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tp2s5k3q0kfn3, 87).
+attr[ast_oxc](n608b1f0c25381dbf_tp2s5k3q0kfn3, name, "unlink").
+child[ast_oxc](n608b1f0c25381dbf_0ee0o9vl07mhe, property, 0, n608b1f0c25381dbf_tp2s5k3q0kfn3).
+child[ast_oxc](n608b1f0c25381dbf_4f985c2tnhgh, callee, 0, n608b1f0c25381dbf_0ee0o9vl07mhe).
+node[ast_oxc](n608b1f0c25381dbf_u5sh86lphr431, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_u5sh86lphr431, 87).
+attr[ast_oxc](n608b1f0c25381dbf_u5sh86lphr431, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_4f985c2tnhgh, arguments, 0, n608b1f0c25381dbf_u5sh86lphr431).
+child[ast_oxc](n608b1f0c25381dbf_itiusqe75ej3d, object, 0, n608b1f0c25381dbf_4f985c2tnhgh).
+node[ast_oxc](n608b1f0c25381dbf_306m7lc68k509, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_306m7lc68k509, 87).
+attr[ast_oxc](n608b1f0c25381dbf_306m7lc68k509, name, "catch").
+child[ast_oxc](n608b1f0c25381dbf_itiusqe75ej3d, property, 0, n608b1f0c25381dbf_306m7lc68k509).
+child[ast_oxc](n608b1f0c25381dbf_uvgv31jsphtbc, callee, 0, n608b1f0c25381dbf_itiusqe75ej3d).
+node[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, 87).
+end[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, 87).
+node[ast_oxc](n608b1f0c25381dbf_7tng3kghtosm1, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7tng3kghtosm1, 87).
+attr[ast_oxc](n608b1f0c25381dbf_7tng3kghtosm1, kind, "ArrowFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, params, 0, n608b1f0c25381dbf_7tng3kghtosm1).
+node[ast_oxc](n608b1f0c25381dbf_q1joa6s79qd7b, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q1joa6s79qd7b, 87).
+attr[ast_oxc](n608b1f0c25381dbf_q1joa6s79qd7b, value, 0).
+child[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, body, 0, n608b1f0c25381dbf_q1joa6s79qd7b).
+attr[ast_oxc](n608b1f0c25381dbf_3n1h783iipjff, async, false).
+child[ast_oxc](n608b1f0c25381dbf_uvgv31jsphtbc, arguments, 0, n608b1f0c25381dbf_3n1h783iipjff).
+child[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, body, 0, n608b1f0c25381dbf_uvgv31jsphtbc).
+attr[ast_oxc](n608b1f0c25381dbf_66v8e7urijlrb, async, true).
+child[ast_oxc](n608b1f0c25381dbf_a1t3v0jlrcu6a, arguments, 0, n608b1f0c25381dbf_66v8e7urijlrb).
+child[ast_oxc](n608b1f0c25381dbf_fh2s2pi2sjf8f, expression, 0, n608b1f0c25381dbf_a1t3v0jlrcu6a).
+child[ast_oxc](n608b1f0c25381dbf_8ti2nkq9gbae3, statements, 0, n608b1f0c25381dbf_fh2s2pi2sjf8f).
+child[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, body, 0, n608b1f0c25381dbf_8ti2nkq9gbae3).
+attr[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_d6fsdg3ojcqse, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_hueufl0d3c63b, declaration, 0, n608b1f0c25381dbf_d6fsdg3ojcqse).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 25, n608b1f0c25381dbf_hueufl0d3c63b).
+node[ast_oxc](n608b1f0c25381dbf_qbb3m0b9h08bf, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qbb3m0b9h08bf, 89).
+node[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, 89).
+end[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, 91).
+node[ast_oxc](n608b1f0c25381dbf_09dmq76hj0bi4, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_09dmq76hj0bi4, 89).
+attr[ast_oxc](n608b1f0c25381dbf_09dmq76hj0bi4, name, "floating_resolvers").
+child[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, id, 0, n608b1f0c25381dbf_09dmq76hj0bi4).
+node[ast_oxc](n608b1f0c25381dbf_kaec1cb13a7r1, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_kaec1cb13a7r1, 89).
+attr[ast_oxc](n608b1f0c25381dbf_kaec1cb13a7r1, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, params, 0, n608b1f0c25381dbf_kaec1cb13a7r1).
+node[ast_oxc](n608b1f0c25381dbf_ekvdgtr32lmcf, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ekvdgtr32lmcf, 89).
+node[ast_oxc](n608b1f0c25381dbf_fhh6uand03285, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fhh6uand03285, 90).
+node[ast_oxc](n608b1f0c25381dbf_q60atce4r59kf, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q60atce4r59kf, 90).
+attr[ast_oxc](n608b1f0c25381dbf_q60atce4r59kf, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_0ugo8euu566dd, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0ugo8euu566dd, 90).
+attr[ast_oxc](n608b1f0c25381dbf_0ugo8euu566dd, name, "signal").
+child[ast_oxc](n608b1f0c25381dbf_q60atce4r59kf, callee, 0, n608b1f0c25381dbf_0ugo8euu566dd).
+node[ast_oxc](n608b1f0c25381dbf_to70c123nmg2d, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_to70c123nmg2d, 90).
+attr[ast_oxc](n608b1f0c25381dbf_to70c123nmg2d, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_q60atce4r59kf, arguments, 0, n608b1f0c25381dbf_to70c123nmg2d).
+child[ast_oxc](n608b1f0c25381dbf_fhh6uand03285, expression, 0, n608b1f0c25381dbf_q60atce4r59kf).
+child[ast_oxc](n608b1f0c25381dbf_ekvdgtr32lmcf, statements, 0, n608b1f0c25381dbf_fhh6uand03285).
+child[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, body, 0, n608b1f0c25381dbf_ekvdgtr32lmcf).
+attr[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_1atind44q3vi3, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_qbb3m0b9h08bf, declaration, 0, n608b1f0c25381dbf_1atind44q3vi3).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 26, n608b1f0c25381dbf_qbb3m0b9h08bf).
+node[ast_oxc](n608b1f0c25381dbf_v6sg6mku4tc04, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_v6sg6mku4tc04, 92).
+node[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, 92).
+end[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, 94).
+node[ast_oxc](n608b1f0c25381dbf_3tme2ka6njr9c, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3tme2ka6njr9c, 92).
+attr[ast_oxc](n608b1f0c25381dbf_3tme2ka6njr9c, name, "some_near").
+child[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, id, 0, n608b1f0c25381dbf_3tme2ka6njr9c).
+node[ast_oxc](n608b1f0c25381dbf_q2qnohmfhsnpa, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q2qnohmfhsnpa, 92).
+attr[ast_oxc](n608b1f0c25381dbf_q2qnohmfhsnpa, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_f6bp83gpr7o12, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f6bp83gpr7o12, 92).
+attr[ast_oxc](n608b1f0c25381dbf_f6bp83gpr7o12, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_f6bp83gpr7o12, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_ffkmo630hf239, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ffkmo630hf239, 92).
+attr[ast_oxc](n608b1f0c25381dbf_ffkmo630hf239, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_f6bp83gpr7o12, pattern, 0, n608b1f0c25381dbf_ffkmo630hf239).
+child[ast_oxc](n608b1f0c25381dbf_q2qnohmfhsnpa, items, 0, n608b1f0c25381dbf_f6bp83gpr7o12).
+child[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, params, 0, n608b1f0c25381dbf_q2qnohmfhsnpa).
+node[ast_oxc](n608b1f0c25381dbf_a3n7s96euear6, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a3n7s96euear6, 92).
+node[ast_oxc](n608b1f0c25381dbf_ofna0f4dshh26, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ofna0f4dshh26, 93).
+node[ast_oxc](n608b1f0c25381dbf_j4nf6v780u391, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_j4nf6v780u391, 93).
+attr[ast_oxc](n608b1f0c25381dbf_j4nf6v780u391, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_6qa1q44ine37, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6qa1q44ine37, 93).
+attr[ast_oxc](n608b1f0c25381dbf_6qa1q44ine37, name, "near").
+child[ast_oxc](n608b1f0c25381dbf_j4nf6v780u391, callee, 0, n608b1f0c25381dbf_6qa1q44ine37).
+node[ast_oxc](n608b1f0c25381dbf_7s7fcqcrqn08d, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7s7fcqcrqn08d, 93).
+attr[ast_oxc](n608b1f0c25381dbf_7s7fcqcrqn08d, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_j4nf6v780u391, arguments, 0, n608b1f0c25381dbf_7s7fcqcrqn08d).
+child[ast_oxc](n608b1f0c25381dbf_ofna0f4dshh26, expression, 0, n608b1f0c25381dbf_j4nf6v780u391).
+child[ast_oxc](n608b1f0c25381dbf_a3n7s96euear6, statements, 0, n608b1f0c25381dbf_ofna0f4dshh26).
+child[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, body, 0, n608b1f0c25381dbf_a3n7s96euear6).
+attr[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_rj0juqdbid1a9, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_v6sg6mku4tc04, declaration, 0, n608b1f0c25381dbf_rj0juqdbid1a9).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 27, n608b1f0c25381dbf_v6sg6mku4tc04).
+node[ast_oxc](n608b1f0c25381dbf_sivf3oeflvthe, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sivf3oeflvthe, 95).
+node[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, 95).
+end[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, 97).
+node[ast_oxc](n608b1f0c25381dbf_g0uao58865gn5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g0uao58865gn5, 95).
+attr[ast_oxc](n608b1f0c25381dbf_g0uao58865gn5, name, "some_opened").
+child[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, id, 0, n608b1f0c25381dbf_g0uao58865gn5).
+node[ast_oxc](n608b1f0c25381dbf_bl50mtbo5m1jd, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_bl50mtbo5m1jd, 95).
+attr[ast_oxc](n608b1f0c25381dbf_bl50mtbo5m1jd, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_ntol2i9ud5i37, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ntol2i9ud5i37, 95).
+attr[ast_oxc](n608b1f0c25381dbf_ntol2i9ud5i37, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_ntol2i9ud5i37, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_ibuv6f81vluh3, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ibuv6f81vluh3, 95).
+attr[ast_oxc](n608b1f0c25381dbf_ibuv6f81vluh3, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_ntol2i9ud5i37, pattern, 0, n608b1f0c25381dbf_ibuv6f81vluh3).
+child[ast_oxc](n608b1f0c25381dbf_bl50mtbo5m1jd, items, 0, n608b1f0c25381dbf_ntol2i9ud5i37).
+child[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, params, 0, n608b1f0c25381dbf_bl50mtbo5m1jd).
+node[ast_oxc](n608b1f0c25381dbf_ac8t0118rkj14, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ac8t0118rkj14, 95).
+node[ast_oxc](n608b1f0c25381dbf_iea4ll20mi9h, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_iea4ll20mi9h, 96).
+node[ast_oxc](n608b1f0c25381dbf_rj1hlqrsrjs93, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rj1hlqrsrjs93, 96).
+attr[ast_oxc](n608b1f0c25381dbf_rj1hlqrsrjs93, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_56vsk9nla9f18, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_56vsk9nla9f18, 96).
+attr[ast_oxc](n608b1f0c25381dbf_56vsk9nla9f18, name, "opened").
+child[ast_oxc](n608b1f0c25381dbf_rj1hlqrsrjs93, callee, 0, n608b1f0c25381dbf_56vsk9nla9f18).
+node[ast_oxc](n608b1f0c25381dbf_lgiak9bj3vlr3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_lgiak9bj3vlr3, 96).
+attr[ast_oxc](n608b1f0c25381dbf_lgiak9bj3vlr3, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_rj1hlqrsrjs93, arguments, 0, n608b1f0c25381dbf_lgiak9bj3vlr3).
+child[ast_oxc](n608b1f0c25381dbf_iea4ll20mi9h, expression, 0, n608b1f0c25381dbf_rj1hlqrsrjs93).
+child[ast_oxc](n608b1f0c25381dbf_ac8t0118rkj14, statements, 0, n608b1f0c25381dbf_iea4ll20mi9h).
+child[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, body, 0, n608b1f0c25381dbf_ac8t0118rkj14).
+attr[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_c827ssv7uvsr9, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_sivf3oeflvthe, declaration, 0, n608b1f0c25381dbf_c827ssv7uvsr9).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 28, n608b1f0c25381dbf_sivf3oeflvthe).
+node[ast_oxc](n608b1f0c25381dbf_rso2ajrrihd3b, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rso2ajrrihd3b, 98).
+node[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, 98).
+end[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, 100).
+node[ast_oxc](n608b1f0c25381dbf_ef24i0i8rnd71, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ef24i0i8rnd71, 98).
+attr[ast_oxc](n608b1f0c25381dbf_ef24i0i8rnd71, name, "awaited_near").
+child[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, id, 0, n608b1f0c25381dbf_ef24i0i8rnd71).
+node[ast_oxc](n608b1f0c25381dbf_hrvbih49j5t4f, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hrvbih49j5t4f, 98).
+attr[ast_oxc](n608b1f0c25381dbf_hrvbih49j5t4f, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_dhdp4apjork49, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_dhdp4apjork49, 98).
+attr[ast_oxc](n608b1f0c25381dbf_dhdp4apjork49, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_dhdp4apjork49, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_22v2894j0t1d6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_22v2894j0t1d6, 98).
+attr[ast_oxc](n608b1f0c25381dbf_22v2894j0t1d6, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_dhdp4apjork49, pattern, 0, n608b1f0c25381dbf_22v2894j0t1d6).
+child[ast_oxc](n608b1f0c25381dbf_hrvbih49j5t4f, items, 0, n608b1f0c25381dbf_dhdp4apjork49).
+child[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, params, 0, n608b1f0c25381dbf_hrvbih49j5t4f).
+node[ast_oxc](n608b1f0c25381dbf_ss7p7rb01vsn7, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ss7p7rb01vsn7, 98).
+node[ast_oxc](n608b1f0c25381dbf_d0lbbtif740of, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d0lbbtif740of, 99).
+node[ast_oxc](n608b1f0c25381dbf_3j4jecvumra5c, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3j4jecvumra5c, 99).
+attr[ast_oxc](n608b1f0c25381dbf_3j4jecvumra5c, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_t7k63e9ms4s3a, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_t7k63e9ms4s3a, 99).
+attr[ast_oxc](n608b1f0c25381dbf_t7k63e9ms4s3a, name, "near").
+child[ast_oxc](n608b1f0c25381dbf_3j4jecvumra5c, callee, 0, n608b1f0c25381dbf_t7k63e9ms4s3a).
+node[ast_oxc](n608b1f0c25381dbf_3ojnhqmuvrnf3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3ojnhqmuvrnf3, 99).
+attr[ast_oxc](n608b1f0c25381dbf_3ojnhqmuvrnf3, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_3j4jecvumra5c, arguments, 0, n608b1f0c25381dbf_3ojnhqmuvrnf3).
+child[ast_oxc](n608b1f0c25381dbf_d0lbbtif740of, argument, 0, n608b1f0c25381dbf_3j4jecvumra5c).
+child[ast_oxc](n608b1f0c25381dbf_ss7p7rb01vsn7, statements, 0, n608b1f0c25381dbf_d0lbbtif740of).
+child[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, body, 0, n608b1f0c25381dbf_ss7p7rb01vsn7).
+attr[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_112eu62f5r4u5, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_rso2ajrrihd3b, declaration, 0, n608b1f0c25381dbf_112eu62f5r4u5).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 29, n608b1f0c25381dbf_rso2ajrrihd3b).
+node[ast_oxc](n608b1f0c25381dbf_f3b1umqru2fu9, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_f3b1umqru2fu9, 101).
+node[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, 101).
+end[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, 104).
+node[ast_oxc](n608b1f0c25381dbf_r50ol403k76b4, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_r50ol403k76b4, 101).
+attr[ast_oxc](n608b1f0c25381dbf_r50ol403k76b4, name, "awaited_kept_outside").
+child[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, id, 0, n608b1f0c25381dbf_r50ol403k76b4).
+node[ast_oxc](n608b1f0c25381dbf_2nf7p6ejcito5, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2nf7p6ejcito5, 101).
+attr[ast_oxc](n608b1f0c25381dbf_2nf7p6ejcito5, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, params, 0, n608b1f0c25381dbf_2nf7p6ejcito5).
+node[ast_oxc](n608b1f0c25381dbf_3ta021lc12mqc, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3ta021lc12mqc, 101).
+node[ast_oxc](n608b1f0c25381dbf_vsstt3ics9glc, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vsstt3ics9glc, 102).
+node[ast_oxc](n608b1f0c25381dbf_ilkhfmjhci3t4, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ilkhfmjhci3t4, 102).
+attr[ast_oxc](n608b1f0c25381dbf_ilkhfmjhci3t4, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_hjr64qdempsn2, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hjr64qdempsn2, 102).
+attr[ast_oxc](n608b1f0c25381dbf_hjr64qdempsn2, name, "start").
+child[ast_oxc](n608b1f0c25381dbf_ilkhfmjhci3t4, callee, 0, n608b1f0c25381dbf_hjr64qdempsn2).
+child[ast_oxc](n608b1f0c25381dbf_vsstt3ics9glc, expression, 0, n608b1f0c25381dbf_ilkhfmjhci3t4).
+child[ast_oxc](n608b1f0c25381dbf_3ta021lc12mqc, statements, 0, n608b1f0c25381dbf_vsstt3ics9glc).
+node[ast_oxc](n608b1f0c25381dbf_537mp39ulvgc6, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_537mp39ulvgc6, 103).
+node[ast_oxc](n608b1f0c25381dbf_8a9jh39d7qmc2, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8a9jh39d7qmc2, 103).
+attr[ast_oxc](n608b1f0c25381dbf_8a9jh39d7qmc2, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_93gsvoht5k959, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_93gsvoht5k959, 103).
+attr[ast_oxc](n608b1f0c25381dbf_93gsvoht5k959, name, "whenReady").
+child[ast_oxc](n608b1f0c25381dbf_8a9jh39d7qmc2, callee, 0, n608b1f0c25381dbf_93gsvoht5k959).
+child[ast_oxc](n608b1f0c25381dbf_537mp39ulvgc6, expression, 0, n608b1f0c25381dbf_8a9jh39d7qmc2).
+child[ast_oxc](n608b1f0c25381dbf_3ta021lc12mqc, statements, 1, n608b1f0c25381dbf_537mp39ulvgc6).
+child[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, body, 0, n608b1f0c25381dbf_3ta021lc12mqc).
+attr[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_a2ii3ulfq58p, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_f3b1umqru2fu9, declaration, 0, n608b1f0c25381dbf_a2ii3ulfq58p).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 30, n608b1f0c25381dbf_f3b1umqru2fu9).
+node[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, 106).
+end[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, 109).
+node[ast_oxc](n608b1f0c25381dbf_7gv6o1sfa1dl2, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7gv6o1sfa1dl2, 106).
+attr[ast_oxc](n608b1f0c25381dbf_7gv6o1sfa1dl2, name, "invoke").
+child[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, id, 0, n608b1f0c25381dbf_7gv6o1sfa1dl2).
+node[ast_oxc](n608b1f0c25381dbf_o0v03j20l6g4f, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o0v03j20l6g4f, 106).
+attr[ast_oxc](n608b1f0c25381dbf_o0v03j20l6g4f, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_5bdqhvor4g1l, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5bdqhvor4g1l, 106).
+attr[ast_oxc](n608b1f0c25381dbf_5bdqhvor4g1l, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_5bdqhvor4g1l, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_28bu9thcmmfsb, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_28bu9thcmmfsb, 106).
+attr[ast_oxc](n608b1f0c25381dbf_28bu9thcmmfsb, name, "fn").
+child[ast_oxc](n608b1f0c25381dbf_5bdqhvor4g1l, pattern, 0, n608b1f0c25381dbf_28bu9thcmmfsb).
+child[ast_oxc](n608b1f0c25381dbf_o0v03j20l6g4f, items, 0, n608b1f0c25381dbf_5bdqhvor4g1l).
+child[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, params, 0, n608b1f0c25381dbf_o0v03j20l6g4f).
+node[ast_oxc](n608b1f0c25381dbf_krnr7b2td8p72, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_krnr7b2td8p72, 106).
+node[ast_oxc](n608b1f0c25381dbf_7nbu0orsgrhg6, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7nbu0orsgrhg6, 107).
+attr[ast_oxc](n608b1f0c25381dbf_7nbu0orsgrhg6, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_7nbu0orsgrhg6, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_tv02ngfl5rgm9, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tv02ngfl5rgm9, 107).
+node[ast_oxc](n608b1f0c25381dbf_ubopffd2tqeo, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ubopffd2tqeo, 107).
+attr[ast_oxc](n608b1f0c25381dbf_ubopffd2tqeo, name, "result").
+child[ast_oxc](n608b1f0c25381dbf_tv02ngfl5rgm9, id, 0, n608b1f0c25381dbf_ubopffd2tqeo).
+node[ast_oxc](n608b1f0c25381dbf_pomjtnd77aled, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pomjtnd77aled, 107).
+attr[ast_oxc](n608b1f0c25381dbf_pomjtnd77aled, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_rt1a7evq2pkv3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rt1a7evq2pkv3, 107).
+attr[ast_oxc](n608b1f0c25381dbf_rt1a7evq2pkv3, name, "fn").
+child[ast_oxc](n608b1f0c25381dbf_pomjtnd77aled, callee, 0, n608b1f0c25381dbf_rt1a7evq2pkv3).
+node[ast_oxc](n608b1f0c25381dbf_errsq871o76h, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_errsq871o76h, 107).
+attr[ast_oxc](n608b1f0c25381dbf_errsq871o76h, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_pomjtnd77aled, arguments, 0, n608b1f0c25381dbf_errsq871o76h).
+child[ast_oxc](n608b1f0c25381dbf_tv02ngfl5rgm9, init, 0, n608b1f0c25381dbf_pomjtnd77aled).
+child[ast_oxc](n608b1f0c25381dbf_7nbu0orsgrhg6, declarations, 0, n608b1f0c25381dbf_tv02ngfl5rgm9).
+child[ast_oxc](n608b1f0c25381dbf_krnr7b2td8p72, statements, 0, n608b1f0c25381dbf_7nbu0orsgrhg6).
+node[ast_oxc](n608b1f0c25381dbf_3gfhu6b8e97ke, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3gfhu6b8e97ke, 108).
+node[ast_oxc](n608b1f0c25381dbf_pb81uishhdgo6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pb81uishhdgo6, 108).
+attr[ast_oxc](n608b1f0c25381dbf_pb81uishhdgo6, name, "result").
+child[ast_oxc](n608b1f0c25381dbf_3gfhu6b8e97ke, argument, 0, n608b1f0c25381dbf_pb81uishhdgo6).
+child[ast_oxc](n608b1f0c25381dbf_krnr7b2td8p72, statements, 1, n608b1f0c25381dbf_3gfhu6b8e97ke).
+child[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, body, 0, n608b1f0c25381dbf_krnr7b2td8p72).
+attr[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_vo6j573m2j2v5, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 31, n608b1f0c25381dbf_vo6j573m2j2v5).
+node[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, 111).
+end[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, 113).
+node[ast_oxc](n608b1f0c25381dbf_d9kmnbd0qsjc1, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d9kmnbd0qsjc1, 111).
+attr[ast_oxc](n608b1f0c25381dbf_d9kmnbd0qsjc1, name, "cancelable").
+child[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, id, 0, n608b1f0c25381dbf_d9kmnbd0qsjc1).
+node[ast_oxc](n608b1f0c25381dbf_1flpisu160jcf, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1flpisu160jcf, 111).
+attr[ast_oxc](n608b1f0c25381dbf_1flpisu160jcf, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_k5m36sekl6f62, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_k5m36sekl6f62, 111).
+attr[ast_oxc](n608b1f0c25381dbf_k5m36sekl6f62, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_k5m36sekl6f62, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_70p4ri4o7ilo7, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_70p4ri4o7ilo7, 111).
+attr[ast_oxc](n608b1f0c25381dbf_70p4ri4o7ilo7, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_k5m36sekl6f62, pattern, 0, n608b1f0c25381dbf_70p4ri4o7ilo7).
+child[ast_oxc](n608b1f0c25381dbf_1flpisu160jcf, items, 0, n608b1f0c25381dbf_k5m36sekl6f62).
+child[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, params, 0, n608b1f0c25381dbf_1flpisu160jcf).
+node[ast_oxc](n608b1f0c25381dbf_s6l963n095c5c, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s6l963n095c5c, 111).
+node[ast_oxc](n608b1f0c25381dbf_q64bbqdjelq8c, return_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q64bbqdjelq8c, 112).
+node[ast_oxc](n608b1f0c25381dbf_5j2nndek226if, object_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5j2nndek226if, 112).
+node[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, object_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, 112).
+attr[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, kind, "Init").
+attr[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, method, false).
+attr[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_vidalttukbune, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_vidalttukbune, 112).
+attr[ast_oxc](n608b1f0c25381dbf_vidalttukbune, name, "then").
+child[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, key, 0, n608b1f0c25381dbf_vidalttukbune).
+node[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, 112).
+end[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, 112).
+node[ast_oxc](n608b1f0c25381dbf_p02j0jc32uk7e, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_p02j0jc32uk7e, 112).
+attr[ast_oxc](n608b1f0c25381dbf_p02j0jc32uk7e, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_eglugpoaob4q5, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eglugpoaob4q5, 112).
+attr[ast_oxc](n608b1f0c25381dbf_eglugpoaob4q5, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_eglugpoaob4q5, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_d5pobbra1sf88, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_d5pobbra1sf88, 112).
+attr[ast_oxc](n608b1f0c25381dbf_d5pobbra1sf88, name, "ok").
+child[ast_oxc](n608b1f0c25381dbf_eglugpoaob4q5, pattern, 0, n608b1f0c25381dbf_d5pobbra1sf88).
+child[ast_oxc](n608b1f0c25381dbf_p02j0jc32uk7e, items, 0, n608b1f0c25381dbf_eglugpoaob4q5).
+node[ast_oxc](n608b1f0c25381dbf_glmv58dnu6pe5, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_glmv58dnu6pe5, 112).
+attr[ast_oxc](n608b1f0c25381dbf_glmv58dnu6pe5, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_glmv58dnu6pe5, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_um2u5m5h1009f, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_um2u5m5h1009f, 112).
+attr[ast_oxc](n608b1f0c25381dbf_um2u5m5h1009f, name, "no").
+child[ast_oxc](n608b1f0c25381dbf_glmv58dnu6pe5, pattern, 0, n608b1f0c25381dbf_um2u5m5h1009f).
+child[ast_oxc](n608b1f0c25381dbf_p02j0jc32uk7e, items, 1, n608b1f0c25381dbf_glmv58dnu6pe5).
+child[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, params, 0, n608b1f0c25381dbf_p02j0jc32uk7e).
+node[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, 112).
+attr[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_jcpmtmg2sdfp1, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_jcpmtmg2sdfp1, 112).
+attr[ast_oxc](n608b1f0c25381dbf_jcpmtmg2sdfp1, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_livise6klu7s5, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_livise6klu7s5, 112).
+attr[ast_oxc](n608b1f0c25381dbf_livise6klu7s5, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_jcpmtmg2sdfp1, object, 0, n608b1f0c25381dbf_livise6klu7s5).
+node[ast_oxc](n608b1f0c25381dbf_5c2ih237lqdt5, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5c2ih237lqdt5, 112).
+attr[ast_oxc](n608b1f0c25381dbf_5c2ih237lqdt5, name, "then").
+child[ast_oxc](n608b1f0c25381dbf_jcpmtmg2sdfp1, property, 0, n608b1f0c25381dbf_5c2ih237lqdt5).
+child[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, callee, 0, n608b1f0c25381dbf_jcpmtmg2sdfp1).
+node[ast_oxc](n608b1f0c25381dbf_3bf8ch0s2dr9c, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_3bf8ch0s2dr9c, 112).
+attr[ast_oxc](n608b1f0c25381dbf_3bf8ch0s2dr9c, name, "ok").
+child[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, arguments, 0, n608b1f0c25381dbf_3bf8ch0s2dr9c).
+node[ast_oxc](n608b1f0c25381dbf_7jrgcpm9h4qj3, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7jrgcpm9h4qj3, 112).
+attr[ast_oxc](n608b1f0c25381dbf_7jrgcpm9h4qj3, name, "no").
+child[ast_oxc](n608b1f0c25381dbf_8ubgvsvo0kcud, arguments, 1, n608b1f0c25381dbf_7jrgcpm9h4qj3).
+child[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, body, 0, n608b1f0c25381dbf_8ubgvsvo0kcud).
+attr[ast_oxc](n608b1f0c25381dbf_9k7c895r5f731, async, false).
+child[ast_oxc](n608b1f0c25381dbf_achtrg93sl172, value, 0, n608b1f0c25381dbf_9k7c895r5f731).
+child[ast_oxc](n608b1f0c25381dbf_5j2nndek226if, properties, 0, n608b1f0c25381dbf_achtrg93sl172).
+node[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, object_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, 112).
+attr[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, kind, "Init").
+attr[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, method, true).
+attr[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_61r1hjlajeav8, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_61r1hjlajeav8, 112).
+attr[ast_oxc](n608b1f0c25381dbf_61r1hjlajeav8, name, "cancel").
+child[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, key, 0, n608b1f0c25381dbf_61r1hjlajeav8).
+node[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, 112).
+end[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, 112).
+node[ast_oxc](n608b1f0c25381dbf_s8s8t3mhht225, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s8s8t3mhht225, 112).
+attr[ast_oxc](n608b1f0c25381dbf_s8s8t3mhht225, kind, "UniqueFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, params, 0, n608b1f0c25381dbf_s8s8t3mhht225).
+node[ast_oxc](n608b1f0c25381dbf_rodicd0upak57, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_rodicd0upak57, 112).
+child[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, body, 0, n608b1f0c25381dbf_rodicd0upak57).
+attr[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, type, "FunctionExpression").
+attr[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_2vjmfe945j489, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_41e1r10cevqrc, value, 0, n608b1f0c25381dbf_2vjmfe945j489).
+child[ast_oxc](n608b1f0c25381dbf_5j2nndek226if, properties, 1, n608b1f0c25381dbf_41e1r10cevqrc).
+child[ast_oxc](n608b1f0c25381dbf_q64bbqdjelq8c, argument, 0, n608b1f0c25381dbf_5j2nndek226if).
+child[ast_oxc](n608b1f0c25381dbf_s6l963n095c5c, statements, 0, n608b1f0c25381dbf_q64bbqdjelq8c).
+child[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, body, 0, n608b1f0c25381dbf_s6l963n095c5c).
+attr[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_inbsab00foh59, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 32, n608b1f0c25381dbf_inbsab00foh59).
+node[ast_oxc](n608b1f0c25381dbf_is8vfrc60jm9c, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_is8vfrc60jm9c, 114).
+node[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, 114).
+end[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, 116).
+node[ast_oxc](n608b1f0c25381dbf_o8tttfr0re5s7, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o8tttfr0re5s7, 114).
+attr[ast_oxc](n608b1f0c25381dbf_o8tttfr0re5s7, name, "floating_invoke").
+child[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, id, 0, n608b1f0c25381dbf_o8tttfr0re5s7).
+node[ast_oxc](n608b1f0c25381dbf_l8651p1eu5cbc, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_l8651p1eu5cbc, 114).
+attr[ast_oxc](n608b1f0c25381dbf_l8651p1eu5cbc, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_tv2pglktufvd6, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tv2pglktufvd6, 114).
+attr[ast_oxc](n608b1f0c25381dbf_tv2pglktufvd6, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_tv2pglktufvd6, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_9g3k6q3us6agb, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9g3k6q3us6agb, 114).
+attr[ast_oxc](n608b1f0c25381dbf_9g3k6q3us6agb, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_tv2pglktufvd6, pattern, 0, n608b1f0c25381dbf_9g3k6q3us6agb).
+child[ast_oxc](n608b1f0c25381dbf_l8651p1eu5cbc, items, 0, n608b1f0c25381dbf_tv2pglktufvd6).
+child[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, params, 0, n608b1f0c25381dbf_l8651p1eu5cbc).
+node[ast_oxc](n608b1f0c25381dbf_c09n4n6icpdub, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c09n4n6icpdub, 114).
+node[ast_oxc](n608b1f0c25381dbf_evf37odpsis14, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_evf37odpsis14, 115).
+node[ast_oxc](n608b1f0c25381dbf_fn2tkgll1leh4, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fn2tkgll1leh4, 115).
+attr[ast_oxc](n608b1f0c25381dbf_fn2tkgll1leh4, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_gid83ctuf6dc5, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_gid83ctuf6dc5, 115).
+attr[ast_oxc](n608b1f0c25381dbf_gid83ctuf6dc5, name, "invoke").
+child[ast_oxc](n608b1f0c25381dbf_fn2tkgll1leh4, callee, 0, n608b1f0c25381dbf_gid83ctuf6dc5).
+node[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, 115).
+end[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, 115).
+node[ast_oxc](n608b1f0c25381dbf_uocpm1k6ivkmd, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_uocpm1k6ivkmd, 115).
+attr[ast_oxc](n608b1f0c25381dbf_uocpm1k6ivkmd, kind, "ArrowFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, params, 0, n608b1f0c25381dbf_uocpm1k6ivkmd).
+node[ast_oxc](n608b1f0c25381dbf_1himg71ipgth3, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1himg71ipgth3, 115).
+attr[ast_oxc](n608b1f0c25381dbf_1himg71ipgth3, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_o1bv7ufihpsa, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o1bv7ufihpsa, 115).
+attr[ast_oxc](n608b1f0c25381dbf_o1bv7ufihpsa, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_32sa087dhcr71, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_32sa087dhcr71, 115).
+attr[ast_oxc](n608b1f0c25381dbf_32sa087dhcr71, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_m5dqn3t2o9mm, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m5dqn3t2o9mm, 115).
+attr[ast_oxc](n608b1f0c25381dbf_m5dqn3t2o9mm, name, "fs").
+child[ast_oxc](n608b1f0c25381dbf_32sa087dhcr71, object, 0, n608b1f0c25381dbf_m5dqn3t2o9mm).
+node[ast_oxc](n608b1f0c25381dbf_a68jvfu0cdge4, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a68jvfu0cdge4, 115).
+attr[ast_oxc](n608b1f0c25381dbf_a68jvfu0cdge4, name, "promises").
+child[ast_oxc](n608b1f0c25381dbf_32sa087dhcr71, property, 0, n608b1f0c25381dbf_a68jvfu0cdge4).
+child[ast_oxc](n608b1f0c25381dbf_o1bv7ufihpsa, object, 0, n608b1f0c25381dbf_32sa087dhcr71).
+node[ast_oxc](n608b1f0c25381dbf_4flkeab5h26ed, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4flkeab5h26ed, 115).
+attr[ast_oxc](n608b1f0c25381dbf_4flkeab5h26ed, name, "unlink").
+child[ast_oxc](n608b1f0c25381dbf_o1bv7ufihpsa, property, 0, n608b1f0c25381dbf_4flkeab5h26ed).
+child[ast_oxc](n608b1f0c25381dbf_1himg71ipgth3, callee, 0, n608b1f0c25381dbf_o1bv7ufihpsa).
+node[ast_oxc](n608b1f0c25381dbf_emnft0a3qbge7, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_emnft0a3qbge7, 115).
+attr[ast_oxc](n608b1f0c25381dbf_emnft0a3qbge7, name, "p").
+child[ast_oxc](n608b1f0c25381dbf_1himg71ipgth3, arguments, 0, n608b1f0c25381dbf_emnft0a3qbge7).
+child[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, body, 0, n608b1f0c25381dbf_1himg71ipgth3).
+attr[ast_oxc](n608b1f0c25381dbf_qf4clrqvpv2qc, async, true).
+child[ast_oxc](n608b1f0c25381dbf_fn2tkgll1leh4, arguments, 0, n608b1f0c25381dbf_qf4clrqvpv2qc).
+child[ast_oxc](n608b1f0c25381dbf_evf37odpsis14, expression, 0, n608b1f0c25381dbf_fn2tkgll1leh4).
+child[ast_oxc](n608b1f0c25381dbf_c09n4n6icpdub, statements, 0, n608b1f0c25381dbf_evf37odpsis14).
+child[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, body, 0, n608b1f0c25381dbf_c09n4n6icpdub).
+attr[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_sv83dgp4de8cb, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_is8vfrc60jm9c, declaration, 0, n608b1f0c25381dbf_sv83dgp4de8cb).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 33, n608b1f0c25381dbf_is8vfrc60jm9c).
+node[ast_oxc](n608b1f0c25381dbf_ll1jgib3vjma1, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ll1jgib3vjma1, 117).
+node[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, 117).
+end[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, 119).
+node[ast_oxc](n608b1f0c25381dbf_a4kr9eur4tsge, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_a4kr9eur4tsge, 117).
+attr[ast_oxc](n608b1f0c25381dbf_a4kr9eur4tsge, name, "awaited_invoke").
+child[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, id, 0, n608b1f0c25381dbf_a4kr9eur4tsge).
+node[ast_oxc](n608b1f0c25381dbf_ra8hri2p7k48a, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ra8hri2p7k48a, 117).
+attr[ast_oxc](n608b1f0c25381dbf_ra8hri2p7k48a, kind, "FormalParameter").
+child[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, params, 0, n608b1f0c25381dbf_ra8hri2p7k48a).
+node[ast_oxc](n608b1f0c25381dbf_q5tvvv9g0jat2, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_q5tvvv9g0jat2, 117).
+node[ast_oxc](n608b1f0c25381dbf_ik9eh826a4kj9, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ik9eh826a4kj9, 118).
+node[ast_oxc](n608b1f0c25381dbf_ll1t650mqtsk2, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ll1t650mqtsk2, 118).
+attr[ast_oxc](n608b1f0c25381dbf_ll1t650mqtsk2, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_233716i2f71l6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_233716i2f71l6, 118).
+attr[ast_oxc](n608b1f0c25381dbf_233716i2f71l6, name, "invoke").
+child[ast_oxc](n608b1f0c25381dbf_ll1t650mqtsk2, callee, 0, n608b1f0c25381dbf_233716i2f71l6).
+node[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, 118).
+end[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, 118).
+node[ast_oxc](n608b1f0c25381dbf_s4nk4dip0t654, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s4nk4dip0t654, 118).
+attr[ast_oxc](n608b1f0c25381dbf_s4nk4dip0t654, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_h4t6shslrbc2c, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_h4t6shslrbc2c, 118).
+attr[ast_oxc](n608b1f0c25381dbf_h4t6shslrbc2c, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_h4t6shslrbc2c, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_nij8un0odsfud, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_nij8un0odsfud, 118).
+attr[ast_oxc](n608b1f0c25381dbf_nij8un0odsfud, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_h4t6shslrbc2c, pattern, 0, n608b1f0c25381dbf_nij8un0odsfud).
+child[ast_oxc](n608b1f0c25381dbf_s4nk4dip0t654, items, 0, n608b1f0c25381dbf_h4t6shslrbc2c).
+child[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, params, 0, n608b1f0c25381dbf_s4nk4dip0t654).
+node[ast_oxc](n608b1f0c25381dbf_ob0pr11blu2l6, binary_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ob0pr11blu2l6, 118).
+attr[ast_oxc](n608b1f0c25381dbf_ob0pr11blu2l6, operator, "Addition").
+node[ast_oxc](n608b1f0c25381dbf_m28vcrd93edra, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m28vcrd93edra, 118).
+attr[ast_oxc](n608b1f0c25381dbf_m28vcrd93edra, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_ob0pr11blu2l6, left, 0, n608b1f0c25381dbf_m28vcrd93edra).
+node[ast_oxc](n608b1f0c25381dbf_aj470r3emmrs, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_aj470r3emmrs, 118).
+attr[ast_oxc](n608b1f0c25381dbf_aj470r3emmrs, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_ob0pr11blu2l6, right, 0, n608b1f0c25381dbf_aj470r3emmrs).
+child[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, body, 0, n608b1f0c25381dbf_ob0pr11blu2l6).
+attr[ast_oxc](n608b1f0c25381dbf_c9hi3786p20m, async, false).
+child[ast_oxc](n608b1f0c25381dbf_ll1t650mqtsk2, arguments, 0, n608b1f0c25381dbf_c9hi3786p20m).
+child[ast_oxc](n608b1f0c25381dbf_ik9eh826a4kj9, expression, 0, n608b1f0c25381dbf_ll1t650mqtsk2).
+child[ast_oxc](n608b1f0c25381dbf_q5tvvv9g0jat2, statements, 0, n608b1f0c25381dbf_ik9eh826a4kj9).
+child[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, body, 0, n608b1f0c25381dbf_q5tvvv9g0jat2).
+attr[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_m4ur2vvvvj26b, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_ll1jgib3vjma1, declaration, 0, n608b1f0c25381dbf_m4ur2vvvvj26b).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 34, n608b1f0c25381dbf_ll1jgib3vjma1).
+node[ast_oxc](n608b1f0c25381dbf_4ri43764ok337, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4ri43764ok337, 120).
+node[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, 120).
+end[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, 122).
+node[ast_oxc](n608b1f0c25381dbf_boogan5ikp3fc, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_boogan5ikp3fc, 120).
+attr[ast_oxc](n608b1f0c25381dbf_boogan5ikp3fc, name, "floating_own_then").
+child[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, id, 0, n608b1f0c25381dbf_boogan5ikp3fc).
+node[ast_oxc](n608b1f0c25381dbf_4n9lq9obpbp3e, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_4n9lq9obpbp3e, 120).
+attr[ast_oxc](n608b1f0c25381dbf_4n9lq9obpbp3e, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_e4eoe6mhg7cs, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_e4eoe6mhg7cs, 120).
+attr[ast_oxc](n608b1f0c25381dbf_e4eoe6mhg7cs, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_e4eoe6mhg7cs, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_irniis3f3ved1, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_irniis3f3ved1, 120).
+attr[ast_oxc](n608b1f0c25381dbf_irniis3f3ved1, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_e4eoe6mhg7cs, pattern, 0, n608b1f0c25381dbf_irniis3f3ved1).
+child[ast_oxc](n608b1f0c25381dbf_4n9lq9obpbp3e, items, 0, n608b1f0c25381dbf_e4eoe6mhg7cs).
+child[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, params, 0, n608b1f0c25381dbf_4n9lq9obpbp3e).
+node[ast_oxc](n608b1f0c25381dbf_1ajge02v6vfe9, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_1ajge02v6vfe9, 120).
+node[ast_oxc](n608b1f0c25381dbf_tq4skef3iu604, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_tq4skef3iu604, 121).
+node[ast_oxc](n608b1f0c25381dbf_hv5lodse8hg44, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_hv5lodse8hg44, 121).
+attr[ast_oxc](n608b1f0c25381dbf_hv5lodse8hg44, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_0d9c69bev7381, static_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0d9c69bev7381, 121).
+attr[ast_oxc](n608b1f0c25381dbf_0d9c69bev7381, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_g1fln3rn8ne79, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_g1fln3rn8ne79, 121).
+attr[ast_oxc](n608b1f0c25381dbf_g1fln3rn8ne79, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_7qm6dv7aeo1k7, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7qm6dv7aeo1k7, 121).
+attr[ast_oxc](n608b1f0c25381dbf_7qm6dv7aeo1k7, name, "cancelable").
+child[ast_oxc](n608b1f0c25381dbf_g1fln3rn8ne79, callee, 0, n608b1f0c25381dbf_7qm6dv7aeo1k7).
+node[ast_oxc](n608b1f0c25381dbf_8ufquh2biggt3, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_8ufquh2biggt3, 121).
+attr[ast_oxc](n608b1f0c25381dbf_8ufquh2biggt3, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_kb4471sem6cp9, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_kb4471sem6cp9, 121).
+attr[ast_oxc](n608b1f0c25381dbf_kb4471sem6cp9, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_8ufquh2biggt3, callee, 0, n608b1f0c25381dbf_kb4471sem6cp9).
+node[ast_oxc](n608b1f0c25381dbf_j8dsccipr3uf6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_j8dsccipr3uf6, 121).
+attr[ast_oxc](n608b1f0c25381dbf_j8dsccipr3uf6, name, "ms").
+child[ast_oxc](n608b1f0c25381dbf_8ufquh2biggt3, arguments, 0, n608b1f0c25381dbf_j8dsccipr3uf6).
+child[ast_oxc](n608b1f0c25381dbf_g1fln3rn8ne79, arguments, 0, n608b1f0c25381dbf_8ufquh2biggt3).
+child[ast_oxc](n608b1f0c25381dbf_0d9c69bev7381, object, 0, n608b1f0c25381dbf_g1fln3rn8ne79).
+node[ast_oxc](n608b1f0c25381dbf_etjhi79ck0ut1, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_etjhi79ck0ut1, 121).
+attr[ast_oxc](n608b1f0c25381dbf_etjhi79ck0ut1, name, "then").
+child[ast_oxc](n608b1f0c25381dbf_0d9c69bev7381, property, 0, n608b1f0c25381dbf_etjhi79ck0ut1).
+child[ast_oxc](n608b1f0c25381dbf_hv5lodse8hg44, callee, 0, n608b1f0c25381dbf_0d9c69bev7381).
+node[ast_oxc](n608b1f0c25381dbf_0nua905peot58, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_0nua905peot58, 121).
+end[ast_oxc](n608b1f0c25381dbf_0nua905peot58, 121).
+node[ast_oxc](n608b1f0c25381dbf_s2np68r7mucf6, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_s2np68r7mucf6, 121).
+attr[ast_oxc](n608b1f0c25381dbf_s2np68r7mucf6, kind, "ArrowFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_0nua905peot58, params, 0, n608b1f0c25381dbf_s2np68r7mucf6).
+node[ast_oxc](n608b1f0c25381dbf_82hn7d10qrl9f, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_82hn7d10qrl9f, 121).
+attr[ast_oxc](n608b1f0c25381dbf_82hn7d10qrl9f, value, 1).
+child[ast_oxc](n608b1f0c25381dbf_0nua905peot58, body, 0, n608b1f0c25381dbf_82hn7d10qrl9f).
+attr[ast_oxc](n608b1f0c25381dbf_0nua905peot58, async, false).
+child[ast_oxc](n608b1f0c25381dbf_hv5lodse8hg44, arguments, 0, n608b1f0c25381dbf_0nua905peot58).
+child[ast_oxc](n608b1f0c25381dbf_tq4skef3iu604, expression, 0, n608b1f0c25381dbf_hv5lodse8hg44).
+child[ast_oxc](n608b1f0c25381dbf_1ajge02v6vfe9, statements, 0, n608b1f0c25381dbf_tq4skef3iu604).
+child[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, body, 0, n608b1f0c25381dbf_1ajge02v6vfe9).
+attr[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_smqmb56mjr767, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_4ri43764ok337, declaration, 0, n608b1f0c25381dbf_smqmb56mjr767).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 35, n608b1f0c25381dbf_4ri43764ok337).
+node[ast_oxc](n608b1f0c25381dbf_fl68cjps9jis6, variable_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fl68cjps9jis6, 124).
+attr[ast_oxc](n608b1f0c25381dbf_fl68cjps9jis6, kind, "Const").
+attr[ast_oxc](n608b1f0c25381dbf_fl68cjps9jis6, declare, false).
+node[ast_oxc](n608b1f0c25381dbf_v66m5orhhlqu8, variable_declarator, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_v66m5orhhlqu8, 124).
+node[ast_oxc](n608b1f0c25381dbf_7ut969rc9rjh1, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7ut969rc9rjh1, 124).
+attr[ast_oxc](n608b1f0c25381dbf_7ut969rc9rjh1, name, "doors").
+child[ast_oxc](n608b1f0c25381dbf_v66m5orhhlqu8, id, 0, n608b1f0c25381dbf_7ut969rc9rjh1).
+node[ast_oxc](n608b1f0c25381dbf_6dg695tocvkba, object_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_6dg695tocvkba, 124).
+node[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, object_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, 124).
+attr[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, kind, "Init").
+attr[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, method, false).
+attr[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_7t02872d9d, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7t02872d9d, 124).
+attr[ast_oxc](n608b1f0c25381dbf_7t02872d9d, name, "open").
+child[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, key, 0, n608b1f0c25381dbf_7t02872d9d).
+node[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, 124).
+end[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, 124).
+node[ast_oxc](n608b1f0c25381dbf_iia99fj4ta35e, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_iia99fj4ta35e, 124).
+attr[ast_oxc](n608b1f0c25381dbf_iia99fj4ta35e, kind, "ArrowFormalParameters").
+child[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, params, 0, n608b1f0c25381dbf_iia99fj4ta35e).
+node[ast_oxc](n608b1f0c25381dbf_7l36f153nsj12, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_7l36f153nsj12, 124).
+attr[ast_oxc](n608b1f0c25381dbf_7l36f153nsj12, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_91km93b6n2o61, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_91km93b6n2o61, 124).
+attr[ast_oxc](n608b1f0c25381dbf_91km93b6n2o61, name, "later").
+child[ast_oxc](n608b1f0c25381dbf_7l36f153nsj12, callee, 0, n608b1f0c25381dbf_91km93b6n2o61).
+node[ast_oxc](n608b1f0c25381dbf_c1csu4jgh08hd, numeric_literal, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_c1csu4jgh08hd, 124).
+attr[ast_oxc](n608b1f0c25381dbf_c1csu4jgh08hd, value, 5).
+child[ast_oxc](n608b1f0c25381dbf_7l36f153nsj12, arguments, 0, n608b1f0c25381dbf_c1csu4jgh08hd).
+child[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, body, 0, n608b1f0c25381dbf_7l36f153nsj12).
+attr[ast_oxc](n608b1f0c25381dbf_h5uh5lbrm6cu7, async, false).
+child[ast_oxc](n608b1f0c25381dbf_7c53aneqsc50e, value, 0, n608b1f0c25381dbf_h5uh5lbrm6cu7).
+child[ast_oxc](n608b1f0c25381dbf_6dg695tocvkba, properties, 0, n608b1f0c25381dbf_7c53aneqsc50e).
+node[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, object_property, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, 124).
+attr[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, kind, "Init").
+attr[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, method, false).
+attr[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, computed, false).
+node[ast_oxc](n608b1f0c25381dbf_ubdt2jog826k4, identifier_name, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ubdt2jog826k4, 124).
+attr[ast_oxc](n608b1f0c25381dbf_ubdt2jog826k4, name, "same").
+child[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, key, 0, n608b1f0c25381dbf_ubdt2jog826k4).
+node[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, arrow_function_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, 124).
+end[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, 124).
+node[ast_oxc](n608b1f0c25381dbf_j2h08plog80af, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_j2h08plog80af, 124).
+attr[ast_oxc](n608b1f0c25381dbf_j2h08plog80af, kind, "ArrowFormalParameters").
+node[ast_oxc](n608b1f0c25381dbf_ja0d8l295cqf7, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_ja0d8l295cqf7, 124).
+attr[ast_oxc](n608b1f0c25381dbf_ja0d8l295cqf7, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_ja0d8l295cqf7, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_932fn5kbr88l6, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_932fn5kbr88l6, 124).
+attr[ast_oxc](n608b1f0c25381dbf_932fn5kbr88l6, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_ja0d8l295cqf7, pattern, 0, n608b1f0c25381dbf_932fn5kbr88l6).
+child[ast_oxc](n608b1f0c25381dbf_j2h08plog80af, items, 0, n608b1f0c25381dbf_ja0d8l295cqf7).
+child[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, params, 0, n608b1f0c25381dbf_j2h08plog80af).
+node[ast_oxc](n608b1f0c25381dbf_fu52d74ejhmt6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_fu52d74ejhmt6, 124).
+attr[ast_oxc](n608b1f0c25381dbf_fu52d74ejhmt6, name, "n").
+child[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, body, 0, n608b1f0c25381dbf_fu52d74ejhmt6).
+attr[ast_oxc](n608b1f0c25381dbf_pkp9fqhtq9aad, async, false).
+child[ast_oxc](n608b1f0c25381dbf_m2v2jej32bm71, value, 0, n608b1f0c25381dbf_pkp9fqhtq9aad).
+child[ast_oxc](n608b1f0c25381dbf_6dg695tocvkba, properties, 1, n608b1f0c25381dbf_m2v2jej32bm71).
+child[ast_oxc](n608b1f0c25381dbf_v66m5orhhlqu8, init, 0, n608b1f0c25381dbf_6dg695tocvkba).
+child[ast_oxc](n608b1f0c25381dbf_fl68cjps9jis6, declarations, 0, n608b1f0c25381dbf_v66m5orhhlqu8).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 36, n608b1f0c25381dbf_fl68cjps9jis6).
+node[ast_oxc](n608b1f0c25381dbf_n1pba4kn32sk5, export_declaration, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_n1pba4kn32sk5, 125).
+node[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, function, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, 125).
+end[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, 127).
+node[ast_oxc](n608b1f0c25381dbf_m7e8oegc3kto7, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m7e8oegc3kto7, 125).
+attr[ast_oxc](n608b1f0c25381dbf_m7e8oegc3kto7, name, "some_door").
+child[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, id, 0, n608b1f0c25381dbf_m7e8oegc3kto7).
+node[ast_oxc](n608b1f0c25381dbf_thl8u7fomu53a, formal_parameters, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_thl8u7fomu53a, 125).
+attr[ast_oxc](n608b1f0c25381dbf_thl8u7fomu53a, kind, "FormalParameter").
+node[ast_oxc](n608b1f0c25381dbf_5p1kjgoijtjoa, formal_parameter, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5p1kjgoijtjoa, 125).
+attr[ast_oxc](n608b1f0c25381dbf_5p1kjgoijtjoa, optional, false).
+attr[ast_oxc](n608b1f0c25381dbf_5p1kjgoijtjoa, readonly, false).
+node[ast_oxc](n608b1f0c25381dbf_r6ou43evqcas5, binding_identifier, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_r6ou43evqcas5, 125).
+attr[ast_oxc](n608b1f0c25381dbf_r6ou43evqcas5, name, "name").
+child[ast_oxc](n608b1f0c25381dbf_5p1kjgoijtjoa, pattern, 0, n608b1f0c25381dbf_r6ou43evqcas5).
+child[ast_oxc](n608b1f0c25381dbf_thl8u7fomu53a, items, 0, n608b1f0c25381dbf_5p1kjgoijtjoa).
+child[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, params, 0, n608b1f0c25381dbf_thl8u7fomu53a).
+node[ast_oxc](n608b1f0c25381dbf_5bhpv99rfpk86, function_body, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_5bhpv99rfpk86, 125).
+node[ast_oxc](n608b1f0c25381dbf_o5s0k0qbn96l7, expression_statement, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_o5s0k0qbn96l7, 126).
+node[ast_oxc](n608b1f0c25381dbf_9bqi353b5b5n6, call_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_9bqi353b5b5n6, 126).
+attr[ast_oxc](n608b1f0c25381dbf_9bqi353b5b5n6, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_etedcm85heht8, computed_member_expression, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_etedcm85heht8, 126).
+attr[ast_oxc](n608b1f0c25381dbf_etedcm85heht8, optional, false).
+node[ast_oxc](n608b1f0c25381dbf_20ugf0pbldmh6, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_20ugf0pbldmh6, 126).
+attr[ast_oxc](n608b1f0c25381dbf_20ugf0pbldmh6, name, "doors").
+child[ast_oxc](n608b1f0c25381dbf_etedcm85heht8, object, 0, n608b1f0c25381dbf_20ugf0pbldmh6).
+node[ast_oxc](n608b1f0c25381dbf_m1820djlior39, identifier_reference, "src/promises.js").
+line[ast_oxc](n608b1f0c25381dbf_m1820djlior39, 126).
+attr[ast_oxc](n608b1f0c25381dbf_m1820djlior39, name, "name").
+child[ast_oxc](n608b1f0c25381dbf_etedcm85heht8, expression, 0, n608b1f0c25381dbf_m1820djlior39).
+child[ast_oxc](n608b1f0c25381dbf_9bqi353b5b5n6, callee, 0, n608b1f0c25381dbf_etedcm85heht8).
+child[ast_oxc](n608b1f0c25381dbf_o5s0k0qbn96l7, expression, 0, n608b1f0c25381dbf_9bqi353b5b5n6).
+child[ast_oxc](n608b1f0c25381dbf_5bhpv99rfpk86, statements, 0, n608b1f0c25381dbf_o5s0k0qbn96l7).
+child[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, body, 0, n608b1f0c25381dbf_5bhpv99rfpk86).
+attr[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, type, "FunctionDeclaration").
+attr[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, generator, false).
+attr[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, async, false).
+attr[ast_oxc](n608b1f0c25381dbf_eo86pc7smiul, declare, false).
+child[ast_oxc](n608b1f0c25381dbf_n1pba4kn32sk5, declaration, 0, n608b1f0c25381dbf_eo86pc7smiul).
+child[ast_oxc](n608b1f0c25381dbf_root, body, 37, n608b1f0c25381dbf_n1pba4kn32sk5).
+file[ast_oxc](n608b1f0c25381dbf_root, "src/promises.js").
 has_dir[fs](".", "src").
 has_file[fs]("src", "app.js").
 has_file[fs]("src", "callbacks.js").
 has_file[fs]("src", "order.js").
+has_file[fs]("src", "promises.js").

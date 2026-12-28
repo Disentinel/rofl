@@ -18,7 +18,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
@@ -35,7 +35,6 @@ Reads:
 - from js-walk: [holds_at](js-walk.rofl.md#holds_at), [tested_at](js-walk.rofl.md#tested_at)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [names_all](js-walk-derived.rofl.md#names_all)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
-- from js-walk-forms, in the main: [gives_list](js-walk-forms.rofl.md#gives_list)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [makes_list](js-walk-language.rofl.md#makes_list), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [given_el](js-walk-lists.rofl.md#given_el), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use), [made_whole](js-walk-lists.rofl.md#made_whole), [named_taker](js-walk-lists.rofl.md#named_taker), [of_rows](js-walk-lists.rofl.md#of_rows)
@@ -1066,7 +1065,7 @@ Among(Y) reads the key of a node X `early` if [`strewn`](#strewn)(something, som
 Ret(F) is filled from a node X if all of:
   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node C;
   - [`list_op`](js-walk-lists.rofl.md#list_op)(C, X, G);
-  - [`gives_list`](js-walk-forms.rofl.md#gives_list)(G);
+  - [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main;
   - [`param`](js-named-calls.rofl.md#param)(X, F, something);
   - unless [`rest`](js-text.rofl.md#rest)(X, something, something);
   - unless [`of_the_code`](#of_the_code)(G).
@@ -1075,9 +1074,9 @@ Ret(F) is filled from a node X if all of:
 
 <a id="of_the_code"></a>`of_the_code`(G) either:
 
-1. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G), and some class [holds for its objects](js-prototypes.rofl.md#field) G and some node;
-2. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G) and [`has`](js-jsx.rofl.md#has)(something, G, something);
-3. if [`gives_list`](js-walk-forms.rofl.md#gives_list)(G) and [`modm`](js-text.rofl.md#modm)(something, G, something).
+1. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main, and some class [holds for its objects](js-prototypes.rofl.md#field) G and some node;
+2. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main and [`has`](js-jsx.rofl.md#has)(something, G, something);
+3. if [`gives_list`](js-concurrency.rofl.md#gives_list)(G) in the main and [`modm`](js-text.rofl.md#modm)(something, G, something).
 
 F gives back a node X if all of:
   - [`ran_inside`](#ran_inside)(F, C, G);
