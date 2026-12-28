@@ -102,6 +102,7 @@ enum Of {
     Sealed,
     Unknown,
     Hole,
+    Asks,
     Cells,
 }
 
@@ -120,6 +121,9 @@ fn rule(r: &mut Rng, of: Of) -> String {
     }
     if of == Of::Hole {
         return if r.chance(40) { faulty(r) } else { holed(r) };
+    }
+    if of == Of::Asks {
+        return if r.chance(45) { faulty(r) } else { asking(r) };
     }
     let h = r.below(6);
     let to = format!("p{h}");
@@ -191,6 +195,22 @@ fn holed(r: &mut Rng) -> String {
     }
 }
 
+/// A rule that asks what is unknown, or reads one that does.
+fn asking(r: &mut Rng) -> String {
+    let why = r.of(&["arith_type_error", "support_withdrawn", "W"]);
+    let b = format!("p{}", r.below(6));
+    match r.below(9) {
+        0 => format!("u0(X, {}) :- hole[$kernel](_, {why}), n(X).", if why == "W" { "W" } else { "0" }),
+        1 => format!("u0(X, Y) :- {b}(X, Y), hole[$kernel](_, {why})."),
+        2 | 3 => format!("u1(X, Y) :- e(X, Y), not hole[$kernel](_, {}).", if why == "W" { "_" } else { why }),
+        4 => "u1(X, X) :- n(X), hole[$kernel](R, _), not hole[$kernel](R, support_withdrawn).".into(),
+        5 => format!("u2(X, Y) :- u0(X, Y), not {b}(X, _)."),
+        6 => "u2(X, Y) :- u1(X, Y), n(X).".into(),
+        7 => "u2(X, Z) :- u1(X, Y), u2(Y, Z).".into(),
+        _ => "u2(X, W) :- e(X, _), not u0(X, _), hole[$kernel](_, W).".into(),
+    }
+}
+
 /// A question of the world: its rows, sometimes the whole state, or why a pair holds or does not.
 fn question(r: &mut Rng) -> Vec<String> {
     let rel = r.of(&["p0", "p1", "p2", "p3", "p4", "p5", "q3", "fn", "best", "open", "e"]);
@@ -215,6 +235,9 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
         w.short = short;
         let mut facts: Vec<Vec<String>> = (0..2).map(|_| (0..2 + r.below(7)).map(|_| fact(r)).collect()).collect();
         let mut rules: Vec<String> = (0..3 + r.below(6)).map(|_| rule(r, of)).collect();
+        if of == Of::Asks {
+            rules.extend(["p0(X, M) :- w(X, N), M is 6 / (N - 3).", "p5(X, Y) :- e(X, Y), not p0(X, _).", "u0(X, W) :- n(X), hole[$kernel](_, W)."].map(String::from));
+        }
         if of == Of::Hole {
             rules.extend(["best(X, C) :- w(X, C).", "best(Y, C) :- best(X, C), e(X, Y).", "close(X) :- best(X, C), C < 3."].map(String::from));
         }
@@ -242,10 +265,10 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
                     parent[x] = r.chance(70).then(|| NAMES[r.below(x)]);
                     tree = NAMES.iter().zip(&parent).filter_map(|(x, p)| Some(format!("par({}, {x}).\n", (*p)?))).collect();
                 }
-                Of::Unknown if s % 2 == 0 => head += "sealed(provenance).\n",
+                Of::Unknown | Of::Asks if s % 2 == 0 => head += "sealed(provenance).\n",
                 Of::Hole => head += if s % 2 == 0 { "sealed(provenance).\nlattice best(A, min C).\n" } else { "lattice best(A, min C).\n" },
                 Of::Cells => head = CELLS.into(),
-                Of::Plain | Of::Unknown => {}
+                Of::Plain | Of::Unknown | Of::Asks => {}
             }
             let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
             let mut said = rules.clone();
@@ -254,7 +277,9 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
             write("r.rofl", head + &said.join("\n") + "\n");
             write("a.rofl", facts[0].join("\n") + "\n");
             write("b.rofl", facts[1].join("\n") + "\n" + &tree);
-            let q = if of == Of::Hole {
+            let q = if of == Of::Asks && r.chance(80) {
+                vec!["ask".into(), format!("u{}(X, Y)", r.below(3)), "--state".into()]
+            } else if of == Of::Hole {
                 let at = format!("best({}, {})", r.of(&NAMES), r.below(6));
                 match r.below(6) { 0 => vec!["whynot".into(), at], 1 => vec!["ask".into(), "best(X, Y)".into()], _ => vec!["ask".into(), "best(X, Y)".into(), "--state".into()] }
             } else if of == Of::Cells && r.chance(80) { vec!["ask".into(), format!("c{}(X, Y)", r.below(6))] } else { question(r) };
@@ -304,6 +329,11 @@ fn worlds_that_hold_an_unknown() {
 #[test]
 fn worlds_whose_lattice_cells_are_unknown() {
     made(Of::Hole, 7000, 40);
+}
+
+#[test]
+fn worlds_whose_rules_ask_what_is_unknown() {
+    made(Of::Asks, 8040, 40);
 }
 
 #[test]
@@ -386,7 +416,7 @@ fn served(of: Of, seed: u64, worlds: u64) {
             Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
             Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
             Of::Cells => CELLS,
-            Of::Plain | Of::Unknown | Of::Hole => "edb(e).\nedb(n).\nedb(w).\n",
+            Of::Plain | Of::Unknown | Of::Hole | Of::Asks => "edb(e).\nedb(n).\nedb(w).\n",
         };
         let text = |facts: &std::collections::BTreeSet<String>, rules: &std::collections::BTreeSet<String>| head.to_string() + &rules.iter().chain(facts).cloned().collect::<Vec<_>>().join("\n") + "\n";
         let Ok(id) = serve.world(&text(&facts, &rules)) else { continue };

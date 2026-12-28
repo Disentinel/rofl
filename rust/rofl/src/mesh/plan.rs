@@ -508,6 +508,8 @@ pub struct Program {
     pub said_anew: std::sync::Mutex<u64>,
     /// The holes the world was given, which no change takes out.
     pub holes_given: crate::mesh::HashSet<[Val; 2]>,
+    /// The holes said before the change at hand and not yet said by it, where a rule reads holes.
+    pub stale_holes: std::sync::Mutex<crate::mesh::HashSet<[Val; 2]>>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
@@ -1963,8 +1965,8 @@ impl Program {
                 }
             }
         }
-        // a hole is read once every rule that may write it is done: one that computes, negates or folds, unless it
-        // reads holes itself
+        // a hole is read once every rule that may write it is done, unless it reads holes itself: any rule may, for one
+        // that reads what another left unknown leaves out what it would conclude
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
         // (where no rule reads `unknown` what a hole left out is a shrug's to say)
         let unknown_read = edges.iter().any(|e| self.rels[e.1].name.starts_with("unknown["));
@@ -2021,8 +2023,9 @@ impl Program {
                     break;
                 }
             }
+            let read = edges.iter().any(|e| e.1 == hr) && brk!("passed_on_unasked" => false; true);
             for r in &self.rules {
-                if !reads[r.head.rel] && r.body.iter().any(|b| !matches!(b, B::Pos(_))) {
+                if !reads[r.head.rel] && (read || r.body.iter().any(|b| !matches!(b, B::Pos(_)))) {
                     edges.push((hr, r.head.rel, 1));
                 }
             }

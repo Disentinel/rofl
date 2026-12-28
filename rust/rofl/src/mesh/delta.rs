@@ -151,7 +151,7 @@ pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static 
 /// over it, or folded for a value its members do not bind, keeps no such row apart, and a rule that reads holes would have to read those of the change.
 /// A lattice's cell it holds unknown and derives again (`Hold`), where each rule concluding one names what to derive it from.
 pub fn deep(prog: &Program) -> Vec<bool> {
-    let whole = prog.held_holes.iter().any(|c| c.1.is_empty()) || reads_holes(prog);
+    let whole = prog.held_holes.iter().any(|c| c.1.is_empty()) || reads(prog, "shrug[$kernel]");
     let mut deep: Vec<bool> = prog.rels.iter().enumerate().map(|(i, r)| whole || r.lat.is_some() && !derived_again(prog, i) || r.open || r.thr.is_some() || r.tree.is_some() || r.name.contains("@next[") || prog.meta_unk[i].is_some() || prog.doms.contains_key(&i)).collect();
     let apart = |a: &AggDef| a.share.is_none() && a.pct.is_none() && a.op != "dom" && a.read == a.into && !prog.asked_cells;
     let folds = prog.aggs.iter().filter(|a| !apart(a) && prog.rels[a.of].fin != Some(a.into)).flat_map(|a| [a.of, a.into, a.read]);
@@ -160,13 +160,14 @@ pub fn deep(prog: &Program) -> Vec<bool> {
     deep
 }
 
-fn reads_holes(prog: &Program) -> bool {
-    prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if matches!(prog.rels[a.rel].name.as_str(), "hole[$kernel]" | "shrug[$kernel]"))))
+/// Whether a rule reads relation `rel`.
+pub fn reads(prog: &Program, rel: &str) -> bool {
+    prog.rel_ix.iter().any(|((n, _), &i)| n == rel && prog.rules.iter().any(|r| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == i))))
 }
 
 /// Why a change does not say again what is unknown, where it can not.
 pub fn why_deep(prog: &Program) -> &'static str {
-    if reads_holes(prog) { "a rule reads hole or shrug, and something is unknown" } else { "an unknown reaches a threshold, a closure, a dominance, or a fold or a cell no change makes again" }
+    if reads(prog, "shrug[$kernel]") { "a rule reads shrug, and something is unknown" } else { "an unknown reaches a threshold, a closure, a dominance, or a fold or a cell no change makes again" }
 }
 
 /// Whether a change derives a cell of lattice `rel` again from what is left of the world.

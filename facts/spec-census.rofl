@@ -210,6 +210,7 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_with_a_tree", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_seal_their_derivations", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_lattice_cells_are_unknown", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_rules_ask_what_is_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_edited_in_short_memory", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_of_plain_rules", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_whose_rules_read_their_cells", test).
@@ -404,8 +405,10 @@ check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_conclu
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
 check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_is_said_where_it_is_and_costs_no_other_question", test).
-check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_in_an_aggregate_is_folded_again_and_read_as_a_fact_evaluated_anew", test).
+check[checks]("rust/rofl/tests/unknown.rs", "an_unknown_is_folded_again_and_asked_for_by_a_change", test).
+check[checks]("rust/rofl/tests/unknown.rs", "what_is_unknown_is_asked_once_every_rule_has_said_it", test).
 check[checks]("rust/rofl/tests/unknown.rs", "a_lattice_cell_left_unknown_is_derived_again_by_a_change", test).
+check[checks]("rust/rofl/tests/unknown.rs", "what_rules_ask_of_the_unknown_goes_and_comes_with_a_change", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "a_well_founded_world_is_asked_whynot_twice", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "a_rejected_program_is_refused_in_json", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "explain_takes_the_flags_of_the_world", test).
