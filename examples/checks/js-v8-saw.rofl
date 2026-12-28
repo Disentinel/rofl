@@ -70,6 +70,11 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("compose-steps.js", "base").
+ran[v8]("compose-steps.js", "door").
+ran[v8]("compose-steps.js", "loud").
+ran[v8]("compose-steps.js", "quiet").
+ran[v8]("compose-steps.js", "twice").
 ran[v8]("copied.js", "again").
 ran[v8]("copied.js", "custom").
 ran[v8]("copied.js", "each").
@@ -216,6 +221,14 @@ ran[v8]("own-names.js", "hbOne").
 ran[v8]("own-names.js", "hbReg").
 ran[v8]("own-names.js", "hbTwo").
 ran[v8]("own-names.js", "hbUp").
+ran[v8]("pairs.js", "a1").
+ran[v8]("pairs.js", "a2").
+ran[v8]("pairs.js", "b1").
+ran[v8]("pairs.js", "b2").
+ran[v8]("pairs.js", "done").
+ran[v8]("pairs.js", "m1").
+ran[v8]("pairs.js", "many").
+ran[v8]("pairs.js", "of a list").
 ran[v8]("promises.js", "aRun").
 ran[v8]("promises.js", "bRun").
 ran[v8]("promises.js", "directOne").
@@ -515,6 +528,19 @@ saw[v8]("closures.js", "piped", "s12").
 saw[v8]("closures.js", "selfFn", fn).
 saw[v8]("closures.js", "tableA", "ta").
 saw[v8]("closures.js", "tableB", "tb").
+saw[v8]("compose-steps.js", "chained", "quiet").
+saw[v8]("compose-steps.js", "last", "end").
+saw[v8]("compose-steps.js", "loud-over", "base").
+saw[v8]("compose-steps.js", "loud-over", "twice").
+saw[v8]("compose-steps.js", "one", "loud").
+saw[v8]("compose-steps.js", "quiet-over", "base").
+saw[v8]("compose-steps.js", "quiet-over", "loud").
+saw[v8]("compose-steps.js", "quiet-over", "twice").
+saw[v8]("compose-steps.js", "sends", "loud").
+saw[v8]("compose-steps.js", "sent", "loud").
+saw[v8]("compose-steps.js", "twice-over", "base").
+saw[v8]("compose-steps.js", "twice-over", "quiet").
+saw[v8]("compose-steps.js", "two", "twice").
 saw[v8]("container.js", "bx.1", "b1").
 saw[v8]("container.js", "bx.2", "b2").
 saw[v8]("container.js", "bx.3", "b3").
@@ -957,6 +983,10 @@ saw[v8]("own-names.js", "hbOne", "one").
 saw[v8]("own-names.js", "hbReg", "reg").
 saw[v8]("own-names.js", "hbTwo", "two").
 saw[v8]("own-names.js", "hbUp", "up").
+saw[v8]("pairs.js", "all", fn).
+saw[v8]("pairs.js", "last", 3).
+saw[v8]("pairs.js", "n", 1).
+saw[v8]("pairs.js", "n", 2).
 saw[v8]("params.js", "arguments0", "g0").
 saw[v8]("params.js", "arguments1", "g1").
 saw[v8]("params.js", "arrowPat", "arrowId").

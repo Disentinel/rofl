@@ -34,6 +34,8 @@ lint_inside(T, "th/2.2", X) :- cs_part(T), T = th(_, X).
 lint_inside(T, "bk/2.1", X) :- cs_part(T), T = bk(X, _).
 lint_inside(T, "bl/2.1", X) :- cs_part(T), T = bl(X, _).
 lint_inside(T, "nth/1.1", X) :- cs_part(T), T = nth(X).
+lint_inside(T, "at/1.1", X) :- cs_part(T), T = at(X).
+lint_inside(T, "wr/1.1", X) :- cs_part(T), T = wr(X).
 lint_inside(T, "copy/2.1", X) :- cs_part(T), T = copy(X, _).
 lint_inside(T, "copy/2.2", X) :- cs_part(T), T = copy(_, X).
 lint_inside(T, "param/2.1", X) :- cs_part(T), T = param(X, _).
@@ -241,7 +243,6 @@ shape_owed(r0a0617fd, instances_meet, w_lint_both_sides_of_one_instance).  -- kn
 shape_owed(r25005429, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_run[walk](C, M, I), x_fn[walk](C, F), at_
 shape_owed(r3c3dcc3d, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), own_cb[walk](C, 
 shape_owed(rc41e65c6, instances_meet, w_lint_both_sides_of_one_instance).  -- run_arg[walk](B, I) :- param_given[walk](C, J, M, I), arg_runs[walk](C
-shape_owed(r9daf7ae1, instances_meet, w_lint_both_sides_of_one_instance).  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
 shape_owed(r5b1d54f3, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
 shape_owed(r8247e674, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), of_host_class[walk](E), do
 shape_owed(rb401d38f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
@@ -313,7 +314,6 @@ shape_owed(r094fefc8, twin_bodies, w_lint_one_body_under_two_names).  -- from_va
 shape_owed(r47573669, twin_bodies, w_lint_one_body_under_two_names).  -- takes[walk](U, S) :- assign_param[flow](A, F), assigned[code](A, _, N,
 shape_owed(rb902a01b, twin_bodies, w_lint_one_body_under_two_names).  -- takes[walk](E, S) :- assign_binder[code](A, D), assigned[code](A, _, N
 shape_owed(rca86da38, twin_bodies, w_lint_one_body_under_two_names).  -- from_value[flow](E, Src) :- assign_binder[code](A, D), assigned[code](
-shape_owed(r9daf7ae1, word_first, w_lint_both_sides_of_one_instance).  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
 shape_owed(r4d3684ef, word_first, w_js_rules_that_read_much_for_little).  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run_in[
 shape_owed(ra262ea31, word_first, w_js_rules_that_read_much_for_little).  -- lands[walk](A, J) :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), ar
 shape_owed(r02cdb679, instances_meet, w_js_rules_that_read_much_for_little).  -- asks_what[walk](R, A) :- wants_what[walk](R), rd_un[walk](R, U), lit_t
@@ -371,7 +371,6 @@ shape_owed(re415cafd, instances_meet, w_js_rules_that_read_much_for_little).  --
 shape_owed(reea2f78a, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
 shape_owed(rf4848d44, instances_meet, w_js_rules_that_read_much_for_little).  -- reads_in[walk](rt(F), N) :- by_owner[walk](F, T), jobs[walk](T, U), re
 shape_owed(rff5b4e00, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, what(X)) :- of[walk](O, P, J), text_param[walk](P, 
-shape_owed(r59348b36, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(r8d11dc3e, instance_lost, w_js_every_caller_hands_one_set).  -- out[walk](F, run_on(O, C)) :- result[walk](X, run_on(O, C)), runs[walk](X, F), not by_path[walk](X).
 shape_owed(r65c81c8d, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](X, J) :- typed_same[walk](C, X), does[walk](C, J).
 shape_owed(r6d0672e0, run_untold, w_js_rules_that_read_much_for_little).  -- does[walk](A, J) :- settles[walk](R, C, 0), arg[walk](R, 0, A), does[walk](C, J), not by_caller[walk](C, A).

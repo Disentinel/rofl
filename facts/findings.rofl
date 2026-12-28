@@ -18363,3 +18363,16 @@ finding(f_a_list_shared_is_of_both, lesson).
 recorded(f_a_list_shared_is_of_both, "2026-12-28").
 finding_note(f_a_list_shared_is_of_both, "A LIST IS OF ONE OBJECT ONLY WHERE NOBODY ELSE HOLDS IT. Three ways it is shared, each lost found calls or brought every app back until it was said: a list made of another (`new Map(this._byKey)`, joi, 32 calls), the field of a copy (`clone.routes = this.routes`, hono, 785 names), and an object not told apart (`any(CD)`), which must hear all of the class.").
 addressed_by(f_a_list_shared_is_of_both, "domains/cs/software/code/js/rules/js-walk-rows.rofl").
+finding(f_js_a_list_and_its_function_go_as_a_pair, lesson).
+recorded(f_js_a_list_and_its_function_go_as_a_pair, "2026-12-27").
+finding_note(f_js_a_list_and_its_function_go_as_a_pair, "A FALSE NAME SEEN AT MANY PLACES HAS ONE CAUSE, AND IT IS NOT AT THOSE PLACES. The worklist said of async that a callback is named at another call; read by what is named, not by where, 5 places held the same 75 functions, all elements of task lists. The rule that keeps a list beside the function run over it was there, for a call that goes straight on; async goes through four kinds of wrappers. So before a new mechanism: list the names of the worst places side by side, and ask which step of a chain an old rule stops at (`covers`, `astray`, `far_arg` printed for one call).").
+addressed_by(f_js_a_list_and_its_function_go_as_a_pair, "domains/cs/software/code/js/rules/js-walk-closures.rofl").
+finding(f_a_new_answer_is_read_before_it_is_called_likely, lesson).
+recorded(f_a_new_answer_is_read_before_it_is_called_likely, "2026-12-27").
+finding_note(f_a_new_answer_is_read_before_it_is_called_likely, "TWO THIRDS OF 1570 'LIKELY HANDLERS' WERE FALSE. The origins found 112 calls of undici more and named 1570 no test saw. Forty of them at random, read in the code: 27 false; by the file alone, 708 of 1103 pairs of a place in the library and a test's handler are of a test that never makes that part. The rules were right: they opened a road through the proxy `compose` gives back, and on it stood two older faults, a closure that reads every value its variable ever had and the steps of one `compose` handed to all others. Mended, 5806 names no test saw are 4858 and no call is lost that the sources tell: six went that only tests outside the record compose, and the log of the run says so.").
+addressed_by(f_a_new_answer_is_read_before_it_is_called_likely, "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+addressed_by(f_a_new_answer_is_read_before_it_is_called_likely, "domains/cs/software/code/js/rules/js-dataflow.rofl").
+finding(f_calls_counted_say_nothing_of_what_comes_back, lesson).
+recorded(f_calls_counted_say_nothing_of_what_comes_back, "2026-12-27").
+finding_note(f_calls_counted_say_nothing_of_what_comes_back, "A RECORD OF CALLS DOES NOT SEE A VALUE LOST. The steps of a `compose` told apart kept every call of 35 records and gave back nothing: what a step returned was asked of nobody. The small program for V8 said so at once, three times over, the direct call, the chain and the method that hands the call on. A rule that moves a run moves what is asked of its result too.").
+addressed_by(f_calls_counted_say_nothing_of_what_comes_back, "examples/checks/v8/src/compose-steps.js").

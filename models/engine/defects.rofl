@@ -157,6 +157,7 @@ is(w_js_named_callback_beside_its_value, instance).
 is(w_js_answer_by_the_arm, instance).
 is(w_js_one_wrapper_for_every_test, instance).
 is(w_js_a_callback_of_another_call_of_a_library, instance).
+is(w_js_a_named_function_is_handed_beside_a_list, instance).
 is(w_js_a_method_laid_over_by_the_maker, instance).
 is(w_js_what_a_boot_is_handed_reaches_every_boot, instance).
 is(w_js_a_hook_keeps_what_every_component_put, instance).
@@ -168,6 +169,7 @@ is(w_js_which_road_is_chosen_on_a_run, apart).
 is(w_js_a_function_kept_bare_in_a_list_of_an_object, instance).
 is(w_js_a_store_handed_up_by_a_class_below, instance).
 is(w_js_an_arm_of_a_closed_over_name, instance).
+is(w_js_a_method_goes_through_every_compose, instance).
 is(w_a_phrase_speaks_for_every_book, tool).
 is(w_checks_two_orders_read_on_foreign_code, tool).
 

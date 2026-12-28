@@ -1114,6 +1114,42 @@ In the flow:
   - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
   - unless [`may_keep`](#may_keep)(P).
 
+> and so of a variable of the function, the write a step of its body: `let go = a; go = wrap(go); go = (x) => ..; return () => go()`
+
+`anew`(D, B, I), in the flow if all of:
+  - [`surely`](#surely)(D, X);
+  - X differs from D;
+  - [`bhome`](#bhome)(D, F);
+  - [`body`](#body)(F, B);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
+  - unless [`is_param`](#is_param)(D);
+  - unless [`may_keep`](#may_keep)(D).
+
+`write_misses`(W, E) if all of:
+  - [`old_write`](#old_write)(W, D, B, I);
+  - [`inner_read`](#inner_read)(D, E);
+  - [`nth`](#nth)(B, J, S);
+  - J > I;
+  - [`inside`](#inside)(S, E);
+  - unless [`decl`](#decl)(S, `function`).
+
+<a id="old_write"></a>`old_write`(W, D, B, I) either:
+
+1. if all of:
+   - [`anew`](js-concurrency.rofl.md#anew)(D, B, I) in the flow;
+   - a node D [is written by its own function at](#own_write) a node W;
+   - W differs from D;
+   - [`nth`](#nth)(B, K, W);
+   - K < I;
+2. if all of:
+   - [`anew`](js-concurrency.rofl.md#anew)(D, B, I) in the flow;
+   - a node D [is written by its own function at](#own_write) a node W;
+   - W differs from D;
+   - [`nth`](#nth)(B, K, S);
+   - K < I;
+   - [`inside`](#inside)(S, W).
+
 > `inst ??= {}`: what came in may be there still
 
 <a id="may_keep"></a>`may_keep`(P) if a node P [is written at](#write_of) a node X and [`logical`](#logical)(X, something, something, something).
