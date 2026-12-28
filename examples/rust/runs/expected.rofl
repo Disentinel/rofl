@@ -300,6 +300,11 @@ saw_fine("an_entry_by_the_name_of_the_trait").
 saw_fine("a_macro_by_the_caller_s_path").
 saw_fine("a_pointer_of_a_package").
 saw_fine("a_value_of_a_strategy").
+saw_fine("behind_a_promise").
+saw_fine("handed_and_promised").
+saw_fine("a_function_named_with_its_type").
+saw_fine("a_walk_by_its_name").
+saw_fine("asked_of_a_string").
 saw_call("&G::count", "&G::count").
 saw_call("&G::count", "Graph::count").
 saw_call("&G::nodes", "Web::nodes").
@@ -323,6 +328,7 @@ saw_call("Doc::deserialize_any", "Pairs::next_value_seed").
 saw_call("Doc::deserialize_any", "WayVisitor::visit_map").
 saw_call("Doc::deserialize_enum", "WayVisitor::visit_enum").
 saw_call("Doc::deserialize_seq", "Listed::visit_seq").
+saw_call("Doubled::step", "Fixed::step").
 saw_call("Each::next", "usize::pick").
 saw_call("Entries::serialize_key", "Mark::serialize").
 saw_call("Entries::serialize_value", "Mark::serialize").
@@ -495,6 +501,7 @@ saw_call("a_file_two_modules_name", "in_a_file_two_name").
 saw_call("a_foot", "Foot::default").
 saw_call("a_function_for_a_filter", "stored").
 saw_call("a_function_in_a_field", "Mile::far").
+saw_call("a_function_named_with_its_type", "read").
 saw_call("a_function_of_a_parameter", "Earth::place").
 saw_call("a_function_of_a_parameter", "begin").
 saw_call("a_generic_handed_by_its_name", "Place::told").
@@ -580,6 +587,8 @@ saw_call("a_visitor_that_gives_what_is_asked", "taken").
 saw_call("a_visitor_that_is_its_seed", "Pairs::next_key_seed").
 saw_call("a_visitor_that_says_nothing", "walk").
 saw_call("a_visitor_that_stops", "walk").
+saw_call("a_walk_by_its_name", "Line::letters").
+saw_call("a_walk_by_its_name", "char::is_vowel").
 saw_call("a_walk_of_a_map", "Walk::step").
 saw_call("a_where_bound", "told").
 saw_call("a_wrapper_in_a_wrapper", "start").
@@ -618,11 +627,14 @@ saw_call("apply", "twice").
 saw_call("asked_in_a_closure", "Word::long").
 saw_call("asked_in_a_closure", "word").
 saw_call("asked_in_matches", "Span::over").
+saw_call("asked_of_a_string", "str::words_in").
 saw_call("asks", "lent_mut::left").
 saw_call("at_load", "by_a_bare_pointer").
 saw_call("at_load", "by_a_function_pointer").
 saw_call("at_load", "by_an_address").
 saw_call("begin", "Earth::start").
+saw_call("behind_a_promise", "Doubled::step").
+saw_call("behind_a_promise", "twice").
 saw_call("behind_a_trait", "Guard::drop").
 saw_call("behind_a_trait", "Guard::weight").
 saw_call("behind_a_trait", "hidden").
@@ -743,6 +755,8 @@ saw_call("hand_on", "weigh").
 saw_call("handed_a_failing_one", "each").
 saw_call("handed_a_good_one", "each").
 saw_call("handed_a_good_one_by_name", "each").
+saw_call("handed_and_promised", "Fixed::step").
+saw_call("handed_and_promised", "named").
 saw_call("handed_by_its_path", "loads").
 saw_call("handed_by_name", "each").
 saw_call("handed_over", "takes").
@@ -873,6 +887,7 @@ saw_call("read", "Far::first").
 saw_call("read", "Guide::deserialize").
 saw_call("read", "In::deserialize_struct").
 saw_call("read", "any").
+saw_call("read", "i16::digits").
 saw_call("read_through", "Lid::deref").
 saw_call("run_by_the_library", "Word::len").
 saw_call("run_by_the_library", "word").
@@ -947,6 +962,7 @@ saw_call("turned_into", "Guard::drop").
 saw_call("turned_into", "Room::turned").
 saw_call("turned_over", "Name::not").
 saw_call("twice", "Name::clone").
+saw_call("twice", "named").
 saw_call("twice", "seen").
 saw_call("two_compared", "Name::eq").
 saw_call("two_compared", "a_card").
