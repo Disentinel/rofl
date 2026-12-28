@@ -16,7 +16,23 @@ lands[walk](V, J) :- asked[walk](O, each, J), elem[walk](O, V), not own_part[wal
 lands[walk](V, J) :- asked[walk](O, nth(K), J), elem_at[walk](O, K, V), not own_part[walk](O, V).
 lands[walk](V, J) :- asked[walk](O, K, J), has[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), modm[walk](O, K, V).
-lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
+lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V), not laid_later[walk](O, V, J), not lent_well[walk](V).
+-- (`const q = queue(w); q.push = f; return q` in another maker: f lies on what that one call of `queue` gave, and there it is found, js-prototypes.rofl; who asks
+-- what `queue` gives back, `rt(queue)`, meets what `queue` wrote. The body of `queue` itself, `q.push(x)`, meets both)
+laid_later[walk](O, V, rd(rt(G), K)) :- laid_out[walk](O, K, V), hands_lit[walk](G, O).
+laid_out[walk](O, K, V) :- gets_lit[walk](C, O), puts_method[walk](C, K, V), fn_in_text[walk](O, K).
+-- (a method over a method: a field filled in later is of every such object, as it was)
+gets_lit[walk](C, O) :- puts_method[walk](C, K, _), resolves[code](C, H), hands_lit[walk](H, O), fn_in_text[walk](O, K).
+puts_method[walk](C, K, V) :- filled_with[walk](C, K, V), is_fn[walk](V), call[value](C).
+fn_in_text[walk](O, K) :- literal_obj[walk](O), has[walk](O, K, F), is_fn[walk](F).
+born[walk](C) :- gets_lit[walk](C, _).
+-- ...and a call on what that maker gives, `const p = other(w); p.push(x)`, runs f and never the `push` that f was laid over
+laid_under[walk](X, F) :- call_of_made[walk](X, K, M), lays_over[walk](M, K, F).
+lays_over[walk](M, K, F) :- gets_lit[walk](C, O), ret_lit[walk](M, C), laid_at_once[walk](M, C, K), has[walk](O, K, F), is_fn[walk](F).
+laid_at_once[walk](M, C, K) :- gets_lit[walk](C, _), comes_to[walk](X, C), object_of[code](L, X), selects[flow](L, K), assign[value](A, L, _), plain_assign[flow](A), nth[tree](P, _, A), body[value](M, P).
+call_of_made[walk](X, K, M) :- lays_over[walk](M, _, _), resolves[code](E, M), decl_value[flow](D, E), not assign_binder[code](_, D), binder_read[code](D, _, _, R), member_call[flow](X, R, K).
+hands_lit[walk](H, O) :- ret_lit[walk](H, O), literal_obj[walk](O).
+hands_lit[walk](H, O) :- ret_lit[walk](H, C), resolves[code](C, G), hands_lit[walk](G, O).
 does[walk](A, at(K, J)) :- holds[walk](O, at(K, J)), spread[walk](O, A).
 
 -- `globalThis` is one object wherever it is named: what is written on it at one place is read at another
@@ -64,11 +80,31 @@ not_back[walk](fd(P)) :- tok[walk](fd(P)).
 not_back[walk](cp(F, I)) :- tok[walk](cp(F, I)).
 does[walk](O, at(K, J)) :- in_place[walk](O, T), per_call[walk](O, K), j_at[walk](T, K, J).
 
-runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
+runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not laid_under[walk](C, F), not stays_in[walk](F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
+-- (a function of a test that keeps to itself: not at a call of another test, js-walk-tables.rofl)
+runs_plain[walk](C, F) :- run_there[walk](C, F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
 -- `if (f.length === 2) f(err, done); else f(err, self, done)`: at each call only a function of so many parameters
-runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not getter[walk](F).
+runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not stays_in[walk](F), not getter[walk](F).
+runs_plain[walk](C, F) :- run_there[walk](C, F), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not getter[walk](F).
+-- ...and what is handed on there, `else timeoutCall.call(this, f, cb)`, is only such a function too: a door of its own, as by the kind of one
+called_or_handed[walk](C, U) :- callee[value](C, U).
+called_or_handed[walk](U, U) :- arg_at[flow](_, _, U), names_sized[walk](U).
+names_sized[walk](U) :- counts_of[walk](F, I), called_param[walk](F, I), param_used[walk](F, I, U).
+counts_of[walk](F, I) :- length_test[walk](G, Name, _, _, _), binary[value](G, _, L, _), object_of[code](L, X), param_use[flow](F, Name, X), param_of[flow](F, I, Name).
+-- (a text and a list have a length too: the parameter is one that is called there, or by the function it is handed to)
+called_param[walk](F, I) :- param_used[walk](F, I, U), callee[value](_, U).
+called_param[walk](F, I) :- param_used[walk](F, I, U), invokes[walk](_, U, _).
+called_param[walk](F, I) :- hands_count[walk](F, I, H, J), called_param[walk](H, J).
+hands_count[walk](F, I, H, J) :- param_used[walk](F, I, U), arg_at[flow](C, J, U), resolves[code](C, H).
+param_used[walk](F, I, U) :- may_count[walk](F, I), param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+may_count[walk](F, I) :- counts_of[walk](F, I).
+may_count[walk](H, J) :- hands_count[walk](_, _, H, J).
+by_count[walk](U) :- by_length[walk](U), arg_at[flow](_, _, U).
+guard[walk](U, by_count, fn) :- by_count[walk](U).
+by_fn_kind[walk](U) :- by_count[walk](U).
+does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), by_count[walk](U), takes_n[walk](F, N), fits[walk](U, N).
 by_length[walk](C) :- length_said[walk](C, _, _, _).
-length_said[walk](C, Op, K, How) :- length_test[walk](G, Name, File, Op, K), holds_at[walk](N, G, How), named_within[walk](U, N, Name, File), callee[value](C, U).
+length_said[walk](C, Op, K, How) :- length_test[walk](G, Name, File, Op, K), holds_at[walk](N, G, How), still_named[walk](U, N, Name, File), called_or_handed[walk](C, U).
 length_test[walk](G, Name, File, Op, K) :- binary[value](G, Op, L, R), prop_name[code](L, X, "length"), ident_in[code](X, Name, File), lit_of[flow](R, K),
                         int is type_of(K), length_op(Op).
 edb(length_op).
@@ -79,7 +115,7 @@ misfits[walk](C, N) :- length_said[walk](C, Op, K, falsy), length_is[walk](N, Op
 -- `if (f.length === 0 || f.length === 1) f(x)`: one of the two
 misfits[walk](C, N) :- one_said[walk](C, G), a_length[walk](N), not passes_n[walk](G, N).
 by_length[walk](C) :- one_said[walk](C, _).
-one_said[walk](C, G) :- one_of_n[walk](G, Name, File), executes_if[value](S, G, truthy), inside[tree](S, U), ident_in[code](U, Name, File), callee[value](C, U).
+one_said[walk](C, G) :- one_of_n[walk](G, Name, File), executes_if[value](S, G, truthy), inside[tree](S, U), ident_in[code](U, Name, File), called_or_handed[walk](C, U).
 one_of_n[walk](G, Name, File) :- logical[value](G, "||", X, Y), of_n[walk](X, Name, File), of_n[walk](Y, Name, File).
 of_n[walk](G, Name, File) :- length_test[walk](G, Name, File, _, _).
 of_n[walk](G, Name, File) :- one_of_n[walk](G, Name, File).

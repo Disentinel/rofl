@@ -19,10 +19,14 @@ tight = []
 bare = []
 
 [dependencies]
+bitflags = "2"
 cfg-if = "1"
 defmac = "0.2.1"
+option_set = "0.3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 tap = "1.0.1"
 winnow = "0.7"
+wyz = "0.5"
 
 [workspace]

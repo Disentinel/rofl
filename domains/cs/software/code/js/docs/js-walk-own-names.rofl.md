@@ -19,6 +19,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
@@ -27,7 +28,6 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from outside these files, in the tree:
   - <a id="edge"></a>`edge`
@@ -211,7 +211,7 @@ A node is asked at(`own`, to(a node U)) if all of:
   - U [is asked something](js-walk-effects.rofl.md#busy).
 
 `lands`(V, J), in the walk if all of:
-  - [`asked`](js-walk-literals.rofl.md#asked)(O, `own`, J);
+  - [`asked`](js-concurrency.rofl.md#asked)(O, `own`, J) in the walk;
   - [`has`](js-jsx.rofl.md#has)(O, something, V);
   - unless V [is a function](js-text.rofl.md#is_fn).
 

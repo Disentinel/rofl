@@ -26,6 +26,7 @@ rules/js-surface.rofl
 rules/js-api-effects.rofl
 rules/js-declared-host.rofl
 rules/js-es-effects.rofl
+rules/js-taint-checks.rofl
 rules/js-taint.rofl
 rules/js-errors.rofl
 ../concurrency/races.rofl
@@ -45,6 +46,7 @@ rules/js-walk-sources.rofl
 rules/js-walk-closures.rofl
 rules/js-walk-arms.rofl
 rules/js-walk-lists.rofl
+rules/js-walk-rows.rofl
 rules/js-walk-literals.rofl
 rules/js-walk-questions.rofl
 rules/js-walk-copies.rofl

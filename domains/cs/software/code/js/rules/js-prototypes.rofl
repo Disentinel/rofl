@@ -143,7 +143,7 @@ asked_outside[walk](C, K, J) :- call[value](C), does[walk](C, at(K, J)).
 outside_put[walk](C, K, V) :- call[value](C), does[walk](C, put(K, V)), not a_piece[walk](C).
 -- the same of what `new` made: `const hb = new Env(); hb.compile = f; return hb`
 laid_on[walk](E, K, V)     :- does[walk](E, put(K, V)), new_at[walk](E).
-lands[walk](V, J)          :- laid_o[walk](O, K, V), need[walk](O, K, J).
+lands[walk](V, J)          :- laid_o[walk](O, K, V), need[walk](O, K, J), not lent_well[walk](V).
 laid_o[walk](O, K, V)      :- laid_on[walk](E, K, V), obj_new[walk](E, O).
 -- ...and one that a function of the program made: `const hb = create(); hb.compile = f; return hb`. It lies on what this very
 -- call gave back, and on no other thing `create` makes

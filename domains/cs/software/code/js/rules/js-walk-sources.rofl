@@ -114,6 +114,9 @@ of_param_k[walk](E, X, K, F, I) :- mem[walk](E, X, K), known[walk](K), is_param[
 -- `pick(xs) { return xs[Math.floor(rnd() * xs.length)] }`: one of the list this very call was handed
 via[walk](F, I, read(each)) :- src[walk](ret(F), E), drawn_from[walk](E, F, I), not elof_at[walk](E, _).
 via[walk](F, I, read(nth(K))) :- src[walk](ret(F), E), drawn_from[walk](E, F, I), elof_at[walk](E, K).
+-- `return fs[0]()`: one of the list is run
+via[walk](F, I, call(nth(K))) :- src[walk](ret(F), E), callee[walk](E, N), drawn_from[walk](N, F, I), elof_at[walk](N, K).
+via[walk](F, I, call(each)) :- src[walk](ret(F), E), callee[walk](E, N), drawn_from[walk](N, F, I), not elof_at[walk](N, _).
 drawn_from[walk](E, F, I) :- is_param[walk](X, F, I), elof[walk](E, X), not by_a_name[walk](E), not has_name[walk](E).
 -- (`o[Flags.RAW]` is a member by its name, however the name is written)
 has_name[walk](E) :- elof[walk](E, _), selects[flow](E, K), string is type_of(K).

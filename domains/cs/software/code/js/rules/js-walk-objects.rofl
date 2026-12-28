@@ -94,7 +94,19 @@ own_mem[walk](CD, N, K) :- mem[walk](N, T, K), in_class[walk](T, CD).
 own_key[walk](CD, N, K) :- own_mem[walk](CD, N, K).
 own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
 -- what a body does with `this` is done to any object of the class
-inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J).
+-- (`onError(h) { this.h = h; return this }`: what is asked of the result of `app.onError(h)` is asked of app, `back_to`, and of no other object)
+inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J).
+inst[walk](any(CD), rt(F)) :- in_class[walk](T, CD), back_self[walk](T, rt(F)), does[walk](T, rt(F)), runs[walk](C, F), not on_member[walk](C).
+back_self[walk](T, rt(F)) :- self_given[walk](F, T).
+self_given[walk](F, T) :- call_returns[flow](F, T), own_this[walk](F, T).
+self_given[walk](F, T) :- call_returns[flow](F, E), passes[value](E, T), own_this[walk](F, T).
+-- the `this` of F is the object F is a member of: a method, `this.on = () => this` of the constructor, a field `on = () => this`
+own_this[walk](F, T) :- this_of[walk](T, F).
+own_this[walk](F, T) :- put_on_self[walk](F, M), this_of[walk](T, M).
+own_this[walk](F, T) :- field_arrow[walk](CD, F), tcls[walk](T, CD), inside[tree](F, T).
+field_arrow[walk](CD, F) :- field_of[flow](CD, _, _, F), fn_value[flow](F).
+gives_self[walk](F) :- src[walk](ret(F), T), field_arrow[walk](CD, F), tcls[walk](T, CD).
+on_member[walk](C) :- callee[value](C, N), object_of[code](N, _), call[value](C).
 need[walk](any(CD), K, to(N)) :- own_key[walk](CD, N, K), busy[walk](N).
 need[walk](O, K, T) :- inst[walk](O, at(K, T)).
 called[walk](O, C) :- inst[walk](O, at(_, to(N))), callee[walk](C, N).
@@ -196,7 +208,7 @@ does[walk](E, run_on(O, C)) :- place_f[walk](P, T), jobs[walk](T, run_on(O, C)),
 does[walk](E, own(O, J)) :- place_f[walk](P, T), jobs[walk](T, own(O, J)), asks_f[walk](E, P).
 result[walk](E, J) :- from_call[walk](key(A, K), E), jobs[walk](ks(A, K), J).
 put_on[walk](O, K, V) :- inst[walk](O, put(K, V)).
-lands[walk](V, T) :- need[walk](O, K, T), put_on[walk](O, K, V).
+lands[walk](V, T) :- need[walk](O, K, T), put_on[walk](O, K, V), not lent_well[walk](V).
 need_any[walk](CD, K, T) :- need[walk](any(CD), K, T).
 put_below[walk](CD, K, V) :- put_on[walk](O, K, V), class_of[walk](O, B), above[walk](B, CD).
 asks_f[walk](V, fk(CD, K)) :- put_below[walk](CD, K, V), need_any[walk](CD, K, _).

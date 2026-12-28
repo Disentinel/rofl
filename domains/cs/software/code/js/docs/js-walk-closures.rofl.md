@@ -17,20 +17,23 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [export_member](js-callgraph.rofl.md#export_member), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [handed_in](js-callgraph.rofl.md#handed_in), [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [turned](js-concurrency.rofl.md#turned)
+- from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the code: [given_out](js-dataflow.rofl.md#given_out), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use)
 - from js-errors, in the error: [lets_out](js-errors.rofl.md#lets_out)
-- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
-- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_maker](js-named-calls.rofl.md#by_maker), [getter](js-named-calls.rofl.md#getter), [gives_written](js-named-calls.rofl.md#gives_written), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [made_as_this](js-named-calls.rofl.md#made_as_this), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
+- from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_maker](js-named-calls.rofl.md#by_maker), [getter](js-named-calls.rofl.md#getter), [gives_fn](js-named-calls.rofl.md#gives_fn), [gives_written](js-named-calls.rofl.md#gives_written), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [made_as_this](js-named-calls.rofl.md#made_as_this), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [run_afar](js-named-calls.rofl.md#run_afar), [twin_of](js-named-calls.rofl.md#twin_of), [wrapper](js-named-calls.rofl.md#wrapper), [wraps_fn](js-named-calls.rofl.md#wraps_fn)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at)
-- from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of)
+- from js-text: [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-walk-arms: [is_arg](js-walk-arms.rofl.md#is_arg), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-copies: [part_of](js-walk-copies.rofl.md#part_of)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [keyed_by](js-walk-language.rofl.md#keyed_by), [src](js-walk-language.rofl.md#src)
 - from js-walk-objects: [of_scope](js-walk-objects.rofl.md#of_scope)
+- from js-walk-origins: [known_step](js-walk-origins.rofl.md#known_step)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [inner](js-walk-sources.rofl.md#inner), [of_param_k](js-walk-sources.rofl.md#of_param_k), [via](js-walk-sources.rofl.md#via)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -156,6 +159,47 @@ What this file calls a node, and what each word stands for:
   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
+> `if (x) f = () => ..; return f()`: the parameter is written there too, and what is put in its place answers beside the argument
+> (a default, `f = () => ..` in the head, only where nothing is handed, js-walk-language.rofl)
+
+`hangs`(C, S, W) if all of:
+  - [`instead`](#instead)(F, S, W);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
+  - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
+
+`onward`(S, W, fm(B, C)) if all of:
+  - B [is asked in its frame](js-walk-language.rofl.md#framed) C and some job;
+  - [`captures`](#captures)(B, F, something, W, X);
+  - [`stands_for_arg`](#stands_for_arg)(X, F, S);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk.
+
+<a id="instead"></a>`instead`(F, S, Y) either:
+
+1. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`stands_for_arg`](#stands_for_arg)(N, F, S);
+   - Y is `run`;
+2. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
+   - K [is asked for](js-jsx.rofl.md#known);
+   - [`stands_for_arg`](#stands_for_arg)(X, F, S);
+   - Y is call(K).
+
+<a id="stands_for_arg"></a>`stands_for_arg`(X, F, S) either:
+
+1. if all of:
+   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, something) in the walk;
+   - a node X [is the value of](js-bundles.rofl.md#takes) a node S;
+   - unless [`in_param`](#in_param)(S, F);
+   - unless [`a_default`](#a_default)(S);
+2. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`stands_for_arg`](#stands_for_arg)(Y, F, S).
+
+<a id="a_default"></a>`a_default`(D) if [`x_pdef`](js-text.rofl.md#x_pdef)(something, something, D).
+
 `onward`(X, W, N) either:
 
 1. if all of:
@@ -196,7 +240,25 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 > is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,
 > a parameter of `map` is X's argument. `cp(F, I)`: all that is asked of the parameter I of F.
 
-<a id="inner_call"></a>An invocation runs the parameter of M at an index J if it [calls what is at](js-jsx.rofl.md#callee) a node N and [`is_param`](js-dataflow.rofl.md#is_param)(N, M, J) in the walk.
+<a id="inner_call"></a>An invocation runs the parameter of M at an index J if it [calls what is at](js-jsx.rofl.md#callee) a node N and [`as_param`](#as_param)(N, M, J).
+
+> (`wrapAsync(fn)`, which gives back fn itself or one made of it, is still what was handed)
+
+<a id="as_param"></a>`as_param`(Y, M, J) if [`is_param`](js-dataflow.rofl.md#is_param)(Y, M, J) in the walk.
+
+`as_param`(Y, M, J) if [`gives_same`](#gives_same)(Y, X) and [`as_param`](#as_param)(X, M, J).
+
+`as_param`(N, M, J) if all of:
+  - a node N [is the value of](js-bundles.rofl.md#takes) a node Y;
+  - [`gives_same`](#gives_same)(Y, X);
+  - [`as_param`](#as_param)(X, M, J).
+
+<a id="gives_same"></a>`gives_same`(Y, X) if all of:
+  - a call Y [resolves to](js-callgraph.rofl.md#resolves) H;
+  - [`gives_written`](js-named-calls.rofl.md#gives_written)(H, E);
+  - [`param`](js-named-calls.rofl.md#param)(E, H, I);
+  - [`guarded`](js-controlflow.rofl.md#guarded)(E) in the walk;
+  - Y [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
 > another object of the class of `this` is not `this`: what hangs on it does not hang on the call around
 
@@ -240,9 +302,42 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
    - an invocation C [runs the parameter](#inner_call) of M at some index;
    - E [is an element of](js-text.rofl.md#elof) a node X;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, L) in the walk;
+   - Y is read(`each`);
+6. if all of:
+   - [`hung`](#hung)(C, I, E);
+   - an invocation C [runs the parameter](#inner_call) of M at some index;
+   - [`by_hand`](#by_hand)(E, M, L);
    - Y is read(`each`).
 
 <a id="hangs_on"></a>`hangs_on`(C, I, M, L, W, E) if [`hangs_in`](#hangs_in)(C, I, M, L, W, E).
+
+> AN ITERATOR MADE BY HAND: `const next = iterator(xs); const el = next(); f(el.value)`, where `iterator(xs) { return () => ({ value: xs[++i] }) }`:
+> what lies under `value` is an element of xs.   steps_over(H, I, K): H gives back a function whose results hold an element of H's I under K
+
+<a id="by_hand"></a>`by_hand`(E, M, L) if all of:
+  - a node E [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
+  - X [is the value of](js-bundles.rofl.md#takes) a node D;
+  - D [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - N [is the value of](js-bundles.rofl.md#takes) a node T;
+  - T [resolves to](js-callgraph.rofl.md#resolves) H;
+  - [`steps_over`](#steps_over)(H, I, K);
+  - T [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
+  - [`is_param`](js-dataflow.rofl.md#is_param)(Y, M, L) in the walk.
+
+<a id="steps_over"></a>`steps_over`(H, I, K) either:
+
+1. if all of:
+   - [`gives_fn`](js-named-calls.rofl.md#gives_fn)(H, R);
+   - [`gives_written`](js-named-calls.rofl.md#gives_written)(R, O);
+   - [`has`](js-jsx.rofl.md#has)(O, K, V);
+   - a node V [is an element of](js-text.rofl.md#elof) a node X;
+   - [`is_param`](js-dataflow.rofl.md#is_param)(X, H, I) in the walk;
+2. if all of:
+   - [`gives_written`](js-named-calls.rofl.md#gives_written)(H, D);
+   - a call D [resolves to](js-callgraph.rofl.md#resolves) G;
+   - [`steps_over`](#steps_over)(G, J, K);
+   - D [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
+   - [`is_param`](js-dataflow.rofl.md#is_param)(Y, H, I) in the walk.
 
 > `wrapped(v, f) { return run(v, (z) => f(z)) }`: z is what `run` hands the function written there, and that hangs on the same call of
 > `wrapped`, where `run` does nothing with that function but call it, each time with what came beside it
@@ -347,9 +442,29 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 
 <a id="on_to"></a>`on_to`(Y, C, M, G, J) if all of:
   - [`cb_of`](#cb_of)(C, G, L);
-  - a call Y [resolves to](js-callgraph.rofl.md#resolves) G;
-  - Y [gets](js-jsx.rofl.md#arg) at an index L a node X;
-  - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, J) in the walk.
+  - [`goes_into`](#goes_into)(Y, G);
+  - an invocation Y [gets](js-jsx.rofl.md#arg) at an index L a node X;
+  - [`as_param`](#as_param)(X, M, J).
+
+> (what a wrapper made of a function is, `const each = awaitify(plain, 3)`, goes to that function with all it was handed; so does what a
+> maker gave back, `limited(n)(xs, f)`)
+
+<a id="goes_into"></a>`goes_into`(Y, G) either:
+
+1. if a call Y [resolves to](js-callgraph.rofl.md#resolves) G;
+2. if an invocation Y [calls what is at](js-jsx.rofl.md#callee) a node N and [`wrapped_as`](#wrapped_as)(N, G);
+3. if all of:
+   - an invocation Y [calls what is at](js-jsx.rofl.md#callee) a node D;
+   - D [resolves to](js-callgraph.rofl.md#resolves) H;
+   - [`gives_fn`](js-named-calls.rofl.md#gives_fn)(H, G).
+
+<a id="wrapped_as"></a>`wrapped_as`(S, a [function](js-callgraph.rofl.md#fn_node) G) if [`wraps_fn`](js-named-calls.rofl.md#wraps_fn)(S, X) and a node X [holds the node](js-dataflow.rofl.md#node_of) G.
+
+`wrapped_as`(N, G) if a node N [is the value of](js-bundles.rofl.md#takes) a node S and [`wrapped_as`](#wrapped_as)(S, G).
+
+`wrapped_as`(N, G) if [`imp`](js-text.rofl.md#imp)(N, S) and [`wrapped_as`](#wrapped_as)(S, G).
+
+<a id="passes_all"></a>`passes_all`(G) if [`wrapper`](js-named-calls.rofl.md#wrapper)(F, something) and [`gives_fn`](js-named-calls.rofl.md#gives_fn)(F, G).
 
 <a id="beside"></a>`beside`(C, I, M, L, W) either:
 
@@ -360,6 +475,53 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
   - [`on_to`](#on_to)(Y, C, M, G, something);
   - [`beside`](#beside)(C, I, G, L, W);
   - an invocation Y [gets](js-jsx.rofl.md#arg) at an index L a node X.
+
+> `const plain = (f) => (v, i, done) => f(v, done); each(xs, plain(f))`: each hands v to the function plain made, and that hands it to f.
+> `hands_made(Y, C, M, J, Q, L, G)`: call Y in M hands Q at L the function G that a maker made of M's parameter J, and C in G runs J
+
+<a id="hands_made"></a>`hands_made`(Y, C, M, J, Q, L, G) if all of:
+  - [`hands_turned`](#hands_turned)(Y, L, C, G, X);
+  - [`as_param`](#as_param)(X, M, J);
+  - [`goes_into`](#goes_into)(Y, Q);
+  - [`runs_its`](#runs_its)(Q, L).
+
+<a id="hands_turned"></a>`hands_turned`(Y, L, C, G, X) if [`turned`](js-concurrency.rofl.md#turned)(Z, C, G, X) in the walk and an invocation Y [passes](js-dataflow.rofl.md#arg_at) a node Z at an index L.
+
+`turned`(Y, C, G, X), in the walk if all of:
+  - an invocation C [runs the parameter](#inner_call) of H at an index I;
+  - [`gives_fn`](js-named-calls.rofl.md#gives_fn)(H, G);
+  - [`inside`](#inside)(G, C);
+  - a call Y [resolves to](js-callgraph.rofl.md#resolves) H;
+  - Y [passes](js-dataflow.rofl.md#arg_at) a node X at I.
+
+<a id="runs_its"></a>`runs_its`(Q, L) if [`cb_of`](#cb_of)(something, Q, L).
+
+`cb_of`(C, M, J) if [`hands_made`](#hands_made)(something, C, M, J, something, something, something).
+
+> (C hands on at I what B in Q handed G at K)
+
+<a id="passed_by"></a>`passed_by`(Y, C, I, M, B, K, Q) if all of:
+  - [`hands_made`](#hands_made)(Y, C, M, something, Q, L, G);
+  - [`cb_of`](#cb_of)(B, Q, L);
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node V;
+  - [`param`](js-named-calls.rofl.md#param)(V, G, K).
+
+`beside`(C, I, M, N, W) if all of:
+  - [`passed_by`](#passed_by)(Y, C, I, M, B, K, Q);
+  - [`beside`](#beside)(B, K, Q, L, W);
+  - an invocation Y [gets](js-jsx.rofl.md#arg) at an index L a node X;
+  - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, N) in the walk.
+
+`framed_arg`(C, I) if [`passed_by`](#passed_by)(something, C, I, something, B, K, something) and [`framed_arg`](#framed_arg)(B, K).
+
+<a id="astray"></a>`astray`(C, I, M) if [`passed_by`](#passed_by)(something, C, I, M, B, K, Q) and [`astray`](#astray)(B, K, Q).
+
+`onward`(V, `it`, cp(F, I)) if all of:
+  - [`for_call`](#for_call)(C, I, F, something, M);
+  - [`passed_by`](#passed_by)(something, C, I, M, B, K, something);
+  - an invocation B [gets](js-jsx.rofl.md#arg) at an index K a node V;
+  - cp(F, I) [hands on](js-named-calls.rofl.md#jobs) some job;
+  - unless [`framed_arg`](#framed_arg)(B, K).
 
 > G calls itself for each element of the same value: what fn does to the value it does to all inside it
 
@@ -373,14 +535,18 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
   - an invocation Y [gets](js-jsx.rofl.md#arg) at an index L a node X;
   - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, N) in the walk.
 
-<a id="goes_beside"></a>`goes_beside`(Y, C, I) either:
+<a id="goes_beside"></a>`goes_beside`(Y, C, I) if [`with_it`](#with_it)(Y, C, I, M, something, something, something, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, M, something) in the walk.
 
-1. if [`with_it`](#with_it)(Y, C, I, M, something, something, something, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, M, something) in the walk;
-2. if [`again`](#again)(Y, C, I, something, something).
+`goes_beside`(Y, C, I) if [`again`](#again)(Y, C, I, something, something).
+
+`goes_beside`(X, C, I) if all of:
+  - [`passed_by`](#passed_by)(Y, C, I, something, something, something, something);
+  - an invocation Y [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+  - [`turned`](js-concurrency.rofl.md#turned)(X, C, something, something) in the walk.
 
 > a value of M's own handed beside the function belongs to no call of M: there the argument stays with the function
 
-<a id="astray"></a>`astray`(C, I, M) either:
+`astray`(C, I, M) either:
 
 1. if all of:
    - [`on_to`](#on_to)(Y, C, M, something, something);
@@ -433,7 +599,10 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 
 <a id="one_site"></a>`one_site`(F) if [`handed_at`](#handed_at)(F, something).
 
-<a id="runs_any"></a>`runs_any`(X, G) if [`runs`](js-callgraph.rofl.md#runs)(X, G) in the walk.
+<a id="runs_any"></a>`runs_any`(X, G) either:
+
+1. if [`runs`](js-callgraph.rofl.md#runs)(X, G) in the walk, unless [`passes_all`](#passes_all)(G);
+2. if [`runs`](js-callgraph.rofl.md#runs)(wr(X), G) in the walk.
 
 <a id="for_call"></a>`for_call`(C, I, F, X, M) if all of:
   - [`covers`](#covers)(C, I, M);
@@ -450,6 +619,7 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
    - unless [`bound_so`](js-named-calls.rofl.md#bound_so)(F, I);
    - unless [`by_maker`](js-named-calls.rofl.md#by_maker)(C, I, F);
    - unless [`by_class`](js-answers.rofl.md#by_class)(C, F, I) in the walk;
+   - unless [`known_step`](js-walk-origins.rofl.md#known_step)(C, I, F);
 2. if [`handed_far`](js-named-calls.rofl.md#handed_far)(F, I, X).
 
 > `task(...args, done)`, `args.push(done); task.apply(this, args)`: handed over after a list of unknown length, done is what
@@ -514,14 +684,26 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 
 <a id="far_arg"></a>`far_arg`(C, F, I, Y) either:
 
-1. if [`run_afar`](#run_afar)(C, F, I, Y), unless [`one_site`](#one_site)(F);
+1. if [`run_afar`](js-named-calls.rofl.md#run_afar)(C, F, I, Y), unless [`one_site`](#one_site)(F);
 2. if all of:
-   - [`run_afar`](#run_afar)(C, F, I, Y);
+   - [`run_afar`](js-named-calls.rofl.md#run_afar)(C, F, I, Y);
    - [`handed_at`](#handed_at)(F, X);
    - [`runs_any`](#runs_any)(X, G);
-   - unless [`covers`](#covers)(C, I, G).
+   - [`brings_to`](#brings_to)(G, C);
+   - unless [`covers`](#covers)(C, I, G);
+3. if all of:
+   - [`run_afar`](js-named-calls.rofl.md#run_afar)(C, F, I, Y);
+   - [`handed_at`](#handed_at)(F, X);
+   - [`runs_any`](#runs_any)(X, G);
+   - unless [`runs_handed`](#runs_handed)(G).
 
-<a id="run_afar"></a>`run_afar`(C, F, I, X) if all of:
+> (a function known to run what it is handed at other calls than C is not why F came to C)
+
+<a id="brings_to"></a>`brings_to`(G, C) if [`cb_of`](#cb_of)(C, G, something).
+
+<a id="runs_handed"></a>`runs_handed`(G) if [`cb_of`](#cb_of)(something, G, something).
+
+`run_afar`(C, F, I, X) if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - [`framed_arg`](#framed_arg)(C, I);
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.

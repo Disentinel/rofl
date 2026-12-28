@@ -24,14 +24,16 @@ Reads:
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
+- from js-taint-checks, in the taint: [put_back](js-taint-checks.rofl.md#put_back)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key)
-- from js-walk: [binds](js-walk.rofl.md#binds), [by_fn_kind](js-walk.rofl.md#by_fn_kind), [host_class](js-walk.rofl.md#host_class), [no_object](js-walk.rofl.md#no_object), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk: [binds](js-walk.rofl.md#binds), [host_class](js-walk.rofl.md#host_class), [no_object](js-walk.rofl.md#no_object), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-closures: [hung](js-walk-closures.rofl.md#hung), [inner_call](js-walk-closures.rofl.md#inner_call), [loose](js-walk-closures.rofl.md#loose)
-- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [of_tree](js-walk-copies.rofl.md#of_tree), [put_back](js-walk-copies.rofl.md#put_back)
+- from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [of_tree](js-walk-copies.rofl.md#of_tree)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper), [own_in](js-walk-lists.rofl.md#own_in)
+- from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind)
 - from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [out](js-walk-objects.rofl.md#out)
 - from js-walk-paths: [by_path](js-walk-paths.rofl.md#by_path)
@@ -151,7 +153,7 @@ M is a member of a class if some class [has the open method](js-dataflow.rofl.md
   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
   - [`param`](js-named-calls.rofl.md#param)(E, F, I);
   - unless E [is no object](js-walk.rofl.md#no_object);
-  - unless [`by_fn_kind`](js-walk.rofl.md#by_fn_kind)(E);
+  - unless [`by_fn_kind`](js-walk-literals.rofl.md#by_fn_kind)(E);
   - unless [`by_list`](#by_list)(E).
 
 > `isAsync(f) ? asyncify(f) : f`: the argument comes back only where it is of that kind, so each call has a door of its own to it
@@ -491,6 +493,23 @@ Ret(F) comes from the call E if all of:
    - [`elof_at`](js-text.rofl.md#elof_at)(E, K);
    - N is read(nth(K)).
 
+> `return fs[0]()`: one of the list is run
+
+`via`(F, I, X) either:
+
+1. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`drawn_from`](#drawn_from)(N, F, I);
+   - [`elof_at`](js-text.rofl.md#elof_at)(N, K);
+   - X is call(nth(K));
+2. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`drawn_from`](#drawn_from)(N, F, I);
+   - X is call(`each`);
+   - unless [`elof_at`](js-text.rofl.md#elof_at)(N, something).
+
 <a id="drawn_from"></a>`drawn_from`(E, F, I) if all of:
   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
   - a node E [is an element of](js-text.rofl.md#elof) a node X;
@@ -631,7 +650,7 @@ An invocation C is asked of its result J either:
 A node is asked a job J if all of:
   - a node C [is asked](js-bundles.rofl.md#does) J;
   - [`back_to`](#back_to)(C, it);
-  - unless [`put_back`](js-walk-copies.rofl.md#put_back)(C, it);
+  - unless [`put_back`](js-taint-checks.rofl.md#put_back)(C, it) in the walk;
   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C).
 
 > (of a string only which one it is, and each call its own argument too)
@@ -655,7 +674,7 @@ A node is asked what(X) if [`text_for`](#text_for)(it, T) and [`asks_what`](js-w
 
 > `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
 
-`put_back`(C, Z) if all of:
+`put_back`(C, Z), in the walk if all of:
   - [`assign`](#assign)(S, L, C);
   - an invocation C [gets](js-jsx.rofl.md#arg) at some index a node Z;
   - a node L [has the computed key](js-dataflow.rofl.md#computed_key) some node;

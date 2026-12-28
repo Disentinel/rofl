@@ -1,0 +1,50 @@
+-- seen.rofl — what each place held when src/ was run: `cd examples/rust/values && cargo run | sort -u`
+edb(seen).
+seen("built_indent", "  ").
+seen("built_next", "same").
+seen("built_wide", false).
+seen("counted", 0).
+seen("counted", 1).
+seen("counted_word", "first").
+seen("counted_word", "second").
+seen("cut", "padded").
+seen("escaped", "tab\there A").
+seen("into_first", "  ").
+seen("into_rest", "same").
+seen("left", "text").
+seen("lent_day", 31).
+seen("lent_year", 2001).
+seen("looked", "again").
+seen("looked", "made").
+seen("struct_times", 9).
+seen("struct_who", "ann").
+seen("sum", 9).
+seen("table_n", 1).
+seen("table_n", 2).
+seen("table_name", "one").
+seen("table_name", "two").
+seen("told", "bad").
+seen("turn_after", "inside").
+seen("turn_after", "stepped").
+seen("turn_before", "stepped").
+seen("turn_closure", "two").
+seen("turn_done", "later").
+seen("turn_field", "c").
+seen("turn_given", "whole").
+seen("turn_inside", "inside").
+seen("turn_macro", "stepped").
+seen("turn_pair", "a").
+seen("turn_pair_old", "z").
+seen("turn_rest", "hole").
+seen("turn_round", "first").
+seen("turn_round", "later").
+seen("turn_set", "later").
+seen("turn_word", "no").
+seen("turn_word", "yes").
+seen("variant_name", "pair").
+seen("variant_num", 17).
+seen("variant_size", 5).
+seen("variant_text", "zero").
+seen("vec_name", "made").
+seen("vec_on", true).
+seen("whole", " padded ").

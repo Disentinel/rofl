@@ -1,0 +1,68 @@
+-- unknown.rofl — WHERE THE MODEL DOES NOT KNOW EVERY VALUE OF AN EXPRESSION, over the edges of flow.rofl.
+--
+--   value_open[flow](E)       what may_be_lit[flow] and may_be_node[flow] say of E may not be all: some value comes to E from
+--                             where the model reads none. `rofl why` names the place it comes from
+--   unknown_from[rust](E, Why)  such a place: `call` (nobody knows what it runs, or the library makes the value), `computed`
+--                             (an operator makes it), `input` (a parameter no call of the crate fills), `unread` (a name or
+--                             a field with nothing that fills it), `written` (the library writes on it in place)
+--
+-- Not open is a claim: these are all the values the code of the crate brings here. A function the crate gives out may be
+-- called from outside with anything; that is said by its `pub`, not here.
+
+imports(flow, rust). imports(flow, value). imports(flow, tree).
+short_by[fixpointplan](may_be_lit, flow, "value_open[flow]($1)", "it may hold more than the model names").
+short_by[fixpointplan](may_be_node, flow, "value_open[flow]($1)", "it may hold more than the model names").
+
+value_open[flow](E) :- more[rust](E), at[tree](E, _, _).
+
+fed[rust](Y) :- copy[rust](_, Y).
+fed[rust](Y) :- wrap[rust](_, Y).
+said[rust](Y) :- const[rust](Y, v(_)).
+said[rust](Y) :- const[rust](Y, c(W)), rs_lib_variant(W).
+edb(rs_lib_variant).
+rs_lib_variant("None"). rs_lib_variant("Some"). rs_lib_variant("Ok"). rs_lib_variant("Err").
+said[rust](Y) :- literal[value](Y, _).
+
+unknown_from[rust](C, call) :- mark[value](C, call), not fed[rust](C), not said[rust](C), not crate_made[rust](C).
+unknown_from[rust](C, call) :- unknown_call[rust](C, _).
+crate_made[rust](C) :- ctor_arg[rust](C, _, _, _).
+unknown_from[rust](E, computed) :- binary[value](E, _, _, _).
+unknown_from[rust](E, computed) :- unary[value](E, Op, _), not rs_through_op(Op).
+unknown_from[rust](E, computed) :- rs_k[ast_rs](E, type_cast_expression).
+unknown_from[rust](C, computed) :- std_call[rust](C, _, Name), rs_trims(Name).
+unknown_from[rust](C, computed) :- std_call[rust](C, R, "to_string"), not str_like[rust](R).
+unknown_from[rust](N, computed) :- letter_of[rust](N).
+-- a piece of a text or a list, which may be the whole of it
+unknown_from[rust](N, computed) :- member_expr[value](N, _, R), rs_k[ast_rs](R, range_expression).
+unknown_from[rust](P, input) :- param[value](_, _, P), not fed[rust](P).
+unknown_from[rust](F, input) :- fn_item[rust](F), binds[value](F, "self"), not fed[rust](F).
+unknown_from[rust](B, unread) :- local[rust](B), not fed[rust](B), not param_pat[rust](B).
+unknown_from[rust](N, unread) :- member[value](N, _, _), not fed[rust](N), not callee_node[rust](N), not said[rust](N).
+unknown_from[rust](N, unread) :- member_expr[value](N, _, _), not fed[rust](N).
+unknown_from[rust](N, unread) :- ref[value](N, _), not fed[rust](N), not said[rust](N), not callee_node[rust](N), not names_fn_at[rust](N), not self_said[rust](N).
+names_fn_at[rust](N) :- names_fn[rust](N, _).
+self_said[rust](N) :- ref[value](N, "self").
+unknown_from[rust](P, written) :- std_call[rust](_, R, Name), rs_writes(Name), not std_method(Name, _), place_of[rust](R, P).
+
+-- a parser is handed the input, or what the parsers before it left of that
+unknown_from[rust](P, computed) :- parses[rust](_, G), param[value](G, 0, P).
+-- what a call writes on a place it is lent
+more[rust](Pl) :- more[rust](V), writes_lent[rust](_, V, A), place_of[rust](A, Pl).
+
+-- the number `enumerate` gives
+unknown_from[rust](X, computed) :- tplace[rust](X, P, 0), val[rust](P, obj(C)), std_call[rust](C, _, "enumerate").
+-- `*x += 1`, `x` a local that borrows: what it was borrowed from is written
+behind[rust](B) :- assign[value](_, T, _), unary[value](T, "*", X), ref[value](X, _), denotes[rust](X, B), local[rust](B).
+behind[rust](X) :- behind[rust](Y), copy[rust](X, Y).
+behind[rust](X) :- behind[rust](Y), wrap[rust](X, Y).
+unknown_from[rust](X, written) :- behind[rust](X).
+-- something comes to E, and the model names none of it
+unknown_from[rust](E, unread) :- fed[rust](E), at[tree](E, _, _), not named_some[rust](E), not named_ctor[rust](E).
+named_some[rust](E) :- may_be_lit[flow](E, _).
+named_some[rust](E) :- may_be_node[flow](E, _).
+named_ctor[rust](E) :- const[rust](E, _).
+
+more[rust](E) :- unknown_from[rust](E, _).
+more[rust](Y) :- more[rust](X), copy[rust](X, Y).
+more[rust](Y) :- more[rust](X), wrap[rust](X, Y).
+more[rust](N) :- more[rust](F), denotes[rust](N, F), ref[value](N, "self").

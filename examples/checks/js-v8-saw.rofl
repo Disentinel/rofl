@@ -70,6 +70,11 @@ ran[v8]("callbacks.js", "f_tag").
 ran[v8]("callbacks.js", "f_thenable").
 ran[v8]("callbacks.js", "f_valueOf").
 ran[v8]("callbacks.js", "f_wrap").
+ran[v8]("compose-steps.js", "base").
+ran[v8]("compose-steps.js", "door").
+ran[v8]("compose-steps.js", "loud").
+ran[v8]("compose-steps.js", "quiet").
+ran[v8]("compose-steps.js", "twice").
 ran[v8]("copied.js", "again").
 ran[v8]("copied.js", "custom").
 ran[v8]("copied.js", "each").
@@ -127,6 +132,7 @@ ran[v8]("keys.js", "h1").
 ran[v8]("keys.js", "h2").
 ran[v8]("keys.js", "l1").
 ran[v8]("keys.js", "l2").
+ran[v8]("keys.js", "laid references").
 ran[v8]("keys.js", "left").
 ran[v8]("keys.js", "list").
 ran[v8]("keys.js", "neg").
@@ -135,6 +141,7 @@ ran[v8]("keys.js", "of list").
 ran[v8]("keys.js", "onBasic").
 ran[v8]("keys.js", "one").
 ran[v8]("keys.js", "open").
+ran[v8]("keys.js", "own references").
 ran[v8]("keys.js", "renamed").
 ran[v8]("keys.js", "shut").
 ran[v8]("keys.js", "slow").
@@ -144,6 +151,15 @@ ran[v8]("keys.js", "wiped").
 ran[v8]("kinds.js", "kd.made").
 ran[v8]("kinds.js", "kd.prun").
 ran[v8]("kinds.js", "kd.qrun").
+ran[v8]("laid-over.js", "box-note").
+ran[v8]("laid-over.js", "late").
+ran[v8]("laid-over.js", "p-worker").
+ran[v8]("laid-over.js", "plain-note").
+ran[v8]("laid-over.js", "plain-put").
+ran[v8]("laid-over.js", "plain-wrap").
+ran[v8]("laid-over.js", "r-worker").
+ran[v8]("laid-over.js", "ranked-put").
+ran[v8]("laid-over.js", "ranked-wrap").
 ran[v8]("laid.js", "lkLeaf").
 ran[v8]("laid.js", "lkMake").
 ran[v8]("laid.js", "lkOther").
@@ -163,6 +179,12 @@ ran[v8]("makers.js", "keptCb").
 ran[v8]("makers.js", "oneF").
 ran[v8]("makers.js", "overCb").
 ran[v8]("makers.js", "twoF").
+ran[v8]("one-test-each.js", "kept").
+ran[v8]("one-test-each.js", "left").
+ran[v8]("one-test-each.js", "one-after").
+ran[v8]("one-test-each.js", "row").
+ran[v8]("one-test-each.js", "shelf").
+ran[v8]("one-test-each.js", "two-after").
 ran[v8]("origins.js", "dpAdd").
 ran[v8]("origins.js", "dpGet").
 ran[v8]("origins.js", "dpHandler").
@@ -216,6 +238,14 @@ ran[v8]("own-names.js", "hbOne").
 ran[v8]("own-names.js", "hbReg").
 ran[v8]("own-names.js", "hbTwo").
 ran[v8]("own-names.js", "hbUp").
+ran[v8]("pairs.js", "a1").
+ran[v8]("pairs.js", "a2").
+ran[v8]("pairs.js", "b1").
+ran[v8]("pairs.js", "b2").
+ran[v8]("pairs.js", "done").
+ran[v8]("pairs.js", "m1").
+ran[v8]("pairs.js", "many").
+ran[v8]("pairs.js", "of a list").
 ran[v8]("promises.js", "aRun").
 ran[v8]("promises.js", "bRun").
 ran[v8]("promises.js", "directOne").
@@ -247,6 +277,15 @@ ran[v8]("proxy.js", "shelfKeep").
 ran[v8]("proxy.js", "someTest").
 ran[v8]("proxy.js", "targetFoo").
 ran[v8]("proxy.js", "through").
+ran[v8]("put-for-a-parameter.js", "ran5").
+ran[v8]("rows-kept.js", "rk.a").
+ran[v8]("rows-kept.js", "rk.accept").
+ran[v8]("rows-kept.js", "rk.b").
+ran[v8]("rows-kept.js", "rk.bb").
+ran[v8]("rows-kept.js", "rk.cancel").
+ran[v8]("rows-kept.js", "rk.end").
+ran[v8]("rows-kept.js", "rk.first").
+ran[v8]("rows-kept.js", "rk.u").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
 ran[v8]("slots.js", "made").
@@ -507,6 +546,19 @@ saw[v8]("closures.js", "piped", "s12").
 saw[v8]("closures.js", "selfFn", fn).
 saw[v8]("closures.js", "tableA", "ta").
 saw[v8]("closures.js", "tableB", "tb").
+saw[v8]("compose-steps.js", "chained", "quiet").
+saw[v8]("compose-steps.js", "last", "end").
+saw[v8]("compose-steps.js", "loud-over", "base").
+saw[v8]("compose-steps.js", "loud-over", "twice").
+saw[v8]("compose-steps.js", "one", "loud").
+saw[v8]("compose-steps.js", "quiet-over", "base").
+saw[v8]("compose-steps.js", "quiet-over", "loud").
+saw[v8]("compose-steps.js", "quiet-over", "twice").
+saw[v8]("compose-steps.js", "sends", "loud").
+saw[v8]("compose-steps.js", "sent", "loud").
+saw[v8]("compose-steps.js", "twice-over", "base").
+saw[v8]("compose-steps.js", "twice-over", "quiet").
+saw[v8]("compose-steps.js", "two", "twice").
 saw[v8]("container.js", "bx.1", "b1").
 saw[v8]("container.js", "bx.2", "b2").
 saw[v8]("container.js", "bx.3", "b3").
@@ -519,6 +571,20 @@ saw[v8]("copied.js", "rootText", "s").
 saw[v8]("copied.js", "strTold", "s").
 saw[v8]("copied.js", "tests", "one").
 saw[v8]("copied.js", "wrapTell", 1).
+saw[v8]("count-handed-on.js", "kept-field", "kept-none").
+saw[v8]("count-handed-on.js", "kept-list", "kept-two").
+saw[v8]("count-handed-on.js", "nested-one", "n-one").
+saw[v8]("count-handed-on.js", "nested-two", "n-two").
+saw[v8]("count-handed-on.js", "of-more", "bound").
+saw[v8]("count-handed-on.js", "of-more", "pair").
+saw[v8]("count-handed-on.js", "of-more", "triple").
+saw[v8]("count-handed-on.js", "of-none", "arguments").
+saw[v8]("count-handed-on.js", "of-none", "zero").
+saw[v8]("count-handed-on.js", "of-one", "default").
+saw[v8]("count-handed-on.js", "of-one", "rest").
+saw[v8]("count-handed-on.js", "of-one", "single").
+saw[v8]("count-handed-on.js", "run-0", "zero").
+saw[v8]("count-handed-on.js", "text", "q").
 saw[v8]("count.js", "ct.0", "none").
 saw[v8]("count.js", "ct.1", "some").
 saw[v8]("count.js", "ct.get", "got").
@@ -632,11 +698,25 @@ saw[v8]("keys.js", "el", "p").
 saw[v8]("keys.js", "node", "Add").
 saw[v8]("keys.js", "sure", 1).
 saw[v8]("keys.js", "to", "b").
+saw[v8]("keys.js", "to", "users").
 saw[v8]("keys.js", "what", "Open").
 saw[v8]("kinds.js", "kd.p", "P").
 saw[v8]("kinds.js", "kd.pb", "P").
 saw[v8]("kinds.js", "kd.q", "Q").
 saw[v8]("kinds.js", "kd.qb", "Q").
+saw[v8]("laid-over.js", "box-note", "box-note").
+saw[v8]("laid-over.js", "box-put", "ranked-put").
+saw[v8]("laid-over.js", "either", "plain-put").
+saw[v8]("laid-over.js", "handed", "ranked-put").
+saw[v8]("laid-over.js", "late", "late").
+saw[v8]("laid-over.js", "p", "plain-put").
+saw[v8]("laid-over.js", "p-twice", "plain-put").
+saw[v8]("laid-over.js", "r", "ranked-put").
+saw[v8]("laid-over.js", "r-note", "plain-note").
+saw[v8]("laid-over.js", "r-twice", "ranked-put").
+saw[v8]("laid-over.js", "under", "plain-put").
+saw[v8]("laid-over.js", "wrapped", "plain-wrap").
+saw[v8]("laid-over.js", "wrapped", "ranked-wrap").
 saw[v8]("laid.js", "lkGiven", "leaf").
 saw[v8]("laid.js", "lkLazy", "leaf").
 saw[v8]("laid.js", "lkLazyDef", "leaf").
@@ -904,6 +984,8 @@ saw[v8]("objects.js", "superInLiteral", "up!").
 saw[v8]("objects.js", "toPrimitive", "prim").
 saw[v8]("objects.js", "underProto", "under").
 saw[v8]("objects.js", "valueOf", "ts").
+saw[v8]("one-test-each.js", "one", fn).
+saw[v8]("one-test-each.js", "two", fn).
 saw[v8]("origins.js", "dpAdd", "h").
 saw[v8]("origins.js", "dpGet", "g").
 saw[v8]("origins.js", "fnCall", "r").
@@ -949,6 +1031,10 @@ saw[v8]("own-names.js", "hbOne", "one").
 saw[v8]("own-names.js", "hbReg", "reg").
 saw[v8]("own-names.js", "hbTwo", "two").
 saw[v8]("own-names.js", "hbUp", "up").
+saw[v8]("pairs.js", "all", fn).
+saw[v8]("pairs.js", "last", 3).
+saw[v8]("pairs.js", "n", 1).
+saw[v8]("pairs.js", "n", 2).
 saw[v8]("params.js", "arguments0", "g0").
 saw[v8]("params.js", "arguments1", "g1").
 saw[v8]("params.js", "arrowPat", "arrowId").
@@ -1007,6 +1093,22 @@ saw[v8]("proxy.js", "pxDirect", "dgo").
 saw[v8]("proxy.js", "pxNoTrap", "ts").
 saw[v8]("proxy.js", "pxOwn", 3).
 saw[v8]("proxy.js", "pxReflect", "go").
+saw[v8]("put-for-a-parameter.js", "b1", "gk").
+saw[v8]("put-for-a-parameter.js", "b2", "gv2").
+saw[v8]("put-for-a-parameter.js", "c-none", "by-default").
+saw[v8]("put-for-a-parameter.js", "c-own", "own").
+saw[v8]("put-for-a-parameter.js", "d-none", "or").
+saw[v8]("put-for-a-parameter.js", "d-own", "d-own").
+saw[v8]("put-for-a-parameter.js", "deep", "deep").
+saw[v8]("put-for-a-parameter.js", "later", "cg").
+saw[v8]("put-for-a-parameter.js", "q1", "r1").
+saw[v8]("put-for-a-parameter.js", "q2", "r2").
+saw[v8]("put-for-a-parameter.js", "q3", "r3").
+saw[v8]("put-for-a-parameter.js", "t2", "g2").
+saw[v8]("put-for-a-parameter.js", "t2-other", "p2").
+saw[v8]("put-for-a-parameter.js", "t3", "g3").
+saw[v8]("put-for-a-parameter.js", "t5", "g5").
+saw[v8]("put-for-a-parameter.js", "through", "g2").
 saw[v8]("reflect.js", "accessor", "g1!").
 saw[v8]("reflect.js", "aliased", "viaAlias").
 saw[v8]("reflect.js", "cfgHost", "h1").

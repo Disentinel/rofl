@@ -2,7 +2,7 @@
 // function zq_ffi is printed as `hit ffi <text>` for the trace to read.
 use std::ffi::CStr;
 use std::os::raw::c_char;
-use tnt::cases;
+use tnt::{cases, checks, ways};
 
 #[no_mangle]
 pub extern "C" fn zq_ffi(p: *const c_char) {
@@ -41,6 +41,44 @@ fn main() {
         "clean_stdout" => cases::clean_stdout(),
         "clean_body" => cases::clean_body(),
         "clean_field_other" => cases::clean_field_other(),
+        "clean_no_dots" => checks::clean_no_dots(),
+        "tainted_wants_dots" => checks::tainted_wants_dots(),
+        "tainted_no_dots_but_rooted" => checks::tainted_no_dots_but_rooted(),
+        "clean_all_normal" => checks::clean_all_normal(),
+        "clean_any_parent" => checks::clean_any_parent(),
+        "tainted_any_parent_but_rooted" => checks::tainted_any_parent_but_rooted(),
+        "tainted_any_normal" => checks::tainted_any_normal(),
+        "clean_judge" => checks::clean_judge(),
+        "tainted_other_judge" => checks::tainted_other_judge(),
+        "clean_built_of_names" => checks::clean_built_of_names(),
+        "tainted_built_of_parts" => checks::tainted_built_of_parts(),
+        "clean_refused" => checks::clean_refused(),
+        "tainted_unheard" => checks::tainted_unheard(),
+        "tainted_passed_over" => checks::tainted_passed_over(),
+        "clean_file_name" => checks::clean_file_name(),
+        "clean_under_root" => checks::clean_under_root(),
+        "tainted_starts_with" => checks::tainted_starts_with(),
+        "clean_letters" => checks::clean_letters(),
+        "tainted_letters_and_slash" => checks::tainted_letters_and_slash(),
+        "clean_segments" => checks::clean_segments(),
+        "clean_one_of" => checks::clean_one_of(),
+        "clean_one_name" => checks::clean_one_name(),
+        "tainted_written_after" => checks::tainted_written_after(),
+        "clean_after_dashes" => checks::clean_after_dashes(),
+        "clean_no_dash" => checks::clean_no_dash(),
+        "tainted_flag" => checks::tainted_flag(),
+        "tainted_shell_after_dash_check" => checks::tainted_shell_after_dash_check(),
+        "tainted_link" => ways::tainted_link(),
+        "clean_link" => ways::clean_link(),
+        "clean_link_by_type" => ways::clean_link_by_type(),
+        "tainted_link_followed" => ways::tainted_link_followed(),
+        "tainted_open_options" => ways::tainted_open_options(),
+        "tainted_other_name" => ways::tainted_other_name(),
+        "tainted_copy_to" => ways::tainted_copy_to(),
+        "tainted_mapped" => ways::tainted_mapped(),
+        "tainted_half" => ways::tainted_half(),
+        "clean_error_text" => ways::clean_error_text(),
+        "clean_built_beside" => ways::clean_built_beside(),
         other => panic!("no case {other}"),
     }
 }

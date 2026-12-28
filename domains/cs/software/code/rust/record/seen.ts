@@ -48,7 +48,7 @@ export function seen(log: string, dir: string, tree: string) {
   const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
   // the type written whole, `Reg u8` of `<bits::Reg<u8>>::new`; `Reg` alone is of what its parameter is by default
   const wholeWord = (sym: string) => {
-    const t = (/^<(.*?)>+(?: as .*)?::\w+(?:<.*)?$/.exec(sym)?.[1] ?? '').replace(/ as .*/, '').replace(/\[[0-9a-f]{16}\]/g, '').replace(/\w+::/g, '').replace(/Atomic<(\w)(\w*)>?/g, (_, a, b) => `Atomic${a.toUpperCase()}${b}`).match(/\w+/g) ?? [];
+    const t = (/^<(.*?)>+(?: as .*)?::\w+(?:<.*)?$/.exec(sym)?.[1] ?? '').replace(/ as .*/, '').replace(/\[[0-9a-f]{16}\]/g, '').replace(/\w+::/g, '').match(/\w+/g) ?? [];
     return (t.length === 1 ? [t[0], ...byDefault.get(t[0]) ?? []] : t).join(' ');
   };
   const byDefault = new Map<string, string[]>();
@@ -74,17 +74,20 @@ export function seen(log: string, dir: string, tree: string) {
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
     const impl = implOf(id);
-    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', self: (words(typeOf.get(impl)).match(/\w+/g) ?? []).join(' '), by: givenTo(impl), tr: traitName(impl) });
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^(src|tests)\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', self: (words(typeOf.get(impl)).match(/\w+/g) ?? []).join(' '), by: givenTo(impl), tr: traitName(impl) });
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
-  const named = (every: Fn[], whole: string) => { const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : /-\d+\.\d/.test(every[0].file) ? every.filter((x) => !x.within) : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
-    const full = wholeWord(sym), twin = full && of.find((x) => x.of === w && x.self === full);
-    if (twin) return twin;
+  // `AtomicU8` is `Atomic<u8>` to the compiler, and `_` the constant a macro of another package writes its items into
+  const plainly = (sym: string) => sym.replace(/\bAtomic<(\w)(\w*)>/g, (_, a, b) => `Atomic${a.toUpperCase()}${b}`).replace(/::_(?=::)/g, '');
+  const named = (every: Fn[], symbol: string) => { const whole = plainly(symbol); const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : /-\d+\.\d/.test(every[0].file) ? every.filter((x) => !x.within) : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
     // two types of one name are told apart by the module
-    return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
+    const there = of.filter((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)), full = wholeWord(sym);
+    return (full && (there.length ? there : of).find((x) => x.of === w && x.self === full)) || (there[0] ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]); };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
+  // `f::{closure#0}` is a closure, `f::<g::{closure#0}>` a function that was handed one
+  const isClosure = (key: string) => /\{closure(#\d+)?\}('\d+)?$/.test(key);
   const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
   const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>(), through = new Set<string>();
   for (const p of fs.readdirSync(log)) {
@@ -96,7 +99,7 @@ export function seen(log: string, dir: string, tree: string) {
         const w = s.split(' ', 1)[0];
         l = w === '*' ? l : w[0] === '+' ? l + +w.slice(1) : w[0] === '-' ? l - +w.slice(1) : +w;
         const key = fl + '\0' + fn;
-        if (n) { (goes.get(key) ?? goes.set(key, new Set()).get(key)!).add(cfl + '\0' + cfn); if (at === fl || inMacro(local(at), l)) calls.push([key, l, cfl + '\0' + cfn, n, at]); n = 0; }
+        if (n) { (goes.get(key) ?? goes.set(key, new Set()).get(key)!).add(cfl + '\0' + cfn); if (at === fl || inMacro(local(at), l)) calls.push([key, l, cfl + '\0' + cfn, n, at]); n = 0; cfl = ''; }
         else if ((at === fl || inMacro(local(at), l)) && l > 0) (lines.get(key) ?? lines.set(key, new Set()).get(key)!).add(l);
         continue;
       }
@@ -110,6 +113,9 @@ export function seen(log: string, dir: string, tree: string) {
       if (k !== 'calls' && k !== 'cfn' && k !== 'cfi' && k !== 'cfl' && k !== 'cob') cfl = '';
     }
     const which = new Map<string, Fn | undefined>();
+    // two calls of `bitflags!` in one file write two `InternalBitFlags` that the compiler names alike
+    const alike = new Map<string, Fn[]>(), lineOf = (x: Fn) => byId.get(x.id)?.from;
+    const near = (key: string, f: Fn) => { const g = own(key); return g && ((alike.get(key) ?? []).find((x) => lineOf(x) === lineOf(f)) ?? g); };
     const own = (key: string) => {
       if (!which.has(key)) {
         // a line of it may be another's, written into it by the compiler: the function is the one of its name;
@@ -119,6 +125,8 @@ export function seen(log: string, dir: string, tree: string) {
         // `forward!(bool map)` writes every function from one line of the macro on, and to the compiler each ends where its own arguments do
         const same = all.filter((x) => x.name === name), some = same.length || !f ? same : (fns.get(f) ?? []).filter((x) => x.name === name && all.some((y) => y.from === x.from));
         which.set(key, some.length > 1 ? named(some, path) : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
+        const g = which.get(key);
+        if (g && some.length > 1) alike.set(key, some.filter((x) => (['of', 'home', 'self', 'by', 'tr', 'within', 'file', 'from', 'to'] as const).every((k) => x[k] === g[k])));
       }
       return which.get(key);
     };
@@ -151,7 +159,7 @@ export function seen(log: string, dir: string, tree: string) {
           const k = todo.pop()!; if (/^<?(core::fmt::write|alloc::fmt::format|std::io::stdio|std::panicking|std::thread|test::|core::fmt::builders|hashbrown::raw::(RawTableInner|inner::RawTableInner))/.test(k.split('\0')[1])) continue;
           for (const b of goes.get(k) ?? []) {
             const g = own(b);
-            if (g) { if (!/\{closure/.test(b.split('\0')[1])) found.add(g.id); }
+            if (g) { if (!isClosure(b)) found.add(g.id); }
             else if (!met.has(b)) { met.add(b); todo.push(b); }
           }
         }
@@ -160,11 +168,11 @@ export function seen(log: string, dir: string, tree: string) {
       return behind.get(key)!;
     };
     for (const [a, l, b, n, at] of calls) {
-      const file = local(at), f = own(a) && ((file && inner(file, l, a.split('\0')[1])) ?? (inMacro(file, l) && !source(file!, l).startsWith('#[') ? own(a) : undefined)), g = own(b);
+      const file = local(at), f = own(a) && ((file && inner(file, l, a.split('\0')[1])) ?? (inMacro(file, l) && !source(file!, l).startsWith('#[') ? own(a) : undefined)), g = f && near(b, f);
       if (f && !g && !/^core::(ptr::drop_in_place|ptr::drop_glue|mem::drop)/.test(b.split('\0')[1])) for (const h of reach(b)) through.add(`"${f.id}", ${l}, "${h}"`);
       // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
-      if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
+      if (!f || !g || isClosure(b)) continue;
       if (f.id === g.id && (l === f.from || l === g.from)) continue;                    // the shim `#[test]` starts its function by
       const k = `"${f.id}", ${l}, "${g.id}"`;
       pairs.set(k, (pairs.get(k) ?? 0) + n);

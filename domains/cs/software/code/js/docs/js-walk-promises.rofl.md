@@ -22,10 +22,9 @@ Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts)
 - from js-callgraph, in the code: [expr_class](js-callgraph.rofl.md#expr_class), [resolves](js-callgraph.rofl.md#resolves)
-- from js-callgraph, in the flow: [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-dataflow, in the code: [binder](js-dataflow.rofl.md#binder), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
@@ -33,6 +32,7 @@ Reads:
 - from js-prototypes: [in_class](js-prototypes.rofl.md#in_class)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint-checks, in the taint: [settled_in](js-taint-checks.rofl.md#settled_in)
 - from js-text: [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_then](js-text.rofl.md#x_then)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-forms: [stands_here](js-walk-forms.rofl.md#stands_here), [then_does](js-walk-forms.rofl.md#then_does)
@@ -67,7 +67,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`made_promise`](#made_promise)(X, N);
    - D [binds](js-dataflow.rofl.md#binder) some name to a node X in some file;
    - C [sees](js-dataflow.rofl.md#sees_binder) D;
-   - unless [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - unless [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
 7. if all of:
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
    - F [returns](js-dataflow.rofl.md#returns) a node E;
@@ -161,10 +161,10 @@ A node is the value of a node V if [`own_read`](js-dataflow.rofl.md#own_read)(it
    - [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, J) in the walk;
    - L is 0.
 
-<a id="settled_in"></a>`settled_in`(C, I, J, L) if [`settled_to`](#settled_to)(F, I, J, L) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F).
+`settled_in`(C, I, J, L), in the walk if [`settled_to`](#settled_to)(F, I, J, L) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F).
 
 `handed_by`(G, L, X) if all of:
-  - [`settled_in`](#settled_in)(C, I, J, L);
+  - [`settled_in`](js-taint-checks.rofl.md#settled_in)(C, I, J, L) in the walk;
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
   - C [gets](js-jsx.rofl.md#arg) at an index J a node B;
   - B [holds the node](js-dataflow.rofl.md#node_of) G;
