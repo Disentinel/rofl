@@ -26,6 +26,7 @@ lint_inside(T, "dres/1.1", X) :- cs_part(T), T = dres(X).
 lint_inside(T, "eff/2.1", X) :- cs_part(T), T = eff(X, _).
 lint_inside(T, "eff/2.2", X) :- cs_part(T), T = eff(_, X).
 lint_inside(T, "fmt/1.1", X) :- cs_part(T), T = fmt(X).
+lint_inside(T, "unit/1.1", X) :- cs_part(T), T = unit(X).
 lint_inside(T, "h/2.1", X) :- cs_part(T), T = h(X, _).
 lint_inside(T, "h/2.2", X) :- cs_part(T), T = h(_, X).
 lint_inside(T, "node/1.1", X) :- cs_part(T), T = node(X).

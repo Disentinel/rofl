@@ -27,7 +27,21 @@ val[rust](C, V) :- ext_call[rust](C, Q, N), str_from(Q, N), nth[tree](C, 0, A), 
 val[rust](C, lit(""))  :- ext_call[rust](C, "String", "new").
 
 -- ===================================================================== THE FORMS
-str_like[rust](X) :- may_be_lit[flow](X, V), string is type_of(V).
+str_like[rust](X) :- val[rust](X, lit(V)), string is type_of(V).
+-- some text comes to X, whichever: which one reaches a branch is asked of these (entries.rofl), so they do not ask it back
+str_like[rust](X) :- text_at[rust](X), not no_text_at[rust](X).
+no_text_at[rust](X) :- kind_at[rust](X, number).
+no_text_at[rust](X) :- kind_at[rust](X, truth).
+text_at[rust](X) :- val[rust](X, in(F, I)), text_in[rust](F, I).
+text_at[rust](X) :- val[rust](X, inf(F, I, K)), text_in_field[rust](F, I, K).
+text_at[rust](B) :- held_later[rust](B, V), str_like[rust](V).
+text_in[rust](F, I) :- entered[rust](F, I, lit(V)), string is type_of(V), not no_text_in[rust](F, I).
+text_in[rust](F, I) :- entered_from[rust](F, I, F2, I2), text_in[rust](F2, I2), not no_text_in[rust](F, I).
+text_in[rust](F, I) :- entered_field[rust](F, I, F2, I2, K), text_in_field[rust](F2, I2, K), not no_text_in[rust](F, I).
+no_text_in[rust](F, I) :- param[value](F, I, P), no_text_at[rust](P).
+text_in_field[rust](F, I, K) :- asked_on[rust](Ob, K, F, I), text_field[rust](Ob, K).
+text_field[rust](Ob, K) :- fv[rust](Ob, K, lit(V)), string is type_of(V).
+text_field[rust](Ob, K) :- field_from[rust](Ob, K, F, J), text_in[rust](F, J).
 str_like[rust](X) :- val[rust](X, str(_)).
 macro_of[rust](M, Name) :- callee[value](M, N), ref[value](N, Name), mark[value](M, call).
 

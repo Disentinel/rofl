@@ -1837,10 +1837,12 @@ objects made there (a struct, a variant, a tuple) that may come to E, a read of 
 (`domains/cs/software/code/rust/order.rofl`); `value_open[flow](E)`
 (`domains/cs/software/code/rust/unknown.rofl`) says there may be more, and `unknown_from[rust](E, Why)` is a place where that
 starts: `call` (what it runs is not known), `computed`, `input` (nothing in the crate fills the parameter), `unread`,
-`written`. An E that is not open is a claim, these are all of them:
+`written`. A text the model names at E, and whose way there passes a condition it does not read, is `value_unsure[flow](E, V)`: "do not
+know" (`domains/cs/software/code/rust/entries.rofl`). Where it reads the condition (a variant, a text or a flag the function was
+handed) a branch has the inputs of the calls that open it and no other. An E that is not open is a claim, these are all of them:
 `rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
-beside what 28 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
-(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 41, 7, 0, 7 of 48).
+beside what 51 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 65, 7, 0, 8 of 72).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To

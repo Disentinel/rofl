@@ -194,6 +194,155 @@ fn in_turn(mut text: &str, again: bool) {
     at("turn_field", pair.0);
 }
 
+// a branch only one call opens holds what that call brought: read off a variant, a field of a variant, a flag, a word
+#[derive(Clone, Copy)]
+enum Kind {
+    Plain,
+    Fancy,
+}
+enum Want {
+    Short,
+    Long,
+    Exact(Kind),
+}
+fn exact(kind: Kind) -> Want {
+    Want::Exact(kind)
+}
+fn picked(n: usize) -> Want {
+    [Want::Short, Want::Long].into_iter().nth(n).unwrap()
+}
+fn check_all(text: &str, items: &[Want]) {
+    read_all(text, items);
+}
+fn read_all(text: &str, items: &[Want]) {
+    for item in items {
+        match item {
+            Want::Short => at("gate_short", text),
+            Want::Long => long(text),
+            Want::Exact(kind) => match kind {
+                Kind::Plain => at("gate_plain", text),
+                Kind::Fancy => at("gate_fancy", text),
+            },
+        }
+    }
+}
+fn long(text: &str) {
+    at("gate_long", text);
+}
+fn by_flag(text: &str, on: bool) {
+    if on {
+        at("gate_on", text);
+    } else {
+        at("gate_off", text);
+    }
+}
+fn by_word(text: &str, word: &str) {
+    match word {
+        "a" => at("gate_word", text),
+        "b" | "c" => at("gate_words", text),
+        _ => at("gate_rest", text),
+    }
+}
+// what looks like that, and is not: the flag is turned, the item written over, the test is a count
+fn turned(text: &str, mut on: bool) {
+    on = !on;
+    if on {
+        at("gate_turned", text);
+    }
+}
+fn rewritten(text: &str, want: &mut Want) {
+    *want = Want::Long;
+    match want {
+        Want::Long => at("gate_rewritten", text),
+        _ => at("gate_never", text),
+    }
+}
+fn change(want: &mut Want) {
+    *want = Want::Long;
+}
+fn sent_on(text: &str, want: &mut Want) {
+    change(want);
+    match want {
+        Want::Long => at("gate_sent_on", text),
+        _ => at("gate_not_sent", text),
+    }
+}
+impl Want {
+    fn turn(&mut self, text: &str) {
+        *self = Want::Long;
+        match self {
+            Want::Long => at("gate_self", text),
+            _ => at("gate_no_self", text),
+        }
+    }
+    fn turn_by(&mut self, text: &str) {
+        self.turn("inner");
+        match self {
+            Want::Long => at("gate_self_by", text),
+            _ => at("gate_no_self_by", text),
+        }
+    }
+}
+fn swapped(text: &str, mut want: Want) {
+    let _ = std::mem::replace(&mut want, Want::Long);
+    if let Want::Long = want {
+        at("gate_swapped", text);
+    }
+}
+fn swapped_on(text: &str, want: &mut Want) {
+    let _ = std::mem::replace(want, Want::Long);
+    if let Want::Long = want {
+        at("gate_swapped_on", text);
+    }
+}
+fn by_length(text: &str) {
+    if text.len() > 4 {
+        at("gate_length", text);
+    }
+}
+// one call runs whatever function it is asked on
+trait Run {
+    fn run(&self, text: &str);
+}
+impl<F: Fn(&str)> Run for F {
+    fn run(&self, text: &str) {
+        self(text)
+    }
+}
+fn first(text: &str) {
+    at("own_first", text);
+}
+fn second(text: &str) {
+    at("own_second", text);
+}
+fn branches() {
+    check_all("brief", &[Want::Short]);
+    check_all("lengthy", &[Want::Long]);
+    check_all("both", &[Want::Short, Want::Long]);
+    check_all("plain", &[exact(Kind::Plain)]);
+    check_all("fancy", &[exact(Kind::Fancy)]);
+    check_all("any", &[picked(1)]);
+    let mut lent = Want::Short;
+    change(&mut lent);
+    check_all("changed", &[lent]);
+    by_flag("yes", true);
+    by_flag("no", false);
+    by_word("one", "a");
+    by_word("two", "b");
+    by_word("three", "z");
+    turned("kept", false);
+    rewritten("over", &mut Want::Short);
+    sent_on("sent", &mut Want::Short);
+    Want::Short.turn("turned");
+    Want::Short.turn_by("by turn");
+    swapped("swap", Want::Short);
+    swapped_on("swap on", &mut Want::Short);
+    by_length("longer");
+    by_length("tiny");
+    first.run("to first");
+    second.run("to second");
+}
+
 fn main() {
     for n in 0..3 {
         show(&lex(n));
@@ -210,5 +359,6 @@ fn main() {
     computed(" padded ");
     in_turn("whole", true);
     in_turn("whole", false);
+    branches();
     at("escaped", "tab\there \u{41}");
 }
