@@ -203,6 +203,27 @@ fn a_whole_evaluation_is_told_too() {
     assert!(v.get("changes").is_none(), "{v}");
 }
 
+/// A rule in or out of a world held is told as the diff too, by what it moved: of a relation no rule read before it, or
+/// that came after the world was evaluated, of one it is the first to conclude beside the facts given of it, and with facts in the same edit.
+#[test]
+fn a_rule_in_or_out_is_told_as_the_diff() {
+    let mut s = Serve::new();
+    let id = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+    let rels: [(&str, Option<&str>); 6] = [("late", None), ("loose", None), ("mine", None), ("q", None), ("edge", None), ("p", None)];
+    s.ask(json!({ "op": "load", "session": id, "rofl": "p(X) :- edge(X, Y).\nedge(a, b). edge(b, c).\nloose(a). loose(z). mine(z).\n" }));
+    s.ask(json!({ "op": "evaluate", "session": id }));
+    s.ask(json!({ "op": "watch", "session": id, "rels": rels.iter().map(|r| json!({ "rel": r.0 })).collect::<Vec<_>>() }));
+    let mut before = read(&mut s, id, &rels);
+    let (first, own, both) = ("q(X) :- loose(X).", "mine(X) :- edge(X, Y).", "q(X) :- mine(X), not loose(X).");
+    for (out, rofl) in [(vec![], first), (vec!["loose(a)"], ""), (vec![], own), (vec![first], both), (vec![], "loose(b). edge(d, a)."), (vec![own], "mine(e)."), (vec![both, "mine(z)"], first), (vec![first], ""), (vec![], "late(a). late(b)."), (vec!["late(b)"], "q(X) :- late(X). late(c).")] {
+        let v = s.ask(json!({ "op": "edit", "session": id, "out": out, "rofl": rofl }));
+        assert_eq!(v["full"], Value::Null, "{v}");
+        let after = read(&mut s, id, &rels);
+        assert_eq!(told(&v), diff(&before, &after), "out {out:?}, in {rofl:?}: {v}");
+        before = after;
+    }
+}
+
 struct Rng(u64);
 impl Rng {
     fn below(&mut self, n: u64) -> u64 {

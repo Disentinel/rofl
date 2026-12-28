@@ -137,6 +137,7 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
     super::put(&a, text_of(given));
     let mut argv: Vec<String> = Vec::new();
     let mut args = super::argv();
+    let on = flag == "--cells-round" && super::argv().any(|x| x == "--resume");
     while let Some(x) = args.next() {
         match x.as_str() {
             // a world below is fed with the rest of what these rounds are given; any other evaluates it
@@ -145,6 +146,10 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
             }
             "--below-of" | "--cells-round" => {
                 args.next();
+                args.next();
+            }
+            // (a world taken on runs the rules it was kept with beside what is asked now: the cells are of them all)
+            "--asks" if on => {
                 args.next();
             }
             // (a round answers this run, which is the one that stays)

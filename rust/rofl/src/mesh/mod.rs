@@ -35,6 +35,7 @@ pub mod warm;
 mod wfs;
 pub(crate) mod why;
 pub use why::UNGROUND;
+mod text_order;
 mod whynot;
 pub(crate) mod wn;
 mod world;
@@ -74,7 +75,39 @@ static HANDED: std::sync::Mutex<Option<crate::session::Session>> = std::sync::Mu
 pub static HANDED_WHYNOT: std::sync::Mutex<Vec<((String, bool), Option<(String, bool)>)>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> = std::sync::Mutex::new(Vec::new());
 /// Under `--keys`, every fact of the world handed, as `--state` prints it: what an excise compares.
-pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
+pub static HANDED_KEYS: std::sync::Mutex<Option<Keys>> = std::sync::Mutex::new(None);
+/// The facts of a world by relation (`rel[book]`), a value by its number, which names it in every world of a process.
+#[derive(Default)]
+pub struct Keys(std::collections::BTreeMap<String, HashSet<Vec<u64>>>);
+
+impl Keys {
+    /// The facts held here and not in `other`, of the relations `shown` says yes of, in the order of their texts.
+    pub fn less(&self, other: &Keys, shown: impl Fn(&str) -> bool) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (name, rows) in self.0.iter().filter(|(n, _)| shown(n.split('[').next().unwrap_or(n))) {
+            let was = other.0.get(name);
+            let gone: Vec<&Vec<u64>> = rows.iter().filter(|r| !was.is_some_and(|w| w.contains(*r))).collect();
+            out.extend(texts(name, gone.iter().map(|r| r.as_slice())));
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// What the world spent on the wall that cut it (`shrug[$kernel]($adhoc,budget,spent(..))`).
+    pub fn cut_at(&self) -> Option<String> {
+        let shrugs = self.0.get("shrug[$kernel]")?;
+        let (adhoc, budget) = (val::dict().atom("$adhoc"), val::dict().atom("budget"));
+        let mut spent: Vec<String> = shrugs.iter().filter(|r| r.len() == 3 && r[0] == adhoc && r[1] == budget).map(|r| {
+            let mut s = String::new();
+            val::dict().canon(r[2], &mut s);
+            s
+        }).collect();
+        spent.sort();
+        spent.into_iter().next()
+    }
+}
+
 /// The questions asked of a world handed that mesh answered from its rows: the question, its answer and where its
 /// values are placed.
 pub type Told = (String, crate::session::Answer, Vec<(String, Vec<String>)>);
@@ -183,7 +216,7 @@ struct Scope {
     handed: Option<crate::session::Session>,
     handed_whynot: Vec<((String, bool), Option<(String, bool)>)>,
     handed_why: Vec<((String, bool), (String, bool))>,
-    handed_keys: Option<std::collections::BTreeSet<String>>,
+    handed_keys: Option<Keys>,
     handed_ask: Vec<Told>,
     handed_excise: Vec<Excised>,
     handed_rows: Option<image::Image>,
@@ -273,6 +306,32 @@ impl Scope {
     }
 }
 
+/// Each row of a relation as a fact is written.
+fn texts<'a>(name: &str, rows: impl Iterator<Item = &'a [u64]>) -> Vec<String> {
+    let d = val::dict();
+    let mut lines: Vec<String> = Vec::new();
+    // (a long term written is a part of others: the line it is in, and where)
+    let mut long: HashMap<u64, (usize, std::ops::Range<usize>)> = HashMap::default();
+    let mut here = Vec::new();
+    for row in rows {
+        let mut s = format!("{name}(");
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                s.push(',');
+            }
+            let from = s.len();
+            d.canon_from(*v, &mut s, |v| if long.is_empty() { None } else { long.get(&v).map(|(l, at)| &lines[*l][at.clone()]) });
+            if val::is_func(*v) && s.len() - from > 256 {
+                here.push((*v, (lines.len(), from..s.len())));
+            }
+        }
+        s.push(')');
+        lines.push(s);
+        long.extend(here.drain(..));
+    }
+    lines
+}
+
 /// A relation's rows as the state says them: a fact a line, sorted; none for mesh's own relations.
 fn state_lines(name: &str, arity: usize, n: usize, rows: &[u64]) -> Vec<String> {
     if name.contains('@') || name.starts_with('$') {
@@ -281,18 +340,7 @@ fn state_lines(name: &str, arity: usize, n: usize, rows: &[u64]) -> Vec<String> 
     if arity == 0 {
         return if n > 0 { vec![format!("{name}()")] } else { Vec::new() };
     }
-    let d = val::dict();
-    let mut lines: Vec<String> = rows.chunks(arity).map(|row| {
-        let mut s = format!("{name}(");
-        for (j, v) in row.iter().enumerate() {
-            if j > 0 {
-                s.push(',');
-            }
-            d.canon(*v, &mut s);
-        }
-        s.push(')');
-        s
-    }).collect();
+    let mut lines = texts(name, rows.chunks(arity));
     lines.sort();
     lines
 }
@@ -644,9 +692,10 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
 /// derivations those its rules found, the bytes the workers' tables hold.
 fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut crate::term::Heap) -> crate::structures::Census {
     let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
-    let order = whynot::TextOrder::new(prog, &Shard::of(sets));
+    let order = text_order::TextOrder::new(prog, &Shard::of(sets));
     let kept = whynot::Facts::of(prog);
     let mut facts = Vec::new();
+    let mut terms = whynot::Terms::default();
     let mut bytes = 0;
     for (rel, r) in prog.rels.iter().enumerate() {
         let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
@@ -677,7 +726,7 @@ fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec
                 ws.sort_unstable();
                 ws.dedup();
                 let firings = ws.len();
-                let args = row.iter().map(|v| whynot::term_in(h, *v)).collect();
+                let args = row.iter().map(|v| whynot::term_of(&mut (&mut *h, &mut terms), *v)).collect();
                 facts.push(crate::structures::Fact { rel: rs, persp: ps, args, base: given.contains(&(r.name.as_str(), row)), firings });
             }
         }
@@ -762,21 +811,14 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     }
     let out: Vec<(usize, Vec<u64>)> = b0.difference(&b1).map(|(n, a, r)| prog.rel_ix.get(&(n.clone(), *a)).map(|&i| (i, r.clone()))).collect::<Option<_>>()?;
     let gone = delta::retract(prog, sets, &out)?;
-    let d = val::dict();
-    let mut removed: Vec<String> = gone.iter().filter(|(rel, _)| {
+    let mut by: BTreeMap<&str, Vec<&[u64]>> = BTreeMap::new();
+    for (rel, row) in &gone {
         let n = &prog.rels[*rel].name;
-        !(n.starts_with('$') || n.contains("$lat") || n.contains("$wfs[") || n.contains('@'))
-    }).map(|(rel, row)| {
-        let mut s = format!("{}(", prog.rels[*rel].name);
-        for (j, v) in row.iter().enumerate() {
-            if j > 0 {
-                s.push(',');
-            }
-            d.canon(*v, &mut s);
+        if !(n.starts_with('$') || n.contains("$lat") || n.contains("$wfs[") || n.contains('@')) {
+            by.entry(n).or_default().push(row);
         }
-        s.push(')');
-        s
-    }).collect();
+    }
+    let mut removed: Vec<String> = by.into_iter().flat_map(|(n, rows)| texts(n, rows.into_iter())).collect();
     removed.sort();
     removed.dedup();
     Some((removed, Vec::new()))
@@ -1134,7 +1176,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
     // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
     let (Some(mut s), true) = (s, rows.is_some() || hold) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
     let mut h = std::mem::take(&mut s.eval.h);
-    let mut args = Vec::new();
+    let (mut args, mut terms) = (Vec::new(), whynot::Terms::default());
     for r in rows.iter().flat_map(|r| r.rows()) {
         let Some((rel, book)) = r.name.split_once('[') else { continue };
         if rel.contains(['$', '@']) {
@@ -1143,7 +1185,7 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
         let (rel, persp) = (h.intern(rel), h.intern(book.trim_end_matches(']')));
         for row in r.rows.chunks(r.arity.max(1)).take(if r.arity == 0 { r.n.min(1) } else { usize::MAX }) {
             args.clear();
-            args.extend(row.iter().take(r.arity).map(|v| whynot::term_in(&mut h, *v)));
+            args.extend(row.iter().take(r.arity).map(|v| whynot::term_of(&mut (&mut h, &mut terms), *v)));
             s.eval.store.put(&h, rel, persp, &args, 0);
         }
     }
@@ -1364,6 +1406,8 @@ pub fn main(args: Vec<String>) {
     // the relations a question unfolds: views, and those answered on demand with an answer that is not ground
     let mut on_demand: BTreeMap<(String, usize), Vec<String>> = Default::default();
     let mut session: Option<crate::session::Session> = None;
+    // what a world that takes its changes itself says its cells sealed at
+    let mut rounds: Option<warm::Rounds> = None;
     let mut called: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
@@ -1645,6 +1689,9 @@ pub fn main(args: Vec<String>) {
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 let out = |n: &str| n.starts_with("want_key[") || n.starts_with("scan_request[");
                 asks_out = w.rules.iter().any(|r| out(&r.head.rel)) || w.facts.iter().any(|(n, _, rows)| out(n) && !rows.is_empty());
+                if (resident || WARM.load(std::sync::atomic::Ordering::Relaxed)) && w.rules.iter().any(|r| r.reads(&warm::is_cell)) {
+                    rounds = Some(w.session.eval.rounds_by_name());
+                }
                 if HAND.load(std::sync::atomic::Ordering::Relaxed) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata || asks_out {
                     session = Some(w.session);
                 }
@@ -2035,8 +2082,10 @@ pub fn main(args: Vec<String>) {
     // (or a walk over a world that keeps none: mesh/sought.rs)
     let sought = in_place_tried && resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
+    let mut stood: Option<warm::Stood> = None;
     let mut goes_on = GOES_ON.lock().unwrap().take_if(|_| resume_from.as_deref() == Some(ON_HELD));
-    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some());
+    let says_asked = reads_cells && first && (resident || WARM.load(std::sync::atomic::Ordering::Relaxed));
+    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some(), says_asked);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
     let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok()).map(Arc::new);
@@ -2367,7 +2416,12 @@ pub fn main(args: Vec<String>) {
             }
             let mut st = if let Some(h) = goes_on.take() {
                 aged = h.aged;
-                resume::go_on(&prog, workers, &h.kinds, h.kept)?
+                let was = warm::stood(&h.kept.sets);
+                let st = resume::go_on(&prog, workers, &h.kinds, h.kept)?;
+                // (rows placed anew are not told from those a rule made)
+                let same = warm::stood(&st.sets).iter().zip(&was).all(|(now, was)| now.starts_with(was)) && st.sets.len() == was.len();
+                stood = same.then_some(was);
+                st
             } else {
             let img = image::read(f)?;
             aged = img.aged;
@@ -2583,8 +2637,8 @@ pub fn main(args: Vec<String>) {
         if unknowns_given || !prog.ds.is_empty() {
             declined("the world says what it does not know");
         }
-        // (they are read off an evaluation whole, which an edit of a live world does not make: they would stay as they were)
-        if resident && reads_cells {
+        // (they are read off an evaluation whole, which an edit of a live world does not make: off what it holds, where that says them)
+        if resident && reads_cells && (sealed || !warm::cells_apart(&prog)) {
             declined("its rules read the cells of its aggregates as facts");
         }
         let mut rels: [Vec<usize>; 2] = Default::default();
@@ -3049,7 +3103,7 @@ pub fn main(args: Vec<String>) {
                                             let mut hs = SHARE_HOMES.lock().unwrap();
                                             hs.resize(val::HOMES, 0);
                                             for set in wk.cx.sets.iter().filter(|s| s.w > 0) {
-                                                for row in set.rows[..set.n * set.w].chunks(set.w) {
+                                                for row in (0..set.n).map(|i| set.row(i)) {
                                                     if let Some(m) = val::home(row[0]) {
                                                         hs[m as usize] += 1;
                                                     }
@@ -3093,11 +3147,11 @@ pub fn main(args: Vec<String>) {
                                         });
                                         for &(i, _) in &wk.prog.ds {
                                             let u = &wk.cx.usets[i];
-                                            unk_rows.lock().unwrap().push((i, u.rows[..u.n * u.w].to_vec()));
+                                            unk_rows.lock().unwrap().push((i, u.rows.words().copied().collect()));
                                         }
                                         if below_child {
                                             for (i, u) in wk.cx.usets.iter().enumerate().filter(|(_, u)| u.n > 0 && u.w > 0) {
-                                                unk_rows.lock().unwrap().push((i | 1 << 42, u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()));
+                                                unk_rows.lock().unwrap().push((i | 1 << 42, (0..u.n).map(|k| u.row(k)).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()));
                                             }
                                         }
                                         if all_unk || why_unk {
@@ -3106,7 +3160,7 @@ pub fn main(args: Vec<String>) {
                                                 let rows: Vec<u64> = if u.w == 0 {
                                                     if wk.cx.sets[i].n > 0 { continue } else { Vec::new() }
                                                 } else {
-                                                    u.rows[..u.n * u.w].chunks(u.w).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
+                                                    (0..u.n).map(|k| u.row(k)).filter(|r| !wk.cx.sets[i].contains(r)).flatten().copied().collect()
                                                 };
                                                 if u.w == 0 || !rows.is_empty() {
                                                     unk_rows.lock().unwrap().push((i | if all_unk { 1 << 40 } else { 1 << 41 }, rows));
@@ -3242,7 +3296,7 @@ pub fn main(args: Vec<String>) {
         ds_cycle();
         let shrugs = live::Shrugs { rules: rules.clone(), undefined: wfs_undefined.clone(), stated: stated.clone() };
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs, cells: None };
         live.say_unknown(&late_holes.lock().unwrap());
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
@@ -3253,6 +3307,13 @@ pub fn main(args: Vec<String>) {
             eprintln!("live: the first change taken in {:.2} s", t1.elapsed().as_secs_f64());
             if eval::trace() {
                 eprintln!("rss with the first change: {} MB, {} words of base facts", rss_mb(), live.base.iter().map(|x| x.2.len()).sum::<usize>());
+            }
+        }
+        // (from here on each change says what it moved of them, by what the world holds: as they were given it so far)
+        if reads_cells {
+            if let Err(e) = live.reads_cells(rounds.take().unwrap_or_default()) {
+                eprintln!("live: {e}");
+                std::process::exit(70);
             }
         }
         eval::DEADLINE.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -4043,29 +4104,17 @@ pub fn main(args: Vec<String>) {
             }
         }
         if keys {
-            let d = val::dict();
-            let mut all = std::collections::BTreeSet::new();
+            let mut all = Keys::default();
             for (i, r) in prog.rels.iter().enumerate() {
                 if r.name.starts_with("$lat") || r.name.contains("$wfs[") || r.name.contains('@') || r.name.starts_with('$') {
                     continue;
                 }
-                let rows = &results[r.fin.unwrap_or(i)].2;
+                let (n, _, rows) = &results[r.fin.unwrap_or(i)];
+                let held = all.0.entry(r.name.clone()).or_default();
                 if r.arity == 0 {
-                    if results[r.fin.unwrap_or(i)].0 > 0 {
-                        all.insert(format!("{}()", r.name));
-                    }
-                    continue;
-                }
-                for row in rows.chunks(r.arity) {
-                    let mut s = format!("{}(", r.name);
-                    for (j, v) in row.iter().enumerate() {
-                        if j > 0 {
-                            s.push(',');
-                        }
-                        d.canon(*v, &mut s);
-                    }
-                    s.push(')');
-                    all.insert(s);
+                    held.extend((*n > 0).then(Vec::new));
+                } else {
+                    held.extend(rows.chunks(r.arity).map(<[u64]>::to_vec));
                 }
             }
             *HANDED_KEYS.lock().unwrap() = Some(all);
@@ -4107,13 +4156,13 @@ pub fn main(args: Vec<String>) {
                 (!known, "it holds an unknown"),
                 (cut, "a wall cut it"),
                 (!prog.wit, "it keeps no derivations"),
-                (reads_cells, "its rules read the cells of its aggregates as facts"),
+                (reads_cells && !(warm::cells_apart(&prog) && rounds.as_ref().is_some_and(|by| warm::cells_given(&prog, &kept_sets.lock().unwrap(), by, &gave))), "a cell of its aggregates its rules read as a fact is not told of what it holds"),
                 (rules_read_shrug, "its rules read what is not known"),
                 (asks_out, "it asks the outside"),
                 (ticks > 0 || staged.is_some(), "it has ticks"),
                 (wfs.is_some(), "it negates in a cycle"),
                 (!prog.held_holes.is_empty() || !prog.moot.is_empty() || !prog.ring_faults.is_empty(), "it was evaluated again with its unknowns told"),
-                (gave.iter().any(|f| !f.2.is_empty()), "what it was given is not all it read"),
+                (gave.iter().any(|f| !(f.2.is_empty() || reads_cells && warm::is_cell(&f.0))), "what it was given is not all it read"),
                 (prog.rels.iter().any(|r| r.name.contains("[profile]")), "it reads its own profile"),
             ];
             let why = why.into_iter().find(|w| w.0).map(|w| w.1).or_else(|| resume::refused(&prog));
@@ -4122,7 +4171,7 @@ pub fn main(args: Vec<String>) {
             }
             why.is_none()
         });
-        let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval)));
+        let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval), rounds.clone()));
         let keep_state = keep_state && warm.is_none();
         let keep = {
             let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
@@ -4209,7 +4258,7 @@ pub fn main(args: Vec<String>) {
                     }
                     img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
                     img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
-                    (img.cut, img.aged) = (cut, aged);
+                    (img.cut, img.aged, img.apart) = (cut, aged, reads_cells && !sealed && warm::cells_apart(&prog));
                     img.stated(said.unwrap_or_default());
                     img
                 })
@@ -4223,7 +4272,8 @@ pub fn main(args: Vec<String>) {
         let img = keep();
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm, moved: None, index: Default::default() });
+            let moved = stood.filter(|_| warm.is_some()).map(|was| warm::moved_on(&prog, &was, &kept_sets.lock().unwrap()));
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed), warm, moved, index: Default::default() });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }
@@ -4887,7 +4937,7 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
 /// Whether each row of `set` is a fact of its relation: none a change took out, none an answer open at a place (which a
 /// relation not open that reads one holds too).
 fn all_facts(set: &store::Set, open: bool) -> bool {
-    set.dead_n == 0 && (open || !set.rows.contains(&eval::any()))
+    set.dead_n == 0 && (open || !set.rows.words().any(|&v| v == eval::any()))
 }
 
 /// The facts of relation `r` one worker holds, put with those of the workers before it.
@@ -4895,9 +4945,11 @@ fn gather_rows(prog: &plan::Program, r: usize, set: &store::Set, gather: bool, e
     let open = prog.rels[r].open;
     if all_facts(set, open) {
         e.0 += set.n;
-        e.1 = hashed(&set.rows, set.w, e.1);
-        if gather || open {
-            e.2.vec().extend_from_slice(&set.rows);
+        for rows in set.rows.parts() {
+            e.1 = hashed(rows, set.w, e.1);
+            if gather || open {
+                e.2.vec().extend_from_slice(rows);
+            }
         }
         return;
     }
@@ -4936,12 +4988,12 @@ fn lend_rows(prog: &plan::Program, sets: &mut [Vec<store::Set>], left: &[(usize,
         let mut all = spill::copy(len * 8, || Vec::with_capacity(len));
         for &w in &of {
             let rows = std::mem::take(&mut sets[w][r].rows);
-            all.extend_from_slice(&rows);
+            rows.parts().iter().for_each(|p| all.extend_from_slice(p));
         }
         (e.0, e.1) = (len / prog.rels[r].arity, hashed(&all, prog.rels[r].arity, 0));
         let all = Arc::new(all);
         for (k, &w) in of.iter().enumerate() {
-            sets[w][r].rows = store::Words::Lent(Arc::clone(&all), if k == 0 { 0 } else { ends[k - 1] }..ends[k]);
+            sets[w][r].rows = store::Words::Lent(Arc::clone(&all), if k == 0 { 0 } else { ends[k - 1] }..ends[k]).into();
         }
         e.2 = store::Words::Lent(all, 0..len);
     }

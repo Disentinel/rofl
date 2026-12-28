@@ -79,6 +79,35 @@ ran[v8]("heirs.js", "hr.b").
 ran[v8]("heirs.js", "sp.1").
 ran[v8]("heirs.js", "sp.2").
 ran[v8]("heirs.js", "sp.base").
+ran[v8]("keys.js", "ab").
+ran[v8]("keys.js", "acd").
+ran[v8]("keys.js", "add").
+ran[v8]("keys.js", "data").
+ran[v8]("keys.js", "dropped").
+ran[v8]("keys.js", "e").
+ran[v8]("keys.js", "fail").
+ran[v8]("keys.js", "fast").
+ran[v8]("keys.js", "gone").
+ran[v8]("keys.js", "h0").
+ran[v8]("keys.js", "h00").
+ran[v8]("keys.js", "h1").
+ran[v8]("keys.js", "h2").
+ran[v8]("keys.js", "l1").
+ran[v8]("keys.js", "l2").
+ran[v8]("keys.js", "left").
+ran[v8]("keys.js", "list").
+ran[v8]("keys.js", "neg").
+ran[v8]("keys.js", "of data").
+ran[v8]("keys.js", "of list").
+ran[v8]("keys.js", "onBasic").
+ran[v8]("keys.js", "one").
+ran[v8]("keys.js", "open").
+ran[v8]("keys.js", "renamed").
+ran[v8]("keys.js", "shut").
+ran[v8]("keys.js", "slow").
+ran[v8]("keys.js", "three").
+ran[v8]("keys.js", "two").
+ran[v8]("keys.js", "wiped").
 ran[v8]("kinds.js", "kd.made").
 ran[v8]("kinds.js", "kd.prun").
 ran[v8]("kinds.js", "kd.qrun").
@@ -486,6 +515,11 @@ saw[v8]("iter.js", "sortCmp", 1).
 saw[v8]("iter.js", "sorted0", "a").
 saw[v8]("iter.js", "sumLen", 3).
 saw[v8]("iter.js", "uniq0", "u").
+saw[v8]("keys.js", "el", "p").
+saw[v8]("keys.js", "node", "Add").
+saw[v8]("keys.js", "sure", 1).
+saw[v8]("keys.js", "to", "b").
+saw[v8]("keys.js", "what", "Open").
 saw[v8]("kinds.js", "kd.p", "P").
 saw[v8]("kinds.js", "kd.pb", "P").
 saw[v8]("kinds.js", "kd.q", "Q").

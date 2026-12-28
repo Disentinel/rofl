@@ -5,7 +5,7 @@
 use super::eval::{self, epoch_of, stratum_of, time, Msg, Shards, Worker};
 use super::held::Held;
 use super::live::Change;
-use super::plan::Program;
+use super::plan::{Program, B};
 use super::pump::{Pump, Went};
 use super::resume::{self, Facts};
 use super::store::{Set, Shard};
@@ -59,7 +59,12 @@ pub struct Warm {
     /// The arrangements and the changes they took, from the first change on.
     shards: Option<(Shards, u64)>,
     promises: Option<Arc<Vec<world::Promise>>>,
+    /// Its rules read the cells of its aggregates as facts: each change is followed by what it moved of them.
+    cells: Option<Rounds>,
 }
+
+/// The round each relation is ranked in by the rules, by name, which a cell is said sealed at.
+pub(super) type Rounds = std::collections::HashMap<String, u32>;
 
 /// Why a world did not take a change.
 pub enum Not {
@@ -75,6 +80,8 @@ pub struct Moved {
     pub rels: Vec<(usize, [Vec<Vec<u64>>; 2])>,
     /// Those of which it is not told apart: a lattice, a closure walked.
     pub whole: Vec<usize>,
+    /// It moved with the rules, in a run that took the world on, and not by a change the world took itself.
+    pub ruled: bool,
 }
 
 const ASSERTED: &str = "asserted_by[$kernel]";
@@ -147,9 +154,9 @@ fn since(mut base: Facts, since: Vec<[Facts; 2]>) -> Facts {
 }
 
 impl Warm {
-    pub fn new(base: Facts, held: Vec<resume::Held>, books: world::Books) -> Warm {
+    pub fn new(base: Facts, held: Vec<resume::Held>, books: world::Books, cells: Option<Rounds>) -> Warm {
         let given = base.iter().map(|f| (f.0.clone(), f.1)).collect();
-        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get() }
+        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get(), cells }
     }
 }
 
@@ -161,14 +168,15 @@ impl Held {
 
     /// The world as another run takes it on (`GOES_ON`), where it kept its state.
     pub fn left(mut self) -> Option<Left> {
-        let w = self.warm.take()?;
+        // (what its cells are under other rules an evaluation whole says)
+        let w = self.warm.take().filter(|w| w.cells.is_none())?;
         let sets = std::mem::take(&mut *self.sets.lock().unwrap());
         Some(self.leaves(sets, since(w.base, w.since), w.held))
     }
 
     /// `left`, of a copy: for a fork of the session, the world held as it was.
     pub fn lent(&self) -> Option<Left> {
-        let w = self.warm.as_ref()?;
+        let w = self.warm.as_ref().filter(|w| w.cells.is_none())?;
         let sets = self.sets.lock().unwrap().clone();
         Some(self.leaves(sets, since(w.base.clone(), w.since.clone()), w.held.clone()))
     }
@@ -290,6 +298,36 @@ impl Held {
     }
 
     fn evaluate(&mut self, gone: &Facts, come: &Facts) -> Result<(), Not> {
+        let was = stood(&self.sets.lock().unwrap());
+        self.round(gone, come)?;
+        let prog = Arc::clone(&self.prog);
+        if let Some(rounds) = self.warm.as_ref().and_then(|w| w.cells.as_ref()) {
+            let [gone, come] = cells_moved(&prog, &self.sets.lock().unwrap(), rounds);
+            drop(prog);
+            if !gone.is_empty() || !come.is_empty() {
+                self.round(&gone, &come).map_err(|e| match e {
+                    Not::Taken(_) => Not::Whole("what it moved of the cells is no change of it".into()),
+                    e => e,
+                })?;
+            }
+        }
+        let (prog, sets) = (Arc::clone(&self.prog), self.sets.lock().unwrap());
+        let moved = moved(&prog, &was, &sets);
+        if let Some(r) = broken(&prog, &sets, &moved) {
+            return Err(Not::Whole(format!("{} breaks what it is declared to be", prog.rels[r].name)));
+        }
+        if let Some(ix) = self.index.get_mut().unwrap().as_mut() {
+            match Arc::get_mut(ix) {
+                Some(ix) => came(&was, &sets, ix),
+                None => *self.index.get_mut().unwrap() = None,
+            }
+        }
+        self.moved = Some(moved);
+        Ok(())
+    }
+
+    /// One change evaluated by the workers.
+    fn round(&mut self, gone: &Facts, come: &Facts) -> Result<(), Not> {
         let strata = self.prog.strata as u64;
         let w = self.warm.as_mut().expect("a warm world");
         let mut sets = self.sets.lock().unwrap();
@@ -307,7 +345,6 @@ impl Held {
         };
         let prog = Arc::clone(&self.prog);
         prog.spent.store(0, Relaxed);
-        let was: Vec<Vec<(usize, Vec<u64>)>> = sets.iter().map(|sh| sh.iter().map(|s| (s.n, s.dead_words().to_vec())).collect()).collect();
         let of: Vec<_> = std::mem::take(&mut *sets).into_iter().zip(std::mem::take(&mut w.held)).zip(dealt(&prog, workers, gone, come)).map(|((s, h), c)| Mutex::new(Some((s, h, c)))).collect();
         let (back, left) = run(&prog, &shards, at, of);
         if let Some(why) = left {
@@ -322,19 +359,72 @@ impl Held {
             return Err(Not::Whole("the change met a wall".into()));
         }
         w.shards = Some((shards, at + 1));
-        let moved = moved(&prog, &was, &sets);
-        if let Some(r) = broken(&prog, &sets, &moved) {
-            return Err(Not::Whole(format!("{} breaks what it is declared to be", prog.rels[r].name)));
-        }
-        if let Some(ix) = self.index.get_mut().unwrap().as_mut() {
-            match Arc::get_mut(ix) {
-                Some(ix) => came(&was, &sets, ix),
-                None => *self.index.get_mut().unwrap() = None,
-            }
-        }
-        self.moved = Some(moved);
         Ok(())
     }
+}
+
+/// Whether `rel` holds the cells of the aggregates, or the members of the lattices, as facts.
+pub(super) fn is_cell(rel: &str) -> bool {
+    super::wfs::CELLS[..super::wfs::NOW].iter().any(|c| c.0 == rel)
+}
+
+/// The cells of the world `sets` hold, as facts: each relation of them with its rows.
+fn cells(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds) -> Vec<Vec<u64>> {
+    let shards = Shard::of(sets);
+    let asked = super::why::asked(prog, &shards);
+    let mut w = super::why::Why::new(prog, &shards, None).ranked(rounds.clone());
+    let now = w.cells(false, &asked);
+    now.into_iter().chain(w.lattice_members()).chain([Vec::new()]).collect()
+}
+
+/// What the world `sets` hold gives of its cells beside what it was given of them.
+pub(super) fn cells_moved(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds) -> [Facts; 2] {
+    let mut out: [Facts; 2] = Default::default();
+    for ((n, a), now) in super::wfs::CELLS.iter().zip(cells(prog, sets, rounds)) {
+        let r = prog.rel_ix[&(n.to_string(), *a)];
+        let mut now: crate::mesh::HashSet<&[u64]> = now.chunks(*a).collect();
+        let gone: Vec<u64> = sets.iter().flat_map(|sh| sh[r].held()).filter(|row| !now.remove(*row)).flatten().copied().collect();
+        for (k, rows) in [gone, now.into_iter().flatten().copied().collect()].into_iter().enumerate() {
+            if !rows.is_empty() {
+                out[k].push((n.to_string(), *a, rows));
+            }
+        }
+    }
+    out
+}
+
+/// Whether the cells a world's rules read as facts are those of the world as they leave it, so that after a change they
+/// are read off what it holds: no cell rests on them.
+pub(super) fn cells_apart(prog: &Program) -> bool {
+    let of: Option<Vec<usize>> = super::wfs::CELLS[..super::wfs::NOW].iter().map(|(n, a)| prog.rel_ix.get(&(n.to_string(), *a)).copied()).collect();
+    let Some(of) = of else { return false };
+    // (a recursive lattice's members are its history, a front's what was dominated on the way)
+    if prog.unsaid || !prog.doms.is_empty() || delta::histories(prog).next().is_some() || prog.rels.iter().any(|r| r.name.contains("@next[")) || prog.rules.iter().any(|r| of.contains(&r.head.rel)) {
+        return false;
+    }
+    let gate = delta::Gate::new(prog, false);
+    let on = gate.reach(&of);
+    let folds = |r: &super::plan::Rule| r.body.iter().any(|b| matches!(b, B::Agg(..)));
+    let reads = |r: &super::plan::Rule| r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if on[a.rel]));
+    !(prog.rules.iter().any(|r| folds(r) && reads(r)) || prog.aggs.iter().any(|a| on[a.of] || on[a.into]) || prog.thrs.iter().any(|t| on[t.of] || on[t.cnt]) || prog.rels.iter().zip(&on).any(|(r, &on)| on && r.lat.is_some()) || gate.blocked(&of, &of).is_some() || prog.derived_by.is_some())
+}
+
+/// Whether the cells the world was given (`gave`) are the ones `sets` hold.
+pub(super) fn cells_given(prog: &Program, sets: &[Vec<Set>], rounds: &Rounds, gave: &Facts) -> bool {
+    let sorted = |rows: &[u64], a: usize| {
+        let mut v: Vec<Vec<u64>> = rows.chunks(a).map(<[u64]>::to_vec).collect();
+        v.sort();
+        v.dedup();
+        v
+    };
+    super::wfs::CELLS.iter().zip(cells(prog, sets, rounds)).all(|((n, a), now)| {
+        let given: Vec<u64> = gave.iter().filter(|f| f.0 == *n).flat_map(|f| f.2.iter().copied()).collect();
+        let same = sorted(&now, *a) == sorted(&given, *a);
+        if !same && eval::trace() {
+            eprintln!("{n}: {} rows given, {} held", given.len() / a, now.len() / a);
+        }
+        same
+    })
 }
 
 /// The change dealt to the workers: each fact out marked by one of them, each come given by one.
@@ -447,13 +537,30 @@ fn run(prog: &Arc<Program>, shards: &Shards, at: u64, of: Vec<Given>) -> (Back, 
     (back.into_iter().map(|(_, s, h)| (s, h)).collect(), unsaid)
 }
 
-/// What each relation lost and gained against `was`, how many rows each worker's set held and which of them were gone.
+/// How many rows each worker's set of each relation holds, and which of them are gone.
+pub(super) type Stood = Vec<Vec<(usize, Vec<u64>)>>;
+
+pub(super) fn stood(sets: &[Vec<Set>]) -> Stood {
+    sets.iter().map(|sh| sh.iter().map(|s| (s.n, s.dead_words().to_vec())).collect()).collect()
+}
+
+/// `moved`, of a world taken on by other rules: a relation this program is the first to name is not told row by row, for
+/// what was given of it stood before.
+pub(super) fn moved_on(prog: &Program, was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>]) -> Moved {
+    let named = was.iter().map(Vec::len).min().unwrap_or(0);
+    let mut out = Moved { ruled: true, ..moved(prog, was, sets) };
+    out.whole.extend(named..prog.rels.len());
+    out
+}
+
+/// What each relation lost and gained against `was`.
 fn moved(prog: &Program, was: &[Vec<(usize, Vec<u64>)>], sets: &[Vec<Set>]) -> Moved {
     let mut out = Moved::default();
+    let none = (0, Vec::new());
     for (r, rel) in prog.rels.iter().enumerate() {
         let (mut gone, mut come): (Vec<Vec<u64>>, crate::mesh::HashSet<Vec<u64>>) = Default::default();
         for (sh, was) in sets.iter().zip(was) {
-            let (set, (n, dead)) = (&sh[r], &was[r]);
+            let (set, (n, dead)) = (&sh[r], was.get(r).unwrap_or(&none));
             let row = |i: usize| if set.w == 0 { Vec::new() } else { set.row(i).to_vec() };
             for (at, now) in set.dead_words().iter().enumerate() {
                 let mut new = now & !dead.get(at).copied().unwrap_or(0);
@@ -553,6 +660,11 @@ impl Held {
             let (n, rows) = self.rows_held(&sets, r);
             Some((b, if self.prog.rels[r].arity == 0 { vec![Vec::new(); n] } else { rows.chunks(self.prog.rels[r].arity).map(|row| terms(h, row)).collect() }))
         }).collect()
+    }
+
+    /// Whether it tells what the last change moved, and whether it took that change itself.
+    pub fn moves(&self) -> Option<bool> {
+        self.moved.as_ref().map(|m| !m.ruled)
     }
 
     /// Whether the world holds a relation `rel`.

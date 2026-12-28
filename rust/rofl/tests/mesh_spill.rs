@@ -366,3 +366,47 @@ fn heights_and_proofs_that_rules_read_are_whole_in_short_memory() {
         assert!(whole == state(Some("16M")), "{reads} was cut by the memory wall");
     }
 }
+
+/// An edit of a kept world finds its rows by indexes made on first look. The census names each with its bytes and the
+/// last layer that reads it; past that layer they are held where there is room and let go of where there is not.
+#[test]
+fn an_edit_lets_go_of_the_indexes_no_layer_reads_any_more() {
+    let d = dir("indexes");
+    let (file, kept) = (d.join("w.rofl"), d.join("w.mesh"));
+    let n = 300_000u64;
+    let mut text = String::from("edb(e).\nedb(hub).\nlow(X, Z) :- e(X, Y), hub(Y), e(Y, Z).\nbig(X) :- hub(X), low(X, _).\nmid(X) :- low(X, Y), not big(Y).\ntop(X) :- mid(X), not big(X).\n");
+    (0..n).for_each(|i| text += &format!("e(n{i}, n{}).\n", i * 7919 % n));
+    (0..200).for_each(|i| text += &format!("hub(n{i}).\n"));
+    std::fs::write(&file, &text).unwrap();
+    let rofl = || {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        c.env("ROFL_WATCH_MS", "1").env("ROFL_JOBS", "2").env("TMPDIR", &d);
+        c
+    };
+    let o = rofl().args(["load", "--kept"]).args([&kept, &file]).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    (1000..1300).for_each(|i| text += &format!("hub(n{i}).\n"));
+    std::fs::write(&file, &text).unwrap();
+    // (the layers that start with an index of `e` held that none from them on reads, and the rows of `top`)
+    let edited = |memory: &str| {
+        let o = rofl().envs([("ROFL_MEMORY", memory), ("ROFL_SPILL_RESERVE", "0"), ("MESH_TRACE", "1")]).args(["mesh", "-w", "2", "--world", "--print", "top[main]", "--resume"]).args([&kept, &file]).output().unwrap();
+        let (out, err) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        assert!(o.status.success() && err.contains("placed e[main]"), "{err}");
+        let (mut layer, mut held) = (0, 0);
+        for l in err.lines() {
+            if let Some((_, s)) = l.split_once(" census layer ") {
+                layer = s.split(':').next().unwrap().parse::<u32>().unwrap();
+            } else if l.contains(" MB: e[main] by ") {
+                held += (l.rsplit(' ').next().unwrap().parse::<u32>().unwrap() < layer) as usize;
+            }
+        }
+        (held, out)
+    };
+    let (roomy, whole) = edited("100G");
+    let (short, out) = edited("1M");
+    assert!(roomy > 0, "the census names no index held past its last reader where there is room");
+    assert_eq!(short, 0, "an index no layer reads is held in short memory");
+    assert!(whole.lines().count() > 100);
+    assert_eq!(out, whole);
+    let _ = std::fs::remove_dir_all(&d);
+}

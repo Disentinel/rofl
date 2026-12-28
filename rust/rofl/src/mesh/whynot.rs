@@ -4,6 +4,7 @@
 use crate::mesh::plan::Program;
 use crate::mesh::HashMap;
 use crate::mesh::store::Shard;
+use crate::mesh::text_order::TextOrder;
 use crate::mesh::val::{self, Entry, Val};
 use crate::session::Session;
 use crate::term::{Heap, Term};
@@ -14,68 +15,34 @@ pub fn term(s: &mut Session, v: Val) -> Term {
 }
 
 pub fn term_in(h: &mut Heap, v: Val) -> Term {
+    term_of(&mut (h, &mut Terms::default()), v)
+}
+
+/// The terms made of values, so that a part many of them share is made once.
+pub(crate) type Terms = HashMap<Val, Term>;
+
+pub(crate) fn term_of(w: &mut (&mut Heap, &mut Terms), v: Val) -> Term {
     let d = val::dict();
-    crate::walk::fold(h, v, |h, v| {
+    crate::walk::fold(w, v, |(h, made), v| {
         if let Some(i) = val::as_int(v) {
             return Node::Is(Term::int(i));
         }
-        match d.get(v) {
-            Some(Entry::Atom(a)) => Node::Is(h.atom(&a)),
-            Some(Entry::Str(a)) => Node::Is(h.string(&a)),
-            Some(Entry::Func(n, args)) => Node::In(h.intern(&d.text(n).unwrap_or_default()), args),
-            None => Node::Is(h.atom("?")),
+        if let Some(&t) = made.get(&v) {
+            return Node::Is(t);
         }
-    }, |h, name, args| h.mkf(name, &args))
-}
-
-/// Each value's place among all a world holds, in the order of its text as the current engine's keys spell it: in
-/// a key's last place before `)`, elsewhere before `,`, so that keys compare place by place as their texts do.
-pub(crate) struct TextOrder {
-    mid: crate::mesh::HashMap<Val, u32>,
-    last: crate::mesh::HashMap<Val, u32>,
-}
-
-impl TextOrder {
-    pub(crate) fn new(prog: &Program, sets: &[Shard]) -> TextOrder {
-        let mut vals: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
-        for sh in sets {
-            for (rel, set) in sh.iter().enumerate() {
-                if set.w > 0 && !prog.rels[rel].name.starts_with('$') {
-                    for i in 0..set.n {
-                        vals.extend(set.row(i).iter().copied());
-                    }
-                }
-            }
-        }
-        let d = val::dict();
-        let texts: Vec<(String, Val)> = vals.into_iter().map(|v| {
-            let mut t = String::new();
-            d.canon(v, &mut t);
-            (t, v)
-        }).collect();
-        let rank = |sep: u8| -> crate::mesh::HashMap<Val, u32> {
-            let mut ix: Vec<usize> = (0..texts.len()).collect();
-            ix.sort_unstable_by(|&a, &b| {
-                let (x, y) = (texts[a].0.as_bytes(), texts[b].0.as_bytes());
-                let l = x.iter().zip(y).take_while(|(p, q)| p == q).count();
-                x.get(l).copied().unwrap_or(sep).cmp(&y.get(l).copied().unwrap_or(sep))
-            });
-            let mut out = crate::mesh::HashMap::default();
-            let mut r = 0u32;
-            for (n, &j) in ix.iter().enumerate() {
-                if n > 0 && texts[ix[n - 1]].0 != texts[j].0 {
-                    r += 1;
-                }
-                out.insert(texts[j].1, r);
-            }
-            out
+        let t = match d.get(v) {
+            Some(Entry::Atom(a)) => h.atom(&a),
+            Some(Entry::Str(a)) => h.string(&a),
+            Some(Entry::Func(n, args)) => return Node::In((v, h.intern(&d.text(n).unwrap_or_default())), args),
+            None => h.atom("?"),
         };
-        TextOrder { mid: rank(b','), last: rank(b')') }
-    }
-
-    pub(crate) fn rank(&self, v: Val, last: bool) -> u32 {
-        if last { self.last[&v] } else { self.mid[&v] }
-    }
+        made.insert(v, t);
+        Node::Is(t)
+    }, |(h, made), (v, name), args| {
+        let t = h.mkf(name, &args);
+        made.insert(v, t);
+        t
+    })
 }
 
 /// Which rows of the workers' tables are facts of the world.
@@ -114,8 +81,7 @@ fn put(s: &mut Session, rel: crate::term::Sym, book: crate::term::Sym, row: &[Va
 /// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
 pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
     let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
-    // a value's term, once: the same values recur across a world's facts
-    let mut terms: crate::mesh::HashMap<Val, Term> = crate::mesh::HashMap::default();
+    let mut terms = Terms::default();
     let threads = crate::engine::cores();
     let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
     ids.reserve(rows);
@@ -202,7 +168,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
                 continue;
             }
             heads.push(Term::atom(ps));
-            heads.extend(row.iter().map(|v| *terms.entry(*v).or_insert_with(|| term(s, *v))));
+            heads.extend(row.iter().map(|v| term_of(&mut (&mut s.eval.h, &mut terms), *v)));
             kept.push((k, i, row));
         }
         if kept.is_empty() {
@@ -339,6 +305,7 @@ pub fn marks(s: &mut Session, prog: &Program) {
 /// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
 pub fn unknowns(s: &mut Session, prog: &Program, sets: &[Shard], rows: &[(usize, Vec<u64>)]) {
     let vias = via_map(prog, sets);
+    let mut terms = Terms::default();
     for (i, rs) in rows.iter().filter(|x| x.0 & 3 << 40 != 0) {
         let r = &prog.rels[i & !(3 << 40)];
         let rel = i & !(3 << 40);
@@ -352,7 +319,7 @@ pub fn unknowns(s: &mut Session, prog: &Program, sets: &[Shard], rows: &[(usize,
             if folded && !vias.contains_key(&(false, rel, row.to_vec())) {
                 continue;
             }
-            let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
+            let args: Vec<Term> = row.iter().map(|v| term_of(&mut (&mut s.eval.h, &mut terms), *v)).collect();
             s.eval.give_unknown(name, book, &args);
         }
     }
@@ -501,11 +468,12 @@ pub fn unknown_shown(prog: &Program, (cell, rel, key): &U) -> String {
 pub fn vias(s: &mut Session, prog: &Program, sets: &[Shard]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
+    let mut terms = Terms::default();
     for (to, (from, rule)) in via_map(prog, sets) {
         let (Some((tn, tb)), Some((fname, fb))) = (split(&prog.rels[to.1].name), split(&prog.rels[from.1].name)) else { continue };
         let (tn, tb, fname, fb) = (s.eval.h.intern(&tn), s.eval.h.intern(&tb), s.eval.h.intern(&fname), s.eval.h.intern(&fb));
-        let ta: Vec<Term> = to.2.iter().map(|v| term(s, *v)).collect();
-        let fa: Vec<Term> = from.2.iter().map(|v| term(s, *v)).collect();
+        let ta: Vec<Term> = to.2.iter().map(|v| term_of(&mut (&mut s.eval.h, &mut terms), *v)).collect();
+        let fa: Vec<Term> = from.2.iter().map(|v| term_of(&mut (&mut s.eval.h, &mut terms), *v)).collect();
         let rule = s.eval.h.intern(&d.text(rule).unwrap_or_default());
         s.eval.unknown_via((to.0, tn, tb, &ta), (from.0, fname, fb, &fa), rule);
     }

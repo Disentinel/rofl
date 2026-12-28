@@ -740,6 +740,24 @@ impl Heap {
         })
     }
 
+    /// `is_ground` of terms made of one another: `seen` are the long ones found ground, which are not read again.
+    pub fn is_ground_as(&self, t: Term, seen: &mut std::collections::HashSet<Term>) -> bool {
+        let mut read = 0;
+        let ground = !any(t, |t, todo| {
+            read += 1;
+            if let TermK::Func(i) = t.kind() {
+                if seen.is_empty() || !seen.contains(&t) {
+                    todo.extend(self.fargs(i).iter().filter(|a| a.is_var() || a.is_func()));
+                }
+            }
+            t.is_var()
+        });
+        if ground && read > 64 {
+            seen.insert(t);
+        }
+        ground
+    }
+
     /// The variables of `t`, each once, in the order they are written.
     pub fn vars_of(&self, t: Term, into: &mut Vec<Sym>) {
         any(t, |t, todo| {
