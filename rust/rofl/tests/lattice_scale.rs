@@ -197,6 +197,29 @@ fn deep_zero_weight_ties_close_in_near_linear_time() {
     assert!(took.as_secs() < 20, "{took:?}");
 }
 
+/// A CELL THAT IMPROVED N TIMES IN A CHANGE AND IS LEFT A HOLE BY IT goes with every value it held: its values are read
+/// once, not once for each that goes. They were N² (13 GB over 40 000 cells of a few hundred values).
+#[test]
+fn a_cell_that_improved_many_times_goes_in_linear_time() {
+    let n = 20_000;
+    let mut src = String::from("sealed(provenance).\nedb(e).\nedb(src).\nsrc(n0).\ne(n0, hub, oops).\nlattice sd(X, min D).\nsd(X, 0) :- src(X).\nsd(Y, D) :- sd(X, D1), e(X, Y, W), D is D1 + W.\n");
+    for i in 0..n {
+        src.push_str(&format!("e(n{i}, n{}, 0).\ne(n{i}, hub, {}).\n", i + 1, n - i));
+    }
+    let f = std::env::temp_dir().join(format!("rofl-hub-{}.rofl", std::process::id()));
+    std::fs::write(&f, src).unwrap();
+    let _run = rofl::mesh::alone();
+    let t = Instant::now();
+    let o = std::process::Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "1", "--world", "--state", "--hold", "1", concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl")]).arg(&f).output().unwrap();
+    let took = t.elapsed();
+    let _ = std::fs::remove_file(&f);
+    let (state, said) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success() && !said.contains("not by delta"), "{said}");
+    assert_eq!(state.lines().filter(|l| l.starts_with("sd[main](")).count(), n + 1, "every node but the hub");
+    eprintln!("a cell of {n} values gone in {took:?}");
+    assert!(took.as_secs() < 20, "{took:?}");
+}
+
 /// A HOLE AT THE HEAD OF A LONG CHAIN withdraws the chain one level at a
 /// time; each level visits only the firings that cite what it withdrew. It
 /// grew as N² when each level rescanned the store (4.8 s at N = 16 000).

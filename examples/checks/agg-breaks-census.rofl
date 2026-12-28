@@ -13,6 +13,10 @@ brk("kept_unknown_unread"). brk_kind("kept_unknown_unread", switch).
 brk_expects("kept_unknown_unread", "door_again").
 brk("raised_folds_nothing"). brk_kind("raised_folds_nothing", switch).
 brk_expects("raised_folds_nothing", "unknown_fold").
+brk("held_cell_keeps_its_value"). brk_kind("held_cell_keeps_its_value", switch).
+brk_expects("held_cell_keeps_its_value", "unknown_cell").
+brk("cell_held_no_more_lost"). brk_kind("cell_held_no_more_lost", switch).
+brk_expects("cell_held_no_more_lost", "unknown_cell").
 brk("known_asked_of_one"). brk_kind("known_asked_of_one", switch).
 brk_expects("known_asked_of_one", "door_workers").
 brk("lattice_first_stays"). brk_kind("lattice_first_stays", switch).
@@ -1397,6 +1401,7 @@ switch_site("carried_cells_unreflected", "rust/rofl/src/mesh/mod.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/eval.rs").
 switch_site("carry_drops_hole", "rust/rofl/src/mesh/mod.rs").
 switch_site("cell_book_unnamed", "rust/rofl/src/mesh/plan.rs").
+switch_site("cell_held_no_more_lost", "rust/rofl/src/mesh/eval.rs").
 switch_site("cell_two_reasons", "rust/rofl/src/mesh/eval.rs").
 switch_site("cell_two_reasons", "rust/rofl/src/mesh/mod.rs").
 switch_site("cells_round_unshrugged", "rust/rofl/src/mesh/mod.rs").
@@ -1446,6 +1451,7 @@ switch_site("function_roles_unread", "rust/rofl/src/program.rs").
 switch_site("function_twice_admitted", "rust/rofl/src/structure.rs").
 switch_site("function_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("held_by_no_rule", "rust/rofl/src/mesh/eval.rs").
+switch_site("held_cell_keeps_its_value", "rust/rofl/src/mesh/eval.rs").
 switch_site("hol_door_param", "rust/rofl/src/program.rs").
 switch_site("hol_door_percent_range", "rust/rofl/src/program.rs").
 switch_site("holistic_unsorted", "rust/rofl/src/mesh/eval.rs").
