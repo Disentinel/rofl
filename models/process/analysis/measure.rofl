@@ -103,8 +103,8 @@ got(js, errors,  miss,  no_input,   175,   175, "2026-12-28"). -- 14 before the 
 got(js, errors,  extra, no_input,   175,   175, "2026-12-28"). -- no try is named for a throw it did not take
 got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs no test saw, three to a project; by their weight 42 % of all named are real
 got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
-got(js, races,   extra, sample,      2,     7, "2026-12-28").  -- every row of 25 projects: does another task write there; it called none of them harmful
-got(js, races,   miss,  closed_races, 0,   16, "2026-12-28").  -- all of them between callbacks, and the model looks across an `await` alone
+got(js, races,   extra, sample,      7,     8, "2026-12-28").  -- every row of 25 projects: does another task write there; 2 of 7 before a constant nobody decides by was let go
+got(js, races,   miss,  closed_races, 4,   16, "2026-12-28").  -- 0 before callbacks were waits; of the 12 left 5 are inside a package not in the scan, 7 ask in which order events come
 got(js, always,  lie,   no_input,  418,   425, "2026-12-28").
 got(js, always,  shy,   no_input,  418,   499, "2026-12-28").
 got(js, dead,    lie,   no_input,   36,    36, "2026-12-28").

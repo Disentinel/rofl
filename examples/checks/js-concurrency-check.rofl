@@ -2,8 +2,9 @@
 -- examples/checks/concurrency/src: each exported function is a case and the word before `_` in its name says what it
 -- owes: `floating` a promise nobody waits for, `race` a write from a read made before an await, `loop` an await on
 -- every turn of a loop, `serial` two awaits that could be one, `detached` an async callback nobody waits for,
--- `shared` a binding another task writes or touches, `thread` code started beside this one. Its twin owes the
--- absence: `awaited`, `atomic`, `carried`, `dependent`, `waited`, `alone`.
+-- `shared` a binding another task writes or touches, `thread` code started beside this one, `stale` a place asked before a
+-- turn and used after it, `path` a file asked about in one turn and changed in a later one. Its twin owes the
+-- absence: `awaited`, `atomic`, `carried`, `dependent`, `waited`, `alone`, `fresh`, `once`.
 case_fn(F, Name) :- fn_name[code](F, Name), entry_point[code](F).
 owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
 in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
@@ -14,10 +15,15 @@ found(Name, serial) :- serial[task](A, _), in_case(A, Name).
 found(Name, detached) :- detached[task](_, C), in_case(C, Name).
 found(Name, shared) :- shared[task](_, F), case_fn(F, Name).
 found(Name, thread) :- thread[task](C), in_case(C, Name).
+-- a method of the class stands for the case that calls it
+in_case(N, Name) :- case_fn(F, Name), inside[tree](F, C), may_run[code](C, M), fn_name[code](M, _), inside[tree](M, N).
+found(Name, stale) :- stale_use[task](R, _, _), in_case(R, Name).
+found(Name, path) :- stale_path[task](_, A), in_case(A, Name).
 owes_word("floating", floating). owes_word("race", race). owes_word("loop", loop). owes_word("serial", serial).
 owes_word("detached", detached). owes_word("shared", shared). owes_word("thread", thread).
 twin("awaited", floating). twin("atomic", race). twin("carried", loop). twin("dependent", serial).
 twin("waited", detached). twin("alone", shared).
+owes_word("stale", stale). owes_word("path", path). twin("fresh", stale). twin("once", path).
 -- both must be empty
 conc_missing(Name, P) :- owes(Name, S), owes_word(S, P), not found(Name, P).
 conc_extra(Name, P) :- owes(Name, S), twin(S, P), found(Name, P).
@@ -26,6 +32,8 @@ conc_seen(Name, floating, Line) :- floating[task](X), in_case(X, Name), at[tree]
 conc_seen(Name, race, Line) :- race[task](W, _), in_case(W, Name), at[tree](W, _, Line).
 conc_seen(Name, loop, Line) :- loop_wait[task](A, _), in_case(A, Name), at[tree](A, _, Line).
 conc_seen(Name, serial, Line) :- serial[task](_, B), in_case(B, Name), at[tree](B, _, Line).
+conc_seen(Name, stale, Line) :- stale_use[task](R, _, _), in_case(R, Name), at[tree](R, _, Line).
+conc_seen(Name, path, Line) :- stale_path[task](W, A), in_case(A, Name), at[tree](W, _, Line).
 conc_seen(Name, detached, Line) :- detached[task](F, C), in_case(C, Name), at[tree](F, _, Line).
 -- THE ORACLE: ESLint 9.39 over the same file (rules require-atomic-updates and no-await-in-loop, sourceType module),
 -- the lines it reports; it agrees with the model but on the loop whose next turn needs what this one gave
