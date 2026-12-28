@@ -659,6 +659,11 @@ pub struct Eval {
     /// The relations the question of this run asks, where the world does not say it (`asks`).
     pub asked_views: Vec<String>,
     pub view_reason: Vec<String>,
+    /// The facts a world read in column form holds beside the store: their relation and book.
+    pub facts_apart: Vec<(Sym, Sym)>,
+    /// Of each declared view, the books facts of it were given in when the program was prepared.
+    view_given: Vec<(Sym, Vec<Sym>)>,
+    view_turns: HashSet<Sym>,
     alias_rules: Vec<Rc<ERule>>,
     alias_orig: HashMap<Sym, Clause>,
     pub alias_reason: Vec<String>,
@@ -1548,6 +1553,9 @@ impl Eval {
             view_rels: HashSet::new(),
             asked_views: Vec::new(),
             view_reason: Vec::new(),
+            facts_apart: Vec::new(),
+            view_given: Vec::new(),
+            view_turns: HashSet::new(),
             alias_rules: Vec::new(),
             alias_orig: HashMap::new(),
             alias_reason: Vec::new(),
@@ -2809,6 +2817,9 @@ impl Eval {
     pub fn run(&mut self) -> Result<Outcome, Halt> {
         // (a world is evaluated on mesh, as the kernel's policy is; what mesh handed back before is its answer, not the world's facts: the world is given again without it)
         self.leave_given();
+        if self.view_facts_moved() {
+            self.reprepare();
+        }
         // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
         // declines so is evaluated whole)
         let mut given = self.clone();

@@ -279,6 +279,9 @@ impl Held {
             if super::shapes(n) && !n.starts_with("edb[") {
                 return Err(format!("{n} shapes the program"));
             }
+            if prog.view_turns.contains(val::book_of(n).0) {
+                return Err(format!("{n} is of a view: a fact of it changes the rules"));
+            }
             if w.books.data.contains(n) || k == 1 && w.books.any && !w.given.contains(&(n.clone(), *a)) {
                 return Err(format!("{n} says which books a rule is over"));
             }

@@ -4,19 +4,23 @@
 //! view is one rule of one positive premise. The view's own rules are kept aside (`view_drules`), unfired.
 //!
 //! WHEN NOT. A view that reads itself, through other views or not, one read inside an aggregate or in another tense, one
-//! negated past one literal, one with a rule that stages or that aggregates, a lattice: its rows are stored as any
-//! relation's, and `view_reason` says why.
+//! negated past one literal, one with a rule that stages or that aggregates, a lattice, one with facts given of it
+//! (its readers' copies read its rules alone): its rows are stored as any relation's, and `view_reason` says why.
 //!
 //! ASKED. A view the world asks (`asks`, or the question of a run: `asked_views`) has its rows stored as well, its
 //! readers unfolded as before: a kept world then answers the question again from them.
 
 use super::*;
 
+const FACTS_GIVEN: &str = "facts are given of it";
+
 impl Eval {
     pub(super) fn view_unfold(&mut self, rules: Vec<DRule>) -> Vec<DRule> {
         self.view_reason.clear();
         self.view_drules.clear();
         self.view_rels.clear();
+        self.view_given.clear();
+        self.view_turns.clear();
         let decl = crate::structure::viewed(&self.h, &self.v, &mut self.store);
         if decl.is_empty() {
             return rules;
@@ -29,18 +33,23 @@ impl Eval {
         let walked: HashSet<Sym> = crate::structure::nearests(&self.h, &self.v, &mut self.store).into_iter().chain(crate::structure::closures(&self.h, &self.v, &mut self.store).into_keys()).collect();
         let mut names: Vec<Sym> = decl.into_iter().collect();
         names.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        for rel in &names {
+        self.view_given = names.iter().map(|r| (*r, self.books_given(*r))).collect();
+        for (rel, books) in &self.view_given {
             let why = match views.get(rel) {
                 None => Some("it has no rule"),
                 Some(_) if self.lat.lattice_rows.iter().any(|l| l.0 == *rel) => Some("it is a lattice"),
                 Some(_) if self.well_founded => Some("the world is well-founded"),
                 Some(rs) if rs.iter().any(|r| r.clause.head.temporal != Temporal::Now) => Some("a rule of it stages"),
                 Some(rs) if rs.iter().any(|r| r.clause.body.iter().any(|b| matches!(b, BodyElem::Agg(_)))) => Some("a rule of it aggregates"),
+                Some(rs) if self.facts_join(*rel, books, rs, &rules) => Some(FACTS_GIVEN),
                 _ => None,
             };
             if let Some(why) = why {
                 self.view_reason.push(format!("{}: {why}", self.h.name(*rel)));
                 views.remove(rel);
+                if why == FACTS_GIVEN {
+                    self.view_turns.insert(*rel);
+                }
             }
         }
         // a view read back by its own unfolding, or read where it cannot unfold, is rows; refusing one can refuse another
@@ -96,6 +105,7 @@ impl Eval {
         }
         let mut asked: HashSet<Sym> = self.store.rel_all(&self.h, self.v.asks).into_iter().filter_map(|f| self.store.args(f).first().and_then(|t| t.as_atom())).collect();
         asked.extend(self.asked_views.clone().iter().map(|r| self.h.intern(r)));
+        self.view_turns.extend(views.keys());
         self.view_rels = views.keys().filter(|r| !asked.contains(r)).copied().collect();
         let mut out = Vec::with_capacity(rules.len());
         for r in rules {
@@ -114,6 +124,35 @@ impl Eval {
         }
         self.rule_fresh = None;
         out
+    }
+
+    /// The books facts of `rel` are given in: those the store holds, and those read apart from it (`facts_apart`).
+    fn books_given(&self, rel: Sym) -> Vec<Sym> {
+        let mut books = self.store.books_given(rel);
+        books.extend(self.facts_apart.iter().filter(|x| x.0 == rel).map(|x| x.1));
+        books.sort_unstable();
+        books.dedup();
+        books
+    }
+
+    /// Whether facts given in `books` stand among the rows the view's rules conclude: in a book one of them concludes,
+    /// or beside it where a rule reads both, its book a variable.
+    fn facts_join(&self, rel: Sym, books: &[Sym], of: &[DRule], rules: &[DRule]) -> bool {
+        let meets = |a: Term, b: Term| unify_into(&self.h, a, b, &mut Vec::new());
+        let concluded = |book: Term| of.iter().any(|d| meets(book, d.clause.head.persp));
+        books.iter().map(|b| Term::atom(*b)).any(|b| {
+            concluded(b) || rules.iter().flat_map(|r| &r.clause.body).flat_map(|e| e.lits_deep()).any(|l| l.rel == rel && meets(l.persp, b) && concluded(l.persp))
+        })
+    }
+
+    /// Whether facts came to a declared view, or left it, since the program was prepared.
+    pub(super) fn view_facts_moved(&self) -> bool {
+        self.view_given.iter().any(|(r, books)| self.books_given(*r) != *books)
+    }
+
+    /// The views a fact given of them would turn into rows, or, taken out, back: by name.
+    pub fn view_turns(&self) -> std::collections::HashSet<String> {
+        self.view_turns.iter().map(|r| self.h.name(*r).to_string()).collect()
     }
 
     /// The names of the relations no store holds whole: the views, and those answered on demand at a call.
