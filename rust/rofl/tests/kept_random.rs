@@ -101,6 +101,7 @@ enum Of {
     Tree,
     Sealed,
     Unknown,
+    Hole,
     Cells,
 }
 
@@ -116,6 +117,9 @@ fn fact(r: &mut Rng) -> String {
 fn rule(r: &mut Rng, of: Of) -> String {
     if of == Of::Unknown {
         return faulty(r);
+    }
+    if of == Of::Hole {
+        return if r.chance(40) { faulty(r) } else { holed(r) };
     }
     let h = r.below(6);
     let to = format!("p{h}");
@@ -170,6 +174,23 @@ fn faulty(r: &mut Rng) -> String {
     }
 }
 
+/// A rule of a lattice whose cell a fault, or a value that is no number, leaves unknown, or one that reads it.
+fn holed(r: &mut Rng) -> String {
+    let h = r.below(6);
+    match r.below(12) {
+        0 => "best(X, C) :- w(X, C).".into(),
+        1 => "best(X, M) :- w(X, N), M is 6 / (N - 3).".into(),
+        2 => "best(Y, C) :- best(X, C), e(X, Y).".into(),
+        3 | 4 => "best(Y, D) :- best(X, C), e(X, Y), w(Y, N), _ is 6 / (N - 2), D is C + N.".into(),
+        5 => "best(X, Y) :- e(X, Y), n(X).".into(),
+        6 => "best(Y, 0) :- close(X), e(X, Y).".into(),
+        7 | 8 => format!("p{h}(X, C) :- best(X, C)."),
+        9 => format!("p{h}(X, X) :- n(X), not best(X, _)."),
+        10 => "q0(X, N) :- n(X), N is count(Y : best(Y, X)).".into(),
+        _ => format!("p{h}(X, Y) :- e(X, Y), best(X, C), best(Y, C)."),
+    }
+}
+
 /// A question of the world: its rows, sometimes the whole state, or why a pair holds or does not.
 fn question(r: &mut Rng) -> Vec<String> {
     let rel = r.of(&["p0", "p1", "p2", "p3", "p4", "p5", "q3", "fn", "best", "open", "e"]);
@@ -194,6 +215,9 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
         w.short = short;
         let mut facts: Vec<Vec<String>> = (0..2).map(|_| (0..2 + r.below(7)).map(|_| fact(r)).collect()).collect();
         let mut rules: Vec<String> = (0..3 + r.below(6)).map(|_| rule(r, of)).collect();
+        if of == Of::Hole {
+            rules.extend(["best(X, C) :- w(X, C).", "best(Y, C) :- best(X, C), e(X, Y).", "close(X) :- best(X, C), C < 3."].map(String::from));
+        }
         let mut parent = [None; NAMES.len()];
         for step in 0..6 {
             for _ in 0..if step == 0 { 0 } else { r.below(3) } {
@@ -219,6 +243,7 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
                     tree = NAMES.iter().zip(&parent).filter_map(|(x, p)| Some(format!("par({}, {x}).\n", (*p)?))).collect();
                 }
                 Of::Unknown if s % 2 == 0 => head += "sealed(provenance).\n",
+                Of::Hole => head += if s % 2 == 0 { "sealed(provenance).\nlattice best(A, min C).\n" } else { "lattice best(A, min C).\n" },
                 Of::Cells => head = cells(s),
                 Of::Plain | Of::Unknown => {}
             }
@@ -229,7 +254,10 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
             write("r.rofl", head + &said.join("\n") + "\n");
             write("a.rofl", facts[0].join("\n") + "\n");
             write("b.rofl", facts[1].join("\n") + "\n" + &tree);
-            let q = if of == Of::Cells && r.chance(80) { vec!["ask".into(), format!("c{}(X, Y)", r.below(6))] } else { question(r) };
+            let q = if of == Of::Hole {
+                let at = format!("best({}, {})", r.of(&NAMES), r.below(6));
+                match r.below(6) { 0 => vec!["whynot".into(), at], 1 => vec!["ask".into(), "best(X, Y)".into()], _ => vec!["ask".into(), "best(X, Y)".into(), "--state".into()] }
+            } else if of == Of::Cells && r.chance(80) { vec!["ask".into(), format!("c{}(X, Y)", r.below(6))] } else { question(r) };
             let args: Vec<&str> = q.iter().map(String::as_str).chain(["r.rofl", "a.rofl", "b.rofl"]).collect();
             if let Some(d) = w.differs(&args) {
                 bad.push(format!("seed {s}, step {step}: {d}"));
@@ -271,6 +299,11 @@ fn worlds_that_seal_their_derivations() {
 #[test]
 fn worlds_that_hold_an_unknown() {
     made(Of::Unknown, 5000, 30);
+}
+
+#[test]
+fn worlds_whose_lattice_cells_are_unknown() {
+    made(Of::Hole, 7000, 40);
 }
 
 #[test]
@@ -361,7 +394,7 @@ fn served(of: Of, seed: u64, worlds: u64) {
             Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
             Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
             Of::Cells => &cells(s),
-            Of::Plain | Of::Unknown => "edb(e).\nedb(n).\nedb(w).\n",
+            Of::Plain | Of::Unknown | Of::Hole => "edb(e).\nedb(n).\nedb(w).\n",
         };
         let text = |facts: &std::collections::BTreeSet<String>, rules: &std::collections::BTreeSet<String>| head.to_string() + &rules.iter().chain(facts).cloned().collect::<Vec<_>>().join("\n") + "\n";
         let Ok(id) = serve.world(&text(&facts, &rules)) else { continue };

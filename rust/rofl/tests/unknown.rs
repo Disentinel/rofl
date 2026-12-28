@@ -40,10 +40,10 @@ fn an_unknown_is_said_where_it_is_and_costs_no_other_question() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A group with a member unknown is folded again by a change, and by a world raised as it was; an unknown a lattice reads is
-/// not said again by one: such an edit is evaluated anew, and said so.
+/// A group with a member unknown is folded again by a change, and by a world raised as it was; an unknown a rule reads as a
+/// fact is not said again by one: such an edit is evaluated anew, and said so.
 #[test]
-fn an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew() {
+fn an_unknown_in_an_aggregate_is_folded_again_and_read_as_a_fact_evaluated_anew() {
     let dir = std::env::temp_dir().join(format!("rofl-unknown-agg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
@@ -53,9 +53,9 @@ fn an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew() 
         let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state", "--hold", "2", boot]).arg(&f).output().unwrap();
         String::from_utf8_lossy(&o.stderr).into_owned()
     };
-    let (fold, cell) = (said("n(N) :- N is count(X : t(X, _))."), said("lattice best(A, max V).\nbest(X, V) :- t(X, V)."));
+    let (fold, cell) = (said("n(N) :- N is count(X : t(X, _))."), said("bad(W) :- hole[$kernel](_, W)."));
     assert!(!fold.contains("not by delta"), "{fold}");
-    assert!(cell.contains("not by delta: an unknown reaches"), "{cell}");
+    assert!(cell.contains("not by delta: a rule reads hole or shrug"), "{cell}");
     // the kept world, raised with no edit, explains its group as it did
     let [data, check] = ["data", "check"].map(|f| format!("{}/../../examples/checks/agg-label-sound-{f}.rofl", env!("CARGO_MANIFEST_DIR")));
     let why = || {
@@ -66,5 +66,34 @@ fn an_unknown_in_an_aggregate_is_folded_again_and_in_a_lattice_evaluated_anew() 
     assert!(first.contains("no member known"), "{first}");
     assert_eq!(first, why());
     let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("down").env("XDG_CACHE_HOME", dir.join("cache")).status();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A lattice's cell left unknown, on every way by which an edit can find it or leave it so: the facts held back and given,
+/// taken out, or taken out and given back after the fixpoint leave the world its files make.
+#[test]
+fn a_lattice_cell_left_unknown_is_derived_again_by_a_change() {
+    let dir = std::env::temp_dir().join(format!("rofl-unknown-cell-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let boot = concat!(env!("CARGO_MANIFEST_DIR"), "/../../boot.rofl");
+    // (c is reached by two ways, one over a weight that is no number; d and f through c, g by what c's value lets hold; e by a value off the carrier)
+    let world = "edb(e).\nedb(n).\nedb(hop).\nhop(c, g). hop(b, h).\ne(a, b, 1). e(b, c, 2). e(a, c, 9). e(a, c, heavy). e(c, d, 1). e(d, f, 1). e(a, d, 30). e(a, e, tall). e(b, e, 4).\nn(c). n(d). n(e). n(f). n(g).\n\
+        lattice far(X, min D).\nfar(X, D) :- e(a, X, D).\nfar(Y, D) :- far(X, C), e(X, Y, W), D is C + W.\nnear(X) :- far(X, D), D < 5.\nfar(Y, 7) :- near(X), hop(X, Y).\nlost(X) :- n(X), not far(X, _).\n";
+    for sealed in ["", "sealed(provenance).\n"] {
+        let f = dir.join("w.rofl");
+        std::fs::write(&f, format!("{sealed}{world}")).unwrap();
+        let state = |args: &[&str]| {
+            let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "-w", "2", "--world", "--state"]).args(args).arg(boot).arg(&f).output().unwrap();
+            let e = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success() && !e.contains("not by delta"), "{sealed}{args:?}: {e}");
+            String::from_utf8_lossy(&o.stdout).into_owned()
+        };
+        let whole = state(&[]);
+        for n in ["1", "2", "3", "4", "5"] {
+            assert_eq!(whole, state(&["--hold", n]), "{sealed}held back by {n}");
+            assert_eq!(whole, state(&["--churn", n]), "{sealed}taken out and given back by {n}");
+            assert_eq!(state(&["--drop-fresh", n]), state(&["--drop", n]), "{sealed}taken out by {n}");
+        }
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
