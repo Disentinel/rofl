@@ -1546,6 +1546,8 @@ impl AliasView {
 #[derive(Default)]
 #[derive(Clone)]
 pub struct Store {
+    /// A fact was put that was not given, since those were last taken out.
+    pub concluded: bool,
     /// Facts in a group ordered by tuple id instead of by rendered key: the same
     /// facts, a cheaper comparator, candidate order observable. Set by the harness.
     pub unordered: bool,
@@ -2149,6 +2151,12 @@ impl Store {
         }
     }
 
+    /// Whether what this layer has of its own is little beside what it shares.
+    pub fn light(&self) -> bool {
+        let r = &self.facts.recs;
+        (r.own.len() + r.low.len()) * 16 < r.mark
+    }
+
     /// A FORK'S HALF OF THE WORK (`Session::fork`): everything this store
     /// holds goes under the mark of every column and table, shared from here
     /// on by this store and every clone of it, and written by none of them —
@@ -2242,6 +2250,7 @@ impl Store {
     /// `put` for a fact the caller knows is new: a kept image holds each key once, so nothing looks the key up, and
     /// the caller bumps the version once, after the load.
     pub fn put_kept(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8, ground: bool) -> FactId {
+        self.concluded |= flags & F_BASE == 0;
         let tup = self.facts.tups.intern(h, args, !self.unordered);
         let id = self.facts.len() as FactId;
         self.facts.push(FactRec::new(rel, persp, tup, flags));
@@ -2343,6 +2352,7 @@ impl Store {
 
     /// `add`, and the fact's id whether it was new or not.
     pub fn put(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8) -> (FactId, bool) {
+        self.concluded |= flags & F_BASE == 0;
         let mut revived = false;
         let id = match self.find_rec(rel, persp, args) {
             Some(id) if self.alive(id) => {
@@ -2466,6 +2476,7 @@ impl Store {
     /// their facts looked up and told apart on threads, the new records made in order, the new tuples placed on
     /// threads. A key found dead is put alone, as `put` revives it.
     pub fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
+        self.concluded |= flags & F_BASE == 0;
         use crate::engine::par;
         const PIECE: usize = 1 << 10;
         let n = heads.len() / (arity + 1);
@@ -3006,6 +3017,18 @@ impl Store {
             }
             None => self.each_row(rel, |p, id| f(p, self.args(id))),
         }
+    }
+
+    /// The relations the store has facts of, by book.
+    pub fn groups(&self) -> Vec<(Sym, Sym)> {
+        self.idx.iter().flat_map(|(r, v)| v.iter().map(|(p, _)| (*r, *p))).collect()
+    }
+
+    /// The live facts of one relation in one book, in the order they came.
+    pub fn group(&self, rel: Sym, persp: Sym) -> Vec<FactId> {
+        let mut ids: Vec<FactId> = self.run(rel, persp).map_or(Vec::new(), |r| r.canon.iter().chain(r.arrived.iter()).copied().filter(|&i| self.alive(i)).collect());
+        ids.sort_unstable();
+        ids
     }
 
     pub fn rel_count(&self, rel: Sym) -> usize {

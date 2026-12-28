@@ -784,8 +784,8 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     if prog.hole.is_some_and(|h| sets.iter().any(|w| w[h].n > 0)) {
         return None;
     }
-    // (a world handed as a session has no texts to be read again without the fact)
-    if files.is_empty() {
+    // (a world handed as a session has no texts to be read again without the fact: its files are what a round of it wrote)
+    if files.is_empty() || world::GIVEN.lock().unwrap().is_some() {
         return None;
     }
     let after = world::load(files, &[l.to_string()], None).ok().filter(|w| w.not_given.is_empty())?;
@@ -1043,9 +1043,9 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
     let Some(f) = front else { return evaluate(args) };
     let on = On::of(&f.eval);
     // (a session opened from a world kept holds its conclusions: they are not given)
-    // (a world held goes on from what it was told: who gave its facts it reads only where it was told that)
-    let noted = GOES_ON.lock().unwrap().as_ref().is_some_and(|l| !l.asserted());
-    let mut given = if noted { f.fork_noted() } else { f.fork() }.eval;
+    // (who gave its facts a world is told where that is written, or the world held it goes on from was told it)
+    let told = f.eval.store.rel_count(f.eval.v.asserted_by) > 0 || GOES_ON.lock().unwrap().as_ref().is_some_and(|l| l.asserted());
+    let mut given = if told { f.fork() } else { f.fork_noted() }.eval;
     given.leave_given();
     *world::GIVEN.lock().unwrap() = Some(given);
     let r = evaluate(on.args().into_iter().chain(args).collect());
@@ -2082,6 +2082,7 @@ pub fn main(args: Vec<String>) {
     plan::BACK.store(sought || sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
     let mut stood: Option<warm::Stood> = None;
     let mut goes_on = GOES_ON.lock().unwrap().take_if(|_| resume_from.as_deref() == Some(ON_HELD));
+    let told = goes_on.as_mut().and_then(|l| l.moved.take());
     let says_asked = reads_cells && first && (resident || WARM.load(std::sync::atomic::Ordering::Relaxed));
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes, cells_child.is_some(), says_asked);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
@@ -2448,7 +2449,7 @@ pub fn main(args: Vec<String>) {
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = match (&kept_files, &by_file) {
                 (Some(k), Some(now)) => files::moved(k, &st.base, now, if resident { &live_base } else { &base0 }, &facts),
-                _ => diff(&st.base, &facts),
+                _ => warm::between(told.as_ref(), &st.base, &facts),
             };
             if resume::too_many(count(&come), count(&st.base)) {
                 return Err(format!("{} facts come to the {} it holds", count(&come), count(&st.base)));
@@ -3373,9 +3374,15 @@ pub fn main(args: Vec<String>) {
         k.done();
     }
     ds_cycle();
+    // (a world that takes its changes itself is read from its sets: the rows of its data are gathered for no reader)
+    let spares = WARM.load(std::sync::atomic::Ordering::Relaxed) && resume_from.as_deref() == Some(ON_HELD) && !eval::stopped() && !cut_by_wall(&prog) && !(judge_shrug || asks_out || explain || keys || hand_state) && questions.is_empty() && whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none();
+    let spared: Vec<bool> = prog.rels.iter().map(|r| spares && !shapes(&r.name) && !r.open && r.lat.is_none() && r.tree.is_none() && r.fin.is_none() && !prog.rels.iter().any(|l| l.fin.is_some_and(|f| prog.rels[f].name == r.name)) && world::PROMISES.get().is_none_or(|ps| !ps.iter().any(|p| p.of(&r.name, r.arity)))).collect();
     {
         let wanted = |r: usize| if eval::stopped() { cut_shown_end[r] } else { shown[r] };
-        lend_rows(&prog, &mut kept_sets.lock().unwrap(), &still_in.lock().unwrap(), wanted, &mut results.lock().unwrap());
+        let (spared, left): (Vec<_>, Vec<_>) = still_in.lock().unwrap().iter().copied().partition(|x| spared[x.1]);
+        let (mut sets, mut results) = (kept_sets.lock().unwrap(), results.lock().unwrap());
+        spared.into_iter().for_each(|(w, r)| results[r].0 += sets[w][r].n - sets[w][r].dead_n);
+        lend_rows(&prog, &mut sets, &left, wanted, &mut results);
     }
     #[cfg(unix)]
     if let Some(kept) = stdout_kept {
@@ -4189,6 +4196,12 @@ pub fn main(args: Vec<String>) {
             why.is_none()
         });
         let warm = own.map(|s| warm::Warm::new(std::mem::take(&mut base0), std::mem::take(&mut *kept_founded.lock().unwrap()), world::books_of(&s.eval), rounds.clone()));
+        if warm.is_none() && spares {
+            let mut rest = gathered.lock().unwrap();
+            rest.iter_mut().zip(&spared).filter(|x| *x.1).for_each(|(e, _)| *e = Default::default());
+            let left: Vec<(usize, usize)> = still_in.lock().unwrap().iter().copied().filter(|x| spared[x.1]).collect();
+            lend_rows(&prog, &mut kept_sets.lock().unwrap(), &left, |_| true, &mut rest);
+        }
         let keep_state = keep_state && warm.is_none();
         let keep = {
             let (prog, results, kept_sets, unk_rows, order) = (Arc::clone(&prog), Arc::clone(&gathered), Arc::clone(&kept_sets), Arc::clone(&unk_rows), Arc::clone(&order));
@@ -4286,7 +4299,7 @@ pub fn main(args: Vec<String>) {
             *HANDED.lock().unwrap() = session.take();
             return;
         }
-        let img = keep();
+        let img = if warm.is_some() && spares { None } else { keep() };
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
             let moved = stood.filter(|_| warm.is_some()).map(|was| warm::moved_on(&prog, &was, &kept_sets.lock().unwrap()));

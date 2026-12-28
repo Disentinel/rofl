@@ -93,6 +93,30 @@ impl Notes {
     pub(crate) fn iter(&self) -> impl Iterator<Item = (FactId, Sym, u32)> + '_ {
         self.runs().flat_map(|x| (x[0]..x[0] + x[1]).map(move |f| (f, x[2], x[3])))
     }
+    /// What was noted of `ids` is noted no more.
+    pub(crate) fn drop(&mut self, ids: &[FactId]) {
+        let of = |x: &[u32; 4]| ids.iter().any(|f| (x[0]..x[0] + x[1]).contains(f));
+        if !self.runs().any(|x| of(&x)) {
+            return;
+        }
+        let mut own = Vec::new();
+        for x in self.runs() {
+            if !of(&x) {
+                own.push(x);
+                continue;
+            }
+            let mut cuts: Vec<u32> = ids.iter().copied().filter(|f| (x[0]..x[0] + x[1]).contains(f)).collect();
+            cuts.sort_unstable();
+            let mut from = x[0];
+            for f in cuts.into_iter().chain([x[0] + x[1]]) {
+                if f > from {
+                    own.push([from, f - from, x[2], x[3]]);
+                }
+                from = f + 1;
+            }
+        }
+        *self = Notes { kept: Default::default(), own };
+    }
     pub(crate) fn take(&mut self) -> Vec<(FactId, Sym, u32)> {
         let all = self.iter().collect();
         *self = Notes::default();

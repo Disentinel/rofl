@@ -607,6 +607,9 @@ pub fn no_room_for(dirty: usize) -> bool {
     let edge = MEMORY_EDGE.load(Relaxed);
     edge > 0 && dirty as i64 * 2 > edge - MEMORY_USED.load(Relaxed)
 }
+/// The steps and the rows a session served is given where nobody says less.
+pub const DEFAULT_BUDGET: i64 = 200_000_000;
+pub const DEFAULT_SPACE: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX };
 /// The steps every evaluation of the process has taken, told a thousand at a time: what a run's progress line says moved.
 pub static STEPS_DONE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// The rows the joins of every worker read so far, beside `STEPS_DONE`: what a firing cost to find.
@@ -658,6 +661,8 @@ pub struct Eval {
     view_rels: HashSet<Sym>,
     /// The relations the question of this run asks, where the world does not say it (`asks`).
     pub asked_views: Vec<String>,
+    /// The facts taken out that name the rules a run evaluates (`asks`, `explain_request`), by key (`Session::asks_gone`).
+    pub asks_out: std::collections::BTreeSet<String>,
     pub view_reason: Vec<String>,
     /// The facts a world read in column form holds beside the store: their relation and book.
     pub facts_apart: Vec<(Sym, Sym)>,
@@ -1552,6 +1557,7 @@ impl Eval {
             view_drules: Vec::new(),
             view_rels: HashSet::new(),
             asked_views: Vec::new(),
+            asks_out: Default::default(),
             view_reason: Vec::new(),
             facts_apart: Vec::new(),
             view_given: Vec::new(),
@@ -2766,6 +2772,9 @@ impl Eval {
     /// The values the tick before staged into lattice cells, which their cells fold: taken out of the store as an
     /// evaluation reads them, for the store to hold what the cells closed on.
     pub fn staged_to_cells(&mut self) {
+        if !self.lat.has_cells() {
+            return;
+        }
         let ids: Vec<FactId> = self.store.all_facts().into_iter().filter(|&f| self.store.rec(f).base() && self.store.rec(f).tick_scope() && self.lat.is_cell(self.store.rec(f).rel)).collect();
         for &f in &ids {
             let (rel, persp) = (self.store.rec(f).rel, self.store.rec(f).persp);
@@ -2802,8 +2811,11 @@ impl Eval {
 
     /// The world without what an evaluation concluded: its facts as they were given.
     pub fn leave_given(&mut self) {
-        let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
-        self.store.remove_many(&derived);
+        if self.store.concluded {
+            let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+            self.store.remove_many(&derived);
+            self.store.concluded = false;
+        }
         self.staged_from_cells();
         // (the rows of a closure answered from its tree are conclusions too)
         for v in &mut self.store.virtuals {

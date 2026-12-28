@@ -414,8 +414,11 @@ impl Session {
 
     /// `fork`, what is noted of the facts and not written yet left so on both sides.
     pub fn fork_noted(&mut self) -> Session {
-        self.eval.h.freeze();
-        self.eval.store.freeze(&self.eval.h);
+        // (a layer small over the one it shares is copied: to put it under would copy the whole of that)
+        if !self.eval.store.light() {
+            self.eval.h.freeze();
+            self.eval.store.freeze(&self.eval.h);
+        }
         Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default(), ticked: self.ticked.clone(), retold: self.retold }
     }
 
@@ -1707,12 +1710,22 @@ impl Session {
         let doomed = self.doomed(id);
         let rel = self.eval.store.rec(id).rel;
         let asks = rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some());
+        if rel == self.eval.v.asks || rel == self.eval.v.explain_request {
+            let key = self.eval.store.key(&self.eval.h, id);
+            self.eval.asks_out.insert(key);
+        }
         self.eval.store.remove_many(&doomed);
         self.eval.store.dirty = true;
         if asks {
             self.eval.reprepare();
         }
         Ok(())
+    }
+
+    /// What named the rules a run evaluates and was taken out, not given again since.
+    pub fn asks_gone(&mut self) -> Vec<String> {
+        let out: Vec<String> = self.eval.asks_out.iter().cloned().collect();
+        out.into_iter().filter(|q| self.facts_of(&format!("{q}.")).is_ok_and(|x| x.0.is_empty())).collect()
     }
 
     /// `retract`, bringing the aggregate cells the fact supported to the state
@@ -1850,12 +1863,12 @@ impl Session {
         ids.iter().copied().filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
     }
 
-    /// The journal's word that the base facts of `ids` that are base no more went.
+    /// The journal's word that the base facts of `ids` that are base no more went; nobody gives them any more.
     fn journal_gone(&mut self, ids: &[FactId]) {
-        for &f in ids {
-            if !self.eval.store.alive(f) || !self.eval.store.rec(f).base() {
-                self.eval.store.journal.gone(f);
-            }
+        let gone: Vec<FactId> = ids.iter().copied().filter(|&f| !self.eval.store.alive(f) || !self.eval.store.rec(f).base()).collect();
+        self.eval.pending_assert.drop(&gone);
+        for f in gone {
+            self.eval.store.journal.gone(f);
         }
     }
 
@@ -1870,6 +1883,8 @@ impl Session {
         let before = self.visible();
         let mut scratch = self.fork();
         scratch.retract(query)?;
+        // (nothing the program was told: a question)
+        scratch.eval.asks_out.clear();
         scratch.evaluate().map_err(|h| describe(&h))?;
         let after = scratch.visible();
         let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
@@ -1933,9 +1948,11 @@ impl Session {
         staged
     }
 
-    /// The base fact a retraction names, the world's assertions settled first.
+    /// The base fact a retraction names. Who gave the world's facts is written first where one of those rows is named.
     fn base_fact(&mut self, query: &str) -> Result<FactId, String> {
-        self.eval.settle_assertions();
+        if self.one_lit(query).is_ok_and(|l| l.rel == self.eval.v.asserted_by) {
+            self.eval.settle_assertions();
+        }
         let (id, key) = self.ground_fact(query, "retract")?;
         let Some(id) = id else { return Err(format!("no such fact: {key}")) };
         if !self.eval.store.rec(id).base() {
@@ -1989,7 +2006,7 @@ impl Session {
         if persp != main && !self.eval.h.name(persp).starts_with('$') && !withheld.contains(&writes_to) && !self.eval.store.book_holds_base(&self.eval.h, persp, id) {
             marks.extend(self.unnamed_book_marks(persp));
         }
-        self.push_marks(&mut out, marks, &declared, &HashSet::new());
+        self.push_marks(&mut out, marks, &declared);
         out
     }
 
@@ -2008,8 +2025,10 @@ impl Session {
         marks
     }
 
-    /// Pushes each of `marks` the store holds alive, and that `declared` holds no row for, onto `out`, unless `noted`.
-    fn push_marks(&mut self, out: &mut Vec<FactId>, marks: Vec<FactId>, declared: &[(FactId, Term)], noted: &HashSet<FactId>) {
+    /// Pushes each of `marks` the store holds alive onto `out`, but for one the program also declared itself: its
+    /// assertion written (`declared`), or noted to be.
+    fn push_marks(&mut self, out: &mut Vec<FactId>, marks: Vec<FactId>, declared: &[(FactId, Term)]) {
+        let noted: HashSet<FactId> = if marks.is_empty() { HashSet::new() } else { self.eval.pending_assert.iter().map(|n| n.0).collect() };
         for m in marks {
             let mt = self.fact_term(m);
             if self.eval.store.alive(m) && !declared.iter().any(|(_, t)| *t == mt) && !noted.contains(&m) {
@@ -2055,9 +2074,7 @@ impl Session {
                 marks.extend(self.unnamed_book_marks(persp));
             }
         }
-        // a mark the program also declared itself (its assertion written, or noted to be) stays
-        let noted: HashSet<FactId> = if marks.is_empty() { HashSet::new() } else { self.eval.pending_assert.iter().map(|n| n.0).collect() };
-        self.push_marks(&mut out, marks, &declared, &noted);
+        self.push_marks(&mut out, marks, &declared);
         out
     }
 
