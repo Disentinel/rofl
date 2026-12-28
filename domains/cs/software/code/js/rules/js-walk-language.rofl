@@ -181,7 +181,6 @@ does[walk](L, at(each, J)) :- asked[walk](B, each, J), es_instance[flow](B, "Set
 par_pat[walk](R)           :- param[value](_, _, R), pat_in[code](R, _, _).
 mem[walk](T, P, nth(I))    :- par_pat[walk](R), pat_in[code](R, P, T), pattern_elem[value](P, I, T).
 mem[walk](T, P, K)         :- par_pat[walk](R), pat_in[code](R, P, T), pat_computed[code](P, T, E), lit_of[flow](E, K).
-known[walk](nth(I))        :- par_pat[walk](R), pat_in[code](R, P, T), pattern_elem[value](P, I, T).
 par_rest[walk](P, R)       :- par_pat[walk](Q), pat_in[code](Q, P, R), rest_at[code](P, R).
 born[walk](R)              :- par_rest[walk](_, R).
 rest_asks[walk](R, K, J)   :- par_rest[walk](_, R), does[walk](R, at(K, J)).
@@ -658,8 +657,6 @@ mem[walk](C, O, K)         :- es_static_call[code](C, "Reflect", "get", _), arg_
 has[walk](O, K, V)         :- es_static_call[code](C, "Reflect", "set", _), arg_at[flow](C, 0, X), node_of[flow](X, O), literal_obj[walk](O),
                               arg_at[flow](C, 1, Q), lit_of[flow](Q, K), arg_at[flow](C, 2, V).
 
--- a text joined from a part nobody asked for before
-value_asked[flow](P)       :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P).
 
 -- WHERE AN ANSWER LOOKED WHOLE AND WAS NOT, found by `npm run js:v8` over code nobody wrote for it.
 -- what a function makes and gives back, beside the literals it may give back

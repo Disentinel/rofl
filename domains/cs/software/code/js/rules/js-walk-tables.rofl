@@ -37,7 +37,6 @@ told_back[walk](F, U)      :- param[walk](U, F, _), inside[tree](R, U), returns[
 goes_under[walk](U)        :- assign[value](_, L, U), computed_key[code](L, _).
 goes_under[walk](U)        :- goes_under[walk](V), takes[walk](V, U), computed_key[code](U, _).
 -- (`to[k] = wrap(k, from[k])`: name by name too, and whose slot it is would be lost: every table of slots vue is given)
-goes_under[walk](C)        :- assign[value](_, L, C), computed_key[code](L, _), arg_at[flow](C, _, _).
 goes_under[walk](U)        :- goes_under[walk](C), arg_at[flow](C, _, A), came_by_key[walk](A, U).
 came_by_key[walk](U, U)    :- computed_key[code](U, _).
 came_by_key[walk](A, U)    :- takes[walk](A, U), computed_key[code](U, _).

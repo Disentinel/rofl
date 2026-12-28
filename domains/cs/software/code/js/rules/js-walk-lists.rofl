@@ -279,7 +279,6 @@ a_text[walk](U)         :- param[value](F, I, P), names_lib[flow](P, string), pa
 a_text[walk](U)         :- fixed_read[code](U, C), a_piece[walk](C).
 a_piece[walk](C)        :- member_call[flow](C, X, W), a_text[walk](X), lib_instance_returns("String", W, "String").
 -- `const done = args.pop(); done(v)`: used by its name
-used_here[walk](U) :- takes[walk](N, U), used_here[walk](N), far_el[walk](U, X), given_list[walk](X).
 -- what a call was handed is few: `const done = args.pop(); after(p, done)` is asked as a parameter is, where the text says
 -- whom it is handed to. Through a function that is itself handed in (`fn(args, done)`) the calls of all its makers would meet
 used_here[walk](U) :- far_el[walk](U, X), given_list[walk](X), named_taker[walk](U).
