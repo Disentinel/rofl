@@ -415,6 +415,8 @@ pub struct Program {
     pub called: std::collections::HashSet<String>,
     /// Those answered on demand whose rules read only what the world holds whole: under a cone, what it was asked for.
     pub unfolds: std::collections::HashSet<String>,
+    /// The views a fact given of them turns into rows, or back (`Eval::view_turns`): such a fact changes the rules.
+    pub view_turns: std::collections::HashSet<String>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,

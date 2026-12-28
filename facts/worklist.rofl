@@ -5908,3 +5908,7 @@ work_state(w_js_scan_stops_at_a_dead_link, open).
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).
+work(w_facts_given_of_a_view_are_lost,
+  "FACTS GIVEN OF A VIEW BESIDE ITS RULES WERE LOST TO ITS READERS, AND NOTHING SAID SO (2026-12-28, found asking ROFL about the code of its models: es_writes_arg declared a view lost 14 facts). DONE: such a view keeps its rows, so every reader sees both, in both engines; a fact that comes to an evaluated, kept or live world turns the view.").
+work_state(w_facts_given_of_a_view_are_lost, done).
+work_closed_by(w_facts_given_of_a_view_are_lost, "examples/checks/view-facts.rofl").
